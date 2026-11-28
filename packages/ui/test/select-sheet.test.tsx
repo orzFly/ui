@@ -1,0 +1,151 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Label } from "../src/components/label.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
+import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+
+const device = { fine: false, wide: false };
+
+beforeEach(() => {
+  device.fine = false;
+  device.wide = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches:
+      query === POINTER_FINE
+        ? device.fine
+        : query === MD_UP
+          ? device.wide
+          : false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const ZONES = ["Honolulu", "Berlin", "Tokyo"];
+
+function TimeZone({ container }: { container?: HTMLElement }) {
+  const [zone, setZone] = useState("berlin");
+  return (
+    <div data-pointer="coarse">
+      <Label htmlFor="zone">Time zone</Label>
+      <Select value={zone} onValueChange={setZone}>
+        <SelectTrigger id="zone">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent container={container}>
+          {ZONES.map((name) => (
+            <SelectItem key={name} value={name.toLowerCase()}>
+              {name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  );
+}
+
+// By id: the open sheet hides the page, the field with it, from the accessibility tree.
+const trigger = () => document.getElementById("zone") as HTMLElement;
+
+function open() {
+  fireEvent.keyDown(trigger(), { key: "Enter" });
+  return screen.getByRole("dialog");
+}
+
+describe("Select on a phone", () => {
+  it("opens as a sheet named by the field's label, around the list", () => {
+    render(<TimeZone />);
+    const sheet = open();
+    expect(sheet.getAttribute("data-form")).toBe("sheet");
+    expect(sheet.getAttribute("aria-modal")).toBe("true");
+    expect(screen.getByRole("dialog", { name: "Time zone" })).toBe(sheet);
+    const list = screen.getByRole("listbox", { name: "Time zone" });
+    expect(sheet.contains(list)).toBe(true);
+    expect(list.textContent).toBe(ZONES.join(""));
+    expect(trigger().getAttribute("aria-haspopup")).toBe("dialog");
+    // A finger scrolls the list itself.
+    expect(
+      document.querySelector('[data-slot="select-scroll-up-button"]'),
+    ).toBeNull();
+    expect(
+      document.querySelector('[data-slot="select-scroll-down-button"]'),
+    ).toBeNull();
+  });
+
+  it("is placed as a popper, which the sheet's layout takes over", () => {
+    render(<TimeZone />);
+    const sheet = open();
+    expect(sheet.getAttribute("data-align-trigger")).toBe("false");
+    expect(
+      sheet.parentElement?.hasAttribute("data-radix-popper-content-wrapper"),
+    ).toBe(true);
+  });
+
+  it("picks, closes, and hands the focus back to the field", async () => {
+    render(<TimeZone />);
+    open();
+    fireEvent.click(screen.getByRole("option", { name: "Tokyo" }));
+    // Radix hands the focus back a task after the list has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger().textContent).toBe("Tokyo");
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("closes from its close button", async () => {
+    render(<TimeZone />);
+    open();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await act(async () => {});
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(trigger().textContent).toBe("Berlin");
+  });
+
+  it("stays in a given container", () => {
+    const host = document.createElement("div");
+    document.body.append(host);
+    try {
+      render(<TimeZone container={host} />);
+      open();
+      expect(host.querySelector('[data-form="sheet"]')).not.toBeNull();
+    } finally {
+      host.remove();
+    }
+  });
+
+  it("stays a list aligned to the field with a fine pointer", () => {
+    device.fine = true;
+    render(
+      <div data-pointer="fine">
+        <Select defaultValue="b">
+          <SelectTrigger aria-label="Pick">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="b">B</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>,
+    );
+    fireEvent.keyDown(screen.getByRole("combobox", { name: "Pick" }), {
+      key: "Enter",
+    });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const list = screen.getByRole("listbox");
+    expect(list.getAttribute("data-slot")).toBe("select-content");
+    expect(list.getAttribute("data-align-trigger")).toBe("true");
+  });
+});

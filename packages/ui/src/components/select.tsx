@@ -3,12 +3,59 @@
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import type * as React from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { cn } from "../lib/utils.ts";
+import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
+import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
+import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
+import { useComposedRef } from "./overflow/util.ts";
 
+/** From `Select` to its trigger, which decides the form, and its content. */
+const SelectFormContext = createContext<
+  | ({
+      triggerRef: React.RefObject<HTMLButtonElement | null>;
+      setOpen: (open: boolean) => void;
+    } & SheetForm)
+  | null
+>(null);
+
+/**
+ * On a phone, narrower than `md` with no fine pointer at the trigger, the
+ * list opens as a sheet from the bottom edge, the whole width, under a title
+ * bar naming it after the trigger's label, with a close button.
+ */
 function Select({
+  open: openProp,
+  defaultOpen = false,
+  onOpenChange,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Root>) {
-  return <SelectPrimitive.Root data-slot="select" {...props} />;
+  const [uncontrolled, setUncontrolled] = useState(defaultOpen);
+  const open = openProp ?? uncontrolled;
+  const setOpen = (next: boolean) => {
+    if (openProp === undefined) setUncontrolled(next);
+    onOpenChange?.(next);
+  };
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const form = useSheetForm(open, triggerRef);
+  return (
+    <SelectFormContext.Provider value={{ triggerRef, setOpen, ...form }}>
+      <SelectPrimitive.Root
+        data-slot="select"
+        open={open}
+        onOpenChange={setOpen}
+        {...props}
+      />
+    </SelectFormContext.Provider>
+  );
 }
 
 function SelectGroup({
@@ -31,6 +78,7 @@ function SelectValue({
 }
 
 function SelectTrigger({
+  ref,
   className,
   size = "default",
   children,
@@ -38,8 +86,13 @@ function SelectTrigger({
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
   size?: "sm" | "default";
 }) {
+  const form = useContext(SelectFormContext);
+  const triggerRef = useComposedRef(ref, form?.triggerRef);
   return (
     <SelectPrimitive.Trigger
+      ref={triggerRef}
+      // A sheet is a dialog around the list.
+      aria-haspopup={form?.sheet ? "dialog" : undefined}
       data-slot="select-trigger"
       data-size={size}
       className={cn(
@@ -62,45 +115,100 @@ function SelectTrigger({
   );
 }
 
+// Under raymond a list box dropped from the field: the window colour in a
+// black frame, with no bevel.
+const FLOATING_SELECT =
+  "relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:bg-(--window) raymond:shadow-none raymond:ring-(--3d-dark-shadow)";
+
 function SelectContent({
+  ref,
   className,
   children,
-  position = "item-aligned",
+  position: positionProp = "item-aligned",
   align = "center",
+  avoidCollisions,
   container,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   /** Where the list is portalled. Default `document.body`; an element in fullscreen needs its own. */
   container?: React.ComponentProps<typeof SelectPrimitive.Portal>["container"];
 }) {
+  const form = useContext(SelectFormContext);
+  const sheet = form?.sheet ?? false;
+  // Aligned to the item, Radix lays the list over the field; a sheet is
+  // placed by styles.css over the popper's place instead.
+  const position = sheet ? "popper" : positionProp;
+  const titleId = useId();
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const surfaceRef = useComposedRef(ref, setSurface);
+  useMenuSheetRoom(surface, sheet);
+  // Radix brings the picked item just into view; in a sheet, as tall as the
+  // screen allows, it stands in the middle, the choices around it.
+  useEffect(() => {
+    if (!sheet || surface === null) return;
+    const frame = requestAnimationFrame(() => {
+      surface
+        .querySelector('[role="option"][data-state="checked"]')
+        ?.scrollIntoView?.({ block: "center" });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [sheet, surface]);
+  const title = sheet ? (props["aria-label"] ?? form?.name ?? "") : "";
+  const labelledBy = title === "" ? undefined : titleId;
   return (
     <SelectPrimitive.Portal container={container}>
       <SelectPrimitive.Content
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}
-        className={cn(
-          // Under raymond a list box dropped from the field: the window colour in a
-          // black frame, with no bevel.
-          "relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:bg-(--window) raymond:shadow-none raymond:ring-(--3d-dark-shadow)",
-          position === "popper" &&
-            "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-          className,
-        )}
+        ref={surfaceRef}
+        className={
+          sheet
+            ? cn(className, MENU_SHEET, "raymond:bg-(--window)")
+            : cn(
+                FLOATING_SELECT,
+                position === "popper" &&
+                  "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
+                className,
+              )
+        }
         position={position}
         align={align}
+        avoidCollisions={sheet ? false : avoidCollisions}
         {...props}
+        {...(sheet && {
+          "data-form": "sheet",
+          // A dialog around the list, named by its title bar.
+          role: "dialog",
+          "aria-modal": true,
+          "aria-label": undefined,
+          "aria-labelledby": labelledBy,
+        })}
       >
-        <SelectScrollUpButton />
+        {sheet ? (
+          <MenuSheetTitleBar
+            id={titleId}
+            title={title}
+            onClose={() => form?.setOpen(false)}
+          />
+        ) : (
+          <SelectScrollUpButton />
+        )}
         <SelectPrimitive.Viewport
           data-position={position}
-          className={cn(
-            "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)",
-            position === "popper" && "",
-          )}
+          className={
+            sheet
+              ? MENU_SHEET_LIST
+              : "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)"
+          }
+          {...(sheet && {
+            role: "listbox",
+            "aria-labelledby": labelledBy,
+          })}
         >
           {children}
         </SelectPrimitive.Viewport>
-        <SelectScrollDownButton />
+        {/* A finger scrolls the sheet's list itself. */}
+        {!sheet && <SelectScrollDownButton />}
       </SelectPrimitive.Content>
     </SelectPrimitive.Portal>
   );
