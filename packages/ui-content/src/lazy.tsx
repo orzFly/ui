@@ -23,11 +23,17 @@ type Result =
   | { status: "failed"; error: Error };
 
 /**
- * One fetch of a renderer's component. `promise` never rejects: a failure is a result to draw,
- * and never travels through a render as a thrown error, so an error the component itself throws
- * still reaches the app's error boundary as one.
+ * One fetch of a renderer's component. It never rejects: a failure is a result to draw, and never
+ * travels through a render as a thrown error, so an error the component itself throws still
+ * reaches the app's error boundary as one. Once settled it carries its result in `status` and
+ * `value`, the fields `use()` reads, so `use()` returns it in the same render rather than
+ * suspending once more on a promise that has already settled.
  */
-type Entry = { promise: Promise<Result>; result?: Result };
+type Entry = Promise<Result> &
+  (
+    | { status?: undefined; value?: undefined }
+    | { status: "fulfilled"; value: Result }
+  );
 
 const entries = new WeakMap<ContentRenderer, Entry>();
 
@@ -42,18 +48,15 @@ function load(renderer: LazyRenderer): Entry {
   } catch (cause) {
     fetched = Promise.reject(cause);
   }
-  const entry: Entry = {
-    promise: fetched.then(
-      (Component): Result => {
-        entry.result = { status: "loaded", Component };
-        return entry.result;
-      },
-      (cause): Result => {
-        entry.result = { status: "failed", error: asError(cause) };
-        return entry.result;
-      },
-    ),
+  const settle = (result: Result): Result => {
+    entry.status = "fulfilled";
+    entry.value = result;
+    return result;
   };
+  const entry: Entry = fetched.then(
+    (Component) => settle({ status: "loaded", Component }),
+    (cause) => settle({ status: "failed", error: asError(cause) }),
+  );
   entries.set(renderer, entry);
   return entry;
 }
@@ -61,7 +64,7 @@ function load(renderer: LazyRenderer): Entry {
 /** The fetch to wait on: the one under way or done, or a new one in place of a failed one. */
 function entryFor(renderer: LazyRenderer): Entry {
   const entry = entries.get(renderer);
-  if (entry !== undefined && entry.result?.status !== "failed") return entry;
+  if (entry !== undefined && entry.value?.status !== "failed") return entry;
   return load(renderer);
 }
 
@@ -77,7 +80,7 @@ export async function preloadRenderers(
 ): Promise<void> {
   await Promise.all(
     renderers.flatMap((renderer) =>
-      renderer.loadComponent === undefined ? [] : [entryFor(renderer).promise],
+      renderer.loadComponent === undefined ? [] : [entryFor(renderer)],
     ),
   );
 }
@@ -161,19 +164,22 @@ function useRendersDirectly(): boolean {
 }
 
 function LazyView({ renderer, ...props }: StepProps) {
+  // In a browser, suspending would hold the swap back behind React's reveal throttle, so a view
+  // that mounts there waits in state instead. One that mounts on the server or while hydrating
+  // suspends: a server render that waits (`prerender`, the streaming renders) puts the view in
+  // its HTML, and hydration keeps that HTML until the view arrives. Chosen once, at mount, for
+  // the use() below.
+  const direct = useRendersDirectly();
+  const [suspends] = useState(!direct);
   const [entry, setEntry] = useState(() => entryFor(renderer));
   const [retrying, setRetrying] = useState(false);
   const [, rerender] = useReducer((count: number) => count + 1, 0);
-  // In a browser, suspending would hold the swap back behind React's reveal throttle, so a fresh
-  // mount there waits in state instead. On the server and while hydrating it suspends: a server
-  // render that waits (`prerender`, the streaming renders) puts the view in its HTML, and
-  // hydration keeps that HTML until the view arrives.
-  const direct = useRendersDirectly();
-  const waiting = entry.result === undefined && direct;
+  const value = entry.value;
+  const waiting = !suspends && value === undefined;
   useEffect(() => {
     if (!waiting) return;
     let live = true;
-    void entry.promise.then(() => {
+    void entry.then(() => {
       if (live) rerender();
     });
     return () => {
@@ -181,26 +187,34 @@ function LazyView({ renderer, ...props }: StepProps) {
     };
   }, [entry, waiting]);
 
-  if (waiting) return <Waiting renderer={renderer} {...props} />;
-  const result = entry.result ?? use(entry.promise);
-  if (result.status === "loaded") return <result.Component {...props} />;
   const retry = () => {
     setRetrying(true);
     const next = entryFor(renderer);
-    void next.promise.then(() => {
+    void next.then(() => {
       setEntry(next);
       setRetrying(false);
     });
   };
-  return (
-    <Failed
-      renderer={renderer}
-      {...props}
-      error={result.error}
-      retrying={retrying}
-      onRetry={retry}
-    />
-  );
+  const draw = (result: Result) =>
+    result.status === "loaded" ? (
+      <result.Component {...props} />
+    ) : (
+      <Failed
+        renderer={renderer}
+        {...props}
+        error={result.error}
+        retrying={retrying}
+        onRetry={retry}
+      />
+    );
+  // A view that suspends calls use() on every render, those after its result arrived included:
+  // React's development build reports a place in the tree that suspended in use() and later
+  // finished a render without calling it. One that waits never calls it: a test's synchronous
+  // act() stops flushing after a render that called use(), settled or not, and so would leave
+  // a dialog around the view unopened.
+  if (suspends) return draw(use(entry));
+  if (value === undefined) return <Waiting renderer={renderer} {...props} />;
+  return draw(value);
 }
 
 /**
