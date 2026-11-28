@@ -3,6 +3,8 @@ import {
   type ComponentType,
   Component as ReactComponent,
   type ReactNode,
+  useEffect,
+  useLayoutEffect,
   useState,
 } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -596,6 +598,38 @@ describe("loadComponent", () => {
     expect(container.querySelector("[data-renderer=lazy]")).not.toBeNull();
     expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
     expect(loadComponent).toHaveBeenCalledTimes(1);
+  });
+
+  it("settles an arrived view inside one synchronous act(), as a dialog mounts it", async () => {
+    // A portal's children appear in a render its layout effect asks for, and a view's own effect
+    // may update it once more.
+    function MountedLate({ children }: { children: ReactNode }) {
+      const [mounted, setMounted] = useState(false);
+      useLayoutEffect(() => setMounted(true), []);
+      return mounted ? children : null;
+    }
+    function Settling({ source }: ContentRendererProps) {
+      const [settled, setSettled] = useState(false);
+      useEffect(() => setSettled(true), []);
+      return (
+        <span data-renderer="lazy" data-settled={settled}>
+          {source.kind === "inline" ? source.text : source.name}
+        </span>
+      );
+    }
+    const { renderer, latest } = lazyToy();
+    const loaded = preloadRenderers([renderer]);
+    latest().resolve(Settling);
+    await loaded;
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <MountedLate>
+          <Content source={inline("hi")} placement="document" />
+        </MountedLate>
+      </ContentRenderers>,
+    );
+    const drawn = container.querySelector("[data-renderer=lazy]");
+    expect(drawn?.getAttribute("data-settled")).toBe("true");
   });
 
   it("draws nothing while an inline renderer waits in a document, and ContentLoading in a viewer", () => {

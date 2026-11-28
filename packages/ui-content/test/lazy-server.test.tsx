@@ -3,7 +3,15 @@ import { type ComponentType, useState } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { prerender } from "react-dom/static";
-import { describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 import {
   Content,
   type ContentRenderer,
@@ -38,9 +46,9 @@ function lazyCounter() {
   return { renderer, arrive: () => arrive(Counter) };
 }
 
-const page = (renderers: readonly ContentRenderer[]) => (
+const page = (renderers: readonly ContentRenderer[], text = "clicks") => (
   <ContentRenderers renderers={renderers}>
-    <Content source={{ kind: "inline", text: "clicks" }} placement="document" />
+    <Content source={{ kind: "inline", text }} placement="document" />
   </ContentRenderers>
 );
 
@@ -81,6 +89,21 @@ describe("a server render", () => {
 });
 
 describe("hydration", () => {
+  // React's development build reports a component that suspended in use() and later finished a
+  // render at the same place without calling it, and only the first time it happens, so every
+  // test here watches for it.
+  let errors: MockInstance<typeof console.error>;
+  beforeEach(() => {
+    errors = vi.spyOn(console, "error");
+  });
+  afterEach(() => {
+    const misused = errors.mock.calls.filter(([error]) =>
+      String(error).includes("use()"),
+    );
+    errors.mockRestore();
+    expect(misused).toEqual([]);
+  });
+
   it("keeps the server's HTML until the component arrives, then takes it over", async () => {
     const html = await serverHtml();
     const container = document.createElement("div");
@@ -101,6 +124,24 @@ describe("hydration", () => {
     // Taken over, not only left alone: the server's button now counts.
     await act(async () => served?.click());
     expect(served?.textContent).toBe("clicks 1");
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
+  it("draws the view for an update that reached the boundary before the component", async () => {
+    const html = await serverHtml();
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const { renderer, arrive } = lazyCounter();
+
+    const root = await act(async () =>
+      hydrateRoot(container, page([renderer])),
+    );
+    await act(async () => root.render(page([renderer], "taps")));
+    await act(async () => arrive());
+    expect(container.querySelector("button")?.textContent).toBe("taps 0");
 
     act(() => root.unmount());
     container.remove();

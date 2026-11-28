@@ -1,7 +1,8 @@
-import { FILES } from "@orz/fixtures/files.ts";
+import { FILES, useHydratedFiles } from "@orz/fixtures/files.ts";
 import { NOTE_FOLDERS, NOTES, type Note } from "@orz/fixtures/notes.ts";
 import type { ContentSource } from "@orz/ui-content";
 import type { AttachmentViewerState } from "@orz/ui-content/attachment";
+import { useCallback } from "react";
 
 export { NOTE_FOLDERS, NOTES, type Note };
 
@@ -71,15 +72,25 @@ export function tagCounts(bodies: readonly string[]): [string, number][] {
 }
 
 /**
- * An address in a note to the file it names. Notes write `files/<name>`, as an app writes its
- * attachments' paths; react-markdown would refuse a `blob:` URL written into the text.
+ * Turns an address in a note into the file it names. Notes write `files/<name>`, as an app writes
+ * its attachments' paths; react-markdown would refuse a `blob:` URL written into the text. The
+ * preview is prerendered, so the files come without their urls until the page has hydrated.
  */
-export function resolveFile(href: string): ContentSource | null {
-  const name = /^files\/(.+)$/.exec(href)?.[1];
-  return name === undefined ? null : (FILES[name] ?? null);
+export function useResolveFile(): (href: string) => ContentSource | null {
+  const files = useHydratedFiles(FILES);
+  return useCallback(
+    (href: string) => {
+      const name = /^files\/(.+)$/.exec(href)?.[1];
+      return name === undefined ? null : (files[name] ?? null);
+    },
+    [files],
+  );
 }
 
-/** The file named `name`, alone, as a note's link or embed opens it; null for any other name. */
+/**
+ * The file named `name`, alone, as a note's link or embed opens it; null for any other name. The
+ * viewer opens only in a hydrated page, so it takes the files with their urls.
+ */
 export function findFile(name: string): AttachmentViewerState | null {
   const file = FILES[name];
   return file === undefined ? null : { items: [file], index: 0 };
