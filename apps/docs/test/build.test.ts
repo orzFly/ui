@@ -1,5 +1,5 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, join, sep } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
@@ -7,7 +7,8 @@ import { skillText } from "../../../scripts/readme.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { buildSite } from "../scripts/build.ts";
 import { navOrder, SKILL_PATH } from "../scripts/llms.ts";
-import { nav } from "../src/pages.ts";
+import { closeSearch, searchFiles } from "../scripts/search.ts";
+import { nav, pages } from "../src/pages.ts";
 import { MOVED } from "../src/redirect.ts";
 import { routeOf } from "../src/routes.ts";
 
@@ -151,6 +152,27 @@ describe("a build under /ui/", () => {
     });
     // Base-less: pagefind.js adds the base it is told (search.ts).
     expect(urls.sort()).toEqual([...routes].sort());
+  });
+
+  it("writes every file of the search index whole", async () => {
+    // Not only the entry: a write the build moved on from could leave any of
+    // them empty. Pagefind builds the same bytes again from the same pages in
+    // the same order, the order its hashes follow.
+    const files = await searchFiles(
+      pages.map(({ route }) => ({
+        route,
+        html: readFileSync(join(dist, route, "index.html"), "utf8"),
+      })),
+    );
+    await closeSearch();
+    const dir = join(dist, "pagefind");
+    const written = filesUnder(dir).filter((file) => statSync(file).isFile());
+    expect(written.map((file) => relative(dir, file)).sort()).toEqual(
+      files.map(({ path }) => path).sort(),
+    );
+    for (const { path, content } of files) {
+      expect(readFileSync(join(dir, path)).equals(content), path).toBe(true);
+    }
   });
 
   it("draws a renderer whose component is a chunk of its own into the page", () => {

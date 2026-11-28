@@ -19,7 +19,7 @@ import {
 import { fillTemplate } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
-import { closeSearch, searchIndex } from "./search.ts";
+import { closeSearch, searchFiles } from "./search.ts";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const EXAMPLES = join(APP, "src/examples/");
@@ -116,10 +116,8 @@ function serveSearch(server: ViteDevServer) {
       const page = await entry.render(server.config.base + route.slice(1));
       pages.push({ route, html: fillTemplate(template, page) });
     }
-    const index = await searchIndex(pages);
-    const { files: written, errors } = await index.getFiles();
-    if (errors.length > 0) throw new Error(`pagefind: ${errors.join("; ")}`);
-    return new Map(written.map((file) => [file.path, file.content]));
+    const built = await searchFiles(pages);
+    return new Map(built.map(({ path, content }) => [path, content]));
   };
   server.watcher.on("all", () => {
     files = undefined;

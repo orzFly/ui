@@ -15,7 +15,7 @@ import { hrefOf } from "../src/routes.ts";
 import { fillTemplate } from "./html.ts";
 import { llmsFull, llmsIndex, navOrder, SKILLS } from "./llms.ts";
 import { pageMarkdown } from "./markdown.ts";
-import { closeSearch, type IndexedPage, searchIndex } from "./search.ts";
+import { closeSearch, type IndexedPage, writeSearchIndex } from "./search.ts";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const STORYBOOK = resolve(APP, "../storybook/storybook-static");
@@ -169,8 +169,7 @@ export async function buildSite({
   rmSync(ssrDir, { recursive: true, force: true });
 
   // Before Storybook lands in out/, so its pages are not indexed.
-  const index = await searchIndex(indexed);
-  await index.writeFiles({ outputPath: join(out, "pagefind") });
+  await writeSearchIndex(indexed, join(out, "pagefind"));
   await closeSearch();
 
   if (storybook) {
