@@ -1,4 +1,5 @@
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { CopyButton } from "@orz/ui/components/copy-button";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { CodeBlock } from "@orz/ui-code";
 import {
   ContentCollapse,
@@ -7,9 +8,15 @@ import {
   ContentHeader,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { DownloadIcon, FileCode2Icon } from "lucide-react";
+import {
+  CodeIcon,
+  DownloadIcon,
+  FileCode2Icon,
+  FileDiffIcon,
+  Maximize2Icon,
+} from "lucide-react";
 import { fn } from "storybook/test";
-import { withWidth } from "./decorators.tsx";
+import { withResizable, withWidth } from "./decorators.tsx";
 
 const steps = (count: number) =>
   Array.from(
@@ -22,7 +29,7 @@ const SHORT = steps(6);
 
 const download = (name: string) => (
   <ToolbarButton asChild size="icon-xs">
-    <a href={`#${name}`} download={name} aria-label={`download ${name}`}>
+    <a href={`#${name}`} download={name} aria-label="Download">
       <DownloadIcon />
     </a>
   </ToolbarButton>
@@ -31,6 +38,35 @@ const download = (name: string) => (
 const code = (text: string) => (
   <CodeBlock filename="steps.ts" contents={text} copy={false} />
 );
+
+/** A block's commands as a patch card draws them: raw, Download, ⤢, and Copy, the last to go. */
+const commands = (name: string) => (
+  <>
+    <ToolbarButton
+      size="xs"
+      aria-pressed={false}
+      tooltip="The patch as written"
+      className="font-normal"
+    >
+      <CodeIcon />
+      <ToolbarLabel>raw</ToolbarLabel>
+    </ToolbarButton>
+    {download(name)}
+    <ToolbarButton size="icon-xs" aria-label="Open in the viewer">
+      <Maximize2Icon />
+    </ToolbarButton>
+    <CopyButton text={SHORT} asChild>
+      <ToolbarButton
+        size="icon-xs"
+        aria-label="Copy"
+        tooltip="Copy"
+        priority={1}
+      />
+    </CopyButton>
+  </>
+);
+
+const LONG_NAME = "2026-11-27-retry-rollout-for-fetch.patch";
 
 /**
  * The parts every block in a document is built from: `ContentFrame`, its edge; `ContentHeader`, the
@@ -75,6 +111,64 @@ export const Header: Story = {
       </>
     ),
   },
+};
+
+/**
+ * The header is a toolbar: short of room, its commands hide their words on a fine pointer, then go
+ * into its ⋯ from the end, Copy last, while the name keeps its first characters. Drag the corner.
+ */
+export const HeaderCommands: Story = {
+  args: {
+    children: (
+      <>
+        <ContentHeader
+          icon={<FileDiffIcon />}
+          name="series.patch"
+          meta="2.3 KB"
+        >
+          {commands("series.patch")}
+        </ContentHeader>
+        {code(SHORT)}
+      </>
+    ),
+  },
+  decorators: [withResizable(560)],
+};
+
+/** Headers short and long, named and not, at a phone's widths, for `visual-check`. */
+export const HeaderWidths: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex flex-col gap-6">
+      {[390, 420].map((width) => (
+        <div key={width} className="flex flex-col gap-2" style={{ width }}>
+          <ContentFrame {...args}>
+            <ContentHeader
+              icon={<FileDiffIcon />}
+              name="series.patch"
+              meta="2.3 KB"
+            >
+              {commands("series.patch")}
+            </ContentHeader>
+          </ContentFrame>
+          <ContentFrame {...args}>
+            <ContentHeader
+              icon={<FileDiffIcon />}
+              name={LONG_NAME}
+              meta="2.3 KB"
+            >
+              {commands(LONG_NAME)}
+            </ContentHeader>
+          </ContentFrame>
+          <ContentFrame {...args}>
+            <ContentHeader icon={<FileDiffIcon />} lang="patch">
+              {commands("series.patch")}
+            </ContentHeader>
+          </ContentFrame>
+        </div>
+      ))}
+    </div>
+  ),
 };
 
 /** Without a name, the language stands in its place, muted. */

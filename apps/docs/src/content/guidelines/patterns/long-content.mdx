@@ -5,6 +5,7 @@ export const meta = {
   order: 38,
   api: [
     "ui-content/ContentFrame",
+    "ui-content/ContentTitleBar",
     "ui-content/DocumentCard",
     "ui-code/FenceFrame",
     "ui-code/PatchView",
@@ -12,6 +13,7 @@ export const meta = {
   ],
 };
 
+import { TITLE_KEEP_CHARS } from "@orz/ui/components/toolbar";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import { LongBlocks } from "../../../examples/long-content/long-blocks.tsx";
 
@@ -68,11 +70,30 @@ Each block is cut on its own. A card cut above a long code block hides that bloc
 viewer shows the card whole, bar and all. A card shown in place opens itself, not the blocks
 inside it.
 
+## A block's header
+
+A block's header is a toolbar named by the block's name, and the name comes first: it keeps its
+first {TITLE_KEEP_CHARS} characters, all of a shorter one, while the commands give way by the
+rules of [toolbars](/guidelines/patterns/toolbars/). With a pointer their words hide, then they go
+into a `⋯` from the end; Copy goes last, being what a code block is most often used for. The
+header is as tall in every form.
+
+A renderer drawn in a card or the viewer puts its controls in the title bar it is lent: it asks
+`useContentTitleBar` for the slot and fills it with `ContentTitleBarControls`. There they are the
+header's own commands, giving way and taking the arrow keys as the card's do. They are drawn in
+the header, so they read what is around the header, not what is around the renderer: hand them
+what they need.
+
+The header is one Tab stop. Tab lands on the name when it opens or downloads the block, and the
+arrow keys walk the commands and the `⋯`, so a page of blocks costs a Tab each.
+
 ## A block of your own
 
 Build it from the same parts, so it is cut as every other block is: `ContentFrame` for the edge,
 `ContentHeader` for the name and controls, and `ContentCollapse` around the header and a
-`ContentCollapseBody`. A view that lays out only what is on screen reads `useContentCollapse` to
+`ContentCollapseBody`. The header's controls are toolbar parts themselves (`ToolbarButton`,
+`ToolbarItem`), and a name that is a link or a button is wrapped in `ToolbarFocusable`, so the
+arrow keys reach it. A view that lays out only what is on screen reads `useContentCollapse` to
 size its box. A renderer drawing into a card that fills it edge to edge marks its root
 `data-content-flush`, and the card drops its padding around it.
 
@@ -87,6 +108,7 @@ size its box. A renderer drawing into a card that fills it edge to edge marks it
 
 - The header and the bar grow to a finger's height. Nothing about the cut needs hover: the fade
   and the bar are always there.
+- A header's commands keep their words; what does not fit goes into its `⋯` whole.
 
 ### Print
 

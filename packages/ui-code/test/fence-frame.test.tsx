@@ -183,6 +183,32 @@ describe("FenceFrame", () => {
     expect(revoke).toHaveBeenCalledWith("blob:x");
   });
 
+  it("heads a named block with a toolbar, Copy a part of its row and the name first in its arrows", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    render(
+      <FenceFrame text={TEXT} title="compose.yaml" onOpen={() => {}}>
+        <pre>{TEXT}</pre>
+      </FenceFrame>,
+    );
+    await act(async () => {});
+    const head = screen.getByRole("toolbar", { name: "compose.yaml" });
+    const copy = screen.getByRole("button", { name: "Copy" });
+    expect(copy.parentElement?.dataset.slot).toBe("toolbar-row");
+    expect(head.contains(copy)).toBe(true);
+    // Its tooltip says what it does; no title doubles it.
+    expect(copy.hasAttribute("title")).toBe(false);
+    expect(
+      screen
+        .getByRole("button", { name: "Open in the viewer" })
+        .hasAttribute("title"),
+    ).toBe(false);
+    // The header's one Tab stop, the first in its arrow-key order.
+    const name = screen.getByRole("link", { name: "compose.yaml" });
+    expect(name.tabIndex).toBe(0);
+    expect(copy.tabIndex).toBe(-1);
+  });
+
   it("keeps the toolbar up, in a row of its own, when asked to", () => {
     const { container } = render(
       <FenceFrame text={TEXT} toolbarAlwaysVisible>
@@ -243,7 +269,9 @@ describe("FenceFrame", () => {
     const head = classes(slot(container, "content-header"));
     expect(head).toContain("touch:min-h-touch");
     expect(head).not.toContain("touch:pr-hit-xs");
+    // The header's rulers measure a text button too, out of sight.
     for (const button of container.querySelectorAll("button")) {
+      if (button.closest("[data-toolbar-internal]")) continue;
       expect(classes(button)).toContain("mx-(--hit-room)");
     }
   });

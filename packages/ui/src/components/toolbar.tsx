@@ -25,6 +25,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { useOverflowRoot } from "./overflow/root.ts";
+import { fontTextWidth, outerWidth } from "./overflow/util.ts";
 import {
   Pane,
   type PaneEdge,
@@ -44,7 +45,13 @@ import {
   ToolbarLabel,
   useLabelHost,
 } from "./toolbar/command.tsx";
-import { FLAT, iconSize, TOGGLE, textSize } from "./toolbar/look.ts";
+import {
+  FLAT,
+  iconSize,
+  TOGGLE,
+  type ToolbarSize,
+  textSize,
+} from "./toolbar/look.ts";
 import {
   OverflowFace,
   OverflowLabel,
@@ -103,6 +110,7 @@ function Toolbar({
   frame,
   fit = false,
   size = "default",
+  pane = true,
   labelCollapse = "auto",
   overflowLabel = "More actions",
   overflowActiveLabel = defaultActiveLabel,
@@ -122,8 +130,19 @@ function Toolbar({
   frame?: PaneFrame;
   /** As wide as its parts, up to the width it is given, rather than the whole width. */
   fit?: boolean;
-  /** The size of the controls in it that are given none. */
-  size?: "sm" | "default";
+  /**
+   * The size of the controls in it that are given none. `xs` is for a strip
+   * of small commands, such as a block's header; a search and a segmented
+   * control, which have no `xs`, take `sm` there.
+   */
+  size?: ToolbarSize;
+  /**
+   * `false` draws no toolbar of its own: no `Pane purpose="toolbar"` (no
+   * band, grip or rules under a style, no touch height), its look all the
+   * caller's `className`, and `edge` and `frame` unused. For a strip that
+   * draws itself, such as a block's header or a dialog's title bar.
+   */
+  pane?: boolean;
   /** `never` keeps every command's words, moving commands into the menu instead. */
   labelCollapse?: "auto" | "never";
   /** The ⋯ button's name. */
@@ -232,61 +251,69 @@ function Toolbar({
     [store],
   );
 
-  const bar = (
-    <Pane purpose="toolbar" edge={edge} frame={frame} asChild>
-      <ToolbarPrimitive.Root
-        ref={rootRef}
-        loop={loop}
-        dir={dir}
-        // Not a Tab stop: standing before all its parts, it would hand the
-        // focus on past a search's field to the commands. They hold their
-        // stop themselves (`ToolbarStore.stop`).
-        tabIndex={-1}
-        data-slot="toolbar"
-        data-size={size}
-        data-search-takeover={result.takeover ? "" : undefined}
+  const root = (
+    <ToolbarPrimitive.Root
+      ref={rootRef}
+      loop={loop}
+      dir={dir}
+      // Not a Tab stop: standing before all its parts, it would hand the
+      // focus on past a search's field to the commands. They hold their
+      // stop themselves (`ToolbarStore.stop`).
+      tabIndex={-1}
+      data-slot="toolbar"
+      data-size={size}
+      data-search-takeover={result.takeover ? "" : undefined}
+      className={cn(
+        "flex min-w-0 items-center gap-0.5 p-1",
+        // The parts held in place for the ⋯ menu are out of sight and out
+        // of the flow, and may still reach past the bar.
+        result.scrollable ? "overflow-x-auto" : "overflow-x-clip",
+        fit && "w-fit max-w-full",
+        // `xs` controls keep their height on touch too, so a second line
+        // starts one gap past `control-xs` under either pointer.
+        size === "xs" && "[--toolbar-row-cap:var(--spacing-control-xs)]",
+        className,
+      )}
+      onFocus={(event) => {
+        onFocus?.(event);
+        store.focusIn(event);
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        store.focusOut(event);
+      }}
+      {...props}
+    >
+      <div
+        ref={rowRef}
+        data-slot="toolbar-row"
         className={cn(
-          "flex min-w-0 items-center gap-0.5 p-1",
-          // The parts held in place for the ⋯ menu are out of sight and out
-          // of the flow, and may still reach past the bar.
-          result.scrollable ? "overflow-x-auto" : "overflow-x-clip",
-          fit && "w-fit max-w-full",
-          className,
+          // Nothing transitions in the frame a new layout is drawn in
+          // (`ToolbarStore`'s `markRelayout`).
+          "relative flex min-w-0 flex-1 items-center gap-[inherit] data-relayout:**:transition-none",
+          // Before the bar is measured (a prerendered page), what does not
+          // fit wraps onto a line of its own, cut off, rather than show
+          // half a button. A bar that holds something taller than its
+          // controls (SelectionBar's box) sets `--toolbar-row-cap` to it.
+          hydrated
+            ? "flex-nowrap"
+            : "max-h-[var(--toolbar-row-cap,var(--spacing-control))] flex-wrap overflow-hidden touch:max-h-[var(--toolbar-row-cap,var(--spacing-field-touch))]",
+          result.takeover &&
+            "[&>*:not([data-slot=toolbar-search],[data-toolbar-internal])]:hidden",
         )}
-        onFocus={(event) => {
-          onFocus?.(event);
-          store.focusIn(event);
-        }}
-        onBlur={(event) => {
-          onBlur?.(event);
-          store.focusOut(event);
-        }}
-        {...props}
       >
-        <div
-          ref={rowRef}
-          data-slot="toolbar-row"
-          className={cn(
-            // Nothing transitions in the frame a new layout is drawn in
-            // (`ToolbarStore`'s `markRelayout`).
-            "relative flex min-w-0 flex-1 items-center gap-[inherit] data-relayout:**:transition-none",
-            // Before the bar is measured (a prerendered page), what does not
-            // fit wraps onto a line of its own, cut off, rather than show
-            // half a button. A bar that holds something taller than its
-            // controls (SelectionBar's box) sets `--toolbar-row-cap` to it.
-            hydrated
-              ? "flex-nowrap"
-              : "max-h-[var(--toolbar-row-cap,var(--spacing-control))] flex-wrap overflow-hidden touch:max-h-[var(--toolbar-row-cap,var(--spacing-field-touch))]",
-            result.takeover &&
-              "[&>*:not([data-slot=toolbar-search],[data-toolbar-internal])]:hidden",
-          )}
-        >
-          {children}
-          {result.trigger?.at === "end" && <OverflowTrigger />}
-          <Rulers />
-        </div>
-      </ToolbarPrimitive.Root>
+        {children}
+        {result.trigger?.at === "end" && <OverflowTrigger />}
+        <Rulers />
+      </div>
+    </ToolbarPrimitive.Root>
+  );
+  const bar = pane ? (
+    <Pane purpose="toolbar" edge={edge} frame={frame} asChild>
+      {root}
     </Pane>
+  ) : (
+    root
   );
 
   return (
@@ -663,9 +690,22 @@ type ToolbarButtonProps = Omit<
 function ToolbarButton(props: ToolbarButtonProps) {
   const internal = React.useContext(ToolbarInternalContext);
   const item = React.useContext(ToolbarItemContext);
-  if (item?.surface === "overflow") return <ButtonMenuItem {...props} />;
-  if (!internal) return <LoneToolbarButton {...props} />;
-  return <BarToolbarButton {...props} />;
+  const named = withChildName(props);
+  if (item?.surface === "overflow") return <ButtonMenuItem {...named} />;
+  if (!internal) return <LoneToolbarButton {...named} />;
+  return <BarToolbarButton {...named} />;
+}
+
+/**
+ * With `asChild`, the name its child carries (`<a aria-label="Download">`) is
+ * its own: its tooltip shows it, and its row in the ⋯ menu reads it.
+ */
+function withChildName(props: ToolbarButtonProps): ToolbarButtonProps {
+  if (!props.asChild || props["aria-label"] !== undefined) return props;
+  if (!React.isValidElement<{ "aria-label"?: string }>(props.children))
+    return props;
+  const name = props.children.props["aria-label"];
+  return name === undefined ? props : { ...props, "aria-label": name };
 }
 
 const toIcon = (size: ToolbarButtonProps["size"]) => {
@@ -1158,14 +1198,16 @@ function BarSeparator({
 /**
  * Anything else on a toolbar, counted and moved as one part: give it
  * `overflow`, what it is in the ⋯ menu, or it stays on the bar. A `flex`
- * one takes the room left, down to `minWidth`. Its `overflow` renders in
- * the menu, beyond any context its own children provide: what it needs it
- * takes from the closure it is written in.
+ * one takes the room left, down to `minWidth`, or down to its
+ * `ToolbarItemText` cut to `keepChars`. Its `overflow` renders in the menu,
+ * beyond any context its own children provide: what it needs it takes from
+ * the closure it is written in.
  */
 function ToolbarItem({
   priority,
   flex = false,
   minWidth,
+  keepChars,
   active,
   overflow,
   className,
@@ -1177,6 +1219,14 @@ function ToolbarItem({
   priority?: ToolbarPriority;
   flex?: boolean;
   minWidth?: number;
+  /**
+   * With `flex`: its `ToolbarItemText` keeps at least its first `keepChars`
+   * characters (all of them when it has fewer), and the item never gets
+   * narrower than that, the commands going into the ⋯ menu first. Measured
+   * at each layout, in the text's own font; the larger of this and
+   * `minWidth` wins.
+   */
+  keepChars?: number;
   /**
    * Set away from its default: it leaves the bar last within its
    * `priority`, and is counted on the ⋯ while it is in there.
@@ -1201,7 +1251,17 @@ function ToolbarItem({
   }
   return (
     <BarItem
-      {...{ priority, flex, minWidth, active, overflow, className, style, ref }}
+      {...{
+        priority,
+        flex,
+        minWidth,
+        keepChars,
+        active,
+        overflow,
+        className,
+        style,
+        ref,
+      }}
       {...props}
     >
       {children}
@@ -1209,10 +1269,53 @@ function ToolbarItem({
   );
 }
 
+/** The `keepChars` of a title's item: a block header's name, a dialog title bar's title. */
+const TITLE_KEEP_CHARS = 20;
+
+const px = (value: string) => Number.parseFloat(value) || 0;
+
+/**
+ * The narrowest a `flex` item gets with its text cut to `chars` characters
+ * and an ellipsis. Worked out from its content, not its own width: a `flex`
+ * item takes the room the row has left, which says nothing of what it holds.
+ */
+function keepWidth(el: HTMLElement, chars: number): number {
+  const text = el.querySelector<HTMLElement>("[data-slot=toolbar-item-text]");
+  if (!text) return 0;
+  const style = getComputedStyle(el);
+  // Laid out by its content: its children grow into nothing, so each is as
+  // wide as it holds, the text's own box already cut to what it shows.
+  const children = [...el.children].filter((child) => {
+    const own = getComputedStyle(child);
+    return own.display !== "none" && own.position !== "absolute";
+  });
+  const content =
+    px(style.paddingLeft) +
+    px(style.paddingRight) +
+    children.reduce((sum, child) => sum + outerWidth(child), 0) +
+    px(style.columnGap) * Math.max(children.length - 1, 0);
+  const shown = text.getBoundingClientRect().width;
+  // Cut short by its own box, or by a button or link in it that cuts its
+  // own words short: either holds back what it does not show.
+  let held = Math.max(0, text.scrollWidth - text.clientWidth);
+  for (const inner of text.querySelectorAll("*")) {
+    held = Math.max(held, inner.scrollWidth - inner.clientWidth);
+  }
+  const whole = shown + held;
+  const letters = [...(text.textContent ?? "").trim()];
+  const cut =
+    letters.length <= chars
+      ? whole
+      : (fontTextWidth(text, `${letters.slice(0, chars).join("")}…`) ??
+        (whole * (chars + 1)) / letters.length);
+  return content - shown + Math.min(whole, cut);
+}
+
 function BarItem({
   priority,
   flex,
   minWidth,
+  keepChars,
   active,
   overflow,
   className,
@@ -1233,7 +1336,14 @@ function BarItem({
           ? overflow({ close: close ?? (() => {}) })
           : overflow,
     },
-    measure: flex ? () => ({ width: minWidth ?? 0 }) : undefined,
+    measure: flex
+      ? (_view, el) => ({
+          width: Math.max(
+            minWidth ?? 0,
+            keepChars === undefined ? 0 : keepWidth(el, keepChars),
+          ),
+        })
+      : undefined,
   });
   const overflowed = unit.view === "overflow";
   const composed = useComposedRef(ref, unit.ref);
@@ -1258,14 +1368,72 @@ function BarItem({
   );
 }
 
+/**
+ * The text of a `ToolbarItem` that is cut short to fit, down to the item's
+ * `keepChars`. The bar lays itself out again when its words or its font
+ * change. Outside a `ToolbarItem`, only the span.
+ */
+function ToolbarItemText({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"span">) {
+  const store = React.useContext(ToolbarInternalContext)?.store;
+  const own = React.useRef<HTMLSpanElement | null>(null);
+  const composed = useComposedRef(ref, own);
+  React.useLayoutEffect(() => {
+    const el = own.current;
+    if (!store || !el) return;
+    store.observe(el);
+    return () => store.unobserve(el);
+  }, [store]);
+  // Cut short, new words change no box the bar watches.
+  const words = React.useRef<string | null>(null);
+  React.useLayoutEffect(() => {
+    const next = own.current?.textContent ?? "";
+    if (next === words.current) return;
+    words.current = next;
+    store?.schedule();
+  });
+  return (
+    <span
+      {...props}
+      ref={composed}
+      data-slot="toolbar-item-text"
+      className={cn("min-w-0 truncate", className)}
+    />
+  );
+}
+
+type ToolbarFocusableProps = {
+  /** Its child is a link (`a[href]`), which takes no `type`. */
+  link?: boolean;
+  /** Skipped by the arrow keys, as the button it wraps is when disabled. */
+  disabled?: boolean;
+  children: React.ReactElement;
+};
+
+/**
+ * Puts its one child, a button or a link (or a trigger given one through
+ * `asChild`), in its toolbar's arrow-key order, sharing the one Tab stop of
+ * the bar's commands. For a button or link a `ToolbarItem` draws itself.
+ * Outside a toolbar, or in its ⋯ menu, it renders the child as it is.
+ */
+function ToolbarFocusable(props: ToolbarFocusableProps) {
+  return <Roving {...props} />;
+}
+
 export {
+  TITLE_KEEP_CHARS,
   Toolbar,
   ToolbarButton,
   type ToolbarCloseOverflowOptions,
   type ToolbarContextValue,
+  ToolbarFocusable,
   ToolbarGroup,
   ToolbarItem,
   type ToolbarItemContextValue,
+  ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
   ToolbarOverflow,

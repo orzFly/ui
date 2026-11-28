@@ -15,7 +15,9 @@ import {
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import { Pane } from "@orz/ui/components/pane";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { DownloadIcon, PrinterIcon, Share2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { fn } from "storybook/test";
@@ -94,25 +96,39 @@ export const NoCloseButton: Story = {
   ),
 };
 
+/**
+ * The X as the last control of a `DialogTitleBar`, sharing its centre and right edge. The row is a
+ * toolbar: drag the dialog's corner to narrow it, and the commands hide their words, then go into
+ * a ⋯ before the X, which always stays.
+ */
 export const TitleBarCloseButton: Story = {
   render: (args) => (
     <Dialog {...args}>
       <DialogTrigger asChild>
         <Button variant="outline">Open</Button>
       </DialogTrigger>
-      <DialogContent showCloseButton={false}>
-        <DialogTitleBar>
-          <DialogTitle className="min-w-0 flex-1 truncate">
-            report.pdf
-          </DialogTitle>
-          <Button variant="ghost" size="sm">
-            Download
-          </Button>
+      <DialogContent
+        showCloseButton={false}
+        className="min-w-56 resize-x overflow-hidden"
+      >
+        <DialogTitleBar aria-label="report.pdf">
+          <DialogTitle>report.pdf</DialogTitle>
+          <ToolbarButton>
+            <DownloadIcon />
+            <ToolbarLabel>Download</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton>
+            <Share2Icon />
+            <ToolbarLabel>Share</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton>
+            <PrinterIcon />
+            <ToolbarLabel>Print</ToolbarLabel>
+          </ToolbarButton>
           <DialogCloseButton />
         </DialogTitleBar>
         <DialogDescription>
-          The X is the last control of the title row, sharing its centre and
-          right edge, instead of pinned to the corner.
+          Quarterly figures for the support queue, 12 pages, updated on Monday.
         </DialogDescription>
       </DialogContent>
     </Dialog>

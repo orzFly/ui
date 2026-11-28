@@ -113,7 +113,17 @@ menu is called with the menu item's event, not its button's.
 
 A title that takes the room the commands leave is a `ToolbarItem` with `flex` and a `minWidth`,
 never text that grows or shrinks by itself: the bar cannot know how wide such text wants to be,
-so it moves the wrong parts, and warns in development.
+so it moves the wrong parts, and warns in development. A title the reader names the thing by, a
+file's name, takes `keepChars` instead, its text in a `ToolbarItemText`: the item keeps that many
+of its first characters, all of a shorter title, and the commands go into the `⋯` first.
+
+A button or a link an item draws itself (a name that opens a file, a trigger of the item's own
+menu) is wrapped in `ToolbarFocusable`, so it shares the bar's one Tab stop and the arrow keys
+reach it; left bare, it is a Tab stop of its own beside the bar's.
+
+A strip that draws itself, such as a block's header or a dialog's title bar, is a `Toolbar` with
+`pane={false}`, which leaves its look to the strip's own classes; `size="xs"` gives its commands
+the smallest size.
 
 ## Set away from its default
 

@@ -1,10 +1,24 @@
 import { Button } from "@orz/ui/components/button";
+import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
 import {
   Popover,
+  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@orz/ui/components/popover";
+import {
+  ToolbarButton,
+  ToolbarFocusable,
+  ToolbarItem,
+  ToolbarLabel,
+  useToolbar,
+  useToolbarItem,
+} from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
+import {
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
+} from "@orz/ui-content";
 import {
   useAttachmentViewer,
   useContentCollapse,
@@ -32,7 +46,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
 import { CappedCodeBlock } from "./capped-code-block.tsx";
 import {
   LoadingCodeFallback,
@@ -231,34 +244,94 @@ function FileList({
   );
 }
 
-function FilesMenu({
-  files,
-  stats,
-  onJump,
-}: {
+type FilesMenuProps = {
   files: FileDiffMetadata[];
   stats: Stat[];
   onJump?: (index: number) => void;
-}) {
+};
+
+/**
+ * "3 files +24 −5 ⌄", a part of the bar it stands in: in the ⋯ a row that, chosen, opens the
+ * list against the ⋯, as a `FilterMenu` gone into the ⋯ does.
+ */
+function FilesMenu(props: FilesMenuProps) {
   const [open, setOpen] = useState(false);
-  const total = stats.reduce(
+  const total = props.stats.reduce(
     (sum, s) => ({ plus: sum.plus + s.plus, minus: sum.minus + s.minus }),
     { plus: 0, minus: 0 },
   );
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          className="font-normal text-muted-foreground"
+    <ToolbarItem
+      overflow={({ close }) => (
+        <DropdownMenuItem
+          onSelect={() => {
+            close({ restoreFocus: false });
+            // Once the ⋯ menu has let go of the focus, which the list takes.
+            queueMicrotask(() => setOpen(true));
+          }}
         >
-          <span className="tabular-nums">{files.length} files</span>
+          <span className="flex-1 tabular-nums">
+            {props.files.length} files
+          </span>
           <Counts {...total} />
-          <ChevronDownIcon />
-        </Button>
-      </PopoverTrigger>
+          <ChevronRightIcon aria-hidden />
+        </DropdownMenuItem>
+      )}
+    >
+      <FilesPopover
+        {...props}
+        total={total}
+        open={open}
+        onOpenChange={setOpen}
+      />
+    </ToolbarItem>
+  );
+}
+
+/** The trigger and its list, inside the `ToolbarItem`, so it reads whether that is in the ⋯. */
+function FilesPopover({
+  files,
+  stats,
+  onJump,
+  total,
+  open,
+  onOpenChange: setOpen,
+}: FilesMenuProps & {
+  total: Stat;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const fromMore = useToolbarItem()?.overflowed === true;
+  const more = useToolbar()?.overflowTriggerRef;
+  const trigger = useRef<HTMLButtonElement>(null);
+  const anchorOf = () => (fromMore ? more?.current : null) ?? trigger.current;
+  // Always mounted: Radix wraps the trigger in an anchor of its own only
+  // without one, and swapping that wrapper in and out remounts the trigger.
+  const anchor = {
+    get contextElement() {
+      return anchorOf() ?? undefined;
+    },
+    getBoundingClientRect: () =>
+      anchorOf()?.getBoundingClientRect() ?? new DOMRect(),
+  };
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverAnchor virtualRef={{ current: anchor }} />
+      <ToolbarFocusable>
+        <PopoverTrigger asChild>
+          <Button
+            ref={trigger}
+            type="button"
+            size="xs"
+            variant="ghost"
+            className="font-normal text-muted-foreground"
+          >
+            <span className="tabular-nums">{files.length} files</span>
+            <Counts {...total} />
+            <ChevronDownIcon />
+          </Button>
+        </PopoverTrigger>
+      </ToolbarFocusable>
       <PopoverContent
         align="end"
         // The padding matches the width cap's 1rem a side. At the default 8px
@@ -266,6 +339,12 @@ function FilesMenu({
         // other, out past a dialog it opened from, whose own margin is 1rem.
         collisionPadding={16}
         className="max-h-[55vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
+        onCloseAutoFocus={(event) => {
+          // Opened from the ⋯ menu, the focus goes back to the ⋯.
+          if (!fromMore) return;
+          event.preventDefault();
+          more?.current?.focus({ preventScroll: true });
+        }}
       >
         <FileList
           files={files}
@@ -332,11 +411,10 @@ export type PatchViewProps = {
    */
   collapsible?: boolean;
   /**
-   * Where the surrounding title bar takes the controls (`useContentTitleBar`);
-   * null until it has mounted. Undefined, the patch draws a frame of its own,
-   * with Copy.
+   * The slot of the title bar around, lent for the controls (`useContentTitleBar`). Without one
+   * the patch draws a frame of its own, with Copy.
    */
-  titleBar?: HTMLElement | null;
+  titleBar?: ContentTitleBarSlot;
   /** A filename for the patch, which the frame it draws offers as a download. */
   title?: string;
   /** A fence's tag, shown in the frame while the text is not drawn as a patch. */
@@ -371,10 +449,13 @@ function PatchControls({
   onUnfold: (index: number) => void;
   view: ViewRef;
 }) {
+  // Read where the controls are drawn: in a card's title bar that is inside
+  // the card's collapse, as the diffs are; in the patch's own frame, inside
+  // the frame's.
   const box = useFit(fit);
   const { files, stats } = drawn;
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5">
+    <>
       {files.length > 1 && !raw && (
         <FilesMenu
           files={files}
@@ -393,25 +474,21 @@ function PatchControls({
           }
         />
       )}
-      <Button
+      <ToolbarButton
         type="button"
         size="xs"
-        variant="ghost"
         aria-pressed={raw}
-        title={raw ? "Back to the diff" : "The patch as written"}
+        tooltip={raw ? "Back to the diff" : "The patch as written"}
         className={cn(
           "font-normal text-muted-foreground",
           raw && "bg-muted text-foreground pressed-cue",
-          // Under raymond a toolbar button that latches, sunk by a pixel
-          // over the dithered face while on, as @orz/ui's Toggle is.
-          "raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
         )}
         onClick={onRaw}
       >
         <CodeIcon />
-        raw
-      </Button>
-    </span>
+        <ToolbarLabel>raw</ToolbarLabel>
+      </ToolbarButton>
+    </>
   );
 }
 
@@ -671,7 +748,9 @@ export function PatchView({
   if (!framed) {
     return (
       <>
-        {titleBar !== null && createPortal(controls, titleBar)}
+        <ContentTitleBarControls slot={titleBar}>
+          {controls}
+        </ContentTitleBarControls>
         {body}
       </>
     );

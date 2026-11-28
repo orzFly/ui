@@ -207,13 +207,13 @@ describe("the viewer's comparison", () => {
   it("disables the zoom controls once an image fails to load", () => {
     render(<Viewer pairs={[pair("shot.png")]} />);
     const readout = () =>
-      screen.getByRole("button", { name: "zoom and display options" });
+      screen.getByRole("button", { name: "Zoom and display options" });
     expect(readout()).not.toHaveProperty("disabled", true);
     act(() => {
       fireEvent.error(canvas().querySelectorAll("img")[1] as Element);
     });
     expect(readout()).toHaveProperty("disabled", true);
-    expect(screen.getByRole("button", { name: "zoom in" })).toHaveProperty(
+    expect(screen.getByRole("button", { name: "Zoom in" })).toHaveProperty(
       "disabled",
       true,
     );
@@ -244,14 +244,14 @@ describe("the viewer's comparison", () => {
     render(<Viewer pairs={[pair("a.png"), pair("b.png"), pair("c.png")]} />);
     expect(title()).toBe("a.png");
     expect(screen.getByText("1 / 3")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "next comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next comparison" }));
     expect(title()).toBe("b.png");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
     expect(title()).toBe("c.png");
     fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
     expect(title()).toBe("a.png");
     fireEvent.click(
-      screen.getByRole("button", { name: "previous comparison" }),
+      screen.getByRole("button", { name: "Previous comparison" }),
     );
     expect(title()).toBe("c.png");
   });
@@ -259,7 +259,7 @@ describe("the viewer's comparison", () => {
   it("has no paging for a lone comparison", () => {
     render(<Viewer pairs={[pair("a.png")]} />);
     expect(
-      screen.queryByRole("button", { name: "next comparison" }),
+      screen.queryByRole("button", { name: "Next comparison" }),
     ).toBeNull();
   });
 
@@ -337,8 +337,8 @@ describe("the viewer's comparison of drawings", () => {
   it("stays stacked once maximized in a narrow canvas", () => {
     narrow();
     render(<Viewer pairs={[DRAWINGS]} />);
-    fireEvent.click(screen.getByRole("button", { name: "maximize" }));
-    expect(screen.getByRole("button", { name: "restore size" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
+    expect(screen.getByRole("button", { name: "Restore size" })).toBeTruthy();
     expect(canvas().dataset.direction).toBe("column");
   });
 
@@ -376,16 +376,18 @@ describe("the viewer's comparison of drawings", () => {
     expect(title()).toBe("flow.mmd");
     expect(screen.getByText("mermaid · sequence")).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Download/ })).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "next comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next comparison" }));
     expect(title()).toBe("b.png");
     expect(screen.getByRole("link", { name: "Download v2" })).toBeTruthy();
   });
 
   it("offers only fit and 100% in the zoom menu", async () => {
     render(<Viewer pairs={[DRAWINGS]} />);
-    const bar = screen.getByRole("heading").parentElement as HTMLElement;
+    const bar = screen
+      .getByRole("heading")
+      .closest("[data-slot=dialog-title-bar]") as HTMLElement;
     const readout = within(bar).getByRole("button", {
-      name: "zoom and display options",
+      name: "Zoom and display options",
     });
     fireEvent.pointerDown(readout, { button: 0, pointerType: "mouse" });
     await waitFor(() => expect(screen.getByRole("menu")).toBeTruthy());
@@ -463,7 +465,7 @@ describe("the viewer's comparison footer", () => {
       fireEvent.click(copy());
     });
     expect(copy().querySelector("[data-icon=copied]")).not.toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "next comparison" }));
+    fireEvent.click(screen.getByRole("button", { name: "Next comparison" }));
     expect(copy().querySelector("[data-icon=copied]")).toBeNull();
   });
 

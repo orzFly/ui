@@ -244,7 +244,7 @@ describe("imagePairs in the viewer", () => {
     );
     expect(within(dialog).getByText("2 / 2")).toBeTruthy();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "next comparison" }),
+      within(dialog).getByRole("button", { name: "Next comparison" }),
     );
     expect(within(dialog).getByRole("heading").textContent).toBe(
       "a.png → b.png",
@@ -279,7 +279,7 @@ describe("imagePairs in the viewer", () => {
     expect(heading()).toBe("c.png → d.png");
     expect(within(dialog).getByText("2 / 2")).toBeTruthy();
     fireEvent.click(
-      within(dialog).getByRole("button", { name: "previous comparison" }),
+      within(dialog).getByRole("button", { name: "Previous comparison" }),
     );
     expect(heading()).toBe("a.png → b.png");
   });

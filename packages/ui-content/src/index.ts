@@ -27,7 +27,14 @@ export {
   useContentMaxDepth,
 } from "./registry.tsx";
 export { type SourceText, useSourceText } from "./source-text.ts";
-export { ContentTitleBar, useContentTitleBar } from "./title-bar.tsx";
+export {
+  ContentTitleBar,
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
+  useContentTitleBar,
+  useContentTitleBarSlot,
+} from "./title-bar.tsx";
 export type {
   ContentDisplay,
   ContentProps,

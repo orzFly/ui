@@ -1,6 +1,12 @@
 import { ModuleMarker } from "@orz/ui/components/card";
+import {
+  TITLE_KEEP_CHARS,
+  Toolbar,
+  ToolbarItem,
+  ToolbarItemText,
+} from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
-import type * as React from "react";
+import * as React from "react";
 
 /**
  * The edge around a block in a document: a ring, and under raymond a sunken well in the window
@@ -25,21 +31,29 @@ export function ContentFrame({
 export type ContentHeaderProps = {
   /** The kind's icon, drawn in the module marker. */
   icon: React.ReactNode;
-  /** The block's name: text, or the link or button it is. Monospace, truncated. */
+  /**
+   * The block's name: text, or the link or button it is, wrapped in `ToolbarFocusable` (`link`
+   * for a link) so the arrow keys reach it. Monospace, cut short to fit.
+   */
   name?: React.ReactNode;
   /** Shown in place of a name, muted: a fence's language. */
   lang?: string;
   /** A short muted note after the name, such as a size. */
   meta?: React.ReactNode;
   /**
-   * The controls at the end: `ToolbarButton`s at `icon-xs`, a renderer's title-bar spot. They
-   * take the header's colour for its controls, under every style.
+   * The block's commands, as toolbar parts themselves (`ToolbarButton`, `ToolbarItem`, a
+   * renderer's title-bar outlet), wrapped in nothing: short of room they go into the header's ⋯.
+   * They take the header's colour for its controls, under every style.
    */
   children?: React.ReactNode;
   className?: string;
 };
 
-/** A block's header: its marker, name and controls, the one strip every named block takes. */
+/**
+ * A block's header: its marker, name and commands, the one strip every named block takes. It is
+ * an `xs` `Toolbar` named by the block's name, which keeps its first `TITLE_KEEP_CHARS`
+ * characters while the commands give way by the toolbar's rules.
+ */
 export function ContentHeader({
   icon,
   name,
@@ -48,35 +62,45 @@ export function ContentHeader({
   children,
   className,
 }: ContentHeaderProps) {
+  const nameId = React.useId();
+  const named = name !== undefined || (lang !== undefined && lang !== "");
   return (
-    <div
+    <Toolbar
+      size="xs"
+      pane={false}
       data-slot="content-header"
+      aria-labelledby={named ? nameId : undefined}
       // On touch as tall as a hit area, since the frame clips; its buttons'
       // own margins leave the room at its end. Under raymond a band of the
-      // face along the top of the well.
+      // face along the top of the well. A ghost button takes the colour it
+      // sits in until hovered: muted on the strip, the text colour on
+      // raymond's face.
       className={cn(
-        "flex min-h-row items-center gap-2 border-b bg-muted py-0.5 pr-1 pl-2 text-ui-sm text-muted-foreground select-none touch:min-h-touch raymond:border-b-0 raymond:bg-(--3d-face)",
+        "min-h-row border-b bg-muted py-0.5 pr-1 pl-2 text-ui-sm text-muted-foreground select-none touch:min-h-touch raymond:border-b-0 raymond:bg-(--3d-face) raymond:text-foreground",
         className,
       )}
     >
-      <ModuleMarker icon={icon} />
-      {name !== undefined ? (
-        <span className="min-w-0 truncate font-mono text-foreground">
-          {name}
-        </span>
-      ) : (
-        lang !== undefined &&
-        lang !== "" && <span className="truncate font-mono">{lang}</span>
-      )}
-      {meta !== undefined && <span className="shrink-0">{meta}</span>}
-      {/* A ghost button takes the colour it sits in until hovered: muted on
-          the strip, the text colour on raymond's face. */}
-      <span
-        data-slot="content-header-controls"
-        className="ml-auto flex shrink-0 items-center gap-0.5 raymond:text-foreground"
-      >
-        {children}
-      </span>
-    </div>
+      <ToolbarItem flex keepChars={TITLE_KEEP_CHARS} className="gap-2 pe-1.5">
+        <ModuleMarker icon={icon} />
+        {name !== undefined ? (
+          <ToolbarItemText id={nameId} className="font-mono text-foreground">
+            {name}
+          </ToolbarItemText>
+        ) : (
+          named && (
+            <ToolbarItemText
+              id={nameId}
+              className="font-mono text-muted-foreground"
+            >
+              {lang}
+            </ToolbarItemText>
+          )
+        )}
+        {meta !== undefined && (
+          <span className="shrink-0 text-muted-foreground">{meta}</span>
+        )}
+      </ToolbarItem>
+      {children}
+    </Toolbar>
   );
 }

@@ -1,8 +1,12 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { createPortal } from "react-dom";
+import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DocumentCard } from "../../src/attachment/index.ts";
-import { type ContentSource, useContentTitleBar } from "../../src/index.ts";
+import {
+  type ContentSource,
+  ContentTitleBarControls,
+  useContentTitleBar,
+} from "../../src/index.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -20,12 +24,14 @@ const bar = () => document.querySelector("[data-slot=content-collapse-bar]");
 
 const SOURCE: ContentSource = { kind: "file", name: "a.t" };
 
-/** Portals a "tool" button into the title bar lent for `SOURCE`. */
+/** Puts a "tool" button in the title bar lent for `SOURCE`. */
 function Tool() {
-  const target = useContentTitleBar(SOURCE);
-  return target
-    ? createPortal(<button type="button">tool</button>, target)
-    : null;
+  const slot = useContentTitleBar(SOURCE);
+  return slot ? (
+    <ContentTitleBarControls slot={slot}>
+      <ToolbarButton>tool</ToolbarButton>
+    </ContentTitleBarControls>
+  ) : null;
 }
 
 describe("DocumentCard", () => {
@@ -34,7 +40,7 @@ describe("DocumentCard", () => {
       <DocumentCard
         name="spec.md"
         meta="1.5 KB"
-        headerActions={<button type="button">v3</button>}
+        headerActions={<ToolbarButton>v3</ToolbarButton>}
         titleBarFor={SOURCE}
         downloadUrl="https://app.example/files/spec.md"
         onExpand={() => {}}
@@ -42,20 +48,18 @@ describe("DocumentCard", () => {
         <Tool />
       </DocumentCard>,
     );
-    await screen.findByRole("button", { name: "tool" });
+    const tool = await screen.findByRole("button", { name: "tool" });
+    // A part of the header's own row, as the card's buttons are.
+    expect(tool.parentElement?.dataset.slot).toBe("toolbar-row");
     const header = container.querySelector(
       "[data-slot=content-header]",
     ) as HTMLElement;
     const labels = [...header.querySelectorAll("button, a")]
+      .filter((el) => !el.closest("[data-toolbar-internal]"))
       .map((el) => el.getAttribute("aria-label") ?? el.textContent)
       // The name, which opens the viewer too.
       .slice(1);
-    expect(labels).toEqual([
-      "tool",
-      "v3",
-      "download spec.md",
-      "expand spec.md",
-    ]);
+    expect(labels).toEqual(["tool", "v3", "Download", "Open in the viewer"]);
     expect(screen.getByText("1.5 KB")).toBeTruthy();
     expect(header.querySelector("[data-slot=module-marker] svg")).not.toBe(
       null,
@@ -72,12 +76,12 @@ describe("DocumentCard", () => {
         body
       </DocumentCard>,
     );
-    const download = screen.getByLabelText("download spec.md");
+    const download = screen.getByLabelText("Download");
     expect(download.tagName).toBe("A");
     expect(download.getAttribute("href")).toBe(
       "https://app.example/files/spec.md",
     );
-    const expand = screen.getByLabelText("expand spec.md");
+    const expand = screen.getByLabelText("Open in the viewer");
     expect(expand.tagName).toBe("BUTTON");
     for (const control of [download, expand]) {
       expect(control.dataset.slot).toBe("toolbar-button");
@@ -96,14 +100,31 @@ describe("DocumentCard", () => {
         body
       </DocumentCard>,
     );
-    fireEvent.click(screen.getByLabelText("expand spec.md"));
+    fireEvent.click(screen.getByLabelText("Open in the viewer"));
     fireEvent.click(screen.getByText("spec.md"));
     expect(onExpand).toHaveBeenCalledTimes(2);
   });
 
+  it("names its header by the file and puts the name button in the arrow-key order", async () => {
+    render(
+      <DocumentCard name="spec.md" onExpand={() => {}}>
+        body
+      </DocumentCard>,
+    );
+    await act(async () => {});
+    const header = screen.getByRole("toolbar", { name: "spec.md" });
+    const name = screen.getByRole("button", { name: "spec.md" });
+    // The header's one Tab stop, the first in its arrow-key order.
+    expect(name.tabIndex).toBe(0);
+    expect(
+      screen.getByRole("button", { name: "Open in the viewer" }).tabIndex,
+    ).toBe(-1);
+    expect(header.contains(name)).toBe(true);
+  });
+
   it("draws no expand controls without onExpand", () => {
     render(<DocumentCard name="spec.md">body</DocumentCard>);
-    expect(screen.queryByLabelText("expand spec.md")).toBeNull();
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByText("spec.md").tagName).toBe("SPAN");
   });

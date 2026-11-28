@@ -254,7 +254,7 @@ describe("MermaidCompare", () => {
       expect(heading()).toBe("second.mmd");
       expect(within(dialog).getByText("2 / 2")).toBeTruthy();
       fireEvent.click(
-        within(dialog).getByRole("button", { name: "previous comparison" }),
+        within(dialog).getByRole("button", { name: "Previous comparison" }),
       );
       expect(heading()).toBe("first.mmd");
     });

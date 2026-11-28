@@ -14,6 +14,14 @@ import {
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
+import {
+  TITLE_KEEP_CHARS,
+  Toolbar,
+  ToolbarFocusable,
+  ToolbarItem,
+  ToolbarItemText,
+  ToolbarOverflow,
+} from "./toolbar.tsx";
 
 /** Room left in `delta`'s direction, by the axis the gesture is mostly on. */
 function hasScrollRoom(node: Element, horizontal: boolean, delta: number) {
@@ -378,9 +386,26 @@ function DialogContent({
  * The X on its own, for a dialog whose title bar is a row of controls: laid
  * out as the row's last item it shares their centre and right edge, which
  * the corner-pinned one cannot know. Pass `showCloseButton={false}` to that
- * dialog's content.
+ * dialog's content. In a `DialogTitleBar` it never goes into the ⋯ menu,
+ * which stands before it.
  */
-function DialogCloseButton({
+function DialogCloseButton(props: React.ComponentProps<typeof Button>) {
+  const inBar = React.useContext(InTitleBar);
+  if (!inBar) return <CloseButton {...props} />;
+  return (
+    <>
+      {/* The X is the row's last control, so the ⋯ stands before it. */}
+      <ToolbarOverflow />
+      <ToolbarItem>
+        <ToolbarFocusable>
+          <CloseButton {...props} />
+        </ToolbarFocusable>
+      </ToolbarItem>
+    </>
+  );
+}
+
+function CloseButton({
   className,
   ...props
 }: React.ComponentProps<typeof Button>) {
@@ -463,13 +488,26 @@ function DialogFooter({
 const InTitleBar = React.createContext(false);
 
 /**
- * A title row: the `DialogTitle` and the controls that act on the dialog's subject beside it,
- * ending with a `DialogCloseButton` (pass `showCloseButton={false}` to the content).
+ * A title row, a `Toolbar` of its own look: the `DialogTitle` and the
+ * controls that act on the dialog's subject beside it, ending with a
+ * `DialogCloseButton` (pass `showCloseButton={false}` to the content). What
+ * does not fit goes into a ⋯ before the X, by the toolbar's rules; the title
+ * keeps its first `TITLE_KEEP_CHARS` characters, and the X always stays.
+ * Name it with `aria-label`.
  */
-function DialogTitleBar({ className, ...props }: React.ComponentProps<"div">) {
+function DialogTitleBar({
+  className,
+  size = "sm",
+  ...props
+}: Omit<
+  React.ComponentProps<typeof Toolbar>,
+  "pane" | "fit" | "edge" | "frame"
+>) {
   return (
     <InTitleBar.Provider value={true}>
-      <div
+      <Toolbar
+        pane={false}
+        size={size}
         data-slot="dialog-title-bar"
         // Under raymond the whole row is the caption, as DialogTitle alone
         // is, and its icon buttons the small raised caption boxes. On touch
@@ -477,8 +515,12 @@ function DialogTitleBar({ className, ...props }: React.ComponentProps<"div">) {
         // what its 16px leave of that, as the corner X does.
         className={cn(
           "-mx-4 -mt-4 flex items-center gap-1 border-b bg-muted px-4 py-1.5",
-          "raymond:mx-[calc(var(--spacing)*-4+3px)] raymond:mt-[calc(var(--spacing)*-4+3px)] raymond:min-h-4.5 raymond:touch:min-h-touch raymond:border-b-0 raymond:bg-[linear-gradient(to_right,var(--caption),color-mix(in_oklab,var(--caption),var(--caption-gradient))_60%,var(--caption-gradient))] raymond:py-0 raymond:pr-0.5 raymond:pl-[3px] raymond:font-bold raymond:text-(--caption-foreground) raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:bg-[linear-gradient(to_right,var(--caption-inactive),var(--caption-inactive-gradient))] raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:text-(--caption-inactive-foreground) raymond:[--muted-foreground:currentColor] raymond:[&>[data-slot=module-marker]]:bg-transparent raymond:[&>[data-slot=module-marker]]:text-current raymond:gap-0.5",
+          "raymond:mx-[calc(var(--spacing)*-4+3px)] raymond:mt-[calc(var(--spacing)*-4+3px)] raymond:min-h-4.5 raymond:touch:min-h-touch raymond:border-b-0 raymond:bg-[linear-gradient(to_right,var(--caption),color-mix(in_oklab,var(--caption),var(--caption-gradient))_60%,var(--caption-gradient))] raymond:py-0 raymond:pr-0.5 raymond:pl-[3px] raymond:font-bold raymond:text-(--caption-foreground) raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:bg-[linear-gradient(to_right,var(--caption-inactive),var(--caption-inactive-gradient))] raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:text-(--caption-inactive-foreground) raymond:[--muted-foreground:currentColor] raymond:[&_[data-slot=module-marker]]:bg-transparent raymond:[&_[data-slot=module-marker]]:text-current raymond:gap-0.5",
           "raymond:[&_button[data-size^=icon]]:h-3.5 raymond:[&_button[data-size^=icon]]:w-4 raymond:[&_button[data-size^=icon]]:min-w-0 raymond:touch:[&_button[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:[&_button[data-size^=icon]]:bg-(--3d-face) raymond:[&_button[data-size^=icon]]:text-foreground raymond:[&_button[data-size^=icon]]:shadow-raised raymond:[&_button[data-size^=icon]:active]:shadow-pressed raymond:[&_button[data-size^=icon]:hover]:bg-(--3d-face) raymond:[&_button[data-size^=icon]:hover]:shadow-raised raymond:[&_button[data-size^=icon]:focus-visible]:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[&_button[data-size^=icon]]:[--focus-offset:-3px] raymond:[&_button[data-size^=icon]_svg]:size-2.5 raymond:[&_button[data-size^=icon]_svg]:stroke-3",
+          // Its buttons with words are raised boxes of the same height, the
+          // window text on the face: the caption's white over the light end
+          // of its gradient reads at about 2:1. One held on sinks.
+          "raymond:[&_button:not([data-size^=icon])]:h-3.5 raymond:[&_button:not([data-size^=icon])]:min-h-0 raymond:[&_button:not([data-size^=icon])]:px-1 raymond:[&_button:not([data-size^=icon])]:bg-(--3d-face) raymond:[&_button:not([data-size^=icon])]:text-foreground raymond:[&_button:not([data-size^=icon])]:font-normal raymond:[&_button:not([data-size^=icon])]:shadow-raised raymond:[&_button:not([data-size^=icon])]:[--muted-foreground:var(--foreground)] raymond:[&_button:not([data-size^=icon]):hover]:bg-(--3d-face) raymond:[&_button:not([data-size^=icon]):hover]:shadow-raised raymond:[&_button:not([data-size^=icon]):active]:shadow-pressed raymond:[&_button:not([data-size^=icon])[aria-pressed=true]]:shadow-pressed raymond:[&_button:not([data-size^=icon]):focus-visible]:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[&_button:not([data-size^=icon])]:[--focus-offset:-3px] raymond:[&_button:not([data-size^=icon])_svg]:size-3",
           className,
         )}
         {...props}
@@ -498,12 +540,12 @@ function DialogTitle({
   icon?: React.ReactNode;
 }) {
   const inBar = React.useContext(InTitleBar);
-  return (
+  const title = (
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
         "font-heading text-title leading-none font-medium flex items-center gap-2",
-        inBar && "raymond:font-bold",
+        inBar && "min-w-0 raymond:font-bold",
         // Under raymond the title is the window's title bar: it spans the
         // top in the caption gradient, three pixels in from the frame, grey
         // while the dialog does not hold the focus; quiet text in it and the
@@ -515,8 +557,21 @@ function DialogTitle({
       {...props}
     >
       <ModuleMarker icon={icon} />
-      {children}
+      {inBar ? (
+        // Cut short on a line one font size tall, which would clip its
+        // descenders: the padding widens the clip, the margin gives the
+        // height back.
+        <ToolbarItemText className="-my-1 py-1">{children}</ToolbarItemText>
+      ) : (
+        children
+      )}
     </DialogPrimitive.Title>
+  );
+  if (!inBar) return title;
+  return (
+    <ToolbarItem flex keepChars={TITLE_KEEP_CHARS}>
+      {title}
+    </ToolbarItem>
   );
 }
 

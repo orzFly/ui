@@ -113,7 +113,8 @@ A code block's frame, which `codeContent`, `patchContent` and `@orz/ui-mermaid` 
   covers a line for good.
 - A `title` (a filename) draws `@orz/ui-content`'s `ContentHeader` in place of the toolbar, the
   header every named block in a document takes, whose name is an `a[href]` with `download` on a
-  blob of the text. An `icon` draws the header too, with `lang` as its name.
+  blob of the text. An `icon` draws the header too, with `lang` as its name. The header is a
+  toolbar: short of room its controls go into a `⋯` from the end, Copy last.
 - `collapsible` cuts the content at 20 lines (or half the screen), fading out above a **Show
   all** bar that draws the rest in place, as every long block in a document is cut
   (`ContentCollapse`). `true` cuts from the first frame and names `text`'s line count;
@@ -190,9 +191,11 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
   text instead, rather than a patch with a change silently missing. A fence that is not a patch,
   such as a bare `+`/`-` snippet, stays highlighted text; a file that is not one says so above it.
 - The file list and *raw* go into the title bar a surrounding surface lends (`useContentTitleBar`;
-  `attachmentCard` lends its card's). With none, the patch draws a `FenceFrame` of its own, with
-  Copy and the fence's `title` as a download, which is what a fence gets, so a fence inside a
-  markdown card never takes over the card's bar.
+  `attachmentCard` lends its card's), as parts of its toolbar: short of room *raw* shows only its
+  icon, then both go into the bar's `⋯`, where *raw* is a check item and the file list a row that
+  opens the list against the `⋯`. With none, the patch draws a `FenceFrame` of its own, with Copy
+  and the fence's `title` as a download, which is what a fence gets, so a fence inside a markdown
+  card never takes over the card's bar.
 - In a document a patch is cut as every long block is (`ContentCollapse`), once it proves taller
   than one and a half times the cut, and its **Show all** bar opens it in the attachment viewer;
   a fence's frame has a ⤢ that does the same. Where there is no viewer, or inside the viewer, the
@@ -215,7 +218,8 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
 `PatchView` is the same view on its own, for a surface outside the registry:
 
 ```tsx
-<PatchView filename="fix.patch" text={text} lineNumbers invalidNote titleBar={bar} />
+// `slot`: the surface's title-bar slot (`useContentTitleBarSlot` from @orz/ui-content).
+<PatchView filename="fix.patch" text={text} lineNumbers invalidNote titleBar={slot} />
 ```
 
 ### `@orz/ui-code/word-diff`

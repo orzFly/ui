@@ -383,8 +383,13 @@ describe("patchContent", () => {
     draw(patchFile("x.patch", TWO_FILES), [attachmentCard(), ...RENDERERS]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     const bar = cardHeader();
-    expect(within(bar).getByRole("button", { name: "raw" })).toBeTruthy();
-    expect(within(bar).getByRole("button", { name: /2 files/ })).toBeTruthy();
+    const raw = within(bar).getByRole("button", { name: "raw" });
+    const files = within(bar).getByRole("button", { name: /2 files/ });
+    // Parts of the header's own row: raw itself, the file list in an item.
+    const row = bar.querySelector("[data-slot=toolbar-row]");
+    expect(raw.parentElement).toBe(row);
+    expect(files.closest("[data-slot=toolbar-item]")?.parentElement).toBe(row);
+    expect(raw.getAttribute("aria-pressed")).toBe("false");
     expect(screen.getAllByRole("button", { name: "raw" })).toHaveLength(1);
     expect(screen.queryByText("patch")).toBeNull();
     const codeview = screen.getByTestId("codeview");

@@ -1,7 +1,8 @@
 import { Badge } from "@orz/ui/components/badge";
+import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { DocumentCard } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FileTextIcon } from "lucide-react";
+import { FileTextIcon, StarIcon } from "lucide-react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
@@ -42,8 +43,21 @@ export const Overflowing: Story = {
   args: { children: <>{LINES}</> },
 };
 
+/**
+ * The app's own commands are parts of the header's toolbar as they are, and go into its ⋯ with the
+ * card's own; a small piece that never moves, such as a version's badge, may stand among them.
+ */
 export const HeaderActions: Story = {
-  args: { headerActions: <Badge variant="outline">v3</Badge> },
+  args: {
+    headerActions: (
+      <>
+        <Badge variant="outline">v3</Badge>
+        <ToolbarButton size="icon-xs" aria-label="Star">
+          <StarIcon />
+        </ToolbarButton>
+      </>
+    ),
+  },
 };
 
 /**

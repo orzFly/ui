@@ -16,9 +16,12 @@ export const FLAT =
 export const TOGGLE =
   "data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:pressed-cue raymond:data-[state=on]:bg-(--3d-highlight) raymond:data-[state=on]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=on]:bg-size-[2px_2px] raymond:data-[state=on]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
 
-export type ToolbarSize = "sm" | "default";
+export type ToolbarSize = "xs" | "sm" | "default";
 
 export const iconSize = (size: ToolbarSize) =>
-  size === "sm" ? ("icon-sm" as const) : ("icon" as const);
-export const textSize = (size: ToolbarSize) =>
-  size === "sm" ? ("sm" as const) : ("default" as const);
+  size === "xs"
+    ? ("icon-xs" as const)
+    : size === "sm"
+      ? ("icon-sm" as const)
+      : ("icon" as const);
+export const textSize = (size: ToolbarSize) => size;

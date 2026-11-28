@@ -38,8 +38,10 @@ import {
 import {
   Toolbar,
   ToolbarButton,
+  ToolbarFocusable,
   ToolbarGroup,
   ToolbarItem,
+  ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
   ToolbarOverflow,
@@ -1676,5 +1678,264 @@ describe("Toolbar remembering where the focus was", () => {
     await tick();
     expect(screen.queryByRole("menu")).toBeNull();
     expect(document.activeElement).toBe(trigger());
+  });
+});
+
+describe("Toolbar size xs, pane and ToolbarFocusable", () => {
+  const arrowRight = async () => {
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "ArrowRight",
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    return document.activeElement;
+  };
+
+  it("gives its commands and its ⋯ the xs size under size=xs", async () => {
+    render(
+      <Toolbar aria-label="Header" size="xs">
+        <ToolbarButton>Archive</ToolbarButton>
+        <ToolbarButton aria-label="Delete">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Snooze">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    expect(
+      screen.getByRole("button", { name: "Archive" }).getAttribute("data-size"),
+    ).toBe("xs");
+    await layout.resize(100);
+    expect(overflowed("Snooze")).toBe(true);
+    expect(trigger()?.getAttribute("data-size")).toBe("icon-xs");
+  });
+
+  it("caps a prerendered xs bar's row at an xs control, unless the caller sets the cap", () => {
+    const html = renderToString(
+      <Toolbar aria-label="Header" size="xs">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    expect(html).toContain("[--toolbar-row-cap:var(--spacing-control-xs)]");
+    const own = renderToString(
+      <Toolbar
+        aria-label="Header"
+        size="xs"
+        className="[--toolbar-row-cap:2rem]"
+      >
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    expect(own).toContain("[--toolbar-row-cap:2rem]");
+    expect(own).not.toContain("--spacing-control-xs)]");
+  });
+
+  it("draws no toolbar pane of its own with pane={false}, its arrows working as ever", async () => {
+    render(
+      <>
+        <Toolbar aria-label="Framed">
+          <ToolbarButton aria-label="One">
+            <Icon />
+          </ToolbarButton>
+        </Toolbar>
+        <Toolbar aria-label="Strip" pane={false}>
+          <ToolbarButton aria-label="Archive">
+            <Icon />
+          </ToolbarButton>
+          <ToolbarButton aria-label="Delete">
+            <Icon />
+          </ToolbarButton>
+        </Toolbar>
+      </>,
+    );
+    await settle();
+    expect(
+      screen.getByRole("toolbar", { name: "Framed" }).dataset.purpose,
+    ).toBe("toolbar");
+    const strip = screen.getByRole("toolbar", { name: "Strip" });
+    expect(strip.hasAttribute("data-purpose")).toBe(false);
+    expect(strip.className).not.toMatch(/raymond:/);
+    act(() => screen.getByRole("button", { name: "Archive" }).focus());
+    expect((await arrowRight())?.getAttribute("aria-label")).toBe("Delete");
+  });
+
+  it("puts a button an item draws in the arrow-key order and the one Tab stop", async () => {
+    render(
+      <Toolbar aria-label="Header">
+        <ToolbarItem flex>
+          <ToolbarFocusable>
+            <button type="button">series.patch</button>
+          </ToolbarFocusable>
+        </ToolbarItem>
+        <ToolbarButton aria-label="Download">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    const bar = screen.getByRole("toolbar", { name: "Header" });
+    expect(tabStops(bar)).toEqual(["series.patch"]);
+    act(() => screen.getByRole("button", { name: "series.patch" }).focus());
+    expect((await arrowRight())?.getAttribute("aria-label")).toBe("Download");
+    act(() => (document.activeElement as HTMLElement).blur());
+    await settle();
+    expect(tabStops(bar)).toEqual(["Download"]);
+  });
+
+  it("names a link drawn through asChild by the name its child carries, on the bar and in the ⋯", async () => {
+    render(
+      <Toolbar aria-label="Header">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton asChild>
+          <a href="#notes.md" download="notes.md" aria-label="Download">
+            <Icon />
+          </a>
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    expect(
+      screen.getByRole("link", { name: "Download" }).getAttribute("aria-label"),
+    ).toBe("Download");
+    await layout.resize(40);
+    expect(await openMore()).toEqual(["Archive", "Download"]);
+    expect(
+      screen.getByRole("menuitem", { name: "Download" }).getAttribute("href"),
+    ).toBe("#notes.md");
+  });
+
+  it("renders what it wraps as it is in the ⋯ menu", async () => {
+    render(
+      <Toolbar aria-label="Header">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarItem
+          overflow={
+            <ToolbarFocusable>
+              <DropdownMenuItem>Pages</DropdownMenuItem>
+            </ToolbarFocusable>
+          }
+        >
+          <ToolbarFocusable>
+            <button type="button">Pages</button>
+          </ToolbarFocusable>
+        </ToolbarItem>
+      </Toolbar>,
+    );
+    await settle();
+    await layout.resize(60);
+    expect(await openMore()).toEqual(["Pages"]);
+  });
+});
+
+describe("ToolbarItem keepChars", () => {
+  function Header({ name, minWidth }: { name: string; minWidth?: number }) {
+    return (
+      <Toolbar aria-label="Header">
+        <ToolbarItem flex keepChars={20} minWidth={minWidth}>
+          <ToolbarItemText>{name}</ToolbarItemText>
+        </ToolbarItem>
+        <ToolbarButton aria-label="Raw">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Download">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Expand">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>
+    );
+  }
+  // 12 characters, 84px.
+  const SHORT = "series.patch";
+  // 40 characters: without a canvas, 21 of them are kept, 147px.
+  const LONG = "2026-11-27-retry-rollout-for-fetch.patch";
+  const item = () =>
+    document.querySelector<HTMLElement>("[data-slot=toolbar-item]");
+
+  it("keeps a name shorter than keepChars whole, the commands going first", async () => {
+    render(<Header name={SHORT} />);
+    await layout.resize(84 + 3 * 28);
+    expect(trigger()).toBeNull();
+    await layout.resize(84 + 3 * 28 - 1);
+    expect(overflowed("Expand")).toBe(true);
+    expect(overflowed("Raw")).toBe(false);
+    expect(item()?.hasAttribute("data-overflowed")).toBe(false);
+  });
+
+  it("keeps the first keepChars characters of a longer name and an ellipsis", async () => {
+    render(<Header name={LONG} />);
+    await layout.resize(147 + 3 * 28);
+    expect(trigger()).toBeNull();
+    await layout.resize(147 + 3 * 28 - 1);
+    expect(overflowed("Expand")).toBe(true);
+    expect(overflowed("Raw")).toBe(false);
+    await layout.resize(147 + 28);
+    expect(overflowed("Raw")).toBe(true);
+    expect(item()?.hasAttribute("data-overflowed")).toBe(false);
+  });
+
+  it("reads a name a button in the text cuts short as whole, not as the part it shows", async () => {
+    render(
+      <Toolbar aria-label="Header">
+        <ToolbarItem flex keepChars={20}>
+          <ToolbarItemText data-test-width="40">
+            <ToolbarFocusable>
+              <button type="button" data-test-width="40">
+                {SHORT}
+              </button>
+            </ToolbarFocusable>
+          </ToolbarItemText>
+        </ToolbarItem>
+        <ToolbarButton aria-label="Raw">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Download">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Expand">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    // Drawn 40px wide, the button holds the name's 84.
+    Object.defineProperty(
+      screen.getByRole("button", { name: SHORT }),
+      "scrollWidth",
+      { value: 84 },
+    );
+    await layout.resize(84 + 3 * 28);
+    expect(trigger()).toBeNull();
+    await layout.resize(84 + 3 * 28 - 1);
+    expect(overflowed("Expand")).toBe(true);
+  });
+
+  it("takes minWidth when it is the larger", async () => {
+    render(<Header name={SHORT} minWidth={200} />);
+    await layout.resize(200 + 3 * 28);
+    expect(trigger()).toBeNull();
+    await layout.resize(200 + 3 * 28 - 1);
+    expect(overflowed("Expand")).toBe(true);
+  });
+
+  it("lays the bar out again when the text changes", async () => {
+    const { rerender } = render(<Header name={SHORT} />);
+    await layout.resize(84 + 3 * 28);
+    expect(trigger()).toBeNull();
+    rerender(<Header name={LONG} />);
+    await settle();
+    expect(overflowed("Expand")).toBe(true);
+    rerender(<Header name={SHORT} />);
+    await settle();
+    expect(trigger()).toBeNull();
   });
 });

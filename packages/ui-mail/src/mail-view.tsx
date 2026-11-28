@@ -4,11 +4,14 @@ import {
 } from "@orz/ui/components/segmented-control";
 import { cn } from "@orz/ui/lib/utils";
 import {
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
+} from "@orz/ui-content";
+import {
   AttachmentList,
   AttachmentViewerProvider,
 } from "@orz/ui-content/attachment";
 import { type ReactNode, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
 import { prepareHtml } from "./html.ts";
 import { HtmlBody, PlainBody } from "./mail-body.tsx";
 import { MailHeader } from "./mail-header.tsx";
@@ -18,9 +21,8 @@ import { useMailFiles } from "./parts.ts";
 type Format = "text" | "html";
 
 /**
- * A parsed message: header, body and attachments. The plain/HTML switch goes into
- * `controlsTarget` when there is one, waits while it is null (a title bar still mounting), and
- * sits above the body when it is undefined.
+ * A parsed message: header, body and attachments. The plain/HTML switch goes into the title-bar
+ * slot `controlsTarget` when there is one, and sits above the body when there is none.
  */
 export function MailView({
   mail,
@@ -28,7 +30,7 @@ export function MailView({
   className,
 }: {
   mail: MailData;
-  controlsTarget?: HTMLElement | null;
+  controlsTarget?: ContentTitleBarSlot;
   className?: string;
 }) {
   const hasText = mail.text !== undefined && mail.text.trim() !== "";
@@ -91,8 +93,9 @@ export function MailView({
           (controlsTarget === undefined ? (
             <div className="-mb-2 flex justify-end">{formatSwitch}</div>
           ) : (
-            controlsTarget !== null &&
-            createPortal(formatSwitch, controlsTarget)
+            <ContentTitleBarControls slot={controlsTarget}>
+              {formatSwitch}
+            </ContentTitleBarControls>
           ))}
         {body}
         {listed.length > 0 && (

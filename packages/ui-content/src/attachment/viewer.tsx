@@ -5,7 +5,17 @@ import {
   DialogCloseButton,
   DialogContent,
   DialogTitle,
+  DialogTitleBar,
 } from "@orz/ui/components/dialog";
+import {
+  DropdownMenuItem,
+  DropdownMenuLabel,
+} from "@orz/ui/components/dropdown-menu";
+import {
+  ToolbarButton,
+  ToolbarFocusable,
+  ToolbarItem,
+} from "@orz/ui/components/toolbar";
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { cn } from "@orz/ui/lib/utils";
@@ -45,7 +55,12 @@ import {
   textPreviewGate,
 } from "../file-kind.ts";
 import { Content, useContentDisplay } from "../registry.tsx";
-import { ContentTitleBar } from "../title-bar.tsx";
+import {
+  ContentTitleBar,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
+  useContentTitleBarSlot,
+} from "../title-bar.tsx";
 import type { ContentSource } from "../types.ts";
 import {
   CompareBar,
@@ -350,15 +365,15 @@ function DownloadOnlyPane({ file }: { file: FileSource }) {
 function InlineBody({
   source,
   maximized,
-  titleBar,
+  slot,
 }: {
   source: InlineSource;
   maximized: boolean;
-  titleBar: HTMLElement | null;
+  slot: ContentTitleBarSlot;
 }) {
   return (
     <ViewerPane maximized={maximized}>
-      <ContentTitleBar source={source} target={titleBar}>
+      <ContentTitleBar source={source} slot={slot}>
         <Content source={source} placement="viewer" />
       </ContentTitleBar>
     </ViewerPane>
@@ -368,11 +383,11 @@ function InlineBody({
 function ViewerBody({
   file,
   maximized,
-  titleBar,
+  slot,
 }: {
   file: FileSource;
   maximized: boolean;
-  titleBar: HTMLElement | null;
+  slot: ContentTitleBarSlot;
 }) {
   const canPreview = useCanPreview(file);
   const gate = useGate(file);
@@ -388,7 +403,7 @@ function ViewerBody({
       ) : gate === "refuse" || (gate === "ask" && !asked) ? (
         <LargeTextPane gate={gate} onPreview={() => setAsked(true)} />
       ) : (
-        <ContentTitleBar source={file} target={titleBar}>
+        <ContentTitleBar source={file} slot={slot}>
           <Content source={file} placement="viewer" />
         </ContentTitleBar>
       )}
@@ -626,7 +641,7 @@ export function AttachmentViewer({
   // "Maximize" fills the browser window without entering system fullscreen;
   // the dialog stays a modal.
   const [maximized, setMaximized] = useState(false);
-  const [titleBar, setTitleBar] = useState<HTMLElement | null>(null);
+  const slot = useContentTitleBarSlot();
   // Held here rather than in the image, so paging and reopening keep it.
   const [ownLook, setOwnLook] = useState(DEFAULT_IMAGE_LOOK);
   const look = imageLook ?? ownLook;
@@ -668,17 +683,17 @@ export function AttachmentViewer({
     widening.current = restingWidth();
   }, [itemKey, pair, dialog]);
 
-  // While the pointer is on − 100%▾ + or ‹ ›, or near them, the image keeps
-  // the height it had when the pointer arrived, and takes its own once the
+  // While the pointer is on the title bar, or near it, the image keeps the
+  // height it had when the pointer arrived, and takes its own once the
   // pointer has gone: the dialog is centred, so a height change slides the
   // title bar out from under the pointer, and the next click on + lands on
-  // the image and toggles back to fit, or the next click on › misses. One
-  // region for both groups, so crossing the gap between them is not a
-  // leave. Measured on the DOM rather than through React: the zoom controls
-  // are portalled in by the image renderer, so in React's tree they sit
-  // outside this region, while the zoom menu's items, portalled out to the
-  // body, sit inside it — and choosing Fit or 100% there, a press off the
-  // region, lets go. Closing unmounts the region, and the hold with it.
+  // the image and toggles back to fit, or the next click on › misses. The
+  // whole bar is the region, since the toolbar's parts stand in its row with
+  // no box of their own around them, and crossing from one to the next is
+  // not a leave. Measured on the DOM rather than through React: the zoom
+  // menu's items, portalled out to the body, sit inside the bar in React's
+  // tree, and choosing Fit or 100% there, a press off the region, lets go.
+  // Closing unmounts the region, and the hold with it.
   const [holdRegion, setHoldRegion] = useState<HTMLElement | null>(null);
   const holding = usePointerHold(() => [holdRegion], holdRegion !== null);
   const [held, setHeld] = useState<number | null>(null);
@@ -719,6 +734,13 @@ export function AttachmentViewer({
     if (state === null || count < 2) return;
     onNavigate((state.index + delta + count) % count);
   };
+  const title =
+    pair !== undefined
+      ? pairTitle(pair)
+      : inline !== undefined
+        ? (inline.title ?? inline.lang ?? "Snippet")
+        : (file?.name ?? "");
+  const position = `${(state?.index ?? 0) + 1} / ${count}`;
 
   return (
     <Dialog
@@ -733,8 +755,15 @@ export function AttachmentViewer({
         showCloseButton={false}
         onKeyDown={(e) => {
           // A focused video seeks, and a field moves its caret, on the same
-          // keys: those belong to whatever the body drew.
-          if (e.defaultPrevented || keepsArrowKeys(e.target)) return;
+          // keys: those belong to whatever the body drew. A menu opened from
+          // the title bar (its ⋯, the zoom readout's) is drawn outside the
+          // dialog, and its keys only reach here through React's tree.
+          if (
+            e.defaultPrevented ||
+            keepsArrowKeys(e.target) ||
+            !e.currentTarget.contains(e.target as Node)
+          )
+            return;
           if (e.key === "ArrowLeft") step(-1);
           if (e.key === "ArrowRight") step(1);
         }}
@@ -750,65 +779,71 @@ export function AttachmentViewer({
       >
         {open && (
           <CompareSet openCompare={openCompare}>
-            <div className="flex items-center gap-1">
+            <DialogTitleBar ref={setHoldRegion} aria-label={title}>
               <DialogTitle
-                className="min-w-0 flex-1"
                 icon={createElement(
                   fileIcon(file ?? pair?.after.file ?? IMAGE_LIKE),
                 )}
               >
-                <span className="min-w-0 truncate">
-                  {pair !== undefined
-                    ? pairTitle(pair)
-                    : inline !== undefined
-                      ? (inline.title ?? inline.lang ?? "Snippet")
-                      : file?.name}
-                </span>
+                {title}
               </DialogTitle>
-              <span
-                ref={setHoldRegion}
-                // Alone, the renderer's controls need no box; an empty one
-                // would add a gap beside a lone file that shows none.
-                className={cn(
-                  "items-center gap-1",
-                  count > 1 ? "flex" : "contents",
-                )}
-              >
-                <span ref={setTitleBar} className="contents" />
-                {count > 1 && (
-                  <>
+              <ContentTitleBarOutlet slot={slot} />
+              {count > 1 && (
+                <ToolbarItem
+                  priority={2}
+                  className="gap-1"
+                  overflow={
+                    <>
+                      <DropdownMenuLabel className="tabular-nums">
+                        {position}
+                      </DropdownMenuLabel>
+                      <DropdownMenuItem onSelect={() => step(-1)}>
+                        <ChevronLeftIcon />
+                        Previous {noun}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => step(1)}>
+                        <ChevronRightIcon />
+                        Next {noun}
+                      </DropdownMenuItem>
+                    </>
+                  }
+                >
+                  <ToolbarFocusable>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`previous ${noun}`}
+                      aria-label={`Previous ${noun}`}
                       onClick={() => step(-1)}
                     >
                       <ChevronLeftIcon />
                     </Button>
-                    <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums">
-                      {(state?.index ?? 0) + 1} / {count}
-                    </span>
+                  </ToolbarFocusable>
+                  {/* Under raymond a small sunken box on the caption, its
+                      digits in the window text on the face. */}
+                  <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums raymond:bg-(--3d-face) raymond:px-1 raymond:font-normal raymond:leading-3.5 raymond:text-foreground raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]">
+                    {position}
+                  </span>
+                  <ToolbarFocusable>
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`next ${noun}`}
+                      aria-label={`Next ${noun}`}
                       onClick={() => step(1)}
                     >
                       <ChevronRightIcon />
                     </Button>
-                  </>
-                )}
-              </span>
-              <Button
-                variant="ghost"
+                  </ToolbarFocusable>
+                </ToolbarItem>
+              )}
+              <ToolbarButton
                 size="icon-sm"
-                aria-label={maximized ? "restore size" : "maximize"}
+                aria-label={maximized ? "Restore size" : "Maximize"}
                 onClick={() => setMaximized((m) => !m)}
               >
                 {maximized ? <MinimizeIcon /> : <MaximizeIcon />}
-              </Button>
+              </ToolbarButton>
               <DialogCloseButton />
-            </div>
+            </DialogTitleBar>
             {/* Keyed by file, so paging starts the next one scrolled to its top. */}
             {file !== undefined && (
               <>
@@ -817,7 +852,7 @@ export function AttachmentViewer({
                     key={`${state?.index}:${file.url ?? file.name}`}
                     file={file}
                     maximized={maximized}
-                    titleBar={titleBar}
+                    slot={slot}
                   />
                 </ViewerImageContext.Provider>
                 <ViewerFooter file={file} />
@@ -830,7 +865,7 @@ export function AttachmentViewer({
                     key={`${state?.index}:inline`}
                     source={inline}
                     maximized={maximized}
-                    titleBar={titleBar}
+                    slot={slot}
                   />
                 </ViewerImageContext.Provider>
                 <InlineFooter key={state?.index} source={inline} />
@@ -844,7 +879,7 @@ export function AttachmentViewer({
                     pair={pair}
                     mode={pairMode(pair, chosenMode)}
                     maximized={maximized}
-                    toolbar={titleBar}
+                    toolbar={slot}
                     look={look}
                     onLookChange={image.setLook}
                     lastHeight={lastHeight}

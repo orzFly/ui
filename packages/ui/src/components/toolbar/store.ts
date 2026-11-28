@@ -6,6 +6,7 @@ import {
   type PlanInput,
 } from "../overflow/store.ts";
 import { dev, outerHeight, outerWidth } from "../overflow/util.ts";
+import type { ToolbarSize } from "./look.ts";
 import {
   type SolverResult,
   type SolverUnit,
@@ -37,7 +38,7 @@ export interface ToolbarCloseOverflowOptions {
 export interface ToolbarContextValue {
   inToolbar: true;
   /** The size its controls take when they are given none. */
-  size: "sm" | "default";
+  size: ToolbarSize;
   /** The pointer is coarse: a `[data-pointer]` ancestor first, then `(pointer: coarse)`. */
   coarsePointer: boolean;
   /** Some part has hidden its labels to fit. */
@@ -509,7 +510,7 @@ export class ToolbarStore extends OverflowStore<
 
 export interface ToolbarInternal {
   store: ToolbarStore;
-  size: "sm" | "default";
+  size: ToolbarSize;
   labelCollapse: "auto" | "never";
 }
 

@@ -4,9 +4,10 @@ import {
   ContentRenderers,
   type ContentSource,
   ContentTitleBar,
+  ContentTitleBarOutlet,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { MARKDOWN_RENDER_MAX_CHARS, markdownContent } from "../src/index.ts";
 
@@ -29,11 +30,13 @@ const doc = (text: string): ContentSource => ({
 
 /** A surface lending its title bar, as the viewer and the embed card do. */
 function Surface({ file }: { file: ContentSource }) {
-  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const slot = useContentTitleBarSlot();
   return (
     <ContentRenderers renderers={RENDERERS}>
-      <div data-testid="bar" ref={setBar} />
-      <ContentTitleBar source={file} target={bar}>
+      <div data-testid="bar">
+        <ContentTitleBarOutlet slot={slot} />
+      </div>
+      <ContentTitleBar source={file} slot={slot}>
         <Content source={file} placement="viewer" />
       </ContentTitleBar>
     </ContentRenderers>

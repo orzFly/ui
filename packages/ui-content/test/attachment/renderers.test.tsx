@@ -86,7 +86,7 @@ describe("attachmentCard", () => {
     expect(screen.getByTestId("stub").textContent).toBe("stub:notes.txt");
     expect(
       frame?.querySelector("a[download]")?.getAttribute("aria-label"),
-    ).toBe("download notes.txt");
+    ).toBe("Download");
   });
 
   it("asks before drawing a file over maxBytes", () => {
@@ -101,7 +101,7 @@ describe("attachmentCard", () => {
       screen.getByText(/Large files aren't previewed automatically\./),
     ).toBeTruthy();
     expect(screen.queryByTestId("stub")).toBeNull();
-    expect(screen.queryByLabelText("expand big.txt")).toBeNull();
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
     fireEvent.click(screen.getByText("Preview anyway"));
     expect(screen.getByTestId("stub").textContent).toBe("stub:big.txt");
   });
@@ -151,14 +151,14 @@ describe("attachmentCard", () => {
 
   it("expands into the viewer inside a provider", () => {
     draw(file("notes.txt", { size: 5 }));
-    fireEvent.click(screen.getByLabelText("expand notes.txt"));
+    fireEvent.click(screen.getByLabelText("Open in the viewer"));
     expect(screen.getByRole("dialog").textContent).toContain("stub:notes.txt");
   });
 
   it("expands a large file it was asked to preview without asking again", () => {
     draw(file("big.txt", { size: TEXT_PREVIEW_MAX_BYTES + 1 }));
     fireEvent.click(screen.getByText("Preview anyway"));
-    fireEvent.click(screen.getByLabelText("expand big.txt"));
+    fireEvent.click(screen.getByLabelText("Open in the viewer"));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByTestId("stub").textContent).toBe("stub:big.txt");
     expect(within(dialog).queryByText("Preview anyway")).toBeNull();
@@ -177,7 +177,7 @@ describe("attachmentCard", () => {
         </AttachmentViewerProvider>
       </ContentRenderers>,
     );
-    fireEvent.click(screen.getByLabelText("expand notes.txt"));
+    fireEvent.click(screen.getByLabelText("Open in the viewer"));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByTestId("stub").textContent).toBe(
       "stub:notes.txt",
@@ -188,12 +188,12 @@ describe("attachmentCard", () => {
     // The viewer would open it on the download pane.
     draw(file("notes.txt"));
     expect(screen.getByTestId("stub")).toBeTruthy();
-    expect(screen.queryByLabelText("expand notes.txt")).toBeNull();
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
   });
 
   it("draws no expand controls outside a provider", () => {
     draw(file("notes.txt", { size: 5 }), "document", { provider: false });
-    expect(screen.queryByLabelText("expand notes.txt")).toBeNull();
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
   });
 
   it("puts className on the frame", () => {

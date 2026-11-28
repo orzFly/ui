@@ -203,12 +203,7 @@ function MediaHeader({ file }: { file: FileSource }) {
     >
       {file.url !== undefined && (
         <ToolbarButton asChild size="icon-xs">
-          <a
-            href={file.url}
-            download={file.name}
-            aria-label="Download"
-            title="Download"
-          >
+          <a href={file.url} download={file.name} aria-label="Download">
             <Download />
           </a>
         </ToolbarButton>

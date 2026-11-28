@@ -4,7 +4,7 @@ import {
   type PartMeta,
   type PlanInput,
 } from "../overflow/store.ts";
-import { outerWidth } from "../overflow/util.ts";
+import { fontTextWidth, outerWidth } from "../overflow/util.ts";
 import { solveTabNav, type TabNavLayout, type TabNavPart } from "./solve.ts";
 
 export interface TabNavMeta extends PartMeta {
@@ -48,23 +48,6 @@ function inColumn(el: HTMLElement): boolean {
   );
 }
 
-let context: CanvasRenderingContext2D | null | undefined;
-
-/** How wide `text` is in `el`'s font; `null` without a canvas to measure on. */
-function textWidth(el: Element, text: string): number | null {
-  if (context === undefined) {
-    try {
-      context = document.createElement("canvas").getContext("2d");
-    } catch {
-      context = null;
-    }
-  }
-  if (!context) return null;
-  const style = getComputedStyle(el);
-  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
-  return context.measureText(text).width;
-}
-
 /**
  * A link's width with all its words, and, when it has words of its own to
  * cut short, its width with two letters of them and an ellipsis.
@@ -85,7 +68,7 @@ function linkWidths(
   const letters = [...(words.textContent ?? "").trim()];
   if (letters.length <= 2) return { width };
   const cut =
-    textWidth(words, `${letters.slice(0, 2).join("")}…`) ??
+    fontTextWidth(words, `${letters.slice(0, 2).join("")}…`) ??
     (whole * 3) / letters.length;
   return { width, narrowest: width - whole + Math.min(cut, whole) };
 }

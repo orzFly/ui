@@ -35,7 +35,7 @@ export function OpenInViewer({ onOpen }: { onOpen(): void }) {
       type="button"
       size="icon-xs"
       aria-label="Open in the viewer"
-      title="Open in the viewer"
+      tooltip="Open in the viewer"
       className="text-muted-foreground"
       onClick={onOpen}
     >

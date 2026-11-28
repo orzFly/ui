@@ -14,6 +14,7 @@ import {
   OUT_OF_FLOW,
   type ToolbarInternal,
   ToolbarInternalContext,
+  ToolbarItemContext,
   type ToolbarStore,
   UnitLabelsContext,
   useComposedRef,
@@ -210,12 +211,16 @@ type RovingProps = React.ComponentProps<typeof Slot.Root> & {
 
 /**
  * A command's place in its toolbar's arrow-key order: one Tab stop for the
- * bar's commands, the arrows moving between them. Outside a toolbar, nothing.
+ * bar's commands, the arrows moving between them. Outside a toolbar, or in
+ * its ⋯ menu, which has arrows of its own and is no stop of the bar's,
+ * nothing.
  */
 export function Roving({ link, toggle, ...props }: RovingProps) {
   const internal = React.useContext(ToolbarInternalContext);
+  const item = React.useContext(ToolbarItemContext);
   const taken = React.useContext(RovingTaken);
-  if (!internal || taken) return <Slot.Root {...props} />;
+  if (!internal || taken || item?.surface === "overflow")
+    return <Slot.Root {...props} />;
   return <RovingItem link={link} toggle={toggle} {...props} />;
 }
 

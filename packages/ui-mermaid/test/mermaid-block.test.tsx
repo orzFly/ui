@@ -446,7 +446,7 @@ describe("a diagram in the viewer", () => {
     expect(canvas.dataset.fit).toBeDefined();
     // Zoom controls in the title bar, and no way to open it again from here.
     expect(
-      within(dialog).getByRole("button", { name: "zoom in" }),
+      within(dialog).getByRole("button", { name: "Zoom in" }),
     ).toBeTruthy();
     expect(within(dialog).queryByRole("button", OPEN)).toBeNull();
     expect(container.querySelector(".mermaid-diagram")).not.toBeNull();

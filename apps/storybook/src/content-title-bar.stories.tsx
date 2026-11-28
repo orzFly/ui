@@ -1,23 +1,24 @@
 import { file } from "@orz/fixtures/files.ts";
 import { Button } from "@orz/ui/components/button";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@orz/ui/components/card";
+import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
   Content,
   type ContentRenderer,
   type ContentSource,
   ContentTitleBar,
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
   useContentTitleBar,
+  useContentTitleBarSlot,
   useSourceText,
 } from "@orz/ui-content";
+import {
+  ContentFrame,
+  ContentHeader,
+  fileIcon,
+} from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { createPortal } from "react-dom";
+import { createElement, useState } from "react";
 import { withRenderers, withWidth } from "./decorators.tsx";
 
 /**
@@ -28,20 +29,26 @@ const wrapToggle: ContentRenderer = {
   name: "wrap-toggle",
   accepts: (source) => source.kind === "file",
   Component: ({ source }) => {
-    const bar = useContentTitleBar(source);
+    const slot = useContentTitleBar(source);
     const text = useSourceText(source);
     const [wrap, setWrap] = useState(false);
     const toggle = (
-      <Button size="xs" variant="outline" onClick={() => setWrap((w) => !w)}>
-        {wrap ? "No wrap" : "Wrap"}
-      </Button>
+      <ToolbarButton
+        size="xs"
+        aria-pressed={wrap}
+        onClick={() => setWrap((w) => !w)}
+      >
+        Wrap
+      </ToolbarButton>
     );
     return (
       <>
-        {bar === undefined ? (
+        {slot === undefined ? (
           <div className="mb-2 flex justify-end">{toggle}</div>
         ) : (
-          bar && createPortal(toggle, bar)
+          <ContentTitleBarControls slot={slot}>
+            {toggle}
+          </ContentTitleBarControls>
         )}
         {text.status === "error" ? (
           <div className="flex items-center gap-2 text-sm text-destructive">
@@ -87,56 +94,73 @@ const FLAKY: ContentSource = {
   },
 };
 
-const RENDERER = `import { Button } from "@orz/ui/components/button";
-import { type ContentRenderer, useContentTitleBar, useSourceText } from "@orz/ui-content";
+const RENDERER = `import { ToolbarButton } from "@orz/ui/components/toolbar";
+import {
+  type ContentRenderer,
+  ContentTitleBarControls,
+  useContentTitleBar,
+  useSourceText,
+} from "@orz/ui-content";
 import { useState } from "react";
-import { createPortal } from "react-dom";
 
 const wrapToggle: ContentRenderer = {
   name: "wrap-toggle",
   accepts: (source) => source.kind === "file",
   Component: ({ source }) => {
-    // Ask with the source you were given: the bar is lent to that object only.
-    const bar = useContentTitleBar(source);
+    // Ask with the source you were given: the slot is lent to that object only.
+    const slot = useContentTitleBar(source);
     const text = useSourceText(source);
     const [wrap, setWrap] = useState(false);
-    const toggle = <Button onClick={() => setWrap((w) => !w)}>Wrap</Button>;
+    // Drawn in the title bar, it reads the context there: pass it what it needs.
+    const toggle = (
+      <ToolbarButton aria-pressed={wrap} onClick={() => setWrap((w) => !w)}>
+        Wrap
+      </ToolbarButton>
+    );
     return (
       <>
-        {bar === undefined
-          ? <div>{toggle}</div> // no surface lent a bar: draw a row of your own
-          : bar && createPortal(toggle, bar)} {/* null while the bar mounts */}
+        {slot === undefined ? (
+          <div>{toggle}</div> // no surface lent a bar: draw a row of your own
+        ) : (
+          <ContentTitleBarControls slot={slot}>{toggle}</ContentTitleBarControls>
+        )}
         <pre>{text.text}</pre>
       </>
     );
   },
 };`;
 
-const PLAYGROUND = `import { Content, ContentTitleBar } from "@orz/ui-content";
+const PLAYGROUND = `import {
+  Content,
+  ContentTitleBar,
+  ContentTitleBarOutlet,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
+import { ContentFrame, ContentHeader, fileIcon } from "@orz/ui-content/attachment";
 
-// The surface: lends a spot in its header to the renderer drawing \`source\`.
-export function FilePanel({ source }: { source: ContentSource }) {
-  const [target, setTarget] = useState<HTMLElement | null>(null);
+// The surface: lends a slot in its header, a toolbar, to the renderer drawing \`source\`.
+export function FilePanel({ source }: { source: FileSource }) {
+  const slot = useContentTitleBarSlot();
+  const Icon = fileIcon(source);
   return (
-    <section>
-      <header>
-        {source.name}
-        <span ref={setTarget} className="contents" />
-      </header>
-      <ContentTitleBar source={source} target={target}>
+    <ContentFrame>
+      <ContentHeader icon={<Icon />} name={source.name}>
+        <ContentTitleBarOutlet slot={slot} />
+      </ContentHeader>
+      <ContentTitleBar source={source} slot={slot}>
         <Content source={source} placement="document" />
       </ContentTitleBar>
-    </section>
+    </ContentFrame>
   );
 }
 
-// The renderer: portals its controls into that spot.
+// The renderer: puts its controls in that slot, as parts of the header's toolbar.
 ${RENDERER}`;
 
 const NO_TITLE_BAR = `import { Content } from "@orz/ui-content";
 
 // No ContentTitleBar around it: useContentTitleBar(source) is undefined,
-// so the renderer takes its \`bar === undefined\` branch and draws its own row.
+// so the renderer takes its \`slot === undefined\` branch and draws its own row.
 <Content source={file} placement="document" />
 
 ${RENDERER}`;
@@ -166,32 +190,32 @@ const code = (snippet: string) => ({
 const meta = {
   title: "ui-content/ContentTitleBar",
   component: ContentTitleBar,
-  args: { source: file("fetch-task.ts"), target: null },
-  argTypes: { target: { control: false }, children: { control: false } },
+  args: { source: file("fetch-task.ts") },
+  argTypes: { slot: { control: false }, children: { control: false } },
   decorators: [withWidth("max-w-xl"), withRenderers(wrapToggle)],
+  parameters: { guidelines: "/guidelines/patterns/long-content/" },
 } satisfies Meta<typeof ContentTitleBar>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+// The slot is the surface's own, made in the story where it lends it: only `source` is an arg.
+type Story = StoryObj<{ source: ContentSource }>;
 
 /** The toggle sits in the surface's header, next to the file name. */
 export const Playground: Story = {
   render: function Render(args) {
-    const [target, setTarget] = useState<HTMLElement | null>(null);
+    const slot = useContentTitleBarSlot();
+    const name = args.source.kind === "file" ? args.source.name : "inline";
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>
-            {args.source.kind === "file" ? args.source.name : "inline"}
-          </CardTitle>
-          <CardAction ref={setTarget} />
-        </CardHeader>
-        <CardContent>
-          <ContentTitleBar source={args.source} target={target}>
+      <ContentFrame>
+        <ContentHeader icon={createElement(fileIcon({ name }))} name={name}>
+          <ContentTitleBarOutlet slot={slot} />
+        </ContentHeader>
+        <div className="p-3">
+          <ContentTitleBar source={args.source} slot={slot}>
             <Content source={args.source} placement="document" />
           </ContentTitleBar>
-        </CardContent>
-      </Card>
+        </div>
+      </ContentFrame>
     );
   },
   parameters: code(PLAYGROUND),

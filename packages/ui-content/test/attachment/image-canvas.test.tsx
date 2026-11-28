@@ -12,6 +12,8 @@ import {
 import {
   type ContentRenderer,
   ContentRenderers,
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
   type Placement,
   useContentTitleBar,
 } from "../../src/index.ts";
@@ -56,12 +58,14 @@ function load(img: HTMLImageElement, w = 1600, h = 1200) {
 }
 
 const canvas = () => screen.getByTestId("image-canvas");
-const titleBar = () => screen.getByRole("heading").parentElement as HTMLElement;
+const titleBar = () =>
+  screen
+    .getByRole("heading")
+    .closest("[data-slot=dialog-title-bar]") as HTMLElement;
 
-/** The region − 100%▾ + and ‹ › share, laid out at (500, 10), 120×28. */
+/** The title bar, the region − 100%▾ + and ‹ › share, laid out at (500, 10), 120×28. */
 function controls() {
-  const region = screen.getByLabelText("next attachment")
-    .parentElement as HTMLElement;
+  const region = titleBar();
   region.getBoundingClientRect = () =>
     DOMRect.fromRect({ x: 500, y: 10, width: 120, height: 28 });
   return region;
@@ -85,14 +89,24 @@ describe("the viewer's image", () => {
     expect(img.getAttribute("src")).toBe(SHOT.url);
     expect(img.getAttribute("alt")).toBe("shot.png");
     const bar = within(titleBar());
-    expect(bar.getByLabelText("zoom in")).toBeTruthy();
-    expect(bar.getByLabelText("zoom out")).toBeTruthy();
-    expect(bar.getByLabelText("zoom and display options")).toBeTruthy();
+    expect(bar.getByLabelText("Zoom in")).toBeTruthy();
+    expect(bar.getByLabelText("Zoom out")).toBeTruthy();
+    expect(bar.getByLabelText("Zoom and display options")).toBeTruthy();
+    // Each a part of the title bar's own row: − and + themselves, the
+    // readout in an item of its own.
+    const row = titleBar().querySelector("[data-slot=toolbar-row]");
+    expect(bar.getByLabelText("Zoom in").parentElement).toBe(row);
+    expect(bar.getByLabelText("Zoom out").parentElement).toBe(row);
+    expect(
+      bar
+        .getByLabelText("Zoom and display options")
+        .closest("[data-slot=toolbar-item]")?.parentElement,
+    ).toBe(row);
   });
 
   it("leaves the controls disabled until the image has a size", () => {
     render(<Viewer items={[SHOT]} />);
-    const options = screen.getByLabelText("zoom and display options");
+    const options = screen.getByLabelText("Zoom and display options");
     expect((options as HTMLButtonElement).disabled).toBe(true);
     load(canvas().querySelector("img") as HTMLImageElement);
     expect((options as HTMLButtonElement).disabled).toBe(false);
@@ -106,15 +120,15 @@ describe("the viewer's image", () => {
     });
     expect(screen.queryByTestId("image-canvas")).toBeNull();
     expect(screen.getByRole("dialog").querySelector("img")).toBeTruthy();
-    expect(screen.queryByLabelText("zoom in")).toBeNull();
+    expect(screen.queryByLabelText("Zoom in")).toBeNull();
   });
 
   it("takes the title bar away when paging to a file that is not an image", () => {
     render(<Viewer items={[SHOT, file("notes.txt", { size: 5 })]} />);
-    expect(screen.getByLabelText("zoom in")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    expect(screen.getByLabelText("Zoom in")).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(screen.getByTestId("stub")).toBeTruthy();
-    expect(screen.queryByLabelText("zoom in")).toBeNull();
+    expect(screen.queryByLabelText("Zoom in")).toBeNull();
   });
 
   it("grows with the zoom, but holds its height while the pointer is on the title-bar controls", () => {
@@ -126,7 +140,7 @@ describe("the viewer's image", () => {
     expect(el.style.height).toBe("600px");
 
     pointTo(controls(), -10);
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     expect(el.style.height).toBe("600px");
 
     // Off the controls but near them, as on a trip over the image between
@@ -147,7 +161,7 @@ describe("the viewer's image", () => {
     expect(dialog.style.minWidth).toBe("");
 
     // 0.5 → 0.625: the 1600px image is 1000px wide.
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     expect(dialog.style.minWidth).toBe("min(100% - 2rem, 1000px)");
 
     fireEvent.keyDown(window, { key: "0" });
@@ -161,7 +175,7 @@ describe("the viewer's image", () => {
     Object.defineProperty(el, "clientHeight", { value: 600 });
     load(el.querySelector("img") as HTMLImageElement);
     pointTo(controls(), -10);
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     const dialog = screen.getByRole("dialog");
     expect(dialog.style.minWidth).toBe("");
     // Off the controls, a key says the pointer is not on its way back.
@@ -176,10 +190,10 @@ describe("the viewer's image", () => {
     Object.defineProperty(el, "clientWidth", { value: 800 });
     Object.defineProperty(el, "clientHeight", { value: 600 });
     load(el.querySelector("img") as HTMLImageElement);
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     const dialog = screen.getByRole("dialog");
     expect(dialog.style.minWidth).not.toBe("");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(dialog.style.minWidth).toBe("");
   });
 
@@ -228,10 +242,10 @@ describe("the viewer's image", () => {
     Object.defineProperty(el, "clientWidth", { value: 800 });
     Object.defineProperty(el, "clientHeight", { value: 600 });
     load(el.querySelector("img") as HTMLImageElement);
-    const region = screen.getByLabelText("next attachment")
+    const region = screen.getByLabelText("Next attachment")
       .parentElement as HTMLElement;
     fireEvent.pointerEnter(region, { pointerType: "mouse" });
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     fireEvent.pointerLeave(region, { pointerType: "mouse" });
     fireEvent.keyDown(window, { key: "Shift" });
     expect(el.style.height).toBe("750px");
@@ -267,7 +281,7 @@ describe("image look", () => {
       />,
     );
     load(canvas().querySelector("img") as HTMLImageElement);
-    const trigger = screen.getByLabelText("zoom and display options");
+    const trigger = screen.getByLabelText("Zoom and display options");
     fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
     fireEvent.click(screen.getByRole("menuitemradio", { name: "Black" }));
     expect(onChange).toHaveBeenCalledWith({
@@ -275,22 +289,45 @@ describe("image look", () => {
       smoothing: "smooth",
     });
     expect(canvas().classList).toContain("bg-black");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(canvas().classList).toContain("bg-black");
+  });
+
+  it("pages on no arrow key pressed in a menu the title bar opened", () => {
+    render(<Viewer items={[SHOT, file("other.png", { mime: "image/png" })]} />);
+    load(canvas().querySelector("img") as HTMLImageElement);
+    const trigger = screen.getByLabelText("Zoom and display options");
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    fireEvent.keyDown(screen.getByRole("menuitem", { name: /Fit/ }), {
+      key: "ArrowRight",
+    });
+    expect(screen.getByRole("heading", { hidden: true }).textContent).toBe(
+      "shot.png",
+    );
   });
 });
 
 describe("the viewer's title bar", () => {
   it("is lent to the renderer drawing the file, and to nothing nested in it", () => {
-    const seen: Record<string, HTMLElement | null | undefined> = {};
+    const seen: Record<string, ContentTitleBarSlot | undefined> = {};
     const outer = file("x.bin");
     const probe: ContentRenderer = {
       name: "probe",
       accepts: (source, placement: Placement) =>
         source.kind === "file" && placement === "viewer",
       Component: ({ source }) => {
-        seen.outer = useContentTitleBar(source);
-        return <Nested />;
+        const slot = useContentTitleBar(source);
+        seen.outer = slot;
+        return (
+          <>
+            {slot && (
+              <ContentTitleBarControls slot={slot}>
+                <button type="button">probe</button>
+              </ContentTitleBarControls>
+            )}
+            <Nested />
+          </>
+        );
       },
     };
     function Nested() {
@@ -308,6 +345,12 @@ describe("the viewer's title bar", () => {
     );
     expect(seen.nested).toBeUndefined();
     expect(seen.outer).toBeTruthy();
-    expect(titleBar().contains(seen.outer as HTMLElement)).toBe(true);
+    // A part of the title bar's own row.
+    expect(
+      screen.getByRole("button", { name: "probe" }).parentElement?.dataset.slot,
+    ).toBe("toolbar-row");
+    expect(
+      titleBar().contains(screen.getByRole("button", { name: "probe" })),
+    ).toBe(true);
   });
 });

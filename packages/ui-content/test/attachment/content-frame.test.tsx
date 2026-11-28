@@ -1,3 +1,4 @@
+import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
@@ -77,19 +78,47 @@ describe("ContentHeader", () => {
     expect(screen.getByText("a.md").nextElementSibling).toBe(meta);
   });
 
-  it("puts its controls at the end, in its colour for them under every style", () => {
+  it("is a toolbar named by the name, which holds the marker, name and meta in one item", () => {
+    render(
+      <ContentHeader icon={<FileIcon />} name="a.md" meta="1.5 KB">
+        <ToolbarButton aria-label="Copy">
+          <FileIcon />
+        </ToolbarButton>
+      </ContentHeader>,
+    );
+    const bar = screen.getByRole("toolbar", { name: "a.md" });
+    expect(bar.dataset.slot).toBe("content-header");
+    const item = screen.getByText("a.md").closest("[data-slot=toolbar-item]");
+    expect(item?.querySelector("[data-slot=module-marker]")).not.toBeNull();
+    expect(item?.contains(screen.getByText("1.5 KB"))).toBe(true);
+  });
+
+  it("is named by the language without a name, and by nothing without either", () => {
+    const { unmount } = render(<ContentHeader icon={<FileIcon />} lang="ts" />);
+    expect(screen.getByRole("toolbar", { name: "ts" })).toBeTruthy();
+    unmount();
+    const { container } = render(<ContentHeader icon={<FileIcon />} />);
+    expect(header(container).hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("puts its commands in its row as they are, in its colour for them under every style", () => {
     const { container } = render(
       <ContentHeader icon={<FileIcon />} name="a.md">
-        <button type="button">Copy</button>
+        <ToolbarButton aria-label="Copy">
+          <FileIcon />
+        </ToolbarButton>
       </ContentHeader>,
     );
     const end = screen.getByRole("button", { name: "Copy" }).parentElement;
-    expect(end?.dataset.slot).toBe("content-header-controls");
-    expect(classes(end)).toEqual(
-      expect.arrayContaining(["ml-auto", "raymond:text-foreground"]),
+    expect(end?.dataset.slot).toBe("toolbar-row");
+    // Muted on the strip, which the buttons take until hovered, and the text
+    // colour on raymond's face.
+    expect(classes(header(container))).toEqual(
+      expect.arrayContaining([
+        "text-muted-foreground",
+        "raymond:text-foreground",
+      ]),
     );
-    // Muted on the strip, which the buttons take until hovered.
-    expect(classes(header(container))).toContain("text-muted-foreground");
   });
 
   it("is a row tall, a hit area tall on touch, and a band of the face under raymond", () => {

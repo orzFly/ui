@@ -1,5 +1,5 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { ToolbarButton, ToolbarFocusable } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCollapse,
@@ -9,6 +9,7 @@ import {
 } from "@orz/ui-content/attachment";
 import { FileCode2Icon, Maximize2Icon } from "lucide-react";
 import {
+  type ComponentProps,
   createContext,
   type ReactNode,
   useContext,
@@ -29,7 +30,11 @@ export function useInFenceFrame(): boolean {
   return useContext(InFrameContext);
 }
 
-/** Copy, drawn as the commands of the header or the floating toolbar it sits among. */
+/**
+ * Copy, drawn as the commands of the header or the floating toolbar it sits among. The floating
+ * one is no `Toolbar`, so there it is a button of its own; in the header it is a part, the last
+ * to go into the ⋯, being what a code block is most often used for.
+ */
 export function FenceCopy({ text }: { text: string }) {
   return (
     <CopyButton text={text} asChild>
@@ -37,7 +42,8 @@ export function FenceCopy({ text }: { text: string }) {
         type="button"
         size="icon-xs"
         aria-label="Copy"
-        title="Copy"
+        tooltip="Copy"
+        priority={1}
       />
     </CopyButton>
   );
@@ -52,7 +58,9 @@ export function FenceCopy({ text }: { text: string }) {
 export function FenceTitleLink({
   title,
   text,
-}: {
+  className,
+  ...props
+}: ComponentProps<"a"> & {
   title: string;
   text: string;
 }) {
@@ -66,10 +74,11 @@ export function FenceTitleLink({
   }, [text]);
   return (
     <a
+      {...props}
       href={url}
       download={title}
       title={title}
-      className="text-foreground no-underline hover:underline"
+      className={cn("text-foreground no-underline hover:underline", className)}
     >
       {title}
     </a>
@@ -129,7 +138,7 @@ export function FenceFrame({
           type="button"
           size="icon-xs"
           aria-label="Open in the viewer"
-          title="Open in the viewer"
+          tooltip="Open in the viewer"
           onClick={onOpen}
         >
           <Maximize2Icon />
@@ -160,7 +169,9 @@ export function FenceFrame({
             icon={icon ?? <FileCode2Icon />}
             name={
               title === undefined ? undefined : text !== undefined ? (
-                <FenceTitleLink title={title} text={text} />
+                <ToolbarFocusable link>
+                  <FenceTitleLink title={title} text={text} />
+                </ToolbarFocusable>
               ) : (
                 title
               )

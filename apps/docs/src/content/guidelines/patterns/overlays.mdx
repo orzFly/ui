@@ -17,6 +17,7 @@ export const meta = {
   ],
 };
 
+import { TITLE_KEEP_CHARS } from "@orz/ui/components/toolbar";
 import { ActionInHoverCard } from "../../../examples/overlays/action-in-hover-card.tsx";
 import { InfoDialog } from "../../../examples/overlays/info-dialog.tsx";
 import { MoveToProject } from "../../../examples/overlays/move-to-project.tsx";
@@ -100,6 +101,11 @@ so the on-screen keyboard does not rise over the projects.
 Every overlay closes on Escape, and a Dialog, Sheet, Popover and menu on a click or tap outside
 them. Focus returns to the trigger that opened them. A Dialog or Sheet also has its own close
 button in the corner, so it can be closed with one tap on a phone, where there is no Escape key.
+
+A Dialog whose title shares a row with commands on its subject (download, zoom, paging) puts them
+in a `DialogTitleBar`, ending with a `DialogCloseButton` in place of the corner one. The row is a
+toolbar: the title keeps its first {TITLE_KEEP_CHARS} characters, the commands that do not fit go
+into a `⋯` before the close button, and the close button always stays.
 
 A click outside a Dialog that holds typed input should not throw the input away: keep it for the
 next opening, or ask first. The click most likely meant to look at the page behind.

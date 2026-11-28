@@ -1,3 +1,4 @@
+import type { ContentTitleBarSlot } from "@orz/ui-content";
 import { ZoomCanvas } from "@orz/ui-content/attachment";
 import { type ReactNode, useRef } from "react";
 import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
@@ -17,7 +18,7 @@ export function MermaidCanvas({
 }: {
   source: string;
   /** The title-bar slot the viewer lends, for − 100%▾ +. */
-  toolbar: HTMLElement | null;
+  toolbar: ContentTitleBarSlot | undefined;
   sourceView: ReactNode;
   className?: string;
 }) {

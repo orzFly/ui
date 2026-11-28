@@ -13,8 +13,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
 import {
   Dialog,
+  DialogCloseButton,
   DialogContent,
   DialogTitle,
+  DialogTitleBar,
   DialogTrigger,
 } from "../src/components/dialog.tsx";
 import {
@@ -29,6 +31,8 @@ import {
   PopoverTrigger,
 } from "../src/components/popover.tsx";
 import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
+import { ToolbarButton } from "../src/components/toolbar.tsx";
+import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 /**
  * The release `dialog.tsx` performs for a finger (T-450, T-471) needs two
@@ -715,4 +719,73 @@ describe("overlay contents ease nothing while open", () => {
       );
     });
   }
+});
+
+describe("a DialogTitleBar short of room", () => {
+  let layout: ReturnType<typeof stubToolbarLayout>;
+  afterEach(() => layout.restore());
+
+  function Viewer() {
+    return (
+      <Dialog open>
+        <DialogContent showCloseButton={false} aria-describedby={undefined}>
+          <DialogTitleBar aria-label="report.pdf">
+            <DialogTitle>report.pdf</DialogTitle>
+            <ToolbarButton aria-label="Download">
+              <svg aria-hidden />
+            </ToolbarButton>
+            <ToolbarButton aria-label="Share">
+              <svg aria-hidden />
+            </ToolbarButton>
+            <DialogCloseButton />
+          </DialogTitleBar>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  const settle = () => act(async () => {});
+  const close = () => screen.getByRole("button", { name: "Close" });
+  const more = () =>
+    document.querySelector<HTMLElement>("[data-slot=toolbar-overflow-trigger]");
+
+  it("moves its commands into a ⋯ before the X, which stays", async () => {
+    // The title (its marker and 10 characters) 86px, and three 24px buttons.
+    layout = stubToolbarLayout(86 + 3 * 24);
+    render(<Viewer />);
+    await settle();
+    const bar = screen.getByRole("toolbar", { name: "report.pdf" });
+    expect(bar.dataset.slot).toBe("dialog-title-bar");
+    expect(more()).toBeNull();
+    await layout.resize(140);
+    const trigger = more();
+    expect(trigger).not.toBeNull();
+    expect(
+      screen
+        .getByRole("button", { name: "Download", hidden: true })
+        .hasAttribute("data-overflowed"),
+    ).toBe(true);
+    expect(close().closest("[data-overflowed]")).toBeNull();
+    expect(
+      (trigger as HTMLElement).compareDocumentPosition(close()) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("holds its controls and the X in one arrow-key order", async () => {
+    layout = stubToolbarLayout(1000);
+    render(<Viewer />);
+    await settle();
+    act(() => screen.getByRole("button", { name: "Download" }).focus());
+    const arrow = async () => {
+      fireEvent.keyDown(document.activeElement as HTMLElement, {
+        key: "ArrowRight",
+      });
+      await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    };
+    await arrow();
+    await arrow();
+    expect(document.activeElement).toBe(close());
+    expect(close().tabIndex).toBe(0);
+    expect(screen.getByRole("button", { name: "Download" }).tabIndex).toBe(-1);
+  });
 });

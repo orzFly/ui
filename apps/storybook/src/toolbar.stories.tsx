@@ -17,10 +17,13 @@ import {
   SplitButtonMenu,
 } from "@orz/ui/components/split-button";
 import {
+  TITLE_KEEP_CHARS,
   Toolbar,
   ToolbarButton,
+  ToolbarFocusable,
   ToolbarGroup,
   ToolbarItem,
+  ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
   ToolbarOverflow,
@@ -465,6 +468,42 @@ export const CustomItems: Story = {
     ),
   },
   decorators: [withResizable(420)],
+};
+
+/**
+ * A title that takes the room left: a `flex` item with `keepChars`, its text in a
+ * `ToolbarItemText`, keeps that many of its first characters, the commands going into the ⋯
+ * first. A link or button the item draws itself joins the arrow keys through
+ * `ToolbarFocusable`.
+ */
+export const TitleItem: Story = {
+  args: {
+    "aria-label": "Document",
+    children: (
+      <>
+        <ToolbarItem flex keepChars={TITLE_KEEP_CHARS} className="px-1">
+          <ToolbarItemText className="font-medium">
+            <ToolbarFocusable link>
+              <a href="#retry-rollout" className="hover:underline">
+                2026-11-27 retry rollout notes.md
+              </a>
+            </ToolbarFocusable>
+          </ToolbarItemText>
+        </ToolbarItem>
+        <ToolbarButton>
+          <ReplyIcon />
+          <ToolbarLabel>Reply</ToolbarLabel>
+        </ToolbarButton>
+        <ToolbarButton aria-label="Star">
+          <StarIcon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Archive">
+          <ArchiveIcon />
+        </ToolbarButton>
+      </>
+    ),
+  },
+  decorators: [withResizable(480)],
 };
 
 /** At 320px: every part that may move is in the ⋯ menu, and nothing is cut in half. */

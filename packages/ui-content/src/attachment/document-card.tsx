@@ -1,8 +1,12 @@
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { ToolbarButton, ToolbarFocusable } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import { DownloadIcon, Maximize2Icon } from "lucide-react";
-import { type ComponentType, type ReactNode, useState } from "react";
-import { ContentTitleBar } from "../title-bar.tsx";
+import type { ComponentType, ReactNode } from "react";
+import {
+  ContentTitleBar,
+  ContentTitleBarOutlet,
+  useContentTitleBarSlot,
+} from "../title-bar.tsx";
 import type { ContentSource } from "../types.ts";
 import { ContentCollapse, ContentCollapseBody } from "./content-collapse.tsx";
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
@@ -14,7 +18,11 @@ export type DocumentCardProps = {
   icon?: ComponentType<{ className?: string }>;
   /** Short muted note next to the name (e.g. a size). */
   meta?: ReactNode;
-  /** Extra header controls, rendered before download/expand. */
+  /**
+   * Extra header commands, rendered before download/expand: toolbar parts themselves
+   * (`ToolbarButton`, `ToolbarItem`, …), wrapped in nothing, so they go into the header's ⋯ when
+   * short of room. A small piece that never moves (a version's `Badge`) may stand as it is.
+   */
   headerActions?: ReactNode;
   /**
    * The source the body draws, when its renderer may put controls in the header
@@ -48,7 +56,7 @@ export function DocumentCard({
   className,
   children,
 }: DocumentCardProps) {
-  const [titleBar, setTitleBar] = useState<HTMLElement | null>(null);
+  const slot = useContentTitleBarSlot();
   const Icon = icon ?? fileIcon({ name });
 
   return (
@@ -58,30 +66,26 @@ export function DocumentCard({
           icon={<Icon />}
           name={
             onExpand ? (
-              <button
-                type="button"
-                onClick={onExpand}
-                className="max-w-full cursor-pointer truncate text-left hover:underline"
-              >
-                {name}
-              </button>
+              <ToolbarFocusable>
+                <button
+                  type="button"
+                  onClick={onExpand}
+                  className="max-w-full cursor-pointer truncate text-left hover:underline"
+                >
+                  {name}
+                </button>
+              </ToolbarFocusable>
             ) : (
               name
             )
           }
           meta={meta}
         >
-          {titleBarFor !== undefined && (
-            <span ref={setTitleBar} className="contents" />
-          )}
+          {titleBarFor !== undefined && <ContentTitleBarOutlet slot={slot} />}
           {headerActions}
           {downloadUrl !== undefined && (
             <ToolbarButton asChild size="icon-xs">
-              <a
-                href={downloadUrl}
-                download={name}
-                aria-label={`download ${name}`}
-              >
+              <a href={downloadUrl} download={name} aria-label="Download">
                 <DownloadIcon />
               </a>
             </ToolbarButton>
@@ -91,7 +95,7 @@ export function DocumentCard({
               type="button"
               size="icon-xs"
               onClick={onExpand}
-              aria-label={`expand ${name}`}
+              aria-label="Open in the viewer"
             >
               <Maximize2Icon />
             </ToolbarButton>
@@ -102,7 +106,7 @@ export function DocumentCard({
             {titleBarFor === undefined ? (
               children
             ) : (
-              <ContentTitleBar source={titleBarFor} target={titleBar}>
+              <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}
               </ContentTitleBar>
             )}

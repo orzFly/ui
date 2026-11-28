@@ -85,14 +85,14 @@ describe("ZoomCanvas", () => {
     );
     expect(picture?.style.width).toBe("1600px");
     expect(picture?.style.transform).toBe("translate(0px, 200px) scale(0.5)");
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     expect(Number(canvas().dataset.zoom)).toBeGreaterThan(0.5);
   });
 
   it("offers only fit and 100% without a look", async () => {
     render(<Viewer items={[FLOW]} />);
     fireEvent.pointerDown(
-      screen.getByRole("button", { name: "zoom and display options" }),
+      screen.getByRole("button", { name: "Zoom and display options" }),
       { button: 0, pointerType: "mouse" },
     );
     await waitFor(() => expect(screen.getByRole("menu")).toBeTruthy());
@@ -112,15 +112,15 @@ describe("ZoomCanvas", () => {
         ]}
       />,
     );
-    fireEvent.click(screen.getByLabelText("zoom in"));
+    fireEvent.click(screen.getByLabelText("Zoom in"));
     const dialog = screen.getByRole("dialog");
     expect(dialog.style.minWidth).not.toBe("");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     // The image has not loaded: it asks nothing yet, and the width waits
     // for it.
     expect(screen.getByTestId("image-canvas")).toBeTruthy();
     expect(dialog.style.minWidth).not.toBe("");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(screen.getByTestId("stub")).toBeTruthy();
     expect(dialog.style.minWidth).toBe("");
   });
@@ -129,7 +129,6 @@ describe("ZoomCanvas", () => {
     render(
       <ZoomCanvas
         size={{ width: 1600, height: 400 }}
-        toolbar={null}
         data-testid="diagram-canvas"
       >
         <svg />

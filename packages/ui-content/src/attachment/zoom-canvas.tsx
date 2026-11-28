@@ -1,6 +1,9 @@
 import { cn } from "@orz/ui/lib/utils";
 import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
-import { createPortal } from "react-dom";
+import {
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
+} from "../title-bar.tsx";
 import type { ImageLook } from "./image-look.ts";
 import { fitScale } from "./image-zoom.ts";
 import { useZoomPan } from "./use-zoom-pan.ts";
@@ -24,8 +27,8 @@ export type ZoomCanvasProps = {
    * redraws as vectors at any zoom.
    */
   children: ReactNode;
-  /** Where − 100%▾ + go, as `useContentTitleBar` gives it; null or undefined draws none. */
-  toolbar: HTMLElement | null | undefined;
+  /** The slot − 100%▾ + go in, as `useContentTitleBar` gives it; without one it draws none. */
+  toolbar?: ContentTitleBarSlot;
   /**
    * An image's background and scaling, offered in the zoom menu; leave out
    * for a picture with its own ground.
@@ -87,8 +90,8 @@ export function ZoomCanvas({
 
   return (
     <>
-      {toolbar != null &&
-        createPortal(
+      {toolbar !== undefined && (
+        <ContentTitleBarControls slot={toolbar}>
           <ZoomControls
             frame={frame}
             view={view}
@@ -96,9 +99,9 @@ export function ZoomCanvas({
             step={zoom.step}
             look={look}
             onLookChange={onLookChange}
-          />,
-          toolbar,
-        )}
+          />
+        </ContentTitleBarControls>
+      )}
       <div
         ref={zoom.canvasRef}
         data-slot="zoom-canvas"

@@ -115,29 +115,49 @@ code fence inside an embedded document still renders.
 
 ## Title bar
 
-A surface with a title bar of its own (a card, a dialog) can lend a spot in it to the renderer
+A surface with a title bar of its own (a card, a dialog) can lend a slot in it to the renderer
 drawing its file, for controls that belong next to the surface's own:
 
 ```tsx
-import { ContentTitleBar, useContentTitleBar } from "@orz/ui-content";
+import {
+  ContentTitleBar,
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
+  useContentTitleBar,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 
-// The surface: a spot in its bar, and the slot around its body.
-const [bar, setBar] = useState<HTMLElement | null>(null);
-<span ref={setBar} className="contents" />
-<ContentTitleBar source={file} target={bar}>
+// The surface: a slot, its outlet in the bar, and the slot lent around the body.
+const slot = useContentTitleBarSlot();
+<Toolbar aria-label={file.name}>
+  {file.name}
+  <ContentTitleBarOutlet slot={slot} />
+</Toolbar>
+<ContentTitleBar source={file} slot={slot}>
   <Content source={file} placement="viewer" />
 </ContentTitleBar>
 
-// A renderer: portal the controls there, or draw a bar of its own.
-const bar = useContentTitleBar(source);
-if (bar === undefined) return <FramedWithOwnBar />;
-return <>{bar !== null && createPortal(controls, bar)}{body}</>;
+// A renderer: put the controls in the slot, or draw a bar of its own.
+const slot = useContentTitleBar(source);
+if (slot === undefined) return <FramedWithOwnBar />;
+return (
+  <>
+    <ContentTitleBarControls slot={slot}>{controls}</ContentTitleBarControls>
+    {body}
+  </>
+);
 ```
 
-`useContentTitleBar` returns the element, `null` while the bar is still mounting, or `undefined`
-when no surface lent one for this source. The slot is keyed by the source object, not by nesting:
-only the renderer drawing that exact source sees it, so a fence or an embed inside the file, being
-a source of its own, never takes over the surface's bar. `attachmentCard` lends its card's bar.
+`useContentTitleBar` returns the slot, or `undefined` when no surface lent one for this source.
+The slot is keyed by the source object, not by nesting: only the renderer drawing that exact source
+sees it, so a fence or an embed inside the file, being a source of its own, never takes over the
+surface's bar. `attachmentCard` lends its card's bar.
+
+The controls are drawn at the outlet, wrapped in nothing: in a bar that is a `Toolbar` they are its
+own parts, which give way and take the arrow keys as its other commands do. Drawn there, they read
+the context around the bar (its `Toolbar`, the card's `ContentCollapse`), not the renderer's: what
+the renderer gives them, it passes as props. Several in one slot line up in the order they mounted,
+those of one commit in tree order.
 
 ## Loading text
 
@@ -414,8 +434,8 @@ height it had when the pointer arrived, so the controls do not slide out from un
 once the pointer has gone `POINTER_HOLD_DISTANCE` px from them (`@orz/ui/hooks/use-pointer-hold`),
 or, off them, at once on a key, a press or a wheel.
 
-In the title bar, − and + step the zoom (hidden on a phone, where pinch does it), and the readout
-opens a menu: Fit (key `0`), 100% (key `1`), a black or checkerboard background, and smooth or
+In the title bar, − and + step the zoom, going into the bar's `⋯` first when it is short of room
+(pinch zooms on a phone), and the readout opens a menu, a submenu once it is in the `⋯` too: Fit (key `0`), 100% (key `1`), a black or checkerboard background, and smooth or
 pixelated scaling. `+` `-` `0` `1` work from the keyboard; with Ctrl/⌘ they stay the browser's page
 zoom. Black fills the canvas; the checkerboard sits under the image only, so an opaque image looks
 the same and a transparent one shows where it ends. Pixelated applies only above 100%. An image that
@@ -450,16 +470,22 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   `attachmentLinks` and `markdownEmbeds` draw it for a file their `resolve` marks `deleted`.
 - **`<DocumentCard name icon? meta? headerActions? titleBarFor? downloadUrl? onExpand?>`**
   is the frame `attachmentCard` draws, for anything else that wants it: a `ContentHeader` with the
-  name, a muted note, extra actions, download and ⤢, around a body cut as every long block is,
-  whose **Show all** bar calls `onExpand` (the viewer). Without `onExpand` it draws no ⤢, the name
-  is plain text, and the bar shows the rest in place. With `titleBarFor`, it lends a spot in the
-  header, after the name, to the renderer drawing that source. The body keeps a padding, except
-  around a renderer whose root carries `data-content-flush`, a view that fills the card edge to
-  edge, as `@orz/ui-code`'s files do.
+  name, a muted note, extra actions, Download and ⤢ ("Open in the viewer"), around a body cut as
+  every long block is, whose **Show all** bar calls `onExpand` (the viewer). Without `onExpand` it
+  draws no ⤢, the name is plain text, and the bar shows the rest in place. `headerActions` are
+  toolbar parts themselves (`ToolbarButton`, `ToolbarItem`), wrapped in nothing, so they go into
+  the header's `⋯` with the card's own; a small piece that never moves, such as a version's badge,
+  may stand as it is. With `titleBarFor`, it lends a slot in the header, after the name, to the
+  renderer drawing that source. The body keeps a padding, except around a renderer whose root
+  carries `data-content-flush`, a view that fills the card edge to edge, as `@orz/ui-code`'s files
+  do.
 - **`<ContentFrame>`**, **`<ContentHeader icon name? lang? meta?>`** and
   **`<ContentCollapse collapse onOpen? lines?>`** with **`<ContentCollapseBody>`** are the parts
   every block in a document is built from: the edge, the strip that names a block (its icon in the
-  module marker, then its controls), and the cut. `ContentCollapse` holds whether a block is cut,
+  module marker, then its controls), and the cut. The header is an `xs` `Toolbar` named by the
+  name, which keeps its first `TITLE_KEEP_CHARS` characters while the controls, toolbar parts
+  themselves, give way and go into its `⋯`; a name that is a link or a button is wrapped in
+  `ToolbarFocusable`, so the arrow keys reach it. `ContentCollapse` holds whether a block is cut,
   for the header and the body inside it; the body cuts at 20 lines' height (or half the screen)
   and fades above a **Show all** bar, which calls `onOpen` or, without it or inside the viewer,
   draws the rest in place. `collapse` is `true` for a length known up front, `"measure"` to cut

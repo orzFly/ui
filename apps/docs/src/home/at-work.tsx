@@ -17,6 +17,7 @@ import { AnsiView } from "@orz/ui-ansi";
 import { stripAnsi } from "@orz/ui-ansi/parse";
 import { AsciinemaPlayer, type CastInfo, scanCast } from "@orz/ui-asciinema";
 import { PatchView } from "@orz/ui-code";
+import { ContentTitleBarOutlet, useContentTitleBarSlot } from "@orz/ui-content";
 import {
   ArrowRightIcon,
   FileDiffIcon,
@@ -238,19 +239,19 @@ const DIFF_SUBJECT = (() => {
 })();
 
 export function DiffModule({ className }: { className?: string }) {
-  const [bar, setBar] = useState<HTMLElement | null>(null);
+  const slot = useContentTitleBarSlot();
   return (
     <HomeModule
       icon={<FileDiffIcon />}
       title={DIFF_SUBJECT}
       api={["ui-code/PatchView"]}
-      action={<span ref={setBar} className="contents" />}
+      action={<ContentTitleBarOutlet slot={slot} />}
       className={className}
     >
       <div className={VIEWER_BODY} data-pagefind-ignore>
         <ClientOnly fallback={<PlainFallback text={FILE_DIFF} />}>
           <div className="absolute inset-0 overflow-auto">
-            <PatchView filename={DIFF_FILE} text={FILE_DIFF} titleBar={bar} />
+            <PatchView filename={DIFF_FILE} text={FILE_DIFF} titleBar={slot} />
           </div>
         </ClientOnly>
       </div>

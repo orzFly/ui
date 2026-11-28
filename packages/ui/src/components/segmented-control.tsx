@@ -166,7 +166,9 @@ function SegmentedControl({
     [value, onPress, inToolbar, dropdown, register, unregister],
   );
   const current = value === undefined ? undefined : segments.current.get(value);
-  const size = unit.internal?.size ?? "default";
+  // A field, or a segment's text, has no smaller size than `sm`.
+  const barSize = unit.internal?.size ?? "default";
+  const size = barSize === "xs" ? "sm" : barSize;
   const currentText = current?.text ?? "";
 
   return (

@@ -7,6 +7,7 @@ import {
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
 import { attachmentCard } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen } from "@testing-library/react";
@@ -464,11 +465,17 @@ describe("a file in an embed card", () => {
 
   it("keeps its own Copy in the viewer", async () => {
     const viewed = file("a.py", { size: 8, load: async () => "print(1)" });
-    render(
-      <ContentRenderers renderers={[codeContent]}>
-        <ContentTitleBar source={viewed} target={document.createElement("div")}>
+    function Viewer() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentTitleBar source={viewed} slot={slot}>
           <Content source={viewed} placement="viewer" />
         </ContentTitleBar>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[codeContent]}>
+        <Viewer />
       </ContentRenderers>,
     );
     const block = await screen.findByTestId("code-block");

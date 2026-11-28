@@ -115,7 +115,7 @@ describe("zoom stops", () => {
 
   it("stops + on contain", () => {
     open();
-    fireEvent.click(screen.getByRole("button", { name: "zoom in" }));
+    fireEvent.click(screen.getByRole("button", { name: "Zoom in" }));
     expect(zoom()).toBe("0.5556");
   });
 });

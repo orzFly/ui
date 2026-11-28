@@ -177,7 +177,7 @@ describe("useViewerHistory", () => {
     const container = await draw(App);
     await click(button(container, "files"));
     const opened = history.length;
-    await click(button(document, "next attachment"));
+    await click(button(document, "Next attachment"));
     expect(title()).toBe("b.txt");
     expect(view()).toBe("b.txt");
     expect(history.length).toBe(opened);

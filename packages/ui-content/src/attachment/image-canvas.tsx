@@ -1,5 +1,6 @@
 import { cn } from "@orz/ui/lib/utils";
 import { useState } from "react";
+import type { ContentTitleBarSlot } from "../title-bar.tsx";
 import type { ImageLook } from "./image-look.ts";
 import { releaseWidth } from "./use-zoom-pan.ts";
 import { useViewerImage } from "./viewer-image.ts";
@@ -22,7 +23,7 @@ export function ImageCanvas({
 }: {
   src: string;
   alt: string;
-  toolbar: HTMLElement | null;
+  toolbar: ContentTitleBarSlot;
   look: ImageLook;
   onLookChange(look: ImageLook): void;
   className?: string;

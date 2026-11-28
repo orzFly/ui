@@ -56,11 +56,11 @@ describe("AttachmentViewer paging", () => {
     render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
     expect(title()).toBe("a.txt");
     expect(screen.getByText("1 / 3")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("previous attachment"));
+    fireEvent.click(screen.getByLabelText("Previous attachment"));
     expect(title()).toBe("c.txt");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(title()).toBe("a.txt");
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(title()).toBe("b.txt");
     expect(screen.getByTestId("stub").textContent).toBe("stub:b.txt");
   });
@@ -78,12 +78,47 @@ describe("AttachmentViewer paging", () => {
 
   it("lays its X out as the title row's last control", () => {
     render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
-    const row = screen.getByRole("heading").parentElement as HTMLElement;
+    const row = screen
+      .getByRole("toolbar", { name: "a.txt" })
+      .querySelector("[data-slot=toolbar-row]") as HTMLElement;
     const close = within(row).getByRole("button", { name: "Close" });
-    expect(row.lastElementChild).toBe(close);
+    const parts = [...row.children].filter(
+      (child) => !child.hasAttribute("data-toolbar-internal"),
+    );
+    expect(parts.at(-1)?.contains(close)).toBe(true);
     expect(screen.getAllByRole("button", { name: "Close" })).toHaveLength(1);
     fireEvent.click(close);
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("is a toolbar named by the file, whose arrows move between its controls rather than page", async () => {
+    render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
+    await act(async () => {});
+    const bar = screen.getByRole("toolbar", { name: "a.txt" });
+    expect(bar.dataset.slot).toBe("dialog-title-bar");
+    const next = screen.getByRole("button", { name: "Next attachment" });
+    act(() => next.focus());
+    fireEvent.keyDown(next, { key: "ArrowRight" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(title()).toBe("a.txt");
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Maximize");
+    // From the body, the same key pages.
+    fireEvent.keyDown(screen.getByTestId("stub"), { key: "ArrowRight" });
+    expect(title()).toBe("b.txt");
+  });
+
+  it("names its controls in sentence case", () => {
+    render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
+    for (const name of [
+      "Previous attachment",
+      "Next attachment",
+      "Maximize",
+      "Close",
+    ]) {
+      expect(screen.getByRole("button", { name })).toBeTruthy();
+    }
+    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
+    expect(screen.getByRole("button", { name: "Restore size" })).toBeTruthy();
   });
 
   it("hides the counter and the paging buttons for one item", () => {
@@ -91,7 +126,7 @@ describe("AttachmentViewer paging", () => {
       <Controlled initial={{ items: [ITEMS[0] as FileSource], index: 0 }} />,
     );
     expect(screen.queryByText("1 / 1")).toBeNull();
-    expect(screen.queryByLabelText("next attachment")).toBeNull();
+    expect(screen.queryByLabelText("Next attachment")).toBeNull();
   });
 });
 
@@ -132,7 +167,7 @@ describe("AttachmentViewer body", () => {
     );
     fireEvent.click(screen.getByText("Preview anyway"));
     expect(screen.getByTestId("stub")).toBeTruthy();
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(screen.queryByTestId("stub")).toBeNull();
     expect(screen.getByText("Preview anyway")).toBeTruthy();
   });
@@ -223,7 +258,7 @@ describe("AttachmentViewerProvider", () => {
   it("opens a file group does not know on its own", () => {
     renderProvider(file("stray.txt", { size: 1 }), { group: () => null });
     expect(title()).toBe("stray.txt");
-    expect(screen.queryByLabelText("next attachment")).toBeNull();
+    expect(screen.queryByLabelText("Next attachment")).toBeNull();
   });
 
   it("opens a set at an index", () => {
@@ -284,8 +319,8 @@ describe("AttachmentViewerProvider", () => {
     fireEvent.click(screen.getByText("agreed"));
     const dialog = screen.getByRole("dialog");
     expect(within(dialog).getByTestId("stub").textContent).toBe("stub:big.txt");
-    fireEvent.click(within(dialog).getByLabelText("next attachment"));
-    fireEvent.click(within(dialog).getByLabelText("previous attachment"));
+    fireEvent.click(within(dialog).getByLabelText("Next attachment"));
+    fireEvent.click(within(dialog).getByLabelText("Previous attachment"));
     expect(within(dialog).getByText("Preview anyway")).toBeTruthy();
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByText("open"));
@@ -372,7 +407,7 @@ describe("AttachmentViewerProvider, controlled", () => {
   it("reports a page and a close, and leaves both to the app", () => {
     const onStateChange = vi.fn();
     render(provider({ state: { items: ITEMS, index: 0 }, onStateChange }));
-    fireEvent.click(screen.getByLabelText("next attachment"));
+    fireEvent.click(screen.getByLabelText("Next attachment"));
     expect(onStateChange).toHaveBeenLastCalledWith({ items: ITEMS, index: 1 });
     expect(title()).toBe("a.txt");
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
@@ -401,7 +436,7 @@ describe("AttachmentViewerProvider, controlled", () => {
       { title: "b.mmd", before: side("v2"), after: side("v3") },
     ];
     render(provider({ state: { compare, index: 0 }, onStateChange }));
-    fireEvent.click(screen.getByLabelText("next comparison"));
+    fireEvent.click(screen.getByLabelText("Next comparison"));
     expect(onStateChange).toHaveBeenCalledWith({ compare, index: 1 });
   });
 

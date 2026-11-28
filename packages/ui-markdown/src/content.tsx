@@ -1,10 +1,12 @@
 import { Button } from "@orz/ui/components/button";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
+  ContentTitleBarControls,
   useContentDepth,
   useContentMaxDepth,
   useContentTitleBar,
@@ -12,7 +14,6 @@ import {
 } from "@orz/ui-content";
 import { CodeIcon } from "lucide-react";
 import { type ComponentType, useContext, useState } from "react";
-import { createPortal } from "react-dom";
 import { Markdown, MarkdownPluginsContext } from "./markdown.tsx";
 import type { MarkdownPlugin } from "./plugin.ts";
 
@@ -61,12 +62,11 @@ function MarkdownDocument({
   const large = text.length > MARKDOWN_RENDER_MAX_CHARS;
   const [showSource, setShowSource] = useState(large);
   const control = (
-    <Button
+    <ToolbarButton
       type="button"
       size="xs"
-      variant="ghost"
       aria-pressed={showSource}
-      title={
+      tooltip={
         showSource ? "Back to the rendered document" : "The markdown as written"
       }
       className={cn(
@@ -76,8 +76,8 @@ function MarkdownDocument({
       onClick={() => setShowSource((shown) => !shown)}
     >
       <CodeIcon />
-      source
-    </Button>
+      <ToolbarLabel>source</ToolbarLabel>
+    </ToolbarButton>
   );
   const body = showSource ? (
     <div className={className}>
@@ -106,7 +106,9 @@ function MarkdownDocument({
   }
   return (
     <>
-      {titleBar !== null && createPortal(control, titleBar)}
+      <ContentTitleBarControls slot={titleBar}>
+        {control}
+      </ContentTitleBarControls>
       {body}
     </>
   );

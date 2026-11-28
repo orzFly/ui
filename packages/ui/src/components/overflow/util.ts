@@ -29,6 +29,23 @@ export function outerHeight(el: Element): number {
   );
 }
 
+let context: CanvasRenderingContext2D | null | undefined;
+
+/** How wide `text` is in `el`'s font; `null` without a canvas to measure on. */
+export function fontTextWidth(el: Element, text: string): number | null {
+  if (context === undefined) {
+    try {
+      context = document.createElement("canvas").getContext("2d");
+    } catch {
+      context = null;
+    }
+  }
+  if (!context) return null;
+  const style = getComputedStyle(el);
+  context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+  return context.measureText(text).width;
+}
+
 /** The props that hold an overflowed part's place on the bar. */
 export function slotProps(overflowed: boolean) {
   return overflowed

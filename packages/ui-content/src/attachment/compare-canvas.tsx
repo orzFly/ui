@@ -9,7 +9,6 @@ import {
   useMemo,
   useState,
 } from "react";
-import { createPortal } from "react-dom";
 import { COMPARE_MODES, type CompareMode } from "../compare/compare-mode.tsx";
 import {
   CompareLabel,
@@ -19,6 +18,10 @@ import {
   STRIP,
   SwipeHandle,
 } from "../compare/media-compare.tsx";
+import {
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
+} from "../title-bar.tsx";
 import type { ImageLook } from "./image-look.ts";
 import {
   fitScale,
@@ -159,7 +162,7 @@ export function CompareCanvas({
   /** The pair's mode, from `pairMode`. */
   mode: CompareMode;
   maximized: boolean;
-  toolbar: HTMLElement | null;
+  toolbar: ContentTitleBarSlot;
   look: ImageLook;
   onLookChange(look: ImageLook): void;
   lastHeight: { current: number | null };
@@ -261,20 +264,18 @@ export function CompareCanvas({
     onCut(Math.min(100, Math.max(0, ((e.clientX - r.left) / r.width) * 100)));
   };
 
-  const controls =
-    toolbar === null
-      ? null
-      : createPortal(
-          <ZoomControls
-            frame={failed ? null : frame}
-            view={view}
-            atCentre={zoom.atCentre}
-            step={zoom.step}
-            look={isDrawn ? undefined : look}
-            onLookChange={onLookChange}
-          />,
-          toolbar,
-        );
+  const controls = (
+    <ContentTitleBarControls slot={toolbar}>
+      <ZoomControls
+        frame={failed ? null : frame}
+        view={view}
+        atCentre={zoom.atCentre}
+        step={zoom.step}
+        look={isDrawn ? undefined : look}
+        onLookChange={onLookChange}
+      />
+    </ContentTitleBarControls>
+  );
 
   const onError = () => {
     lastHeight.current = null;

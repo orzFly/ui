@@ -61,9 +61,9 @@ const opener = (name: string) => screen.getByRole("button", { name });
 const title = () =>
   within(screen.getByRole("dialog")).getByRole("heading").textContent;
 const next = () =>
-  fireEvent.click(screen.getByRole("button", { name: "next comparison" }));
+  fireEvent.click(screen.getByRole("button", { name: "Next comparison" }));
 const previous = () =>
-  fireEvent.click(screen.getByRole("button", { name: "previous comparison" }));
+  fireEvent.click(screen.getByRole("button", { name: "Previous comparison" }));
 
 describe("useViewerCompare", () => {
   it("opens the one clicked, paging through the provider's in document order", () => {

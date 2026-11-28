@@ -2,12 +2,12 @@ import {
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
+  ContentTitleBarControls,
   isTextFile,
   type Placement,
   useContentTitleBar,
 } from "@orz/ui-content";
 import { useContentCollapse } from "@orz/ui-content/attachment";
-import { createPortal } from "react-dom";
 import { CappedCodeBlock } from "./capped-code-block.tsx";
 import { fenceFilename } from "./code-block.tsx";
 import {
@@ -55,9 +55,11 @@ function CodeFile({
   const headed = placement === "document" && titleBar !== undefined;
   return (
     <>
-      {headed &&
-        titleBar !== null &&
-        createPortal(<FenceCopy text={text} />, titleBar)}
+      {headed && (
+        <ContentTitleBarControls slot={titleBar}>
+          <FenceCopy text={text} />
+        </ContentTitleBarControls>
+      )}
       <CappedCodeBlock
         filename={source.name}
         contents={text}

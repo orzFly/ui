@@ -8,8 +8,16 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import {
+  ToolbarButton,
+  ToolbarFocusable,
+  ToolbarItem,
+} from "@orz/ui/components/toolbar";
 import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
 import type { ImageLook } from "./image-look.ts";
 import {
@@ -36,9 +44,9 @@ export type ZoomControlsProps = {
 };
 
 /**
- * − 100%▾ + for the viewer's title bar, driving a `useZoomPan` canvas. The
- * readout opens fit and 100%, and the background and scaling choices when
- * given a `look`.
+ * − 100%▾ + for the viewer's title bar, driving a `useZoomPan` canvas: three parts of the bar's
+ * `Toolbar`, − and + going into its ⋯ before the readout, which is a submenu there. The readout
+ * opens fit and 100%, and the background and scaling choices when given a `look`.
  */
 export function ZoomControls({
   frame,
@@ -49,103 +57,129 @@ export function ZoomControls({
   onLookChange,
 }: ZoomControlsProps) {
   const ready = frame !== null && view !== null;
-  // − and + give way to pinch on a phone, where the title bar has no room
-  // for them beside the filename.
+  const readout = ready ? `${Math.round(view.z * 100)}%` : "–";
+  const items = (
+    <ZoomMenuItems
+      atCentre={atCentre}
+      look={look}
+      onLookChange={onLookChange}
+    />
+  );
   return (
-    <span className="inline-flex shrink-0 items-center gap-0.5">
-      <Button
-        variant="ghost"
+    <>
+      <ToolbarButton
         size="icon-sm"
-        aria-label="zoom out"
+        aria-label="Zoom out"
         disabled={!ready || isAtMin(frame, view)}
-        className="max-sm:hidden"
         onClick={() => step(-1)}
       >
         <MinusIcon />
-      </Button>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            size="xs"
-            variant="ghost"
-            disabled={!ready}
-            aria-label="zoom and display options"
-            className="min-w-12 font-normal text-muted-foreground tabular-nums"
-          >
-            {ready ? `${Math.round(view.z * 100)}%` : "–"}
-            <ChevronDownIcon />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-44">
-          <DropdownMenuItem onSelect={() => atCentre((f) => fitView(f))}>
-            Fit
-            <DropdownMenuShortcut className="touch:hidden">
-              0
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => atCentre(actualAt)}>
-            100%
-            <DropdownMenuShortcut className="touch:hidden">
-              1
-            </DropdownMenuShortcut>
-          </DropdownMenuItem>
-          {look !== undefined && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
-                Background
-              </DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={look.background}
-                onValueChange={(v) =>
-                  onLookChange?.({
-                    ...look,
-                    background: v as ImageLook["background"],
-                  })
-                }
+      </ToolbarButton>
+      <ToolbarItem
+        priority={1}
+        overflow={
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger disabled={!ready}>
+              <span className="flex-1">Zoom</span>
+              <span className="text-muted-foreground tabular-nums">
+                {readout}
+              </span>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="w-44">
+              {items}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        }
+      >
+        <DropdownMenu>
+          <ToolbarFocusable disabled={!ready}>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost"
+                disabled={!ready}
+                aria-label="Zoom and display options"
+                className="min-w-12 font-normal text-muted-foreground tabular-nums"
               >
-                <DropdownMenuRadioItem value="black">
-                  Black
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="checker">
-                  Checkerboard
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-              <DropdownMenuSeparator />
-              <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
-                Scaling
-              </DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={look.smoothing}
-                onValueChange={(v) =>
-                  onLookChange?.({
-                    ...look,
-                    smoothing: v as ImageLook["smoothing"],
-                  })
-                }
-              >
-                <DropdownMenuRadioItem value="smooth">
-                  Smooth
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="pixelated">
-                  Pixelated
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button
-        variant="ghost"
+                {readout}
+                <ChevronDownIcon />
+              </Button>
+            </DropdownMenuTrigger>
+          </ToolbarFocusable>
+          <DropdownMenuContent align="end" className="w-44">
+            {items}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </ToolbarItem>
+      <ToolbarButton
         size="icon-sm"
-        aria-label="zoom in"
+        aria-label="Zoom in"
         disabled={!ready || isAtMax(frame, view)}
-        className="max-sm:hidden"
         onClick={() => step(1)}
       >
         <PlusIcon />
-      </Button>
-    </span>
+      </ToolbarButton>
+    </>
+  );
+}
+
+/** The readout's menu: on the bar a dropdown, in the ⋯ a submenu. */
+function ZoomMenuItems({
+  atCentre,
+  look,
+  onLookChange,
+}: Pick<ZoomControlsProps, "atCentre" | "look" | "onLookChange">) {
+  return (
+    <>
+      <DropdownMenuItem onSelect={() => atCentre((f) => fitView(f))}>
+        Fit
+        <DropdownMenuShortcut className="touch:hidden">0</DropdownMenuShortcut>
+      </DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => atCentre(actualAt)}>
+        100%
+        <DropdownMenuShortcut className="touch:hidden">1</DropdownMenuShortcut>
+      </DropdownMenuItem>
+      {look !== undefined && (
+        <>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
+            Background
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={look.background}
+            onValueChange={(v) =>
+              onLookChange?.({
+                ...look,
+                background: v as ImageLook["background"],
+              })
+            }
+          >
+            <DropdownMenuRadioItem value="black">Black</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="checker">
+              Checkerboard
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuLabel className="text-ui-sm text-muted-foreground">
+            Scaling
+          </DropdownMenuLabel>
+          <DropdownMenuRadioGroup
+            value={look.smoothing}
+            onValueChange={(v) =>
+              onLookChange?.({
+                ...look,
+                smoothing: v as ImageLook["smoothing"],
+              })
+            }
+          >
+            <DropdownMenuRadioItem value="smooth">Smooth</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="pixelated">
+              Pixelated
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </>
+      )}
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { createPortal } from "react-dom";
+import { type ReactNode, StrictMode } from "react";
 import { describe, expect, it } from "vitest";
 import { attachmentCard } from "../src/attachment/index.ts";
 import {
@@ -7,20 +7,26 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  ContentTitleBar,
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
   useContentTitleBar,
+  useContentTitleBarSlot,
 } from "../src/index.ts";
 
-/** Portals a "tool" button into the title bar it is lent, or draws "no bar". */
+/** Puts a "tool" button in the title bar it is lent, or draws "no bar". */
 const tools: ContentRenderer = {
   name: "tools",
   accepts: (source) => source.kind === "inline" || source.name.endsWith(".t"),
   Component: ({ source }) => {
-    const bar = useContentTitleBar(source);
+    const slot = useContentTitleBar(source);
     const label = source.kind === "inline" ? source.text : source.name;
-    if (bar === undefined) return <span>no bar for {label}</span>;
-    return bar === null
-      ? null
-      : createPortal(<button type="button">tool {label}</button>, bar);
+    if (slot === undefined) return <span>no bar for {label}</span>;
+    return (
+      <ContentTitleBarControls slot={slot}>
+        <button type="button">tool {label}</button>
+      </ContentTitleBarControls>
+    );
   },
 };
 
@@ -75,5 +81,120 @@ describe("useContentTitleBar", () => {
       </ContentRenderers>,
     );
     expect(screen.getByText("no bar for x")).toBeTruthy();
+  });
+
+  it("lends the slot to the source object it was given, not to a copy of it", () => {
+    const source = file("a.t");
+    const copy = file("a.t");
+    function Probe({ of, label }: { of: ContentSource; label: string }) {
+      const slot = useContentTitleBar(of);
+      return (
+        <span>
+          {label}: {slot ? "slot" : "none"}
+        </span>
+      );
+    }
+    function Surface() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentTitleBar source={source} slot={slot}>
+          <Probe of={source} label="source" />
+          <Probe of={copy} label="copy" />
+        </ContentTitleBar>
+      );
+    }
+    render(<Surface />);
+    expect(screen.getByText("source: slot")).toBeTruthy();
+    expect(screen.getByText("copy: none")).toBeTruthy();
+  });
+});
+
+/** Wraps its children three elements deep, as a nested renderer's are. */
+function Deep({ children }: { children: ReactNode }) {
+  return (
+    <div>
+      <div>
+        <div>{children}</div>
+      </div>
+    </div>
+  );
+}
+
+function Surface({
+  first = true,
+  firstText = "A",
+  second = true,
+  deep = false,
+}: {
+  first?: boolean;
+  firstText?: string;
+  second?: boolean;
+  deep?: boolean;
+}) {
+  const slot = useContentTitleBarSlot();
+  const later = second && (
+    <ContentTitleBarControls slot={slot}>
+      <span>B</span>
+    </ContentTitleBarControls>
+  );
+  return (
+    <>
+      <div data-testid="bar">
+        <ContentTitleBarOutlet slot={slot} />
+      </div>
+      {first && (
+        <ContentTitleBarControls slot={slot}>
+          <span>{firstText}</span>
+        </ContentTitleBarControls>
+      )}
+      {deep ? <Deep>{later}</Deep> : later}
+    </>
+  );
+}
+
+const bar = () => screen.getByTestId("bar").textContent;
+
+describe("ContentTitleBarControls", () => {
+  it("lines up in the order they mounted, keeps a place on update, and leaves when unmounted", () => {
+    const { rerender } = render(<Surface second={false} />);
+    expect(bar()).toBe("A");
+    rerender(<Surface />);
+    expect(bar()).toBe("AB");
+    rerender(<Surface firstText="A2" />);
+    expect(bar()).toBe("A2B");
+    rerender(<Surface first={false} firstText="A2" />);
+    expect(bar()).toBe("B");
+    rerender(<Surface firstText="A2" />);
+    expect(bar()).toBe("BA2");
+  });
+
+  it("lines up those of one commit in tree order, however deep", () => {
+    render(<Surface deep />);
+    expect(bar()).toBe("AB");
+  });
+
+  it("keeps that order under StrictMode", () => {
+    const { rerender } = render(
+      <StrictMode>
+        <Surface second={false} />
+      </StrictMode>,
+    );
+    rerender(
+      <StrictMode>
+        <Surface />
+      </StrictMode>,
+    );
+    expect(bar()).toBe("AB");
+    rerender(
+      <StrictMode>
+        <Surface firstText="A2" />
+      </StrictMode>,
+    );
+    expect(bar()).toBe("A2B");
+  });
+
+  it("draws nothing where it stands", () => {
+    const { container } = render(<Surface />);
+    expect(container.textContent).toBe("AB");
   });
 });
