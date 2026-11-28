@@ -325,7 +325,7 @@ describe("mermaid files", () => {
     return { kind: "file", name: "flow.mmd", load };
   }
 
-  it("shows the fallback while the file loads, then draws it", async () => {
+  it("draws the wait while the file loads, then the diagram", async () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     let resolve: (text: string) => void = () => {};
     const pending = new Promise<string>((r) => {
@@ -335,9 +335,9 @@ describe("mermaid files", () => {
       file(() => pending),
       { className: "marked" },
     );
-    const fallback = container.firstElementChild;
-    expect(fallback?.textContent).toBe("flow.mmd");
-    expect(fallback?.classList.contains("marked")).toBe(true);
+    const waiting = container.firstElementChild as HTMLElement | null;
+    expect(waiting?.dataset.slot).toBe("content-loading");
+    expect(waiting?.classList.contains("marked")).toBe(true);
     expect(renderDiagram).not.toHaveBeenCalled();
 
     await act(async () => resolve(DIAGRAM));

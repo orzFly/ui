@@ -88,10 +88,13 @@ describe("asciinemaContent", () => {
     expect(screen.queryByTestId("player")).toBeNull();
   });
 
-  it("shows the file's fallback while it loads", () => {
+  it("draws the wait while the file loads", () => {
     load.mockImplementation(() => new Promise(() => {}));
-    mount(file({ url: "/session.cast", load }));
-    expect(screen.getByRole("link", { name: "session.cast" })).toBeTruthy();
+    const { container } = mount(file({ url: "/session.cast", load }));
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByTestId("player")).toBeNull();
   });
 

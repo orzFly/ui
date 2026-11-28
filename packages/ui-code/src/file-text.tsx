@@ -1,6 +1,7 @@
 import { Button } from "@orz/ui/components/button";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentSource,
   TEXT_PREVIEW_HARD_MAX_BYTES,
@@ -35,13 +36,7 @@ function LoadedText({
 }) {
   const text = useSourceText(source);
   if (text.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (text.status === "error") {
     return (

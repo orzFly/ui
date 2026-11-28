@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -55,13 +56,7 @@ interface FileProps extends ContentProps {
 function LoadedFile({ source, placement, className, levels }: FileProps) {
   const text = useSourceText(source);
   if (text.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (text.status === "error") {
     return (

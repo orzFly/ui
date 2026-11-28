@@ -1,6 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import {
-  ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentSource,
   useSourceText,
@@ -117,13 +117,7 @@ function LoadedDocument({
     text.status === "loading" ||
     (text.status === "ready" && !tooLarge && parser.status === "loading")
   ) {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   // A load that failed is the code renderer's to report, with its retry.
   if (text.status === "error" || tooLarge) {

@@ -1,5 +1,5 @@
 import { Content, ContentRenderers, type ContentSource } from "@orz/ui-content";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HEX_PREVIEW_MAX_BYTES, hexContent } from "../src/content.tsx";
 import type { ByteSource } from "../src/source.ts";
@@ -80,6 +80,16 @@ describe("hexContent", () => {
       "/files/cache.bin",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+  });
+
+  it("draws the wait for a pending file, and fetches nothing", async () => {
+    const { container } = mount(file({ pending: true }));
+    await act(async () => {});
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(screen.queryByTestId("hex")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("never fetches a file declared over the cap", () => {
