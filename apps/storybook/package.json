@@ -34,7 +34,7 @@
     "@orz/ui-mail": "workspace:*",
     "@orz/ui-markdown": "workspace:*",
     "@orz/ui-mermaid": "workspace:*",
-    "@pierre/diffs": "^1.6.1",
+    "@pierre/diffs": "^1.7.2",
     "lucide-react": "^1.59.0",
     "overlayscrollbars": "^2.16.0",
     "radix-ui": "^1.8.1",

@@ -249,7 +249,7 @@ export const LazyMultiFileDiff = chunkComponent(() =>
 export async function parsePatch(text: string): Promise<ParsedPatch[] | null> {
   const { parsePatchFiles } = await import("@pierre/diffs");
   try {
-    const patches = parsePatchFiles(text, undefined, true);
+    const patches = parsePatchFiles(text, { throwOnError: true });
     return patches.some((patch) => patch.files.length > 0) ? patches : null;
   } catch {
     return null;
