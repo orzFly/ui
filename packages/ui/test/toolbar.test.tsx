@@ -838,6 +838,40 @@ describe("FilterMenu in a Toolbar", () => {
     );
   });
 
+  it("stays open, chosen with the mouse, as the pointer leaves its row in the ⋯ menu fading out", async () => {
+    // Radix keeps the closed ⋯ menu mounted through its exit motion, which
+    // happy-dom never ends.
+    const motion = document.createElement("style");
+    motion.textContent =
+      "[data-radix-menu-content][data-state=open] { animation-name: enter } [data-radix-menu-content][data-state=closed] { animation-name: exit }";
+    document.head.append(motion);
+    try {
+      render(<Filters />);
+      await settle();
+      await layout.resize(60);
+      expect(await openMore()).toEqual(["StatusOpen"]);
+      const item = screen.getByRole("menuitem", { name: "Status Open" });
+      fireEvent.pointerMove(item, { pointerType: "mouse" });
+      fireEvent.click(item);
+      await settle();
+      await settle();
+      const box = screen.getByRole("combobox", { name: "Filter" });
+      expect(document.activeElement).toBe(box);
+      expect(
+        item.closest("[data-radix-menu-content]")?.getAttribute("data-state"),
+      ).toBe("closed");
+      // The surface opens under the pointer, which so leaves the row without
+      // moving; a hand on the mouse then moves it over the row.
+      fireEvent.pointerLeave(item, { pointerType: "mouse" });
+      fireEvent.pointerMove(item, { pointerType: "mouse" });
+      await settle();
+      expect(document.activeElement).toBe(box);
+      expect(screen.getByRole("listbox", { name: "Status" })).toBeTruthy();
+    } finally {
+      motion.remove();
+    }
+  });
+
   it("opens from the ⋯ menu on the list, without a fine pointer", async () => {
     render(
       <div data-pointer="coarse">

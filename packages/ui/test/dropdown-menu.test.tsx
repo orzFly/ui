@@ -6,6 +6,8 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
@@ -385,5 +387,87 @@ describe("DropdownMenuSubTrigger as a link", () => {
     press(await view.findByRole("menuitem", { name: "Sort by" }), "mouse");
     await view.findByRole("menuitem", { name: "Updated" });
     expect(view.getAllByRole("menu").length).toBe(2);
+  });
+});
+
+// Radix keeps a closed menu mounted through its exit motion. These rules give
+// the menu one, which happy-dom never ends, so it stays as it would while
+// fading out.
+const EXIT_MOTION =
+  "[data-radix-menu-content][data-state=open] { animation-name: enter } [data-radix-menu-content][data-state=closed] { animation-name: exit }";
+
+describe("A menu fading out under the mouse", () => {
+  let motion: HTMLStyleElement;
+  beforeEach(() => {
+    motion = document.createElement("style");
+    motion.textContent = EXIT_MOTION;
+    document.head.append(motion);
+  });
+  afterEach(() => motion.remove());
+
+  function Fading({ open }: { open: boolean }) {
+    return (
+      <>
+        <input aria-label="Opened by a row" />
+        <DropdownMenu open={open}>
+          <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuItem>Rename</DropdownMenuItem>
+            <DropdownMenuItem disabled>Move</DropdownMenuItem>
+            <DropdownMenuCheckboxItem checked>Pinned</DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup value="name">
+              <DropdownMenuRadioItem value="name">
+                By name
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Sort by</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem>Updated</DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </>
+    );
+  }
+
+  it("leaves the focus in what a row opened as the mouse moves over its rows and off them", async () => {
+    const view = render(<Fading open />);
+    await view.findByRole("menu");
+    view.rerender(<Fading open={false} />);
+    await act(async () => {});
+    // Hidden from the accessibility tree by the modal menu until it has gone.
+    const box = view.getByLabelText("Opened by a row");
+    act(() => box.focus());
+    const menu = document.querySelector("[data-radix-menu-content]");
+    expect(menu?.getAttribute("data-state")).toBe("closed");
+    const rows = [...document.querySelectorAll("[role^=menuitem]")];
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "Rename",
+      "Move",
+      "Pinned",
+      "By name",
+      "Sort by",
+    ]);
+    for (const row of rows) {
+      fireEvent.pointerMove(row, { pointerType: "mouse" });
+      expect(document.activeElement).toBe(box);
+      fireEvent.pointerLeave(row, { pointerType: "mouse" });
+      expect(document.activeElement).toBe(box);
+    }
+    // Past the delay after which a hovered submenu trigger opens.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 150)));
+    expect(view.queryByRole("menuitem", { name: "Updated" })).toBeNull();
+    expect(document.activeElement).toBe(box);
+  });
+
+  it("still hands the focus between its rows and itself while open", async () => {
+    const view = render(<Fading open />);
+    const rename = await view.findByRole("menuitem", { name: "Rename" });
+    fireEvent.pointerMove(rename, { pointerType: "mouse" });
+    expect(document.activeElement).toBe(rename);
+    fireEvent.pointerLeave(rename, { pointerType: "mouse" });
+    expect(document.activeElement).toBe(view.getByRole("menu"));
   });
 });

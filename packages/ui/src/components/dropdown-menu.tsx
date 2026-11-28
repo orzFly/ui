@@ -124,6 +124,42 @@ function useFilterRow({
   } as const;
 }
 
+/**
+ * Leaves the focus where it is while the mouse moves over, or off, a row of
+ * a closing menu. Radix keeps a closed menu mounted through its exit motion,
+ * and its rows still focus themselves under the mouse, and the menu as the
+ * mouse leaves one. A surface the chosen row opened (a `FilterMenu` from the
+ * ⋯, a popover) has the focus by then, and reads the move as a focus
+ * outside, which closes it. One that opens under the pointer is itself what
+ * the pointer leaves the row for, without moving. preventDefault() makes
+ * Radix skip both.
+ */
+function keepFocusWhileClosing(event: React.PointerEvent<HTMLElement>) {
+  if (event.defaultPrevented) return;
+  const menu = event.currentTarget.closest("[data-radix-menu-content]");
+  if (menu?.getAttribute("data-state") === "closed") event.preventDefault();
+}
+
+/** What every row merges onto its Radix item: `useFilterRow`'s props, and `keepFocusWhileClosing`. */
+function useRowProps(props: Parameters<typeof useFilterRow>[0]) {
+  const filterRow = useFilterRow(props);
+  const move = filterRow?.onPointerMove ?? props.onPointerMove;
+  const leave = filterRow?.onPointerLeave ?? props.onPointerLeave;
+  return {
+    ...filterRow,
+    // Radix composes these with its own rather than spreading over them, so
+    // they are safe to pass outside a filter too.
+    onPointerMove: (event: React.PointerEvent<HTMLDivElement>) => {
+      move?.(event);
+      keepFocusWhileClosing(event);
+    },
+    onPointerLeave: (event: React.PointerEvent<HTMLDivElement>) => {
+      leave?.(event);
+      keepFocusWhileClosing(event);
+    },
+  };
+}
+
 // Held here rather than left to Radix so the trigger can open the menu from a
 // click, which Radix's own trigger never does, and so the menu can decide
 // its form as it opens.
@@ -383,7 +419,7 @@ function DropdownMenuItem({
   variant?: "default" | "destructive";
 }) {
   const context = useContext(OpenContext);
-  const filterRow = useFilterRow(props);
+  const row = useRowProps(props);
   // Whether the click being handled is a plain one on a link: set in the
   // click, read in the select Radix dispatches from inside that same click.
   const linkClick = useRef<"plain" | "modified" | null>(null);
@@ -422,7 +458,7 @@ function DropdownMenuItem({
         linkClick.current = null;
       }}
       {...props}
-      {...filterRow}
+      {...row}
     />
   );
 }
@@ -436,7 +472,7 @@ function DropdownMenuCheckboxItem({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean;
 }) {
-  const filterRow = useFilterRow(props);
+  const row = useRowProps(props);
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
@@ -447,7 +483,7 @@ function DropdownMenuCheckboxItem({
       )}
       checked={checked}
       {...props}
-      {...filterRow}
+      {...row}
     >
       <span
         className="pointer-events-none absolute right-2 flex items-center justify-center raymond:right-auto raymond:left-1.5"
@@ -483,7 +519,7 @@ function DropdownMenuRadioItem({
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   inset?: boolean;
 }) {
-  const filterRow = useFilterRow(props);
+  const row = useRowProps(props);
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
@@ -494,7 +530,7 @@ function DropdownMenuRadioItem({
         className,
       )}
       {...props}
-      {...filterRow}
+      {...row}
     >
       <MarkPlace slot="dropdown-menu-radio-item-indicator">
         <DropdownMenuPrimitive.ItemIndicator>
@@ -713,6 +749,8 @@ function DropdownMenuSubTrigger({
       }}
       onPointerMove={(event) => {
         onPointerMove?.(event);
+        // A closing menu opens no submenu either.
+        keepFocusWhileClosing(event);
         if (event.defaultPrevented || sub === null) return;
         if (event.pointerType === "mouse") sub.opener.current = "mouse";
         // In a sheet a submenu takes the menu's place, which a mouse passing
@@ -731,6 +769,7 @@ function DropdownMenuSubTrigger({
         onPointerLeave?.(event);
         // Nor does leaving the row close it.
         if (menu?.sheet) event.preventDefault();
+        keepFocusWhileClosing(event);
       }}
       onFocus={(event) => {
         onFocus?.(event);
