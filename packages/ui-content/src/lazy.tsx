@@ -2,6 +2,7 @@ import { LoadFailure } from "@orz/ui/components/load-failure";
 import { cn } from "@orz/ui/lib/utils";
 import {
   type ComponentType,
+  memo,
   Suspense,
   use,
   useEffect,
@@ -217,14 +218,37 @@ function LazyView({ renderer, ...props }: StepProps) {
   return draw(value);
 }
 
+function sameFields(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+): boolean {
+  const keys = Object.keys(a);
+  return (
+    keys.length === Object.keys(b).length &&
+    keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]))
+  );
+}
+
+function sameStep(
+  { source: a, ...restA }: StepProps,
+  { source: b, ...restB }: StepProps,
+): boolean {
+  return sameFields(restA, restB) && sameFields(a, b);
+}
+
 /**
  * Draws a renderer that has a `loadComponent`. The tree is the same whether it waits, suspends
  * or has the component, so neither the wait ending nor hydration ending remounts the view.
+ *
+ * Memoised, the source compared field by field: a boundary still hydrating gives the server's
+ * HTML up for any update that reaches it, and a view that mounts in a browser waits in state, so
+ * a host that renders again right after hydrating, rebuilding the same source, would swap each
+ * view whose component is still on its way for the wait.
  */
-export function LazyStep(props: StepProps) {
+export const LazyStep = memo(function LazyStep(props: StepProps) {
   return (
     <Suspense fallback={<Waiting {...props} />}>
       <LazyView {...props} />
     </Suspense>
   );
-}
+}, sameStep);
