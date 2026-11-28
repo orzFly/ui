@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
@@ -106,6 +106,7 @@ function shape() {
 
 const FULL = "Status Labels Assignee Sort Grouped New issue";
 const LOW_HIDDEN = "Status Labels Assignee Sort· Grouped· New issue";
+const ALL_HIDDEN = "Status· Labels· Assignee· Sort· Grouped· New issue";
 
 describe("Toolbar gives a width the same layout however it was reached", () => {
   it("measures a part in the view it is drawn in, even before it has drawn the latest layout", async () => {
@@ -122,5 +123,21 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
     });
     await settle();
     expect(shape()).toBe(LOW_HIDDEN);
+  });
+
+  it("moves nothing when a filter whose words are hidden opens", async () => {
+    render(<IssueList />);
+    await settle();
+    await layout.resize(800);
+    await layout.resize(700);
+    expect(shape()).toBe(ALL_HIDDEN);
+    fireEvent.click(screen.getByRole("button", { name: "Assignee" }));
+    await settle();
+    expect(screen.getByRole("listbox", { name: "Assignee" })).toBeTruthy();
+    expect(shape()).toBe(ALL_HIDDEN);
+    fireEvent.keyDown(screen.getByRole("combobox"), { key: "Escape" });
+    await settle();
+    await settle();
+    expect(shape()).toBe(ALL_HIDDEN);
   });
 });

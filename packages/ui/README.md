@@ -592,8 +592,9 @@ a pen, which hover nothing, on none. Link rows are picked as actions are.
 </FilterMenu>
 ```
 
-In a `Toolbar` an open `FilterMenu` stays where it stood, on the bar or in the `⋯`, however its picks
-change its trigger's width, and is laid out again once it has closed. Its surface stays put while
+In a `Toolbar` opening a `FilterMenu` moves nothing, and an open one stays where it stood, on the bar
+or in the `⋯`, however its picks change its trigger's width, and is laid out again once it has
+closed. Its surface stays put while
 the pointer is on it or near it, so a pick that moves the trigger (the bar folding a part before it,
 a row of badges before it growing) moves no row out from under the pointer; once the pointer has
 gone, it slides over to the trigger. The hold is `usePointerHold` from

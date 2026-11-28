@@ -1,4 +1,4 @@
-import { type FoldStep, foldSteps, sortSteps } from "../overflow/fold.ts";
+import { type FoldStep, sortSteps } from "../overflow/fold.ts";
 
 /**
  * How soon a part of a toolbar gives up its room: a number, lower first, or
@@ -49,7 +49,10 @@ export interface SolverUnit {
    * else has gone to the ⋯ menu and it still does not fit, it takes the bar.
    */
   pinned?: boolean;
-  /** Open, it keeps this view: it takes no folding step, and others fold around it. */
+  /**
+   * Open, it keeps this view. The others are laid out as they were while it
+   * was closed, and fold further around it only when it no longer fits so.
+   */
   held?: UnitView;
 }
 
@@ -121,7 +124,9 @@ function widthIn(unit: SolverUnit, view: UnitView): number {
  * set away from their defaults, then the cluster before the last spacer
  * before the one after it, from each cluster's end. Pinned parts that have a
  * form in the menu go last of all. A held part (one whose surface is open)
- * stays in the view it has and takes no step.
+ * stays in the view it has. The steps are first taken as though it were
+ * not, so opening it moves nothing; when the bar does not fit with it as it
+ * is, narrowed or widened by a pick, the steps after go on around it.
  *
  * The ⋯ widens to count the parts in it set away from their defaults, so its
  * width at a step follows the parts that step has moved into it; the table
@@ -293,7 +298,7 @@ export function solveToolbar(input: SolverInput): SolverResult {
   const steps: FoldStep<UnitView>[] = [];
   const byPriority = new Map<number, string[]>();
   units.forEach((unit, index) => {
-    if (unit.kind !== "unit" || unit.held !== undefined) return;
+    if (unit.kind !== "unit") return;
     const key = (stage: number, active = 0) => [
       stage,
       rank(unit.priority),
@@ -322,14 +327,36 @@ export function solveToolbar(input: SolverInput): SolverResult {
   for (const [p, ids] of byPriority) {
     steps.push({ key: [2, p], ids, view: "label" });
   }
-  const folded = foldSteps(
-    views,
-    sortSteps(steps),
-    (current) => lay(current).total <= input.availableWidth,
-  );
-  if (folded.fitted) return finish(folded.views);
-  if (units.some((unit) => unit.pinned)) {
-    return finish(folded.views, { takeover: true });
+  const sorted = sortSteps(steps);
+  const fits = (current: Readonly<Record<string, UnitView>>) =>
+    lay(current).total <= input.availableWidth;
+  const free: Record<string, UnitView> = {};
+  for (const unit of input.units) free[unit.id] = "bar";
+  let taken = 0;
+  const take = () => {
+    const step = sorted[taken++] as FoldStep<UnitView>;
+    for (const id of step.ids) free[id] = step.view;
+  };
+  // Folded first as though nothing were open, so that opening a part moves
+  // none of the others: counted in the view it is held in, an open part
+  // whose words are hidden would leave the room they take to the parts of
+  // its priority, which would show theirs.
+  while (!fits(free) && taken < sorted.length) take();
+  const held = () => {
+    const pinned = { ...free };
+    for (const unit of units) if (unit.held) pinned[unit.id] = unit.held;
+    return pinned;
+  };
+  let current = held();
+  // Held as it is drawn, it may not fit, the bar narrowed or the part
+  // widened by a pick: the steps after go on around what is open.
+  while (!fits(current) && taken < sorted.length) {
+    take();
+    current = held();
   }
-  return finish(folded.views, { scrollable: true });
+  if (fits(current)) return finish(current);
+  if (units.some((unit) => unit.pinned)) {
+    return finish(current, { takeover: true });
+  }
+  return finish(current, { scrollable: true });
 }

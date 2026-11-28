@@ -366,6 +366,21 @@ describe("solveToolbar", () => {
     expect(result.trigger).toEqual({ at: "end" });
   });
 
+  it("lays the others out as they were while a held part was closed", () => {
+    const closed = [
+      unit("s", 100, { priority: 3, labelWidth: 60 }),
+      unit("a", 90, { priority: 3, labelWidth: 30 }),
+      unit("o", 100, { priority: 2, labelWidth: 70 }),
+    ];
+    const hidden = { s: "label", a: "label", o: "label" };
+    // 290 in full, 260 with o's label hidden, 160 with every label hidden.
+    expect(run(200, closed).views).toEqual(hidden);
+    // Counted in its narrow view from the start, a would leave the room of
+    // its label to s, which would show its own.
+    const open = [closed[0], { ...closed[1], held: "label" }, closed[2]];
+    expect(run(200, open as SolverUnit[]).views).toEqual(hidden);
+  });
+
   it("keeps a held part on the bar, folding the others around it", () => {
     const units = [
       unit("a", 40, { priority: 1 }),
