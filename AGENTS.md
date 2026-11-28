@@ -54,6 +54,12 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   (`customConditions`) and `vitest.config.ts` (`resolve.conditions`), so its typecheck and tests
   run on source. Its `tsconfig.build.json` resets `customConditions` to `[]`: the build checks
   against the dependency's `dist/`, which `pnpm -r build` builds first.
+- `pnpm test` is one Vitest run over every `packages/*/vitest.config.ts` and
+  `apps/*/vitest.config.ts` as a project (the root `vitest.config.ts`), so the whole workspace
+  shares one pool of workers sized to the machine; `pnpm --filter <pkg> test` runs one package. A
+  test finds its files from its own location (`import.meta.url`), never `process.cwd()`, which is
+  the repository root in that run. A test that guards a speed measures this thread's CPU time
+  (`process.threadCpuUsage()`), not the wall clock, which other runs on the machine stretch.
 - Stories live in `apps/storybook/src`, one file and one docs page per export family: a component
   with its parts and the hooks or helpers that only make sense with it. Two pages never document the
   same export. A page's `title` is `<pkg-dir>/[Group/]<Export>`, the last segment being the
