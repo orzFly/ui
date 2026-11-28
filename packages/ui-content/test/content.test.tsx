@@ -1,11 +1,20 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  type ComponentType,
+  Component as ReactComponent,
+  type ReactNode,
+  useState,
+} from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Content,
+  type ContentDisplay,
   ContentLoading,
   type ContentRenderer,
+  type ContentRendererProps,
   ContentRenderers,
   type ContentSource,
+  preloadRenderers,
   useContentDepth,
   useContentDisplay,
   useContentMaxDepth,
@@ -21,7 +30,10 @@ const inline = (text: string, lang?: string): ContentSource => ({
 function toy(
   name: string,
   accepts: ContentRenderer["accepts"],
-  extra: Partial<ContentRenderer> = {},
+  extra: {
+    display?: ContentDisplay;
+    Component?: ComponentType<ContentRendererProps>;
+  } = {},
 ): ContentRenderer {
   return {
     name,
@@ -506,6 +518,360 @@ describe("useSourceText", () => {
   });
 });
 
+type View = ComponentType<ContentRendererProps>;
+
+/** A renderer whose component arrives when the test says, through `resolve` or `reject`. */
+function lazyToy(
+  accepts: ContentRenderer["accepts"] = () => true,
+  display?: ContentDisplay,
+) {
+  const fetches: {
+    resolve: (view: View) => void;
+    reject: (error: unknown) => void;
+  }[] = [];
+  const loadComponent = vi.fn(
+    () =>
+      new Promise<View>((resolve, reject) => {
+        fetches.push({ resolve, reject });
+      }),
+  );
+  const renderer: ContentRenderer = {
+    name: "lazy",
+    accepts,
+    display,
+    loadComponent,
+  };
+  const latest = () => {
+    const fetch = fetches.at(-1);
+    if (fetch === undefined) throw new Error("nothing fetched yet");
+    return fetch;
+  };
+  return { renderer, loadComponent, latest };
+}
+
+function LazyView({ source, className }: ContentRendererProps) {
+  return (
+    <span data-renderer="lazy" className={className}>
+      {source.kind === "inline" ? source.text : source.name}
+    </span>
+  );
+}
+
+const log = (url?: string): ContentSource => ({
+  kind: "file",
+  name: "build.log",
+  url,
+});
+
+const OFFLINE = "Failed to fetch dynamically imported module";
+
+describe("loadComponent", () => {
+  it("draws ContentLoading until the component arrives, then the component", async () => {
+    const { renderer, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("hi")} placement="document" className="m" />
+      </ContentRenderers>,
+    );
+    const loading = container.querySelector("[data-slot=content-loading]");
+    expect(loading?.classList).toContain("m");
+    expect(container.querySelector("[data-renderer]")).toBeNull();
+    await act(async () => latest().resolve(LazyView));
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
+    const drawn = container.querySelector("[data-renderer=lazy]");
+    expect(drawn?.textContent).toBe("hi");
+    expect(drawn?.classList).toContain("m");
+  });
+
+  it("draws at once once the component has arrived, fetching it once", async () => {
+    const { renderer, loadComponent, latest } = lazyToy();
+    const tree = (
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("hi")} placement="document" />
+      </ContentRenderers>
+    );
+    render(tree);
+    await act(async () => latest().resolve(LazyView));
+    const { container } = render(tree);
+    expect(container.querySelector("[data-renderer=lazy]")).not.toBeNull();
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
+    expect(loadComponent).toHaveBeenCalledTimes(1);
+  });
+
+  it("draws nothing while an inline renderer waits in a document, and ContentLoading in a viewer", () => {
+    const { renderer } = lazyToy(() => true, "inline");
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <p>
+          before
+          <Content source={log("/build.log")} placement="document" />
+          after
+        </p>
+        <Content source={log("/build.log")} placement="viewer" />
+      </ContentRenderers>,
+    );
+    expect(container.querySelector("p")?.textContent).toBe("beforeafter");
+    expect(
+      container.querySelectorAll("[data-slot=content-loading]"),
+    ).toHaveLength(1);
+  });
+
+  it("is fetched ahead by preloadRenderers, which skips a Component and resolves on a failure", async () => {
+    const good = lazyToy();
+    const bad = lazyToy();
+    const done = preloadRenderers([good.renderer, anyInline, bad.renderer]);
+    good.latest().resolve(LazyView);
+    bad.latest().reject(new Error(OFFLINE));
+    await expect(done).resolves.toBeUndefined();
+
+    const { container } = render(
+      <ContentRenderers renderers={[good.renderer]}>
+        <Content source={inline("ready")} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(container.querySelector("[data-renderer=lazy]")?.textContent).toBe(
+      "ready",
+    );
+    // A failed fetch is not final: the next draw fetches again.
+    render(
+      <ContentRenderers renderers={[bad.renderer]}>
+        <Content source={inline("again")} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(bad.loadComponent).toHaveBeenCalledTimes(2);
+  });
+
+  it("draws a centred LoadFailure over the download link in a viewer when the fetch fails", async () => {
+    const { renderer, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={log("/build.log")} placement="viewer" className="m" />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.classList).toContain("m");
+    expect(root.classList).toContain("h-full");
+    const status = screen.getByRole("status");
+    expect(status.textContent).toContain("Couldn't load the preview.");
+    expect(status.textContent).toContain(OFFLINE);
+    const link = screen.getByRole("link", { name: "build.log" });
+    expect(link.getAttribute("href")).toBe("/build.log");
+  });
+
+  it("leaves the bare name out of a viewer's failure, whose title already shows it", async () => {
+    const { renderer, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={log()} placement="viewer" />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    expect(container.textContent).not.toContain("build.log");
+    expect(screen.getByRole("button", { name: "Retry" })).not.toBeNull();
+  });
+
+  it("draws a LoadFailure line over the readable text in a document", async () => {
+    const { renderer, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content
+          source={inline("diff --git a/x b/x", "patch")}
+          placement="document"
+          className="m"
+        />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.classList).toContain("m");
+    expect(screen.getByRole("status").textContent).toContain(
+      "Couldn't load the preview.",
+    );
+    const code = root.querySelector("pre > code");
+    expect(code?.textContent).toBe("diff --git a/x b/x");
+    expect(code?.className).toBe("language-patch");
+  });
+
+  it("draws only the link for an inline renderer that failed in a document", async () => {
+    const { renderer, latest } = lazyToy(() => true, "inline");
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <p>
+          <Content source={log("/build.log")} placement="document" />
+        </p>
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.querySelector("p > a")?.getAttribute("href")).toBe(
+      "/build.log",
+    );
+  });
+
+  it("takes a loadComponent that throws before returning a promise as a failed fetch", async () => {
+    const renderer: ContentRenderer = {
+      name: "throws",
+      accepts: () => true,
+      loadComponent: () => {
+        throw new Error("no chunk");
+      },
+    };
+    render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("x")} placement="document" />
+      </ContentRenderers>,
+    );
+    await act(async () => {});
+    // A line has no room for the reason, so it is the message's title.
+    expect(screen.getByTitle("no chunk").textContent).toBe(
+      "Couldn't load the preview.",
+    );
+  });
+
+  it("keeps the failure up, Retry disabled, while it fetches again, then draws the component", async () => {
+    const { renderer, loadComponent, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("hi")} placement="document" />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    const retry = screen.getByRole("button", { name: "Retry" });
+    await act(async () => fireEvent.click(retry));
+    expect(loadComponent).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveProperty(
+      "disabled",
+      true,
+    );
+    expect(screen.getByRole("status")).not.toBeNull();
+    await act(async () => latest().resolve(LazyView));
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(container.querySelector("[data-renderer=lazy]")?.textContent).toBe(
+      "hi",
+    );
+  });
+
+  it("shows the new reason and enables Retry again when the retry fails too", async () => {
+    const { renderer, latest } = lazyToy();
+    render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("hi")} placement="document" />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    await act(async () =>
+      fireEvent.click(screen.getByRole("button", { name: "Retry" })),
+    );
+    await act(async () => latest().reject(new Error("404")));
+    expect(screen.getByTitle("404")).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Retry" })).toHaveProperty(
+      "disabled",
+      false,
+    );
+  });
+
+  it("does not fetch again by itself while it draws a failure", async () => {
+    const { renderer, loadComponent, latest } = lazyToy();
+    const renderers = [renderer];
+    const tree = (label: string) => (
+      <ContentRenderers renderers={renderers}>
+        <p>{label}</p>
+        <Content source={inline("hi")} placement="document" />
+      </ContentRenderers>
+    );
+    const { rerender } = render(tree("one"));
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    rerender(tree("two"));
+    await act(async () => {});
+    expect(loadComponent).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("status")).not.toBeNull();
+  });
+
+  it("lets another failure use the component a Retry elsewhere fetched", async () => {
+    const { renderer, loadComponent, latest } = lazyToy();
+    const { container } = render(
+      <ContentRenderers renderers={[renderer]}>
+        <Content source={inline("one")} placement="document" />
+        <Content source={inline("two")} placement="document" />
+      </ContentRenderers>,
+    );
+    await act(async () => latest().reject(new Error(OFFLINE)));
+    const [first, second] = screen.getAllByRole("button", { name: "Retry" });
+    if (first === undefined || second === undefined) throw new Error("two");
+    await act(async () => fireEvent.click(first));
+    await act(async () => latest().resolve(LazyView));
+    expect(screen.getAllByRole("status")).toHaveLength(1);
+    await act(async () => fireEvent.click(second));
+    expect(loadComponent).toHaveBeenCalledTimes(2);
+    expect(
+      [...container.querySelectorAll("[data-renderer=lazy]")].map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(["one", "two"]);
+  });
+
+  it("leaves an error the component throws to the app's error boundary", async () => {
+    class Boundary extends ReactComponent<
+      { children: ReactNode },
+      { error?: Error }
+    > {
+      state: { error?: Error } = {};
+      static getDerivedStateFromError(error: Error) {
+        return { error };
+      }
+      render() {
+        return this.state.error ? (
+          <output>caught {this.state.error.message}</output>
+        ) : (
+          this.props.children
+        );
+      }
+    }
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { renderer, latest } = lazyToy();
+    render(
+      <Boundary>
+        <ContentRenderers renderers={[renderer]}>
+          <Content source={inline("hi")} placement="document" />
+        </ContentRenderers>
+      </Boundary>,
+    );
+    await act(async () =>
+      latest().resolve(() => {
+        throw new Error("view broke");
+      }),
+    );
+    quiet.mockRestore();
+    expect(screen.getByRole("status").textContent).toBe("caught view broke");
+    expect(screen.queryByRole("button", { name: "Retry" })).toBeNull();
+  });
+
+  it("remounts what it drew when another renderer takes the source", async () => {
+    const a = lazyToy(
+      (source) => source.kind === "inline" && source.lang === "a",
+    );
+    const b = lazyToy(
+      (source) => source.kind === "inline" && source.lang === "b",
+    );
+    const done = preloadRenderers([a.renderer, b.renderer]);
+    a.latest().resolve(LazyView);
+    b.latest().resolve(LazyView);
+    await done;
+    const tree = (lang: string) => (
+      <ContentRenderers renderers={[a.renderer, b.renderer]}>
+        <Content source={inline("same", lang)} placement="document" />
+      </ContentRenderers>
+    );
+    const { container, rerender } = render(tree("a"));
+    const before = container.querySelector("[data-renderer=lazy]");
+    rerender(tree("b"));
+    const after = container.querySelector("[data-renderer=lazy]");
+    expect(after).not.toBeNull();
+    expect(after).not.toBe(before);
+  });
+});
+
 describe("ContentLoading", () => {
   it("is three skeleton lines, hidden from assistive tech, fading in late", () => {
     const { container } = render(<ContentLoading className="marked" />);
@@ -517,5 +883,81 @@ describe("ContentLoading", () => {
       expect(root.classList).toContain(name);
     }
     expect(root.querySelectorAll("[data-slot=skeleton]")).toHaveLength(3);
+  });
+
+  it("writes no delay of its own outside a <Content>", () => {
+    const { container } = render(<ContentLoading />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.style.animationDelay).toBe("");
+  });
+
+  describe("in one <Content>", () => {
+    // The class's delay, which a ContentLoading that takes over reads from its element.
+    let sheet: HTMLStyleElement;
+    let now = 0;
+    beforeEach(() => {
+      sheet = document.createElement("style");
+      sheet.textContent =
+        "[data-slot=content-loading] { animation-delay: 500ms; }";
+      document.head.append(sheet);
+      now = 1000;
+      vi.spyOn(performance, "now").mockImplementation(() => now);
+    });
+    afterEach(() => {
+      sheet.remove();
+      vi.restoreAllMocks();
+    });
+
+    function Reading({ className }: ContentRendererProps) {
+      return <ContentLoading className={className} />;
+    }
+
+    it("carries on the wait when the component's own ContentLoading takes over", async () => {
+      const { renderer, latest } = lazyToy();
+      const { container } = render(
+        <ContentRenderers renderers={[renderer]}>
+          <Content source={inline("x")} placement="document" />
+        </ContentRenderers>,
+      );
+      const waiting = container.querySelector<HTMLElement>(
+        "[data-slot=content-loading]",
+      );
+      expect(waiting?.style.animationDelay).toBe("");
+      now = 1800;
+      await act(async () => latest().resolve(Reading));
+      const reading = container.querySelector<HTMLElement>(
+        "[data-slot=content-loading]",
+      );
+      expect(reading).not.toBe(waiting);
+      expect(reading?.style.animationDelay).toBe("-300ms");
+    });
+
+    it("starts a new wait after something else was drawn in between", async () => {
+      let show: (loading: boolean) => void = () => {};
+      function Toggling({ className }: ContentRendererProps) {
+        const [loading, setLoading] = useState(false);
+        show = setLoading;
+        return loading ? (
+          <ContentLoading className={className} />
+        ) : (
+          <span data-renderer="lazy" />
+        );
+      }
+      const { renderer, latest } = lazyToy();
+      const { container } = render(
+        <ContentRenderers renderers={[renderer]}>
+          <Content source={inline("x")} placement="document" />
+        </ContentRenderers>,
+      );
+      now = 1200;
+      await act(async () => latest().resolve(Toggling));
+      expect(container.querySelector("[data-renderer=lazy]")).not.toBeNull();
+      now = 5000;
+      await act(async () => show(true));
+      const again = container.querySelector<HTMLElement>(
+        "[data-slot=content-loading]",
+      );
+      expect(again?.style.animationDelay).toBe("");
+    });
   });
 });

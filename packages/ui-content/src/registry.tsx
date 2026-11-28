@@ -6,6 +6,9 @@ import {
   useContext,
   useMemo,
 } from "react";
+import { ContentFallback } from "./fallback.tsx";
+import { LazyStep } from "./lazy.tsx";
+import { WaitClockProvider } from "./loading.tsx";
 import type {
   ContentDisplay,
   ContentProps,
@@ -20,34 +23,6 @@ type Registry = {
   steps: readonly ComponentType<ContentProps>[];
   maxDepth: number | undefined;
 };
-
-/**
- * The fallback, as a component, for renderers that decide to step aside: a plain `<pre><code>`
- * for inline text, and a download link (or the bare name when there is no `url`) for a file.
- */
-export function ContentFallback({ source, className }: ContentProps) {
-  if (source.kind === "inline") {
-    return (
-      <pre className={className}>
-        <code
-          className={
-            source.lang === undefined ? undefined : `language-${source.lang}`
-          }
-        >
-          {source.text}
-        </code>
-      </pre>
-    );
-  }
-  if (source.url === undefined) {
-    return <span className={className}>{source.name}</span>;
-  }
-  return (
-    <a className={className} href={source.url} download={source.name}>
-      {source.name}
-    </a>
-  );
-}
 
 /**
  * One component per position, built once per list: a renderer's `Next` has to be the same
@@ -65,6 +40,13 @@ function stepsFor(
         const renderer = renderers[j];
         if (renderer?.accepts(props.source, props.placement)) {
           const Next = steps[j + 1] ?? ContentFallback;
+          if (renderer.loadComponent !== undefined) {
+            // Every lazy renderer draws through the same component, so its position stands in
+            // for the component type: another renderer remounts what this one drew.
+            return (
+              <LazyStep key={j} renderer={renderer} {...props} Next={Next} />
+            );
+          }
           return <renderer.Component {...props} Next={Next} />;
         }
       }
@@ -145,11 +127,19 @@ export function Content(props: ContentProps) {
   const drawn =
     props.source.kind === "file" &&
     firstAccepting(renderers, props.source, props.placement) !== undefined;
-  if (!drawn) return <First {...props} />;
+  if (!drawn) {
+    return (
+      <WaitClockProvider>
+        <First {...props} />
+      </WaitClockProvider>
+    );
+  }
   return (
-    <DepthContext.Provider value={depth + 1}>
-      <First {...props} />
-    </DepthContext.Provider>
+    <WaitClockProvider>
+      <DepthContext.Provider value={depth + 1}>
+        <First {...props} />
+      </DepthContext.Provider>
+    </WaitClockProvider>
   );
 }
 

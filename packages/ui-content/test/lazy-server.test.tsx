@@ -1,0 +1,108 @@
+import { act } from "@testing-library/react";
+import { type ComponentType, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { prerender } from "react-dom/static";
+import { describe, expect, it, vi } from "vitest";
+import {
+  Content,
+  type ContentRenderer,
+  type ContentRendererProps,
+  ContentRenderers,
+  preloadRenderers,
+} from "../src/index.ts";
+
+type View = ComponentType<ContentRendererProps>;
+
+function Counter({ source }: ContentRendererProps) {
+  const [count, setCount] = useState(0);
+  return (
+    <button type="button" onClick={() => setCount(count + 1)}>
+      {source.kind === "inline" ? source.text : source.name} {count}
+    </button>
+  );
+}
+
+/** A renderer whose component arrives when the test calls `arrive`. */
+function lazyCounter() {
+  let arrive: (view: View) => void = () => {};
+  // Made up front: a render may ask for the component only after the test lets it arrive.
+  const view = new Promise<View>((resolve) => {
+    arrive = resolve;
+  });
+  const renderer: ContentRenderer = {
+    name: "counter",
+    accepts: () => true,
+    loadComponent: () => view,
+  };
+  return { renderer, arrive: () => arrive(Counter) };
+}
+
+const page = (renderers: readonly ContentRenderer[]) => (
+  <ContentRenderers renderers={renderers}>
+    <Content source={{ kind: "inline", text: "clicks" }} placement="document" />
+  </ContentRenderers>
+);
+
+/** The page's HTML with the view in it, as a server that preloaded the renderer writes it. */
+async function serverHtml(): Promise<string> {
+  const server = lazyCounter();
+  const loaded = preloadRenderers([server.renderer]);
+  server.arrive();
+  await loaded;
+  return renderToString(page([server.renderer]));
+}
+
+describe("a server render", () => {
+  it("writes the wait with renderToString when the component has not arrived", () => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { renderer } = lazyCounter();
+    const html = renderToString(page([renderer]));
+    quiet.mockRestore();
+    expect(html).toContain('data-slot="content-loading"');
+    expect(html).not.toContain("<button");
+  });
+
+  it("writes the view with renderToString once preloadRenderers has fetched it", async () => {
+    const html = await serverHtml();
+    expect(html).toMatch(/<button[^>]*>clicks.*0<\/button>/);
+    expect(html).not.toContain("content-loading");
+  });
+
+  it("waits for the component with prerender", async () => {
+    const { renderer, arrive } = lazyCounter();
+    const pending = prerender(page([renderer]));
+    arrive();
+    const { prelude } = await pending;
+    const html = await new Response(prelude).text();
+    expect(html).toMatch(/<button[^>]*>clicks.*0<\/button>/);
+    expect(html).not.toContain("content-loading");
+  });
+});
+
+describe("hydration", () => {
+  it("keeps the server's HTML until the component arrives, then takes it over", async () => {
+    const html = await serverHtml();
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const served = container.querySelector("button");
+    const onRecoverableError = vi.fn();
+    const { renderer, arrive } = lazyCounter();
+
+    const root = await act(async () =>
+      hydrateRoot(container, page([renderer]), { onRecoverableError }),
+    );
+    expect(container.innerHTML).toBe(html);
+
+    await act(async () => arrive());
+    expect(container.querySelector("button")).toBe(served);
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    // Taken over, not only left alone: the server's button now counts.
+    await act(async () => served?.click());
+    expect(served?.textContent).toBe("clicks 1");
+
+    act(() => root.unmount());
+    container.remove();
+  });
+});
