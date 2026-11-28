@@ -1,5 +1,5 @@
 import { StrictMode } from "react";
-import { renderToString } from "react-dom/server";
+import { prerender } from "react-dom/static";
 import type { RenderedPage } from "../scripts/html.ts";
 import { App } from "./app.tsx";
 import { headOf } from "./head.ts";
@@ -21,13 +21,19 @@ export { nav } from "./pages.ts";
 export async function render(pathname: string): Promise<RenderedPage> {
   const route = routeFromPathname(pathname, BASE);
   const page = await loadPage(route);
-  const html = renderToString(
+  // prerender, unlike renderToString, waits for what suspends: a renderer whose component is a
+  // chunk of its own draws its view into the page rather than its wait.
+  const { prelude } = await prerender(
     <StrictMode>
       <Router initial={route}>
         <App />
       </Router>
     </StrictMode>,
+    // Past this size React writes a boundary's content at the end of the page, behind its
+    // fallback, for an inline script to swap in: a page served whole has nothing to stream.
+    { progressiveChunkSize: Number.POSITIVE_INFINITY },
   );
+  const html = await new Response(prelude).text();
   return {
     status: page ? 200 : 404,
     head: headOf(page?.meta, BASE, route),

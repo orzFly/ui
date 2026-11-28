@@ -120,6 +120,26 @@ describe("a build under /ui/", () => {
     expect(urls.sort()).toEqual([...routes].sort());
   });
 
+  it("draws a renderer whose component is a chunk of its own into the page", () => {
+    // LongBlocks' patch fence: patchContent's view comes through loadComponent, which a
+    // renderToString would have left as the wait.
+    const html = readFileSync(
+      join(dist, "guidelines/patterns/long-content/index.html"),
+      "utf8",
+    );
+    const after = html.slice(
+      html.indexOf("The series that changed the fetch task"),
+    );
+    const end = after.indexOf("retry a failed fetch once before giving up");
+    expect(end).toBeGreaterThan(0);
+    // The patch's own frame around its text, where the wait would otherwise stand.
+    const fence = after.slice(0, end);
+    expect(fence).toContain('data-slot="fence-frame"');
+    expect(fence).not.toContain("content-loading");
+    // In place, not written at the end of the page for a script to swap in.
+    expect(html).not.toContain('<template id="B:');
+  });
+
   it("sends ?path= links to /ui/storybook/", () => {
     const html = readFileSync(join(dist, "index.html"), "utf8");
     expect(redirectOf(html, "?path=/docs/ui-primitives-switch--docs")).toBe(

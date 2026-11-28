@@ -57,6 +57,8 @@ the first renderer that accepts wins.
   `ContentLoading` shows; a file that fails to load shows the message and a Retry button.
 - A file declared or loaded over `ANSI_PREVIEW_MAX_BYTES` (64 MiB) is not drawn: it shows the
   download link and "Too large to preview — download to view."
+- The view, for `ansiContent` and `logContent` alike, is fetched the first time it draws, so
+  registering them puts only their descriptions in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
 
 ## `AnsiView`
 

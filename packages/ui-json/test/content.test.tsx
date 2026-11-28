@@ -4,9 +4,10 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  preloadRenderers,
 } from "@orz/ui-content";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { jsonContent } from "../src/content.tsx";
 import { tomlContent } from "../src/toml-content.tsx";
 import type { JsonDocument } from "../src/types.ts";
@@ -43,6 +44,8 @@ vi.mock("../src/load-yaml.ts", async (importOriginal) => {
     },
   };
 });
+
+beforeAll(() => preloadRenderers([jsonContent, yamlContent, tomlContent]));
 
 afterEach(() => {
   yamlChunk.state = "arrives";
@@ -100,6 +103,19 @@ describe("jsonContent", () => {
         "viewer",
       ),
     ).toBe(false);
+  });
+
+  it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const { container } = render(
+      <ContentRenderers renderers={[{ ...jsonContent }, codeContent]}>
+        <Content source={file("a.json", '{"a": 1}')} placement="viewer" />
+      </ContentRenderers>,
+    );
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect((await screen.findByTestId("tree")).textContent).toBe('{"a":1}');
   });
 
   it("draws a file that parses as a tree, in the dialect its name says", async () => {

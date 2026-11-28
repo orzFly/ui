@@ -3,10 +3,13 @@ import {
   ContentRenderers,
   type ContentSource,
   type Placement,
+  preloadRenderers,
 } from "@orz/ui-content";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, ansiContent } from "../src/content.tsx";
+
+beforeAll(() => preloadRenderers([ansiContent]));
 
 // The view is covered by its own suite; here only what the renderer hands it
 // matters, so the stand-in prints its props.
@@ -85,6 +88,23 @@ describe("accepts", () => {
   it("is a block", () => {
     expect(ansiContent.display).toBe("block");
     expect(ansiContent.name).toBe("ansi");
+  });
+});
+
+describe("loading the view", () => {
+  it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const unfetched = { ...ansiContent };
+    const { container } = render(
+      <ContentRenderers renderers={[unfetched]}>
+        <Content source={inline("x", "ansi")} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(container.querySelector("[data-slot=content-loading]")).not.toBe(
+      null,
+    );
+    expect(await screen.findByTestId("ansi-view")).not.toBeNull();
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
   });
 });
 

@@ -21,7 +21,7 @@ import {
   videoContent,
 } from "@orz/ui-content/attachment";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
@@ -54,6 +54,61 @@ const framed: ContentRenderer = {
 };
 
 const TOYS = withRenderers(shout, framed);
+
+/** Takes every file; its component arrives a second and a half after it is first asked for. */
+function slowToy(): ContentRenderer {
+  return {
+    name: "slow",
+    accepts: (source) => source.kind === "file",
+    loadComponent: () =>
+      new Promise((resolve) =>
+        setTimeout(
+          () =>
+            resolve(({ source, className }) => (
+              <Pane purpose="panel" frame="card" className={className}>
+                <p className="p-3">
+                  {source.kind === "file" ? source.name : source.text}
+                </p>
+              </Pane>
+            )),
+          1500,
+        ),
+      ),
+  };
+}
+
+/** Takes every file; its first fetch fails, as a chunk does offline, and a Retry gets it. */
+function flakyToy(): ContentRenderer {
+  let fetches = 0;
+  return {
+    name: "flaky",
+    accepts: (source) => source.kind === "file",
+    loadComponent: () => {
+      fetches += 1;
+      if (fetches === 1) {
+        return Promise.reject(
+          new Error(
+            "Failed to fetch dynamically imported module: https://app.example/assets/log-view-C2mZp0aL.js",
+          ),
+        );
+      }
+      return Promise.resolve(({ source, className }) => (
+        <Pane purpose="panel" frame="card" className={className}>
+          <p className="p-3">
+            {source.kind === "file" ? source.name : source.text}
+          </p>
+        </Pane>
+      ));
+    },
+  };
+}
+
+const BUILD_LOG: ContentSource = {
+  kind: "file",
+  name: "build.log",
+  mime: "text/x-log",
+  url: "#build.log",
+};
 
 type Row = { label: string; source: ContentSource };
 
@@ -220,6 +275,32 @@ const DISPLAY = `import { useContentDisplay, useContentDisplayOf } from "@orz/ui
 
 const display = useContentDisplay(source, "document"); // "block" | "inline" | null
 const displayOf = useContentDisplayOf(); // one function for many sources in one render`;
+
+const LAZY_RENDERER = `import { Content, type ContentRenderer, ContentRenderers } from "@orz/ui-content";
+
+// Only this description is in the entry chunk; log-view.tsx is a chunk of its own.
+const logContent: ContentRenderer = {
+  name: "log",
+  accepts: (source) => source.kind === "file" && source.name.endsWith(".log"),
+  display: "block",
+  loadComponent: () => import("./log-view.tsx").then((view) => view.LogView),
+};
+
+const renderers = [logContent];`;
+
+const LOAD_COMPONENT = `${LAZY_RENDERER}
+
+// ContentLoading until log-view.tsx arrives, then the view.
+<ContentRenderers renderers={renderers}>
+  <Content source={file} placement="document" />
+</ContentRenderers>`;
+
+const LOAD_COMPONENT_FAILED = `${LAZY_RENDERER}
+
+// When log-view.tsx does not arrive: LoadFailure, its Retry, and the download link under it.
+<ContentRenderers renderers={renderers}>
+  <Content source={file} placement="document" />
+</ContentRenderers>`;
 
 const code = (snippet: string) => ({
   docs: { source: { code: snippet, language: "tsx" } },
@@ -441,4 +522,42 @@ export const Audio: Story = {
   args: { source: file("tone.ogg") },
   decorators: [withRenderers(AUDIO)],
   parameters: code(mediaSnippet("audioContent()")),
+};
+
+/**
+ * A renderer whose component is fetched the first time it draws (`loadComponent`):
+ * `ContentLoading` holds its place until the component arrives, a second and a half later here.
+ */
+export const LoadComponent: Story = {
+  args: { source: BUILD_LOG },
+  render: function Render(args) {
+    // A renderer of its own each time the story mounts, so each visit waits again.
+    const [renderers] = useState(() => [slowToy()]);
+    return (
+      <ContentRenderers renderers={renderers}>
+        <Content {...args} />
+      </ContentRenderers>
+    );
+  },
+  tags: ["edge", "!autodocs"],
+  parameters: code(LOAD_COMPONENT),
+};
+
+/**
+ * A renderer whose component does not arrive: `LoadFailure` with Retry over the file's download
+ * link, centred in the viewer's pane. The first fetch fails here, and Retry gets the component.
+ */
+export const LoadComponentFailed: Story = {
+  args: { source: BUILD_LOG },
+  render: function Render(args) {
+    // A renderer of its own each time the story mounts, so each visit fails first again.
+    const [renderers] = useState(() => [flakyToy()]);
+    return (
+      <ContentRenderers renderers={renderers}>
+        <Content {...args} />
+      </ContentRenderers>
+    );
+  },
+  tags: ["edge", "!autodocs"],
+  parameters: code(LOAD_COMPONENT_FAILED),
 };

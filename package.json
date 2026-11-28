@@ -11,6 +11,7 @@
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
+    "entry-size": "node scripts/entry-size.ts",
     "visual": "node scripts/visual-check.ts"
   },
   "packageManager": "pnpm@10.28.0",
@@ -19,6 +20,7 @@
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
     "typescript": "^7.0.2",
+    "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }
 }

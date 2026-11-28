@@ -61,6 +61,11 @@ export type ContentProps = {
 
 export type ContentDisplay = "block" | "inline";
 
+/** What a renderer's component is handed: the source, its placement, and the renderers after it. */
+export type ContentRendererProps = ContentProps & {
+  Next: ComponentType<ContentProps>;
+};
+
 export type ContentRenderer = {
   name: string;
   /**
@@ -71,8 +76,19 @@ export type ContentRenderer = {
   accepts(source: ContentSource, placement: Placement): boolean;
   /** "block" content cannot sit inside a `<p>`. Default "block". */
   display?: ContentDisplay;
-  /** `Next` draws the same source with the renderers after this one. */
-  Component: ComponentType<
-    ContentProps & { Next: ComponentType<ContentProps> }
-  >;
-};
+} & (
+  | {
+      /** `Next` draws the same source with the renderers after this one. */
+      Component: ComponentType<ContentRendererProps>;
+      loadComponent?: never;
+    }
+  | {
+      /**
+       * The component, fetched the first time the renderer draws: an `import()` of a module
+       * nothing else imports statically, so a bundler leaves it out of the entry chunk. Called
+       * once per renderer object, and again only after it failed.
+       */
+      loadComponent: () => Promise<ComponentType<ContentRendererProps>>;
+      Component?: never;
+    }
+);

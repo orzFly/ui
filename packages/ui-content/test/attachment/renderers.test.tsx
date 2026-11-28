@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import {
   AttachmentViewerProvider,
   attachmentCard,
@@ -23,6 +23,7 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type Placement,
+  preloadRenderers,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
   useSourceText,
@@ -55,6 +56,8 @@ const RENDERERS = [
   host,
   stubText,
 ];
+
+beforeAll(() => preloadRenderers(RENDERERS));
 
 function draw(
   source: FileSource,
@@ -397,14 +400,14 @@ describe("the frame renderers", () => {
     expect(frame?.hasAttribute("sandbox")).toBe(false);
   });
 
-  it("loads from the provider's viewHref, or from src when given", () => {
+  it("loads from the provider's viewHref, or from src when given", async () => {
+    const renderers = [
+      htmlContent(),
+      pdfContent({ src: (f) => `https://app.example/raw/${f.name}` }),
+    ];
+    await preloadRenderers(renderers);
     const { container } = render(
-      <ContentRenderers
-        renderers={[
-          htmlContent(),
-          pdfContent({ src: (f) => `https://app.example/raw/${f.name}` }),
-        ]}
-      >
+      <ContentRenderers renderers={renderers}>
         <AttachmentViewerProvider
           viewHref={(f) => `https://app.example/view/${f.name}`}
         >
@@ -531,6 +534,23 @@ describe("video and audio", () => {
     });
     expect(container.querySelector(tag)).toBeNull();
     expect(screen.getByText("This browser can't play this file.")).toBeTruthy();
+  });
+});
+
+describe("a player or frame not yet fetched", () => {
+  it("draws the wait, then the player", async () => {
+    const { container } = render(
+      <ContentRenderers renderers={[videoContent()]}>
+        <Content source={file("clip.mp4")} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    await waitFor(() =>
+      expect(container.querySelector("video")).not.toBeNull(),
+    );
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
   });
 });
 

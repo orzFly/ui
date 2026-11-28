@@ -1,3 +1,4 @@
+export { ContentFallback } from "./fallback.tsx";
 export {
   type FileLike,
   formatSize,
@@ -17,10 +18,10 @@ export {
   type TextPreviewLimits,
   textPreviewGate,
 } from "./file-kind.ts";
+export { preloadRenderers } from "./lazy.tsx";
 export { ContentLoading } from "./loading.tsx";
 export {
   Content,
-  ContentFallback,
   ContentRenderers,
   useContentDepth,
   useContentDisplay,
@@ -40,6 +41,7 @@ export type {
   ContentDisplay,
   ContentProps,
   ContentRenderer,
+  ContentRendererProps,
   ContentSource,
   Placement,
 } from "./types.ts";

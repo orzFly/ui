@@ -97,6 +97,9 @@ and still playing if it was; the terminal can flash for a frame while it does.
 
 ## Loading
 
+`asciinemaContent`'s own component is fetched the first time it draws, so registering it puts only
+its description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
+
 asciinema-player is only reached through `import("asciinema-player")`, from an effect, so a bundler
 splits it (about 90 KB gzip, its VT engine compiled to WASM) into a chunk of its own, fetched the
 first time a page holds a recording, and server rendering never touches it. Until it arrives, a

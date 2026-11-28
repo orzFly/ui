@@ -1,8 +1,10 @@
 import type { ContentSource } from "@orz/ui-content";
-import { Content, ContentRenderers } from "@orz/ui-content";
+import { Content, ContentRenderers, preloadRenderers } from "@orz/ui-content";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { emlContent, MAIL_PREVIEW_MAX_BYTES } from "../src/index.ts";
+
+beforeAll(() => preloadRenderers([emlContent]));
 
 /** Whether postal-mime's chunk fails to arrive. */
 const chunk = vi.hoisted(() => ({ fails: false }));
@@ -100,6 +102,23 @@ describe("emlContent", () => {
     expect(
       screen.getByRole("region", { name: "Message text" }).textContent,
     ).toBe("Body text");
+  });
+
+  it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(RAW)),
+    );
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const { container } = render(
+      <ContentRenderers renderers={[{ ...emlContent }]}>
+        <Content source={eml()} placement="viewer" />
+      </ContentRenderers>,
+    );
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect((await screen.findByRole("heading")).textContent).toBe("Hello");
   });
 
   it("draws the wait for a pending file, and fetches nothing", async () => {

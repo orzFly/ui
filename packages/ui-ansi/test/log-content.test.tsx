@@ -3,10 +3,13 @@ import {
   ContentRenderers,
   type ContentSource,
   type Placement,
+  preloadRenderers,
 } from "@orz/ui-content";
 import { act, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, logContent } from "../src/content.tsx";
+
+beforeAll(() => preloadRenderers([logContent]));
 
 // The chips belong to the view's own suite; here only what the renderer hands
 // the view matters, so the stand-in prints its props.
@@ -80,6 +83,23 @@ describe("accepts", () => {
   it("is a block", () => {
     expect(logContent.display).toBe("block");
     expect(logContent.name).toBe("log");
+  });
+});
+
+describe("loading the view", () => {
+  it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const unfetched = { ...logContent };
+    const { container } = render(
+      <ContentRenderers renderers={[unfetched]}>
+        <Content source={inline("INFO up", "log")} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(container.querySelector("[data-slot=content-loading]")).not.toBe(
+      null,
+    );
+    expect(await screen.findByTestId("ansi-view")).not.toBeNull();
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
   });
 });
 
