@@ -64,6 +64,24 @@ describe("ContentHeader", () => {
     expect(screen.queryByText("yaml")).toBeNull();
   });
 
+  it("cuts the name short only along its line on touch, leaving a link's hit area in it whole", () => {
+    render(
+      <ContentHeader
+        icon={<FileIcon />}
+        name={<a href="#compose.yaml">compose.yaml</a>}
+      />,
+    );
+    const name = screen.getByRole("link").parentElement;
+    expect(name?.dataset.slot).toBe("toolbar-item-text");
+    expect(classes(name ?? null)).toEqual(
+      expect.arrayContaining([
+        "truncate",
+        "touch:overflow-x-clip",
+        "touch:overflow-y-visible",
+      ]),
+    );
+  });
+
   it("draws the language in place of a name, muted", () => {
     render(<ContentHeader icon={<FileIcon />} lang="patch" />);
     const lang = screen.getByText("patch");

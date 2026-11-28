@@ -78,7 +78,10 @@ export function FenceTitleLink({
       href={url}
       download={title}
       title={title}
-      className={cn("text-foreground no-underline hover:underline", className)}
+      className={cn(
+        "relative text-foreground no-underline hover:underline touch:hit-area-inline",
+        className,
+      )}
     >
       {title}
     </a>

@@ -33,7 +33,8 @@ export type ContentHeaderProps = {
   icon: React.ReactNode;
   /**
    * The block's name: text, or the link or button it is, wrapped in `ToolbarFocusable` (`link`
-   * for a link) so the arrow keys reach it. Monospace, cut short to fit.
+   * for a link) so the arrow keys reach it, with `relative touch:hit-area-inline` so a finger
+   * does. Monospace, cut short to fit.
    */
   name?: React.ReactNode;
   /** Shown in place of a name, muted: a fence's language. */
@@ -83,7 +84,12 @@ export function ContentHeader({
       <ToolbarItem flex keepChars={TITLE_KEEP_CHARS} className="gap-2 pe-1.5">
         <ModuleMarker icon={icon} />
         {name !== undefined ? (
-          <ToolbarItemText id={nameId} className="font-mono text-foreground">
+          <ToolbarItemText
+            id={nameId}
+            // Cut at its height, it would cut off a link's or a button's hit
+            // area there; the header is as tall as one.
+            className="font-mono text-foreground touch:overflow-x-clip touch:overflow-y-visible"
+          >
             {name}
           </ToolbarItemText>
         ) : (

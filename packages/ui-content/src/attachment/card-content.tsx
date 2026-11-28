@@ -93,7 +93,7 @@ export function attachmentCard(
                 <button
                   type="button"
                   onClick={() => setAsked(true)}
-                  className="cursor-pointer font-medium text-foreground hover:underline"
+                  className="relative cursor-pointer font-medium text-foreground hover:underline touch:hit-area-inline"
                 >
                   Preview anyway
                 </button>

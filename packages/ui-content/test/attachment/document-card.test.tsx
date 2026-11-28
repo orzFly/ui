@@ -105,6 +105,23 @@ describe("DocumentCard", () => {
     expect(onExpand).toHaveBeenCalledTimes(2);
   });
 
+  it("gives the name a hit area on touch, cut short only along its line", () => {
+    render(
+      <DocumentCard name="spec.md" onExpand={() => {}}>
+        body
+      </DocumentCard>,
+    );
+    const name = screen.getByRole("button", { name: "spec.md" });
+    expect(name.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "relative",
+        "touch:hit-area-inline",
+        "touch:overflow-x-clip",
+        "touch:overflow-y-visible",
+      ]),
+    );
+  });
+
   it("names its header by the file and puts the name button in the arrow-key order", async () => {
     render(
       <DocumentCard name="spec.md" onExpand={() => {}}>

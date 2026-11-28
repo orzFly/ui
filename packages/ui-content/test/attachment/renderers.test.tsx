@@ -104,6 +104,10 @@ describe("attachmentCard", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("stub")).toBeNull();
     expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
+    // Its words stay on the sentence's line; on touch it takes a hit area.
+    expect(screen.getByText("Preview anyway").className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
+    );
     fireEvent.click(screen.getByText("Preview anyway"));
     expect(screen.getByTestId("stub").textContent).toBe("stub:big.txt");
   });

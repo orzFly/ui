@@ -164,6 +164,9 @@ describe("FenceFrame", () => {
     const link = container.querySelector('a[download="compose.yaml"]');
     expect(link?.getAttribute("href")).toBe("blob:x");
     expect(link?.textContent).toBe("compose.yaml");
+    expect(link?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
+    );
     const head = slot(container, "content-header");
     expect(head?.className).toContain("select-none");
     // A code file's icon, in the module marker.

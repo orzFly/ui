@@ -52,6 +52,7 @@ describe("sizes", () => {
     expect(hit("size-4 touch:hit-area")).toBe(touchSpacing);
     expect(hit("size-4")).toBe(16);
     expect(hit("h-12 touch:hit-area")).toBe(48);
+    expect(hit("text-ui touch:hit-area-inline")).toBe(touchSpacing);
   });
 
   it("reads font size, gap, duration and a breakpoint", () => {

@@ -113,6 +113,19 @@ describe("theme.css touch variant", () => {
     expect(block).toContain("contain: layout");
     expect(block).toContain("vertical-align: middle");
   });
+
+  it("defines hit-area-inline as the same ::after, leaving the control its baseline", () => {
+    const start = THEME.indexOf("@utility hit-area-inline");
+    expect(start).toBeGreaterThan(THEME.indexOf("@utility hit-area {"));
+    const block = THEME.slice(start, THEME.indexOf("\n}", start));
+    const pseudo = (from: number) => {
+      const open = THEME.indexOf("&::after", from);
+      return THEME.slice(open, THEME.indexOf("}", open));
+    };
+    expect(pseudo(start)).toBe(pseudo(THEME.indexOf("@utility hit-area {")));
+    expect(block).not.toContain("contain");
+    expect(block).not.toContain("vertical-align");
+  });
 });
 
 describe("touch sizes", () => {

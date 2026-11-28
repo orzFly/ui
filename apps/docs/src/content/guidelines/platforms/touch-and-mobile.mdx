@@ -107,6 +107,13 @@ A control you build yourself takes the same room the same way:
   On touch the control has no baseline and lines up with text by its middle, so a flex or grid row
   that lines it up with `items-baseline` adds `touch:items-center`. It also keeps the room its
   neighbours need, as the next section says.
+- A link or a text button on a line of text, such as a name in a header or a command at the end of
+  a sentence, takes `relative touch:hit-area-inline` instead. Its hit area is the same, and it keeps
+  its baseline, so its words stay on the line. Unlike `hit-area`, it does not keep the hit area out
+  of a scroller's overflow, so leave the rest of the hit area above and below it, as a strip
+  {touchSpacing}px tall or a padding does. Text cut short (`truncate`) would cut the hit area off
+  at its own height, so on touch it clips only along the line:
+  `touch:overflow-x-clip touch:overflow-y-visible`.
 - A field takes `touch:h-field-touch`, the height its 16px text needs, as
   [Text fields](#text-fields) says.
 - Anything else that changes for a finger, such as a keyboard shortcut hint, uses `touch:` too, not

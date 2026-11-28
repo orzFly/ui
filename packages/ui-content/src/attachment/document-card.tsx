@@ -70,7 +70,9 @@ export function DocumentCard({
                 <button
                   type="button"
                   onClick={onExpand}
-                  className="max-w-full cursor-pointer truncate text-left hover:underline"
+                  // It cuts its own words short, which on touch would cut
+                  // its hit area off at their height too.
+                  className="relative max-w-full cursor-pointer truncate text-left hover:underline touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline"
                 >
                   {name}
                 </button>

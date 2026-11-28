@@ -156,7 +156,8 @@ function box(text: string, options: Options = {}): Box {
     // `w-full`, `h-px` and the like size by their container, not by a step.
     const length = spacing(value);
     if (utility === "border") border = 1;
-    else if (utility === "hit-area") hitArea = true;
+    else if (utility === "hit-area" || utility === "hit-area-inline")
+      hitArea = true;
     else if (name === "text") type = textStep(value) ?? type;
     else if (length === null) continue;
     else if (name === "h") height = length;
