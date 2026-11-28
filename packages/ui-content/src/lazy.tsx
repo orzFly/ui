@@ -38,6 +38,14 @@ type Entry = Promise<Result> &
 
 const entries = new WeakMap<ContentRenderer, Entry>();
 
+const suspendedOn = new WeakSet<Entry>();
+
+// Carries the fields use() reads, so use() returns at once rather than suspending for a tick.
+const SETTLED = Object.assign(Promise.resolve(), {
+  status: "fulfilled" as const,
+  value: undefined,
+});
+
 function asError(cause: unknown): Error {
   return cause instanceof Error ? cause : new Error(String(cause));
 }
@@ -173,6 +181,12 @@ function LazyView({ renderer, ...props }: StepProps) {
   const direct = useRendersDirectly();
   const [suspends] = useState(!direct);
   const [entry, setEntry] = useState(() => entryFor(renderer));
+  // HACK: a boundary that gives up hydrating for an update mounts a new view where the hydrating
+  // one suspended in use(), and React's development check takes the two for one. A view that
+  // mounts while that fetch is pending may be the new one, so it calls use() too, on SETTLED.
+  const [followsSuspended] = useState(
+    () => direct && entry.value === undefined && suspendedOn.has(entry),
+  );
   const [retrying, setRetrying] = useState(false);
   const [, rerender] = useReducer((count: number) => count + 1, 0);
   const value = entry.value;
@@ -210,10 +224,14 @@ function LazyView({ renderer, ...props }: StepProps) {
     );
   // A view that suspends calls use() on every render, those after its result arrived included:
   // React's development build reports a place in the tree that suspended in use() and later
-  // finished a render without calling it. One that waits never calls it: a test's synchronous
-  // act() stops flushing after a render that called use(), settled or not, and so would leave
-  // a dialog around the view unopened.
-  if (suspends) return draw(use(entry));
+  // finished a render without calling it. One that waits calls it only for that check: a test's
+  // synchronous act() stops flushing after a render that called use(), settled or not, and so
+  // would leave a dialog around the view unopened.
+  if (suspends) {
+    if (value === undefined) suspendedOn.add(entry);
+    return draw(use(entry));
+  }
+  if (followsSuspended) use(SETTLED);
   if (value === undefined) return <Waiting renderer={renderer} {...props} />;
   return draw(value);
 }
