@@ -193,7 +193,8 @@ export const completionTheme = EditorView.theme({
   // Code a size down, as a QueryBox's suggestions set it: monospace at the
   // UI size stands larger than the words beside it. On its own shorter line,
   // so its face's taller ascent and descent stay inside the words' line
-  // rather than stretching the row.
+  // rather than stretching the row. Raymond's line has no room for a shorter
+  // one, so styles.css takes the label's line away there.
   ".cm-completionLabel": {
     flex: "0 0 auto",
     fontFamily: "var(--font-mono)",

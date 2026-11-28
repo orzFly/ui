@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   type Completion,
@@ -112,6 +114,154 @@ describe("completion rows drawn by React", () => {
     await delay(0);
     await open(container);
     expect(first?.childNodes).toHaveLength(0);
+  });
+});
+
+interface StyleRule {
+  selector: string;
+  variants: string[];
+  declarations: Record<string, string>;
+}
+
+/** A selector list split at its own commas, not at those inside `:is(…)`. */
+function selectorList(list: string): string[] {
+  const selectors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < list.length; i++) {
+    if (list[i] === "(") depth++;
+    else if (list[i] === ")") depth--;
+    else if (list[i] === "," && depth === 0) {
+      selectors.push(list.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  selectors.push(list.slice(start).trim());
+  return selectors;
+}
+
+/**
+ * A stylesheet written with nesting and Tailwind's `@variant`, flattened: a
+ * rule per selector, written in full, with the variants it sits under.
+ */
+function flatten(css: string): StyleRule[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const rules: StyleRule[] = [];
+  let at = 0;
+  const block = (selectors: string[], variants: string[]) => {
+    const declarations: Record<string, string> = {};
+    let buffer = "";
+    while (at < text.length) {
+      const c = text[at++];
+      if (c === "{") {
+        const prelude = buffer.trim();
+        buffer = "";
+        const variant = /^@variant ([\w-]+)$/.exec(prelude);
+        if (variant) {
+          block(selectors, [...variants, variant[1] as string]);
+          continue;
+        }
+        const nested = selectorList(prelude).flatMap((child) =>
+          selectors.length === 0
+            ? [child]
+            : selectors.map((parent) =>
+                child.includes("&")
+                  ? child.replaceAll("&", parent)
+                  : `${parent} ${child}`,
+              ),
+        );
+        block(nested, variants);
+      } else if (c === "}") {
+        break;
+      } else if (c === ";") {
+        const colon = buffer.indexOf(":");
+        if (colon > 0) {
+          declarations[buffer.slice(0, colon).trim()] = buffer
+            .slice(colon + 1)
+            .trim();
+        }
+        buffer = "";
+      } else {
+        buffer += c;
+      }
+    }
+    if (Object.keys(declarations).length === 0) return;
+    for (const selector of selectors) {
+      rules.push({ selector, variants, declarations });
+    }
+  };
+  block([], []);
+  return rules;
+}
+
+describe("completion rows under raymond", () => {
+  // happy-dom lays nothing out, and reads no selector Tailwind writes a
+  // variant as, so this holds styles.css to what keeps every row one height
+  // in a browser, whatever fonts it has. A row is the union of the lines its
+  // parts stand on, aligned at their baseline, and raymond's line is exactly
+  // as tall as its face: a part in another face or size on a line of its own
+  // sits a pixel off it, and the row grew by the pixel (19px against a drawn
+  // row's 18px with fallback fonts, 20px with Tahoma's and Courier New's
+  // metrics).
+  it("gives a row's parts no line but the one its icon column holds in the row's face", async () => {
+    const raymond = flatten(
+      readFileSync(join(import.meta.dirname, "../styles.css"), "utf8"),
+    ).filter((rule) => rule.variants.includes("raymond"));
+    /** What the raymond rules for `el`, or for its `pseudo`, set `property` to. */
+    const raymondValue = (el: Element, property: string, pseudo = "") =>
+      raymond
+        .filter(({ selector }) =>
+          pseudo === ""
+            ? !selector.includes("::") && el.matches(selector)
+            : selector.endsWith(pseudo) &&
+              el.matches(selector.slice(0, -pseudo.length)),
+        )
+        .map((rule) => rule.declarations[property])
+        .filter((value) => value !== undefined)
+        .at(-1);
+    const { container } = mount();
+    await open(container);
+    // The row's own size and line, as completionTheme sets them.
+    const theme = [...document.querySelectorAll("style")]
+      .map((style) => style.textContent)
+      .join("\n");
+    const size = /tooltip-autocomplete > ul \{[^}]*font-size: ([^;}]+)/.exec(
+      theme,
+    )?.[1];
+    const line =
+      /tooltip-autocomplete > ul > li \{[^}]*line-height: ([^;}]+)/.exec(
+        theme,
+      )?.[1];
+    expect([size, line]).toEqual([
+      "var(--text-ui)",
+      "var(--text-ui--line-height)",
+    ]);
+    const rows = [...container.querySelectorAll(".cm-tooltip-autocomplete li")];
+    // Two people's drawn rows, and @everyone's plain one, which has neither a
+    // type nor a detail: its icon column is all that can hold its line.
+    expect(
+      rows.map((row) => row.classList.contains(completionRowClass.drawn)),
+    ).toEqual([true, true, false]);
+    for (const row of rows) {
+      const label = row.querySelector(".cm-completionLabel");
+      const icon = row.querySelector(".cm-completionIcon");
+      const matched = [...row.querySelectorAll(".cm-completionMatchedText")];
+      if (!label || !icon) throw new Error("row not drawn");
+      expect(matched).not.toHaveLength(0);
+      for (const part of matched) {
+        expect(raymondValue(part, "line-height")).toBe("0");
+      }
+      if (row.classList.contains(completionRowClass.drawn)) {
+        // Its label is in the row's face, on the row's line; its icon is hidden.
+        expect(raymondValue(label, "line-height")).toBeUndefined();
+        continue;
+      }
+      expect(raymondValue(label, "line-height")).toBe("0");
+      expect(raymondValue(icon, "line-height")).toBe("0");
+      expect(raymondValue(icon, "content", "::before")).toBe('"\\200b"');
+      expect(raymondValue(icon, "font-size", "::before")).toBe(size);
+      expect(raymondValue(icon, "line-height", "::before")).toBe(line);
+    }
   });
 });
 

@@ -35,6 +35,31 @@
       --completion-row: var(--spacing-touch);
     }
   }
+  /* Raymond's line is exactly as tall as its face, which leaves no room in
+     it for a part in another face or size: a label's code, its bold match
+     and the icon a size down each sat their own font's ascent and descent off
+     the words' baseline, and the row grew a pixel. Under raymond they take no
+     line, and stand on the one the icon's column holds in the row's own face
+     and line, which a row with no detail needs as much as one with. Every row
+     is then that line high, whatever fonts the system has. CodeMirror and
+     callers draw an icon in its ::after, which leaves ::before free. A drawn
+     row sets its label in the row's face, and hides the icon. */
+  & > ul > li > .cm-completionIcon {
+    @variant raymond {
+      line-height: 0;
+      &::before {
+        content: "\200b";
+        font-size: var(--text-ui);
+        line-height: var(--text-ui--line-height);
+      }
+    }
+  }
+  & > ul > li:not(.cm-completion-drawn) > .cm-completionLabel,
+  & > ul > li .cm-completionMatchedText {
+    @variant raymond {
+      line-height: 0;
+    }
+  }
   /* The period's drop-down rows are as tight with an icon as without. */
   & > ul > li:is(.cm-completion-drawn, .cm-completion-face) {
     @variant raymond {
