@@ -297,14 +297,20 @@ describe("random input", () => {
   });
 });
 
+// This thread's CPU time, in ms: a loaded machine stretches the wall clock, not the work.
+function cpuMs<T>(work: () => T): [T, number] {
+  const start = process.threadCpuUsage();
+  const result = work();
+  const { user, system } = process.threadCpuUsage(start);
+  return [result, (user + system) / 1000];
+}
+
 describe("performance", () => {
   it("parses 3 MiB of plain log quickly", () => {
     const line =
       "2026-01-01T00:00:00Z INFO server: request handled in 12ms path=/api/items status=200\n";
     const text = line.repeat(Math.ceil((3 << 20) / line.length));
-    const start = performance.now();
-    const parse = parseAnsi(text);
-    const elapsed = performance.now() - start;
+    const [parse, elapsed] = cpuMs(() => parseAnsi(text));
     expect(parse.lines.length).toBe(text.split("\n").length);
     expect(elapsed).toBeLessThan(2000);
   });
@@ -312,8 +318,6 @@ describe("performance", () => {
   it("parses 3 MiB of coloured log with progress bars quickly", () => {
     const line = `\x1b[32mINFO\x1b[0m step \x1b[1m42\x1b[22m 中文 ok\r\x1b[2Kdone \x1b[38;5;208m100%\x1b[m\n`;
     const text = line.repeat(Math.ceil((3 << 20) / line.length));
-    const start = performance.now();
-    parseAnsi(text);
-    expect(performance.now() - start).toBeLessThan(3000);
+    expect(cpuMs(() => parseAnsi(text))[1]).toBeLessThan(3000);
   });
 });

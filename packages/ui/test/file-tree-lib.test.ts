@@ -147,10 +147,12 @@ describe("fileTreeNodes", () => {
       { length: 3000 },
       (_, i) => `pkg${i % 10}/src/dir${i % 97}/file${i}.ts`,
     );
-    const start = performance.now();
+    // This thread's CPU time: a loaded machine stretches the wall clock, not the work.
+    const start = process.threadCpuUsage();
     fileTreeNodes(paths);
+    const { user, system } = process.threadCpuUsage(start);
     // A rough guard, loose enough for a slow CI runner.
-    expect(performance.now() - start).toBeLessThan(100);
+    expect((user + system) / 1000).toBeLessThan(100);
   });
 });
 

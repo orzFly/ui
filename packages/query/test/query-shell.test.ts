@@ -240,11 +240,13 @@ describe("braces in values", () => {
   });
 
   it("matches long brace runs in linear time", () => {
-    const begin = performance.now();
+    // This thread's CPU time: a loaded machine stretches the wall clock, not the work.
+    const begin = process.threadCpuUsage();
     filtersIn(plainBraces)(`label:${"{".repeat(20000)}`);
     filtersIn(plainBraces)(`label:${"{,".repeat(20000)}`);
     filtersIn(shellBraces)(`label:${"{".repeat(20000)}${"}".repeat(20000)}`);
-    expect(performance.now() - begin).toBeLessThan(1000);
+    const { user, system } = process.threadCpuUsage(begin);
+    expect((user + system) / 1000).toBeLessThan(1000);
   });
 
   it("leaves braces in free text alone in both modes", () => {
