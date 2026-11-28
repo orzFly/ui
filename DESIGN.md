@@ -158,7 +158,7 @@ The default style draws on contemporary Japanese high-density web pages: a brigh
 
 One strong colour, ai, carries meaning: where you are (the current tab, focus) and what you can do (the primary button, links, the marker's icon). Everything else is ink on white or neutrals pulled toward ai's hue (oklch h 258). State never rests on a fill alone: an ink bar or an ai edge says it in a second channel.
 
-Density holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, and reduced motion strips any travel a style adds.
+Density holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.
 
 **Key Characteristics:**
 - White ground, ink text, one accent (ai), neutrals tinted to hue 258.
@@ -276,7 +276,7 @@ The 16px square that heads a card header, a viewer's toolbar, and a dialog or sh
 - **Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px ai top edge for the current tab.
 - **Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.
 - **Do** read sizes and radii from the style tokens (`--spacing-control`, `--radius-surface`), capping a smaller part to the token rather than adding one.
-- **Do** keep overlays at a 100ms fade with no travel; under reduced motion, translate, scale, rotate and blur reset.
+- **Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset.
 
 ### Don't:
 - **Don't** use ai as a decorative fill or on anything that is not the current place, an action, or a `marker` badge for what the user has set.

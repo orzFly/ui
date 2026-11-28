@@ -9,6 +9,7 @@ export default defineConfig({
     // once, failing one of them with ENOTEMPTY.
     fsModuleCachePath: "node_modules/.vitest-cache",
     environment: "happy-dom",
+    setupFiles: ["./test/setup.ts"],
     // Exposes afterEach globally so testing-library auto-cleans between
     // tests (otherwise renders leak across cases).
     globals: true,

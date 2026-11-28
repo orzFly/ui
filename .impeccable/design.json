@@ -226,12 +226,17 @@
       {
         "name": "duration-overlay",
         "value": "100ms",
-        "purpose": "Menus, popovers, dialogs fade; zoom 1 and translate 0, so nothing moves."
+        "purpose": "Menus, popovers, selects, hover cards, tooltips and dialogs fade; zoom 1 and translate 0, so nothing moves."
       },
       {
         "name": "duration-sheet",
         "value": "100ms",
-        "purpose": "A sheet fades in from its edge with translate 0."
+        "purpose": "A sheet fades in as it slides in from its edge."
+      },
+      {
+        "name": "translate-sheet",
+        "value": "0.75rem",
+        "purpose": "How far a sheet slides in from its edge: 12px, the one overlay that moves, showing where it came from."
       },
       {
         "name": "reduced-motion",
@@ -326,7 +331,7 @@
   ],
   "narrative": {
     "northStar": "The Module Mosaic",
-    "overview": "The default style draws on contemporary Japanese high-density web pages: a bright white ground, dense ink text, and content held in hairline-ruled modules a small gap apart. Each module is headed by a ruled strip on the strip tint, opening with a 16px marker square. Nothing floats or rounds for decoration; structure comes from 1px rules, tints and type weight.\n\nOne strong colour, ai, carries meaning: where you are (the current tab, focus) and what you can do (the primary button, links, the marker's icon). Everything else is ink on white or neutrals pulled toward ai's hue (oklch h 258). State never rests on a fill alone: an ink bar or an ai edge says it in a second channel.\n\nDensity is for the pointer only. Under a coarse pointer, controls grow to 40px and 44px and field text to 16px, and those sizes outrank the style. Overlays fade in 100ms without moving, and reduced motion strips any travel a style adds.",
+    "overview": "The default style draws on contemporary Japanese high-density web pages: a bright white ground, dense ink text, and content held in hairline-ruled modules a small gap apart. Each module is headed by a ruled strip on the strip tint, opening with a 16px marker square. Nothing floats or rounds for decoration; structure comes from 1px rules, tints and type weight.\n\nOne strong colour, ai, carries meaning: where you are (the current tab, focus) and what you can do (the primary button, links, the marker's icon). Everything else is ink on white or neutrals pulled toward ai's hue (oklch h 258). State never rests on a fill alone: an ink bar or an ai edge says it in a second channel.\n\nDensity is for the pointer only. Under a coarse pointer, controls grow to 40px and 44px and field text to 16px, and those sizes outrank the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
     "keyCharacteristics": [
       "White ground, ink text, one accent (ai), neutrals tinted to hue 258.",
       "Modules 8px apart on the white ground, each in its own 1px rule; square corners on every surface.",
@@ -366,7 +371,7 @@
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px ai top edge for the current tab.",
       "**Do** keep touch sizes (40px, 44px hit areas) and 16px field text under a coarse pointer, whatever the style.",
       "**Do** read sizes and radii from the style tokens (`--spacing-control`, `--radius-surface`), capping a smaller part to the token rather than adding one.",
-      "**Do** keep overlays at a 100ms fade with no travel; under reduced motion, translate, scale, rotate and blur reset."
+      "**Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset."
     ],
     "donts": [
       "**Don't** use ai as a decorative fill or on anything that is not the current place or an action.",
