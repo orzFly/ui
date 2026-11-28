@@ -56,7 +56,7 @@ export function TokenPairs({
             <div
               className="flex h-16 items-center justify-between px-4"
               style={{
-                background: `var(--${surface})`,
+                backgroundColor: `var(--${surface})`,
                 color: `var(--${text})`,
               }}
             >
@@ -90,7 +90,7 @@ export function TokenSwatches({ tokens }: { tokens: readonly Token[] }) {
         <div key={token} className="min-w-0">
           <div
             className="h-10 rounded-md border"
-            style={{ background: `var(--${token})` }}
+            style={{ backgroundColor: `var(--${token})` }}
           />
           <code className="mt-1.5 block truncate font-mono text-prose-xs">
             {token}

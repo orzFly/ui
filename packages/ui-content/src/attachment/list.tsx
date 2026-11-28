@@ -229,7 +229,7 @@ function AttachmentThumbnail({
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
           className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border group-hover:ring-foreground/40 raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
-          style={{ background: CHECKER }}
+          style={CHECKER}
         >
           <img
             src={item.url}

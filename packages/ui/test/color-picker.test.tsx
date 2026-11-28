@@ -1,5 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactElement, useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   ColorPicker,
@@ -952,4 +954,91 @@ describe("ColorPickerPopover", () => {
       true,
     );
   });
+});
+
+describe("ColorPicker rendered on the server", () => {
+  // The language leaves the last bit of Math.pow, Math.cbrt and Math.atan2 to the engine, and
+  // engines part there: Node 22 and Chromium 156 turn #ef4444 into hues one bit apart. Each
+  // result is moved one bit while the tree hydrates, as a browser that rounds differently would.
+  function oneBitOver(x: number): number {
+    if (!Number.isFinite(x) || x === 0) return x;
+    const bits = new BigInt64Array(new Float64Array([x]).buffer);
+    bits[0] = (bits[0] ?? 0n) + 1n;
+    return new Float64Array(bits.buffer)[0] ?? x;
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren();
+    delete (window as { EyeDropper?: unknown }).EyeDropper;
+  });
+
+  /** What React reports while a browser, apart from the server as above, hydrates the tree. */
+  async function hydrateApart(tree: ReactElement): Promise<string[]> {
+    const html = renderToString(tree);
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    document.body.append(root);
+    // The browser also has what the server cannot know of.
+    (window as { EyeDropper?: unknown }).EyeDropper = class {};
+    const errors = vi.spyOn(console, "error").mockImplementation(() => {});
+    const apart = (["pow", "cbrt", "atan2"] as const).map((name) => {
+      const exact = Math[name] as (...args: number[]) => number;
+      return vi
+        .spyOn(Math, name)
+        .mockImplementation((...args: number[]) => oneBitOver(exact(...args)));
+    });
+    try {
+      await act(async () => {
+        hydrateRoot(root, tree, { onRecoverableError: (e) => errors(e) });
+      });
+      return errors.mock.calls.map((call) => call.map(String).join(" "));
+    } finally {
+      for (const spy of apart) spy.mockRestore();
+      errors.mockRestore();
+    }
+  }
+
+  it.each([
+    "#ef4444",
+    "#3b82f6",
+    "#6b7280",
+    "#808080",
+    "oklch(0.7 0.1 200 / 0.5)",
+  ])("hydrates %s's trigger with no mismatch", async (value) => {
+    expect(await hydrateApart(<ColorPickerPopover value={value} />)).toEqual(
+      [],
+    );
+  });
+
+  // A browser keeps each channel as a float32 and draws that; any fewer digits draw another colour
+  // somewhere, as six places did #0ea5e9 in a flat gradient, a level of red short in a few pixels.
+  it("writes each channel as the float32 a browser keeps of it", () => {
+    const html = renderToString(<ColorPickerPopover value="#0ea5e9" />);
+    const written = /background-color:oklch\(([^)]*)\)/.exec(html)?.[1] ?? "";
+    const [l, c, h, , alpha] = written.split(" ").map(Number);
+    const full = parseColor("#0ea5e9")?.color;
+    expect([l, c, h, alpha].map((v) => Math.fround(v ?? Number.NaN))).toEqual(
+      [full?.l, full?.c, full?.h, 1].map((v) => Math.fround(v ?? 0)),
+    );
+  });
+
+  it.each(["oklch", "absolute", "hsv"] as const)(
+    "hydrates the %s panel with no mismatch, then offers the eyedropper",
+    async (surface) => {
+      expect(
+        await hydrateApart(
+          <ColorPicker
+            value="#ef4444"
+            defaultSurface={surface}
+            swatches={["#ef4444", "#3b82f6", "#808080"]}
+            contrastWith="#ffffff"
+            gamut="p3"
+          />,
+        ),
+      ).toEqual([]);
+      expect(
+        screen.getByRole("button", { name: "Pick from screen" }),
+      ).toBeTruthy();
+    },
+  );
 });

@@ -88,8 +88,8 @@ function Swatch({ surface, accent }: { surface: string; accent: string }) {
       aria-hidden
       className="inline-flex size-6 shrink-0 overflow-hidden rounded-full border"
     >
-      <span className="w-1/2" style={{ background: surface }} />
-      <span className="w-1/2" style={{ background: accent }} />
+      <span className="w-1/2" style={{ backgroundColor: surface }} />
+      <span className="w-1/2" style={{ backgroundColor: accent }} />
     </span>
   );
 }
@@ -125,7 +125,7 @@ export const Usage: Story = {
                 <span
                   aria-hidden
                   className="size-8 shrink-0 rounded-sm border"
-                  style={{ background: `var(--${token})` }}
+                  style={{ backgroundColor: `var(--${token})` }}
                 />
                 <code className="text-xs">--{token}</code>
               </Pane>
