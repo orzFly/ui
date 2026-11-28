@@ -102,6 +102,8 @@ describe("the viewer's image", () => {
         .getByLabelText("Zoom and display options")
         .closest("[data-slot=toolbar-item]")?.parentElement,
     ).toBe(row);
+    expect(bar.queryByText("1 / 1")).toBeNull();
+    expect(bar.queryByLabelText("Previous attachment")).toBeNull();
   });
 
   it("leaves the controls disabled until the image has a size", () => {

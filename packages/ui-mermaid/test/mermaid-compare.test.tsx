@@ -233,7 +233,15 @@ describe("MermaidCompare", () => {
           }),
         );
       });
-      expect(writeClipboard).toHaveBeenCalledWith(OLD);
+      expect(writeClipboard).toHaveBeenLastCalledWith(OLD);
+      await act(async () => {
+        fireEvent.click(
+          within(footer).getByRole("button", {
+            name: "Copy the source of After",
+          }),
+        );
+      });
+      expect(writeClipboard).toHaveBeenLastCalledWith(NEW);
     });
 
     it("pages through every comparison below the provider", async () => {
