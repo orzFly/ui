@@ -161,9 +161,9 @@ describe("an inline image", () => {
     const { container } = draw(IMAGE, { resolve, useSource: files.useSource });
     files.answer("files/shot.png", found("shot.png"));
     expect(pending(container)).toBeNull();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      "/download/shot.png",
-    );
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/download/shot.png");
+    expect(img?.getAttribute("alt")).toBe("settings");
   });
 
   it.each([

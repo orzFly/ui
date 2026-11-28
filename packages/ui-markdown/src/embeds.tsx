@@ -22,7 +22,10 @@ import { type FileResolver, looked, lookupOf, markName } from "./resolver.ts";
 
 type DisplayOf = ReturnType<typeof useContentDisplayOf>;
 
-/** Marks an `<img>` inside a link, as React hands it to an `img` override. */
+/**
+ * Marks an `<img>` inside a link, as React hands it to an `img` override: `alone` when the image
+ * is all the link holds, and so the link's only name.
+ */
 const LINKED_ATTR = "data-linked-image";
 
 function rehypeLinkedImages() {
@@ -32,9 +35,24 @@ function rehypeLinkedImages() {
       if (linked && child.tagName === "img")
         child.properties.dataLinkedImage = "";
       visit(child, linked || child.tagName === "a");
+      if (child.tagName === "a") {
+        const image = soleImage(child);
+        if (image !== undefined) image.properties.dataLinkedImage = "alone";
+      }
     }
   };
   return (tree: Root) => visit(tree, false);
+}
+
+/** The `<img>` a link holds, when it holds nothing else but whitespace. */
+function soleImage(link: Element): Element | undefined {
+  const kids = link.children.filter(
+    (child) => !(child.type === "text" && child.value.trim() === ""),
+  );
+  const [only] = kids;
+  return kids.length === 1 && only?.type === "element" && only.tagName === "img"
+    ? only
+    : undefined;
 }
 
 export type MarkdownEmbedsOptions = FileResolver;
@@ -89,6 +107,7 @@ export function markdownEmbeds({
     href,
     resolved,
     linked,
+    namesLink,
     node,
     props,
     Next,
@@ -96,6 +115,8 @@ export function markdownEmbeds({
     href: string;
     resolved: ContentSource;
     linked: boolean;
+    /** The image is all the link around it holds. */
+    namesLink: boolean;
     node: ImageProps["node"];
     props: Omit<ImageProps, "node">;
     Next: ComponentType<ImageProps>;
@@ -144,7 +165,11 @@ export function markdownEmbeds({
             node={node}
             {...props}
             src={source.url}
-            alt={props.alt || source.name}
+            // The author's alt, an empty one included (UI-299), unless it
+            // would leave the link around the image with no name.
+            alt={
+              namesLink ? props.alt || source.name : (props.alt ?? source.name)
+            }
           />
         );
       }
@@ -156,9 +181,14 @@ export function markdownEmbeds({
       return <FileLink file={source} linked={linked} className={className} />;
     }
     // The <img>'s class survives the swap: a decoration pass marks the
-    // element the embed was written as (T-223).
+    // element the embed was written as (T-223). Its alt goes along, so the
+    // picture keeps the author's words for it (UI-299).
+    const described =
+      source.kind === "file" && typeof props.alt === "string"
+        ? { ...source, alt: props.alt }
+        : source;
     return (
-      <Content source={source} placement="document" className={className} />
+      <Content source={described} placement="document" className={className} />
     );
   }
 
@@ -179,6 +209,7 @@ export function markdownEmbeds({
             href={props.src as string}
             resolved={source}
             linked={linked !== undefined}
+            namesLink={linked === "alone"}
             node={node}
             props={props}
             Next={Next}

@@ -38,6 +38,7 @@ type ContentSource =
       deleted?: boolean; // links and embeds draw it struck through, as deleted
       key?: string | number; // the app's own key: what `group` finds it by, one file across copies
       pending?: boolean; // the app is still looking it up: draw the wait, load nothing
+      alt?: string; // what the embedding document says it shows, as an <img>'s alt; "" adds nothing
     };
 
 type Placement = "document" | "viewer"; // inside a flow of content, or owning the surface
@@ -295,7 +296,7 @@ The order matters, because the first renderer that accepts a source draws it:
 | Renderer | Accepts | Placement | Draws |
 |---|---|---|---|
 | `attachmentCard({ maxBytes?, maxDepth? })` | text files that are not images | `document` | `DocumentCard` around `Next` |
-| `imageContent()` | images with a `url` | both | `<img>`; in a document under a viewer, a link to the file whose plain click opens the viewer; in the viewer, a zoomable canvas |
+| `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty; in the viewer, a zoomable canvas |
 | `htmlContent({ src? })` | HTML with a `url` | `viewer` | `<iframe sandbox="allow-scripts">` |
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |

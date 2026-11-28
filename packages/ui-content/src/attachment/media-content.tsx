@@ -59,8 +59,10 @@ function fileOf(source: ContentSource): FileSource {
 /**
  * Images, in either placement. In a document, under an attachment viewer,
  * the image is a link to the file whose plain click opens the viewer; outside
- * one it is a plain image. In the viewer it zooms and pans, with its controls
- * in the viewer's title bar.
+ * one it is a plain image. In a document its alt is the source's `alt`, else
+ * the file's name, which also stands in for an empty `alt` where the image is
+ * the link. In the viewer it zooms and pans, with its controls in the viewer's
+ * title bar.
  */
 export function imageContent(): ContentRenderer {
   function ImageFile({ source, placement, className }: ContentProps) {
@@ -104,7 +106,9 @@ export function imageContent(): ContentRenderer {
       );
     }
     if (viewer === null) {
-      return <img src={file.url} alt={file.name} className={className} />;
+      return (
+        <img src={file.url} alt={file.alt ?? file.name} className={className} />
+      );
     }
     return (
       // A link to the file, as a thumbnail in `AttachmentList` is: Tab
@@ -124,7 +128,9 @@ export function imageContent(): ContentRenderer {
       >
         <img
           src={file.url}
-          alt={file.name}
+          // The picture is all the link holds, and names it: an empty alt
+          // would leave the link with no name.
+          alt={file.alt || file.name}
           className={cn("cursor-zoom-in", className)}
         />
       </a>

@@ -338,6 +338,31 @@ describe("imageContent", () => {
     expect(container.querySelector("img")?.classList).toContain("marked");
   });
 
+  it("takes its alt from the source, an empty one included (UI-299)", () => {
+    const alt = (source: FileSource) =>
+      draw(source, "document", { provider: false })
+        .container.querySelector("img")
+        ?.getAttribute("alt");
+    expect(alt({ ...file("shot.png"), alt: "after" })).toBe("after");
+    expect(alt({ ...file("shot.png"), alt: "" })).toBe("");
+  });
+
+  it("names its link by the file where the source's alt is empty", () => {
+    draw({ ...file("shot.png"), alt: "after" });
+    expect(screen.getByRole("link", { name: "after" })).toBeTruthy();
+    draw({ ...file("next.png"), alt: "" });
+    expect(screen.getByRole("link", { name: "next.png" })).toBeTruthy();
+  });
+
+  it("names the file by its name in the viewer, whatever the alt", () => {
+    const { container } = draw({ ...file("shot.png"), alt: "" }, "viewer", {
+      provider: false,
+    });
+    expect(container.querySelector("img")?.getAttribute("alt")).toBe(
+      "shot.png",
+    );
+  });
+
   it("is inline in documents", () => {
     function Probe() {
       return <span>{useContentDisplay(file("shot.png"), "document")}</span>;
