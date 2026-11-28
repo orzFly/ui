@@ -19,6 +19,7 @@ import {
   ToolbarItem,
 } from "@orz/ui/components/toolbar";
 import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { memo } from "react";
 import type { ImageLook } from "./image-look.ts";
 import {
   actualAt,
@@ -48,16 +49,39 @@ export type ZoomControlsProps = {
  * `Toolbar`, − and + going into its ⋯ before the readout, which is a submenu there. The readout
  * opens fit and 100%, and the background and scaling choices when given a `look`.
  */
-export function ZoomControls({
-  frame,
-  view,
+export function ZoomControls({ frame, view, ...rest }: ZoomControlsProps) {
+  const ready = frame !== null && view !== null;
+  return (
+    <ZoomBar
+      percent={ready ? Math.round(view.z * 100) : null}
+      canZoomOut={ready && !isAtMin(frame, view)}
+      canZoomIn={ready && !isAtMax(frame, view)}
+      {...rest}
+    />
+  );
+}
+
+type ZoomBarProps = Omit<ZoomControlsProps, "frame" | "view"> & {
+  /** The readout; null while there is nothing to zoom. */
+  percent: number | null;
+  canZoomOut: boolean;
+  canZoomIn: boolean;
+};
+
+// Memoised on what it draws rather than on the view: a wheel, pinch or drag
+// hands over a new view every event, most of which leave the readout and
+// both limits where they were, and the bar is dozens of components deep.
+const ZoomBar = memo(function ZoomBar({
+  percent,
+  canZoomOut,
+  canZoomIn,
   atCentre,
   step,
   look,
   onLookChange,
-}: ZoomControlsProps) {
-  const ready = frame !== null && view !== null;
-  const readout = ready ? `${Math.round(view.z * 100)}%` : "–";
+}: ZoomBarProps) {
+  const ready = percent !== null;
+  const readout = ready ? `${percent}%` : "–";
   const items = (
     <ZoomMenuItems
       atCentre={atCentre}
@@ -67,14 +91,7 @@ export function ZoomControls({
   );
   return (
     <>
-      <ToolbarButton
-        size="icon-sm"
-        aria-label="Zoom out"
-        disabled={!ready || isAtMin(frame, view)}
-        onClick={() => step(-1)}
-      >
-        <MinusIcon />
-      </ToolbarButton>
+      <ZoomStep dir={-1} disabled={!canZoomOut} step={step} />
       <ToolbarItem
         priority={1}
         overflow={
@@ -112,17 +129,33 @@ export function ZoomControls({
           </DropdownMenuContent>
         </DropdownMenu>
       </ToolbarItem>
-      <ToolbarButton
-        size="icon-sm"
-        aria-label="Zoom in"
-        disabled={!ready || isAtMax(frame, view)}
-        onClick={() => step(1)}
-      >
-        <PlusIcon />
-      </ToolbarButton>
+      <ZoomStep dir={1} disabled={!canZoomIn} step={step} />
     </>
   );
-}
+});
+
+// Memoised apart from the bar, so a readout that moves leaves − and + and
+// their tooltips as they were.
+const ZoomStep = memo(function ZoomStep({
+  dir,
+  disabled,
+  step,
+}: {
+  dir: 1 | -1;
+  disabled: boolean;
+  step(dir: 1 | -1): void;
+}) {
+  return (
+    <ToolbarButton
+      size="icon-sm"
+      aria-label={dir > 0 ? "Zoom in" : "Zoom out"}
+      disabled={disabled}
+      onClick={() => step(dir)}
+    >
+      {dir > 0 ? <PlusIcon /> : <MinusIcon />}
+    </ToolbarButton>
+  );
+});
 
 /** The readout's menu: on the bar a dropdown, in the ⋯ a submenu. */
 function ZoomMenuItems({
