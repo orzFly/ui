@@ -34,7 +34,8 @@ export type ContentHeaderProps = {
   /**
    * The block's name: text, or the link or button it is, wrapped in `ToolbarFocusable` (`link`
    * for a link) so the arrow keys reach it, with `relative touch:hit-area-inline` so a finger
-   * does. Monospace, cut short to fit.
+   * does and `outline-none focus-visible:focus-ring` so the keyboard's focus shows; the name
+   * leaves the ring room where it is cut. Monospace, cut short to fit.
    */
   name?: React.ReactNode;
   /** Shown in place of a name, muted: a fence's language. */
@@ -87,8 +88,10 @@ export function ContentHeader({
           <ToolbarItemText
             id={nameId}
             // Cut at its height, it would cut off a link's or a button's hit
-            // area there; the header is as tall as one.
-            className="font-mono text-foreground touch:overflow-x-clip touch:overflow-y-visible"
+            // area there; the header is as tall as one. Its padding is room
+            // inside the cut for a focused link's or button's ring, and the
+            // margin gives that room back to the row.
+            className="-m-(--ring-room) p-(--ring-room) font-mono text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))] touch:overflow-x-clip touch:overflow-y-visible"
           >
             {name}
           </ToolbarItemText>

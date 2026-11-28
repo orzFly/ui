@@ -1299,7 +1299,13 @@ function keepWidth(el: HTMLElement, chars: number): number {
     px(style.paddingRight) +
     children.reduce((sum, child) => sum + outerWidth(child), 0) +
     px(style.columnGap) * Math.max(children.length - 1, 0);
-  const shown = text.getBoundingClientRect().width;
+  // Its words alone: a padding is room around them (a focused link's ring),
+  // which `content` already counts and their cut leaves as it is.
+  const own = getComputedStyle(text);
+  const shown =
+    text.getBoundingClientRect().width -
+    px(own.paddingLeft) -
+    px(own.paddingRight);
   // Cut short by its own box, or by a button or link in it that cuts its
   // own words short: either holds back what it does not show.
   let held = Math.max(0, text.scrollWidth - text.clientWidth);
