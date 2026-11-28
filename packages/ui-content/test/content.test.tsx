@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Content,
+  ContentLoading,
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
@@ -350,6 +351,30 @@ describe("useSourceText", () => {
     expect(load).toHaveBeenCalledTimes(1);
   });
 
+  it("reports a pending file as loading and loads nothing until it is not", async () => {
+    const fetch = vi.fn(async () => new Response("from url"));
+    vi.stubGlobal("fetch", fetch);
+    const load = vi.fn(async () => "# a");
+    const source = {
+      kind: "file",
+      name: "a.md",
+      url: "/a.md",
+      load,
+    } as const;
+    const { rerender } = render(<Text source={{ ...source, pending: true }} />);
+    await act(async () => {});
+    expect(latest?.status).toBe("loading");
+    expect(load).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+
+    rerender(<Text source={source} />);
+    await act(async () => {});
+    expect(latest?.status).toBe("ready");
+    expect(latest?.text).toBe("# a");
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("fetches url when there is no load", async () => {
     const fetch = vi.fn(async () => new Response("from url"));
     vi.stubGlobal("fetch", fetch);
@@ -478,5 +503,19 @@ describe("useSourceText", () => {
     fail = false;
     await act(async () => fireEvent.click(screen.getByText("Retry")));
     expect(screen.getByRole("status").textContent).toBe("ok");
+  });
+});
+
+describe("ContentLoading", () => {
+  it("is three skeleton lines, hidden from assistive tech, fading in late", () => {
+    const { container } = render(<ContentLoading className="marked" />);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.dataset.slot).toBe("content-loading");
+    expect(root.getAttribute("aria-hidden")).toBe("true");
+    expect(root.classList).toContain("marked");
+    for (const name of ["animate-in", "fade-in", "fill-mode-backwards"]) {
+      expect(root.classList).toContain(name);
+    }
+    expect(root.querySelectorAll("[data-slot=skeleton]")).toHaveLength(3);
   });
 });

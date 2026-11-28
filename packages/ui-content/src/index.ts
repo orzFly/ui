@@ -17,6 +17,7 @@ export {
   type TextPreviewLimits,
   textPreviewGate,
 } from "./file-kind.ts";
+export { ContentLoading } from "./loading.tsx";
 export {
   Content,
   ContentFallback,

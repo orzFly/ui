@@ -27,13 +27,29 @@ function renderLink(target: FileSource, boxed?: boolean) {
 const NOTES = file("notes.txt", { size: 10 });
 
 describe("AttachmentLink", () => {
-  it("draws a deleted file struck through, as no link", () => {
-    render(<AttachmentLink file={{ ...NOTES, deleted: true }} />);
+  it("draws a deleted file as the deleted mark, named by the file", () => {
+    const { container } = render(
+      <AttachmentLink file={{ ...NOTES, deleted: true }} className="marked">
+        the notes
+      </AttachmentLink>,
+    );
     expect(screen.queryByRole("link")).toBeNull();
-    const mark = screen.getByText("notes.txt");
+    const mark = container.firstElementChild as HTMLElement;
     expect(mark.dataset.attachmentDeleted).toBe("");
-    expect(mark.className).toContain("line-through");
-    expect(mark.getAttribute("title")).toBe("notes.txt (deleted)");
+    expect(mark.textContent).toBe("notes.txtdeleted");
+    expect(mark.classList).toContain("marked");
+    expect(mark.querySelector("[title]")).toBeNull();
+    expect(mark.hasAttribute("title")).toBe(false);
+  });
+
+  it("links a pending file at its url, and leaves the click to the browser", () => {
+    const link = renderLink({ ...NOTES, pending: true });
+    expect(link.getAttribute("href")).toBe(
+      "https://app.example/files/notes.txt",
+    );
+    expect(link.textContent).toBe("notes.txt");
+    expect(fireEvent.click(link)).toBe(true);
+    expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("is an anchor to viewHref, labelled and titled with the name", () => {

@@ -122,9 +122,10 @@ type ViewerContext = AttachmentViewerControls & {
 
 /**
  * Names a file across the objects that stand for it: `group` may hand the viewer its own copy
- * of the file a card opened.
+ * of the file a card opened, at another address. The app's `key` says so when there is one.
  */
 function previewKey(file: FileSource): string {
+  if (file.key !== undefined) return JSON.stringify([file.key]);
   return JSON.stringify([file.url ?? null, file.name, file.size ?? null]);
 }
 
@@ -266,9 +267,14 @@ export function useAttachmentViewer(): AttachmentViewerControls | null {
   return useContext(AttachmentViewerContext);
 }
 
-/** Where an anchor to this file points: the provider's `viewHref`, else the file's `url`. */
+/**
+ * Where an anchor to this file points: the provider's `viewHref`, else the file's `url`. A
+ * `pending` file is its `url` as written: the app cannot say where a file it is still looking up
+ * is viewed.
+ */
 export function useViewHref(file: FileSource): string {
   const viewer = useContext(AttachmentViewerContext);
+  if (file.pending) return file.url ?? "";
   return viewer?.viewHref?.(file) ?? file.url ?? "";
 }
 
@@ -278,10 +284,12 @@ export function useViewHref(file: FileSource): string {
  * known size — a file whose size the app does not know yet stays a link
  * until it does; a size past the limits still opens the viewer, which says
  * why it shows nothing. HTML has no size cap: the browser streams it into
- * the iframe instead of this tab highlighting it.
+ * the iframe instead of this tab highlighting it. A `pending` file is not
+ * opened: there is nothing to draw it from yet.
  */
 export function useCanPreview(file: FileSource): boolean {
   const display = useContentDisplay(file, "viewer");
+  if (file.pending) return false;
   if (display === null) return false;
   if (isTextFile(file) && !isHtmlFile(file)) return file.size !== undefined;
   return true;
@@ -849,7 +857,7 @@ export function AttachmentViewer({
               <>
                 <ViewerImageContext.Provider value={image}>
                   <ViewerBody
-                    key={`${state?.index}:${file.url ?? file.name}`}
+                    key={`${state?.index}:${file.key ?? file.url ?? file.name}`}
                     file={file}
                     maximized={maximized}
                     slot={slot}

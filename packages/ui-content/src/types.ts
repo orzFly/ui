@@ -27,6 +27,17 @@ export type ContentSource =
        * of a link to nothing or a broken image.
        */
       deleted?: boolean;
+      /**
+       * The app's own key for the file, as its `AttachmentItem`s carry it: what `group` finds the
+       * file by, and what tells the viewer two copies of one file are the same file.
+       */
+      key?: string | number;
+      /**
+       * The app is still looking the file up: draw it as far as its name and address tell, and
+       * load nothing. Renderers draw it as they draw a file whose contents are on their way; the
+       * viewer does not open it, and a link to it is its `url` as written.
+       */
+      pending?: boolean;
     };
 
 /** "document": inside a flow of other content (a fence, an embed). "viewer": owns the surface. */

@@ -11,6 +11,8 @@ import {
   htmlContent,
   TEXT_PREVIEW_MAX_BYTES,
   useAttachmentViewer,
+  useCanPreview,
+  useViewHref,
   videoContent,
 } from "../../src/attachment/index.ts";
 import {
@@ -246,6 +248,27 @@ describe("AttachmentViewerProvider", () => {
     expect(seen).toBeNull();
   });
 
+  it("previews no pending file, and links it at its url", () => {
+    const seen: [boolean, string][] = [];
+    function Probe({ target }: { target: FileSource }) {
+      seen.push([useCanPreview(target), useViewHref(target)]);
+      return null;
+    }
+    const notes = file("notes.txt", { size: 10 });
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider viewHref={(f) => `/view/${f.name}`}>
+          <Probe target={{ ...notes, pending: true }} />
+          <Probe target={notes} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    expect(seen).toEqual([
+      [false, "https://app.example/files/notes.txt"],
+      [true, "/view/notes.txt"],
+    ]);
+  });
+
   it("pages through group's set from the file's index", () => {
     const target = ITEMS[1] as FileSource;
     renderProvider(target, {
@@ -325,6 +348,41 @@ describe("AttachmentViewerProvider", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     fireEvent.click(screen.getByText("open"));
     expect(screen.getByText("Preview anyway")).toBeTruthy();
+  });
+
+  it("knows the file it was told the reader agreed to by its key, at another address", () => {
+    const big = file("big.txt", {
+      size: TEXT_PREVIEW_MAX_BYTES + 1,
+      key: 7,
+    });
+    function Agreed() {
+      const viewer = useAttachmentViewer();
+      return (
+        <button
+          type="button"
+          onClick={() => viewer?.show(big, { previewAnyway: true })}
+        >
+          agreed
+        </button>
+      );
+    }
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        {/* The app's own copy, at the address its list serves the file from. */}
+        <AttachmentViewerProvider
+          group={() => ({
+            items: [{ ...big, url: "https://app.example/list/big.txt" }],
+            index: 0,
+          })}
+        >
+          <Agreed />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    fireEvent.click(screen.getByText("agreed"));
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("stub").textContent).toBe("stub:big.txt");
+    expect(within(dialog).queryByText("Preview anyway")).toBeNull();
   });
 
   it("still refuses a file past the hard cap it is told the reader agreed to", () => {
