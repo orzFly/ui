@@ -181,7 +181,9 @@ function Doc({ source }: { source: string }) {
 
 - **`markdownEmbeds({ resolve, useSource? })`.** `resolve(href)` turns an image address into a
   `ContentSource`, or null to leave the `<img>` alone. It must be synchronous and pure. An image
-  whose source some registered renderer accepts is drawn by it, keeping the `<img>`'s class. A
+  whose source some registered renderer accepts is drawn by it, keeping the `<img>`'s class. A file
+  no renderer accepts is an `AttachmentLink`, or inside a link the same chip with no link of its
+  own, unless it is an image, which stays the `<img>`: an `<img>` of a PDF is a broken picture. A
   paragraph carrying a block embed becomes `div.markdown-paragraph`, decided from the markdown,
   `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip when the text
   arrives. An image inside a link is a plain `<img>` of the file it resolves to, so a click on it
@@ -196,8 +198,9 @@ function Doc({ source }: { source: string }) {
   fails or has nothing to add. The paragraph is still laid out by `resolve` alone: an answer that
   would put a block where the address said a picture is drawn as an `AttachmentLink` instead.
   Without `useSource`, `resolve`'s source is drawn as it is.
-- **`markdownContent({ plugins?, maxDepth? })`** accepts files named `*.md`/`*.markdown` or typed
-  `text/markdown`, in either placement. It draws `ContentLoading` while loading, the message and a
+- **`markdownContent({ plugins?, maxDepth? })`** accepts files typed `text/markdown`, or named
+  `*.md`/`*.markdown` and typed nothing more than plain text (`isMarkdownFile`), in either
+  placement: a PDF named `notes.md` is no markdown. It draws `ContentLoading` while loading, the message and a
   Retry button on failure, and the document once loaded, with the plugins of the enclosing
   `<Markdown>` but those marked `inherited: false` (else `options.plugins`) and its headings a level
   below that `<Markdown>`'s. In

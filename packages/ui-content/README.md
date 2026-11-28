@@ -209,8 +209,9 @@ Size caps are the caller's: check `size` before asking for the text.
 ```ts
 import { isImageFile, isTextFile, isMarkdownFile, formatSize } from "@orz/ui-content";
 
-isImageFile(f)  isTextFile(f)     isMarkdownFile(f)  isHtmlFile(f)
-isPdfFile(f)    isArchiveFile(f)  isAudioFile(f)     isVideoFile(f)
+isImageFile(f)    isTextFile(f)   isHtmlFile(f)   isPdfFile(f)
+isArchiveFile(f)  isAudioFile(f)  isVideoFile(f)
+isMarkdownFile(f) // text/markdown, or .md / .markdown under a generic type or text/plain
 isPatchFile(f)  // text/x-patch, text/x-diff, or .patch / .diff under a generic type
 isMailFile(f)   // message/rfc822, or .eml under a generic type; neither text nor an image
 isTextEmbed(f)  // a text file that is not also an image (.svg is both)

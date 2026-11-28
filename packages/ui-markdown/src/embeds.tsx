@@ -1,3 +1,4 @@
+import { LinkChip } from "@orz/ui/components/link-chip";
 import {
   Content,
   type ContentSource,
@@ -7,6 +8,8 @@ import {
 import {
   AttachmentLink,
   DeletedAttachmentMark,
+  type FileSource,
+  fileIcon,
   MissingAttachmentMark,
   PendingAttachmentMark,
 } from "@orz/ui-content/attachment";
@@ -41,8 +44,9 @@ type ImageProps = ElementProps<"img">;
 /**
  * Draws a markdown image through `@orz/ui-content` when its address resolves to a source some
  * registered renderer accepts, such as `![spec](attachment-address)` resolving to a markdown file.
- * A file `resolve` marks `deleted` is a `DeletedAttachmentMark` instead. An image inside a link
- * stays a plain image of the file, and a click on it is the link's.
+ * A file no renderer accepts is an `AttachmentLink`, unless it is an image, which stays the
+ * markdown's own `<img>`. A file `resolve` marks `deleted` is a `DeletedAttachmentMark` instead.
+ * An image inside a link stays a plain image of the file, and a click on it is the link's.
  *
  * With `useSource`, the file is drawn as the app knows it: marked `pending` for the renderers
  * while the lookup runs, a `MissingAttachmentMark` when there is no such file, a
@@ -114,7 +118,14 @@ export function markdownEmbeds({
     }
     const { source } = look;
     const display = displayOf(source, "document");
-    if (display === null) return <Next node={node} {...props} />;
+    if (display === null) {
+      // An <img> of a file that is no image is a broken picture: the file
+      // nothing draws is a link to it, as `<Content>` draws one (UI-298).
+      if (source.kind === "file" && !isImageFile(source)) {
+        return <FileLink file={source} linked={linked} className={className} />;
+      }
+      return <Next node={node} {...props} />;
+    }
     if (linked && source.kind === "file" && isImageFile(source)) {
       // The image renderer draws a link of its own, which a link cannot
       // hold (UI-249).
@@ -142,7 +153,7 @@ export function markdownEmbeds({
     // room for is drawn as a link to the file, never inside a <p>.
     if (display === "block" && !isBlockSource(resolved, displayOf)) {
       if (source.kind !== "file") return <Next node={node} {...props} />;
-      return <AttachmentLink file={source} className={className} />;
+      return <FileLink file={source} linked={linked} className={className} />;
     }
     // The <img>'s class survives the swap: a decoration pass marks the
     // element the embed was written as (T-223).
@@ -215,6 +226,32 @@ export function markdownEmbeds({
       },
     },
   };
+}
+
+/**
+ * An embedded file drawn as a link to it. Inside a link of the document's own, which an anchor
+ * cannot sit in, it is the same chip as a `span`, as `PendingAttachmentMark` draws one there.
+ */
+function FileLink({
+  file,
+  linked,
+  className,
+}: {
+  file: FileSource;
+  linked: boolean;
+  className?: string;
+}) {
+  if (!linked) return <AttachmentLink file={file} className={className} />;
+  return (
+    <LinkChip
+      asChild
+      icon={fileIcon(file)}
+      title={file.name}
+      className={className}
+    >
+      <span>{file.name}</span>
+    </LinkChip>
+  );
 }
 
 /**

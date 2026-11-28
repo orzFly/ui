@@ -290,11 +290,23 @@ describe("paragraphs carrying embeds", () => {
     expect(container.querySelector(".markdown-paragraph")).toBeNull();
   });
 
-  it("keeps a <p> when nothing registered accepts the embed", () => {
+  it("keeps a <p> when nothing registered accepts the embed, and links the file (UI-298)", () => {
     const { container } = render(
       <Markdown plugins={PLUGINS}>{"See ![outer](files/outer.md)"}</Markdown>,
     );
-    expect(container.querySelector("p > img")).not.toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+    const link = container.querySelector("p > a");
+    expect(link?.getAttribute("href")).toBe("/files/outer.md");
+    expect(link?.textContent).toBe("outer.md");
+  });
+
+  it("keeps an image nothing registered accepts the markdown's own <img>", () => {
+    const { container } = render(
+      <Markdown plugins={PLUGINS}>{"See ![shot](files/shot.png)"}</Markdown>,
+    );
+    expect(container.querySelector("p > img")?.getAttribute("src")).toBe(
+      "files/shot.png",
+    );
   });
 });
 

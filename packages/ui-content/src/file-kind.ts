@@ -64,9 +64,19 @@ export function isTextEmbed(file: FileLike): boolean {
   return !isImageFile(file) && isTextFile(file);
 }
 
+const MARKDOWN_TYPES = new Set(["text/markdown", "text/x-markdown"]);
+
+/**
+ * Markdown by declared type, or by filename when the type is generic or plain text: systems that
+ * know no markdown type label a `.md` text/plain, and it still reads as markdown. Any other
+ * declared type outranks the name, so a PDF named `notes.md` is never read as text.
+ */
 export function isMarkdownFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (MARKDOWN_TYPES.has(type)) return true;
   return (
-    mimeOf(file) === "text/markdown" || /\.(md|markdown)$/i.test(file.name)
+    (hasGenericType(type) || type === "text/plain") &&
+    /\.(md|markdown)$/i.test(file.name)
   );
 }
 

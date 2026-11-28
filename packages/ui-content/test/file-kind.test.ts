@@ -77,7 +77,16 @@ describe("isMarkdownFile", () => {
     expect(isMarkdownFile(file("report.md", ""))).toBe(true);
     expect(isMarkdownFile(file("REPORT.MARKDOWN", "text/plain"))).toBe(true);
     expect(isMarkdownFile(file("notes", "text/markdown"))).toBe(true);
+    expect(isMarkdownFile(file("notes", "text/x-markdown"))).toBe(true);
     expect(isMarkdownFile(file("notes.txt", "text/plain"))).toBe(false);
+  });
+
+  it("does not let the extension override any other declared type (UI-298)", () => {
+    expect(isMarkdownFile(file("notes.md", "application/pdf"))).toBe(false);
+    expect(isMarkdownFile(file("page.md", "text/html"))).toBe(false);
+    expect(isMarkdownFile(file("notes.md", "application/octet-stream"))).toBe(
+      true,
+    );
   });
 });
 

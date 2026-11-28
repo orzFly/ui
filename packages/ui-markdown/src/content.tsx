@@ -8,6 +8,7 @@ import {
   type ContentRenderer,
   type ContentSource,
   ContentTitleBarControls,
+  isMarkdownFile,
   useContentDepth,
   useContentMaxDepth,
   useContentTitleBar,
@@ -115,12 +116,6 @@ function MarkdownDocument({
   );
 }
 
-function isMarkdownFile(source: ContentSource): boolean {
-  if (source.kind !== "file") return false;
-  const mime = source.mime?.split(";")[0]?.trim().toLowerCase();
-  return /\.(md|markdown)$/i.test(source.name) || mime === "text/markdown";
-}
-
 /**
  * The registry entry for markdown files, in either placement. Register it ahead of any renderer
  * that takes every text file, since the first renderer that accepts wins; that renderer draws the
@@ -183,7 +178,7 @@ export function markdownContent(
 
   return {
     name: "markdown",
-    accepts: isMarkdownFile,
+    accepts: (source) => source.kind === "file" && isMarkdownFile(source),
     display: "block",
     Component: MarkdownFile,
   };
