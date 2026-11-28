@@ -27,7 +27,7 @@ import {
   Roving,
   useLabelHost,
 } from "./toolbar/command.tsx";
-import { FLAT } from "./toolbar/look.ts";
+import { FLAT, textType } from "./toolbar/look.ts";
 import {
   LabelHostContext,
   OUT_OF_FLOW,
@@ -221,6 +221,7 @@ function SplitButtonAction({
     "swap",
     collapsible,
     item?.labelHidden ?? false,
+    textType(split.size),
   );
   const composed = useComposedRef(ref, button);
   if (split.menu) {

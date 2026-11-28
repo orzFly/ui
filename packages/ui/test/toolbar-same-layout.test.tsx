@@ -1,11 +1,19 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { buttonVariants } from "../src/components/button.tsx";
 import {
+  DropdownMenuItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "../src/components/dropdown-menu.tsx";
 import { FilterMenu } from "../src/components/filter-menu.tsx";
+import {
+  SplitButton,
+  SplitButtonAction,
+  SplitButtonMenu,
+} from "../src/components/split-button.tsx";
+import { textType } from "../src/components/toolbar/look.ts";
 import {
   Toolbar,
   ToolbarButton,
@@ -139,5 +147,75 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
     await settle();
     await settle();
     expect(shape()).toBe(ALL_HIDDEN);
+  });
+
+  it("counts a ToolbarButton's hidden words at the size they show at", async () => {
+    render(<IssueList />);
+    await settle();
+    await layout.resize(700);
+    expect(shape()).toBe(ALL_HIDDEN);
+    // 759 is all it takes for the filters' words to show.
+    await layout.resize(759);
+    expect(shape()).toBe(LOW_HIDDEN);
+  });
+
+  it("counts a SplitButton's hidden words at the size they show at", async () => {
+    render(
+      <Toolbar aria-label="Pull request" size="sm">
+        <SplitButton>
+          <SplitButtonAction>
+            <Icon />
+            <ToolbarLabel>Merge</ToolbarLabel>
+          </SplitButtonAction>
+          <SplitButtonMenu triggerLabel="Merge options">
+            <DropdownMenuItem>Squash and merge</DropdownMenuItem>
+          </SplitButtonMenu>
+        </SplitButton>
+      </Toolbar>,
+    );
+    await settle();
+    // The command 72 with its words and 24 without, the arrow 24.
+    await layout.resize(60);
+    expect(shape()).toBe("Merge·");
+    await layout.resize(96);
+    expect(shape()).toBe("Merge");
+  });
+
+  it("keeps a hidden label in the type its button's text size sets", () => {
+    for (const size of ["xs", "sm", "default", "lg"] as const) {
+      const classes = buttonVariants({ size }).split(/\s+/);
+      expect(textType(size)).toBe(
+        classes.includes("text-ui-sm") ? "text-ui-sm" : "text-ui",
+      );
+    }
+  });
+
+  it("lays every width out alike, narrowing a pixel at a time and widening back", async () => {
+    render(<IssueList />);
+    await settle();
+    const widest = 860;
+    const narrowest = 560;
+    const narrowing = new Map<number, string>();
+    for (let width = widest; width >= narrowest; width--) {
+      await layout.resize(width);
+      narrowing.set(width, shape());
+    }
+    const differ: string[] = [];
+    for (let width = narrowest; width <= widest; width++) {
+      await layout.resize(width);
+      const widening = shape();
+      if (widening !== narrowing.get(width))
+        differ.push(`${width}: ${narrowing.get(width)} | ${widening}`);
+    }
+    expect(differ).toEqual([]);
+    // The sweep crosses every step of the words and the first into the ⋯.
+    expect(new Set(narrowing.values())).toEqual(
+      new Set([
+        FULL,
+        LOW_HIDDEN,
+        ALL_HIDDEN,
+        "Status· Labels· Assignee· Sort· Grouped⋯ New issue",
+      ]),
+    );
   });
 });

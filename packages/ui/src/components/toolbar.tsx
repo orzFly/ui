@@ -51,6 +51,7 @@ import {
   TOGGLE,
   type ToolbarSize,
   textSize,
+  textType,
 } from "./toolbar/look.ts";
 import {
   OverflowFace,
@@ -824,6 +825,7 @@ function BarToolbarButton(props: ToolbarButtonProps) {
     "swap",
     collapsible,
     unit.item.labelHidden,
+    textType(size ?? textSize(internal.size)),
   );
   const hidden = host.hidden;
   const resolved =
