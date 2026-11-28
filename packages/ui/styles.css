@@ -84,11 +84,13 @@
    its submenu's sheet stands in for it. floating-ui's will-change on a
    high-density screen would make the wrapper the box its scrim fills. */
 [data-radix-popper-content-wrapper]:has(> [data-form="sheet"]) {
+  /* biome-ignore-start lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
   transform: none !important;
   will-change: auto !important;
   inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
   min-width: 0 !important;
   visibility: visible !important;
+  /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
 }
 
 /* The scrim behind a menu's sheet, as Dialog's and Sheet's overlays draw
