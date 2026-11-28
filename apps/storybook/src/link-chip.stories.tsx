@@ -1,22 +1,32 @@
 import { LinkChip } from "@orz/ui/components/link-chip";
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { CircleDotIcon, FileTextIcon, GlobeIcon } from "lucide-react";
 import { withWidth } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Primitives/LinkChip",
   component: LinkChip,
+  parameters: { guidelines: "/guidelines/patterns/navigation/" },
   args: {
     children: "Release guide",
     href: "https://app.example/docs/release",
     icon: FileTextIcon,
     boxed: false,
+    wrap: false,
   },
   argTypes: { icon: { control: false } },
 } satisfies Meta<typeof LinkChip>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
+
+/** The story in the middle of a sentence, where a wrapping chip goes. */
+const withSentence: Decorator = (Story) => (
+  <p className="markdown-body">
+    This waits on <Story />, which the viewer needs before it can open a second
+    file beside the first.
+  </p>
+);
 
 export const Playground: Story = {};
 
@@ -58,6 +68,28 @@ export const Truncated: Story = {
     children: "a-file-with-a-very-long-name-that-cannot-fit.md",
   },
   decorators: [withWidth("max-w-56")],
+};
+
+/** In running text, the label breaks with the words around it, and each line's piece is framed. */
+export const Wrap: Story = {
+  args: {
+    wrap: true,
+    boxed: true,
+    icon: CircleDotIcon,
+    href: "#",
+    children: (
+      <>
+        <span className="whitespace-nowrap select-all text-muted-foreground">
+          T-12
+        </span>
+        <span className="select-none">
+          {" "}
+          Make the attachment viewer remember its zoom between files
+        </span>
+      </>
+    ),
+  },
+  decorators: [withSentence, withWidth("max-w-sm")],
 };
 
 /** A router's link as the chip. */

@@ -1,4 +1,5 @@
 import { type ClassValue, clsx } from "clsx";
+import type * as React from "react";
 import { extendTailwindMerge } from "tailwind-merge";
 
 // The style tokens' utilities (theme.css), named to tailwind-merge so a
@@ -58,4 +59,28 @@ const twMerge = extendTailwindMerge({
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
+}
+
+/** One ref callback that hands its element to every ref given, and clears each on cleanup. */
+export function mergeRefs<T>(
+  ...refs: (React.Ref<T> | undefined)[]
+): React.RefCallback<T> {
+  return (value) => {
+    const cleanups = refs.map((ref) => {
+      if (typeof ref === "function") {
+        const cleanup = ref(value);
+        return typeof cleanup === "function" ? cleanup : () => ref(null);
+      }
+      if (ref) {
+        ref.current = value;
+        return () => {
+          ref.current = null;
+        };
+      }
+      return undefined;
+    });
+    return () => {
+      for (const cleanup of cleanups) cleanup?.();
+    };
+  };
 }

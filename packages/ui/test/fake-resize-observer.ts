@@ -5,7 +5,6 @@
 export class FakeResizeObserver {
   static instances: FakeResizeObserver[] = [];
   observed: Element[] = [];
-  disconnected = false;
   private readonly callback: ResizeObserverCallback;
   constructor(callback: ResizeObserverCallback) {
     this.callback = callback;
@@ -16,12 +15,16 @@ export class FakeResizeObserver {
   }
   unobserve() {}
   disconnect() {
-    this.disconnected = true;
+    this.observed = [];
   }
-  fire() {
-    // The real one never fires past disconnect().
-    if (this.disconnected) return;
-    this.callback([], this as unknown as ResizeObserver);
+  /** `entries` name the targets that resized; most callers read none. */
+  fire(entries: Pick<ResizeObserverEntry, "target">[] = []) {
+    // The real one never fires past disconnect(), until it observes again.
+    if (this.observed.length === 0) return;
+    this.callback(
+      entries as ResizeObserverEntry[],
+      this as unknown as ResizeObserver,
+    );
   }
 }
 

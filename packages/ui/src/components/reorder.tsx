@@ -16,7 +16,7 @@ import {
   samePlace,
   stepPlace,
 } from "../lib/reorder-places.ts";
-import { cn } from "../lib/utils.ts";
+import { cn, mergeRefs } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { Kbd } from "./kbd.tsx";
 import {
@@ -217,29 +217,6 @@ function swallowNextClick(win: Window) {
     () => win.removeEventListener("click", swallow, { capture: true }),
     0,
   );
-}
-
-function mergeRefs<T>(
-  ...refs: (React.Ref<T> | undefined)[]
-): React.RefCallback<T> {
-  return (value) => {
-    const cleanups = refs.map((ref) => {
-      if (typeof ref === "function") {
-        const cleanup = ref(value);
-        return typeof cleanup === "function" ? cleanup : () => ref(null);
-      }
-      if (ref) {
-        ref.current = value;
-        return () => {
-          ref.current = null;
-        };
-      }
-      return undefined;
-    });
-    return () => {
-      for (const cleanup of cleanups) cleanup?.();
-    };
-  };
 }
 
 interface Registered {

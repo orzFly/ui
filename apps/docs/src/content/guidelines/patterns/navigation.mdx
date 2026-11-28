@@ -9,6 +9,7 @@ export const meta = {
     "ui/Primitives/Tree",
     "ui/FileTree",
     "ui/Primitives/Tabs",
+    "ui/Primitives/LinkChip",
     "ui/Primitives/LinkCard",
     "ui/FilterMenu",
   ],
@@ -43,10 +44,17 @@ row's leading edge.
 | Go between a repository's files and folders, by path | `FileTree`, a `FileTreeItem` for each |
 | Go to a section of the page in view, from a column beside it | `NavList variant="rail"` |
 | Go to one of more places than a header has room for, by name: the project, repository or workspace the app is in | `FilterMenu` behind a button naming the current one, each row a link through `rowLink` |
+| Point at one thing (a card, a file, a page) from inside a sentence, with its icon | `LinkChip`; `wrap` where it sits in running text and its label may be long |
 | Send the reader to another page from inside the prose, saying what is there | `LinkCard`, with a `LinkCardTitle` and a `LinkCardDescription`; `variant="row"` for a list of pages |
 | Show one of a few views of the same thing, in place | `Tabs` |
 | The same, in a bar over a pane that has a surface of its own | `Tabs` with `TabsList variant="line"` |
 | The same, framed with its panels as one module, other controls beside the tabs | `Tabs variant="framed"`, the strip on a `TabsBar` |
+
+A `LinkChip` with `wrap` is text in the line: its label breaks between words with the sentence
+around it, and a sentence copied across it pastes as the words on screen, with no line break
+added. A part of the label the reader would not want in a copy, such as the title beside a card's
+number, takes `select-none`, the space before it included; a part that must not break, such as
+the number, takes `whitespace-nowrap`.
 
 A `NavList` that is a pane of the app's frame, as a mail client's folders beside its messages are,
 sits in a `NavListFrame` around its `nav`, its headings and its scroller, which a style may draw as
