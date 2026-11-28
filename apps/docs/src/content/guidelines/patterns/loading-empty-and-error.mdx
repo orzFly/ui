@@ -136,8 +136,9 @@ broken picture.
 A link is the same chip whether the lookup has answered or not; only what a click does changes,
 so nothing on the line moves when the answer comes. A picture and a card's body wait as
 **Loading, short** says above: a lookup that answers quickly never shows a placeholder.
-Looking a file up and reading its text are one wait to the reader, so a card draws the same
-lines for both.
+Looking a file up, fetching the renderer that draws it and reading its text are one wait to the
+reader, so a card draws the same lines for all three, and they fade in once, however the wait
+passes from one to the next.
 
 An app tells the plugins what it knows through `useSource`, beside the `resolve` that reads the
 address:
@@ -156,6 +157,11 @@ later. **Retry** reruns only the read that failed, and is disabled while it runs
 opened from a failed surface closes, send focus to its **Retry** through `retryRef`: the overlay's
 own trigger may be gone. `LoadFailure` wires both in every orientation, so a failure that fills
 a pane is a `LoadFailure` too, not an `EmptyState` with a **Retry** of its own.
+
+A renderer whose code does not arrive (the reader went offline, or a new release replaced the
+chunk an open page asked for) is one such failure: a `LoadFailure` takes its place, and under it
+the text stays readable as written, or the file stays a download link, so the content is never
+lost behind the failure.
 
 ## On each platform
 

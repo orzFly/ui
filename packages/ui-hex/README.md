@@ -254,7 +254,8 @@ instead of a download pane, while a document keeps its link. The file is fetched
 `Blob`, and the view pages through it. The view fills the pane, whose height is the viewer's
 `--attachment-pane-height`, with `columns="auto"`, so a phone gets fewer bytes per row rather than a
 sideways scroll. While it loads, `ContentLoading` shows; a fetch that fails shows
-the message and a Retry button.
+the message and a Retry button. The view itself is fetched the first time it draws, so
+registering `hexContent` puts only its description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
 
 `HEX_PREVIEW_MAX_BYTES` is 64 MiB. A file whose declared `size` is over it is never fetched, and one
 that turns out over it once fetched is not drawn: both show the fallback link and "Too large to

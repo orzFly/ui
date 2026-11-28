@@ -214,6 +214,9 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
   so a generated file does not bury the files around it.
 - A file is loaded and capped as `codeContent` caps it, except that a patch up to 10 MiB is never
   asked about: its view is virtualized per file, and a 20 MiB one held the tab for 0.6 s at most.
+- The view is fetched the first time it draws, so registering `patchContent` puts only its
+  description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component"). `codeContent` is in the entry
+  chunk, so a document's code blocks wait for nothing.
 
 `PatchView` is the same view on its own, for a surface outside the registry:
 

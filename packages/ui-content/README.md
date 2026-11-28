@@ -43,12 +43,16 @@ type ContentSource =
 
 type Placement = "document" | "viewer"; // inside a flow of content, or owning the surface
 
+type ContentRendererProps = ContentProps & { Next: ComponentType<ContentProps> };
+
 type ContentRenderer = {
   name: string;
   accepts(source: ContentSource, placement: Placement): boolean;
   display?: "block" | "inline"; // default "block"
-  Component: ComponentType<ContentProps & { Next: ComponentType<ContentProps> }>;
-};
+} & (
+  | { Component: ComponentType<ContentRendererProps> }
+  | { loadComponent: () => Promise<ComponentType<ContentRendererProps>> } // fetched on first draw
+);
 ```
 
 `accepts` must be synchronous and pure, decided from the descriptor alone. Callers make layout
@@ -113,6 +117,47 @@ const renderers = [shout, framed];
 `useContentDisplay(source, placement)` answers `"block"`, `"inline"` or `null` (nothing registered
 accepts it) without rendering anything. `useContentDisplayOf()` returns the same question as a
 function, for a caller asking about several sources in one render.
+
+## Loading a renderer's component
+
+```tsx
+const logContent: ContentRenderer = {
+  name: "log",
+  accepts: (source) => source.kind === "file" && source.name.endsWith(".log"),
+  display: "block",
+  loadComponent: () => import("./log-view.tsx").then((view) => view.LogView),
+};
+```
+
+A renderer that gives `loadComponent` in place of `Component` keeps only its description in the
+app's entry chunk. The component comes from an `import()` of a module nothing else imports
+statically, which a bundler puts in a chunk of its own. The registry calls `loadComponent` the
+first time the renderer draws, once per renderer object, and draws the component at once from then
+on.
+
+- **While it is on its way** the renderer's place holds `ContentLoading`, or nothing for an
+  `inline` renderer in a document. When the component then waits for its own text, the skeleton
+  carries on the same wait, so it fades in once.
+- **When it does not arrive** (offline, or a chunk an older build named) the place holds a
+  `LoadFailure` with Retry over `ContentFallback`, so the text of an inline source stays readable
+  and a file keeps its download link. In the viewer it is centred in the pane; an `inline` renderer
+  in a document draws only the fallback. Another place with the same failure keeps it until its own
+  Retry, or until it draws again. An error the component throws once it has arrived is not a failed
+  fetch: it goes to the app's error boundary.
+- **`preloadRenderers(renderers)`** fetches the components now, and resolves once each has arrived
+  or failed; it never rejects, and skips renderers with a `Component`. It is for a server render
+  with `renderToString`, for a test that reads the view at once, and for an app that would rather
+  fetch in idle time than on first draw.
+
+| Render | Component not fetched yet | Fetched (after `preloadRenderers`) |
+|---|---|---|
+| `prerender`, `renderToPipeableStream`, `renderToReadableStream` | waits for it: the view is in the HTML | the view is in the HTML |
+| `renderToString` | the wait is in the HTML; the browser draws the view, and React reports a recoverable error | the view is in the HTML |
+| `hydrateRoot`, on HTML that holds the view | keeps the server's HTML until the chunk arrives, then takes it over | takes it over at once |
+| `createRoot` | the wait, then the view when it arrives | the view at once |
+
+In a test, `await preloadRenderers([...])` before drawing gives a synchronous first render again;
+otherwise wait for the view to appear (`findBy…`).
 
 ## Depth
 
@@ -301,6 +346,11 @@ The order matters, because the first renderer that accepts a source draws it:
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
 | `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
+
+`htmlContent`, `pdfContent`, `videoContent` and `audioContent` fetch their frame or player the
+first time they draw (see [Loading a renderer's component](#loading-a-renderers-component));
+`attachmentCard` and `imageContent` are in the entry chunk, so a document's cards and pictures wait
+for nothing.
 
 A file with no `url` is never accepted by the binary renderers, and falls through to the
 registry's fallback. In a document an HTML file is text, so `attachmentCard` frames its source; a

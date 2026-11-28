@@ -78,6 +78,11 @@ headers or past postal-mime's limits.
 
 ## Loading
 
+`emlContent`'s own component, the mail reader, is fetched the first time it draws, like the parser
+below: registering it puts only its description in an app's entry chunk. Until it arrives the
+viewer holds `ContentLoading`; when it does not arrive, the viewer says so with a Retry
+(`@orz/ui-content`'s "Loading a renderer's component").
+
 postal-mime is only reached through `import()`, so a bundler splits it into a chunk of its own,
 fetched the first time a message is read: an app that registers `emlContent` at its root carries
 none of it until a message opens. `emlContent` fetches it beside the message's bytes. Until it has

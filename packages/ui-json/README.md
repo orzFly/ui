@@ -62,6 +62,12 @@ if (parsed.ok) <JsonView document={parsed.document} />;
 
 ## Loading
 
+The renderers' own components, the tree and what loads it, are fetched the first time each draws,
+like the parsers below: registering `jsonContent`, `yamlContent` and `tomlContent` puts only their
+descriptions in an app's entry chunk. Until a component arrives the viewer holds `ContentLoading`;
+when it does not arrive, the viewer says so with a Retry (`@orz/ui-content`'s "Loading a renderer's
+component").
+
 `yaml` and `toml-eslint-parser` are only reached through `import()`, so a bundler splits each,
 with the reader over it, into a chunk of its own, fetched the first time `parseYaml` or `parseToml`
 runs. That is why the two return a promise, where `parseJson` returns its result at once: an app
