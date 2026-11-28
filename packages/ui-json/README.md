@@ -69,7 +69,7 @@ that registers `yamlContent` and `tomlContent` at its root carries neither parse
 opens. Text that does not parse resolves to the error; the promise rejects only when the chunk
 does not arrive, and the next call fetches it again.
 
-The renderers fetch the parser beside the file's text and show the file's name until both have
+The renderers fetch the parser beside the file's text and show `ContentLoading` until both have
 arrived. When the parser does not arrive, the text shows as the renderers after them draw it, under
 the reason and a Retry that fetches it again.
 

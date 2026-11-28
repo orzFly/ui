@@ -94,14 +94,19 @@ describe("inline", () => {
 });
 
 describe("file", () => {
-  it("shows the download link while loading, then the view with levels", async () => {
+  it("draws the wait while loading, then the view with levels", async () => {
     let settle: (text: string) => void = () => {};
     const pending = new Promise<string>((resolve) => {
       settle = resolve;
     });
-    draw(file("server.log", { load: () => pending }), "viewer");
+    const { container } = draw(
+      file("server.log", { load: () => pending }),
+      "viewer",
+    );
     expect(screen.queryByTestId("ansi-view")).toBeNull();
-    expect(screen.getByRole("link", { name: /server\.log/ })).toBeTruthy();
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
     await act(async () => settle("ERROR down\n"));
     const view = await screen.findByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("file");

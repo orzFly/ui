@@ -11,6 +11,7 @@ import {
   isPdfFile,
   isVideoFile,
 } from "../file-kind.ts";
+import { ContentLoading } from "../loading.tsx";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type {
   ContentProps,
@@ -18,9 +19,10 @@ import type {
   ContentSource,
   Placement,
 } from "../types.ts";
-import { ContentHeader } from "./content-frame.tsx";
+import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
 import { ImageCanvas } from "./image-canvas.tsx";
+import { PendingAttachmentMark } from "./marks.tsx";
 import { AudioPlayer, VideoPlayer } from "./media-player.tsx";
 import {
   type FileSource,
@@ -67,6 +69,11 @@ export function imageContent(): ContentRenderer {
     const viewHref = useViewHref(file);
     const viewerImage = useViewerImage();
     const titleBar = useContentTitleBar(source);
+    // Loading the address before the app has looked it up would flash a
+    // broken picture for a deleted file, and follow a redirect for an alias.
+    if (file.pending) {
+      return <PendingAttachmentMark file={file} className={className} />;
+    }
     if (
       placement === "viewer" &&
       viewerImage !== null &&
@@ -214,6 +221,30 @@ function MediaHeader({ file }: { file: FileSource }) {
 
 type MediaFileProps = ContentProps & { Next: ComponentType<ContentProps> };
 
+/**
+ * A player's place while the app looks its file up: the header the address can name over the
+ * wait, and no element to start fetching it.
+ */
+function PendingMedia({
+  file,
+  placement,
+  className,
+}: {
+  file: FileSource;
+  placement: Placement;
+  className?: string;
+}) {
+  if (placement === "viewer") return <ContentLoading className={className} />;
+  return (
+    <ContentFrame className={className}>
+      <MediaHeader file={file} />
+      <div className="p-3">
+        <ContentLoading />
+      </div>
+    </ContentFrame>
+  );
+}
+
 /** A file the browser cannot play still gets what the renderers after this one make of it. */
 function Unplayable({ source, placement, className, Next }: MediaFileProps) {
   return (
@@ -230,6 +261,11 @@ export function videoContent(): ContentRenderer {
     const { source, placement, className } = props;
     const file = fileOf(source);
     const [failed, setFailed] = useState(false);
+    if (file.pending) {
+      return (
+        <PendingMedia file={file} placement={placement} className={className} />
+      );
+    }
     if (failed) return <Unplayable {...props} />;
     return (
       <VideoPlayer
@@ -263,6 +299,11 @@ export function audioContent(): ContentRenderer {
     const { source, placement, className } = props;
     const file = fileOf(source);
     const [failed, setFailed] = useState(false);
+    if (file.pending) {
+      return (
+        <PendingMedia file={file} placement={placement} className={className} />
+      );
+    }
     if (failed) return <Unplayable {...props} />;
     return (
       <AudioPlayer

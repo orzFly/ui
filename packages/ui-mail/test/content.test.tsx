@@ -1,6 +1,6 @@
 import type { ContentSource } from "@orz/ui-content";
 import { Content, ContentRenderers } from "@orz/ui-content";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { emlContent, MAIL_PREVIEW_MAX_BYTES } from "../src/index.ts";
 
@@ -100,6 +100,17 @@ describe("emlContent", () => {
     expect(
       screen.getByRole("region", { name: "Message text" }).textContent,
     ).toBe("Body text");
+  });
+
+  it("draws the wait for a pending file, and fetches nothing", async () => {
+    const fetch = vi.fn(async () => new Response(RAW));
+    vi.stubGlobal("fetch", fetch);
+    const { container } = draw(eml({ pending: true }));
+    await act(async () => {});
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("reads the text from load when there is no url", async () => {

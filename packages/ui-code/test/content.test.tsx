@@ -209,19 +209,30 @@ describe("files", () => {
       </ContentRenderers>,
     );
     const roots = () =>
-      [...container.children].map((element) => element.className);
-    expect(roots()).toEqual(["marked", "marked"]);
+      [...container.children].map((element) =>
+        element.classList.contains("marked"),
+      );
+    expect(roots()).toEqual([true, true]);
     await screen.findByText("gone");
     await act(async () => settle("print(1)"));
     await screen.findByTestId("code-block");
-    expect(roots()).toEqual(["marked", "marked"]);
+    expect(roots()).toEqual([true, true]);
   });
 
-  it("shows the download link while loading", () => {
-    draw(file("main.py", { load: () => new Promise<string>(() => {}) }));
-    const link = screen.getByRole("link", { name: "main.py" });
-    expect(link.getAttribute("href")).toBe("https://app.example/main.py");
+  it("draws the wait while loading, then the code", async () => {
+    let settle: (text: string) => void = () => {};
+    const pending = new Promise<string>((resolve) => {
+      settle = resolve;
+    });
+    const { container } = draw(file("main.py", { load: () => pending }));
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
     expect(screen.queryByTestId("code-block")).toBeNull();
+    await act(async () => settle("print(1)"));
+    await screen.findByTestId("code-block");
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
   });
 
   it("offers a retry after a failed load", async () => {

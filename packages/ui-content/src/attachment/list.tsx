@@ -25,6 +25,7 @@ import {
 import { CHECKER } from "./zoom-canvas.tsx";
 
 export type AttachmentItem = FileSource & {
+  /** `FileSource`'s `key`, required here: the row's React key, and what a selection holds. */
   key: string | number;
   /** Upload time, as an ISO string; the row prints it when given. */
   createdAt?: string;

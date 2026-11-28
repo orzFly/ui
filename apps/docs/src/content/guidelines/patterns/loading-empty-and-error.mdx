@@ -9,12 +9,15 @@ export const meta = {
     "ui/LoadFailure",
     "ui/LoadMoreFooter",
     "ui/Hooks/usePagedAppend",
+    "ui-markdown/Markdown",
+    "ui-content/AttachmentLink",
   ],
 };
 
 import { BareEmptyState } from "../../../examples/loading-empty-and-error/bare-empty-state.tsx";
 import { DelayedSkeleton } from "../../../examples/loading-empty-and-error/delayed-skeleton.tsx";
 import { EmptyWithNextStep } from "../../../examples/loading-empty-and-error/empty-with-next-step.tsx";
+import { FileReferences } from "../../../examples/loading-empty-and-error/file-references.tsx";
 import { FilteredNotes } from "../../../examples/loading-empty-and-error/filtered-notes.tsx";
 import { InboxList } from "../../../examples/loading-empty-and-error/inbox-list.tsx";
 import { ListStates } from "../../../examples/loading-empty-and-error/list-states.tsx";
@@ -105,6 +108,42 @@ it apart from the empty sections: the title and **Retry** do that.
 Press **Refresh**: the first one fails, and the conversations already shown stay under the
 warning. Press **Load more** twice: the second page fails in place of the button, and its **Retry**
 loads only that page.
+
+## Files a document names
+
+**A file that a document links or embeds looks one way while the app looks it up, another when
+there is no such file, and another once it was deleted, so the reader knows before clicking
+whether it will open.**
+
+<Example of={FileReferences} />
+
+Press **Reload** and the note asks for its files again. The links are chips at once; the
+picture, the card's lines and the comparison's sides show their placeholders a moment later.
+Then the answers arrive: the files that exist draw, the old plan is not found, and the first logo
+says it was deleted.
+
+| The app's lookup | A link | A picture | An embedded file |
+|---|---|---|---|
+| Still running | The chip it will be, a plain link to the address | Nothing at first, then `PendingAttachmentMark` | The card, named by the address, over `ContentLoading` |
+| Found | `AttachmentLink`, which opens the viewer | The picture | The card, its size and its contents |
+| No such file | `MissingAttachmentMark` | `MissingAttachmentMark` | `MissingAttachmentMark` |
+| Deleted | `DeletedAttachmentMark` | `DeletedAttachmentMark` | `DeletedAttachmentMark` |
+
+A link is the same chip whether the lookup has answered or not; only what a click does changes,
+so nothing on the line moves when the answer comes. A picture and a card's body wait as
+**Loading, short** says above: a lookup that answers quickly never shows a placeholder.
+Looking a file up and reading its text are one wait to the reader, so a card draws the same
+lines for both.
+
+An app tells the plugins what it knows through `useSource`, beside the `resolve` that reads the
+address:
+
+- While the lookup runs, return `undefined`.
+- Return `null` only when the app knows there is no such file. A file the reader may not see, or
+  one in another place the app does not look, is not a missing file.
+- When the lookup fails, or there is nothing more to know, return the source `useSource` was
+  handed: the file is drawn as its address says, and an address that works keeps working.
+- Give a text file its `size`. A card does not load text of unknown size until the reader asks.
 
 ## Retrying
 

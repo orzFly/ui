@@ -105,14 +105,16 @@ describe("inline", () => {
 });
 
 describe("file", () => {
-  it("shows the download link while loading, then the view", async () => {
+  it("draws the wait while loading, then the view", async () => {
     let settle: (text: string) => void = () => {};
     const pending = new Promise<string>((resolve) => {
       settle = resolve;
     });
-    draw(file("build.ansi", { load: () => pending }));
+    const { container } = draw(file("build.ansi", { load: () => pending }));
     expect(screen.queryByTestId("ansi-view")).toBeNull();
-    expect(screen.getByRole("link", { name: /build\.ansi/ })).toBeTruthy();
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
     await act(async () => settle("\x1b[32mok\x1b[0m\r\n"));
     const view = await screen.findByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("file");

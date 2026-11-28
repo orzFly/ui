@@ -47,6 +47,8 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
  * `load` function does. A `load` beside a `url` is read from the latest render instead, so a
  * resolver that builds a fresh closure on every render does not restart the load each time.
  *
+ * A file marked `pending` is loading, and nothing is asked for until it is not.
+ *
  * Size caps are the caller's.
  */
 export function useSourceText(source: ContentSource): SourceText {
@@ -57,7 +59,7 @@ export function useSourceText(source: ContentSource): SourceText {
   latestLoad.current = file?.load;
 
   const key: Key | undefined =
-    file === undefined
+    file === undefined || file.pending
       ? undefined
       : {
           name: file.name,

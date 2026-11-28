@@ -185,11 +185,13 @@ describe("yamlContent", () => {
   it("waits for the reader as for the text", async () => {
     yamlChunk.state = "waits";
     const load = vi.fn(async () => "a: 1\n");
-    mountYaml(file("ci.yml", "", { load }));
-    // The text arrives; the file's name holds the place until the reader does.
+    const { container } = mountYaml(file("ci.yml", "", { load }));
+    // The text arrives; the wait holds the place until the reader does.
     await act(async () => {});
     expect(load).toHaveBeenCalled();
-    expect(screen.getByText("ci.yml").tagName).toBe("SPAN");
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
     expect(screen.queryByTestId("code")).toBeNull();
     yamlChunk.state = "arrives";
     yamlChunk.release();

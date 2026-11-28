@@ -239,6 +239,19 @@ const CARD_SNIPPET = registrationSnippet({
   body: '<AttachmentViewerProvider>\n  <Content source={file} placement="document" />\n</AttachmentViewerProvider>',
 });
 
+const LOADING_SNIPPET = registrationSnippet({
+  renderers: [
+    ["@orz/ui-content/attachment", "attachmentCard()"],
+    ["@orz/ui-markdown", "markdownContent()"],
+    ["@orz/ui-code", "codeContent"],
+  ],
+  uses: [
+    ["@orz/ui-content", "Content"],
+    ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
+  ],
+  body: '<AttachmentViewerProvider>\n  <Content source={{ ...file, pending: true }} placement="document" />\n</AttachmentViewerProvider>',
+});
+
 const IMAGE_SNIPPET = registrationSnippet({
   renderers: [["@orz/ui-content/attachment", "imageContent()"]],
   uses: [
@@ -358,6 +371,17 @@ export const AttachmentCard: Story = {
 };
 
 /**
+ * A file the app is still looking up (`pending`): the card has the name and the download its
+ * address gives, and the renderer inside draws `ContentLoading` as it does while it reads the
+ * text, loading nothing. The lines fade in only after half a second.
+ */
+export const Loading: Story = {
+  args: { source: { ...file("appendix.md"), pending: true } },
+  decorators: [withViewer({}), withRenderers(...ATTACHMENT_RENDERERS)],
+  parameters: code(LOADING_SNIPPET),
+};
+
+/**
  * Text over the card's size cap is not loaded until asked: the card says so and offers the
  * download. Once previewed, its expand opens the viewer on the text without asking again.
  */
@@ -369,6 +393,16 @@ export const AttachmentCardTooLarge: Story = {
       size: 2 * 1024 * 1024,
     },
   },
+  decorators: [withViewer({}), withRenderers(CARD, codeContent)],
+  tags: ["edge", "!autodocs"],
+};
+
+/**
+ * Text whose size the app does not know waits to be asked, as text over the cap does: nothing
+ * says it is small enough to draw at once.
+ */
+export const AttachmentCardUnknownSize: Story = {
+  args: { source: { ...file("fetch-task.ts"), size: undefined } },
   decorators: [withViewer({}), withRenderers(CARD, codeContent)],
   tags: ["edge", "!autodocs"],
 };

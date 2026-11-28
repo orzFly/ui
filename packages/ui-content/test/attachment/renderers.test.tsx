@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   AttachmentViewerProvider,
   attachmentCard,
@@ -19,11 +19,13 @@ import {
 } from "../../src/attachment/index.ts";
 import {
   Content,
+  ContentLoading,
   type ContentRenderer,
   ContentRenderers,
   type Placement,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
+  useSourceText,
 } from "../../src/index.ts";
 import { file, stubText } from "./fixtures.tsx";
 
@@ -122,9 +124,66 @@ describe("attachmentCard", () => {
     expect(screen.queryByTestId("stub")).toBeNull();
   });
 
-  it("does not cap a file of unknown size", () => {
-    draw(file("notes.txt"));
+  it("asks before drawing a text file of unknown size, then gates it once its size is known", () => {
+    const renderers = [attachmentCard({ maxBytes: 10 }), stubText];
+    const card = (source: FileSource) => (
+      <ContentRenderers renderers={renderers}>
+        <Content source={source} placement="document" />
+      </ContentRenderers>
+    );
+    const { container, rerender } = render(card(file("notes.txt")));
+    const frame = container.querySelector(FRAME);
+    expect(
+      screen.getByText(
+        /Files of unknown size aren't previewed automatically\./,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByTestId("stub")).toBeNull();
+    fireEvent.click(screen.getByText("Preview anyway"));
+    expect(screen.getByTestId("stub").textContent).toBe("stub:notes.txt");
+
+    // The same card, its size known now: over the cap, and asked already.
+    rerender(card(file("notes.txt", { size: 11 })));
+    expect(container.querySelector(FRAME)).toBe(frame);
     expect(screen.getByTestId("stub")).toBeTruthy();
+    // Under it, a fresh card draws at once.
+    rerender(<div />);
+    rerender(card(file("notes.txt", { size: 5 })));
+    expect(screen.getByTestId("stub")).toBeTruthy();
+  });
+
+  it("frames a pending text file by its name, over the wait the next renderer draws", () => {
+    const load = vi.fn(async () => "text");
+    // Draws the wait as a text renderer does: what useSourceText reports.
+    const reading: ContentRenderer = {
+      name: "reading",
+      accepts: (source) => source.kind === "file",
+      Component: function Reading({ source }) {
+        const text = useSourceText(source);
+        return text.status === "loading" ? <ContentLoading /> : null;
+      },
+    };
+    const { container } = render(
+      <ContentRenderers renderers={[attachmentCard(), reading]}>
+        <AttachmentViewerProvider>
+          <Content
+            source={file("notes.txt", { pending: true, load })}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const frame = container.querySelector(FRAME);
+    const header = frame?.querySelector("[data-slot=content-header]");
+    expect(header?.textContent).toContain("notes.txt");
+    // No size: the address does not say.
+    expect(header?.textContent).not.toMatch(/\d B/);
+    expect(
+      frame?.querySelector("a[download]")?.getAttribute("aria-label"),
+    ).toBe("Download");
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
+    expect(frame?.querySelector("[data-slot=content-loading]")).not.toBeNull();
+    expect(load).not.toHaveBeenCalled();
   });
 
   it("frames at depth 1 and draws a chip at depth 2", () => {
@@ -187,6 +246,7 @@ describe("attachmentCard", () => {
   it("draws no expand control for text of unknown size", () => {
     // The viewer would open it on the download pane.
     draw(file("notes.txt"));
+    fireEvent.click(screen.getByText("Preview anyway"));
     expect(screen.getByTestId("stub")).toBeTruthy();
     expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
   });
@@ -340,6 +400,56 @@ describe("the frame renderers", () => {
   ])("refuses %s in document placement", (_, renderer, name) => {
     expect(renderer.accepts(file(name), "document")).toBe(false);
     expect(renderer.accepts(file(name), "viewer")).toBe(true);
+  });
+});
+
+describe("a pending file", () => {
+  it("is an image's pending mark, and no <img>", () => {
+    const { container } = draw(
+      file("shot.png", { pending: true }),
+      "document",
+      {
+        className: "marked",
+      },
+    );
+    expect(container.querySelector("img")).toBeNull();
+    const mark = container.querySelector("[data-attachment-pending]");
+    expect(mark?.getAttribute("href")).toBe(
+      "https://app.example/files/shot.png",
+    );
+    expect(mark?.classList).toContain("marked");
+  });
+
+  it.each([
+    ["video", "clip.webm"],
+    ["audio", "take.ogg"],
+  ])(
+    "is %s's header over the wait in a document, and no player",
+    (tag, name) => {
+      const { container } = draw(file(name, { pending: true }), "document", {
+        className: "marked",
+      });
+      expect(container.querySelector(tag)).toBeNull();
+      expect(container.querySelector(`[data-slot="${tag}-player"]`)).toBeNull();
+      const frame = container.querySelector(FRAME);
+      expect(frame?.classList).toContain("marked");
+      expect(within(frame as HTMLElement).getByText(name)).toBeTruthy();
+      expect(
+        frame?.querySelector("[data-slot=content-loading]"),
+      ).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ["video", "clip.webm"],
+    ["audio", "take.ogg"],
+  ])("is the wait alone for %s in the viewer", (tag, name) => {
+    const { container } = draw(file(name, { pending: true }), "viewer");
+    expect(container.querySelector(tag)).toBeNull();
+    expect(container.querySelector(FRAME)).toBeNull();
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
   });
 });
 

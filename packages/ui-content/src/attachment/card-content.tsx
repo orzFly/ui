@@ -13,7 +13,7 @@ import {
 export type AttachmentCardOptions = {
   /**
    * Text files above this wait for "Preview anyway", and the renderer then draws them plain.
-   * Default 1 MiB.
+   * Default 1 MiB. A text file of unknown size waits too, since nothing says it is under this.
    */
   maxBytes?: number;
   /** Text files above this draw a note instead of their contents. Default 10 MiB. */
@@ -54,13 +54,27 @@ export function attachmentCard(
     if (depth > maxDepth) {
       return <AttachmentLink file={source} className={className} />;
     }
+    // The frame and name the address gives, while the app looks the file up.
+    // The renderer below draws this wait as it draws the wait for the text,
+    // so to the reader looking the file up and reading it are one wait.
+    if (source.pending) {
+      return (
+        <DocumentCard
+          name={source.name}
+          downloadUrl={source.url}
+          className={className}
+        >
+          <Next source={source} placement="document" />
+        </DocumentCard>
+      );
+    }
     const meta =
       source.size === undefined ? undefined : formatSize(source.size);
     const gate =
       source.size === undefined
-        ? "auto"
+        ? "unknown"
         : textPreviewGate({ ...source, size: source.size }, limits);
-    if (gate === "refuse" || (gate === "ask" && !asked)) {
+    if (gate === "refuse" || (gate !== "auto" && !asked)) {
       return (
         <DocumentCard
           name={source.name}
@@ -73,7 +87,9 @@ export function attachmentCard(
               "This file is too large to preview."
             ) : (
               <>
-                Large files aren't previewed automatically.{" "}
+                {gate === "unknown"
+                  ? "Files of unknown size aren't previewed automatically."
+                  : "Large files aren't previewed automatically."}{" "}
                 <button
                   type="button"
                   onClick={() => setAsked(true)}

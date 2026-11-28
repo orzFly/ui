@@ -412,19 +412,31 @@ describe("images that do not resolve", () => {
 });
 
 describe("loading", () => {
-  it("shows the link while loading", () => {
-    const pending: ContentSource = {
+  it("draws the wait while loading, then the document", async () => {
+    let settle: (text: string) => void = () => {};
+    const slow: ContentSource = {
       kind: "file",
       name: "slow.md",
       url: "/files/slow.md",
-      load: () => new Promise(() => {}),
+      load: () =>
+        new Promise((resolve) => {
+          settle = resolve;
+        }),
     };
     const { container } = render(
       <ContentRenderers renderers={RENDERERS}>
-        <Content source={pending} placement="viewer" />
+        <Content source={slow} placement="viewer" />
       </ContentRenderers>,
     );
-    expect(container.querySelector("a")?.textContent).toBe("slow.md");
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(container.querySelector("a")).toBeNull();
+    await act(async () => settle("Arrived."));
+    expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
+    expect(container.querySelector(".markdown-body")?.textContent).toBe(
+      "Arrived.",
+    );
   });
 
   it("offers Retry after a failed load, and renders once it succeeds", async () => {

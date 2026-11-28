@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -143,13 +144,7 @@ function LoadedMail({
     loadPostalMime().catch(() => {});
   }, []);
   if (raw.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (raw.status === "too-large") {
     return (
@@ -186,6 +181,8 @@ function LoadedMail({
 function Eml(props: ContentProps) {
   const { source, placement, className } = props;
   if (source.kind !== "file") return null;
+  // The message is read apart from useSourceText, which knows to wait.
+  if (source.pending) return <ContentLoading className={className} />;
   if (source.size !== undefined && source.size > MAIL_PREVIEW_MAX_BYTES) {
     return (
       <TooLarge source={source} placement={placement} className={className} />

@@ -1,6 +1,7 @@
 import { Button } from "@orz/ui/components/button";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -69,13 +70,7 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
     [text.status, text.text],
   );
   if (text.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (text.status === "error") {
     return (

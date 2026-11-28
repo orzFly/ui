@@ -253,7 +253,7 @@ It accepts a file with a `url` that is not text (by `isTextFile`) and is not `de
 instead of a download pane, while a document keeps its link. The file is fetched once into a
 `Blob`, and the view pages through it. The view fills the pane, whose height is the viewer's
 `--attachment-pane-height`, with `columns="auto"`, so a phone gets fewer bytes per row rather than a
-sideways scroll. While it loads, the registry's fallback shows; a fetch that fails shows
+sideways scroll. While it loads, `ContentLoading` shows; a fetch that fails shows
 the message and a Retry button.
 
 `HEX_PREVIEW_MAX_BYTES` is 64 MiB. A file whose declared `size` is over it is never fetched, and one

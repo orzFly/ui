@@ -27,3 +27,4 @@ export type {
   MarkdownPlugin,
   WrappableTag,
 } from "./plugin.ts";
+export type { FileResolver, SourceLookup } from "./resolver.ts";

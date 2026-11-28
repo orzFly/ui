@@ -19,7 +19,6 @@ export {
   ContentHeader,
   type ContentHeaderProps,
 } from "./content-frame.tsx";
-export { DeletedAttachmentMark } from "./deleted.tsx";
 export { DocumentCard, type DocumentCardProps } from "./document-card.tsx";
 export { fileIcon } from "./icon.ts";
 export {
@@ -34,6 +33,11 @@ export {
   AttachmentList,
   type AttachmentListProps,
 } from "./list.tsx";
+export {
+  DeletedAttachmentMark,
+  MissingAttachmentMark,
+  PendingAttachmentMark,
+} from "./marks.tsx";
 export {
   audioContent,
   type FrameContentOptions,

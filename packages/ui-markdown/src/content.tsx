@@ -3,6 +3,7 @@ import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -155,13 +156,7 @@ export function markdownContent(
       );
     }
     if (text.status === "loading") {
-      return (
-        <ContentFallback
-          source={source}
-          placement={placement}
-          className={className}
-        />
-      );
+      return <ContentLoading className={className} />;
     }
     if (text.status === "error") {
       return (

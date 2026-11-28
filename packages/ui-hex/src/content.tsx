@@ -1,6 +1,7 @@
 import { Button } from "@orz/ui/components/button";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -74,13 +75,7 @@ function LoadedHex({
   const [attempt, setAttempt] = useState(0);
   const bytes = useFileBytes(url, attempt);
   if (bytes.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (bytes.status === "too-large") {
     return (
@@ -117,6 +112,8 @@ function LoadedHex({
 function Hex(props: ContentProps) {
   const { source, placement, className } = props;
   if (source.kind !== "file" || source.url === undefined) return null;
+  // The bytes are fetched apart from useSourceText, which knows to wait.
+  if (source.pending) return <ContentLoading className={className} />;
   if (source.size !== undefined && source.size > HEX_PREVIEW_MAX_BYTES) {
     return (
       <TooLarge source={source} placement={placement} className={className} />

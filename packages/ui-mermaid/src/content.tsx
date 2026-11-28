@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
   ContentFallback,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
@@ -23,13 +24,7 @@ function isMermaid(source: ContentSource): boolean {
 function MermaidFile({ source, placement, className, Next }: MermaidProps) {
   const text = useSourceText(source);
   if (text.status === "loading") {
-    return (
-      <ContentFallback
-        source={source}
-        placement={placement}
-        className={className}
-      />
-    );
+    return <ContentLoading className={className} />;
   }
   if (text.status === "error") {
     return (
