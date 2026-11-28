@@ -128,10 +128,36 @@ describe("preview", () => {
       variant: "default",
     });
     expect(html.dataset.variant).toBeUndefined();
+    expect(themes.getResolved()?.pick).toEqual({
+      theme: "dracula",
+      mode: "dark",
+    });
     themes.preview({
       ui: { theme: "dracula", mode: "dark", variant: "amoled" },
     });
     expect(html.dataset.variant).toBe("amoled");
+    expect(themes.getResolved()?.pick).toEqual({
+      theme: "dracula",
+      mode: "dark",
+      variant: "amoled",
+    });
+  });
+
+  it("reports the pick it shows, and the committed one again on null", () => {
+    stubDarkQuery(true);
+    const themes = both();
+    const committed = {
+      theme: "catppuccin",
+      mode: "dark" as const,
+      variant: "macchiato",
+    };
+    themes.setPref({ ui: committed });
+    const frappe = { ...committed, variant: "frappe" };
+    themes.preview({ ui: frappe });
+    expect(themes.getResolved()?.pick).toEqual(frappe);
+    expect(themes.getPref().ui).toEqual(committed);
+    themes.preview(null);
+    expect(themes.getResolved()?.pick).toEqual(committed);
   });
 
   it("is cleared by setPref", () => {

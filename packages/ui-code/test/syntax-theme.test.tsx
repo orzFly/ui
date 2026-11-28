@@ -119,6 +119,43 @@ describe("useSyntaxTheme", () => {
     });
   });
 
+  it("follows a previewed variant of the committed theme", () => {
+    stubOsDark(true);
+    createStore().setPref({
+      ui: { theme: "catppuccin", mode: "dark", variant: "macchiato" },
+    });
+    const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
+    const macchiato = result.current;
+    expect(macchiato.dark).toBe("catppuccin-macchiato");
+    act(() =>
+      store.preview({
+        ui: { theme: "catppuccin", mode: "dark", variant: "frappe" },
+      }),
+    );
+    expect(result.current).toEqual({
+      light: "catppuccin-frappe",
+      dark: "catppuccin-frappe",
+    });
+    act(() => store.preview(null));
+    expect(result.current).toBe(macchiato);
+  });
+
+  it("follows a preview's pinned mode over a committed system one", () => {
+    stubOsDark(false);
+    createStore().setPref({ ui: { theme: "catppuccin", mode: "system" } });
+    const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
+    // What hovering a dark-only variant by day previews (previewForVariant).
+    act(() =>
+      store.preview({
+        ui: { theme: "catppuccin", mode: "dark", variant: "macchiato" },
+      }),
+    );
+    expect(result.current).toEqual({
+      light: "catppuccin-macchiato",
+      dark: "catppuccin-macchiato",
+    });
+  });
+
   it("returns one object per pair, so pierre sees stable options", () => {
     createStore().setPref({ ui: { theme: "dracula", mode: "dark" } });
     const first = renderHook(() => useSyntaxTheme(), { wrapper });

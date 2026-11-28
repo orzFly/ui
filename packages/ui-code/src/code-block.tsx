@@ -290,7 +290,8 @@ function syntaxOf(
 }
 
 /**
- * Syntax token colors for the active theme (T-144). Under "system" each slot
+ * Syntax token colors for the theme on screen, a preview included (T-144),
+ * so they follow a hovered variant as the page does. Under "system" each slot
  * takes its own palette's shiki theme, because the light/dark choice is then
  * made by CSS light-dark() inside the shadow root rather than by a React
  * render. A pinned mode or a one-palette theme fills both slots from the side
@@ -299,9 +300,9 @@ function syntaxOf(
  * carries its own theme object has it registered with pierre under its name.
  */
 export function useSyntaxTheme(): SyntaxTheme {
-  const { pref, theme, colorScheme } = useTheme();
-  const variant = pref.ui?.variant;
-  const both = pref.ui?.mode === "system" && theme.light && theme.dark;
+  const { pick, theme, colorScheme } = useTheme();
+  const variant = pick.variant;
+  const both = pick.mode === "system" && theme.light && theme.dark;
   const nameOf = (scheme: ColorScheme) => {
     const syntax = syntaxOf(theme, scheme, variant);
     return typeof syntax === "object" ? ensureSyntaxTheme(syntax) : syntax;

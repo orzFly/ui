@@ -18,7 +18,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { prefForStyle } from "./picks.ts";
-import type { ThemePref } from "./pref.ts";
+import type { ThemePick, ThemePref } from "./pref.ts";
 import type {
   ResolvedTerminalTheme,
   ResolvedTheme,
@@ -43,13 +43,15 @@ const subscribeNowhere = () => noop;
 
 // What a primitive rendered outside any provider (or under a terminal-only
 // store) paints with: the stylesheet's own :root baseline.
-const FALLBACK_PREF: ThemePref = { ui: { theme: "default", mode: "system" } };
+const FALLBACK_PICK: ThemePick = { theme: "default", mode: "system" };
+const FALLBACK_PREF: ThemePref = { ui: FALLBACK_PICK };
 const FALLBACK_THEMES: readonly Theme[] = [defaultTheme];
 const FALLBACK_RESOLVED: ResolvedTheme = {
   theme: defaultTheme,
   colorScheme: "light",
   style: DEFAULT_STYLE,
   variant: "default",
+  pick: FALLBACK_PICK,
 };
 const FALLBACK_STYLES: readonly Style[] = [defaultStyle];
 const fallbackStyle = () => DEFAULT_STYLE;
@@ -104,6 +106,8 @@ export function useTheme(): {
   theme: Theme;
   colorScheme: ColorScheme;
   variant: string;
+  /** The pick on screen: `pref.ui`, or a preview's. */
+  pick: ThemePick;
   setPref: (next: ThemePref) => void;
 } & CustomThemeControls {
   const store = useContext(ThemeContext);
@@ -127,6 +131,7 @@ export function useTheme(): {
     theme: resolved.theme,
     colorScheme: resolved.colorScheme,
     variant: resolved.variant,
+    pick: resolved.pick,
     setPref: store?.setPref ?? noop,
   };
 }

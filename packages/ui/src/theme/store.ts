@@ -46,6 +46,8 @@ export interface ResolvedTheme {
   style: string;
   /** The variant the active side shows ("default" when the picked one is not defined there). */
   variant: string;
+  /** The pick shown, fitted to `theme`: the committed one, or a preview's. */
+  pick: ThemePick;
 }
 
 export interface ResolvedTerminalTheme {
@@ -432,7 +434,13 @@ export function createThemeStore({
       const colorScheme = schemeOf(ui.mode);
       const palette = resolvePalette(theme, colorScheme, ui.variant);
       if (palette !== null) {
-        nextResolved = { theme, colorScheme, style, variant: palette.variant };
+        nextResolved = {
+          theme,
+          colorScheme,
+          style,
+          variant: palette.variant,
+          pick: ui,
+        };
         uiTerminal = palette.terminal;
         uiTokens = palette.tokens;
         uiStyleTokens = palette.styleTokens;
@@ -750,7 +758,10 @@ function sameResolved(a: ResolvedTheme | null, b: ResolvedTheme | null) {
       a.theme === b.theme &&
       a.colorScheme === b.colorScheme &&
       a.style === b.style &&
-      a.variant === b.variant)
+      a.variant === b.variant &&
+      a.pick.theme === b.pick.theme &&
+      a.pick.mode === b.pick.mode &&
+      a.pick.variant === b.pick.variant)
   );
 }
 
