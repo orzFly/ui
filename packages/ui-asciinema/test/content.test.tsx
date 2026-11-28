@@ -3,11 +3,14 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  preloadRenderers,
 } from "@orz/ui-content";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asciinemaContent, CAST_MAX_BYTES } from "../src/content.tsx";
+
+beforeAll(() => preloadRenderers([asciinemaContent]));
 
 // The player has tests of its own; here it only shows what it was handed.
 vi.mock("../src/asciinema-player.tsx", () => ({
@@ -134,5 +137,19 @@ describe("asciinemaContent", () => {
     await screen.findByTestId("player");
     expect(screen.getByText("session.cast")).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+  });
+
+  it("draws the wait until the player arrives, when nothing fetched it ahead", async () => {
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const unfetched = { ...asciinemaContent };
+    const { container } = render(
+      <ContentRenderers renderers={[unfetched, next]}>
+        <Content source={file({ load })} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    expect(await screen.findByTestId("player")).toBeTruthy();
   });
 });

@@ -1,8 +1,5 @@
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
-import { Download } from "lucide-react";
-import { type ComponentType, useState } from "react";
 import {
   type FileLike,
   isAudioFile,
@@ -11,7 +8,6 @@ import {
   isPdfFile,
   isVideoFile,
 } from "../file-kind.ts";
-import { ContentLoading } from "../loading.tsx";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type {
   ContentProps,
@@ -19,22 +15,13 @@ import type {
   ContentSource,
   Placement,
 } from "../types.ts";
-import { ContentFrame, ContentHeader } from "./content-frame.tsx";
-import { fileIcon } from "./icon.ts";
 import { ImageCanvas } from "./image-canvas.tsx";
 import { PendingAttachmentMark } from "./marks.tsx";
-import { AudioPlayer, VideoPlayer } from "./media-player.tsx";
-import {
-  type FileSource,
-  useAttachmentViewer,
-  useViewHref,
-} from "./viewer.tsx";
+import { type FrameContentOptions, fileOf } from "./media-source.ts";
+import { useAttachmentViewer, useViewHref } from "./viewer.tsx";
 import { useViewerImage } from "./viewer-image.ts";
 
-export type FrameContentOptions = {
-  /** Where the frame loads the file from. Default: the provider's `viewHref`, else `url`. */
-  src?: (file: FileSource) => string;
-};
+export type { FrameContentOptions } from "./media-source.ts";
 
 function acceptsFile(
   kind: (file: FileLike) => boolean,
@@ -49,12 +36,6 @@ function acceptsFile(
 
 const BOTH: readonly Placement[] = ["document", "viewer"];
 const VIEWER: readonly Placement[] = ["viewer"];
-
-/** Every renderer here accepts only files, so `Component` only ever sees one. */
-function fileOf(source: ContentSource): FileSource {
-  if (source.kind !== "file") throw new Error("expected a file source");
-  return source;
-}
 
 /**
  * Images, in either placement. In a document, under an attachment viewer,
@@ -145,189 +126,60 @@ export function imageContent(): ContentRenderer {
   };
 }
 
-/** HTML files, sandboxed, in the viewer. In a document they are text, and `attachmentCard`'s. */
+/**
+ * HTML files, sandboxed, in the viewer. In a document they are text, and `attachmentCard`'s. The
+ * frame is fetched the first time it draws.
+ */
 export function htmlContent(
   options: FrameContentOptions = {},
 ): ContentRenderer {
-  function HtmlFile({ source, className }: ContentProps) {
-    const file = fileOf(source);
-    const viewHref = useViewHref(file);
-    return (
-      // Never add allow-same-origin: a file served from the app's own origin
-      // could then run scripts that call the app's API with the reader's
-      // cookies. allow-scripts alone keeps the document on an opaque origin.
-      // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
-      // allow-scripts: mail never needs a script, and the page measures it.
-      <iframe
-        src={options.src?.(file) ?? viewHref}
-        sandbox="allow-scripts"
-        title={file.name}
-        className={cn(
-          "h-(--attachment-pane-height) w-full rounded-item border bg-white",
-          className,
-        )}
-      />
-    );
-  }
-
   return {
     name: "html",
     accepts: acceptsFile(isHtmlFile, VIEWER),
     display: "block",
-    Component: HtmlFile,
+    loadComponent: () =>
+      import("./media-content-view.tsx").then((view) => view.htmlFile(options)),
   };
 }
 
-/** PDFs, in the browser's own viewer. Not offered in documents. */
+/**
+ * PDFs, in the browser's own viewer. Not offered in documents. The frame is fetched the first
+ * time it draws.
+ */
 export function pdfContent(options: FrameContentOptions = {}): ContentRenderer {
-  function PdfFile({ source, className }: ContentProps) {
-    const file = fileOf(source);
-    const viewHref = useViewHref(file);
-    return (
-      // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
-      <iframe
-        src={options.src?.(file) ?? viewHref}
-        title={file.name}
-        className={cn(
-          "h-(--attachment-pane-height) w-full rounded-item border",
-          className,
-        )}
-      />
-    );
-  }
-
   return {
     name: "pdf",
     accepts: acceptsFile(isPdfFile, VIEWER),
     display: "block",
-    Component: PdfFile,
+    loadComponent: () =>
+      import("./media-content-view.tsx").then((view) => view.pdfFile(options)),
   };
 }
 
-const UNPLAYABLE = "This browser can't play this file.";
-
-/** The name and Download over a player in a document; in the viewer the title bar has both. */
-function MediaHeader({ file }: { file: FileSource }) {
-  const Icon = fileIcon(file);
-  return (
-    <ContentHeader
-      icon={<Icon />}
-      name={<span title={file.name}>{file.name}</span>}
-    >
-      {file.url !== undefined && (
-        <ToolbarButton asChild size="icon-xs">
-          <a href={file.url} download={file.name} aria-label="Download">
-            <Download />
-          </a>
-        </ToolbarButton>
-      )}
-    </ContentHeader>
-  );
-}
-
-type MediaFileProps = ContentProps & { Next: ComponentType<ContentProps> };
-
 /**
- * A player's place while the app looks its file up: the header the address can name over the
- * wait, and no element to start fetching it.
+ * Video under the shared control bar, in either placement. The player is fetched the first time
+ * it draws.
  */
-function PendingMedia({
-  file,
-  placement,
-  className,
-}: {
-  file: FileSource;
-  placement: Placement;
-  className?: string;
-}) {
-  if (placement === "viewer") return <ContentLoading className={className} />;
-  return (
-    <ContentFrame className={className}>
-      <MediaHeader file={file} />
-      <div className="p-3">
-        <ContentLoading />
-      </div>
-    </ContentFrame>
-  );
-}
-
-/** A file the browser cannot play still gets what the renderers after this one make of it. */
-function Unplayable({ source, placement, className, Next }: MediaFileProps) {
-  return (
-    <div className={className}>
-      <Next source={source} placement={placement} />
-      <p className="text-muted-foreground text-ui-sm">{UNPLAYABLE}</p>
-    </div>
-  );
-}
-
-/** Video under the shared control bar, in either placement. */
 export function videoContent(): ContentRenderer {
-  function VideoFile(props: MediaFileProps) {
-    const { source, placement, className } = props;
-    const file = fileOf(source);
-    const [failed, setFailed] = useState(false);
-    if (file.pending) {
-      return (
-        <PendingMedia file={file} placement={placement} className={className} />
-      );
-    }
-    if (failed) return <Unplayable {...props} />;
-    return (
-      <VideoPlayer
-        src={file.url ?? ""}
-        title={file.name}
-        header={
-          placement === "document" ? <MediaHeader file={file} /> : undefined
-        }
-        onError={() => setFailed(true)}
-        className={cn(
-          // The bar is 2.25rem tall; the picture takes the rest of the pane.
-          placement === "viewer" &&
-            "[&_video]:max-h-[calc(var(--attachment-pane-height)-2.25rem)]",
-          className,
-        )}
-      />
-    );
-  }
-
   return {
     name: "video",
     accepts: acceptsFile(isVideoFile, BOTH),
     display: "block",
-    Component: VideoFile,
+    loadComponent: () =>
+      import("./media-content-view.tsx").then((view) => view.VideoFile),
   };
 }
 
-/** Audio under the shared control bar, in either placement. */
+/**
+ * Audio under the shared control bar, in either placement. The player is fetched the first time
+ * it draws.
+ */
 export function audioContent(): ContentRenderer {
-  function AudioFile(props: MediaFileProps) {
-    const { source, placement, className } = props;
-    const file = fileOf(source);
-    const [failed, setFailed] = useState(false);
-    if (file.pending) {
-      return (
-        <PendingMedia file={file} placement={placement} className={className} />
-      );
-    }
-    if (failed) return <Unplayable {...props} />;
-    return (
-      <AudioPlayer
-        src={file.url ?? ""}
-        title={file.name}
-        header={
-          placement === "document" ? <MediaHeader file={file} /> : undefined
-        }
-        onError={() => setFailed(true)}
-        className={cn(placement === "viewer" && "w-full", className)}
-      />
-    );
-  }
-
   return {
     name: "audio",
     accepts: acceptsFile(isAudioFile, BOTH),
     display: "block",
-    Component: AudioFile,
+    loadComponent: () =>
+      import("./media-content-view.tsx").then((view) => view.AudioFile),
   };
 }

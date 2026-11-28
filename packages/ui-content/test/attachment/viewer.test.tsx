@@ -1,7 +1,7 @@
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AttachmentViewer,
   AttachmentViewerProvider,
@@ -17,6 +17,7 @@ import {
 } from "../../src/attachment/index.ts";
 import {
   ContentRenderers,
+  preloadRenderers,
   TEXT_PREVIEW_HARD_MAX_BYTES,
 } from "../../src/index.ts";
 import { file, stubText } from "./fixtures.tsx";
@@ -30,6 +31,8 @@ beforeEach(() => {
 const RENDERERS = [stubText];
 const HTML = [htmlContent()];
 const MEDIA = [videoContent(), stubText];
+
+beforeAll(() => preloadRenderers([...HTML, ...MEDIA]));
 
 const ITEMS = [
   file("a.txt", { size: 10 }),

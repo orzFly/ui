@@ -3,6 +3,7 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  preloadRenderers,
 } from "@orz/ui-content";
 import {
   AttachmentViewerProvider,
@@ -96,6 +97,7 @@ vi.mock("@pierre/diffs/react", () => ({
 // The parser is a chunk of its own, loaded on the first parse: ~0.1 s idle,
 // ~0.7 s on a loaded machine. That is setup, not a test's to wait for.
 beforeAll(() => import("@pierre/diffs"));
+beforeAll(() => preloadRenderers([patchContent]));
 
 const TWO_FILES = `diff --git a/src/a.ts b/src/a.ts
 index 1111111..2222222 100644
@@ -388,6 +390,18 @@ describe("patchContent", () => {
     ],
   ] satisfies [string, ContentSource][])("refuses %s", (_, source) => {
     expect(patchContent.accepts(source, "document")).toBe(false);
+  });
+
+  it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {
+    // A copy is a renderer of its own, which nothing has fetched yet.
+    const { container } = draw(
+      { kind: "inline", text: TWO_FILES.trimEnd(), lang: "diff" },
+      [{ ...patchContent }, codeContent],
+    );
+    expect(
+      container.querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
   });
 
   it("draws a fence holding a patch as its diff, in a frame of its own", async () => {

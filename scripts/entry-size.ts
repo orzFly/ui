@@ -2,7 +2,7 @@
 // host on the packages' source, walked from the entry along its static imports and attributed to
 // source files through the source maps. `pnpm entry-size` prints what each content renderer adds
 // to a host; the packages' `test/entry-chunk.test.ts` hold their lazy renderers to a budget.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gzipSync } from "node:zlib";
@@ -98,9 +98,15 @@ export async function measureEntry(
   dir: string,
   entry: string,
 ): Promise<EntryBytes> {
-  const cache = join(dir, "node_modules/.cache/entry-size");
+  // A directory per build, so builds can run side by side, and one file name, which the chunks'
+  // names and the imports between them repeat, so the bytes do not move with the process id.
+  const cache = join(
+    dir,
+    "node_modules/.cache/entry-size",
+    `${process.pid}-${builds++}`,
+  );
   mkdirSync(cache, { recursive: true });
-  const input = join(cache, `entry-${process.pid}-${builds++}.tsx`);
+  const input = join(cache, "entry.tsx");
   writeFileSync(input, entry);
   const outDir = join(cache, "dist");
   const result = await build({
@@ -119,7 +125,7 @@ export async function measureEntry(
       sourcemap: true,
       rolldownOptions: { input },
     },
-  });
+  }).finally(() => rmSync(cache, { recursive: true, force: true }));
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((each) =>
     "output" in each ? each.output : [],
   );
@@ -155,6 +161,7 @@ export async function measureEntry(
       continue;
     }
     const from = resolve(outDir, dirname(chunk.fileName));
+    let mapped = 0;
     for (const [index, bytes] of bytesBySource(
       chunk.code,
       chunk.map.mappings,
@@ -165,7 +172,10 @@ export async function measureEntry(
       );
       add(measured.byPackage, owner.pkg, bytes);
       if (owner.file !== undefined) add(measured.byFile, owner.file, bytes);
+      mapped += bytes;
     }
+    // The bundler's glue, such as the imports and exports between chunks.
+    add(measured.byPackage, "(unmapped)", chunk.code.length - mapped);
   }
   return measured;
 }
@@ -218,7 +228,16 @@ export async function rendererCost(
     hostEntry({ imports: [], renderers: "" }),
   );
   const measured = await measureEntry(dir, hostEntry(options));
-  const files = added(measured.byFile, base.byFile).slice(0, 8);
+  // Files of ours, and whatever else came in by package: a third-party module, or the bundler's
+  // own glue for a dynamic import.
+  const files = [
+    ...added(measured.byFile, base.byFile),
+    ...added(measured.byPackage, base.byPackage).filter(
+      ([pkg]) => !pkg.startsWith("@orz/"),
+    ),
+  ]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8);
   const bytes = measured.total - base.total;
   return {
     bytes,
