@@ -1,4 +1,5 @@
 import { PROJECTS } from "@orz/fixtures/projects.ts";
+import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import { Button } from "@orz/ui/components/button";
 import {
   DropdownMenu,
@@ -19,11 +20,15 @@ import {
 import { MatchedText, matchText } from "@orz/ui/components/filter-menu";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  CircleCheckIcon,
   CopyIcon,
+  EllipsisIcon,
   FolderInputIcon,
+  PanelRightIcon,
   PencilIcon,
   PlusIcon,
   TrashIcon,
+  UserIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -189,4 +194,65 @@ export const Inset: Story = {
       </DropdownMenuContent>
     </DropdownMenu>
   ),
+};
+
+/**
+ * A task row's ⋯ on a phone: a sheet from the bottom edge, titled by the
+ * button's name, its close button in the title bar. **Assign to** takes the
+ * sheet's place, ‹ leading back.
+ */
+export const OnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { defaultOpen: true },
+  render: function Render(args) {
+    const [assignee, setAssignee] = useState("alice");
+    return (
+      <DropdownMenu {...args}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" aria-label="Actions for T-58">
+            <EllipsisIcon />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="w-48">
+          <DropdownMenuItem>
+            <PanelRightIcon /> Show details
+          </DropdownMenuItem>
+          <DropdownMenuItem>
+            <CircleCheckIcon /> Close
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>
+              <UserIcon /> Assign to
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuRadioGroup
+                value={assignee}
+                onValueChange={setAssignee}
+              >
+                {TASK_PEOPLE.map((person) => (
+                  <DropdownMenuRadioItem
+                    key={person.login}
+                    value={person.login}
+                  >
+                    {person.name}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem>
+            <CopyIcon /> Copy link
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem variant="destructive">
+            <TrashIcon /> Delete…
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  },
 };

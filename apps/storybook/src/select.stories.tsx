@@ -1,3 +1,5 @@
+import { TIME_ZONES } from "@orz/fixtures/account.ts";
+import { Label } from "@orz/ui/components/label";
 import {
   Select,
   SelectContent,
@@ -80,3 +82,33 @@ export const Popper: Story = {
 };
 
 export const Placeholder: Story = {};
+
+/**
+ * On a phone: the list rises from the bottom edge as a sheet titled by the
+ * field's label, the picked zone in the middle of it.
+ */
+export const OnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { defaultOpen: true, defaultValue: "Europe/Berlin" },
+  render: (args) => (
+    <div className="grid w-56 gap-1.5">
+      <Label htmlFor="select-on-a-phone">Time zone</Label>
+      <Select {...args}>
+        <SelectTrigger id="select-on-a-phone" className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {TIME_ZONES.map((zone) => (
+            <SelectItem key={zone.value} value={zone.value}>
+              {zone.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  ),
+};

@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   FilterMenu,
   type FilterMenuSection,
@@ -11,7 +12,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
-import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   Toolbar,
   ToolbarButton,

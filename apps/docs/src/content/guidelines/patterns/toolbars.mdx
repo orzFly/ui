@@ -102,6 +102,11 @@ move its trigger; its menu stays put while the pointer is on it or near it, and 
 the pointer has gone. A `SplitButton` becomes its command and a submenu of the
 others, or the others after it with `overflow="group"`.
 
+On a phone the `⋯` menu is a sheet from the bottom edge, as every menu is there
+([Overlays](/guidelines/patterns/overlays/#touch)), and a submenu in it takes its place. A
+`FilterMenu`'s row hands the sheet over to the filter's own, with a ‹ in its title bar that hands
+it back to the `⋯` menu; its close button closes it, the focus back on the `⋯`.
+
 A `ToolbarButton` wrapped in a menu or popover trigger of your own cannot be followed into the
 menu, since its surface would have nothing on the bar to open from: it stays on the bar, and warns
 in development. Make it a `ToolbarMenu`, or a `ToolbarItem` with an `overflow` form.

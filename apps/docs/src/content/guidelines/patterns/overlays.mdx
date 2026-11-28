@@ -10,6 +10,7 @@ export const meta = {
     "ui/Primitives/InfoPopover",
     "ui/Primitives/DropdownMenu",
     "ui/FilterMenu",
+    "ui/Primitives/Select",
     "ui/Primitives/HoverCard",
     "ui/Primitives/Tooltip",
     "ui/ConfirmDialog",
@@ -18,12 +19,14 @@ export const meta = {
 };
 
 import { TITLE_KEEP_CHARS } from "@orz/ui/components/toolbar";
+import { MD_UP } from "@orz/ui/hooks/use-media-query";
 import { ActionInHoverCard } from "../../../examples/overlays/action-in-hover-card.tsx";
 import { InfoDialog } from "../../../examples/overlays/info-dialog.tsx";
 import { MoveToProject } from "../../../examples/overlays/move-to-project.tsx";
 import { OverlayKinds } from "../../../examples/overlays/overlay-kinds.tsx";
 import { PreviewOnHover } from "../../../examples/overlays/preview-on-hover.tsx";
 import { QuestionDialog } from "../../../examples/overlays/question-dialog.tsx";
+import { minWidth } from "../../../sizes.ts";
 
 **Pick the overlay that interrupts least. A Popover or a menu keeps the page in reach; a Sheet sets
 it aside; a Dialog stops it until the question is answered.**
@@ -42,7 +45,7 @@ and the HoverCard no longer open, and every other control still works.
 |---|---|---|---|
 | Ask one question, or take one short input, before going on | `Dialog` | Yes | Centred, nearly full width; the footer buttons stack, primary on top |
 | Show a panel of settings, filters or a navigation list beside the work | `Sheet` (`side="right"` or `"left"`) | Yes, dimmed | Three quarters of the width, from the edge |
-| Offer a short list of actions or one choice from a few | `DropdownMenu` | Yes, until a pick or Escape | Opens under its trigger; rows grow to touch size |
+| Offer a short list of actions or one choice from a few | `DropdownMenu` | Yes, until a pick or Escape | Rises from the bottom edge, the whole width, under a title bar; rows grow to touch size |
 | Edit one value in place, where the trigger is | `Popover` | No | Opens under its trigger, never wider than the screen |
 | Explain a label, a setting or a section in a sentence or two | `InfoPopover` | No | Opens on a press, as on a click; see [Writing](/guidelines/content/writing/#explanations) |
 | Preview what a link points to | `HoverCard` | No | Does not open: the link itself must be enough |
@@ -70,7 +73,8 @@ ways to sort, needs no box.
 Open a task's ⋯ menu and press → on **Move to project**, or rest the pointer on it: either way the
 box takes what you type, and Enter moves the task to the highlighted project. Escape closes the
 submenu and leaves the menu open. Press **Touch** above the preview: the box now waits for a tap,
-so the on-screen keyboard does not rise over the projects.
+so the on-screen keyboard does not rise over the projects. On a phone the submenu takes the place
+of the menu's sheet, its box under the title bar, and the sheet sits on the keyboard once it rises.
 
 ## Do and don't
 
@@ -151,6 +155,18 @@ holds that window's page still, while the main window scrolls as before.
 
 ### Touch
 
+- On a phone, narrower than `md` ({minWidth(MD_UP)}px) with no fine pointer, a `DropdownMenu`, a
+  `FilterMenu` and a `Select` open as a sheet that rises from the bottom edge, the whole width,
+  rather than beside their trigger, which a thumb would have to reach for and a keyboard would
+  cover. The rows are the same rows. A title bar names the menu, after its content's
+  `aria-label`, a `FilterMenu`'s `listLabel` or the field's label, else the trigger's name; when
+  the trigger shows only a value, such as a sort button reading **Newest**, give the content an
+  `aria-label`. Its close button, a tap on the page above and Escape close it. A tablet, most
+  phones held sideways and a narrow window under a mouse keep the menu beside its trigger, and
+  **Touch** above a preview changes the pointer, not the width.
+- A submenu takes the sheet's place: its row's words in the title bar, and ‹ before them to go
+  back, as ← and Escape do. A `FilterMenu` row's › half opens its submenu the same way. A sheet
+  opened from a toolbar's ⋯ menu takes over from that menu's sheet, and its ‹ hands back.
 - Nothing opens on hover. A HoverCard and a Tooltip never appear, so neither may carry the only
   copy of anything.
 - A submenu's filter box takes the focus only when tapped, so the on-screen keyboard does not rise

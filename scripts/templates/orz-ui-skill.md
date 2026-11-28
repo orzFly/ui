@@ -43,6 +43,10 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   an `InfoPopover` right after the label. Empty, failed and done messages, a field's error and a
   limit needed while typing stay on screen (Principles, **Shown, not told**; Writing,
   **Explanations**).
+- On a phone a `DropdownMenu`, a `FilterMenu` and a `Select` rise from the bottom edge as a
+  titled sheet by themselves: never build a phone version of a menu, or switch to one at a
+  breakpoint. Give the content an `aria-label` when its trigger shows only a value (a sort button
+  reading `Newest`); the sheet's title and a screen reader use it.
 - Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
   the value the user stored, passed to `Badge variant="marker"` as `color`.
