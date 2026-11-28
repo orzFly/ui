@@ -1,10 +1,9 @@
-import { textFile, useHydratedFiles } from "@orz/fixtures/files.ts";
+import { hydratedResolver, textFile } from "@orz/fixtures/files.ts";
 import seriesText from "@orz/fixtures/patch/series.patch?raw";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { Markdown, markdownEmbeds } from "@orz/ui-markdown";
-import { useMemo } from "react";
 
 const STEPS = Array.from(
   { length: 36 },
@@ -41,9 +40,13 @@ A failed publish leaves the tag in place. Fix the cause on master, set the next 
 and tag again; never move a tag that has been pushed.
 `;
 
-const FILES = {
-  "runbook.md": textFile("runbook.md", "text/markdown", RUNBOOK),
-};
+const PLUGINS = [
+  markdownEmbeds(
+    hydratedResolver({
+      "runbook.md": textFile("runbook.md", "text/markdown", RUNBOOK),
+    }),
+  ),
+];
 
 const DOC = `The pipeline now runs every step's tests:
 
@@ -64,19 +67,10 @@ And the runbook the release follows:
 `;
 
 export function LongBlocks() {
-  const files = useHydratedFiles(FILES);
-  const plugins = useMemo(
-    () => [
-      markdownEmbeds({
-        resolve: (href) => files[href as keyof typeof files] ?? null,
-      }),
-    ],
-    [files],
-  );
   return (
     <ContentRenderers renderers={ATTACHMENT_RENDERERS}>
       <AttachmentViewerProvider>
-        <Markdown plugins={plugins}>{DOC}</Markdown>
+        <Markdown plugins={PLUGINS}>{DOC}</Markdown>
       </AttachmentViewerProvider>
     </ContentRenderers>
   );

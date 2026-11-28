@@ -38,17 +38,19 @@ import { useViewerHistory } from "../viewer-history.ts";
 import { noteCompletions } from "./completions.ts";
 import { type ListedNote, NoteList } from "./note-list.tsx";
 import {
+  FILE_RESOLVER,
   findFile,
   matches,
   NOTES,
   tagCounts,
   titleOf,
-  useResolveFile,
   wordCount,
 } from "./notebook.ts";
 
 // A mermaid fence is a diagram before it is code; files a note embeds or links go to the rest.
 const RENDERERS = [mermaidContent, ...ATTACHMENT_RENDERERS];
+
+const PLUGINS = [markdownEmbeds(FILE_RESOLVER), attachmentLinks(FILE_RESOLVER)];
 
 /** What a wide screen shows of the open note. */
 type Mode = "edit" | "split" | "preview";
@@ -99,14 +101,6 @@ export function Notes() {
   tagsNow.current = tags;
   // Built once: MarkdownEditor reconfigures whenever it gets a new extension.
   const extensions = useMemo(() => noteCompletions(() => tagsNow.current), []);
-  const resolveFile = useResolveFile();
-  const plugins = useMemo(
-    () => [
-      markdownEmbeds({ resolve: resolveFile }),
-      attachmentLinks({ resolve: resolveFile }),
-    ],
-    [resolveFile],
-  );
 
   // A tag no note carries any more has no chip to turn it off with.
   const active = new Set(
@@ -349,7 +343,7 @@ export function Notes() {
                             </p>
                           ) : (
                             <Markdown
-                              plugins={plugins}
+                              plugins={PLUGINS}
                               headingLevel={2}
                               className="mx-auto max-w-prose"
                             >

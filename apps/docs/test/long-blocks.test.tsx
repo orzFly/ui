@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { ComponentType } from "react";
 import { act } from "react";
-import { hydrateRoot } from "react-dom/client";
+import { hydrateRoot, type Root } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -10,19 +10,39 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-/** LongBlocks loaded afresh, so its fixtures make their URLs as this side of the page would. */
-async function longBlocks(): Promise<ComponentType> {
+/**
+ * LongBlocks loaded afresh, so its fixtures make their URLs as this side of the page would, with
+ * its renderers' components fetched unless `preload` is false.
+ */
+async function longBlocks(preload = true): Promise<ComponentType> {
   vi.resetModules();
   const { LongBlocks } = await import(
     "../src/examples/long-content/long-blocks.tsx"
   );
-  const { ATTACHMENT_RENDERERS } = await import("@orz/fixtures/renderers.ts");
-  const { preloadRenderers } = await import("@orz/ui-content");
-  await preloadRenderers(ATTACHMENT_RENDERERS);
+  if (preload) {
+    const { ATTACHMENT_RENDERERS } = await import("@orz/fixtures/renderers.ts");
+    const { preloadRenderers } = await import("@orz/ui-content");
+    await preloadRenderers(ATTACHMENT_RENDERERS);
+  }
   return LongBlocks;
 }
 
+/** The page as the server writes it: it has no document, and so no blob: URL to write. */
+async function serverHtml(): Promise<string> {
+  vi.stubGlobal("document", undefined);
+  const Server = await longBlocks();
+  const html = renderToString(<Server />);
+  vi.unstubAllGlobals();
+  return html;
+}
+
+const roots: Root[] = [];
+
 afterEach(() => {
+  // Unmounted, or the patch view goes on drawing into a later test's server render.
+  act(() => {
+    for (const root of roots.splice(0)) root.unmount();
+  });
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -30,11 +50,7 @@ afterEach(() => {
 
 describe("LongBlocks", () => {
   it("hydrates as prerendered, then links the runbook at a blob: URL", async () => {
-    // The server has no document, and so no blob: URL to write.
-    vi.stubGlobal("document", undefined);
-    const Server = await longBlocks();
-    const html = renderToString(<Server />);
-    vi.unstubAllGlobals();
+    const html = await serverHtml();
     expect(html).toContain(">runbook.md<");
     expect(html).not.toContain('download="runbook.md"');
 
@@ -47,12 +63,32 @@ describe("LongBlocks", () => {
       errors.push(args.map(String).join(" "));
     });
     await act(async () => {
-      hydrateRoot(host, <Client />, {
-        onRecoverableError: (error) => errors.push(String(error)),
-      });
+      roots.push(
+        hydrateRoot(host, <Client />, {
+          onRecoverableError: (error) => errors.push(String(error)),
+        }),
+      );
     });
     expect(errors).toEqual([]);
     const link = host.querySelector('a[download="runbook.md"]');
     expect(link?.getAttribute("href")).toMatch(/^blob:/);
+  });
+
+  it("keeps the prerendered fences while their components are on their way", async () => {
+    const html = await serverHtml();
+    const Client = await longBlocks(false);
+    const host = document.createElement("div");
+    host.innerHTML = html;
+    document.body.append(host);
+    const served = [...host.querySelectorAll(".markdown-fence")].map(
+      (fence) => fence.firstElementChild,
+    );
+    expect(served).not.toEqual([]);
+    await act(async () => {
+      roots.push(hydrateRoot(host, <Client />));
+    });
+    expect(served.map((view) => view?.isConnected)).toEqual(
+      served.map(() => true),
+    );
   });
 });

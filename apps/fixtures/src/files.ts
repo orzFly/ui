@@ -1,6 +1,7 @@
 import type { ContentSource } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
-import { useMemo, useSyncExternalStore } from "react";
+import type { FileResolver } from "@orz/ui-markdown";
+import { useSyncExternalStore } from "react";
 import appendixText from "./attachment/appendix.md?raw";
 import zipUrl from "./attachment/bundle.zip?url&no-inline";
 import chapterText from "./attachment/chapter.md?raw";
@@ -25,7 +26,7 @@ const objectUrl = (blob: Blob) =>
 /**
  * A text file as an app would describe one: a `url` to download (a blob, here, made in the
  * browser alone) and a `load` for the renderers that need the text. A page that prerenders one
- * passes it through `useHydratedFiles`.
+ * resolves it through `hydratedResolver`.
  */
 export function textFile(name: string, mime: string, text: string): FileSource {
   // UTF-8 said outright, or a tab that opens the URL reads the text as Latin-1.
@@ -64,27 +65,44 @@ export function bytesFile(
 
 const subscribeToNothing = () => () => {};
 
+function withoutUrl(file: FileSource): FileSource {
+  const { url: _, ...rest } = file;
+  return rest;
+}
+
 /**
- * `files` without their urls on the server and while the page hydrates, and as they are from
- * then on. The server has no blob: URL to write, so a link it did not draw would fail
- * hydration; the browser adds the links once the page is its own.
+ * The file plugins' resolver for a page that prerenders `files`: `resolve` gives a file without
+ * its url, and `useSource` gives it its url once the page is hydrated. The server has no blob:
+ * URL to write, so a link it did not draw would fail hydration.
+ *
+ * Each embed and link takes its url by itself, so the plugins built over this stay the same
+ * objects through hydration. A new plugin list reaches every lazy view in the document, and one
+ * whose component is still on its way gives the server's HTML up for its wait.
  */
-export function useHydratedFiles<T extends Record<string, FileSource>>(
-  files: T,
-): T {
-  const hydrated = useSyncExternalStore(
-    subscribeToNothing,
-    () => true,
-    () => false,
+export function hydratedResolver(
+  files: Record<string, FileSource>,
+  nameOf: (href: string) => string | undefined = (href) => href,
+): FileResolver {
+  const full = new Map(Object.entries(files));
+  const bare = new Map(
+    [...full].map(([name, file]) => [name, withoutUrl(file)] as const),
   );
-  return useMemo(() => {
-    if (hydrated) return files;
-    const bare = Object.entries(files).map(([key, file]) => {
-      const { url: _, ...rest } = file;
-      return [key, rest];
-    });
-    return Object.fromEntries(bare) as T;
-  }, [files, hydrated]);
+  const fileAt = (map: Map<string, FileSource>, href: string) => {
+    const name = nameOf(href);
+    return name === undefined ? undefined : map.get(name);
+  };
+  function useHydratedSource(href: string, source: ContentSource) {
+    const hydrated = useSyncExternalStore(
+      subscribeToNothing,
+      () => true,
+      () => false,
+    );
+    return (hydrated ? fileAt(full, href) : undefined) ?? source;
+  }
+  return {
+    resolve: (href) => fileAt(bare, href) ?? null,
+    useSource: useHydratedSource,
+  };
 }
 
 export const PLAIN_DIFF = `diff --git a/src/retry.ts b/src/retry.ts
