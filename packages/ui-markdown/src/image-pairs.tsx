@@ -1,8 +1,9 @@
-import type { ContentSource } from "@orz/ui-content";
 import {
   type ComparePair,
   DeletedAttachmentMark,
   type FileSource,
+  MissingAttachmentMark,
+  PendingAttachmentMark,
   useViewerCompare,
 } from "@orz/ui-content/attachment";
 import {
@@ -17,20 +18,35 @@ import {
   rehypeImagePairs,
 } from "./lib/rehype-image-pairs.ts";
 import type { MarkdownPlugin } from "./plugin.ts";
+import {
+  asResolved,
+  type FileResolver,
+  looked,
+  lookupOf,
+  type SourceLookup,
+} from "./resolver.ts";
 
 export type ImagePairsOptions = {
   /**
-   * Turns an image address into the file it names, or null to draw the address as it is:
-   * `markdownEmbeds`' signature, so one function serves both. A resolved file's `url` is what the
-   * comparison draws and its name what the viewer shows; one it marks `deleted` is a side that
-   * failed.
+   * As `FileResolver`'s; without it, each side is drawn from its address as written. A resolved
+   * file's `url` is what the comparison draws and its name what the viewer shows; one it marks
+   * `deleted` is a side that failed.
    */
-  resolve?: (href: string) => ContentSource | null;
+  resolve?: FileResolver["resolve"];
+  /** As `FileResolver`'s; asked only about the sides `resolve` turned into a file. */
+  useSource?: SourceLookup;
 };
 
 type Size = { width: number; height: number };
 
 type Image = { src: string; alt: string };
+
+/** A side as the lookup leaves it: a file to draw, or why there is none yet. */
+type Side =
+  | { state: "drawn"; file: FileSource }
+  | { state: "pending"; file: FileSource }
+  | { state: "missing"; name: string }
+  | { state: "deleted"; name: string };
 
 /**
  * Draws a paragraph that is exactly two images with an arrow between them, `![v1](a.png) →
@@ -39,12 +55,20 @@ type Image = { src: string; alt: string };
  * click on either picture opens the pair in the viewer, paging through every comparison below
  * the provider, in document order. Anywhere else in a sentence, the images stay images.
  *
+ * With `useSource`, a side waits for its lookup under its tag as a `PendingAttachmentMark`, which
+ * fades in only once the wait is long enough to notice, then draws the file the app found, or
+ * fails with a `MissingAttachmentMark` or a `DeletedAttachmentMark`. The tags are the alts' and
+ * `resolve`'s names alone, so they hold still when the answer comes.
+ *
  * Put it before `markdownEmbeds` or after it, as you like: the embeds plugin leaves a pair alone.
  * Returns a new plugin on every call, so memoise the call along with the rest of the plugin list.
  */
 export function imagePairs({
   resolve,
+  useSource,
 }: ImagePairsOptions = {}): MarkdownPlugin {
+  const useLookup = lookupOf(useSource);
+
   function ImagePair({
     before,
     after,
@@ -54,35 +78,84 @@ export function imagePairs({
     after: Image;
     className?: string;
   }) {
+    const beforeFile = resolvedFile(before, resolve);
+    const afterFile = resolvedFile(after, resolve);
+    // Which sides have a file to look up decides which of them call the
+    // lookup's hooks. Keyed by it, so text that turns a side into a file
+    // mounts the pair afresh rather than call hooks it did not call before,
+    // as an address edited to another image reloads it.
+    return (
+      <LookedUpPair
+        key={`${beforeFile !== null}:${afterFile !== null}`}
+        before={before}
+        after={after}
+        beforeFile={beforeFile}
+        afterFile={afterFile}
+        className={className}
+      />
+    );
+  }
+
+  function LookedUpPair({
+    before,
+    after,
+    beforeFile,
+    afterFile,
+    className,
+  }: {
+    before: Image;
+    after: Image;
+    beforeFile: FileSource | null;
+    afterFile: FileSource | null;
+    className?: string;
+  }) {
+    // Fixed for this mount by ImagePair's key.
+    const lookBefore = beforeFile === null ? asResolved : useLookup;
+    const lookAfter = afterFile === null ? asResolved : useLookup;
+    const beforeAnswer = lookBefore(
+      before.src,
+      beforeFile ?? addressFile(before),
+    );
+    const afterAnswer = lookAfter(after.src, afterFile ?? addressFile(after));
+    const beforeSide = sideOf(before, beforeFile, beforeAnswer);
+    const afterSide = sideOf(after, afterFile, afterAnswer);
+
     // undefined until reported; null once it failed.
     const [beforeSize, setBeforeSize] = useState<Size | null>();
     const [afterSize, setAfterSize] = useState<Size | null>();
-    const beforeFile = fileOf(before, resolve);
-    const afterFile = fileOf(after, resolve);
+    // Named by `resolve` rather than by the lookup, so a tag holds still when
+    // the answer comes.
     const labels = {
       before: pairLabel(
         before.alt,
         before.src,
         DEFAULT_COMPARE_LABELS.before,
-        beforeFile.name,
+        (beforeFile ?? addressFile(before)).name,
       ),
       after: pairLabel(
         after.alt,
         after.src,
         DEFAULT_COMPARE_LABELS.after,
-        afterFile.name,
+        (afterFile ?? addressFile(after)).name,
       ),
     };
     const pair: ComparePair | null =
-      beforeSize == null || afterSize == null
+      beforeSide.state !== "drawn" ||
+      afterSide.state !== "drawn" ||
+      beforeSize == null ||
+      afterSize == null
         ? null
         : {
             before: {
               label: labels.before,
               size: beforeSize,
-              file: beforeFile,
+              file: beforeSide.file,
             },
-            after: { label: labels.after, size: afterSize, file: afterFile },
+            after: {
+              label: labels.after,
+              size: afterSize,
+              file: afterSide.file,
+            },
           };
 
     const anchor = useRef<HTMLDivElement>(null);
@@ -91,29 +164,47 @@ export function imagePairs({
     const side = (
       label: string,
       image: Image,
-      file: FileSource,
+      drawn: Side,
       size: Size | null | undefined,
       onSize: (size: Size | null) => void,
-    ): CompareSide =>
-      file.deleted
-        ? {
+    ): CompareSide => {
+      switch (drawn.state) {
+        case "pending":
+          // Waiting, not failed: the box stays open for the picture.
+          return {
+            label,
+            size: null,
+            content: <PendingAttachmentMark file={drawn.file} />,
+          };
+        case "missing":
+          return {
             label,
             size: null,
             failed: true,
-            content: <DeletedAttachmentMark name={file.name} />,
-          }
-        : {
+            content: <MissingAttachmentMark name={drawn.name} />,
+          };
+        case "deleted":
+          return {
+            label,
+            size: null,
+            failed: true,
+            content: <DeletedAttachmentMark name={drawn.name} />,
+          };
+        case "drawn":
+          return {
             label,
             size: size ?? null,
             failed: size === null,
             content: (
               <PairImage
-                src={file.url ?? image.src}
+                src={drawn.file.url ?? image.src}
                 alt={image.alt}
                 onSize={onSize}
               />
             ),
           };
+      }
+    };
 
     return (
       <div ref={anchor} className="contents">
@@ -121,11 +212,11 @@ export function imagePairs({
           before={side(
             labels.before,
             before,
-            beforeFile,
+            beforeSide,
             beforeSize,
             setBeforeSize,
           )}
-          after={side(labels.after, after, afterFile, afterSize, setAfterSize)}
+          after={side(labels.after, after, afterSide, afterSize, setAfterSize)}
           onOpen={open}
           className={className}
         />
@@ -178,16 +269,49 @@ export function imagePairs({
   };
 }
 
-/** What the viewer needs of a side: its address, and a name to show and download it by. */
-function fileOf(
+/** The file `resolve` turns a side's address into, or null when it names none. */
+function resolvedFile(
   image: Image,
   resolve: ImagePairsOptions["resolve"],
-): FileSource {
+): FileSource | null {
   const source = resolve?.(image.src) ?? null;
-  if (source?.kind === "file") {
-    return source.url === undefined ? { ...source, url: image.src } : source;
-  }
+  return source?.kind === "file" ? withUrl(source, image) : null;
+}
+
+/** A side drawn from its address as written. */
+function addressFile(image: Image): FileSource {
   return { kind: "file", name: nameOf(image), url: image.src };
+}
+
+/** What the viewer needs of a side: its address, and a name to show and download it by. */
+function withUrl(file: FileSource, image: Image): FileSource {
+  return file.url === undefined ? { ...file, url: image.src } : file;
+}
+
+/** Where a side stands, from `resolve`'s file and the lookup's answer about it. */
+function sideOf(
+  image: Image,
+  resolved: FileSource | null,
+  answer: ReturnType<SourceLookup>,
+): Side {
+  if (resolved === null) return { state: "drawn", file: addressFile(image) };
+  const look = looked(answer, resolved);
+  switch (look.state) {
+    case "pending":
+      return { state: "pending", file: look.source };
+    case "missing":
+      return { state: "missing", name: resolved.name };
+    case "deleted":
+      return { state: "deleted", name: look.source.name };
+    case "found":
+      return {
+        state: "drawn",
+        file:
+          look.source.kind === "file"
+            ? withUrl(look.source, image)
+            : addressFile(image),
+      };
+  }
 }
 
 function nameOf(image: Image): string {

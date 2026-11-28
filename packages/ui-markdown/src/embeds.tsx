@@ -4,12 +4,18 @@ import {
   isImageFile,
   useContentDisplayOf,
 } from "@orz/ui-content";
-import { DeletedAttachmentMark } from "@orz/ui-content/attachment";
+import {
+  AttachmentLink,
+  DeletedAttachmentMark,
+  MissingAttachmentMark,
+  PendingAttachmentMark,
+} from "@orz/ui-content/attachment";
 import type { Element, ElementContent, Root } from "hast";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { isSoftBreak } from "./lib/markdown-processor.ts";
 import { isPairImage } from "./lib/rehype-image-pairs.ts";
-import type { MarkdownPlugin } from "./plugin.ts";
+import type { ElementProps, MarkdownPlugin } from "./plugin.ts";
+import { type FileResolver, looked, lookupOf, markName } from "./resolver.ts";
 
 type DisplayOf = ReturnType<typeof useContentDisplayOf>;
 
@@ -28,13 +34,9 @@ function rehypeLinkedImages() {
   return (tree: Root) => visit(tree, false);
 }
 
-export type MarkdownEmbedsOptions = {
-  /**
-   * Turns an image address into a source to draw, or null to leave the `<img>` alone. It must
-   * be synchronous and pure: whether a paragraph is a `<p>` is decided from it during render.
-   */
-  resolve: (href: string) => ContentSource | null;
-};
+export type MarkdownEmbedsOptions = FileResolver;
+
+type ImageProps = ElementProps<"img">;
 
 /**
  * Draws a markdown image through `@orz/ui-content` when its address resolves to a source some
@@ -42,27 +44,112 @@ export type MarkdownEmbedsOptions = {
  * A file `resolve` marks `deleted` is a `DeletedAttachmentMark` instead. An image inside a link
  * stays a plain image of the file, and a click on it is the link's.
  *
+ * With `useSource`, the file is drawn as the app knows it: marked `pending` for the renderers
+ * while the lookup runs, a `MissingAttachmentMark` when there is no such file, a
+ * `DeletedAttachmentMark` when it was deleted. Whether a paragraph is a `<p>` is still decided by
+ * `resolve` alone, so an answer arriving rebuilds nothing around the embed.
+ *
  * Returns a new plugin on every call, so memoise the call along with the rest of the plugin list.
  */
 export function markdownEmbeds({
   resolve,
+  useSource,
 }: MarkdownEmbedsOptions): MarkdownPlugin {
+  const useLookup = lookupOf(useSource);
   const sourceOf = (src: unknown): ContentSource | null =>
     typeof src === "string" ? resolve(src) : null;
 
   /**
-   * Whether a paragraph's child is an image drawn as a block. Answered from the markdown,
+   * Whether `resolve`'s source for an image is drawn as a block. Answered from the markdown,
    * `resolve` and the renderers' synchronous `accepts`, never from loaded data: an element type
    * that flipped when data arrived would unmount and rebuild the whole paragraph (T-60).
    */
+  const isBlockSource = (source: ContentSource, displayOf: DisplayOf) =>
+    // A deleted file is an inline mark, whatever would draw it.
+    !(source.kind === "file" && source.deleted) &&
+    displayOf(source, "document") === "block";
+
+  /** Whether a paragraph's child is an image drawn as a block. */
   const isBlockEmbed = (child: ElementContent, displayOf: DisplayOf) => {
     if (child.type !== "element" || child.tagName !== "img") return false;
     const source = sourceOf(child.properties.src);
-    if (source === null) return false;
-    // A deleted file is an inline mark, whatever would draw it.
-    if (source.kind === "file" && source.deleted) return false;
-    return displayOf(source, "document") === "block";
+    return source !== null && isBlockSource(source, displayOf);
   };
+
+  /**
+   * An image `resolve` turned into a source, drawn as the app knows it. Its own component, so
+   * the lookup is a hook of the element that draws the address, and the paragraph around it
+   * calls none.
+   */
+  function ResolvedEmbed({
+    href,
+    resolved,
+    linked,
+    node,
+    props,
+    Next,
+  }: {
+    href: string;
+    resolved: ContentSource;
+    linked: boolean;
+    node: ImageProps["node"];
+    props: Omit<ImageProps, "node">;
+    Next: ComponentType<ImageProps>;
+  }) {
+    const displayOf = useContentDisplayOf();
+    const look = looked(useLookup(href, resolved), resolved);
+    const { className } = props;
+    if (look.state === "missing") {
+      return (
+        <MissingAttachmentMark
+          name={markName(resolved, href)}
+          className={className}
+        />
+      );
+    }
+    if (look.state === "deleted") {
+      return (
+        <DeletedAttachmentMark name={look.source.name} className={className} />
+      );
+    }
+    const { source } = look;
+    const display = displayOf(source, "document");
+    if (display === null) return <Next node={node} {...props} />;
+    if (linked && source.kind === "file" && isImageFile(source)) {
+      // The image renderer draws a link of its own, which a link cannot
+      // hold (UI-249).
+      if (look.state === "pending") {
+        return (
+          <PendingAttachmentMark
+            file={source}
+            link={false}
+            className={className}
+          />
+        );
+      }
+      if (source.url !== undefined) {
+        return (
+          <Next
+            node={node}
+            {...props}
+            src={source.url}
+            alt={props.alt || source.name}
+          />
+        );
+      }
+    }
+    // The paragraph was laid out by the address: a block it did not make
+    // room for is drawn as a link to the file, never inside a <p>.
+    if (display === "block" && !isBlockSource(resolved, displayOf)) {
+      if (source.kind !== "file") return <Next node={node} {...props} />;
+      return <AttachmentLink file={source} className={className} />;
+    }
+    // The <img>'s class survives the swap: a decoration pass marks the
+    // element the embed was written as (T-223).
+    return (
+      <Content source={source} placement="document" className={className} />
+    );
+  }
 
   return {
     name: "embeds",
@@ -72,45 +159,18 @@ export function markdownEmbeds({
         const { [LINKED_ATTR]: linked, ...props } = marked as typeof marked & {
           [LINKED_ATTR]?: string;
         };
-        const displayOf = useContentDisplayOf();
         // A pair `imagePairs` folded into one image is its comparison to draw.
         if (isPairImage(node)) return <Next node={node} {...props} />;
         const source = sourceOf(props.src);
-        if (source?.kind === "file" && source.deleted) {
-          return (
-            <DeletedAttachmentMark
-              name={source.name}
-              className={props.className}
-            />
-          );
-        }
-        if (source === null || displayOf(source, "document") === null) {
-          return <Next node={node} {...props} />;
-        }
-        // The image renderer draws a link of its own, which a link cannot
-        // hold (UI-249).
-        if (
-          linked !== undefined &&
-          source.kind === "file" &&
-          isImageFile(source) &&
-          source.url !== undefined
-        ) {
-          return (
-            <Next
-              node={node}
-              {...props}
-              src={source.url}
-              alt={props.alt || source.name}
-            />
-          );
-        }
-        // The <img>'s class survives the swap: a decoration pass marks the
-        // element the embed was written as (T-223).
+        if (source === null) return <Next node={node} {...props} />;
         return (
-          <Content
-            source={source}
-            placement="document"
-            className={props.className}
+          <ResolvedEmbed
+            href={props.src as string}
+            resolved={source}
+            linked={linked !== undefined}
+            node={node}
+            props={props}
+            Next={Next}
           />
         );
       },
