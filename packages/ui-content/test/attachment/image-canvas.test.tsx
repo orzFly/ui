@@ -238,18 +238,28 @@ describe("the viewer's image", () => {
     }
   });
 
-  it("lets go of a held height at once on a key press", () => {
+  it.each([
+    ["a key", () => fireEvent.keyDown(window, { key: "Shift" })],
+    ["a wheel", () => fireEvent.wheel(window, { deltaY: 10 })],
+    [
+      "a press",
+      () =>
+        window.dispatchEvent(
+          new PointerEvent("pointerdown", { clientX: 510, clientY: 58 }),
+        ),
+    ],
+  ])("lets go of a held height at once on %s off the title bar", (_, send) => {
     render(<Viewer items={[SHOT, file("other.png", { mime: "image/png" })]} />);
     const el = canvas();
     Object.defineProperty(el, "clientWidth", { value: 800 });
     Object.defineProperty(el, "clientHeight", { value: 600 });
     load(el.querySelector("img") as HTMLImageElement);
-    const region = screen.getByLabelText("Next attachment")
-      .parentElement as HTMLElement;
-    fireEvent.pointerEnter(region, { pointerType: "mouse" });
+    pointTo(controls(), -10);
     fireEvent.click(screen.getByLabelText("Zoom in"));
-    fireEvent.pointerLeave(region, { pointerType: "mouse" });
-    fireEvent.keyDown(window, { key: "Shift" });
+    // Off the bar but near it, where the hold still keeps the height.
+    pointTo(controls(), 20);
+    expect(el.style.height).toBe("600px");
+    act(send);
     expect(el.style.height).toBe("750px");
   });
 });
