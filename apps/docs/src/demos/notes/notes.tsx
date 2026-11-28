@@ -11,7 +11,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { Skeleton } from "@orz/ui/components/skeleton";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
@@ -35,7 +34,6 @@ import {
 } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ClientOnly } from "../../hydrated.tsx";
 import { useViewerHistory } from "../viewer-history.ts";
 import { noteCompletions } from "./completions.ts";
 import { type ListedNote, NoteList } from "./note-list.tsx";
@@ -43,18 +41,14 @@ import {
   findFile,
   matches,
   NOTES,
-  resolveFile,
   tagCounts,
   titleOf,
+  useResolveFile,
   wordCount,
 } from "./notebook.ts";
 
 // A mermaid fence is a diagram before it is code; files a note embeds or links go to the rest.
 const RENDERERS = [mermaidContent, ...ATTACHMENT_RENDERERS];
-const PLUGINS = [
-  markdownEmbeds({ resolve: resolveFile }),
-  attachmentLinks({ resolve: resolveFile }),
-];
 
 /** What a wide screen shows of the open note. */
 type Mode = "edit" | "split" | "preview";
@@ -64,17 +58,6 @@ const MODES: { mode: Mode; label: string }[] = [
   { mode: "split", label: "Split" },
   { mode: "preview", label: "Preview" },
 ];
-
-function PreviewSkeleton() {
-  return (
-    <div className="mx-auto grid max-w-prose gap-3">
-      <Skeleton className="h-8 w-2/3" />
-      <Skeleton className="h-4 w-full" />
-      <Skeleton className="h-4 w-5/6" />
-      <Skeleton className="mt-3 h-40 w-full" />
-    </div>
-  );
-}
 
 /** Where the screen is. On a phone `open` says whether the note is pushed over the list. */
 interface View {
@@ -116,6 +99,14 @@ export function Notes() {
   tagsNow.current = tags;
   // Built once: MarkdownEditor reconfigures whenever it gets a new extension.
   const extensions = useMemo(() => noteCompletions(() => tagsNow.current), []);
+  const resolveFile = useResolveFile();
+  const plugins = useMemo(
+    () => [
+      markdownEmbeds({ resolve: resolveFile }),
+      attachmentLinks({ resolve: resolveFile }),
+    ],
+    [resolveFile],
+  );
 
   // A tag no note carries any more has no chip to turn it off with.
   const active = new Set(
@@ -357,18 +348,13 @@ export function Notes() {
                               Nothing to preview yet.
                             </p>
                           ) : (
-                            // A file a note links or embeds has a blob: URL in the browser alone, and
-                            // a renderer that fetches its view throws while it hydrates here in
-                            // development (UI-314).
-                            <ClientOnly fallback={<PreviewSkeleton />}>
-                              <Markdown
-                                plugins={PLUGINS}
-                                headingLevel={2}
-                                className="mx-auto max-w-prose"
-                              >
-                                {preview}
-                              </Markdown>
-                            </ClientOnly>
+                            <Markdown
+                              plugins={plugins}
+                              headingLevel={2}
+                              className="mx-auto max-w-prose"
+                            >
+                              {preview}
+                            </Markdown>
                           )}
                         </div>
                       </section>
