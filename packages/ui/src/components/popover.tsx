@@ -1,8 +1,21 @@
 import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
-import { useRef } from "react";
+import { useContext, useRef, useState } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { cn } from "../lib/utils.ts";
+import { MENU_SHEET } from "./menu-sheet/classes.ts";
+import { SheetFormContext } from "./menu-sheet/form.ts";
+import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { useComposedRef } from "./overflow/util.ts";
+
+// The viewport term alone let a surface taller than the room on its chosen
+// side run off the screen past that side's edge. The Radix variable bounds it
+// to that room; min() keeps both terms for the reason DropdownMenuContent
+// gives. The width is capped the same way: shift pins a surface wider than
+// the viewport to the left padding, and the rest ran off the right
+// (ThemeMenu's w-80 at 320px, UI-54).
+const FLOATING_POPOVER =
+  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-popover-content-available-height,100dvh))] max-w-[min(calc(100dvw-1rem),var(--radix-popover-content-available-width,100dvw))] w-72 origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-overlay border bg-popover p-1 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:border-0";
 
 function Popover({
   ...props
@@ -28,7 +41,12 @@ function PopoverAnchor({
   return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
 }
 
+/**
+ * Under a `FilterMenu` opening on a phone it is that menu's sheet, laid out
+ * as `DropdownMenuContent`'s is; a popover inside it is a popover again.
+ */
 function PopoverContent({
+  ref,
   className,
   align = "start",
   sideOffset = 4,
@@ -37,6 +55,7 @@ function PopoverContent({
   // DropdownMenuContent, which makes the same trade for the same reason.
   sticky = "always",
   collisionPadding = 8,
+  avoidCollisions,
   onOpenAutoFocus,
   onCloseAutoFocus,
   onInteractOutside,
@@ -46,14 +65,20 @@ function PopoverContent({
   Pick<React.ComponentProps<typeof PopoverPrimitive.Portal>, "container">) {
   const trigger = useRef<HTMLElement | null>(null);
   const interactedOutside = useRef(false);
+  const sheet = useContext(SheetFormContext);
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const surfaceRef = useComposedRef(ref, setSurface);
+  useMenuSheetRoom(surface, sheet);
   return (
     <PopoverPrimitive.Portal container={container}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
+        ref={surfaceRef}
         align={align}
         sideOffset={sideOffset}
         sticky={sticky}
         collisionPadding={roundedEdgePadding(collisionPadding)}
+        avoidCollisions={sheet ? false : avoidCollisions}
         onOpenAutoFocus={(event) => {
           onOpenAutoFocus?.(event);
           // The trigger has to be found now, while the popover is open: unlike
@@ -104,17 +129,19 @@ function PopoverContent({
           // Escape (T-388).
           element.focus({ preventScroll: true });
         }}
-        className={cn(
-          // The viewport term alone let a surface taller than the room on its
-          // chosen side run off the screen past that side's edge. The Radix
-          // variable bounds it to that room; min() keeps both terms for the
-          // reason DropdownMenuContent gives. The width is capped the same way:
-          // shift pins a surface wider than the viewport to the left padding,
-          // and the rest ran off the right (ThemeMenu's w-80 at 320px, UI-54).
-          "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-popover-content-available-height,100dvh))] max-w-[min(calc(100dvw-1rem),var(--radix-popover-content-available-width,100dvw))] w-72 origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-overlay border bg-popover p-1 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:border-0",
-          className,
-        )}
+        className={
+          sheet ? cn(className, MENU_SHEET) : cn(FLOATING_POPOVER, className)
+        }
         {...props}
+        {...(sheet && {
+          "data-form": "sheet",
+          "aria-modal": true,
+          children: (
+            <SheetFormContext.Provider value={false}>
+              {props.children}
+            </SheetFormContext.Provider>
+          ),
+        })}
       />
     </PopoverPrimitive.Portal>
   );

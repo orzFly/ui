@@ -189,11 +189,12 @@ const INTERNAL = {
   queryOption: ["query-box.tsx", "OPTION"],
   dialogContent: ["dialog.tsx", "slot:dialog-content"],
   sheetContent: ["sheet.tsx", "slot:sheet-content"],
-  popoverContent: ["popover.tsx", "slot:popover-content"],
+  popoverContent: ["popover.tsx", "FLOATING_POPOVER"],
   tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
   hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
-  selectContent: ["select.tsx", "slot:select-content"],
-  dropdownMenuContent: ["dropdown-menu.tsx", "slot:dropdown-menu-content"],
+  selectContent: ["select.tsx", "FLOATING_SELECT"],
+  dropdownMenuContent: ["dropdown-menu.tsx", "FLOATING_MENU"],
+  menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
   moduleGrid: ["card.tsx", "slot:module-grid"],
 } as const;
 

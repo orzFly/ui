@@ -20,18 +20,41 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
+import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
+import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
+import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
+import { useComposedRef } from "./overflow/util.ts";
 
-const OpenContext = createContext<{
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  /** Whether the menu is open as of the last `setOpen`, ahead of the render it asks for. */
-  live: React.RefObject<boolean>;
-} | null>(null);
+const OpenContext = createContext<
+  | ({
+      open: boolean;
+      setOpen: (open: boolean) => void;
+      /** Whether the menu is open as of the last `setOpen`, ahead of the render it asks for. */
+      live: React.RefObject<boolean>;
+      /** The trigger, which decides the form and names a sheet. */
+      triggerRef: React.RefObject<HTMLElement | null>;
+    } & SheetForm)
+  | null
+>(null);
+
+/**
+ * A menu's sheet, or a submenu's, hidden while a submenu's sheet stands in
+ * for it: out of sight and out of a screen reader's reach alike.
+ */
+const SHEET_PARENT =
+  "has-[[data-slot=dropdown-menu-sub-content][data-state=open]]:invisible";
 
 /** From `DropdownMenuSub` to its trigger and content. */
 interface SubContextValue {
   open: boolean;
   setOpen: (open: boolean) => void;
+  /**
+   * Closes the submenu alone and puts the focus back on its trigger once the
+   * trigger shows again: in a sheet, the menu around it is hidden until then.
+   */
+  leave: () => void;
+  trigger: React.RefObject<HTMLElement | null>;
   /** The pointerType of the last press, or mouse move, on the trigger; null after a key. */
   opener: React.RefObject<string | null>;
   /** Whether its content filters: set by `DropdownMenuSubContent` while it renders with a query. */
@@ -102,11 +125,21 @@ function useFilterRow({
 }
 
 // Held here rather than left to Radix so the trigger can open the menu from a
-// click, which Radix's own trigger never does.
+// click, which Radix's own trigger never does, and so the menu can decide
+// its form as it opens.
+/**
+ * On a phone, narrower than `md` with no fine pointer at the trigger, the
+ * menu opens as a sheet from the bottom edge, the whole width, under a title
+ * bar naming it (the content's `aria-label`, or the trigger's name) with a
+ * close button, and a submenu takes the sheet's place in turn, ‹ leading
+ * back. The rows are the same either way; what the caller placed or sized
+ * the floating menu with does not apply to the sheet.
+ */
 function DropdownMenu({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
+  modal,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) {
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
@@ -120,12 +153,17 @@ function DropdownMenu({
     if (openProp === undefined) setUncontrolled(next);
     onOpenChange?.(next);
   };
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const form = useSheetForm(open, triggerRef);
   return (
-    <OpenContext.Provider value={{ open, setOpen, live }}>
+    <OpenContext.Provider value={{ open, setOpen, live, triggerRef, ...form }}>
       <DropdownMenuPrimitive.Root
         data-slot="dropdown-menu"
         open={open}
         onOpenChange={setOpen}
+        // A sheet covers the page: what it covers takes no tap, no focus and
+        // no scrolling.
+        modal={form.sheet ? true : modal}
         {...props}
       />
     </OpenContext.Provider>
@@ -141,6 +179,7 @@ function DropdownMenuPortal({
 }
 
 function DropdownMenuTrigger({
+  ref,
   onPointerDown,
   onClick,
   ...props
@@ -150,8 +189,10 @@ function DropdownMenuTrigger({
   // an open menu is dismissed by that same pointerdown landing outside it,
   // and by click time `open` already reads false.
   const deferred = useRef<boolean | null>(null);
+  const triggerRef = useComposedRef(ref, context?.triggerRef);
   return (
     <DropdownMenuPrimitive.Trigger
+      ref={triggerRef}
       data-slot="dropdown-menu-trigger"
       onPointerDown={(event) => {
         onPointerDown?.(event);
@@ -179,7 +220,55 @@ function DropdownMenuTrigger({
   );
 }
 
+// Two separate caps, and the smaller has to win: the Radix variable keeps the
+// menu off its own anchor, while the viewport term is what survives an anchor
+// sitting outside the viewport, where that variable resolves to the whole
+// viewport height. min() is the only spelling that keeps both — two max-h
+// utilities collapse to one in cn(), and two max-height declarations would
+// settle by cascade order rather than by value. dvh, because the term that
+// matters is the one the mobile address bar moves.
+const FLOATING_MENU =
+  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--radix-dropdown-menu-trigger-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none raymond:ring-0 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
+
+/**
+ * What a menu's or a submenu's content lays over its props as a sheet: a
+ * dialog named by its title bar, around a menu its rows stay in, so the
+ * title bar's buttons are no menu items.
+ */
+function sheetProps({
+  title,
+  titleId,
+  handoff,
+  bar,
+  children,
+}: {
+  title: string;
+  titleId: string;
+  handoff: boolean;
+  bar: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  const labelledBy = title === "" ? undefined : titleId;
+  return {
+    "data-form": "sheet",
+    "data-handoff": handoff ? "" : undefined,
+    role: "dialog",
+    "aria-modal": true,
+    "aria-label": undefined,
+    "aria-labelledby": labelledBy,
+    // Radix marks its menus vertical, which a dialog is not.
+    "aria-orientation": undefined,
+    children: (
+      <>
+        {bar}
+        {children}
+      </>
+    ),
+  } as const;
+}
+
 function DropdownMenuContent({
+  ref,
   className,
   align = "start",
   sideOffset = 4,
@@ -189,26 +278,41 @@ function DropdownMenuContent({
   // else catches it. "always" trades staying glued for staying reachable.
   sticky = "always",
   collisionPadding = 8,
+  avoidCollisions,
   onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+  const menu = useContext(OpenContext);
+  const sheet = menu?.sheet ?? false;
+  const titleId = useId();
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const surfaceRef = useComposedRef(ref, setSurface);
+  useMenuSheetRoom(surface, sheet);
+  const title = sheet ? (props["aria-label"] ?? menu?.name ?? "") : "";
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
+        ref={surfaceRef}
         sideOffset={sideOffset}
         align={align}
         sticky={sticky}
         collisionPadding={roundedEdgePadding(collisionPadding)}
+        avoidCollisions={sheet ? false : avoidCollisions}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
           if (event.defaultPrevented) return;
           const content = event.currentTarget;
+          // A sheet is labelled by its own title, not by the trigger.
           const id =
-            content instanceof HTMLElement
+            !sheet && content instanceof HTMLElement
               ? content.getAttribute("aria-labelledby")
               : null;
-          const trigger = id === null ? null : document.getElementById(id);
+          const trigger = sheet
+            ? (menu?.triggerRef.current ?? null)
+            : id === null
+              ? null
+              : document.getElementById(id);
           // Without a trigger to hand the focus to, fall through to Radix's own
           // restore rather than preventDefault() into a focusless document.
           if (trigger === null) return;
@@ -219,19 +323,34 @@ function DropdownMenuContent({
           // document height. preventScroll keeps the restore invisible.
           trigger.focus({ preventScroll: true });
         }}
-        className={cn(
-          // Two separate caps, and the smaller has to win: the Radix variable
-          // keeps the menu off its own anchor, while the viewport term is what
-          // survives an anchor sitting outside the viewport, where that
-          // variable resolves to the whole viewport height. min() is the only
-          // spelling that keeps both — two max-h utilities collapse to one in
-          // cn(), and two max-height declarations would settle by cascade
-          // order rather than by value. dvh, because the term that matters is
-          // the one the mobile address bar moves.
-          "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--radix-dropdown-menu-trigger-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none raymond:ring-0 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
-          className,
-        )}
+        className={
+          sheet
+            ? cn(className, MENU_SHEET, SHEET_PARENT)
+            : cn(FLOATING_MENU, className)
+        }
         {...props}
+        {...(sheet &&
+          sheetProps({
+            title,
+            titleId,
+            handoff: menu?.handoff ?? false,
+            bar: (
+              <MenuSheetTitleBar
+                id={titleId}
+                title={title}
+                onClose={() => menu?.setOpen(false)}
+              />
+            ),
+            children: (
+              <div
+                role="menu"
+                aria-labelledby={title === "" ? undefined : titleId}
+                className={MENU_SHEET_LIST}
+              >
+                {props.children}
+              </div>
+            ),
+          }))}
       />
     </DropdownMenuPrimitive.Portal>
   );
@@ -463,11 +582,26 @@ function DropdownMenuSub({
   const box = useRef<HTMLInputElement | null>(null);
   const triggerFocused = useRef<(() => void) | null>(null);
   const [filtered, setFiltered] = useState(false);
+  const trigger = useRef<HTMLElement | null>(null);
+  const refocus = useRef(false);
+  const leave = () => {
+    refocus.current = true;
+    setOpen(false);
+  };
+  // After the commit that closes it, which shows the menu around a sheet's
+  // trigger again: a hidden element takes no focus.
+  useLayoutEffect(() => {
+    if (open || !refocus.current) return;
+    refocus.current = false;
+    trigger.current?.focus({ preventScroll: true });
+  }, [open]);
   return (
     <SubContext.Provider
       value={{
         open,
         setOpen,
+        leave,
+        trigger,
         opener,
         filtered,
         setFiltered,
@@ -503,11 +637,13 @@ const typesIntoBox = (event: React.KeyboardEvent) =>
  * open it as on any trigger.
  */
 function DropdownMenuSubTrigger({
+  ref,
   className,
   inset,
   children,
   onPointerDown,
   onPointerMove,
+  onPointerLeave,
   onFocus,
   onKeyDown,
   onClickCapture,
@@ -522,8 +658,10 @@ function DropdownMenuSubTrigger({
   const pressedWith = useRef<string | null>(null);
   // Whether the click being handled is a tap the capture phase took over.
   const tapped = useRef(false);
+  const triggerRef = useComposedRef(ref, sub?.trigger);
   return (
     <DropdownMenuPrimitive.SubTrigger
+      ref={triggerRef}
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
@@ -577,12 +715,22 @@ function DropdownMenuSubTrigger({
         onPointerMove?.(event);
         if (event.defaultPrevented || sub === null) return;
         if (event.pointerType === "mouse") sub.opener.current = "mouse";
-        // preventDefault() is what makes Radix skip focusing the trigger,
-        // which would take the focus back from the box being typed in.
+        // In a sheet a submenu takes the menu's place, which a mouse passing
+        // over the row must not do: there it opens from a click, as from a
+        // tap. preventDefault() is also what makes Radix skip focusing the
+        // trigger, which would take the focus back from the box being typed in.
         const box = sub.box.current;
-        if (sub.open && box !== null && document.activeElement === box) {
+        if (
+          menu?.sheet ||
+          (sub.open && box !== null && document.activeElement === box)
+        ) {
           event.preventDefault();
         }
+      }}
+      onPointerLeave={(event) => {
+        onPointerLeave?.(event);
+        // Nor does leaving the row close it.
+        if (menu?.sheet) event.preventDefault();
       }}
       onFocus={(event) => {
         onFocus?.(event);
@@ -674,7 +822,11 @@ function triggerOf(content: Element | null | undefined) {
  * either way, so a submenu given a query while open keeps its Radix content
  * rather than mounting a new one.
  */
-function useSubFilter(filter: SubFilter | null, props: SubContentProps) {
+function useSubFilter(
+  filter: SubFilter | null,
+  props: SubContentProps,
+  sheet: boolean,
+) {
   const sub = useContext(SubContext);
   const open = sub?.open ?? false;
   const setFiltered = sub?.setFiltered;
@@ -847,10 +999,16 @@ function useSubFilter(filter: SubFilter | null, props: SubContentProps) {
     // Radix marks its menus vertical, which a dialog is not.
     "aria-orientation": undefined,
     style: {
-      ...(lock && {
-        minWidth: `min(${lock.width}px, 100dvw - 1rem)`,
-        minHeight: `min(${lock.height}px, 100dvh - 1rem)`,
-      }),
+      ...(lock &&
+        (sheet
+          ? // A sheet is the screen's width, and sits on the keyboard.
+            {
+              minHeight: `min(${lock.height}px, var(--menu-sheet-room, 100dvh) - 3rem)`,
+            }
+          : {
+              minWidth: `min(${lock.width}px, 100dvw - 1rem)`,
+              minHeight: `min(${lock.height}px, 100dvh - 1rem)`,
+            })),
       ...props.style,
     },
     onFocus: (event: React.FocusEvent<HTMLDivElement>) => {
@@ -858,6 +1016,15 @@ function useSubFilter(filter: SubFilter | null, props: SubContentProps) {
       const input = box.current;
       if (event.defaultPrevented || input === null) return;
       if (event.target === input || pressing.current) return;
+      const tapped = opener?.current === "touch" || opener?.current === "pen";
+      if (sheet && tapped && event.target === event.currentTarget) {
+        // A sheet opened by a tap takes the focus itself, for a screen
+        // reader, but leaves the box to a tap: the box would raise the
+        // on-screen keyboard over the rows. preventDefault() keeps Radix
+        // off the first row.
+        event.preventDefault();
+        return;
+      }
       if (event.target === event.currentTarget) {
         // Entered from a key. preventDefault() is what makes Radix skip
         // focusing the first row; the highlight lands on it instead.
@@ -935,6 +1102,10 @@ function useSubFilter(filter: SubFilter | null, props: SubContentProps) {
       // alone, as the menu pattern has it.
       event.preventDefault();
       if (isComposing(event)) return;
+      if (sheet) {
+        sub?.leave();
+        return;
+      }
       const from = triggerOf(list?.parentElement);
       sub?.setOpen(false);
       from?.focus({ preventScroll: true });
@@ -1025,46 +1196,123 @@ function DropdownMenuSubContent({
   // scrolling focus restore never happens here.
   sticky = "always",
   collisionPadding = 8,
+  avoidCollisions,
   query,
   onQueryChange,
   placeholder,
   inputLabel,
   empty,
   countLabel,
+  ref,
   ...props
 }: SubContentProps & DropdownMenuSubFilterProps) {
+  const menu = useContext(OpenContext);
+  const sub = useContext(SubContext);
+  const sheet = menu?.sheet ?? false;
   const filter = useSubFilter(
     query === undefined || onQueryChange === undefined
       ? null
       : { query, onQueryChange, placeholder, inputLabel, empty, countLabel },
     props,
+    sheet,
   );
+  const titleId = useId();
+  const [surface, setSurface] = useState<HTMLDivElement | null>(null);
+  const surfaceRef = useComposedRef(ref, setSurface);
+  // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
+  // now hides; a screen reader would be left in a menu no longer shown.
+  useLayoutEffect(() => {
+    if (!sheet || surface === null) return;
+    if (!surface.contains(document.activeElement)) {
+      surface.focus({ preventScroll: true });
+    }
+  }, [sheet, surface]);
   // A filtering submenu is named after its trigger, as its list is.
   const { role: _role, "aria-labelledby": _labelledBy, ...unnamed } = props;
+  const title = sheet
+    ? (props["aria-label"] ?? nameOf(sub?.trigger.current ?? null))
+    : "";
+  const back =
+    surface?.closest("[dir]")?.getAttribute("dir") === "rtl"
+      ? "ArrowRight"
+      : "ArrowLeft";
   return (
     <DropdownMenuPrimitive.SubContent
       data-slot="dropdown-menu-sub-content"
+      ref={surfaceRef}
       sticky={sticky}
       collisionPadding={roundedEdgePadding(collisionPadding)}
-      className={cn(
-        // A submenu is the one surface the collision middleware cannot rescue:
-        // MenuSubContent hardwires side="right", and Radix configures shift
-        // with crossAxis: false, so horizontal overflow is never shifted away.
-        // flip moves it to the left of the parent menu and it overflows there
-        // instead. Capping the width to what the chosen side actually offers
-        // is the only lever a prop or a class has on that axis.
-        //
-        // overflow-y-auto rather than the plain overflow-hidden this used to
-        // carry: a height cap with the overflow clipped only hides the items
-        // it cuts off, which is the symptom being fixed rather than a fix.
-        "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border raymond:ring-0 duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
-        // Filtering, the box stays put over the list, which scrolls.
-        filter &&
-          "flex max-h-[min(24rem,calc(100dvh-1rem))] flex-col overflow-hidden p-0",
-        className,
-      )}
+      avoidCollisions={sheet ? false : avoidCollisions}
+      className={
+        sheet
+          ? // In place of the menu it came from, with no motion: what
+            // changes is what the sheet holds.
+            cn(className, MENU_SHEET, SHEET_PARENT, "animate-none!")
+          : cn(
+              // A submenu is the one surface the collision middleware cannot rescue:
+              // MenuSubContent hardwires side="right", and Radix configures shift
+              // with crossAxis: false, so horizontal overflow is never shifted away.
+              // flip moves it to the left of the parent menu and it overflows there
+              // instead. Capping the width to what the chosen side actually offers
+              // is the only lever a prop or a class has on that axis.
+              //
+              // overflow-y-auto rather than the plain overflow-hidden this used to
+              // carry: a height cap with the overflow clipped only hides the items
+              // it cuts off, which is the symptom being fixed rather than a fix.
+              "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border raymond:ring-0 duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
+              // Filtering, the box stays put over the list, which scrolls.
+              filter &&
+                "flex max-h-[min(24rem,calc(100dvh-1rem))] flex-col overflow-hidden p-0",
+              className,
+            )
+      }
       {...(filter ? unnamed : props)}
       {...filter}
+      {...(sheet && {
+        onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
+          props.onKeyDown?.(event);
+          if (event.defaultPrevented || event.key !== back) return;
+          // Radix's own arrow back focuses the trigger at once, while the
+          // menu around it is still hidden.
+          event.preventDefault();
+          sub?.leave();
+        },
+        onEscapeKeyDown: (event: KeyboardEvent) => {
+          if (filter) {
+            filter.onEscapeKeyDown(event);
+            return;
+          }
+          props.onEscapeKeyDown?.(event);
+          if (event.defaultPrevented) return;
+          // Radix's closes the whole menu; a sheet's goes back a level.
+          event.preventDefault();
+          sub?.leave();
+        },
+        ...sheetProps({
+          title,
+          titleId,
+          handoff: false,
+          bar: (
+            <MenuSheetTitleBar
+              id={titleId}
+              title={title}
+              onBack={() => sub?.leave()}
+              onClose={() => menu?.setOpen(false)}
+            />
+          ),
+          children: filter ? (
+            filter.children
+          ) : (
+            <div
+              role="menu"
+              aria-labelledby={title === "" ? undefined : titleId}
+              className={MENU_SHEET_LIST}
+            >
+              {props.children}
+            </div>
+          ),
+        }),
+      })}
     />
   );
 }

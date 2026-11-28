@@ -440,3 +440,17 @@ export const StayingOpen: Story = {
     );
   },
 };
+
+/**
+ * On a phone: a sheet from the bottom edge titled by its list, the focus on
+ * the list and the filter box left for a tap. A city's › opens its
+ * districts in the same sheet, ‹ leading back.
+ */
+export const OnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { ...WithSubmenus.args, defaultOpen: true },
+};

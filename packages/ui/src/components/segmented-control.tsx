@@ -225,7 +225,8 @@ function SegmentedControl({
                   </CommandTooltip>
                 </DropdownMenuTrigger>
               </RovingItem>
-              <DropdownMenuContent align="start">
+              {/* Its trigger reads as the choice; the menu is the control. */}
+              <DropdownMenuContent aria-label={name} align="start">
                 <DropdownMenuRadioGroup
                   aria-label={name}
                   value={value ?? ""}

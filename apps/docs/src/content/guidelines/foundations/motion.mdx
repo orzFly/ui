@@ -41,6 +41,7 @@ The components already animate, and an app adds little to them:
 | A tooltip | The same | {ms(classes.tooltipContent)}ms |
 | A dialog and its overlay | Fades and zooms in place | {ms(classes.dialogContent)}ms |
 | A sheet | Slides in from its edge | {ms(classes.sheetContent)}ms |
+| A menu, `FilterMenu` or select on a phone | Rises from the bottom edge as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
 | An auto-hiding header, once scrolling stops | Settles fully in or out | {css.headerSettle}ms |
 | A block a link jumps to (`revealBlock`) | A tint that fades out | {css.anchorFlash}s |
 | A `Skeleton` | Pulses until the content arrives | until then |
