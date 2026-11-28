@@ -189,7 +189,7 @@ const INTERNAL = {
   queryOption: ["query-box.tsx", "OPTION"],
   dialogContent: ["dialog.tsx", "slot:dialog-content"],
   sheetContent: ["sheet.tsx", "slot:sheet-content"],
-  popoverContent: ["popover.tsx", "slot:popover-content"],
+  popoverContent: ["popover.tsx", "FLOATING_POPOVER"],
   tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
   hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
   selectContent: ["select.tsx", "slot:select-content"],

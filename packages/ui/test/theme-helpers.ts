@@ -13,6 +13,7 @@ import {
   type Theme,
 } from "@orz/themes";
 import { afterEach, beforeEach, vi } from "vitest";
+import { MD_UP } from "../src/hooks/use-media-query.ts";
 import { createThemeStore, type ThemeStore } from "../src/theme/index.ts";
 
 /** A `prefers-color-scheme: dark` list the test can flip. */
@@ -26,7 +27,12 @@ export function stubDarkQuery(initial: boolean) {
     removeEventListener: (_type: string, listener: () => void) =>
       listeners.delete(listener),
   };
-  vi.stubGlobal("matchMedia", () => list);
+  // At least md wide, so a ThemeMenu opens as the menu it is on a desktop
+  // rather than a phone's sheet.
+  const wide = { ...list, matches: true, media: MD_UP };
+  vi.stubGlobal("matchMedia", (query: string) =>
+    query === MD_UP ? wide : list,
+  );
   return {
     set(matches: boolean) {
       list.matches = matches;

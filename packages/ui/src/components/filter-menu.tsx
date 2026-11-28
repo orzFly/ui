@@ -32,6 +32,9 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { DropdownMenuItem } from "./dropdown-menu.tsx";
+import { nameOf, SheetFormContext, useSheetForm } from "./menu-sheet/form.ts";
+import { markHandoff } from "./menu-sheet/handoff.ts";
+import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import {
   Popover,
   PopoverAnchor,
@@ -516,6 +519,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   } | null>(null);
   // Changes typed into the menu's box since it opened, for its status.
   const [edits, setEdits] = useState(0);
+  // A sheet's height before the first keystroke: with fewer rows it would
+  // shrink, and the box drop down the screen under the finger.
+  const [sheetHeight, setSheetHeight] = useState<number | null>(null);
   const emptyRow = useRef<HTMLDivElement>(null);
   const subEmptyRow = useRef<HTMLDivElement>(null);
   // The submenu's filter box has focus, and with it the keys.
@@ -573,6 +579,8 @@ export function FilterMenu<R extends FilterMenuRow>({
       renderOverflow: () => (
         <DropdownMenuItem
           onSelect={() => {
+            // On a phone the ⋯ menu's sheet gives way to this one's.
+            markHandoff();
             unit.internal?.store.closeOverflow({ restoreFocus: false });
             // Once the ⋯ menu has let go of the focus, which this one's box takes.
             queueMicrotask(() => openRef.current(true));
@@ -597,14 +605,16 @@ export function FilterMenu<R extends FilterMenuRow>({
   // when the bar may have put the trigger back.
   const fromMore = useRef(false);
   if (open) fromMore.current = overflowed;
+  const form = useSheetForm(open, trigger);
+  const sheet = form.sheet;
 
   // A pick re-lays the bar out, or the caller's row, and moves the trigger
   // or the ⋯; the surface stands where it was while the pointer is on it or
   // near it, so no row slides out from under the pointer, and slides over to
-  // its anchor once the pointer has gone.
+  // its anchor once the pointer has gone. A sheet follows no anchor.
   const holding = usePointerHold(
     () => [content.current, submenu.current],
-    open,
+    open && !sheet,
   );
   const anchorOf = useCallback(
     () => (overflowed ? moreRef?.current : null) ?? trigger.current,
@@ -763,6 +773,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     if (open === wasOpen.current) return;
     wasOpen.current = open;
     setEdits(0);
+    setSheetHeight(null);
     if (!open) report(null);
     else {
       setSubQuery(null);
@@ -791,6 +802,10 @@ export function FilterMenu<R extends FilterMenuRow>({
     subHighlight === null
       ? -1
       : subRows.findIndex((row) => row.id === subHighlight);
+  // In a sheet the submenu takes the menu's place in it: its box and its
+  // rows where the menu's box, header, rows and footer were.
+  const sheetSub = sheet && submenuOpen;
+  const subList = useRef<HTMLDivElement>(null);
 
   // Radix only flips a side submenu to the other side and never shifts it
   // sideways, so where neither side has room it opens below the row instead.
@@ -869,9 +884,10 @@ export function FilterMenu<R extends FilterMenuRow>({
   ]);
 
   // Focus follows whichever box has the keys. Only between the two boxes, or
-  // back from nowhere when the submenu took the focused box away with it.
+  // back from nowhere when the submenu took the focused box away with it. A
+  // sheet shows one side at a time, and moves the focus as it swaps them.
   useLayoutEffect(() => {
-    if (!open) return;
+    if (!open || sheet) return;
     const target = inSubBox ? subInput.current : input.current;
     const active = document.activeElement;
     if (!target || active === target) return;
@@ -883,7 +899,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     ) {
       target.focus({ preventScroll: true });
     }
-  }, [open, inSubBox]);
+  }, [open, sheet, inSubBox]);
   const inSubBoxRef = useRef(inSubBox);
   inSubBoxRef.current = inSubBox;
   // The submenu mounts a render after it opens, so a box entered by → is not
@@ -892,6 +908,25 @@ export function FilterMenu<R extends FilterMenuRow>({
     subInput.current = el;
     if (el && inSubBoxRef.current) el.focus({ preventScroll: true });
   }, []);
+  // A sheet's submenu hides the menu's box and list, wherever the focus was,
+  // and showing them again hides the submenu's: the focus goes to the side
+  // now shown, onto its list unless the keys were already in a box (a fine
+  // pointer's box, or one typed in), so no on-screen keyboard rises unasked.
+  const wasSheetSub = useRef(false);
+  useLayoutEffect(() => {
+    if (sheetSub === wasSheetSub.current) return;
+    wasSheetSub.current = sheetSub;
+    if (!open) return;
+    const fine = finePointer(trigger.current);
+    const target = sheetSub
+      ? inSubBox
+        ? subInput.current
+        : subList.current
+      : fine
+        ? input.current
+        : list.current;
+    target?.focus({ preventScroll: true });
+  }, [sheetSub, open, inSubBox]);
 
   const revealHighlight = useRef(() => {});
   revealHighlight.current = () => {
@@ -1162,11 +1197,31 @@ export function FilterMenu<R extends FilterMenuRow>({
     report(parent ?? null);
   };
 
-  /** Both boxes' keys; `box` says which one they are for, `field` is that box. */
+  /**
+   * A sheet's way out of a submenu: it closes, where `backToParent` leaves it
+   * open beside the menu, and the highlight stays on the row it opened from.
+   */
+  const leaveSubmenu = () => {
+    backToParent();
+    mode.current = "user";
+    setMoved(false);
+  };
+
+  /** A sheet opened from the ⋯ menu's goes back to that menu's sheet. */
+  const backToMore = () => {
+    markHandoff();
+    setOpen(false);
+    unit.internal?.store.setOverflowOpen(true);
+  };
+
+  /**
+   * Both boxes' keys; `box` says which one they are for, `field` is that box,
+   * or none in a sheet's submenu without one, its list holding the focus.
+   */
   const onKeyDown = (
     event: KeyboardEvent,
     box: "menu" | "submenu",
-    field: HTMLInputElement,
+    field: HTMLInputElement | null,
   ) => {
     // Safari ends a composition with an Enter whose isComposing is already
     // false; keyCode 229 still marks it as the IME's.
@@ -1189,7 +1244,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         next = step(from, from.length, -1);
         break;
       case "ArrowRight": {
-        if (inSubmenu || field.selectionStart !== field.value.length) return;
+        if (inSubmenu || field === null) return;
+        if (field.selectionStart !== field.value.length) return;
         if (!parent || !hasSubmenu(parent)) return;
         const first = step(subRows, -1, 1);
         // A filter box is somewhere to go even with every row filtered out.
@@ -1204,12 +1260,14 @@ export function FilterMenu<R extends FilterMenuRow>({
         // The submenu's own box moves its caret first, as → does in the menu's.
         if (
           box === "submenu" &&
+          field !== null &&
           (field.selectionStart !== 0 || field.selectionEnd !== 0)
         ) {
           return;
         }
         event.preventDefault();
-        backToParent();
+        if (sheet) leaveSubmenu();
+        else backToParent();
         return;
       case "Enter": {
         event.preventDefault();
@@ -1249,6 +1307,24 @@ export function FilterMenu<R extends FilterMenuRow>({
     // A character is left to the browser, which types it where the focus
     // now is.
     if (!types(event)) onKeyDown(event, sub ? "submenu" : "menu", box);
+  };
+
+  /**
+   * A sheet's submenu list's keys, where it holds the focus: as the menu's
+   * list does, into the submenu's box if it has one, and from here without.
+   */
+  const onSubListKeyDown = (event: KeyboardEvent) => {
+    // ← goes back from the list itself, wherever the box's caret is.
+    if (event.key === "ArrowLeft") {
+      onKeyDown(event, "submenu", null);
+      return;
+    }
+    const box = subInput.current;
+    if (box !== null && (types(event) || MOVES.has(event.key))) {
+      if (!subKeys) enterSubBox();
+      box.focus({ preventScroll: true });
+    }
+    if (!types(event)) onKeyDown(event, "submenu", box);
   };
 
   // The row's height and the surface's sides: the submenu sits against the
@@ -1305,8 +1381,408 @@ export function FilterMenu<R extends FilterMenuRow>({
       {unit.registered ? <RovingItem>{children}</RovingItem> : children}
     </PopoverTrigger>
   );
+  const titleId = `${base}-title`;
+  const parentRow =
+    sheetSub && highlightIndex >= 0
+      ? document.getElementById(optionId(highlightIndex))
+      : null;
+  const sheetTitle = !sheet
+    ? ""
+    : sheetSub && parent
+      ? (submenuLabel?.(parent) ?? nameOf(parentRow))
+      : (listLabel ?? form.name);
+  const sheetLock = sheetSub ? (ownQuery?.height ?? null) : sheetHeight;
+  // ‹ out of a submenu, or out of a sheet the ⋯ menu's handed over to.
+  const sheetBack = sheetSub
+    ? leaveSubmenu
+    : sheet && fromMore.current
+      ? backToMore
+      : undefined;
+
+  const menuParts = (
+    <>
+      <FilterBox
+        ref={input}
+        aria-label={inputLabel}
+        expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={
+          subIndex >= 0
+            ? subOptionId(subIndex)
+            : highlightIndex < 0
+              ? undefined
+              : optionId(highlightIndex)
+        }
+        placeholder={placeholder}
+        value={query}
+        onChange={(event) => {
+          const text = event.target.value;
+          if (sheet && sheetHeight === null && text !== "") {
+            setSheetHeight(
+              content.current?.getBoundingClientRect().height ?? null,
+            );
+          }
+          setEdits((n) => n + 1);
+          onQueryChange(text);
+        }}
+        onKeyDown={(event) => onKeyDown(event, "menu", event.currentTarget)}
+        // Pressed back into while the submenu's box had the keys.
+        onFocus={() => {
+          if (subKeys) backToParent();
+        }}
+      />
+      {header}
+      <div
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        aria-label={listLabel}
+        aria-labelledby={
+          sheet && listLabel === undefined && sheetTitle !== ""
+            ? titleId
+            : undefined
+        }
+        aria-multiselectable={multiple || undefined}
+        // Where the focus lands without a fine pointer. No ring: the
+        // highlight shows where the keys act, as it does from the box.
+        tabIndex={-1}
+        className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
+        onKeyDown={onListKeyDown}
+        onWheel={stopRevealOnResize}
+        onTouchMove={stopRevealOnResize}
+        // Where a drag of the scrollbar starts, too.
+        onPointerDown={stopRevealOnResize}
+        onPointerEnter={(event) => {
+          pointerIn.current = "list";
+          lastX.current = event.clientX;
+        }}
+        onPointerMove={(event) => {
+          lastX.current = event.clientX;
+        }}
+        onPointerLeave={(event) => {
+          pointerIn.current = null;
+          // A sheet's highlight follows no hover.
+          if (sheet) return;
+          const to = event.relatedTarget;
+          if (to instanceof Node && submenu.current?.contains(to)) return;
+          if (onSeam(event)) {
+            // However long the pointer lingered on the scrollbar on its way.
+            closeUnlessBack(GRACE_MS);
+            return;
+          }
+          if (inGrace(event, false)) {
+            // Crossing the gap toward the submenu; if the pointer never
+            // arrives, the highlight still goes when the grace runs out.
+            closeUnlessBack((grace.current?.until ?? 0) - Date.now());
+            return;
+          }
+          if (highlight !== null) move(null);
+        }}
+      >
+        {rows.length === 0 && (
+          <div
+            ref={emptyRow}
+            role="presentation"
+            className="px-2 py-4 text-center text-muted-foreground text-ui"
+          >
+            {empty(query)}
+          </div>
+        )}
+        {visible.map((section, sectionIndex) => {
+          // By position: a section id may hold spaces, which would split
+          // aria-labelledby's id list.
+          const labelId = `${base}-section-${sectionIndex}`;
+          const options = section.rows.map((row) => {
+            const index = flatIndex++;
+            const highlighted = index === highlightIndex;
+            const pick = pickOf(row, false);
+            const selected = pick === "selected";
+            const split = hasSubmenu(row);
+            // One gutter for every row of a menu with submenus, so what
+            // renderRow puts at the right edge lines up.
+            const gutter = getSubmenu !== undefined;
+            const cell = (
+              <>
+                {boxOf(pick)}
+                {renderRow(row, {
+                  highlighted,
+                  selected,
+                  mixed: pick === "mixed",
+                  query,
+                })}
+                {!multiple && selected && (
+                  <Mark
+                    className={
+                      split ? "right-0.5" : gutter ? "right-7" : "right-2"
+                    }
+                  >
+                    <CheckIcon aria-hidden />
+                  </Mark>
+                )}
+              </>
+            );
+            const link = linkOf(row);
+            const Row = link ? Slot.Root : "div";
+            const content = (
+              <>
+                {split ? (
+                  <span
+                    data-slot="submenu-action"
+                    className={
+                      multiple
+                        ? cn(ACTION_CLASS, "pr-1.5", MULTIPLE_CELL)
+                        : ACTION_CLASS
+                    }
+                  >
+                    {cell}
+                  </span>
+                ) : (
+                  cell
+                )}
+                {split && (
+                  <span
+                    aria-hidden
+                    data-slot="submenu-trigger"
+                    className="relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground"
+                    // A split button's other half: it opens the submenu,
+                    // where the rest of the row picks the row. A touch
+                    // has no hover to open it any other way. In a link
+                    // row it goes nowhere.
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      event.preventDefault();
+                      if (row.disabled || (highlighted && submenuOpen)) return;
+                      clearGrace();
+                      move(row);
+                    }}
+                  >
+                    <span
+                      data-slot="submenu-divider"
+                      className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
+                    />
+                    <ChevronRightIcon aria-hidden />
+                  </span>
+                )}
+              </>
+            );
+            return (
+              <Row
+                key={row.id}
+                ref={highlighted ? anchorRow : undefined}
+                id={optionId(index)}
+                role="option"
+                tabIndex={-1}
+                aria-selected={
+                  multiple ? undefined : highlighted && subIndex < 0
+                }
+                aria-checked={checkedOf(pick)}
+                aria-disabled={row.disabled || undefined}
+                aria-haspopup={split ? "listbox" : undefined}
+                aria-expanded={split ? highlighted && submenuOpen : undefined}
+                data-highlighted={highlighted ? "" : undefined}
+                data-selected={selected ? "" : undefined}
+                data-disabled={row.disabled ? "" : undefined}
+                className={
+                  split
+                    ? ROW_CLASS
+                    : cn(
+                        OPTION_CLASS,
+                        // Room after the content for the check, which a
+                        // box before it replaces, and in a menu with
+                        // submenus for the chevron.
+                        multiple
+                          ? [gutter ? "pr-8" : "pr-1.5", MULTIPLE_CELL]
+                          : gutter
+                            ? "pr-13"
+                            : "pr-8",
+                      )
+                }
+                onPointerMove={(event) => {
+                  // In a sheet a submenu takes the menu's place, which a
+                  // finger brushing a row on its way to a scroll must not do:
+                  // there the ›, or a key, opens one.
+                  if (row.disabled || sheet) return;
+                  // A highlight resting here (the committed row, the first
+                  // hit) still takes the hover, so its submenu opens; and
+                  // back on the parent from its submenu's box, the keys
+                  // come back too.
+                  if (highlighted && moved && subIndex < 0 && !subKeys) {
+                    return;
+                  }
+                  if (inGrace(event)) return;
+                  clearGrace();
+                  move(row);
+                }}
+                onPointerLeave={
+                  highlighted && split && !sheet ? onParentLeave : undefined
+                }
+                onClick={(event: MouseEvent<HTMLElement>) =>
+                  onRowClick(event, row, false)
+                }
+              >
+                {link ? cloneElement(link, undefined, content) : content}
+              </Row>
+            );
+          });
+          return section.label === undefined ? (
+            <Fragment key={section.id}>{options}</Fragment>
+          ) : (
+            // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox
+            <div key={section.id} role="group" aria-labelledby={labelId}>
+              <div
+                id={labelId}
+                className="px-1.5 py-1 text-muted-foreground text-ui-sm"
+              >
+                {section.label}
+              </div>
+              {options}
+            </div>
+          );
+        })}
+      </div>
+      {/* Outside the listbox, which holds options and groups alone. */}
+      <FilterStatus
+        edits={edits}
+        count={rows.length}
+        empty={emptyRow}
+        countLabel={countLabel}
+      />
+      {footer}
+    </>
+  );
+  const submenuParts = (
+    <>
+      {subBox && parent && (
+        <FilterBox
+          ref={subInputRef}
+          aria-label={
+            subFilter.label ??
+            (submenuLabel ? `Filter ${submenuLabel(parent)}` : "Filter")
+          }
+          expanded
+          aria-controls={submenuId}
+          aria-activedescendant={
+            subIndex < 0 ? undefined : subOptionId(subIndex)
+          }
+          placeholder={subFilter.placeholder ?? "Filter…"}
+          value={subText}
+          onChange={(event) => {
+            subMode.current = "hit";
+            setSubQuery({
+              parent: parent.id,
+              text: event.target.value,
+              height:
+                ownQuery?.height ??
+                (sheet
+                  ? content.current
+                  : submenu.current
+                )?.getBoundingClientRect().height ??
+                0,
+              edits: (ownQuery?.edits ?? 0) + 1,
+            });
+          }}
+          onKeyDown={(event) =>
+            onKeyDown(event, "submenu", event.currentTarget)
+          }
+          onFocus={() => {
+            if (!subKeys) enterSubBox();
+          }}
+        />
+      )}
+      <div
+        id={submenuId}
+        role="listbox"
+        aria-label={parent ? submenuLabel?.(parent) : undefined}
+        aria-multiselectable={multiple || undefined}
+        className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
+        // In a sheet it stands in for the menu's list, the focus with it.
+        {...(sheet && {
+          ref: subList,
+          tabIndex: -1,
+          "aria-labelledby":
+            submenuLabel === undefined && sheetTitle !== ""
+              ? titleId
+              : undefined,
+          "aria-activedescendant":
+            subIndex < 0 ? undefined : subOptionId(subIndex),
+          onKeyDown: onSubListKeyDown,
+        })}
+      >
+        {/* Not while it fades out, emptied by the parent it lost. */}
+        {submenuOpen && subRows.length === 0 && (
+          <div
+            ref={subEmptyRow}
+            role="presentation"
+            className="px-2 py-4 text-center text-muted-foreground text-ui"
+          >
+            {empty(subText)}
+          </div>
+        )}
+        {subRows.map((row, index) => {
+          const highlighted = index === subIndex;
+          const pick = pickOf(row, true);
+          const selected = pick === "selected";
+          const link = linkOf(row);
+          const Row = link ? Slot.Root : "div";
+          const content = (
+            <>
+              {boxOf(pick)}
+              {renderRow(row, {
+                highlighted,
+                selected,
+                mixed: pick === "mixed",
+                query: subText,
+              })}
+              {!multiple && selected && (
+                <Mark className="right-2">
+                  <CheckIcon aria-hidden />
+                </Mark>
+              )}
+            </>
+          );
+          return (
+            <Row
+              key={row.id}
+              id={subOptionId(index)}
+              role="option"
+              tabIndex={-1}
+              aria-selected={multiple ? undefined : highlighted}
+              aria-checked={checkedOf(pick)}
+              aria-disabled={row.disabled || undefined}
+              data-highlighted={highlighted ? "" : undefined}
+              data-selected={selected ? "" : undefined}
+              data-disabled={row.disabled ? "" : undefined}
+              className={cn(
+                OPTION_CLASS,
+                multiple ? ["pr-1.5", MULTIPLE_CELL] : "pr-8",
+              )}
+              onPointerMove={(event) => {
+                if (sheet && event.pointerType !== "mouse") return;
+                if (!row.disabled && !highlighted) moveIntoSubmenu(row);
+              }}
+              onClick={(event: MouseEvent<HTMLElement>) =>
+                onRowClick(event, row, true)
+              }
+            >
+              {link ? cloneElement(link, undefined, content) : content}
+            </Row>
+          );
+        })}
+      </div>
+      {subBox && (
+        <FilterStatus
+          edits={ownQuery?.edits ?? 0}
+          count={subRows.length}
+          empty={subEmptyRow}
+          countLabel={countLabel}
+        />
+      )}
+    </>
+  );
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    // A sheet covers the page: what it covers takes no tap, no focus and no
+    // scrolling.
+    <Popover open={open} onOpenChange={setOpen} modal={sheet}>
       {unit.registered ? (
         // A ToolbarButton given as the trigger hides its words to fit as
         // any command's do, counted with this part's width.
@@ -1333,484 +1809,184 @@ export function FilterMenu<R extends FilterMenuRow>({
           wraps the trigger in an anchor of its own only without one, and
           swapping the wrapper in and out remounts the trigger. */}
       <PopoverAnchor virtualRef={{ current: placed }} />
-      <PopoverContent
-        ref={contentRef}
-        align={align}
-        side={side}
-        sideOffset={sideOffset}
-        className={cn(
-          // Under raymond nothing slides, as nothing did in Windows 2000.
-          "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s] raymond:[--filter-menu-slide:0s]",
-          className,
-        )}
-        onPointerDown={onSurfacePointerDown}
-        onMouseDown={onSurfaceMouseDown}
-        onEscapeKeyDown={(event) => {
-          // That Escape cancels the composition, not the menu.
-          if (isComposing(event)) event.preventDefault();
-        }}
-        onOpenAutoFocus={(event) => {
-          // The box, not the first tabbable, which may be in `header`. Without
-          // a fine pointer the list: the box would raise the on-screen
-          // keyboard over the rows before anyone asked to type.
-          event.preventDefault();
-          const target = finePointer(trigger.current)
-            ? input.current
-            : list.current;
-          target?.focus({ preventScroll: true });
-        }}
-        onInteractOutside={(event) => {
-          if (!event.defaultPrevented) interactedOutside.current = true;
-        }}
-        onCloseAutoFocus={(event) => {
-          const direction = tabbing.current;
-          tabbing.current = null;
-          const outside = interactedOutside.current;
-          interactedOutside.current = false;
-          // Radix calls this a task after the surface has gone, the focus
-          // having fallen from it to the body. Found anywhere else, it was
-          // put there since, as another menu opening does, and taking it back
-          // would close that menu. An exit animation keeps this surface
-          // listening long enough to see the move as an outside interaction;
-          // without one, nothing else tells it.
-          const active = document.activeElement;
-          if (active !== null && active !== document.body) {
-            event.preventDefault();
-            return;
-          }
-          // Opened from the ⋯ menu, it goes back to the ⋯. The bar, laid out
-          // again as the surface went, may have moved the trigger since: into
-          // the ⋯, which takes the focus for it, or back onto the bar with
-          // the ⋯ gone, so the trigger takes it. Read from the store: this
-          // handler is the one the surface last rendered with. A click
-          // elsewhere has put the focus there.
-          const inMore =
-            unit.registered &&
-            unit.internal?.store.viewOf(unit.id) === "overflow";
-          const more =
-            (fromMore.current || inMore) && moreRef?.current
-              ? moreRef.current
-              : null;
-          fromMore.current = false;
-          const from = more ?? trigger.current;
-          if (direction === null) {
-            if (outside || !from) return;
-            event.preventDefault();
-            from.focus({ preventScroll: true });
-            // A ToolbarOverflow with nothing in it is held out of sight.
-            if (from === more && document.activeElement !== more) {
-              trigger.current?.focus({ preventScroll: true });
-            }
-            return;
-          }
-          if (!from) return;
-          event.preventDefault();
-          // The surface may already be gone by now, its ref with it.
-          focusBeside(from, direction === "backward", content.current);
-        }}
-      >
-        <FilterBox
-          ref={input}
-          aria-label={inputLabel}
-          expanded={open}
-          aria-controls={listId}
-          aria-activedescendant={
-            subIndex >= 0
-              ? subOptionId(subIndex)
-              : highlightIndex < 0
+      <SheetFormContext.Provider value={sheet}>
+        <PopoverContent
+          ref={contentRef}
+          align={align}
+          side={side}
+          sideOffset={sideOffset}
+          className={cn(
+            // Under raymond nothing slides, as nothing did in Windows 2000.
+            "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s] raymond:[--filter-menu-slide:0s]",
+            className,
+          )}
+          {...(sheet && {
+            "aria-labelledby": sheetTitle === "" ? undefined : titleId,
+            "data-handoff": form.handoff ? "" : undefined,
+            style:
+              sheetLock === null
                 ? undefined
-                : optionId(highlightIndex)
-          }
-          placeholder={placeholder}
-          value={query}
-          onChange={(event) => {
-            setEdits((n) => n + 1);
-            onQueryChange(event.target.value);
-          }}
-          onKeyDown={(event) => onKeyDown(event, "menu", event.currentTarget)}
-          // Pressed back into while the submenu's box had the keys.
-          onFocus={() => {
-            if (subKeys) backToParent();
-          }}
-        />
-        {header}
-        <div
-          ref={listRef}
-          id={listId}
-          role="listbox"
-          aria-label={listLabel}
-          aria-multiselectable={multiple || undefined}
-          // Where the focus lands without a fine pointer. No ring: the
-          // highlight shows where the keys act, as it does from the box.
-          tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
-          onKeyDown={onListKeyDown}
-          onWheel={stopRevealOnResize}
-          onTouchMove={stopRevealOnResize}
-          // Where a drag of the scrollbar starts, too.
-          onPointerDown={stopRevealOnResize}
-          onPointerEnter={(event) => {
-            pointerIn.current = "list";
-            lastX.current = event.clientX;
-          }}
-          onPointerMove={(event) => {
-            lastX.current = event.clientX;
-          }}
-          onPointerLeave={(event) => {
-            pointerIn.current = null;
-            const to = event.relatedTarget;
-            if (to instanceof Node && submenu.current?.contains(to)) return;
-            if (onSeam(event)) {
-              // However long the pointer lingered on the scrollbar on its way.
-              closeUnlessBack(GRACE_MS);
+                : {
+                    minHeight: `min(${sheetLock}px, var(--menu-sheet-room, 100dvh) - 3rem)`,
+                  },
+          })}
+          onPointerDown={onSurfacePointerDown}
+          onMouseDown={onSurfaceMouseDown}
+          onEscapeKeyDown={(event) => {
+            // That Escape cancels the composition, not the menu.
+            if (isComposing(event)) {
+              event.preventDefault();
               return;
             }
-            if (inGrace(event, false)) {
-              // Crossing the gap toward the submenu; if the pointer never
-              // arrives, the highlight still goes when the grace runs out.
-              closeUnlessBack((grace.current?.until ?? 0) - Date.now());
+            // A sheet's Escape goes back where its ‹ goes.
+            if (!sheet || sheetBack === undefined) return;
+            event.preventDefault();
+            sheetBack();
+          }}
+          onOpenAutoFocus={(event) => {
+            // The box, not the first tabbable, which may be in `header`. Without
+            // a fine pointer the list: the box would raise the on-screen
+            // keyboard over the rows before anyone asked to type.
+            event.preventDefault();
+            const target = finePointer(trigger.current)
+              ? input.current
+              : list.current;
+            target?.focus({ preventScroll: true });
+          }}
+          onInteractOutside={(event) => {
+            if (!event.defaultPrevented) interactedOutside.current = true;
+          }}
+          onCloseAutoFocus={(event) => {
+            const direction = tabbing.current;
+            tabbing.current = null;
+            const outside = interactedOutside.current;
+            interactedOutside.current = false;
+            // Radix calls this a task after the surface has gone, the focus
+            // having fallen from it to the body. Found anywhere else, it was
+            // put there since, as another menu opening does, and taking it back
+            // would close that menu. An exit animation keeps this surface
+            // listening long enough to see the move as an outside interaction;
+            // without one, nothing else tells it.
+            const active = document.activeElement;
+            if (active !== null && active !== document.body) {
+              event.preventDefault();
               return;
             }
-            if (highlight !== null) move(null);
+            // Opened from the ⋯ menu, it goes back to the ⋯. The bar, laid out
+            // again as the surface went, may have moved the trigger since: into
+            // the ⋯, which takes the focus for it, or back onto the bar with
+            // the ⋯ gone, so the trigger takes it. Read from the store: this
+            // handler is the one the surface last rendered with. A click
+            // elsewhere has put the focus there.
+            const inMore =
+              unit.registered &&
+              unit.internal?.store.viewOf(unit.id) === "overflow";
+            const more =
+              (fromMore.current || inMore) && moreRef?.current
+                ? moreRef.current
+                : null;
+            fromMore.current = false;
+            const from = more ?? trigger.current;
+            if (direction === null) {
+              // A tap outside a sheet lands on its scrim, which takes no focus.
+              if ((outside && !sheet) || !from) return;
+              event.preventDefault();
+              from.focus({ preventScroll: true });
+              // A ToolbarOverflow with nothing in it is held out of sight.
+              if (from === more && document.activeElement !== more) {
+                trigger.current?.focus({ preventScroll: true });
+              }
+              return;
+            }
+            if (!from) return;
+            event.preventDefault();
+            // The surface may already be gone by now, its ref with it.
+            focusBeside(from, direction === "backward", content.current);
           }}
         >
-          {rows.length === 0 && (
-            <div
-              ref={emptyRow}
-              role="presentation"
-              className="px-2 py-4 text-center text-muted-foreground text-ui"
-            >
-              {empty(query)}
-            </div>
+          {sheet && (
+            <MenuSheetTitleBar
+              id={titleId}
+              title={sheetTitle}
+              onBack={sheetBack}
+              onClose={() => setOpen(false)}
+            />
           )}
-          {visible.map((section, sectionIndex) => {
-            // By position: a section id may hold spaces, which would split
-            // aria-labelledby's id list.
-            const labelId = `${base}-section-${sectionIndex}`;
-            const options = section.rows.map((row) => {
-              const index = flatIndex++;
-              const highlighted = index === highlightIndex;
-              const pick = pickOf(row, false);
-              const selected = pick === "selected";
-              const split = hasSubmenu(row);
-              // One gutter for every row of a menu with submenus, so what
-              // renderRow puts at the right edge lines up.
-              const gutter = getSubmenu !== undefined;
-              const cell = (
-                <>
-                  {boxOf(pick)}
-                  {renderRow(row, {
-                    highlighted,
-                    selected,
-                    mixed: pick === "mixed",
-                    query,
-                  })}
-                  {!multiple && selected && (
-                    <Mark
-                      className={
-                        split ? "right-0.5" : gutter ? "right-7" : "right-2"
+          {sheet ? (
+            <div className={sheetSub ? "hidden" : "contents"}>{menuParts}</div>
+          ) : (
+            menuParts
+          )}
+          {sheet ? (
+            sheetSub && submenuParts
+          ) : (
+            // Inside the parent's content, so Radix counts it as a child layer:
+            // pressing in it is not "outside" the menu.
+            <Popover open={submenuOpen}>
+              <PopoverAnchor virtualRef={anchor} />
+              <PopoverContent
+                ref={submenuRef}
+                side={subBelow ? "bottom" : "right"}
+                align="start"
+                sideOffset={0}
+                className={cn(
+                  "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-60 flex-col overflow-hidden p-0",
+                  // placeSubmenu measures this width to decide whether it fits
+                  // beside the menu. Capped to the room beside it, it would
+                  // always fit, and stay there ever narrower instead of dropping.
+                  !subBelow && "max-w-none",
+                )}
+                style={
+                  ownQuery
+                    ? {
+                        minHeight: `min(${ownQuery.height}px, var(--radix-popover-content-available-height))`,
                       }
-                    >
-                      <CheckIcon aria-hidden />
-                    </Mark>
-                  )}
-                </>
-              );
-              const link = linkOf(row);
-              const Row = link ? Slot.Root : "div";
-              const content = (
-                <>
-                  {split ? (
-                    <span
-                      data-slot="submenu-action"
-                      className={
-                        multiple
-                          ? cn(ACTION_CLASS, "pr-1.5", MULTIPLE_CELL)
-                          : ACTION_CLASS
-                      }
-                    >
-                      {cell}
-                    </span>
-                  ) : (
-                    cell
-                  )}
-                  {split && (
-                    <span
-                      aria-hidden
-                      data-slot="submenu-trigger"
-                      className="relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground"
-                      // A split button's other half: it opens the submenu,
-                      // where the rest of the row picks the row. A touch
-                      // has no hover to open it any other way. In a link
-                      // row it goes nowhere.
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        event.preventDefault();
-                        if (row.disabled || (highlighted && submenuOpen))
-                          return;
-                        clearGrace();
-                        move(row);
-                      }}
-                    >
-                      <span
-                        data-slot="submenu-divider"
-                        className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
-                      />
-                      <ChevronRightIcon aria-hidden />
-                    </span>
-                  )}
-                </>
-              );
-              return (
-                <Row
-                  key={row.id}
-                  ref={highlighted ? anchorRow : undefined}
-                  id={optionId(index)}
-                  role="option"
-                  tabIndex={-1}
-                  aria-selected={
-                    multiple ? undefined : highlighted && subIndex < 0
-                  }
-                  aria-checked={checkedOf(pick)}
-                  aria-disabled={row.disabled || undefined}
-                  aria-haspopup={split ? "listbox" : undefined}
-                  aria-expanded={split ? highlighted && submenuOpen : undefined}
-                  data-highlighted={highlighted ? "" : undefined}
-                  data-selected={selected ? "" : undefined}
-                  data-disabled={row.disabled ? "" : undefined}
-                  className={
-                    split
-                      ? ROW_CLASS
-                      : cn(
-                          OPTION_CLASS,
-                          // Room after the content for the check, which a
-                          // box before it replaces, and in a menu with
-                          // submenus for the chevron.
-                          multiple
-                            ? [gutter ? "pr-8" : "pr-1.5", MULTIPLE_CELL]
-                            : gutter
-                              ? "pr-13"
-                              : "pr-8",
-                        )
-                  }
-                  onPointerMove={(event) => {
-                    if (row.disabled) return;
-                    // A highlight resting here (the committed row, the first
-                    // hit) still takes the hover, so its submenu opens; and
-                    // back on the parent from its submenu's box, the keys
-                    // come back too.
-                    if (highlighted && moved && subIndex < 0 && !subKeys) {
-                      return;
-                    }
-                    if (inGrace(event)) return;
-                    clearGrace();
-                    move(row);
-                  }}
-                  onPointerLeave={
-                    highlighted && split ? onParentLeave : undefined
-                  }
-                  onClick={(event: MouseEvent<HTMLElement>) =>
-                    onRowClick(event, row, false)
-                  }
-                >
-                  {link ? cloneElement(link, undefined, content) : content}
-                </Row>
-              );
-            });
-            return section.label === undefined ? (
-              <Fragment key={section.id}>{options}</Fragment>
-            ) : (
-              // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox
-              <div key={section.id} role="group" aria-labelledby={labelId}>
-                <div
-                  id={labelId}
-                  className="px-1.5 py-1 text-muted-foreground text-ui-sm"
-                >
-                  {section.label}
-                </div>
-                {options}
-              </div>
-            );
-          })}
-        </div>
-        {/* Outside the listbox, which holds options and groups alone. */}
-        <FilterStatus
-          edits={edits}
-          count={rows.length}
-          empty={emptyRow}
-          countLabel={countLabel}
-        />
-        {footer}
-        {/* Inside the parent's content, so Radix counts it as a child layer:
-            pressing in it is not "outside" the menu. */}
-        <Popover open={submenuOpen}>
-          <PopoverAnchor virtualRef={anchor} />
-          <PopoverContent
-            ref={submenuRef}
-            side={subBelow ? "bottom" : "right"}
-            align="start"
-            sideOffset={0}
-            className={cn(
-              "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-60 flex-col overflow-hidden p-0",
-              // placeSubmenu measures this width to decide whether it fits
-              // beside the menu. Capped to the room beside it, it would
-              // always fit, and stay there ever narrower instead of dropping.
-              !subBelow && "max-w-none",
-            )}
-            style={
-              ownQuery
-                ? {
-                    minHeight: `min(${ownQuery.height}px, var(--radix-popover-content-available-height))`,
-                  }
-                : undefined
-            }
-            onOpenAutoFocus={(event) => event.preventDefault()}
-            onCloseAutoFocus={(event) => event.preventDefault()}
-            onInteractOutside={(event) => {
-              const target = event.target;
-              if (target instanceof Node && content.current?.contains(target))
-                event.preventDefault();
-            }}
-            // The topmost layer gets Escape, so the menu's own keys live here
-            // while the submenu is open.
-            onEscapeKeyDown={(event) => {
-              event.preventDefault();
-              if (isComposing(event)) return;
-              if (subIndex >= 0 || inSubBox) backToParent();
-              else setOpen(false);
-            }}
-            onPointerDown={onSurfacePointerDown}
-            onMouseDown={onSurfaceMouseDown}
-            // Hover only: a tap's leave comes with the pointer lifting, not
-            // moving off, and would close the submenu under the tap.
-            onPointerEnter={(event) => {
-              if (event.pointerType === "touch") return;
-              pointerIn.current = "submenu";
-              clearGrace();
-              // Typing with the pointer over a submenu filters the submenu.
-              if (subBox && !subKeys) enterSubBox();
-            }}
-            onPointerLeave={(event) => {
-              if (event.pointerType === "touch") return;
-              pointerIn.current = null;
-              const to = event.relatedTarget;
-              if (to instanceof Node && list.current?.contains(to)) return;
-              if (onSeam(event)) closeUnlessBack(GRACE_MS);
-              else move(null);
-            }}
-          >
-            {subBox && parent && (
-              <FilterBox
-                ref={subInputRef}
-                aria-label={
-                  subFilter.label ??
-                  (submenuLabel ? `Filter ${submenuLabel(parent)}` : "Filter")
+                    : undefined
                 }
-                expanded
-                aria-controls={submenuId}
-                aria-activedescendant={
-                  subIndex < 0 ? undefined : subOptionId(subIndex)
-                }
-                placeholder={subFilter.placeholder ?? "Filter…"}
-                value={subText}
-                onChange={(event) => {
-                  subMode.current = "hit";
-                  setSubQuery({
-                    parent: parent.id,
-                    text: event.target.value,
-                    height:
-                      ownQuery?.height ??
-                      submenu.current?.getBoundingClientRect().height ??
-                      0,
-                    edits: (ownQuery?.edits ?? 0) + 1,
-                  });
+                onOpenAutoFocus={(event) => event.preventDefault()}
+                onCloseAutoFocus={(event) => event.preventDefault()}
+                onInteractOutside={(event) => {
+                  const target = event.target;
+                  if (
+                    target instanceof Node &&
+                    content.current?.contains(target)
+                  )
+                    event.preventDefault();
                 }}
-                onKeyDown={(event) =>
-                  onKeyDown(event, "submenu", event.currentTarget)
-                }
-                onFocus={() => {
-                  if (!subKeys) enterSubBox();
+                // The topmost layer gets Escape, so the menu's own keys live here
+                // while the submenu is open.
+                onEscapeKeyDown={(event) => {
+                  event.preventDefault();
+                  if (isComposing(event)) return;
+                  if (subIndex >= 0 || inSubBox) backToParent();
+                  else setOpen(false);
                 }}
-              />
-            )}
-            <div
-              id={submenuId}
-              role="listbox"
-              aria-label={parent ? submenuLabel?.(parent) : undefined}
-              aria-multiselectable={multiple || undefined}
-              className="min-h-0 flex-1 overflow-y-auto p-1"
-            >
-              {/* Not while it fades out, emptied by the parent it lost. */}
-              {submenuOpen && subRows.length === 0 && (
-                <div
-                  ref={subEmptyRow}
-                  role="presentation"
-                  className="px-2 py-4 text-center text-muted-foreground text-ui"
-                >
-                  {empty(subText)}
-                </div>
-              )}
-              {subRows.map((row, index) => {
-                const highlighted = index === subIndex;
-                const pick = pickOf(row, true);
-                const selected = pick === "selected";
-                const link = linkOf(row);
-                const Row = link ? Slot.Root : "div";
-                const content = (
-                  <>
-                    {boxOf(pick)}
-                    {renderRow(row, {
-                      highlighted,
-                      selected,
-                      mixed: pick === "mixed",
-                      query: subText,
-                    })}
-                    {!multiple && selected && (
-                      <Mark className="right-2">
-                        <CheckIcon aria-hidden />
-                      </Mark>
-                    )}
-                  </>
-                );
-                return (
-                  <Row
-                    key={row.id}
-                    id={subOptionId(index)}
-                    role="option"
-                    tabIndex={-1}
-                    aria-selected={multiple ? undefined : highlighted}
-                    aria-checked={checkedOf(pick)}
-                    aria-disabled={row.disabled || undefined}
-                    data-highlighted={highlighted ? "" : undefined}
-                    data-selected={selected ? "" : undefined}
-                    data-disabled={row.disabled ? "" : undefined}
-                    className={cn(
-                      OPTION_CLASS,
-                      multiple ? ["pr-1.5", MULTIPLE_CELL] : "pr-8",
-                    )}
-                    onPointerMove={() => {
-                      if (!row.disabled && !highlighted) moveIntoSubmenu(row);
-                    }}
-                    onClick={(event: MouseEvent<HTMLElement>) =>
-                      onRowClick(event, row, true)
-                    }
-                  >
-                    {link ? cloneElement(link, undefined, content) : content}
-                  </Row>
-                );
-              })}
-            </div>
-            {subBox && (
-              <FilterStatus
-                edits={ownQuery?.edits ?? 0}
-                count={subRows.length}
-                empty={subEmptyRow}
-                countLabel={countLabel}
-              />
-            )}
-          </PopoverContent>
-        </Popover>
-      </PopoverContent>
+                onPointerDown={onSurfacePointerDown}
+                onMouseDown={onSurfaceMouseDown}
+                // Hover only: a tap's leave comes with the pointer lifting, not
+                // moving off, and would close the submenu under the tap.
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "touch") return;
+                  pointerIn.current = "submenu";
+                  clearGrace();
+                  // Typing with the pointer over a submenu filters the submenu.
+                  if (subBox && !subKeys) enterSubBox();
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "touch") return;
+                  pointerIn.current = null;
+                  const to = event.relatedTarget;
+                  if (to instanceof Node && list.current?.contains(to)) return;
+                  if (onSeam(event)) closeUnlessBack(GRACE_MS);
+                  else move(null);
+                }}
+              >
+                {submenuParts}
+              </PopoverContent>
+            </Popover>
+          )}
+        </PopoverContent>
+      </SheetFormContext.Provider>
     </Popover>
   );
 }
