@@ -38,6 +38,12 @@ export type ContentSource =
        * viewer does not open it, and a link to it is its `url` as written.
        */
       pending?: boolean;
+      /**
+       * What the document embedding the file says it shows, as an `<img>`'s alt: a markdown
+       * image's alt text, say. An empty string says the picture adds nothing to the text around
+       * it. Default: the file's name. The viewer names the file by its name, whatever this says.
+       */
+      alt?: string;
     };
 
 /** "document": inside a flow of other content (a fence, an embed). "viewer": owns the surface. */

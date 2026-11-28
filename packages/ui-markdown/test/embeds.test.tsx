@@ -290,11 +290,23 @@ describe("paragraphs carrying embeds", () => {
     expect(container.querySelector(".markdown-paragraph")).toBeNull();
   });
 
-  it("keeps a <p> when nothing registered accepts the embed", () => {
+  it("keeps a <p> when nothing registered accepts the embed, and links the file (UI-298)", () => {
     const { container } = render(
       <Markdown plugins={PLUGINS}>{"See ![outer](files/outer.md)"}</Markdown>,
     );
-    expect(container.querySelector("p > img")).not.toBeNull();
+    expect(container.querySelector("img")).toBeNull();
+    const link = container.querySelector("p > a");
+    expect(link?.getAttribute("href")).toBe("/files/outer.md");
+    expect(link?.textContent).toBe("outer.md");
+  });
+
+  it("keeps an image nothing registered accepts the markdown's own <img>", () => {
+    const { container } = render(
+      <Markdown plugins={PLUGINS}>{"See ![shot](files/shot.png)"}</Markdown>,
+    );
+    expect(container.querySelector("p > img")?.getAttribute("src")).toBe(
+      "files/shot.png",
+    );
   });
 });
 
@@ -485,10 +497,42 @@ describe("an embedded image", () => {
 
   it("is a link to the file that opens the viewer", () => {
     draw("![shot](shots/a.png)");
-    const link = screen.getByRole("link", { name: "a.png" });
+    const link = screen.getByRole("link", { name: "shot" });
     expect(link.getAttribute("href")).toBe("/files/a.png");
     expect(fireEvent.click(link)).toBe(false);
     expect(screen.getByRole("dialog")).toBeTruthy();
+  });
+
+  it("keeps the author's alt, and names its link by the file where the alt is empty (UI-299)", () => {
+    const { container } = draw("![after](shots/a.png) ![](shots/b.png)");
+    const [after, plain] = container.querySelectorAll("img");
+    expect(after?.getAttribute("alt")).toBe("after");
+    expect(plain?.getAttribute("alt")).toBe("b.png");
+    expect(screen.getByRole("link", { name: "b.png" })).toBeTruthy();
+  });
+
+  it("keeps an empty alt empty outside a viewer", () => {
+    const { container } = render(
+      <ContentRenderers renderers={[imageContent()]}>
+        <Markdown plugins={[markdownEmbeds({ resolve: shots })]}>
+          {"![after](shots/a.png) ![](shots/b.png)"}
+        </Markdown>
+      </ContentRenderers>,
+    );
+    const alts = [...container.querySelectorAll("img")].map((img) =>
+      img.getAttribute("alt"),
+    );
+    expect(alts).toEqual(["after", ""]);
+  });
+
+  it.each([
+    ["is all the link holds, names the link by the file", "", "a.png"],
+    ["sits beside the link's text, stays empty", " Docs", ""],
+  ])("inside a link, an empty alt that %s", (_, beside, alt) => {
+    const { container } = draw(
+      `[![](shots/a.png)${beside}](https://example.com/)`,
+    );
+    expect(container.querySelector("img")?.getAttribute("alt")).toBe(alt);
   });
 
   it("inside a link stays a plain image, the link's to click (UI-249)", () => {

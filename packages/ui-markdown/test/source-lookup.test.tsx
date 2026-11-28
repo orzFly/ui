@@ -161,9 +161,9 @@ describe("an inline image", () => {
     const { container } = draw(IMAGE, { resolve, useSource: files.useSource });
     files.answer("files/shot.png", found("shot.png"));
     expect(pending(container)).toBeNull();
-    expect(container.querySelector("img")?.getAttribute("src")).toBe(
-      "/download/shot.png",
-    );
+    const img = container.querySelector("img");
+    expect(img?.getAttribute("src")).toBe("/download/shot.png");
+    expect(img?.getAttribute("alt")).toBe("settings");
   });
 
   it.each([
@@ -307,6 +307,94 @@ describe("a lookup that turns an inline address into a block", () => {
     expect(link?.getAttribute("title")).toBe("notes.md");
     expect(container.querySelector("[data-slot=content-frame]")).toBeNull();
     expect(container.querySelector(".markdown-paragraph")).toBeNull();
+  });
+});
+
+describe("a lookup that finds a file nothing draws (UI-298)", () => {
+  const PDF = { mime: "application/pdf" };
+
+  it("draws a text file's address as a link, in the paragraph the address laid out", () => {
+    const files = lookup();
+    const { container } = draw("![](files/notes.txt)", {
+      resolve,
+      useSource: files.useSource,
+    });
+    files.answer("files/notes.txt", found("notes.txt", PDF));
+    expect(container.querySelector("img")).toBeNull();
+    const link = container.querySelector("div.markdown-paragraph > a");
+    expect(link?.getAttribute("href")).toBe("/download/notes.txt");
+    expect(link?.textContent).toBe("notes.txt");
+  });
+
+  it("never reads a markdown file's address as markdown", async () => {
+    const files = lookup();
+    const load = vi.fn(async () => "%PDF-1.7");
+    const { container } = draw("![](files/notes.md)", {
+      resolve,
+      useSource: files.useSource,
+    });
+    files.answer("files/notes.md", found("notes.md", { ...PDF, load }));
+    await settle();
+    expect(load).not.toHaveBeenCalled();
+    expect(container.querySelector("[data-slot=content-frame]")).toBeNull();
+    expect(
+      container.querySelector("div.markdown-paragraph > a")?.textContent,
+    ).toBe("notes.md");
+  });
+
+  it("draws an image's address as a link, in the <p>", () => {
+    const files = lookup();
+    const { container } = draw("See ![](files/shot.png) here", {
+      resolve,
+      useSource: files.useSource,
+    });
+    files.answer("files/shot.png", found("shot.png", PDF));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("p > a")?.textContent).toBe("shot.png");
+  });
+
+  it("is the chip as no link of its own inside a link", () => {
+    const files = lookup();
+    const { container } = draw("[![](files/notes.txt)](https://example.com/)", {
+      resolve,
+      useSource: files.useSource,
+    });
+    files.answer("files/notes.txt", found("notes.txt", PDF));
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelectorAll("a")).toHaveLength(1);
+    const chip = container.querySelector("[data-slot=link-chip]");
+    expect(chip?.tagName).toBe("SPAN");
+    expect(chip?.textContent).toBe("notes.txt");
+    expect(chip?.closest("a")?.getAttribute("href")).toBe(
+      "https://example.com/",
+    );
+  });
+
+  it("is a link of the address as written while looked up, loading nothing", () => {
+    const { useSource } = lookup();
+    const { container } = draw("See ![](files/report.pdf) here", {
+      resolve,
+      useSource,
+    });
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector("p > a")?.getAttribute("href")).toBe(
+      "/files/report.pdf",
+    );
+  });
+});
+
+describe("a lookup that turns an inline address into a block inside a link", () => {
+  it("draws the file as the chip, no link of its own", () => {
+    const files = lookup();
+    const { container } = draw("[![](files/shot.png)](https://example.com/)", {
+      resolve,
+      useSource: files.useSource,
+    });
+    files.answer("files/shot.png", found("notes.md"));
+    expect(container.querySelectorAll("a")).toHaveLength(1);
+    expect(
+      container.querySelector("a > [data-slot=link-chip]")?.textContent,
+    ).toBe("notes.md");
   });
 });
 
