@@ -103,8 +103,13 @@ of the menu's sheet, its box under the title bar, and the sheet sits on the keyb
 ## Closing
 
 Every overlay closes on Escape, and a Dialog, Sheet, Popover and menu on a click or tap outside
-them. Focus returns to the trigger that opened them. A Dialog or Sheet also has its own close
-button in the corner, so it can be closed with one tap on a phone, where there is no Escape key.
+them. Focus returns to the trigger that opened them. A Dialog, a Sheet, a `DropdownMenu`, a
+`Select` and any menu open as a sheet hold the page still while they are open, and the click or tap
+that closes one does nothing else: it follows no link and opens no other menu. A tap closes it as
+the finger lifts. A Popover, and a `FilterMenu` beside its trigger, leave the page live: the click
+that closes one also does what it would have done, so it can go straight to the next field. A
+Dialog or Sheet also has its own close button in the corner, so it can be closed with one tap on a
+phone, where there is no Escape key.
 
 A Dialog whose title shares a row with commands on its subject (download, zoom, paging) puts them
 in a `DialogTitleBar`, ending with a `DialogCloseButton` in place of the corner one. The row is a

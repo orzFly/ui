@@ -15,6 +15,7 @@ import { cn } from "../lib/utils.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 
@@ -22,6 +23,7 @@ import { useComposedRef } from "./overflow/util.ts";
 const SelectFormContext = createContext<
   | ({
       triggerRef: React.RefObject<HTMLButtonElement | null>;
+      open: boolean;
       setOpen: (open: boolean) => void;
     } & SheetForm)
   | null
@@ -47,7 +49,7 @@ function Select({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const form = useSheetForm(open, triggerRef);
   return (
-    <SelectFormContext.Provider value={{ triggerRef, setOpen, ...form }}>
+    <SelectFormContext.Provider value={{ triggerRef, open, setOpen, ...form }}>
       <SelectPrimitive.Root
         data-slot="select"
         open={open}
@@ -128,6 +130,7 @@ function SelectContent({
   align = "center",
   avoidCollisions,
   container,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
   /** Where the list is portalled. Default `document.body`; an element in fullscreen needs its own. */
@@ -142,6 +145,12 @@ function SelectContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  // Radix's select is always modal.
+  const tapOutside = useTapOutside(
+    form?.open ?? false,
+    () => form?.setOpen(false),
+    onPointerDownOutside,
+  );
   // Radix brings the picked item just into view; in a sheet, as tall as the
   // screen allows, it stands in the middle, the choices around it.
   useEffect(() => {
@@ -174,6 +183,7 @@ function SelectContent({
         position={position}
         align={align}
         avoidCollisions={sheet ? false : avoidCollisions}
+        onPointerDownOutside={tapOutside}
         {...props}
         {...(sheet && {
           "data-form": "sheet",

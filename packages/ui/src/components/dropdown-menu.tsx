@@ -23,6 +23,7 @@ import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
 
@@ -34,6 +35,8 @@ const OpenContext = createContext<
       live: React.RefObject<boolean>;
       /** The trigger, which decides the form and names a sheet. */
       triggerRef: React.RefObject<HTMLElement | null>;
+      /** Whether the page around it takes no taps while it is open. */
+      modal: boolean;
     } & SheetForm)
   | null
 >(null);
@@ -191,15 +194,18 @@ function DropdownMenu({
   };
   const triggerRef = useRef<HTMLElement | null>(null);
   const form = useSheetForm(open, triggerRef);
+  // A sheet covers the page: what it covers takes no tap, no focus and no
+  // scrolling. Radix's own default is modal too.
+  const held = form.sheet || modal !== false;
   return (
-    <OpenContext.Provider value={{ open, setOpen, live, triggerRef, ...form }}>
+    <OpenContext.Provider
+      value={{ open, setOpen, live, triggerRef, modal: held, ...form }}
+    >
       <DropdownMenuPrimitive.Root
         data-slot="dropdown-menu"
         open={open}
         onOpenChange={setOpen}
-        // A sheet covers the page: what it covers takes no tap, no focus and
-        // no scrolling.
-        modal={form.sheet ? true : modal}
+        modal={held}
         {...props}
       />
     </OpenContext.Provider>
@@ -316,6 +322,7 @@ function DropdownMenuContent({
   collisionPadding = 8,
   avoidCollisions,
   onCloseAutoFocus,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
   const menu = useContext(OpenContext);
@@ -324,6 +331,11 @@ function DropdownMenuContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  const tapOutside = useTapOutside(
+    (menu?.open ?? false) && (menu?.modal ?? true),
+    () => menu?.setOpen(false),
+    onPointerDownOutside,
+  );
   const title = sheet ? (props["aria-label"] ?? menu?.name ?? "") : "";
   return (
     <DropdownMenuPrimitive.Portal>
@@ -335,6 +347,7 @@ function DropdownMenuContent({
         sticky={sticky}
         collisionPadding={roundedEdgePadding(collisionPadding)}
         avoidCollisions={sheet ? false : avoidCollisions}
+        onPointerDownOutside={tapOutside}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
           if (event.defaultPrevented) return;
