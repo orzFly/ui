@@ -8,7 +8,14 @@ import {
 import { Slider as SliderPrimitive } from "radix-ui";
 import type * as React from "react";
 import type { ReactElement, ReactNode } from "react";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   type ColorFormat,
   contrastRatio,
@@ -108,8 +115,37 @@ const clamp = (v: number, lo: number, hi: number) =>
 const wrapHue = (h: number) => ((h % 360) + 360) % 360;
 const round = (v: number, digits: number) => String(Number(v.toFixed(digits)));
 
+/**
+ * A number for markup, cut to the float32 a browser keeps a colour channel or a length in, in the
+ * fewest digits that name it. The language leaves the last bit of Math.pow, cbrt and atan2 to the
+ * engine, so a server converts a colour a hair apart from the browser that hydrates it (Node 22
+ * and Chromium 156 do), and their full digits differ where their float32s all but never do. Any
+ * fixed number of places would move what is drawn: a flat gradient dithers, and a channel a
+ * float32 step below a level loses it in a few pixels.
+ */
+function float32(v: number): string {
+  if (Math.abs(v) < NOISE) return "0";
+  const kept = Math.fround(v);
+  for (let digits = 1; digits < 9; digits++) {
+    const text = kept.toPrecision(digits);
+    if (Math.fround(Number(text)) === kept) return String(Number(text));
+  }
+  return String(Number(kept.toPrecision(9)));
+}
+
+// Within this of 0 a number is what is left of a conversion that came to 0 on one side, a grey's
+// chroma or a hue at red, and a float32 is fine enough there to spell the leftover out. It draws
+// nothing: the least chroma of a hex colour that is not grey, #feffff's, is a thousand times more.
+const NOISE = 1e-6;
+
+// A hue just under 360 is the same leftover on the other side of 0.
+const hue = (h: number) => float32(h > 360 - NOISE ? 0 : h);
+const percent = (v: number) => `${float32(v * 100)}%`;
+
 function css(color: Oklch, alpha = color.alpha): string {
-  return `oklch(${color.l} ${color.c} ${color.h} / ${alpha})`;
+  // A grey's hue is the angle of its leftover chroma.
+  const h = color.c < NOISE ? "0" : hue(color.h);
+  return `oklch(${float32(color.l)} ${float32(color.c)} ${h} / ${float32(alpha)})`;
 }
 
 function culoriOf(color: Oklch) {
@@ -527,9 +563,15 @@ interface EyeDropperLike {
 }
 
 function eyeDropperClass(): (new () => EyeDropperLike) | null {
-  if (typeof window === "undefined") return null;
   const ctor = (window as { EyeDropper?: new () => EyeDropperLike }).EyeDropper;
   return ctor ?? null;
+}
+
+const subscribeNothing = () => () => {};
+
+/** Null on the server and through hydration, which cannot know whether the browser has one. */
+function useEyeDropperClass() {
+  return useSyncExternalStore(subscribeNothing, eyeDropperClass, () => null);
 }
 
 /** A controlled colour input: area, hue and alpha sliders, text and channel fields, swatches. */
@@ -870,7 +912,7 @@ export function ColorPicker({
   };
 
   // --- eyedropper ---
-  const EyeDropper = eyeDropperClass();
+  const EyeDropper = useEyeDropperClass();
   const showEyeDropper = eyeDropper && !disabled && EyeDropper !== null;
   const pickFromScreen = async () => {
     if (EyeDropper === null) return;
@@ -1012,7 +1054,7 @@ export function ColorPicker({
         style={
           shown === "hsv"
             ? {
-                background: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hsv.h} 100% 50%))`,
+                backgroundImage: `linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, hsl(${hue(hsv.h)} 100% 50%))`,
               }
             : undefined
         }
@@ -1076,7 +1118,7 @@ export function ColorPicker({
           data-thumb
           data-pinned={pinned || undefined}
           className="pointer-events-none absolute -mt-[7px] -ml-[7px] size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] data-pinned:outline-[1.5px] data-pinned:outline-offset-2 data-pinned:outline-destructive/70 data-pinned:outline-dashed"
-          style={{ left: `${areaX * 100}%`, top: `${areaY * 100}%` }}
+          style={{ left: percent(areaX), top: percent(areaY) }}
         />
         <span
           aria-hidden
@@ -1103,7 +1145,7 @@ export function ColorPicker({
           trackStyle={
             shown === "hsv"
               ? {
-                  background:
+                  backgroundImage:
                     "linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
                 }
               : undefined
@@ -1149,7 +1191,7 @@ export function ColorPicker({
           <span
             className="absolute inset-0"
             style={{
-              background: `linear-gradient(to right, ${css(color, 0)}, ${css(color, 1)})`,
+              backgroundImage: `linear-gradient(to right, ${css(color, 0)}, ${css(color, 1)})`,
             }}
           />
         </TrackSlider>
@@ -1165,13 +1207,13 @@ export function ColorPicker({
         >
           <span
             style={{
-              background:
+              backgroundColor:
                 initial === null
                   ? "transparent"
                   : css(initial, alpha ? initial.alpha : 1),
             }}
           />
-          <span style={{ background: css(color) }} />
+          <span style={{ backgroundColor: css(color) }} />
         </div>
         <Input
           aria-label="Colour value"
@@ -1623,7 +1665,7 @@ export function ColorPickerPopover({
               <span
                 className="block size-full"
                 style={{
-                  background:
+                  backgroundColor:
                     parsed === null ? "transparent" : css(parsed.color),
                 }}
               />
