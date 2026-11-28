@@ -38,8 +38,7 @@ moves them; another [style](/guidelines/foundations/styles/) may move a part its
 
 | What | Motion | Duration |
 |---|---|---|
-| A menu, popover, select or hover card | {entrance([classes.dropdownMenuContent, classes.popoverContent, classes.selectContent, classes.hoverCardContent], "out of its trigger")} | {same(ms(classes.dropdownMenuContent), ms(classes.popoverContent), ms(classes.selectContent), ms(classes.hoverCardContent))}ms |
-| A tooltip | {entrance(classes.tooltipContent, "out of its trigger")} | {ms(classes.tooltipContent)}ms |
+| A menu, popover, select, hover card or tooltip | {entrance([classes.dropdownMenuContent, classes.popoverContent, classes.selectContent, classes.hoverCardContent, classes.tooltipContent], "out of its trigger")} | {same(ms(classes.dropdownMenuContent), ms(classes.popoverContent), ms(classes.selectContent), ms(classes.hoverCardContent), ms(classes.tooltipContent))}ms |
 | A dialog and its overlay | {entrance([classes.dialogContent, classes.dialogOverlay])} | {same(ms(classes.dialogContent), ms(classes.dialogOverlay))}ms |
 | A sheet | {entrance(classes.sheetContent, "in from its edge")} | {ms(classes.sheetContent)}ms |
 | A menu, `FilterMenu` or select on a phone | {entrance([classes.menuSheet, classes.sheetContent], "up from the bottom edge")}, as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
