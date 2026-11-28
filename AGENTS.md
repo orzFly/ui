@@ -49,7 +49,9 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
 - Every JS entry in a package's `exports` lists the `@orz/source` condition first, pointing at
   `src/`, then `types` and `default` pointing at `dist/`. Only workspace apps set that condition
   (Vite `resolve.conditions`, tsconfig `customConditions`), so they run on source with no watch
-  build. Consumers never set it and always get `dist/`.
+  build. Consumers never set it and always get `dist/`. What runs on the server side (a
+  prerender, a test in Vitest's `node` environment) resolves through Vite's `ssr` environment,
+  which never reads the top-level conditions: it takes them from `ssr.resolve.conditions`.
   A package that depends on another workspace package may set it too, in its own `tsconfig.json`
   (`customConditions`) and `vitest.config.ts` (`resolve.conditions`), so its typecheck and tests
   run on source. Its `tsconfig.build.json` resets `customConditions` to `[]`: the build checks

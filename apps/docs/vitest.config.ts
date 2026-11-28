@@ -1,12 +1,16 @@
 import mdx from "@mdx-js/rollup";
 import remarkGfm from "remark-gfm";
-import { defaultClientConditions } from "vite";
+import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
 import { docsPlugins } from "./scripts/plugins.ts";
 import { remarkHeadings } from "./scripts/remark-headings.ts";
 
 export default defineConfig({
+  // On the workspace packages' source, under either environment: a test in the `node`
+  // environment resolves through Vite's `ssr` environment, which takes its conditions from
+  // `ssr.resolve` and never reads the top-level ones.
   resolve: { conditions: ["@orz/source", ...defaultClientConditions] },
+  ssr: { resolve: { conditions: ["@orz/source", ...defaultServerConditions] } },
   plugins: [
     ...docsPlugins(),
     // A page renders in a test as it does in the site: home.test.tsx renders index.mdx.
