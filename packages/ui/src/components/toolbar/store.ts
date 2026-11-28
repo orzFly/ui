@@ -544,6 +544,8 @@ export interface LabelHost {
   /** Its label may hide: a fine pointer, `labelCollapse` not `never`, and something left to show. */
   collapsible: boolean;
   hidden: boolean;
+  /** The type its words show in, which they keep while hidden in a button that swaps to an icon size. */
+  font?: string;
   button: React.RefObject<HTMLElement | null>;
   setText: (text: string) => void;
 }

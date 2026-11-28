@@ -39,6 +39,7 @@ export function ToolbarLabel({
   const collapsible = host?.collapsible ?? false;
   const mode = host?.mode ?? "swap";
   const button = host?.button;
+  const font = host?.font;
   React.useLayoutEffect(() => {
     if (!collapsible || !labels || !ref.current || !button) return;
     return labels.add({ el: ref.current, mode, button });
@@ -52,7 +53,11 @@ export function ToolbarLabel({
       ref={ref}
       data-slot="toolbar-label"
       aria-hidden={hidden || undefined}
-      className={cn("whitespace-nowrap", hidden && OUT_OF_FLOW, className)}
+      className={cn(
+        "whitespace-nowrap",
+        hidden && [OUT_OF_FLOW, font],
+        className,
+      )}
     >
       {children}
     </span>
@@ -129,11 +134,16 @@ export function mayCollapse(
   return variant !== "default" && variant !== "destructive";
 }
 
-/** A button that holds a `ToolbarLabel`: whether it hides, and the words it shows. */
+/**
+ * A button that holds a `ToolbarLabel`: whether it hides, and the words it
+ * shows. `font` is the type the words show in, for a button that swaps to an
+ * icon size as they hide (`textType`).
+ */
 export function useLabelHost(
   mode: "swap" | "stay",
   collapsible: boolean,
   hidden: boolean,
+  font?: string,
 ) {
   const button = React.useRef<HTMLElement | null>(null);
   const [text, setText] = React.useState("");
@@ -142,10 +152,11 @@ export function useLabelHost(
       mode,
       collapsible,
       hidden: collapsible && hidden,
+      font,
       button,
       setText,
     }),
-    [mode, collapsible, hidden],
+    [mode, collapsible, hidden, font],
   );
   return { host, text, button };
 }

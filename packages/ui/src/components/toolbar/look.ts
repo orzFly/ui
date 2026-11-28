@@ -25,3 +25,11 @@ export const iconSize = (size: ToolbarSize) =>
       ? ("icon-sm" as const)
       : ("icon" as const);
 export const textSize = (size: ToolbarSize) => size;
+
+/**
+ * The type a text size sets on a button's words, which its hidden
+ * `ToolbarLabel` keeps in the icon size it turns to: there it would take the
+ * icon button's larger type and be measured wider than it shows.
+ */
+export const textType = (size: string | null | undefined) =>
+  size === "xs" || size === "sm" ? "text-ui-sm" : "text-ui";
