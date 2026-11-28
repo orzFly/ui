@@ -77,6 +77,66 @@
   }
 }
 
+/* A menu opened as a sheet on a phone (menu-sheet/classes.ts): the wrapper
+   Radix places a menu, a popover or a select in, pinned to the bottom edge
+   over the inline position floating-ui writes on it, above the on-screen
+   keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while
+   its submenu's sheet stands in for it. */
+[data-radix-popper-content-wrapper]:has(> [data-form="sheet"]) {
+  transform: none !important;
+  inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
+  min-width: 0 !important;
+  visibility: visible !important;
+}
+
+/* The scrim behind a menu's sheet, as Dialog's and Sheet's overlays draw
+   it: the wrapper's, so it comes and goes with the sheet, and a submenu's
+   sheet adds none. It only draws; a tap on it is outside the menu, which
+   closes it. Handed over from another sheet, it neither fades in nor out,
+   and the two scrims swap within one frame. */
+[data-radix-popper-content-wrapper]:has(
+  > [data-form="sheet"]:not([data-slot="dropdown-menu-sub-content"])
+) {
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--color-scrim);
+    animation: menu-sheet-scrim var(--duration-overlay) ease-out;
+  }
+  /* backdrop-blur-xs, which a modal window under raymond does without. */
+  @supports (backdrop-filter: blur(0)) {
+    &::before {
+      backdrop-filter: blur(4px);
+    }
+  }
+  @variant raymond {
+    &::before {
+      backdrop-filter: none;
+    }
+  }
+  &:has(> [data-state="closed"])::before {
+    animation: menu-sheet-scrim-out var(--duration-overlay) ease-in forwards;
+  }
+  &:has(> [data-handoff])::before {
+    animation: none;
+  }
+}
+
+@keyframes menu-sheet-scrim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-sheet-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* useAutoHideHeader: once scrolling stops, the header (and whatever rides
    under it) settles fully in or out. Only then — while a finger drives it, a
    transition would trail the finger. */

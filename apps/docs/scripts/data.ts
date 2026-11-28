@@ -194,6 +194,7 @@ const INTERNAL = {
   hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
   selectContent: ["select.tsx", "slot:select-content"],
   dropdownMenuContent: ["dropdown-menu.tsx", "slot:dropdown-menu-content"],
+  menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
   moduleGrid: ["card.tsx", "slot:module-grid"],
 } as const;
 
