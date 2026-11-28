@@ -1069,7 +1069,12 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
           </CommandTooltip>
         </DropdownMenuTrigger>
       </Roving>
-      <DropdownMenuContent align={align} className={contentClassName}>
+      {/* Named by the label alone: a phone's sheet is titled by it. */}
+      <DropdownMenuContent
+        aria-label={label}
+        align={align}
+        className={contentClassName}
+      >
         {children}
       </DropdownMenuContent>
     </DropdownMenu>
@@ -1108,7 +1113,7 @@ function MenuSub({
           <OverflowValue active={active}>{value}</OverflowValue>
         )}
       </DropdownMenuSubTrigger>
-      <DropdownMenuSubContent className={contentClassName}>
+      <DropdownMenuSubContent aria-label={label} className={contentClassName}>
         {children}
       </DropdownMenuSubContent>
     </DropdownMenuSub>

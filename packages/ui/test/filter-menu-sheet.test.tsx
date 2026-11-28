@@ -11,7 +11,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
-import { Toolbar, ToolbarButton } from "../src/components/toolbar.tsx";
+import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarMenu,
+} from "../src/components/toolbar.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -390,6 +395,22 @@ describe("FilterMenu in a phone's ⋯ menu", () => {
     await settle();
     await settle();
     sheetNamed("More actions");
+  });
+
+  it("names a ToolbarMenu's sheet by its label, not the value after it", async () => {
+    render(
+      <Toolbar aria-label="Issues">
+        <ToolbarMenu label="Owner" value="Anyone">
+          <DropdownMenuItem>Anyone</DropdownMenuItem>
+          <DropdownMenuItem>Me</DropdownMenuItem>
+        </ToolbarMenu>
+      </Toolbar>,
+    );
+    await settle();
+    const owner = screen.getByRole("button", { name: "Owner Anyone" });
+    tap(owner);
+    await settle();
+    sheetNamed("Owner");
   });
 
   it("closes from Close, the focus on the ⋯", async () => {

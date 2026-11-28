@@ -292,11 +292,14 @@ export function SelectionMenu({
  */
 export function PointMenu({
   point,
+  label,
   items,
   onClose,
   onCloseAutoFocus,
 }: {
   point: { x: number; y: number };
+  /** The menu's name, which its anchor, hidden, cannot give it. */
+  label: string;
   items: () => ReactNode;
   onClose: () => void;
   onCloseAutoFocus: (event: Event) => void;
@@ -318,6 +321,7 @@ export function PointMenu({
         document.body,
       )}
       <DropdownMenuContent
+        aria-label={label}
         side="bottom"
         align="start"
         sideOffset={0}

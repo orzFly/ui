@@ -1224,6 +1224,7 @@ function JsonViewBody({
       {menuPath !== null && menuPoint !== null && (
         <PointMenu
           point={menuPoint}
+          label={labels.rowActions(menuPath)}
           items={menuItems}
           onClose={closeMenu}
           onCloseAutoFocus={onMenuCloseAutoFocus}
