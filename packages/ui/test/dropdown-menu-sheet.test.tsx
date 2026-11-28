@@ -1,0 +1,382 @@
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { type ReactNode, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { FILTER_STATUS_MS } from "../src/components/dropdown-menu/filter-status.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { isPlainClick } from "../src/lib/link.ts";
+
+/** A phone: no fine pointer, narrower than md. Either can be changed while a menu is open. */
+const device = { fine: false, wide: false };
+
+function stubDevice() {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches:
+      query === POINTER_FINE
+        ? device.fine
+        : query === MD_UP
+          ? device.wide
+          : false,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+}
+
+beforeEach(() => {
+  device.fine = false;
+  device.wide = false;
+  stubDevice();
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+const went: string[] = [];
+
+function RowMenu({
+  label,
+  className,
+  assigneeFilter = false,
+  children,
+}: {
+  label?: string;
+  className?: string;
+  assigneeFilter?: boolean;
+  children?: ReactNode;
+}) {
+  const [assignee, setAssignee] = useState("alice");
+  const [query, setQuery] = useState("");
+  const people = ["Alice", "bot-one", "Newcomer"].filter((name) =>
+    name.toLowerCase().includes(query.toLowerCase()),
+  );
+  const rows = (
+    <DropdownMenuRadioGroup value={assignee} onValueChange={setAssignee}>
+      {people.map((name) => (
+        <DropdownMenuRadioItem key={name} value={name.toLowerCase()}>
+          {name}
+        </DropdownMenuRadioItem>
+      ))}
+    </DropdownMenuRadioGroup>
+  );
+  return (
+    <div data-pointer="coarse">
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label="Actions for T-58">
+          ⋯
+        </DropdownMenuTrigger>
+        <DropdownMenuContent aria-label={label} className={className}>
+          <DropdownMenuItem>Show details</DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <a href="#copy">Copy link</a>
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>Assign to</DropdownMenuSubTrigger>
+            {assigneeFilter ? (
+              <DropdownMenuSubContent query={query} onQueryChange={setQuery}>
+                {rows}
+              </DropdownMenuSubContent>
+            ) : (
+              <DropdownMenuSubContent>{rows}</DropdownMenuSubContent>
+            )}
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger asChild>
+              <a
+                href="/new"
+                // A router's link: it goes only for a click nobody handled.
+                onClick={(event) => {
+                  if (!isPlainClick(event)) return;
+                  event.preventDefault();
+                  went.push("/new");
+                }}
+              >
+                New in
+              </a>
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Atlas</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {children}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button type="button">after</button>
+    </div>
+  );
+}
+
+const trigger = () => screen.getByRole("button", { name: "Actions for T-58" });
+
+/** A finger's tap: the pointerdown, then the click the browser follows with. */
+function tap(target: Element) {
+  fireEvent.pointerDown(target, { button: 0, pointerType: "touch" });
+  fireEvent.click(target);
+}
+
+function openMenu() {
+  tap(trigger());
+  return screen.getByRole("dialog");
+}
+
+/** The dialog a menu's sheet is, by its accessible name. */
+function sheetNamed(name: string) {
+  const sheet = screen.getByRole("dialog", { name });
+  expect(sheet.getAttribute("data-form")).toBe("sheet");
+  expect(sheet.getAttribute("aria-modal")).toBe("true");
+  return sheet;
+}
+
+describe("DropdownMenu on a phone", () => {
+  it("opens as a sheet, a dialog named by its title around the menu", () => {
+    render(<RowMenu />);
+    const sheet = openMenu();
+    expect(sheetNamed("Actions for T-58")).toBe(sheet);
+    expect(sheet.getAttribute("data-slot")).toBe("dropdown-menu-content");
+    expect(sheet.hasAttribute("aria-orientation")).toBe(false);
+    const menu = screen.getByRole("menu", { name: "Actions for T-58" });
+    expect(sheet.contains(menu)).toBe(true);
+    expect(
+      menu.contains(screen.getByRole("menuitem", { name: "Show details" })),
+    ).toBe(true);
+    // The title bar's buttons are the dialog's, not the menu's.
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(sheet.contains(close)).toBe(true);
+    expect(menu.contains(close)).toBe(false);
+  });
+
+  it("names itself after the trigger's text as it opens", () => {
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button">Sort</button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Newest</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const button = screen.getByRole("button", { name: "Sort" });
+    tap(button);
+    // As a modal surface hides the page around it, the trigger with it.
+    button.setAttribute("aria-hidden", "true");
+    fireEvent.pointerMove(screen.getByRole("menuitem", { name: "Newest" }), {
+      pointerType: "touch",
+    });
+    sheetNamed("Sort");
+  });
+
+  it("takes its title from the content's aria-label before the trigger's", () => {
+    render(<RowMenu label="Task T-58" />);
+    openMenu();
+    sheetNamed("Task T-58");
+    expect(screen.getByRole("menu", { name: "Task T-58" })).toBeTruthy();
+  });
+
+  it.each([
+    ["a fine pointer", { fine: true, wide: false }],
+    ["a screen at least md wide", { fine: false, wide: true }],
+  ])("stays a floating menu with %s", (_, at) => {
+    Object.assign(device, at);
+    render(
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    tap(screen.getByRole("button", { name: "Actions" }));
+    const menu = screen.getByRole("menu");
+    expect(menu.hasAttribute("data-form")).toBe(false);
+    expect(menu.getAttribute("data-slot")).toBe("dropdown-menu-content");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("keeps the form it opened in until it opens again", async () => {
+    render(<RowMenu />);
+    openMenu();
+    // The phone turned, or a keyboard came and went.
+    device.wide = true;
+    fireEvent.pointerMove(
+      screen.getByRole("menuitem", { name: "Show details" }),
+      { pointerType: "touch" },
+    );
+    expect(screen.getByRole("dialog").getAttribute("data-form")).toBe("sheet");
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    tap(trigger());
+    expect(screen.getByRole("menu").hasAttribute("data-form")).toBe(false);
+  });
+
+  it("lets its own layout win over the caller's sizes, and keeps the rest", () => {
+    render(<RowMenu className="w-48 min-w-56 max-h-40 font-mono" />);
+    const classes = openMenu().className.split(" ");
+    expect(classes).not.toContain("w-48");
+    expect(classes).not.toContain("min-w-56");
+    expect(classes).not.toContain("max-h-40");
+    expect(classes).toContain("font-mono");
+    expect(classes).toContain("w-full");
+  });
+
+  it("closes from its close button, the focus back on the trigger", async () => {
+    render(<RowMenu />);
+    openMenu();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(trigger()));
+  });
+});
+
+describe("A submenu in a phone's sheet", () => {
+  const assignTo = () => screen.getByRole("menuitem", { name: "Assign to" });
+
+  it("takes the sheet's place, titled by its row, the menu hidden behind it", () => {
+    render(<RowMenu />);
+    const menu = openMenu();
+    tap(assignTo());
+    const sub = sheetNamed("Assign to");
+    expect(sub.getAttribute("data-slot")).toBe("dropdown-menu-sub-content");
+    expect(screen.getByRole("menu", { name: "Assign to" })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: "bot-one" })).toBeTruthy();
+    expect(menu.className).toContain(
+      "has-[[data-slot=dropdown-menu-sub-content][data-state=open]]:invisible",
+    );
+    expect(sub.getAttribute("data-state")).toBe("open");
+    expect(menu.contains(sub)).toBe(true);
+    // A tap opened it: the focus is in it, not on the row now hidden.
+    expect(sub.contains(document.activeElement)).toBe(true);
+  });
+
+  it("goes back from Back, the focus on its row", async () => {
+    render(<RowMenu />);
+    openMenu();
+    tap(assignTo());
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog", { name: "Assign to" })).toBeNull(),
+    );
+    expect(document.activeElement).toBe(assignTo());
+    expect(
+      screen.getByRole("dialog", { name: "Actions for T-58" }),
+    ).toBeTruthy();
+  });
+
+  it.each(["Escape", "ArrowLeft"])(
+    "goes back a level on %s, the menu left open",
+    async (key) => {
+      render(<RowMenu />);
+      openMenu();
+      tap(assignTo());
+      fireEvent.keyDown(document.activeElement as Element, { key });
+      await waitFor(() =>
+        expect(screen.queryByRole("dialog", { name: "Assign to" })).toBeNull(),
+      );
+      expect(document.activeElement).toBe(assignTo());
+      expect(
+        screen.getByRole("dialog", { name: "Actions for T-58" }),
+      ).toBeTruthy();
+    },
+  );
+
+  it("closes the whole menu from its own close button", async () => {
+    render(<RowMenu />);
+    openMenu();
+    tap(assignTo());
+    const close = screen
+      .getAllByRole("button", { name: "Close" })
+      .find((button) =>
+        screen.getByRole("dialog", { name: "Assign to" }).contains(button),
+      );
+    fireEvent.click(close as Element);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
+  it("opens from a click, not from a mouse passing over its row", () => {
+    render(<RowMenu />);
+    openMenu();
+    fireEvent.pointerMove(assignTo(), { pointerType: "mouse" });
+    expect(screen.queryByRole("dialog", { name: "Assign to" })).toBeNull();
+  });
+
+  it("puts a filter box under the title bar, which a tap leaves unfocused", () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    render(<RowMenu assigneeFilter />);
+    openMenu();
+    tap(assignTo());
+    const sub = sheetNamed("Assign to");
+    const box = screen.getByRole("combobox", { name: "Filter" });
+    const bar = sub.querySelector('[data-slot="menu-sheet-title-bar"]');
+    expect(bar?.nextElementSibling?.contains(box)).toBe(true);
+    expect(screen.getByRole("listbox", { name: "Assign to" })).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(document.activeElement).not.toBe(box);
+    // What typing left is still spoken.
+    fireEvent.change(box, { target: { value: "o" } });
+    act(() => vi.advanceTimersByTime(FILTER_STATUS_MS));
+    const said = screen
+      .queryAllByRole("status")
+      .map((el) => el.textContent)
+      .join("");
+    expect(said).toBe("2 results");
+  });
+});
+
+describe("Links in a phone's sheet", () => {
+  beforeEach(() => {
+    went.length = 0;
+  });
+
+  it("goes by a link row's plain click, and closes", async () => {
+    const stop = (event: MouseEvent) => event.preventDefault();
+    window.addEventListener("click", stop);
+    try {
+      render(<RowMenu />);
+      openMenu();
+      const link = screen.getByRole("menuitem", { name: "Copy link" });
+      expect(link.getAttribute("href")).toBe("#copy");
+      fireEvent.click(link);
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    } finally {
+      window.removeEventListener("click", stop);
+    }
+  });
+
+  it("opens a link row's submenu from a tap, going nowhere", () => {
+    render(<RowMenu />);
+    openMenu();
+    tap(screen.getByRole("menuitem", { name: "New in" }));
+    expect(went).toEqual([]);
+    sheetNamed("New in");
+  });
+
+  it("goes by a link row's plain click with a mouse, and closes", async () => {
+    render(<RowMenu />);
+    openMenu();
+    const link = screen.getByRole("menuitem", { name: "New in" });
+    fireEvent.pointerDown(link, { button: 0, pointerType: "mouse" });
+    fireEvent.click(link);
+    expect(went).toEqual(["/new"]);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+});

@@ -1,6 +1,13 @@
-import { createContext } from "react";
+import {
+  createContext,
+  type RefObject,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+} from "react";
 import { MD_UP } from "../../hooks/use-media-query.ts";
 import { finePointer } from "../dropdown-menu/filter-box.tsx";
+import { inHandoff } from "./handoff.ts";
 
 /**
  * Whether a menu opened from `trigger` rises from the bottom of the screen as
@@ -35,17 +42,87 @@ export function nameOf(el: Element | null): string {
   return textOf(el);
 }
 
-/** An element's text as one line; each text node a word apart, so a name and a value set side by side in spans do not run together. */
+/**
+ * An element's text as one line; each text node a word apart, so a name and
+ * a value set side by side in spans do not run together. Text hidden from
+ * assistive technology inside it, or on it, is no part of its name; what a
+ * modal menu hides around itself as it opens is no part of the question.
+ */
 function textOf(el: Element): string {
   const parts: string[] = [];
   const walker = el.ownerDocument.createTreeWalker(el, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
     const text = node.textContent?.trim();
-    if (text && !node.parentElement?.closest("[aria-hidden=true]")) {
-      parts.push(text);
-    }
+    if (text && !hiddenWithin(node.parentElement, el)) parts.push(text);
   }
   return parts.join(" ").replace(/\s+/g, " ");
+}
+
+function hiddenWithin(from: Element | null, root: Element): boolean {
+  for (let at = from; at !== null; at = at.parentElement) {
+    if (at.getAttribute("aria-hidden") === "true") return true;
+    if (at === root) return false;
+  }
+  return false;
+}
+
+export interface SheetForm {
+  /** Opened as a sheet: decided as it opens, and kept until it opens again, through its closing. */
+  sheet: boolean;
+  /** Its last opening or closing was one side of a handover (`markHandoff`). */
+  handoff: boolean;
+  /**
+   * The trigger's name as the sheet opened (`nameOf`), its title unless the
+   * caller gives one. Read then: a modal surface hides the rest of the page,
+   * its trigger included, from assistive technology once it is open.
+   */
+  name: string;
+}
+
+/**
+ * The form a surface opens in, decided once as `open` turns true: turning
+ * the phone or raising its keyboard never swaps a menu for a sheet under the
+ * finger. A surface open before its trigger has mounted decides again once
+ * it has, so a `[data-pointer]` around the trigger still counts.
+ */
+export function useSheetForm(
+  open: boolean,
+  trigger: RefObject<Element | null>,
+): SheetForm {
+  const state = useRef({
+    open: false,
+    sheet: false,
+    handoff: false,
+    name: "",
+    pending: false,
+  });
+  const now = state.current;
+  if (open !== now.open) {
+    const at = trigger.current;
+    const sheet = open ? sheetFormAt(at) : now.sheet;
+    state.current = {
+      open,
+      sheet,
+      handoff: inHandoff(),
+      name: open ? (sheet ? nameOf(at) : "") : now.name,
+      pending: open && at === null,
+    };
+  }
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  useLayoutEffect(() => {
+    const decided = state.current;
+    const at = trigger.current;
+    if (!decided.pending || at === null) return;
+    decided.pending = false;
+    const sheet = sheetFormAt(at);
+    const name = sheet ? nameOf(at) : "";
+    if (sheet === decided.sheet && name === decided.name) return;
+    decided.sheet = sheet;
+    decided.name = name;
+    rerender();
+  });
+  const { sheet, handoff, name } = state.current;
+  return { sheet, handoff, name };
 }
 
 /**

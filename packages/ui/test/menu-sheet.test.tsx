@@ -102,13 +102,22 @@ describe("nameOf", () => {
 
   it("finds no name in a trigger hidden from assistive technology", () => {
     render(
-      <span aria-hidden="true">
-        <button id="hidden" type="button">
-          ⋯
-        </button>
+      <span id="hidden" aria-hidden="true">
+        ⋯
       </span>,
     );
     expect(nameOf(document.getElementById("hidden"))).toBe("");
+  });
+
+  it("still names a trigger a modal menu has hidden the page around", () => {
+    render(
+      <div aria-hidden="true">
+        <button id="behind" type="button">
+          Actions
+        </button>
+      </div>,
+    );
+    expect(nameOf(document.getElementById("behind"))).toBe("Actions");
   });
 });
 
@@ -198,5 +207,11 @@ describe("MenuSheetTitleBar", () => {
 describe("MENU_SHEET", () => {
   it("is one plain string the docs can read the duration from", () => {
     expect(MENU_SHEET).toMatch(/(^|\s)duration-\(--duration-sheet\)(\s|$)/);
+  });
+
+  it("transitions nothing, so a menu a submenu hid shows again at once", () => {
+    // Its duration alone would transition every property, visibility with
+    // it, and the trigger the focus goes back to would still be hidden.
+    expect(MENU_SHEET.split(" ")).toContain("transition-none");
   });
 });

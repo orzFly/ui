@@ -81,9 +81,11 @@
    Radix places a menu, a popover or a select in, pinned to the bottom edge
    over the inline position floating-ui writes on it, above the on-screen
    keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while
-   its submenu's sheet stands in for it. */
+   its submenu's sheet stands in for it. floating-ui's will-change on a
+   high-density screen would make the wrapper the box its scrim fills. */
 [data-radix-popper-content-wrapper]:has(> [data-form="sheet"]) {
   transform: none !important;
+  will-change: auto !important;
   inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
   min-width: 0 !important;
   visibility: visible !important;

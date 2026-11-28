@@ -11,7 +11,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
-import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 
 interface Project {
   slug: string;
@@ -93,9 +93,10 @@ function Harness({
   );
 }
 
+/** A screen at least md wide, where a menu stays a menu whatever the pointer. */
 function stubPointer(fine: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query === POINTER_FINE ? fine : false,
+    matches: query === POINTER_FINE ? fine : query === MD_UP,
     media: query,
     addEventListener: () => {},
     removeEventListener: () => {},

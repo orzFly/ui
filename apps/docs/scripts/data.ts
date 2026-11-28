@@ -193,7 +193,7 @@ const INTERNAL = {
   tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
   hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
   selectContent: ["select.tsx", "slot:select-content"],
-  dropdownMenuContent: ["dropdown-menu.tsx", "slot:dropdown-menu-content"],
+  dropdownMenuContent: ["dropdown-menu.tsx", "FLOATING_MENU"],
   menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
   moduleGrid: ["card.tsx", "slot:module-grid"],
 } as const;

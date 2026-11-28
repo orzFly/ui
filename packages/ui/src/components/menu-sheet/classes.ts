@@ -10,7 +10,7 @@
  * surface changing what it holds.
  */
 export const MENU_SHEET =
-  "z-50 flex h-auto max-h-[min(85dvh,calc(var(--menu-sheet-room,100dvh)-3rem))] w-full max-w-none min-w-0 flex-col overflow-hidden rounded-none border-t border-x-transparent border-b-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] bg-popover p-0 text-popover-foreground shadow-overlay ring-0 outline-none duration-(--duration-sheet) data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--duration-sheet)*0.75)] data-handoff:animate-none! raymond:border-t-0 raymond:shadow-menu";
+  "z-50 flex h-auto max-h-[min(85dvh,calc(var(--menu-sheet-room,100dvh)-3rem))] w-full max-w-none min-w-0 flex-col overflow-hidden rounded-none border-t border-x-transparent border-b-transparent border-r-[length:env(safe-area-inset-right)] border-b-[length:env(safe-area-inset-bottom)] border-l-[length:env(safe-area-inset-left)] bg-popover p-0 text-popover-foreground shadow-overlay ring-0 outline-none duration-(--duration-sheet) transition-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-sheet data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-sheet data-closed:duration-[calc(var(--duration-sheet)*0.75)] data-handoff:animate-none! raymond:border-t-0 raymond:shadow-menu";
 
 /** The part of a sheet that scrolls: its rows. */
 export const MENU_SHEET_LIST =
