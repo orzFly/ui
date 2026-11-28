@@ -256,7 +256,7 @@ function TokenListView<N extends string>({
         >
           <span
             className="block size-full"
-            style={{ background: values[entry.name] }}
+            style={{ backgroundColor: values[entry.name] }}
           />
         </button>
       </ColorPickerPopover>
@@ -449,7 +449,7 @@ function PairSample({
       <div
         aria-hidden
         className="flex h-control-lg w-full items-center justify-center rounded-item border text-base font-semibold"
-        style={{ background: surface, color: text }}
+        style={{ backgroundColor: surface, color: text }}
       >
         Aa
       </div>

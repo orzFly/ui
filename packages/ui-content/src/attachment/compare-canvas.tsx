@@ -333,7 +333,7 @@ export function CompareCanvas({
           top: view.y,
           width: size.width * view.z,
           height: size.height * view.z,
-          background: CHECKER,
+          ...CHECKER,
           borderRadius: round && fitted ? CORNER : 0,
         }}
       />

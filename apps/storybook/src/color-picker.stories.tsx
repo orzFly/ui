@@ -221,7 +221,7 @@ export const CustomTrigger: Story = {
         <button
           type="button"
           className="size-7 rounded-full border border-black/15"
-          style={{ background: value }}
+          style={{ backgroundColor: value }}
         />
       </ColorPickerPopoverView>
     );

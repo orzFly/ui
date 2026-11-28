@@ -1,5 +1,11 @@
 import { cn } from "@orz/ui/lib/utils";
-import { type ReactNode, useLayoutEffect, useMemo, useRef } from "react";
+import {
+  type CSSProperties,
+  type ReactNode,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import {
   ContentTitleBarControls,
   type ContentTitleBarSlot,
@@ -12,8 +18,10 @@ import { ZoomControls } from "./zoom-controls.tsx";
 
 // In screen pixels, never scaled with the image: at 800% a scaled checker
 // would be squares bigger than the pixels it is meant to show through.
-export const CHECKER =
-  "repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%) 0 0 / 16px 16px";
+export const CHECKER: CSSProperties = {
+  backgroundImage: "repeating-conic-gradient(#d4d4d4 0 25%, #fff 0 50%)",
+  backgroundSize: "16px 16px",
+};
 
 /** A fitted picture's corner, and its checkerboard's. */
 export const CORNER = "min(var(--radius-item), 6px)";
@@ -134,7 +142,7 @@ export function ZoomCanvas({
               top: view.y,
               width: size.width * view.z,
               height: size.height * view.z,
-              background: CHECKER,
+              ...CHECKER,
               borderRadius: fitted ? CORNER : 0,
             }}
           />
