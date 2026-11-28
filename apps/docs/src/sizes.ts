@@ -1,5 +1,6 @@
-// The numbers the guideline pages quote for @orz/ui's components, read off the classes that draw
-// them as a page renders, so a page cannot keep a size or a duration the component has dropped.
+// The numbers the guideline pages quote for @orz/ui's components, and how those move, read off the
+// classes that draw them as a page renders, so a page cannot keep a size, a duration or a motion
+// the component has dropped.
 // The classes come from `buttonVariants` or, for every part no export hands over, from @orz/ui's
 // source through `virtual:orz-ui-source`, which fails the build when it cannot find one. The
 // readers here know the few utilities those classes use; a shape they do not know throws. A
@@ -242,6 +243,80 @@ export function ms(text: string): number {
     return Math.round(css.animateDefault * 1000);
   }
   throw new Error(`no duration in "${text}"`);
+}
+
+/** The utilities of `text` that match `pattern`, under whatever variants. */
+function utilities(text: string, pattern: RegExp): RegExpExecArray[] {
+  return text.split(/\s+/).flatMap((token) => {
+    const found = pattern.exec(split(token).pop() ?? "");
+    return found ? [found] : [];
+  });
+}
+
+/**
+ * The scale a part zooms in from, from its `zoom-in-*`, a style token's
+ * (`zoom-in-(--overlay-zoom)`) included: 1 where it has none.
+ */
+export function zoom(text: string): number {
+  const scales = utilities(text, /^zoom-in(?:-(.+))?$/).map(([, value]) => {
+    if (value === undefined) return 0;
+    if (/^\d+$/.test(value)) return Number(value) / 100;
+    const token = /^\(--([\w-]+)-zoom\)$/.exec(value)?.[1];
+    const found = token === undefined ? undefined : source.tokens.zoom[token];
+    if (found === undefined) throw new Error(`no scale in "zoom-in-${value}"`);
+    return found;
+  });
+  const [first = 1, ...rest] = scales;
+  return same(first, ...rest);
+}
+
+/**
+ * How far in px a part slides in, from its `slide-in-from-*`, a style token's
+ * (`slide-in-from-top-overlay`) included: 0 where it has none. Every side it comes in from has
+ * to give the one distance.
+ */
+export function slide(text: string): number {
+  const distances = utilities(
+    text,
+    /^slide-in-from-(?:top|bottom|left|right|start|end)(?:-(.+))?$/,
+  ).map(([utility, value]) => {
+    const found =
+      value === undefined
+        ? undefined
+        : (source.tokens.translate[value] ??
+          (/^\d+$/.test(value) ? Number(value) * 4 : undefined));
+    if (found === undefined) throw new Error(`no distance in "${utility}"`);
+    return found;
+  });
+  const [first = 0, ...rest] = distances;
+  return same(first, ...rest);
+}
+
+/**
+ * How parts come in, as the Motion page's table words it: a fade, then the scale they zoom from
+ * and the distance they slide `from` (`"out of its trigger"`), each left out where they do not.
+ * Several parts have to come in alike.
+ */
+export function entrance(parts: string | string[], from?: string): string {
+  const phrases = [parts].flat().map((text) => {
+    if (utilities(text, /^fade-in(?:-0)?$/).length === 0) {
+      throw new Error(`no fade-in in "${text}"`);
+    }
+    const scale = zoom(text);
+    const distance = slide(text);
+    if (distance !== 0 && from === undefined) {
+      throw new Error(`no words for where "${text}" slides from`);
+    }
+    const moves = [
+      ...(scale === 1 ? [] : [`zooms from ${Math.round(scale * 100)}%`]),
+      ...(distance === 0 ? [] : [`slides ${distance}px ${from}`]),
+    ];
+    if (moves.length === 0) return "Fades in where it stands";
+    if (moves.length === 1) return `Fades in and ${moves[0]}`;
+    return `Fades in, ${moves.join(" and ")}`;
+  });
+  const [first = "", ...rest] = phrases;
+  return same(first, ...rest);
 }
 
 /** The options for a coarse pointer's sizes. */

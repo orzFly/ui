@@ -225,9 +225,10 @@ file per route.
 - A page states no number or list the code holds. The packages table, the built-in themes and the
   pairs below the contrast floors are components (`<Packages />`, `<BuiltinThemes />`,
   `<BelowFloor />`) over virtual modules that `apps/docs/scripts/data.ts` works out at build
-  time. A component's size or duration is an expression over its classes, from
-  `src/sizes.ts` (`{px(button("lg"))}px`, `{ms(classes.sheetContent)}ms`), which throws, and so
-  fails the prerender, on a class it cannot read; a sentence that gives one number for several
+  time. A component's size, duration or motion is an expression over its classes, from
+  `src/sizes.ts` (`{px(button("lg"))}px`, `{ms(classes.sheetContent)}ms`,
+  `{entrance(classes.sheetContent, "in from its edge")}`), which throws, and so fails the
+  prerender, on a class it cannot read; a sentence that gives one number for several
   parts wraps them in `same(…)`, which throws when they part.
 - A rule about *when* to use a component lives on a guideline page under
   `content/guidelines/`; its JSDoc and Storybook say *what it takes*, and do not restate the

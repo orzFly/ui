@@ -188,6 +188,7 @@ const INTERNAL = {
   filterCell: ["filter-menu.tsx", "CELL_CLASS"],
   queryOption: ["query-box.tsx", "OPTION"],
   dialogContent: ["dialog.tsx", "slot:dialog-content"],
+  dialogOverlay: ["dialog.tsx", "overlayClasses"],
   sheetContent: ["sheet.tsx", "slot:sheet-content"],
   popoverContent: ["popover.tsx", "FLOATING_POPOVER"],
   tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
@@ -282,6 +283,13 @@ export interface StyleTokens {
   /** A text token's own line height in px, where it sets one. */
   leading: Record<string, number>;
   duration: Record<string, number>;
+  /** How far a part slides in, in px: `translate.sheet` is `slide-in-from-left-sheet`'s. */
+  translate: Record<string, number>;
+  /**
+   * The scale a part zooms in from, by the token's name less `-zoom`: `zoom.overlay` is
+   * `zoom-in-(--overlay-zoom)`'s.
+   */
+  zoom: Record<string, number>;
 }
 
 /** A token's value in px or ms; null for one that is no plain length, such as a radius's calc(). */
@@ -295,7 +303,8 @@ function measure(value: string, size?: number): number | null {
     case "s":
       return number * 1000;
     case undefined:
-      // A bare line height is a multiple of the font size.
+      // CSS writes a zero length without a unit; a bare line height is a multiple of the font size.
+      if (number === 0) return 0;
       return size === undefined ? null : number * size;
     default:
       return number;
@@ -308,17 +317,34 @@ export function styleTokens(): StyleTokens {
   if (start < 0)
     throw new Error("packages/ui/theme.css: no @theme static block");
   const block = theme.slice(start, theme.indexOf("\n}", start));
-  const out: StyleTokens = { spacing: {}, text: {}, leading: {}, duration: {} };
+  const out: StyleTokens = {
+    spacing: {},
+    text: {},
+    leading: {},
+    duration: {},
+    translate: {},
+    zoom: {},
+  };
   const declarations = [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)];
   for (const [, name = "", value = ""] of declarations) {
+    const zoom = /^([\w-]+)-zoom$/.exec(name)?.[1];
+    if (zoom !== undefined) {
+      const scale = Number(value.trim());
+      if (Number.isNaN(scale)) {
+        throw new Error(`packages/ui/theme.css: --${name} is not a number`);
+      }
+      out.zoom[zoom] = scale;
+      continue;
+    }
     const [, namespace = "", key = ""] =
-      /^(spacing|text|duration)-(.+)$/.exec(name) ?? [];
+      /^(spacing|text|duration|translate)-(.+)$/.exec(name) ?? [];
     if (!namespace || key.endsWith("--line-height")) continue;
     const length = measure(value);
     if (length === null) {
       throw new Error(`packages/ui/theme.css: --${name} is not a length`);
     }
-    out[namespace as "spacing" | "text" | "duration"][key] = length;
+    out[namespace as "spacing" | "text" | "duration" | "translate"][key] =
+      length;
   }
   for (const [, name = "", value = ""] of declarations) {
     const key = /^text-(.+)--line-height$/.exec(name)?.[1];

@@ -14,6 +14,7 @@ import { describe, expect, it } from "vitest";
 import { workspaces } from "../../../scripts/install.ts";
 import { classOf } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
+import { ms } from "../src/sizes.ts";
 
 const read = (path: string) =>
   readFileSync(new URL(`../../../${path}`, import.meta.url), "utf8");
@@ -234,5 +235,25 @@ describe("useOverlayScrollbars", () => {
     ].map(([name]) => name);
     expect(named.length).toBeGreaterThan(0);
     expect(new Set(named)).toEqual(new Set([applied]));
+  });
+});
+
+describe("motion", () => {
+  it("times the arriving jobs as their example draws them", () => {
+    const rows = [
+      ...read("apps/docs/src/examples/motion/arriving-jobs.tsx").matchAll(
+        /"([^"]*\banimate-in\b[^"]*)"/g,
+      ),
+    ].map(([, text = ""]) => text);
+    expect(rows).toHaveLength(1);
+    const row = rows[0] ?? "";
+    expect(row).toMatch(/(?:^|\s)fade-in(?:\s|$)/);
+    expect(row).toMatch(/(?:^|\s)slide-in-from-top-\d+(?:\s|$)/);
+    expect(
+      read("apps/docs/src/content/guidelines/foundations/motion.mdx").replace(
+        /\s+/g,
+        " ",
+      ),
+    ).toContain(`fades and drops in from just above in ${ms(row)}ms`);
   });
 });

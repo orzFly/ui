@@ -18,11 +18,11 @@ import { ArrivingJobs } from "../../../examples/motion/arriving-jobs.tsx";
 import { OverlayMotion } from "../../../examples/motion/overlay-motion.tsx";
 import { SlidingHeight } from "../../../examples/motion/sliding-height.tsx";
 import { TurningChevron } from "../../../examples/motion/turning-chevron.tsx";
-import { classes, css, ms, same } from "../../../sizes.ts";
+import { classes, css, entrance, ms, same } from "../../../sizes.ts";
 
-**Animate only to show where something came from or went, keep it under 200ms, and leave it out for
-anyone who asked the system for less motion.** In a tool used all day, motion that does not explain
-anything is waiting time.
+**Animate only to show where something came from or went, keep it to 200ms at most, and leave it
+out for anyone who asked the system for less motion.** In a tool used all day, motion that does not
+explain anything is waiting time.
 
 <Example of={ArrivingJobs} />
 
@@ -33,15 +33,16 @@ drop out, as it does for its own overlays.
 
 ## What moves, and how long
 
-The components already animate, and an app adds little to them:
+The components already animate, and an app adds little to them. This is how the default style
+moves them; another [style](/guidelines/foundations/styles/) may move a part its own way.
 
 | What | Motion | Duration |
 |---|---|---|
-| A menu, popover, select or hover card | Fades in, zooms from 95% and slides 8px out of its trigger | {same(ms(classes.dropdownMenuContent), ms(classes.popoverContent), ms(classes.selectContent), ms(classes.hoverCardContent))}ms |
-| A tooltip | The same | {ms(classes.tooltipContent)}ms |
-| A dialog and its overlay | Fades and zooms in place | {ms(classes.dialogContent)}ms |
-| A sheet | Slides in from its edge | {ms(classes.sheetContent)}ms |
-| A menu, `FilterMenu` or select on a phone | Rises from the bottom edge as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
+| A menu, popover, select or hover card | {entrance([classes.dropdownMenuContent, classes.popoverContent, classes.selectContent, classes.hoverCardContent], "out of its trigger")} | {same(ms(classes.dropdownMenuContent), ms(classes.popoverContent), ms(classes.selectContent), ms(classes.hoverCardContent))}ms |
+| A tooltip | {entrance(classes.tooltipContent, "out of its trigger")} | {ms(classes.tooltipContent)}ms |
+| A dialog and its overlay | {entrance([classes.dialogContent, classes.dialogOverlay])} | {same(ms(classes.dialogContent), ms(classes.dialogOverlay))}ms |
+| A sheet | {entrance(classes.sheetContent, "in from its edge")} | {ms(classes.sheetContent)}ms |
+| A menu, `FilterMenu` or select on a phone | {entrance([classes.menuSheet, classes.sheetContent], "up from the bottom edge")}, as a sheet does; a submenu takes its place without moving, and one sheet handing over to another plays nothing | {same(ms(classes.menuSheet), ms(classes.sheetContent))}ms |
 | An auto-hiding header, once scrolling stops | Settles fully in or out | {css.headerSettle}ms |
 | A block a link jumps to (`revealBlock`) | A tint that fades out | {css.anchorFlash}s |
 | A `Skeleton` | Pulses until the content arrives | until then |
@@ -49,12 +50,12 @@ The components already animate, and an app adds little to them:
 <Example of={OverlayMotion} />
 
 Mail's thread toolbar. Hover **Archive** for its tooltip, open **More actions** for the menu,
-**Keyboard shortcuts** for the dialog, and **Folders** for the sheet: each moves only as far as it
-takes to show where it came from. The `Skeleton` is in the run above; the auto-hiding header and
-`revealBlock` need a page that scrolls, and their Storybook pages show them.
+**Keyboard shortcuts** for the dialog, and **Folders** for the sheet: each fades in, and none moves
+further than it takes to show where it came from. The `Skeleton` is in the run above; the
+auto-hiding header and `revealBlock` need a page that scrolls, and their Storybook pages show them.
 
-Motion of your own stays in the same range: 100 to 150ms for something small appearing, up to 200 to
-250ms for something that crosses the screen. Something entering eases out (fast, then settling);
+Motion of your own stays in the same range: 100 to 150ms for something small appearing, up to 200ms
+for something that crosses the screen. Something entering eases out (fast, then settling);
 something leaving eases in. Leaving is quicker than entering, because nobody needs to watch a
 thing go.
 
@@ -89,11 +90,11 @@ People who get motion sick, or who find movement distracting, turn on **Reduce m
 system settings, and the browser reports it as `prefers-reduced-motion: reduce`. Honouring it is
 one of the rules on [Accessibility](/guidelines/content/accessibility/#motion-and-zoom).
 
-- **`@orz/ui`'s overlays already honour it.** A menu, popover, select, tooltip, dialog or sheet
-  keeps its fade and drops its zoom and slide, and the auto-hiding header snaps instead of
-  settling. It comes with `@orz/ui/styles.css`, with nothing to turn on, and covers any markup of
-  your own drawn with the same `animate-in` / `animate-out` classes (`slide-in-from-*`, `zoom-in-*`,
-  `spin-in-*`, `blur-in-*`).
+- **`@orz/ui`'s overlays already honour it.** A menu, popover, select, hover card, tooltip, dialog
+  or sheet keeps its fade and drops any zoom or slide its style gives it, and the auto-hiding header
+  snaps instead of settling. It comes with `@orz/ui/styles.css`, with nothing to turn on, and
+  covers any markup of your own drawn with the same `animate-in` / `animate-out` classes
+  (`slide-in-from-*`, `zoom-in-*`, `spin-in-*`, `blur-in-*`).
 - **Reduced means a fade, not nothing.** Opacity still changes, so something appearing reads as
   arriving rather than blinking in; translation, scale, rotation, blur and parallax go.
 - **Motion you add any other way is yours to gate.** A transform transition, a keyframe of your

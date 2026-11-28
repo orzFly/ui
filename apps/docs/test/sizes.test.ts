@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { styleTokens } from "../scripts/data.ts";
 import {
   button,
   classes,
   coarse,
   css,
+  entrance,
   font,
   gap,
   hit,
@@ -11,8 +13,10 @@ import {
   minWidth,
   ms,
   px,
+  slide,
   touch,
   touchSpacing,
+  zoom,
 } from "../src/sizes.ts";
 
 describe("sizes", () => {
@@ -64,6 +68,50 @@ describe("sizes", () => {
     );
     expect(() => ms("flex")).toThrow();
     expect(minWidth("(min-width: 768px)")).toBe(768);
+  });
+
+  it("reads how a part comes in, a style token's scale and distance included", () => {
+    expect(zoom("data-open:fade-in-0 data-open:zoom-in-95")).toBe(0.95);
+    expect(zoom("data-open:fade-in-0")).toBe(1);
+    expect(
+      slide(
+        "data-[side=bottom]:slide-in-from-top-2 data-[side=top]:slide-in-from-bottom-2",
+      ),
+    ).toBe(8);
+    expect(slide("data-open:fade-in-0")).toBe(0);
+    expect(() => slide("slide-in-from-top-2 slide-in-from-bottom-3")).toThrow();
+    expect(() => slide("slide-in-from-top")).toThrow();
+    const tokens = styleTokens();
+    expect(tokens.zoom.overlay).toBeTypeOf("number");
+    expect(tokens.translate.overlay).toBeTypeOf("number");
+    expect(tokens.translate.sheet).toBeTypeOf("number");
+    expect(zoom(classes.dialogContent)).toBe(tokens.zoom.overlay);
+    expect(slide(classes.popoverContent)).toBe(tokens.translate.overlay);
+    expect(slide(classes.sheetContent)).toBe(tokens.translate.sheet);
+  });
+
+  it("words how parts come in, as the Motion page's table does", () => {
+    expect(
+      entrance(
+        "data-open:fade-in-0 data-open:zoom-in-95 data-[side=bottom]:slide-in-from-top-2",
+        "out of its trigger",
+      ),
+    ).toBe("Fades in, zooms from 95% and slides 8px out of its trigger");
+    expect(
+      entrance(
+        "data-open:fade-in-0 data-[side=left]:data-open:slide-in-from-left-3",
+        "in from its edge",
+      ),
+    ).toBe("Fades in and slides 12px in from its edge");
+    expect(entrance("data-open:fade-in-0 data-open:zoom-in-95")).toBe(
+      "Fades in and zooms from 95%",
+    );
+    expect(entrance("data-open:fade-in-0 data-closed:zoom-out-95")).toBe(
+      "Fades in where it stands",
+    );
+    expect(() => entrance("data-open:fade-in-0 slide-in-from-top-2")).toThrow();
+    expect(() => entrance("data-open:zoom-in-95")).toThrow();
+    expect(() => entrance(["fade-in zoom-in-95", "fade-in"])).toThrow();
   });
 
   it("finds every part's classes in @orz/ui's source", () => {
