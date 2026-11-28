@@ -160,7 +160,7 @@ export async function buildSite({
   for (const [from, to] of Object.entries(MOVED)) {
     const dir = join(out, from);
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, "index.html"), movedPage(hrefOf(to, base)));
+    writeFileSync(join(dir, "index.html"), movedPage(hrefOf(to, base), base));
   }
   // GitHub Pages answers every unknown path with the root's 404.html.
   const missing = await entry.render(`${base}404/`);

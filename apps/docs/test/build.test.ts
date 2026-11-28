@@ -78,6 +78,21 @@ describe("a build under /ui/", () => {
     }
   });
 
+  it("names the site's icon on every page, a file under /ui/", () => {
+    // Without the link the browser asks for /favicon.ico at the host's root,
+    // which on GitHub Pages is not the site's.
+    const pages = filesUnder(dist).filter((file) => file.endsWith(".html"));
+    for (const page of pages) {
+      const html = readFileSync(page, "utf8");
+      const href = /<link rel="icon" href="([^"]*)"/.exec(html)?.[1];
+      expect(href, page).toMatch(/^\/ui\//);
+      expect(
+        existsSync(join(dist, href?.slice("/ui/".length) ?? "")),
+        page,
+      ).toBe(true);
+    }
+  });
+
   it("writes no blob: URL into a page", () => {
     // The browser mints a blob: URL of its own for the same file, so hydration
     // never matches one the prerender wrote.

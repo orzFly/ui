@@ -230,7 +230,7 @@ function serveRendered(server: ViteDevServer) {
         MOVED[routeFromPathname(new URL(url, "http://dev").pathname, base)];
       if (moved) {
         res.setHeader("content-type", "text/html");
-        res.end(movedPage(hrefOf(moved, base)));
+        res.end(movedPage(hrefOf(moved, base), base));
         return;
       }
       const template = await server.transformIndexHtml(

@@ -22,18 +22,23 @@ export const MOVED: Readonly<Record<string, string>> = {
   "/demos/inbox/": "/demos/mail/",
 };
 
+const attribute = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+
 /**
  * The page left at a moved route, `to` with the base on: it leaves before it paints, query and
  * hash kept, so a `?thread=` link still opens its thread. The meta refresh covers a reader
- * without scripts; the canonical link tells a crawler where the page is now.
+ * without scripts; the canonical link tells a crawler where the page is now. It names the
+ * site's icon as every page does, or the browser asks the host's root for one, outside the base.
  */
-export function movedPage(to: string): string {
-  const attr = to.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+export function movedPage(to: string, base: string): string {
+  const attr = attribute(to);
   return `<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <title>Moved</title>
+    <link rel="icon" href="${attribute(`${base}favicon.ico`)}" />
     <link rel="canonical" href="${attr}" />
     <meta http-equiv="refresh" content="0; url=${attr}" />
     <script>location.replace(${JSON.stringify(to).replace(/</g, "\\u003c")}+location.search+location.hash)</script>
