@@ -116,9 +116,11 @@ describe("splitRows", () => {
 
   it("splits a 3 MiB line quickly", () => {
     const big = line("ab中\u{1F600}e\u0301".repeat(500_000));
-    const start = performance.now();
+    // This thread's CPU time: a loaded machine stretches the wall clock, not the work.
+    const start = process.threadCpuUsage();
     const rows = splitRows(big, 80);
-    expect(performance.now() - start).toBeLessThan(2000);
+    const { user, system } = process.threadCpuUsage(start);
+    expect((user + system) / 1000).toBeLessThan(2000);
     expect(rows.at(-1)?.[1]).toBe(big.text.length);
   });
 

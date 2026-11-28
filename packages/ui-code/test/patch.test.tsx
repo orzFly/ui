@@ -195,6 +195,31 @@ const cardHeader = () => {
 /** The box the diffs are drawn in. */
 const box = () => screen.getByTestId("codeview").getAttribute("data-class");
 
+/** Opens `source` alone in the attachment viewer, as a page would, and waits for its diffs. */
+async function openInViewer(source: ContentSource) {
+  function Open() {
+    const viewer = useAttachmentViewer();
+    return (
+      <button type="button" onClick={() => viewer?.open([source], 0)}>
+        open
+      </button>
+    );
+  }
+  render(
+    <ContentRenderers renderers={RENDERERS}>
+      <AttachmentViewerProvider>
+        <Open />
+      </AttachmentViewerProvider>
+    </ContentRenderers>,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "open" }));
+  const dialog = await screen.findByRole("dialog");
+  await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+  const bar = dialog.querySelector("[data-slot=dialog-title-bar]");
+  if (!(bar instanceof HTMLElement)) throw new Error("no title bar");
+  return { dialog, bar };
+}
+
 /** Every element measures `height`, in a window 800px tall: past 1.5 times the cut at 600. */
 function measure(height: number) {
   vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
@@ -394,6 +419,52 @@ describe("patchContent", () => {
     expect(screen.queryByText("patch")).toBeNull();
     const codeview = screen.getByTestId("codeview");
     expect(codeview.getAttribute("data-class")).toMatch(/\boverflow-hidden\b/);
+    // The diffs open the card's body: each box between is its parent's first.
+    const body = codeview.closest("[data-slot=content-collapse]");
+    expect(body).not.toBeNull();
+    for (let el: Element = codeview; el !== body; ) {
+      const parent = el.parentElement as Element;
+      expect(parent.firstElementChild).toBe(el);
+      el = parent;
+    }
+  });
+
+  it("puts a patch's controls in the viewer's title bar", async () => {
+    const { dialog, bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
+    expect(within(bar).getByRole("button", { name: "raw" })).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: /2 files/ })).toBeTruthy();
+    expect(within(dialog).getAllByRole("button", { name: "raw" })).toHaveLength(
+      1,
+    );
+  });
+
+  // The list is portalled out of the dialog, whose scroll lock cancels a
+  // wheel or a swipe outside it; one that reaches the dialog through React's
+  // tree, over something that can scroll, it lets through.
+  it("leaves the viewer's file list to scroll under the dialog's scroll lock", async () => {
+    const { bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
+    fireEvent.click(within(bar).getByRole("button", { name: /2 files/ }));
+    const list = await waitFor(() => {
+      const el = document.querySelector("[data-slot=popover-content]");
+      if (!(el instanceof HTMLElement)) throw new Error("no file list");
+      return el;
+    });
+    // happy-dom lays nothing out: the list is made a scroller with room left.
+    list.style.overflowY = "auto";
+    Object.defineProperty(list, "scrollHeight", { value: 600 });
+    Object.defineProperty(list, "clientHeight", { value: 200 });
+    const row = within(list).getByRole("button", { name: /b\.ts/ });
+    const touch = (clientY: number) => ({
+      touches: [{ clientX: 10, clientY }],
+      changedTouches: [{ clientX: 10, clientY }],
+    });
+    // fireEvent answers false when the event was cancelled.
+    expect(fireEvent.wheel(row, { deltaY: 100 })).toBe(true);
+    expect(fireEvent.touchStart(row, touch(150))).toBe(true);
+    expect(fireEvent.touchMove(row, touch(100))).toBe(true);
+    // The lock is on: the same wheel over the page behind is cancelled.
+    const behind = screen.getByRole("button", { name: "open", hidden: true });
+    expect(fireEvent.wheel(behind, { deltaY: 100 })).toBe(false);
   });
 
   it("draws a patch a card cuts unscrolled, then scrolls and jumps once the card shows it all", async () => {

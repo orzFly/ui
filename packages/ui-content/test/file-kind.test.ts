@@ -272,6 +272,13 @@ describe("textPreviewGate", () => {
     ).toBe("auto");
   });
 
+  // patchContent refuses such a file, so it is drawn as plain text, which asks.
+  it("asks for a .patch declared as plain text past the limit", () => {
+    expect(gate("fix.patch", "text/plain", TEXT_PREVIEW_MAX_BYTES + 1)).toBe(
+      "ask",
+    );
+  });
+
   it("takes its limits from the caller", () => {
     const limits = { max: 10, hardMax: 20 };
     expect(textPreviewGate({ name: "a.txt", size: 10 }, limits)).toBe("auto");

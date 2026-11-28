@@ -10,7 +10,7 @@
     "lint": "biome check . && node scripts/readme.ts --check",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test",
+    "test": "vitest run",
     "visual": "node scripts/visual-check.ts"
   },
   "packageManager": "pnpm@10.28.0",
@@ -18,6 +18,7 @@
     "@biomejs/biome": "^2.5.15",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.5"
   }
 }

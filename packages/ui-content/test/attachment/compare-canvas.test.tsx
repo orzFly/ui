@@ -98,6 +98,37 @@ function Viewer({
   );
 }
 
+/**
+ * Presses a slider's track at `from` and drags it to `to`, both in percent:
+ * happy-dom lays nothing out, so the track is given 100px to read them off.
+ */
+function drag(thumb: HTMLElement, from: number, to: number) {
+  const root = thumb.closest<HTMLElement>('[data-slot="slider"]');
+  const track = root?.querySelector<HTMLElement>('[data-slot="slider-track"]');
+  if (!root || !track) throw new Error("no slider track");
+  vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 12 }),
+  );
+  let captured = false;
+  track.setPointerCapture = () => {
+    captured = true;
+  };
+  track.hasPointerCapture = () => captured;
+  track.releasePointerCapture = () => {
+    captured = false;
+  };
+  const at = (clientX: number) => ({
+    pointerId: 1,
+    pointerType: "mouse",
+    button: 0,
+    clientX,
+    clientY: 6,
+  });
+  fireEvent.pointerDown(track, at(from));
+  fireEvent.pointerMove(track, at(to));
+  fireEvent.pointerUp(track, at(to));
+}
+
 const canvas = () => screen.getByTestId("compare-canvas");
 const transforms = () =>
   [...canvas().querySelectorAll("img")].map((img) => img.style.transform);
@@ -164,6 +195,15 @@ describe("the viewer's comparison", () => {
       '[data-slot="compare-layer"][data-side="after"]',
     );
     expect(layer?.style.opacity).toBe("0.5");
+  });
+
+  it("fades the new side as the onion skin's slider is dragged", () => {
+    render(<Viewer pairs={[pair("shot.png")]} mode="onion" />);
+    drag(screen.getByRole("slider", { name: "Opacity of v2" }), 50, 20);
+    const layer = canvas().querySelector<HTMLElement>(
+      '[data-slot="compare-layer"][data-side="after"]',
+    );
+    expect(layer?.style.opacity).toBe("0.2");
   });
 
   it("writes a mode chosen in the bar to the shared mode", () => {
@@ -261,6 +301,10 @@ describe("the viewer's comparison", () => {
     expect(
       screen.queryByRole("button", { name: "Next comparison" }),
     ).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Previous comparison" }),
+    ).toBeNull();
+    expect(screen.queryByText("1 / 1")).toBeNull();
   });
 
   it("leaves the arrows to a focused swipe slider", () => {
@@ -322,6 +366,33 @@ describe("the viewer's comparison of drawings", () => {
       ["0px", "0px"],
       ["404px", "0px"],
     ]);
+  });
+
+  it("leaves the shared mode as it found it", () => {
+    let seen = "";
+    function Reader() {
+      [seen] = useCompareMode();
+      return null;
+    }
+    render(
+      <CompareModeProvider defaultMode="swipe">
+        <AttachmentViewer
+          state={{ compare: [DRAWINGS, pair("b.png")], index: 0 }}
+          onNavigate={() => {}}
+          onClose={() => {}}
+        />
+        <Reader />
+      </CompareModeProvider>,
+    );
+    expect(canvas().dataset.mode).toBe("2up");
+    expect(seen).toBe("swipe");
+  });
+
+  it("hands two images the shared mode back once paged to", () => {
+    render(<Viewer pairs={[DRAWINGS, pair("b.png")]} mode="swipe" />);
+    expect(canvas().dataset.mode).toBe("2up");
+    fireEvent.click(screen.getByRole("button", { name: "Next comparison" }));
+    expect(canvas().dataset.mode).toBe("swipe");
   });
 
   it("stacks one above the other in a canvas as narrow as a stacked page comparison", () => {
@@ -457,6 +528,17 @@ describe("the viewer's comparison footer", () => {
     });
     expect(copy().querySelector("[data-icon=copied]")).toBeNull();
     expect(live()).toBe("");
+  });
+
+  it("copies the new side's source from its own action", async () => {
+    render(<Viewer pairs={[diagrams()]} />);
+    await act(async () => {
+      fireEvent.click(
+        screen.getByRole("button", { name: "Copy the source of v2" }),
+      );
+    });
+    expect(writeClipboard).toHaveBeenCalledTimes(1);
+    expect(writeClipboard).toHaveBeenCalledWith(V2);
   });
 
   it("leaves a copy's check behind when it pages", async () => {

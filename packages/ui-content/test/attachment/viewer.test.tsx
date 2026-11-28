@@ -129,6 +129,7 @@ describe("AttachmentViewer paging", () => {
     );
     expect(screen.queryByText("1 / 1")).toBeNull();
     expect(screen.queryByLabelText("Next attachment")).toBeNull();
+    expect(screen.queryByLabelText("Previous attachment")).toBeNull();
   });
 });
 

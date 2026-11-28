@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 // A source-text guard for this directory's current style: standalone comments,
@@ -37,10 +38,10 @@ function namedMembers(clause: string): string[] {
 }
 
 const adapter = readSource("../src/extensions/completion.ts");
-const editorFiles = readdirSync(resolve(process.cwd(), "src/extensions"), {
-  recursive: true,
-  encoding: "utf8",
-})
+const editorFiles = readdirSync(
+  join(dirname(fileURLToPath(import.meta.url)), "../src/extensions"),
+  { recursive: true, encoding: "utf8" },
+)
   .filter((name) => /\.tsx?$/.test(name))
   .map((name) => ({
     name,

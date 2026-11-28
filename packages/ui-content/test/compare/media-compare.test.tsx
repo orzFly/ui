@@ -46,6 +46,37 @@ const mode = (name: string, scope: HTMLElement | Document = document) =>
 const slot = (name: string, scope: ParentNode = document) =>
   scope.querySelector<HTMLElement>(`[data-slot="${name}"]`);
 
+/**
+ * Presses a slider's track at `from` and drags it to `to`, both in percent:
+ * happy-dom lays nothing out, so the track is given 100px to read them off.
+ */
+function drag(thumb: HTMLElement, from: number, to: number) {
+  const root = thumb.closest<HTMLElement>('[data-slot="slider"]');
+  const track = root?.querySelector<HTMLElement>('[data-slot="slider-track"]');
+  if (!root || !track) throw new Error("no slider track");
+  vi.spyOn(root, "getBoundingClientRect").mockReturnValue(
+    DOMRect.fromRect({ x: 0, y: 0, width: 100, height: 12 }),
+  );
+  let captured = false;
+  track.setPointerCapture = () => {
+    captured = true;
+  };
+  track.hasPointerCapture = () => captured;
+  track.releasePointerCapture = () => {
+    captured = false;
+  };
+  const at = (clientX: number) => ({
+    pointerId: 1,
+    pointerType: "mouse",
+    button: 0,
+    clientX,
+    clientY: 6,
+  });
+  fireEvent.pointerDown(track, at(from));
+  fireEvent.pointerMove(track, at(to));
+  fireEvent.pointerUp(track, at(to));
+}
+
 describe("MediaCompare", () => {
   it("starts side by side, with every mode available once both sizes are known", () => {
     renderCompare();
@@ -88,6 +119,16 @@ describe("MediaCompare", () => {
       '[data-slot="compare-layer"][data-side="after"]',
     );
     expect(layer?.style.opacity).toBe("0.5");
+  });
+
+  it("fades the newer side as its slider is dragged, once onion skin is chosen", () => {
+    renderCompare();
+    fireEvent.click(mode("Onion skin"));
+    drag(screen.getByRole("slider", { name: "Opacity of v5" }), 50, 20);
+    const layer = document.querySelector<HTMLElement>(
+      '[data-slot="compare-layer"][data-side="after"]',
+    );
+    expect(layer?.style.opacity).toBe("0.2");
   });
 
   it("says what difference shows", () => {
@@ -181,6 +222,17 @@ describe("MediaCompare", () => {
     expect(failed?.style.width).toBe("");
     expect(drawn?.style.maxWidth).toBe("1456px");
     expect(drawn?.style.width).toBe("100%");
+  });
+
+  // An inline grid template would beat the container query that stacks them.
+  it("lays the two sides out by its classes alone", () => {
+    renderCompare();
+    const grid = slot("compare-sides");
+    expect(grid?.hasAttribute("style")).toBe(false);
+    expect([...(grid?.attributes ?? [])].map((a) => a.name).sort()).toEqual([
+      "class",
+      "data-slot",
+    ]);
   });
 
   // The class has to be a literal for Tailwind to see it; the viewer stacks
@@ -301,6 +353,29 @@ describe("MediaCompare modes", () => {
     expect(mode("Swipe", ok).getAttribute("aria-pressed")).toBe("true");
   });
 
+  it("keeps one offering only side by side so while the others switch", () => {
+    render(
+      <CompareModeProvider>
+        <div data-testid="free">
+          <MediaCompare before={side("v2", SAME)} after={side("v5", SAME)} />
+        </div>
+        <div data-testid="fixed">
+          <MediaCompare
+            before={side("v2", SAME)}
+            after={side("v5", SAME)}
+            modes={["2up"]}
+          />
+        </div>
+      </CompareModeProvider>,
+    );
+    const free = screen.getByTestId("free");
+    const fixed = screen.getByTestId("fixed");
+    fireEvent.click(mode("Swipe", free));
+    expect(slot("compare-stage", free)?.dataset.mode).toBe("swipe");
+    expect(slot("compare-sides", fixed)).not.toBeNull();
+    expect(slot("compare-stage", fixed)).toBeNull();
+  });
+
   it("opens the viewer from either side's picture, given onOpen", () => {
     const onOpen = vi.fn();
     const { unmount } = renderCompare({ onOpen });
@@ -308,6 +383,11 @@ describe("MediaCompare modes", () => {
       name: "Open in the viewer",
     });
     expect(buttons).toHaveLength(2);
+    // Each is the picture's box itself, the picture directly inside it.
+    for (const button of buttons) {
+      expect(button.dataset.slot).toBe("compare-box");
+      expect(button.querySelector("img")?.parentElement).toBe(button);
+    }
     fireEvent.click(buttons[1] as HTMLElement);
     expect(onOpen).toHaveBeenCalledTimes(1);
     unmount();
