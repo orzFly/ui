@@ -32,8 +32,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 const USE_THEME = `import { useTheme } from "@orz/ui/theme";
 
-const { theme, colorScheme, variant, pref, themes, setPref, preview } = useTheme();
-// theme.label, colorScheme ("light" | "dark"), variant: what is shown, a preview included; pref is the committed pick
+const { theme, colorScheme, variant, pick, pref, themes, setPref, preview } = useTheme();
+// theme.label, colorScheme ("light" | "dark"), variant, pick (mode and variant as picked): what is shown,
+// a preview included; pref is the committed pick
 setPref({ ...pref, ui: { theme: "dracula", mode: "dark" } });`;
 
 const THEME_PROVIDER = `import { builtinThemes } from "@orz/themes";

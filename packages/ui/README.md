@@ -165,9 +165,10 @@ and scopes the rule to it, so stores on different roots never repaint each other
 plain `:root` specificity, so a stylesheet loaded later, or a `:root:root` selector, can still
 retune a token for every theme.
 
-- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, setPref }`: the UI slot's
-  normalized pref and list, the resolved theme object, the color scheme on screen, and the variant
-  that side shows. Outside a provider it reports the default theme, light, and ignores `setPref`.
+- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, pick, setPref }`: the UI
+  slot's normalized pref and list, the resolved theme object, the color scheme on screen, the
+  variant that side shows, and the pick on screen (`pref.ui`, or a preview's, fitted to its theme).
+  Outside a provider it reports the default theme, light, and ignores `setPref`.
 - `useTerminalTheme()` returns `{ following, themes, theme, colorScheme, variant, tokens }` for the
   terminal slot.
 - Both also return `preview`, `customThemes` and `setCustomThemes` (below). Outside a provider the

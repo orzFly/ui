@@ -227,6 +227,7 @@ describe("createThemeStore", () => {
       colorScheme: "dark",
       style: "default",
       variant: "default",
+      pick: { theme: "dracula", mode: "dark" },
     });
     expect(html.dataset.theme).toBe("dracula");
     expect(html.dataset.style).toBe("default");
