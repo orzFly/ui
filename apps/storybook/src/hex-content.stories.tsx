@@ -1,4 +1,4 @@
-import { binary } from "@orz/fixtures/files.ts";
+import { bytesFile } from "@orz/fixtures/files.ts";
 import { syntheticBytes } from "@orz/fixtures/hex.ts";
 import { Content } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
@@ -8,12 +8,10 @@ import type { CSSProperties } from "react";
 import { withRenderers, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
-const BYTES = syntheticBytes(12 * 1024);
-const CACHE = binary(
+const CACHE = bytesFile(
   "cache.bin",
   "application/octet-stream",
-  URL.createObjectURL(new Blob([BYTES])),
-  BYTES.length,
+  syntheticBytes(12 * 1024),
 );
 
 // The viewer sets the pane's height; on a docs page this stands in for it.

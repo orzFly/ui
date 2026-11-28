@@ -78,6 +78,24 @@ describe("a build under /ui/", () => {
     }
   });
 
+  it("writes no blob: URL into a page", () => {
+    // The browser mints a blob: URL of its own for the same file, so hydration
+    // never matches one the prerender wrote.
+    const pages = filesUnder(dist).filter((file) => file.endsWith(".html"));
+    for (const page of pages) {
+      const match = /="blob:[^"]*"/.exec(readFileSync(page, "utf8"));
+      expect(match?.[0], page).toBeUndefined();
+    }
+    // LongBlocks' runbook, an embedded file with a download link in the page.
+    const html = readFileSync(
+      join(dist, "guidelines/patterns/long-content/index.html"),
+      "utf8",
+    );
+    expect(html).toMatch(
+      /href="data:text\/markdown;[^"]*" download="runbook.md"/,
+    );
+  });
+
   it("refers to no root path outside /ui/", () => {
     // Whatever the site's root holds, written as a root path without the base.
     const escapeRegExp = (name: string) =>

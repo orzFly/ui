@@ -18,17 +18,17 @@ import oggUrl from "./attachment/tone.ogg?url&no-inline";
 import seriesText from "./patch/series.patch?raw";
 
 /**
- * A text file as an app would describe one: a `url` to download (a blob, here) and a `load` for
- * the renderers that need the text.
+ * A text file as an app would describe one: a `url` to download and a `load` for the renderers
+ * that need the text. The url is a data: URL, which the prerender and the browser write alike; a
+ * blob: URL is minted anew on each side, and hydration fails on the difference.
  */
 export function textFile(name: string, mime: string, text: string): FileSource {
-  const blob = new Blob([text], { type: mime });
   return {
     kind: "file",
     name,
     mime,
-    size: blob.size,
-    url: URL.createObjectURL(blob),
+    size: new TextEncoder().encode(text).length,
+    url: `data:${mime};charset=utf-8,${encodeURIComponent(text)}`,
     load: async () => text,
   };
 }
@@ -39,6 +39,17 @@ export const binary = (
   url: string,
   size: number,
 ): FileSource => ({ kind: "file", name, mime, size, url });
+
+/** Bytes made in code, at a data: URL for the reason `textFile`'s is one. */
+export function bytesFile(
+  name: string,
+  mime: string,
+  bytes: Uint8Array,
+): FileSource {
+  let chars = "";
+  for (const byte of bytes) chars += String.fromCharCode(byte);
+  return binary(name, mime, `data:${mime};base64,${btoa(chars)}`, bytes.length);
+}
 
 export const PLAIN_DIFF = `diff --git a/src/retry.ts b/src/retry.ts
 index d1e5c0a..e2f6a1b 100644
@@ -60,8 +71,8 @@ export const FILES: Record<string, FileSource> = {
     ...textFile("logo.svg", "image/svg+xml", svgText),
     url: svgUrl,
   },
-  // A blob, not a served asset: Vite's dev server answers an .html asset URL
-  // with a 404. The sandboxed frame still runs it on an opaque origin.
+  // A data: URL, not a served asset: Vite's dev server answers an .html asset
+  // URL with a 404. The sandboxed frame still runs it on an opaque origin.
   "demo.html": textFile("demo.html", "text/html", htmlText),
   "paper.pdf": binary("paper.pdf", "application/pdf", pdfUrl, 689),
   "clip.webm": binary("clip.webm", "video/webm", webmUrl, 10556),

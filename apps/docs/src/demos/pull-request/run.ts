@@ -1,5 +1,5 @@
 import { CI_RUN, type CiJob } from "@orz/fixtures/ci-run.ts";
-import { binary, textFile } from "@orz/fixtures/files.ts";
+import { bytesFile, textFile } from "@orz/fixtures/files.ts";
 import { syntheticBytes } from "@orz/fixtures/hex.ts";
 import seriesText from "@orz/fixtures/patch/series.patch?raw";
 import {
@@ -85,8 +85,8 @@ let files: RunFiles | undefined;
 
 /**
  * The run's files as an app would hand them to `Content`: a name and a type that pick the
- * renderer, a size, and a blob URL to download. Made on first use, in the browser: the prerender
- * has no use for blob URLs, and a tab switch should not mint new ones.
+ * renderer, a size, and a URL to download. Made once, on first use: a tab switch should not
+ * encode them again, and a page that shows none encodes none.
  */
 export function runFiles(): RunFiles {
   if (files) return files;
@@ -116,13 +116,11 @@ export function runFiles(): RunFiles {
     textFile("test.cast", "application/x-asciicast", CI_RUN.cast),
     7,
   );
-  const bytes = syntheticBytes(12 * 1024);
   const cache = item(
-    binary(
+    bytesFile(
       "test-cache.bin",
       "application/octet-stream",
-      URL.createObjectURL(new Blob([bytes])),
-      bytes.length,
+      syntheticBytes(12 * 1024),
     ),
     7,
   );
