@@ -93,7 +93,7 @@ const TEXT: Record<string, [mime: string, text: string]> = {
   "docs/appendix.md": ["text/markdown", appendixText],
   "docs/chapter.md": ["text/markdown", chapterText],
   "docs/guide.md": ["text/markdown", guideText],
-  // A data: URL, as in files.ts: Vite's dev server answers an .html asset URL with a 404.
+  // A blob, as in files.ts: Vite's dev server answers an .html asset URL with a 404.
   "docs/demo.html": ["text/html", htmlText],
   "recordings/session.cast": ["application/x-asciicast", castText],
   "src/fetch-task.ts": [
@@ -169,8 +169,8 @@ let files: Map<string, FileSource> | undefined;
 
 /**
  * The file at `path` as an app would hand it to `Content`, or undefined for a folder, a path
- * the tree lacks and a deleted file. Made once, on first use: a page that opens no file encodes
- * none into a data: URL.
+ * the tree lacks and a deleted file. Made on first use, in the browser: the prerender has no use
+ * for blob URLs.
  */
 export function repositoryFile(path: string): FileSource | undefined {
   if (!files) {
@@ -193,7 +193,7 @@ export function repositoryFile(path: string): FileSource | undefined {
   return files.get(path);
 }
 
-/** The text of a text file at `path`, read without encoding it into a data: URL. */
+/** The text of a text file at `path`, read without making a blob. */
 export function repositoryText(path: string): string | undefined {
   return TEXT[path]?.[1];
 }

@@ -357,7 +357,8 @@ export function Notes() {
                               Nothing to preview yet.
                             </p>
                           ) : (
-                            // A renderer that fetches its view throws while it hydrates here in
+                            // A file a note links or embeds has a blob: URL in the browser alone, and
+                            // a renderer that fetches its view throws while it hydrates here in
                             // development (UI-314).
                             <ClientOnly fallback={<PreviewSkeleton />}>
                               <Markdown

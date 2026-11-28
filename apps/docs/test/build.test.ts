@@ -86,14 +86,14 @@ describe("a build under /ui/", () => {
       const match = /="blob:[^"]*"/.exec(readFileSync(page, "utf8"));
       expect(match?.[0], page).toBeUndefined();
     }
-    // LongBlocks' runbook, an embedded file with a download link in the page.
+    // LongBlocks' runbook, a file held in memory: drawn in the page, and
+    // given its download link by the browser once the page has hydrated.
     const html = readFileSync(
       join(dist, "guidelines/patterns/long-content/index.html"),
       "utf8",
     );
-    expect(html).toMatch(
-      /href="data:text\/markdown;[^"]*" download="runbook.md"/,
-    );
+    expect(html).toContain(">runbook.md<");
+    expect(html).not.toContain('download="runbook.md"');
   });
 
   it("refers to no root path outside /ui/", () => {

@@ -85,8 +85,8 @@ let files: RunFiles | undefined;
 
 /**
  * The run's files as an app would hand them to `Content`: a name and a type that pick the
- * renderer, a size, and a URL to download. Made once, on first use: a tab switch should not
- * encode them again, and a page that shows none encodes none.
+ * renderer, a size, and a blob URL to download. Made on first use, in the browser: the prerender
+ * has no use for blob URLs, and a tab switch should not mint new ones.
  */
 export function runFiles(): RunFiles {
   if (files) return files;

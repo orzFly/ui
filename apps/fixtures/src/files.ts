@@ -1,5 +1,6 @@
 import type { ContentSource } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
+import { useMemo, useSyncExternalStore } from "react";
 import appendixText from "./attachment/appendix.md?raw";
 import zipUrl from "./attachment/bundle.zip?url&no-inline";
 import chapterText from "./attachment/chapter.md?raw";
@@ -17,18 +18,24 @@ import spriteUrl from "./attachment/sprite.png?url&no-inline";
 import oggUrl from "./attachment/tone.ogg?url&no-inline";
 import seriesText from "./patch/series.patch?raw";
 
+/** A blob: URL for `blob` in a browser; the server has none to give, so it writes no address. */
+const objectUrl = (blob: Blob) =>
+  typeof document === "undefined" ? undefined : URL.createObjectURL(blob);
+
 /**
- * A text file as an app would describe one: a `url` to download and a `load` for the renderers
- * that need the text. The url is a data: URL, which the prerender and the browser write alike; a
- * blob: URL is minted anew on each side, and hydration fails on the difference.
+ * A text file as an app would describe one: a `url` to download (a blob, here, made in the
+ * browser alone) and a `load` for the renderers that need the text. A page that prerenders one
+ * passes it through `useHydratedFiles`.
  */
 export function textFile(name: string, mime: string, text: string): FileSource {
+  // UTF-8 said outright, or a tab that opens the URL reads the text as Latin-1.
+  const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   return {
     kind: "file",
     name,
     mime,
-    size: new TextEncoder().encode(text).length,
-    url: `data:${mime};charset=utf-8,${encodeURIComponent(text)}`,
+    size: blob.size,
+    url: objectUrl(blob),
     load: async () => text,
   };
 }
@@ -40,15 +47,44 @@ export const binary = (
   size: number,
 ): FileSource => ({ kind: "file", name, mime, size, url });
 
-/** Bytes made in code, at a data: URL for the reason `textFile`'s is one. */
+/** Bytes made in code, at a blob: URL made in the browser alone, as `textFile`'s is. */
 export function bytesFile(
   name: string,
   mime: string,
-  bytes: Uint8Array,
+  bytes: Uint8Array<ArrayBuffer>,
 ): FileSource {
-  let chars = "";
-  for (const byte of bytes) chars += String.fromCharCode(byte);
-  return binary(name, mime, `data:${mime};base64,${btoa(chars)}`, bytes.length);
+  return {
+    kind: "file",
+    name,
+    mime,
+    size: bytes.length,
+    url: objectUrl(new Blob([bytes], { type: mime })),
+  };
+}
+
+const subscribeToNothing = () => () => {};
+
+/**
+ * `files` without their urls on the server and while the page hydrates, and as they are from
+ * then on. The server has no blob: URL to write, so a link it did not draw would fail
+ * hydration; the browser adds the links once the page is its own.
+ */
+export function useHydratedFiles<T extends Record<string, FileSource>>(
+  files: T,
+): T {
+  const hydrated = useSyncExternalStore(
+    subscribeToNothing,
+    () => true,
+    () => false,
+  );
+  return useMemo(() => {
+    if (hydrated) return files;
+    const bare = Object.entries(files).map(([key, file]) => {
+      const { url: _, ...rest } = file;
+      return [key, rest];
+    });
+    return Object.fromEntries(bare) as T;
+  }, [files, hydrated]);
 }
 
 export const PLAIN_DIFF = `diff --git a/src/retry.ts b/src/retry.ts
@@ -71,8 +107,8 @@ export const FILES: Record<string, FileSource> = {
     ...textFile("logo.svg", "image/svg+xml", svgText),
     url: svgUrl,
   },
-  // A data: URL, not a served asset: Vite's dev server answers an .html asset
-  // URL with a 404. The sandboxed frame still runs it on an opaque origin.
+  // A blob, not a served asset: Vite's dev server answers an .html asset URL
+  // with a 404. The sandboxed frame still runs it on an opaque origin.
   "demo.html": textFile("demo.html", "text/html", htmlText),
   "paper.pdf": binary("paper.pdf", "application/pdf", pdfUrl, 689),
   "clip.webm": binary("clip.webm", "video/webm", webmUrl, 10556),
