@@ -698,10 +698,10 @@ export function AttachmentViewer({
   // the image and toggles back to fit, or the next click on › misses. The
   // whole bar is the region, since the toolbar's parts stand in its row with
   // no box of their own around them, and crossing from one to the next is
-  // not a leave. Measured on the DOM rather than through React: the zoom
-  // menu's items, portalled out to the body, sit inside the bar in React's
-  // tree, and choosing Fit or 100% there, a press off the region, lets go.
-  // Closing unmounts the region, and the hold with it.
+  // not a leave. A menu the bar opens (the zoom readout's, the ⋯) moves with
+  // it and counts with it while open; choosing Fit or 100% there closes it
+  // and lets go, so the choice shows at once. Closing unmounts the region,
+  // and the hold with it.
   const [holdRegion, setHoldRegion] = useState<HTMLElement | null>(null);
   const holding = usePointerHold(() => [holdRegion], holdRegion !== null);
   const [held, setHeld] = useState<number | null>(null);

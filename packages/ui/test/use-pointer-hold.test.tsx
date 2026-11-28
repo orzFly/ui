@@ -36,6 +36,35 @@ function pointer(type: "pointermove" | "pointerdown", x: number, y: number) {
   });
 }
 
+/**
+ * A menu a control in `from` has open, as a Radix trigger names it, drawn at
+ * `rect`; it is put in `parent`, the body unless given.
+ */
+function menu(
+  from: Element,
+  id: string,
+  rect: { x: number; y: number },
+  parent: Element = document.body,
+) {
+  const control = document.createElement("button");
+  control.setAttribute("aria-expanded", "true");
+  control.setAttribute("aria-controls", id);
+  from.append(control);
+  const el = document.createElement("div");
+  el.id = id;
+  el.getBoundingClientRect = () =>
+    DOMRect.fromRect({ ...rect, width: 100, height: 100 });
+  parent.append(el);
+  const close = () => control.setAttribute("aria-expanded", "false");
+  return { el, close };
+}
+
+/** Lets what a timer of 0 waits for run: an event's handlers, and their commit. */
+const handled = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+  });
+
 describe("usePointerHold", () => {
   it("holds from the moment the pointer is on a region until it has gone the distance", () => {
     const el = region();
@@ -98,6 +127,84 @@ describe("usePointerHold", () => {
     pointer("pointermove", 450, 150);
     expect(state(container)).toBe("held");
     first.remove();
+  });
+
+  it("counts a menu a region has open, and a submenu that has open, until they close", () => {
+    const el = region();
+    // Both well past the distance from the region; the submenu inside its
+    // menu in the DOM, as Radix puts it, but drawn beside it.
+    const top = menu(el, "hold-menu", { x: 100, y: 300 });
+    menu(top.el, "hold-submenu", { x: 300, y: 300 }, top.el);
+    const { container } = render(<Probe regions={() => [el]} />);
+    pointer("pointermove", 150, 150);
+    pointer("pointermove", 150, 350);
+    expect(state(container)).toBe("held");
+    pointer("pointermove", 350, 350);
+    expect(state(container)).toBe("held");
+    pointer("pointermove", 350 + 50 + POINTER_HOLD_DISTANCE + 1, 350);
+    expect(state(container)).toBe("free");
+
+    pointer("pointermove", 150, 150);
+    top.close();
+    pointer("pointermove", 150, 350);
+    expect(state(container)).toBe("free");
+    el.remove();
+    top.el.remove();
+  });
+
+  it("holds through a press, a key or a wheel in an open menu that leaves it open", async () => {
+    const el = region();
+    const open = menu(el, "hold-menu", { x: 100, y: 300 });
+    const { container } = render(<Probe regions={() => [el]} />);
+    pointer("pointermove", 150, 150);
+    pointer("pointermove", 150, 350);
+    // Letting go here would move the menu before the click lands.
+    pointer("pointerdown", 150, 350);
+    await handled();
+    expect(state(container)).toBe("held");
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowDown" }));
+      window.dispatchEvent(new WheelEvent("wheel", { deltaY: 10 }));
+      open.el.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    });
+    await handled();
+    expect(state(container)).toBe("held");
+    el.remove();
+    open.el.remove();
+  });
+
+  it.each([
+    [
+      "a click",
+      (el: Element) =>
+        el.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+    ],
+    [
+      "a key",
+      (el: Element) =>
+        el.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        ),
+    ],
+  ])("lets go once %s in an open menu has closed it", async (_, choose) => {
+    const el = region();
+    const open = menu(el, "hold-menu", { x: 100, y: 300 });
+    const item = document.createElement("div");
+    open.el.append(item);
+    // The choice closes the menu as it is handled, after the hold has seen it.
+    item.addEventListener("click", open.close);
+    item.addEventListener("keydown", open.close);
+    const { container } = render(<Probe regions={() => [el]} />);
+    pointer("pointermove", 150, 150);
+    pointer("pointermove", 150, 350);
+    pointer("pointerdown", 150, 350);
+    act(() => {
+      choose(item);
+    });
+    await handled();
+    expect(state(container)).toBe("free");
+    el.remove();
+    open.el.remove();
   });
 
   it("starts held when the pointer is already on a region, and is free while disabled", () => {

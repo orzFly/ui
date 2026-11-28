@@ -454,7 +454,8 @@ the pane's height before it pans, and the height tweens as it changes (not under
 `prefers-reduced-motion`). While the pointer is on the zoom controls or ‹ ›, the canvas keeps the
 height it had when the pointer arrived, so the controls do not slide out from under it; it lets go
 once the pointer has gone `POINTER_HOLD_DISTANCE` px from them (`@orz/ui/hooks/use-pointer-hold`),
-or, off them, at once on a key, a press or a wheel.
+or, off them, at once on a key, a press or a wheel. A menu the title bar opens counts with them while
+it is open, so the pointer can rest on its items; a choice there, which closes it, lets go at once.
 
 In the title bar, − and + step the zoom, going into the bar's `⋯` first when it is short of room
 (pinch zooms on a phone), and the readout opens a menu, a submenu once it is in the `⋯` too: Fit (key `0`), 100% (key `1`), a black or checkerboard background, and smooth or

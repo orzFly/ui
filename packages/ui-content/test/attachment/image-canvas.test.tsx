@@ -262,6 +262,34 @@ describe("the viewer's image", () => {
     act(send);
     expect(el.style.height).toBe("750px");
   });
+
+  it("holds the height while the pointer is in the zoom menu, and lets go once a choice there closes it", async () => {
+    render(<Viewer items={[SHOT, file("other.png", { mime: "image/png" })]} />);
+    const el = canvas();
+    Object.defineProperty(el, "clientWidth", { value: 800 });
+    Object.defineProperty(el, "clientHeight", { value: 600 });
+    load(el.querySelector("img") as HTMLImageElement);
+    const bar = controls();
+    pointTo(bar, -10);
+    fireEvent.click(screen.getByLabelText("Zoom in"));
+    fireEvent.pointerDown(screen.getByLabelText("Zoom and display options"), {
+      button: 0,
+      pointerType: "mouse",
+      clientX: 510,
+      clientY: 28,
+    });
+    // Drawn at the body under the readout, reaching far below the bar.
+    screen.getByRole("menu").getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 500, y: 42, width: 176, height: 300 });
+    pointTo(bar, 4 * POINTER_HOLD_DISTANCE);
+    expect(el.style.height).toBe("600px");
+    fireEvent.click(screen.getByRole("menuitem", { name: /100%/ }));
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve));
+    });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(el.style.height).toBe("1200px");
+  });
 });
 
 describe("image look", () => {

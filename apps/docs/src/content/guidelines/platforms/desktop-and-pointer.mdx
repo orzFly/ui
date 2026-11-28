@@ -58,8 +58,9 @@ Hover tells a person what they are about to press; it never holds the only way t
 - Nothing moves out from under a pointer that is still on it. A part whose place follows what it
   changes, a menu whose trigger the bar moves as its picks widen it or a picture whose zoom grows
   the dialog around its controls, stays put while the pointer is on it or near it, and moves once
-  the pointer has gone, through `usePointerHold`. `FilterMenu` and the attachment viewer do this
-  themselves.
+  the pointer has gone, through `usePointerHold`. A menu the part opens is part of it until a
+  choice there closes it, and the choice then shows at once. `FilterMenu` and the attachment viewer
+  do this themselves.
 
 <DoDont>
   <Do show={<VisibleRowActions />}>
