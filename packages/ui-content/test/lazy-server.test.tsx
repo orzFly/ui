@@ -129,6 +129,31 @@ describe("hydration", () => {
     container.remove();
   });
 
+  it("keeps the server's HTML through an update that leaves the source as it was", async () => {
+    const html = await serverHtml();
+    const container = document.createElement("div");
+    container.innerHTML = html;
+    document.body.append(container);
+    const served = container.querySelector("button");
+    const onRecoverableError = vi.fn();
+    const { renderer, arrive } = lazyCounter();
+    const renderers = [renderer];
+
+    const root = await act(async () =>
+      hydrateRoot(container, page(renderers), { onRecoverableError }),
+    );
+    // A host that renders again once hydrated, building the same source afresh.
+    await act(async () => root.render(page(renderers)));
+    expect(container.innerHTML).toBe(html);
+
+    await act(async () => arrive());
+    expect(container.querySelector("button")).toBe(served);
+    expect(onRecoverableError).not.toHaveBeenCalled();
+
+    act(() => root.unmount());
+    container.remove();
+  });
+
   it("draws the view for an update that reached the boundary before the component", async () => {
     const html = await serverHtml();
     const container = document.createElement("div");

@@ -156,6 +156,10 @@ on.
 | `hydrateRoot`, on HTML that holds the view | keeps the server's HTML until the chunk arrives, then takes it over | takes it over at once |
 | `createRoot` | the wait, then the view when it arrives | the view at once |
 
+Hydration keeps the server's HTML only while nothing reaches the view. An update that reaches it
+before the chunk does (its source changed, or a context above it took a new value) puts the wait
+in its place until the chunk arrives. A render that rebuilds the same source does not reach it.
+
 In a test, `await preloadRenderers([...])` before drawing gives a synchronous first render again;
 otherwise wait for the view to appear (`findBy…`).
 
