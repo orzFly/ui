@@ -1,3 +1,4 @@
+import { TASK_LABELS, TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
@@ -6,6 +7,11 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from "@orz/ui/components/dropdown-menu";
+import {
+  FilterMenu,
+  MatchedText,
+  matchText,
+} from "@orz/ui/components/filter-menu";
 import { Kbd } from "@orz/ui/components/kbd";
 import {
   SegmentedControl,
@@ -37,6 +43,7 @@ import {
   AlignLeftIcon,
   AlignRightIcon,
   ArchiveIcon,
+  ArrowDownUpIcon,
   ArrowLeftIcon,
   BoldIcon,
   CircleDotIcon,
@@ -51,6 +58,7 @@ import {
   PlusIcon,
   ReplyAllIcon,
   ReplyIcon,
+  Rows3Icon,
   SendIcon,
   StarIcon,
   TableIcon,
@@ -532,4 +540,125 @@ export const PinnedTooWide: Story = {
   },
   tags: ["edge", "!autodocs"],
   decorators: [withResizable(240)],
+};
+
+/**
+ * Filters at two priorities, one of them a `FilterMenu` whose trigger is a
+ * `ToolbarButton` with a `ToolbarLabel`: the sort and grouping drop their
+ * words first, then the three filters at once. A width gets the same
+ * layout whether the bar grew or shrank to it, on first drawing too, and
+ * opening a filter moves nothing.
+ */
+export const LabelsByPriority: Story = {
+  render: function Render(args) {
+    const [status, setStatus] = useState("open");
+    const [label, setLabel] = useState("any");
+    const [query, setQuery] = useState("");
+    const [assignees, setAssignees] = useState<string[]>([]);
+    const [sort, setSort] = useState("updated");
+    const [group, setGroup] = useState("status");
+    return (
+      <Toolbar {...args}>
+        <ToolbarMenu
+          icon={<CircleDotIcon />}
+          label="Status"
+          value={status === "open" ? "Open" : "Closed"}
+          active={status !== "open"}
+          priority={3}
+        >
+          <DropdownMenuRadioGroup value={status} onValueChange={setStatus}>
+            <DropdownMenuRadioItem value="open">Open</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="closed">Closed</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </ToolbarMenu>
+        <ToolbarMenu
+          icon={<TagIcon />}
+          label="Labels"
+          value={label === "any" ? "Any" : label}
+          active={label !== "any"}
+          priority={3}
+        >
+          <DropdownMenuRadioGroup value={label} onValueChange={setLabel}>
+            <DropdownMenuRadioItem value="any">Any</DropdownMenuRadioItem>
+            {TASK_LABELS.map((each) => (
+              <DropdownMenuRadioItem key={each} value={each}>
+                {each}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </ToolbarMenu>
+        <FilterMenu
+          selection="multiple"
+          selectedIds={assignees}
+          query={query}
+          onQueryChange={setQuery}
+          sections={[
+            {
+              id: "people",
+              rows: TASK_PEOPLE.filter((person) =>
+                matchText(person.name, query),
+              ).map((person) => ({ id: person.login, label: person.name })),
+            },
+          ]}
+          renderRow={(row, state) => (
+            <MatchedText text={row.label} query={state.query} />
+          )}
+          onSelect={(row, event) =>
+            setAssignees((ids) =>
+              event.selected
+                ? [...ids, row.id]
+                : ids.filter((id) => id !== row.id),
+            )
+          }
+          listLabel="Assignee"
+          toolbarActive={assignees.length > 0}
+          priority={3}
+        >
+          <ToolbarButton>
+            <UserIcon />
+            <ToolbarLabel>Assignee</ToolbarLabel>
+          </ToolbarButton>
+        </FilterMenu>
+        <ToolbarSeparator />
+        <ToolbarMenu
+          icon={<ArrowDownUpIcon />}
+          label="Sort"
+          value={sort === "updated" ? "Recently updated" : "Newest"}
+          active={sort !== "updated"}
+          priority={2}
+        >
+          <DropdownMenuRadioGroup value={sort} onValueChange={setSort}>
+            <DropdownMenuRadioItem value="updated">
+              Recently updated
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="newest">Newest</DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </ToolbarMenu>
+        <ToolbarMenu
+          icon={<Rows3Icon />}
+          label="Grouped"
+          value={group === "status" ? "By status" : "Not grouped"}
+          active={group !== "status"}
+          priority={2}
+        >
+          <DropdownMenuRadioGroup value={group} onValueChange={setGroup}>
+            <DropdownMenuRadioItem value="status">
+              By status
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="none">
+              Not grouped
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </ToolbarMenu>
+        <ToolbarSpacer />
+        <ToolbarButton variant="default" priority="pin">
+          <PlusIcon />
+          <ToolbarLabel>New issue</ToolbarLabel>
+        </ToolbarButton>
+      </Toolbar>
+    );
+  },
+  args: { "aria-label": "Issues", size: "sm" },
+  tags: ["edge", "!autodocs"],
+  decorators: [withResizable(760)],
 };

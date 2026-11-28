@@ -53,6 +53,7 @@ export function useOverflowPart<
       kind: options.kind ?? "unit",
       el: null,
       meta: options.meta,
+      drawn: "bar",
       measure: (view, node) =>
         latest.current.measure?.(view, node) ?? (measureOuter(view, node) as X),
     };
@@ -63,6 +64,11 @@ export function useOverflowPart<
     registered && store ? () => store.viewOf(id) : bar,
     bar,
   );
+  const shown = registered ? view : "bar";
+
+  React.useLayoutEffect(() => {
+    if (record.current) record.current.drawn = shown;
+  });
 
   React.useLayoutEffect(() => {
     if (!registered || !store || !record.current) return;
@@ -84,5 +90,5 @@ export function useOverflowPart<
     [registered, store, id],
   );
 
-  return { id, registered, view: registered ? view : "bar", ref };
+  return { id, registered, view: shown, ref };
 }

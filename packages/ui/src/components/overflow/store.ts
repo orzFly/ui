@@ -23,6 +23,12 @@ export interface PartRecord<
   kind: string;
   el: HTMLElement | null;
   meta: M;
+  /**
+   * The view its element shows: the one it last drew. A new result reaches
+   * the element only once the part draws again, so a solve in between
+   * measures it as drawn, not as the result has it.
+   */
+  drawn: string;
   measure(view: string, el: HTMLElement): X;
 }
 
@@ -36,7 +42,7 @@ export interface RowChild<
   el: HTMLElement;
   /** `null`: a child the component does not know, never moved. */
   record: PartRecord<M, X> | null;
-  /** Its view in the current result. */
+  /** The view its element shows, the one it is measured in (`PartRecord.drawn`). */
   view: string;
   /** Undisplayed by the caller's CSS. */
   hidden: boolean;
@@ -276,7 +282,7 @@ export abstract class OverflowStore<
         id: record.id,
         el,
         record,
-        view: this.viewOf(record.id),
+        view: record.drawn,
         hidden: getComputedStyle(el).display === "none",
       });
     }
@@ -417,6 +423,8 @@ export abstract class OverflowStore<
     }
     const key = JSON.stringify(next);
     if (this.held?.avoid === key) return this.held.keep;
+    // The answer standing, solved again: nothing has alternated.
+    if (key === JSON.stringify(this.result)) return next;
     if (!this.chain.includes(key)) {
       this.chain.push(key);
       return next;

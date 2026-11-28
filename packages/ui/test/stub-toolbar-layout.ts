@@ -5,11 +5,13 @@ import { FakeResizeObserver } from "./fake-resize-observer.ts";
 /**
  * happy-dom lays nothing out, so a toolbar would read every width as 0 and
  * never move a part. This gives it a small model to read instead: an icon
- * 16px, a letter 7px, an icon button 28px (24 at `icon-sm`), the ⋯'s count
+ * 16px, a letter 7px (a `ToolbarLabel`'s 6px in the smaller type of an `xs`
+ * or `sm` button, or of `text-ui-sm`, which an icon button does not set),
+ * an icon button 28px (24 at `icon-sm`), the ⋯'s count
  * its letters plus 4px each side, at least 16px, and the ⋯ holding one 3px
  * and the count wider than its icon button, a text button its content plus
- * 10px each side and 6px between, a separator 9px, an input 200px, and the
- * row the width the test sets. Everything is 28px
+ * 10px each side and 6px between (its `column-gap`), a separator 9px, an
+ * input 200px, and the row the width the test sets. Everything is 28px
  * tall, an input 32px, and a box as tall as its tallest child; a
  * `data-test-width` or `data-test-height` sets either. Out-of-flow elements
  * (`absolute`) keep their own size but add none to their parent's. `row` is
@@ -17,16 +19,34 @@ import { FakeResizeObserver } from "./fake-resize-observer.ts";
  */
 export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   let rowWidth = initial;
+  const classes = (el: Element) =>
+    (el.getAttribute("class") ?? "").split(/\s+/);
   const inFlow = (el: Element) =>
-    !(el.getAttribute("class") ?? "").split(/\s+/).includes("absolute") &&
+    !classes(el).includes("absolute") &&
     (el as HTMLElement).style?.display !== "none";
+  /** A text button's size: one that sets `column-gap`, not an icon button or the bar. */
+  const textButton = (el: Element) => {
+    const html = el as HTMLElement;
+    const size = html.dataset?.size;
+    return (
+      size !== undefined &&
+      !size.startsWith("icon") &&
+      html.dataset.slot !== "toolbar"
+    );
+  };
+  const letter = (label: Element) => {
+    if (classes(label).includes("text-ui-sm")) return 6;
+    const size = label.closest("[data-size]")?.getAttribute("data-size");
+    return size === "xs" || size === "sm" ? 6 : 7;
+  };
   const width = (el: Element): number => {
     const html = el as HTMLElement;
     if (html.dataset?.testWidth) return Number(html.dataset.testWidth);
     if (el.tagName.toLowerCase() === "svg") return 16;
     if (el.tagName === "INPUT") return 200;
     const slot = html.dataset?.slot;
-    if (slot === "toolbar-label") return (el.textContent?.length ?? 0) * 7;
+    if (slot === "toolbar-label")
+      return (el.textContent?.length ?? 0) * letter(el);
     if (slot === "toolbar-separator") return 9;
     if (slot === "toolbar-spacer") return 0;
     if (slot === "toolbar-overflow-count")
@@ -59,6 +79,18 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     return Math.max(28, ...[...el.children].filter(inFlow).map(height));
   };
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  const style = globalThis.getComputedStyle;
+  vi.stubGlobal("getComputedStyle", (el: Element, pseudo?: string | null) => {
+    const real = style(el, pseudo);
+    if (!textButton(el)) return real;
+    return new Proxy(real, {
+      get(target, key) {
+        if (key === "columnGap") return "6px";
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+  });
   const rect = vi
     .spyOn(Element.prototype, "getBoundingClientRect")
     .mockImplementation(function (this: Element) {
@@ -83,6 +115,10 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     },
   });
   return {
+    /** Resizes the row without telling anyone. */
+    setWidth(next: number) {
+      rowWidth = next;
+    },
     /** Resizes the row and lets the toolbar hear of it. */
     async resize(next: number) {
       rowWidth = next;
