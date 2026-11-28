@@ -141,12 +141,36 @@ does; changing such a plugin leaves the embedded documents alone.
 ```tsx
 import { codeContent } from "@orz/ui-code";
 import { ContentRenderers } from "@orz/ui-content";
-import { Markdown, markdownContent, markdownEmbeds } from "@orz/ui-markdown";
+import { attachmentCard } from "@orz/ui-content/attachment";
+import {
+  attachmentLinks,
+  type FileResolver,
+  imagePairs,
+  Markdown,
+  markdownContent,
+  markdownEmbeds,
+} from "@orz/ui-markdown";
 
-const RENDERERS = [markdownContent(), codeContent];
+const RENDERERS = [attachmentCard(), markdownContent(), codeContent];
+
+// One resolver for the three file plugins.
+const files: FileResolver = {
+  // What the address alone says, synchronously: which file, by its name.
+  resolve: (href) => sourceOfAddress(href),
+  // What the app knows now, read from its query cache.
+  useSource(href, source) {
+    const query = useFileQuery(href);
+    if (query.isPending) return undefined; // still looking
+    if (query.isError) return source; // drawn as the address says
+    return query.data; // the file, or null when there is no such file
+  },
+};
 
 function Doc({ source }: { source: string }) {
-  const plugins = useMemo(() => [markdownEmbeds({ resolve })], []);
+  const plugins = useMemo(
+    () => [imagePairs(files), markdownEmbeds(files), attachmentLinks(files)],
+    [],
+  );
   return <Markdown plugins={plugins}>{source}</Markdown>;
 }
 
@@ -155,15 +179,25 @@ function Doc({ source }: { source: string }) {
 </ContentRenderers>;
 ```
 
-- **`markdownEmbeds({ resolve })`.** `resolve(href)` turns an image address into a
+- **`markdownEmbeds({ resolve, useSource? })`.** `resolve(href)` turns an image address into a
   `ContentSource`, or null to leave the `<img>` alone. It must be synchronous and pure. An image
   whose source some registered renderer accepts is drawn by it, keeping the `<img>`'s class. A
   paragraph carrying a block embed becomes `div.markdown-paragraph`, decided from the markdown,
   `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip when the text
   arrives. An image inside a link is a plain `<img>` of the file it resolves to, so a click on it
   goes where the link does. Links are not touched.
+  `useSource(href, source)` is what the app knows of the file now, called as a hook by the element
+  that draws the address, always the same hooks, and only for an address `resolve` turned into a
+  source. `undefined` says the app is still looking: the file goes to the renderers marked
+  `pending`, so a card draws its frame by the address's name over `ContentLoading` and a picture
+  is a `PendingAttachmentMark`, neither loading anything. `null` says there is no such file, a
+  `MissingAttachmentMark`; a file marked `deleted` is a `DeletedAttachmentMark`; any other source
+  is drawn as it is, its address, name and size included. Return `source` itself when the lookup
+  fails or has nothing to add. The paragraph is still laid out by `resolve` alone: an answer that
+  would put a block where the address said a picture is drawn as an `AttachmentLink` instead.
+  Without `useSource`, `resolve`'s source is drawn as it is.
 - **`markdownContent({ plugins?, maxDepth? })`** accepts files named `*.md`/`*.markdown` or typed
-  `text/markdown`, in either placement. It shows the fallback link while loading, the message and a
+  `text/markdown`, in either placement. It draws `ContentLoading` while loading, the message and a
   Retry button on failure, and the document once loaded, with the plugins of the enclosing
   `<Markdown>` but those marked `inherited: false` (else `options.plugins`) and its headings a level
   below that `<Markdown>`'s. In
@@ -175,23 +209,28 @@ function Doc({ source }: { source: string }) {
   `MARKDOWN_RENDER_MAX_CHARS` (128K characters) opens as source, with "Too large to render
   automatically.", since rendering it would hold the tab for seconds; with no title bar lent, such
   a document gets the toggle above it.
-- **`attachmentLinks({ resolve, boxed? })`** draws a link whose address `resolve` turns into a
-  file as an `AttachmentLink` chip from `@orz/ui-content/attachment`, which opens the nearest
-  `AttachmentViewerProvider`'s viewer on a plain click. Every other link goes on to the next
-  plugin. `resolve` has `markdownEmbeds`' signature, so one function serves both:
-  `[markdownEmbeds({ resolve }), attachmentLinks({ resolve })]`. A file `resolve` marks `deleted`
-  is a `DeletedAttachmentMark` in either plugin, inline in its paragraph, rather than a link to
-  nothing or a broken image. Using it means installing what
-  `@orz/ui-content/attachment` needs (its README, "Attachments").
-- **`imagePairs({ resolve? })`** draws a paragraph, or a list item's opening line, that is exactly
-  two images with `→` or `->` between them as one `MediaCompare` from `@orz/ui-content/compare`.
-  Each side is tagged by its alt, or Before and After where the alt is empty or only the file's
-  name. `resolve` has `markdownEmbeds`' signature: a resolved file is drawn from its `url` and
-  named by its `name`, and one marked `deleted` is a side that failed. The paragraph becomes
-  `div.markdown-paragraph`, keeping its props. Within an `AttachmentViewerProvider`, a click on
-  either picture opens the pair in the viewer through `useViewerCompare`, paging through every
-  comparison below the provider in document order, other documents' and the app's own included.
-  `markdownEmbeds` leaves a pair to it, in either order.
+- **`attachmentLinks({ resolve, useSource?, boxed? })`** draws a link whose address `resolve` turns
+  into a file as an `AttachmentLink` chip from `@orz/ui-content/attachment`, which opens the
+  nearest `AttachmentViewerProvider`'s viewer on a plain click. Every other link goes on to the
+  next plugin. It takes the same resolver as `markdownEmbeds`, so one object serves both:
+  `[markdownEmbeds(files), attachmentLinks(files)]`. A file marked `deleted` is a
+  `DeletedAttachmentMark` in either plugin, inline in its paragraph, rather than a link to nothing
+  or a broken image. While `useSource` is still looking, the link is the chip it will be, but a
+  plain click on it is the browser's, to the address `resolve` gave; `null` is a
+  `MissingAttachmentMark`. Using it means installing what `@orz/ui-content/attachment` needs (its
+  README, "Attachments").
+- **`imagePairs({ resolve?, useSource? })`** draws a paragraph, or a list item's opening line, that
+  is exactly two images with `→` or `->` between them as one `MediaCompare` from
+  `@orz/ui-content/compare`. Each side is tagged by its alt, or Before and After where the alt is
+  empty or only the file's name. It takes the same resolver as `markdownEmbeds`: a resolved file is
+  drawn from its `url` and named by its `name`, and one marked `deleted` is a side that failed.
+  `useSource` is asked only about the sides `resolve` turned into a file: while it looks, the side
+  is a `PendingAttachmentMark` and has not failed; `null` fails it with a `MissingAttachmentMark`.
+  The tags are read from the alts and `resolve`'s names alone, so they hold still when an answer
+  comes. The paragraph becomes `div.markdown-paragraph`, keeping its props. Within an
+  `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through
+  `useViewerCompare`, paging through every comparison below the provider in document order, other
+  documents' and the app's own included. `markdownEmbeds` leaves a pair to it, in either order.
 - **`externalLinks({ origin? })`** opens a link to an http(s) address on another origin (default
   `window.location.origin`) in a new tab, with `rel="noopener noreferrer"`; `styles.css` draws a ↗
   after it, except on an image link. Relative, same-origin, fragment and `mailto:` links are left

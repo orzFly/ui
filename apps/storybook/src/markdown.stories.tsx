@@ -1,5 +1,6 @@
 import guideText from "@orz/fixtures/attachment/guide.md?raw";
 import { group, resolve } from "@orz/fixtures/files.ts";
+import { SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
   Card,
@@ -241,6 +242,21 @@ const ATTACHMENTS = [
 
 const LINKS_DOC =
   "See [the guide](files/guide.md), [the logo](files/logo.svg), [the archive](files/bundle.zip) and [an outside page](https://example.com).";
+
+const LOOKUP_PLUGINS = [
+  imagePairs(SLOW_LOOKUP),
+  markdownEmbeds(SLOW_LOOKUP),
+  attachmentLinks(SLOW_LOOKUP),
+];
+
+const LOOKUP_DOC = `Read [the appendix](files/appendix.md) before tagging; [the old plan](files/missing/plan.md) it replaced is gone. The new mark: ![mark](files/sprite.png)
+
+![](files/appendix.md)
+
+![v1](files/settings-before.svg) → ![v2](files/settings-after.svg)
+
+The first logo, ![logo](files/deleted/logo.svg), and its notes, ![](files/missing/logo-notes.md), are not coming back.
+`;
 
 const HEADING_DOC = `# Release 0.4
 
@@ -530,6 +546,31 @@ const plugins = [attachmentLinks({ resolve, boxed: false })];
 
 <Markdown plugins={plugins}>{source}</Markdown>`;
 
+const LOOKUP_SNIPPET = `import { type ContentSource, ContentRenderers } from "@orz/ui-content";
+import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
+import { attachmentLinks, type FileResolver, imagePairs, Markdown, markdownEmbeds } from "@orz/ui-markdown";
+
+const files: FileResolver = {
+  // What the address alone says, synchronously: the paragraph is laid out by it.
+  resolve: (href) => sourceOfAddress(href),
+  // What the app knows now, read from its query cache: undefined while it looks,
+  // null when there is no such file, else the file, deleted or not.
+  useSource(href, source) {
+    const query = useFileQuery(href);
+    if (query.isPending) return undefined;
+    if (query.isError) return source; // draw it as the address says
+    return query.data;
+  },
+};
+
+const plugins = [imagePairs(files), markdownEmbeds(files), attachmentLinks(files)];
+
+<ContentRenderers renderers={renderers}>
+  <AttachmentViewerProvider>
+    <Markdown plugins={plugins}>{source}</Markdown>
+  </AttachmentViewerProvider>
+</ContentRenderers>`;
+
 const EXTERNAL_SNIPPET = `import { attachmentLinks, externalLinks, Markdown } from "@orz/ui-markdown";
 
 // Last, so attachment links are claimed first. Leave it out to keep every link in this tab.
@@ -672,6 +713,19 @@ export const AttachmentLinks: Story = {
   render: (args) => <Markdown {...args} plugins={LINK_PLUGINS} />,
   decorators: ATTACHMENTS,
   parameters: code(LINKS_SNIPPET),
+};
+
+/**
+ * Files the app looks up before it knows them, through `useSource`. For the first 1.2 s every
+ * lookup is still running: the links are chips already, and the image, the card's lines and the
+ * comparison's sides fade in placeholders only after half a second. Then the found files draw,
+ * the missing plan and notes say "not found", and the deleted logo says "deleted".
+ */
+export const FileLookup: Story = {
+  args: { children: LOOKUP_DOC },
+  render: (args) => <Markdown {...args} plugins={LOOKUP_PLUGINS} />,
+  decorators: ATTACHMENTS,
+  parameters: code(LOOKUP_SNIPPET),
 };
 
 /** Links to another origin open in a new tab, marked ↗; file, same-page and mail links do not. */

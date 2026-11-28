@@ -74,10 +74,10 @@ draws, and offers each side's source to copy, as it offers an image's file to do
 
 In Markdown, an author compares two images by giving them a paragraph of their own with an arrow
 between them, `![v1](before.png) → ![v2](after.png)` (or `->`). Register `imagePairs` with the
-same `resolve` as `markdownEmbeds` and that paragraph is one `MediaCompare`, tagged by the two
-alts, or Before and After where an alt is only the file's name. Anywhere else, in a sentence or
-with a third image, the images stay images: the author chose the pair, so never pair images for
-them. Under an `AttachmentViewerProvider` a click opens the pair in the viewer, paging through
+same resolver as `markdownEmbeds`, its `useSource` included, and that paragraph is one
+`MediaCompare`, tagged by the two alts, or Before and After where an alt is only the file's name.
+Anywhere else, in a sentence or with a third image, the images stay images: the author chose the
+pair, so never pair images for them. Under an `AttachmentViewerProvider` a click opens the pair in the viewer, paging through
 every comparison below the provider in reading order, the rest of the page's as well as the
 document's own.
 

@@ -10,10 +10,12 @@ which renderers exist.
 <!-- generated:install by scripts/readme.ts: run `pnpm fmt` after changing a peer -->
 ```bash
 pnpm add @orz/ui-content react
+# only for @orz/ui-content, @orz/ui-content/attachment, @orz/ui-content/compare:
+pnpm add @orz/query @orz/themes @orz/ui lucide-react radix-ui react-dom sonner
 # only for @orz/ui-content/attachment:
 pnpm add react-dom
 # only for @orz/ui-content/attachment, @orz/ui-content/compare:
-pnpm add @orz/query @orz/themes @orz/ui lucide-react radix-ui react-dom sonner
+pnpm add lucide-react
 ```
 <!-- /generated -->
 
@@ -34,6 +36,8 @@ type ContentSource =
       url?: string; // where the bytes live: an <img>, an <iframe>, the download link
       load?: (signal: AbortSignal) => Promise<string>; // the text, for renderers that need it
       deleted?: boolean; // links and embeds draw it struck through, as deleted
+      key?: string | number; // the app's own key: what `group` finds it by, one file across copies
+      pending?: boolean; // the app is still looking it up: draw the wait, load nothing
     };
 
 type Placement = "document" | "viewer"; // inside a flow of content, or owning the surface
@@ -49,6 +53,12 @@ type ContentRenderer = {
 `accepts` must be synchronous and pure, decided from the descriptor alone. Callers make layout
 decisions from it during render (a paragraph holding a block embed becomes a `<div>`), and those
 must not flip when data arrives later.
+
+A file marked `pending` is one the app is still looking up, known so far by its name and the
+address it was written with. A renderer draws it as it draws a file whose contents are on their
+way, and loads nothing for it: `useSourceText` reports it loading, an image is a
+`PendingAttachmentMark`, a player is its header over `ContentLoading`. The viewer does not open it,
+and a link to it goes to its `url` as written.
 
 ## Registering and drawing
 
@@ -162,11 +172,11 @@ those of one commit in tree order.
 ## Loading text
 
 ```tsx
-import { ContentFallback, useSourceText, type ContentProps } from "@orz/ui-content";
+import { ContentLoading, useSourceText, type ContentProps } from "@orz/ui-content";
 
 function TextFile(props: ContentProps) {
   const text = useSourceText(props.source);
-  if (text.status === "loading") return <ContentFallback {...props} />;
+  if (text.status === "loading") return <ContentLoading className={props.className} />;
   if (text.status === "error") {
     return (
       <p>
@@ -180,7 +190,13 @@ function TextFile(props: ContentProps) {
 
 Inline text is ready at once. A file calls `load` when it has one and fetches `url` otherwise, and
 the load is aborted on unmount and when the source changes; an aborted load is not reported as an
-error. `retry()` runs the load again.
+error. `retry()` runs the load again. A `pending` file is loading, and nothing is asked for until
+it is not.
+
+`<ContentLoading className?>` is what a renderer draws while the contents are on their way: three
+lines of `Skeleton`, hidden from assistive technology, that fade in only once the wait is long
+enough to notice, so a quick load shows nothing. Every renderer in these packages draws it, and a
+card's lookup and its text are one wait to the reader.
 
 A file counts as changed when its `name` or `url` does, or, for a file with no `url`, when its `load`
 function does. Keep such a `load` stable. A `load` beside a `url` is read from the latest render, so
@@ -334,9 +350,11 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
 - over `maxBytes` (default `TEXT_PREVIEW_MAX_BYTES`, 1 MiB) it draws the frame with "Large files
   aren't previewed automatically." and a Preview anyway button, then the body once asked (a patch
   is not asked about); over `hardMaxBytes` (default `TEXT_PREVIEW_HARD_MAX_BYTES`, 10 MiB) it draws
-  the frame with a note and no body. A file of unknown size is not capped here; the renderer `Next`
-  reaches decides once the text is loaded (`codeContent` draws text over 1 MiB without
-  highlighting);
+  the frame with a note and no body. A text file of unknown size waits too, with "Files of unknown
+  size aren't previewed automatically." and the same Preview anyway, since nothing says it is
+  small; once asked it draws, with no expand button, as the viewer would not open it;
+- for a `pending` file it draws the frame with the name and the download its address gives, and no
+  size or expand button, around the renderer `Next` reaches, which draws the wait;
 - otherwise it draws the frame with the size, a download button and, inside a provider, an expand
   button that opens the viewer on the text without asking again, whatever the viewer's
   `textPreviewMaxBytes` (its `textPreviewHardMaxBytes` still refuses). Loading and load errors are
@@ -359,8 +377,8 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
 
 useAttachmentViewer(): { open(items, index), show(file, { previewAnyway }?), openCompare(pairs, index) } | null // null outside a provider
 useViewerCompare(pair, anchor): (() => void) | undefined // a comparison's onOpen, paging the provider's comparisons
-useCanPreview(file): boolean   // whether a plain click should open the viewer
-useViewHref(file): string      // viewHref(file) ?? file.url ?? ""
+useCanPreview(file): boolean   // whether a plain click should open the viewer; never when pending
+useViewHref(file): string      // viewHref(file) ?? file.url ?? ""; file.url ?? "" when pending
 useStoredImageLook(storageKey): [ImageLook, (look: ImageLook) => void]
 ```
 
@@ -371,7 +389,9 @@ the outer one, so a surface can page through its own set.
   Anchors, the HTML and PDF frames and "Open in new tab" use it; Download always uses `url`. When it
   returns undefined, "Open in new tab" is left out.
 - **`group`** lets a click on one file page through the set it belongs to, positioned on it. A file
-  it returns null for opens alone.
+  it returns null for opens alone. Find the file by its `key` where it has one: the copy a document
+  holds may come from another address than the list's. The viewer takes two files with one `key`
+  for the same file, which keeps a card's agreed preview when `group` hands back its own copy.
 - **`useViewerCompare`** puts a comparison drawn below the provider in the provider's set, and
   returns its `onOpen`: a click opens the viewer on it, paging through every comparison in the set
   in document order, whichever component drew it (`imagePairs`, `MermaidCompare`, an app's own
@@ -452,7 +472,8 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   a real anchor to `useViewHref(file)`, so copy-link and middle-click work; a plain left click on a
   file `useCanPreview` accepts opens the viewer. `boxed` draws it as a bordered chip. It is a
   `LinkChip` from `@orz/ui/components/link-chip`, which also exports the chip's classes. A file
-  marked `deleted` is its name struck through, with no link.
+  marked `deleted` is a `DeletedAttachmentMark`, named by the file rather than by `children`. A
+  `pending` one is the same chip, a link to its `url` that a plain click leaves to the browser.
 - **`<AttachmentList items actions? listActions? selectable? selectionActions? title? id? fold?
   thumbnails? className?>`** lists files (`FileSource` plus a `key` and an optional ISO
   `createdAt`) with their icon, size, time and a download button. `actions(item)` draws the app's
@@ -467,7 +488,14 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   An empty list renders nothing.
 - **`<DeletedAttachmentMark name className?>`** is what a document shows for a link or embed of a
   deleted file: the name struck through, with the word "deleted". `@orz/ui-markdown`'s
-  `attachmentLinks` and `markdownEmbeds` draw it for a file their `resolve` marks `deleted`.
+  `attachmentLinks` and `markdownEmbeds` draw it for a file their resolver marks `deleted`.
+- **`<MissingAttachmentMark name className?>`** is the same box for a file that does not exist: a
+  questioned file, the name as written, and "not found". The markdown plugins draw it when the app's
+  `useSource` answers `null`.
+- **`<PendingAttachmentMark file link? className?>`** is a picture the app is still looking up: a
+  muted chip with the file's icon and name, linking to its `url`, that fades in only once the wait
+  is long enough to notice. `link={false}` draws it as a `span`, for a picture already inside a
+  link.
 - **`<DocumentCard name icon? meta? headerActions? titleBarFor? downloadUrl? onExpand?>`**
   is the frame `attachmentCard` draws, for anything else that wants it: a `ContentHeader` with the
   name, a muted note, extra actions, Download and ⤢ ("Open in the viewer"), around a body cut as

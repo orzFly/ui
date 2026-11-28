@@ -54,7 +54,7 @@ the first renderer that accepts wins.
 - A fence draws the terminal pane, 32rem tall at most in a document.
 - A file draws the file chrome, 32rem at most in a document and the attachment pane's height in a
   viewer. Its final newline is dropped, so it does not end on an empty numbered line. While it loads
-  the registry's fallback link shows; a file that fails to load shows the message and a Retry button.
+  `ContentLoading` shows; a file that fails to load shows the message and a Retry button.
 - A file declared or loaded over `ANSI_PREVIEW_MAX_BYTES` (64 MiB) is not drawn: it shows the
   download link and "Too large to preview — download to view."
 

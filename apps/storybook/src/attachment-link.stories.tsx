@@ -3,6 +3,8 @@ import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
   AttachmentLink,
   DeletedAttachmentMark as DeletedAttachmentMarkView,
+  MissingAttachmentMark as MissingAttachmentMarkView,
+  PendingAttachmentMark as PendingAttachmentMarkView,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
@@ -20,6 +22,7 @@ const meta = {
     withViewer({ group }),
     withRenderers(...ATTACHMENT_RENDERERS),
   ],
+  parameters: { guidelines: "/guidelines/patterns/loading-empty-and-error/" },
 } satisfies Meta<typeof AttachmentLink>;
 
 export default meta;
@@ -48,7 +51,7 @@ export const InProse: Story = {
   ),
 };
 
-/** A file the app marks `deleted`: its name struck through, and no link. */
+/** A file the app marks `deleted` is drawn as `DeletedAttachmentMark`, and is no link. */
 export const Deleted: Story = {
   args: { file: { ...file("guide.md"), deleted: true } },
 };
@@ -59,4 +62,20 @@ export const Deleted: Story = {
  */
 export const DeletedAttachmentMark: Story = {
   render: () => <DeletedAttachmentMarkView name="logo.svg" />,
+};
+
+/**
+ * What `attachmentLinks` and `markdownEmbeds` draw for a link or embed of a file the app's lookup
+ * says does not exist: the name the address gives, and "not found".
+ */
+export const MissingAttachmentMark: Story = {
+  render: () => <MissingAttachmentMarkView name="plan.md" />,
+};
+
+/**
+ * What `markdownEmbeds` and `imagePairs` draw for an image the app is still looking up: a muted
+ * link to the address, fading in only after half a second, so a quick lookup shows nothing.
+ */
+export const PendingAttachmentMark: Story = {
+  render: () => <PendingAttachmentMarkView file={file("gradient.png")} />,
 };
