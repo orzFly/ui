@@ -78,8 +78,11 @@ export function FenceTitleLink({
       href={url}
       download={title}
       title={title}
+      // It cuts its own words short, so its box and the focus ring around it
+      // end where the words shown do; on touch only along the line, which
+      // would cut its hit area off at their height.
       className={cn(
-        "relative text-foreground no-underline hover:underline touch:hit-area-inline",
+        "relative block truncate text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline",
         className,
       )}
     >
