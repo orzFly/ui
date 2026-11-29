@@ -4,6 +4,7 @@ import * as React from "react";
 import { cn } from "../lib/utils.ts";
 import { Checkbox, SelectSlot } from "./checkbox.tsx";
 import { Roving } from "./toolbar/command.tsx";
+import { textType } from "./toolbar/look.ts";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
 import {
   Toolbar,
@@ -44,6 +45,7 @@ function SelectionBar({
   selectAllLabel = "Select all",
   clearLabel = "Clear selection",
   countLabel = (count) => `${count} selected`,
+  size,
   className,
   children,
   onKeyDown,
@@ -84,10 +86,14 @@ function SelectionBar({
     <Toolbar
       data-slot="selection-bar"
       data-selecting={selecting || undefined}
+      size={size}
       className={cn(
         // Its row is the box's height before it is measured too (a
         // prerendered page), as it is once the bar holds it.
-        "shrink-0 px-1.5 py-1.5 text-ui [--toolbar-row-cap:2rem] touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
+        "shrink-0 px-1.5 py-1.5 [--toolbar-row-cap:2rem] touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
+        // The count, and any words of the caller's that set no size, in
+        // the type of the commands beside them, which their size sets.
+        textType(size),
         className,
       )}
       onKeyDown={(event) => {

@@ -81,6 +81,7 @@ const meta = {
   argTypes: {
     count: { control: { type: "number", min: 0 } },
     total: { control: { type: "number", min: 0 } },
+    size: { control: "inline-radio", options: ["xs", "sm", "default"] },
   },
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);

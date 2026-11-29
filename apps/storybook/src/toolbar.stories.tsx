@@ -123,7 +123,7 @@ const meta = {
   },
   argTypes: {
     children: { control: false },
-    size: { control: "inline-radio", options: ["sm", "default"] },
+    size: { control: "inline-radio", options: ["xs", "sm", "default"] },
     labelCollapse: { control: "inline-radio", options: ["auto", "never"] },
     overflowAlign: { control: "inline-radio", options: ["start", "end"] },
   },

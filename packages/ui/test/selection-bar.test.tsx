@@ -144,6 +144,60 @@ describe("SelectionBar", () => {
     expect(refresh.isConnected).toBe(false);
     expect(button("Archive")).not.toBe(refresh);
   });
+
+  it.each(["xs", "sm", "default"] as const)(
+    "draws its count in its commands' type at %s",
+    async (size) => {
+      render(
+        <SelectionBar
+          aria-label="Inbox"
+          size={size}
+          count={1}
+          total={5}
+          onSelectAll={() => {}}
+          onClear={() => {}}
+        >
+          <ToolbarMenu icon={<Icon />} label="Set status">
+            <DropdownMenuItem>Close</DropdownMenuItem>
+          </ToolbarMenu>
+          <FilterMenu
+            query=""
+            onQueryChange={() => {}}
+            sections={[{ id: "labels", rows: [{ id: "bug" }] }]}
+            renderRow={(row) => row.id}
+            onSelect={() => {}}
+            listLabel="Labels"
+          >
+            <ToolbarButton>
+              <Icon />
+              <ToolbarLabel>Labels</ToolbarLabel>
+            </ToolbarButton>
+          </FilterMenu>
+          <ToolbarButton>
+            <Icon />
+            <ToolbarLabel>Mark read</ToolbarLabel>
+          </ToolbarButton>
+        </SelectionBar>,
+      );
+      await settle();
+      // happy-dom applies no stylesheet: the type is the nearest `text-ui*`
+      // size class, which the element inherits from where it does not set one.
+      const type = (el: Element) => {
+        for (let at: Element | null = el; at; at = at.parentElement) {
+          const set = [...at.classList].find((name) =>
+            /^text-ui(-[0-9a-z]+)?$/.test(name),
+          );
+          if (set !== undefined) return set;
+        }
+      };
+      const count = type(screen.getByRole("status"));
+      expect(count).toBeDefined();
+      for (const name of ["Set status", "Labels", "Mark read"]) {
+        expect(button(name).getAttribute("data-size")).not.toMatch(/^icon/);
+        expect([name, type(button(name))]).toEqual([name, count]);
+      }
+    },
+  );
 });
 
 describe("SelectionBar with an icon", () => {
