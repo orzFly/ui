@@ -103,7 +103,7 @@ export function HighlightedInput({
       data-slot="highlighted-input"
       className={cn(
         // Under raymond a sunken field, its focus rectangle inside the bevel.
-        "relative h-control rounded-control touch:h-field-touch border border-input bg-field transition-colors focus-within:focus-ring dark:bg-input/15 raymond:border-transparent raymond:bg-clip-padding raymond:shadow-sunken raymond:[--focus-offset:-4px]",
+        "relative h-control rounded-control touch:h-field-touch border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring raymond:border-transparent raymond:bg-clip-padding raymond:shadow-sunken raymond:[--focus-offset:-4px]",
         className,
       )}
     >

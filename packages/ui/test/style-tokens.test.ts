@@ -209,6 +209,7 @@ const SHADOW_TOKENS = [
   "raised",
   "sunken",
   "pressed",
+  "place",
   "surface",
   "surface-hover",
   "menu",

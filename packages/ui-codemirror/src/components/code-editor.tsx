@@ -388,7 +388,7 @@ export function CodeEditor({
         // alone.
         "flex w-full flex-col bg-transparent text-base transition-colors md:text-ui raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken",
         purpose === "field" &&
-          "rounded-frame border border-input focus-within:focus-ring dark:bg-input/15 raymond:border-transparent raymond:[--focus-offset:-4px]",
+          "rounded-frame border border-input bg-field shadow-sunken focus-within:focus-ring raymond:border-transparent raymond:[--focus-offset:-4px]",
         // A document set in a document pane leaves the well to the pane.
         purpose === "document" &&
           "raymond:in-data-[purpose=document]:shadow-none",

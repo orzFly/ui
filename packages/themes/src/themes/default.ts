@@ -1,20 +1,22 @@
 import { amoled } from "../amoled.ts";
-import type { Palette, Theme } from "../types.ts";
+import { markerOf } from "../marker.ts";
+import type { Palette, Theme, Variant } from "../types.ts";
 
 const lightPalette: Palette = {
   tokens: {
     // Projection of @pierre/diffs 1.3.5 / @shikijs/themes 4.4.3: gitDecoration → terminal ANSI → Pierre's light/dark fallback.
     "diff-addition": "#18a46c",
     "diff-deletion": "#d52c36",
-    // Neutral: white cards a step above a grey page, near-black ink and
-    // primary, and colour left to status and tags.
+    // Neutral: white cards a step above a grey page, near-black ink, a
+    // graphite primary light enough for a raised control's highlight and
+    // shade to show on it, and colour left to status and tags.
     background: "#f4f4f2",
     foreground: "#161615",
     card: "#ffffff",
     "card-foreground": "#161615",
     popover: "#ffffff",
     "popover-foreground": "#161615",
-    primary: "#1a1a18",
+    primary: "#3c3c39",
     "primary-foreground": "#ffffff",
     secondary: "#efefec",
     "secondary-foreground": "#161615",
@@ -27,7 +29,7 @@ const lightPalette: Palette = {
     warning: "#8a5200",
     border: "#dcdcd6",
     input: "#8a8a83",
-    ring: "#1a1a18",
+    ring: "#3c3c39",
     marker: "#d5d5d3",
     selection: "#d8e0ef",
     "selection-foreground": "#161615",
@@ -47,17 +49,17 @@ const lightPalette: Palette = {
     "tag-gray": "oklch(0.485 0.002 106.576)",
     sidebar: "#fafaf8",
     "sidebar-foreground": "#161615",
-    "sidebar-primary": "#1a1a18",
+    "sidebar-primary": "#3c3c39",
     "sidebar-primary-foreground": "#ffffff",
     "sidebar-accent": "#e3e3de",
     "sidebar-accent-foreground": "#161615",
     "sidebar-border": "#dcdcd6",
-    "sidebar-ring": "#1a1a18",
+    "sidebar-ring": "#3c3c39",
   },
   terminal: {
     // VS Code Light+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
     // Cursor falls back to the foreground and selection to editor.selectionBackground's default, as in VS Code: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts
-    "terminal-background": "#f4f4f2",
+    "terminal-background": "#ffffff",
     "terminal-foreground": "#161615",
     "terminal-cursor": "#161615",
     "terminal-selection": "#add6ff",
@@ -85,7 +87,8 @@ const darkPalette: Palette = {
     "diff-addition": "#07c480",
     "diff-deletion": "#ff2e3f",
     // The light side's roles on a near-black page, cards a step lighter and
-    // primary near white. oklch throughout, so amoled() can derive the
+    // primary a light graphite, a step under the ink as the light side's is
+    // a step over it. oklch throughout, so amoled() can derive the
     // AMOLED variant.
     background: "oklch(0.17 0.004 286)",
     foreground: "oklch(0.94 0.003 286)",
@@ -93,7 +96,7 @@ const darkPalette: Palette = {
     "card-foreground": "oklch(0.94 0.003 286)",
     popover: "oklch(0.23 0.004 286)",
     "popover-foreground": "oklch(0.94 0.003 286)",
-    primary: "oklch(0.96 0.003 286)",
+    primary: "oklch(0.82 0.004 286)",
     "primary-foreground": "oklch(0.19 0.004 286)",
     secondary: "oklch(0.25 0.004 286)",
     "secondary-foreground": "oklch(0.94 0.003 286)",
@@ -106,7 +109,7 @@ const darkPalette: Palette = {
     warning: "oklch(0.8 0.14 75)",
     border: "oklch(0.31 0.004 286)",
     input: "oklch(0.53 0.004 286)",
-    ring: "oklch(0.96 0.003 286)",
+    ring: "oklch(0.82 0.004 286)",
     marker: "oklch(0.349 0.003 286.221)",
     selection: "oklch(0.358 0.044 266.75)",
     "selection-foreground": "oklch(0.94 0.003 286)",
@@ -126,12 +129,12 @@ const darkPalette: Palette = {
     "tag-gray": "oklch(0.72 0.003 286)",
     sidebar: "oklch(0.19 0.004 286)",
     "sidebar-foreground": "oklch(0.94 0.003 286)",
-    "sidebar-primary": "oklch(0.96 0.003 286)",
+    "sidebar-primary": "oklch(0.82 0.004 286)",
     "sidebar-primary-foreground": "oklch(0.19 0.004 286)",
     "sidebar-accent": "oklch(0.28 0.004 286)",
     "sidebar-accent-foreground": "oklch(0.94 0.003 286)",
     "sidebar-border": "oklch(0.31 0.004 286)",
-    "sidebar-ring": "oklch(0.96 0.003 286)",
+    "sidebar-ring": "oklch(0.82 0.004 286)",
   },
   terminal: {
     // VS Code Dark+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
@@ -159,9 +162,90 @@ const darkPalette: Palette = {
   },
 };
 
+// Accents, as a desktop offers them: the primary given a hue, on light dark
+// enough for white words on it, on dark light enough for the ink's. The
+// palette's own graphite has none, so its primary button is drawn solid;
+// given a hue, the button is the primary's tint (theme.css, --color-tint).
+const ACCENTS: Record<string, { label: string; light: string; dark: string }> =
+  {
+    blue: {
+      label: "Blue",
+      light: "oklch(0.46 0.15 262)",
+      dark: "oklch(0.76 0.11 262)",
+    },
+    indigo: {
+      label: "Indigo",
+      light: "oklch(0.45 0.17 280)",
+      dark: "oklch(0.75 0.12 280)",
+    },
+    violet: {
+      label: "Violet",
+      light: "oklch(0.47 0.17 305)",
+      dark: "oklch(0.76 0.12 305)",
+    },
+    teal: {
+      label: "Teal",
+      light: "oklch(0.5 0.1 195)",
+      dark: "oklch(0.78 0.09 195)",
+    },
+    green: {
+      label: "Green",
+      light: "oklch(0.5 0.13 150)",
+      dark: "oklch(0.78 0.12 150)",
+    },
+    amber: {
+      label: "Amber",
+      light: "oklch(0.55 0.13 70)",
+      dark: "oklch(0.8 0.12 75)",
+    },
+    vermilion: {
+      label: "Vermilion",
+      light: "oklch(0.55 0.18 35)",
+      dark: "oklch(0.75 0.13 35)",
+    },
+    crimson: {
+      label: "Crimson",
+      light: "oklch(0.5 0.18 15)",
+      dark: "oklch(0.72 0.13 15)",
+    },
+  };
+
+// The marker square follows the accent, worked out as for a palette that
+// names none, so a marker badge's count holds 4.5:1 on it.
+function accents(
+  palette: Palette,
+  scheme: "light" | "dark",
+): Record<string, Variant> {
+  return Object.fromEntries(
+    Object.entries(ACCENTS).map(([id, accent]) => {
+      const primary = accent[scheme];
+      return [
+        id,
+        {
+          label: accent.label,
+          tokens: {
+            primary,
+            ring: primary,
+            "sidebar-primary": primary,
+            "sidebar-ring": primary,
+            marker: markerOf({ ...palette.tokens, primary }),
+          },
+        },
+      ];
+    }),
+  );
+}
+
 export const defaultTheme: Theme = {
   id: "default",
   label: "Default",
-  light: lightPalette,
-  dark: { ...darkPalette, variants: { amoled: amoled(darkPalette) } },
+  defaultVariantLabel: "Graphite",
+  light: { ...lightPalette, variants: accents(lightPalette, "light") },
+  dark: {
+    ...darkPalette,
+    variants: {
+      ...accents(darkPalette, "dark"),
+      amoled: amoled(darkPalette),
+    },
+  },
 };

@@ -58,7 +58,7 @@ const lightPalette: Palette = {
   terminal: {
     // VS Code Light+ terminal defaults, https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts
     // Cursor falls back to the foreground and selection to editor.selectionBackground's default, as in VS Code: https://raw.githubusercontent.com/microsoft/vscode/main/src/vs/workbench/contrib/terminal/browser/xterm/xtermTerminal.ts
-    "terminal-background": "#f3efe8",
+    "terminal-background": "#fffefb",
     "terminal-foreground": "#1f1c18",
     "terminal-cursor": "#1f1c18",
     "terminal-selection": "#add6ff",

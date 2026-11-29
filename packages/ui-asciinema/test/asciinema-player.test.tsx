@@ -17,6 +17,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AsciinemaPlayer } from "../src/asciinema-player.tsx";
 import { playerThemeVars } from "../src/player-theme.ts";
 
+/** The element whose whole text is `text`, though its parts are spans of their own. */
+const wholeText = (text: string) => (_: string, el: Element | null) =>
+  el?.textContent === text && el.parentElement?.textContent !== text;
+
 type Stub = Player & {
   opts: Options;
   time: number;
@@ -147,7 +151,7 @@ describe("AsciinemaPlayer", () => {
   it("builds the player without its controls, on our palette, with the final frame as poster", async () => {
     const { container } = mount(<AsciinemaPlayer cast={CAST} />);
     // Before the module arrives: the bar already knows the scanned length.
-    expect(screen.getByText("0:00 / 0:05")).toBeTruthy();
+    expect(screen.getByText(wholeText("0:00 / 0:05"))).toBeTruthy();
     const player = await built();
     expect(create.mock.calls[0]?.[0]).toEqual({ data: CAST });
     expect(player.opts).toMatchObject({
@@ -193,14 +197,18 @@ describe("AsciinemaPlayer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "tests at 0:04" }));
     expect(player.seek).toHaveBeenLastCalledWith(4);
-    await waitFor(() => expect(screen.getByText("0:04 / 0:07")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(wholeText("0:04 / 0:07"))).toBeTruthy(),
+    );
 
     fireEvent.keyDown(screen.getByRole("slider", { name: "Seek" }), {
       key: "End",
     });
     // Past the end, which the player clamps to its own last frame.
     expect(player.seek).toHaveBeenLastCalledWith(8);
-    await waitFor(() => expect(screen.getByText("0:07 / 0:07")).toBeTruthy());
+    await waitFor(() =>
+      expect(screen.getByText(wholeText("0:07 / 0:07"))).toBeTruthy(),
+    );
 
     // A whole step back from the end is a time like any other.
     fireEvent.keyDown(screen.getByRole("slider", { name: "Seek" }), {

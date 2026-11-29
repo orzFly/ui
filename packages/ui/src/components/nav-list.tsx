@@ -35,8 +35,9 @@ const GroupRowContext = React.createContext<GroupRowContextValue | null>(null);
 
 /**
  * A column of places to go: an app's folders, a settings screen's sections, a document's parts.
- * Rows tile with no gap; the current one takes the state fill and the state cue, or with
- * `variant="rail"` the state cue alone, over the rule. Put it in a `nav` named with `aria-label`, and head
+ * Rows tile with no gap; the current one takes the primary's tint, lifted a hair, and the state
+ * cue, its words in the primary, or with `variant="rail"` the cue and the words alone, over the
+ * rule. Put it in a `nav` named with `aria-label`, and head
  * each group with a `NavListHeading`.
  */
 function NavList({
@@ -108,8 +109,8 @@ const indent = (
     : style;
 
 const LINK: Record<NavListVariant, string> = {
-  rows: "relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  rail: "-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-foreground data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px]",
+  rows: "relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:shadow-place data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  rail: "-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px]",
 };
 
 function NavListLink({
@@ -151,7 +152,7 @@ function NavListLink({
         // closed over the current place the row takes the current fill and
         // the link the text and cue, so its own hover fill keeps the cue.
         row &&
-          "min-w-0 flex-1 pr-1 group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-medium group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-accent-foreground group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-normal raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-primary-foreground",
+          "min-w-0 flex-1 pr-1 group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-medium group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-tint-ink group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-normal raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-primary-foreground",
         className,
       )}
       {...props}
@@ -301,7 +302,7 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
         // place's: the fill here, the text and cue on its link. raymond
         // fills it with the highlight; the +/- box keeps its own white.
         className={cn(
-          "flex items-stretch group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-accent raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-primary raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--muted-foreground:var(--primary-foreground)] raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--ring:var(--primary-foreground)]",
+          "flex items-stretch group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-tint group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:shadow-place raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-primary raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--muted-foreground:var(--primary-foreground)] raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--ring:var(--primary-foreground)]",
           className,
         )}
       />
@@ -359,7 +360,7 @@ function NavListGroupToggle({
           : // The heading's whole text, reaching back over the heading's
             // padding so the cue of a group closed over the current place
             // sits on the row's edge, where a current link draws its own.
-            "relative -mx-3 flex min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring touch:hit-area group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue",
+            "relative -mx-3 flex min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring touch:hit-area group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-tint-ink group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue",
         className,
       )}
     >

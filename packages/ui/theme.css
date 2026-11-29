@@ -230,8 +230,10 @@
   --font-heading: var(--font-ui);
 
   --color-scrim: color-mix(in oklab, #000 10%, transparent);
-  /* A text field's ground: the surface it sits on, unless a style fills it. */
-  --color-field: transparent;
+  /* A text field's ground: the well a value is typed into, the card's white
+     on light, a step under the card on dark, so a field reads the same on
+     the page, a card and a quiet-filled bar. */
+  --color-field: var(--card);
 
   --focus-width: 2px;
   --focus-offset: 2px;
@@ -244,6 +246,10 @@
   /* A sheet coming in from its edge. */
   --duration-sheet: 100ms;
   --translate-sheet: 0.75rem;
+  /* How far a button held down moves: none, as it sinks into its own box
+     and keeps its place in the row; a style whose buttons shift as they are
+     pushed sets it. */
+  --translate-press: 0px;
 }
 
 /* CJK text takes its own language's face: one face for every language would
@@ -301,11 +307,31 @@
        keeps its hue, so a tinted page's shadows never turn grey. Worked out
        here, from the page's background: a subtree themed apart keeps them. */
     --shadow-tint: color-mix(in oklab, var(--background) 25%, #000);
-    --shadow-raised: 0 1.5px 0
-      color-mix(in oklab, var(--shadow-tint) 13%, transparent);
-    /* A bevelled style's field, and its button while held. */
-    --shadow-sunken: 0 0 #0000;
-    --shadow-pressed: 0 0 #0000;
+    /* Controls are lit from the same light, and drawn inside their own box:
+       what is pressed is raised, a highlight along its top and a shade along
+       its foot; what takes a value, a field, a box to tick, a track, is
+       sunken, shaded along its top. Nothing falls outside the box, so a
+       button, a select and a field side by side stand exactly as tall as
+       one another. A button held down, or open on its menu, sinks. */
+    --shadow-raised:
+      inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 16%, transparent);
+    /* A well is shaded under its top edge, and the lip below its foot
+       catches the light, so it reads as cut into what holds it. */
+    --shadow-sunken:
+      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent),
+      0 1px 0 color-mix(in oklab, #fff 85%, transparent);
+    --shadow-pressed: inset 0 1px 2px
+      color-mix(in oklab, var(--shadow-tint) 28%, transparent);
+    /* What stands on another part rather than in it casts a short drop: a
+       knob on its track, a slider's or a switch's, and the current place
+       lifted off its nav. A filter, as it falls from the part's outline
+       and stays inside the box that holds it. */
+    --lift: 0 1px 1.5px color-mix(in oklab, var(--shadow-tint) 40%, transparent);
+    /* The current place in a nav, lifted a hair off its column: a soft
+       drop, far fainter than a knob's. */
+    --shadow-place: 0 1px 3px
+      color-mix(in oklab, var(--shadow-tint) 10%, transparent);
     --shadow-surface:
       0 2px 0 color-mix(in oklab, var(--shadow-tint) 9%, transparent),
       0 4px 10px -2px color-mix(in oklab, var(--shadow-tint) 10%, transparent);
@@ -319,15 +345,52 @@
       0 4px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
       0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent);
     --state-cue: linear-gradient(currentColor, currentColor);
-    --pressed-cue: inset 0 0 0 1px var(--input);
+    --pressed-cue:
+      inset 0 0 0 1px var(--input),
+      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
     --tab-cue: inset 0 2px 0 0 var(--primary);
     --tab-line-cue: inset 0 -2px 0 0 var(--primary);
+    /* The steps the key colours (--color-key and the rest, below) take from
+       the card: on light a key sits under it, on dark over it. */
+    --step-key: -0.04;
+    --step-key-hover: -0.07;
+    --step-key-held: -0.15;
+    --step-key-edge: 0;
+    --step-key-held-edge: -0.22;
+    --step-well: -0.11;
+    /* How much of the primary its tints hold, and how dark (on dark, how
+       light) a tint's words are held, to read on it in any palette. */
+    --share-tint: 14%;
+    --share-tint-hover: 20%;
+    --share-tint-held: 26%;
+    --share-fill: 45%;
+    --tint-ink-least: 0;
+    --tint-ink-most: 0.4;
+    /* The words on a primary with no hue, drawn solid; and how its face
+       moves under the pointer and held down. */
+    --solid-ink: 1;
+    --step-solid-hover: 0.05;
+    --step-solid-held: -0.05;
   }
   /* A dark page is close to black already, so its shadows need far more of
      it to show. */
   .dark {
-    --shadow-raised: 0 1.5px 0
-      color-mix(in oklab, var(--shadow-tint) 45%, transparent);
+    --shadow-raised:
+      inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 50%, transparent);
+    --shadow-sunken:
+      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent),
+      0 1px 0 color-mix(in oklab, #fff 7%, transparent);
+    --shadow-pressed: inset 0 1px 3px
+      color-mix(in oklab, var(--shadow-tint) 70%, transparent);
+    --pressed-cue:
+      inset 0 0 0 1px var(--input),
+      inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
+    --lift: 0 1px 2px color-mix(in oklab, var(--shadow-tint) 80%, transparent);
+    --shadow-place: 0 1px 3px
+      color-mix(in oklab, var(--shadow-tint) 40%, transparent);
+    /* A well sits under what holds it, which on a dark page is darker. */
+    --color-field: color-mix(in oklab, var(--card), #000 22%);
     --shadow-surface:
       0 2px 0 color-mix(in oklab, var(--shadow-tint) 55%, transparent),
       0 5px 14px -2px color-mix(in oklab, var(--shadow-tint) 50%, transparent);
@@ -341,6 +404,26 @@
       0 4px 0 color-mix(in oklab, var(--shadow-tint) 65%, transparent),
       0 18px 40px -8px color-mix(in oklab, var(--shadow-tint) 70%, transparent);
     --color-scrim: color-mix(in oklab, #000 45%, transparent);
+    /* On dark a key over the card catches the light: lighter at rest and
+       under the pointer, and its well a step under the card. Held down or
+       on, a key sinks under the card, and a primary tint back toward it,
+       as anything pressed goes darker; its edge stays as it was, as a lit
+       line round a key held down would read as raised. */
+    --step-key: 0.07;
+    --step-key-hover: 0.1;
+    --step-key-held: -0.06;
+    --step-key-edge: -0.14;
+    --step-key-held-edge: -0.14;
+    --step-well: -0.06;
+    --share-tint: 18%;
+    --share-tint-hover: 24%;
+    --share-tint-held: 10%;
+    --share-fill: 40%;
+    --tint-ink-least: 0.86;
+    --tint-ink-most: 1;
+    --solid-ink: 0.2;
+    --step-solid-hover: 0.04;
+    --step-solid-held: -0.06;
   }
 }
 
@@ -358,6 +441,12 @@
 }
 @utility shadow-pressed {
   --tw-shadow: var(--shadow-pressed);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-place {
+  --tw-shadow: var(--shadow-place);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -409,8 +498,8 @@
   background-repeat: no-repeat;
 }
 /* A pressed toggle (`aria-pressed:pressed-cue`): its fill measures barely
-   over 1:1 against the bar or track it sits on, so the toggle's own text
-   colour rings it, which as text already clears 3:1. */
+   over 1:1 against the bar or track it sits on, so the field edge rings it,
+   held to 3:1, and it stays sunk as a held button is. */
 @utility pressed-cue {
   box-shadow: var(--pressed-cue);
 }
@@ -440,6 +529,86 @@
   /* A link in prose: the text's own colour, unless a style's palette gives
      links one. */
   --color-link: var(--link, var(--foreground));
+  /* A key, what is pressed: a button, a select, a toggle, a chosen segment,
+     a knob. Steps of lightness from the card rather than a share of the
+     words' colour, so a palette whose words sit near its card parts its
+     states as far as one whose words are black. Held down or on, a key
+     takes the held step and an edge a step toward the words. Inline, as
+     each part works them out from the card it is drawn on. */
+  --color-key: oklch(from var(--card) calc(l + var(--step-key)) c h);
+  --color-key-hover: oklch(
+    from var(--card) calc(l + var(--step-key-hover)) c h
+  );
+  --color-key-held: oklch(from var(--card) calc(l + var(--step-key-held)) c h);
+  /* A key's edge, and its well's: a field's on light; on dark, where a
+     light line on every key crowds the view, a step nearer the card. A
+     field, a box to tick and a switch keep the field's edge, which is
+     what shows where they are. */
+  --color-key-edge: oklch(from var(--input) calc(l + var(--step-key-edge)) c h);
+  --color-key-held-edge: oklch(
+    from var(--input) calc(l + var(--step-key-held-edge)) c h
+  );
+  /* A track's well, which a key slides or flips in. */
+  --color-well: oklch(from var(--card) calc(l + var(--step-well)) c h);
+  /* What the primary marks is tinted with it, never filled: a tint of the
+     primary, its words the primary, held to read on the tint. A fill, a
+     switch that is on or the run of a slider, takes more of it. */
+  --color-tint: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint),
+    var(--card)
+  );
+  --color-tint-hover: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint-hover),
+    var(--card)
+  );
+  --color-tint-held: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint-held),
+    var(--card)
+  );
+  --color-tint-edge: color-mix(in oklab, var(--primary) 45%, var(--card));
+  --color-tint-ink: oklch(
+    from color-mix(in oklab, var(--primary), var(--foreground) 35%)
+      clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+  );
+  --color-fill: color-mix(
+    in oklab,
+    var(--primary) var(--share-fill),
+    var(--card)
+  );
+  /* The primary key, which a primary with no hue has no tint to show: its
+     tint would be one more grey, beside a key held down. A primary under
+     0.02 of chroma is drawn solid instead, by a layer of it over the tint
+     (opaque under 0.02, gone over 0.03), its edge given up and its words
+     the solid's. */
+  --color-primary-solid: oklch(
+    from var(--primary) l c h /
+    clamp(0, (0.03 - c) * 100, 1)
+  );
+  --color-primary-solid-hover: oklch(
+    from var(--primary) calc(l + var(--step-solid-hover)) c h /
+    clamp(0, (0.03 - c) * 100, 1)
+  );
+  --color-primary-solid-held: oklch(
+    from var(--primary) calc(l + var(--step-solid-held)) c h /
+    clamp(0, (0.03 - c) * 100, 1)
+  );
+  --color-primary-key-edge: oklch(
+    from color-mix(in oklab, var(--primary) 45%, var(--card)) l c h /
+    calc(1 - clamp(0, (0.0135 - c) * 100, 1))
+  );
+  --color-primary-key-ink: oklch(
+    from color-mix(in oklab, var(--primary), var(--foreground) 35%)
+      calc(
+        clamp(var(--tint-ink-least), l, var(--tint-ink-most)) *
+        (1 - clamp(0, (0.02 - c) * 100, 1)) +
+        var(--solid-ink) *
+        clamp(0, (0.02 - c) * 100, 1)
+      )
+      calc(c * (1 - clamp(0, (0.02 - c) * 100, 1))) h
+  );
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -533,7 +702,7 @@
   --card-foreground: #161615;
   --popover: #ffffff;
   --popover-foreground: #161615;
-  --primary: #1a1a18;
+  --primary: #3c3c39;
   --primary-foreground: #ffffff;
   --secondary: #efefec;
   --secondary-foreground: #161615;
@@ -546,7 +715,7 @@
   --warning: #8a5200;
   --border: #dcdcd6;
   --input: #8a8a83;
-  --ring: #1a1a18;
+  --ring: #3c3c39;
   --marker: #d5d5d3;
   --selection: #d8e0ef;
   --selection-foreground: #161615;
@@ -567,15 +736,16 @@
   --radius: 0.125rem;
   --sidebar: #fafaf8;
   --sidebar-foreground: #161615;
-  --sidebar-primary: #1a1a18;
+  --sidebar-primary: #3c3c39;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #e3e3de;
   --sidebar-accent-foreground: #161615;
   --sidebar-border: #dcdcd6;
-  --sidebar-ring: #1a1a18;
+  --sidebar-ring: #3c3c39;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
-     on this palette's own background and foreground. */
-  --terminal-background: #f4f4f2;
+     on the card a log or a recording is read in, and this palette's own
+     foreground. */
+  --terminal-background: #ffffff;
   --terminal-foreground: #161615;
   --terminal-cursor: #161615;
   --terminal-selection: #add6ff;
@@ -607,7 +777,7 @@
   --card-foreground: oklch(0.94 0.003 286);
   --popover: oklch(0.23 0.004 286);
   --popover-foreground: oklch(0.94 0.003 286);
-  --primary: oklch(0.96 0.003 286);
+  --primary: oklch(0.82 0.004 286);
   --primary-foreground: oklch(0.19 0.004 286);
   --secondary: oklch(0.25 0.004 286);
   --secondary-foreground: oklch(0.94 0.003 286);
@@ -620,7 +790,7 @@
   --warning: oklch(0.8 0.14 75);
   --border: oklch(0.31 0.004 286);
   --input: oklch(0.53 0.004 286);
-  --ring: oklch(0.96 0.003 286);
+  --ring: oklch(0.82 0.004 286);
   --marker: oklch(0.349 0.003 286.221);
   --selection: oklch(0.358 0.044 266.75);
   --selection-foreground: oklch(0.94 0.003 286);
@@ -640,12 +810,12 @@
   --tag-gray: oklch(0.72 0.003 286);
   --sidebar: oklch(0.19 0.004 286);
   --sidebar-foreground: oklch(0.94 0.003 286);
-  --sidebar-primary: oklch(0.96 0.003 286);
+  --sidebar-primary: oklch(0.82 0.004 286);
   --sidebar-primary-foreground: oklch(0.19 0.004 286);
   --sidebar-accent: oklch(0.28 0.004 286);
   --sidebar-accent-foreground: oklch(0.94 0.003 286);
   --sidebar-border: oklch(0.31 0.004 286);
-  --sidebar-ring: oklch(0.96 0.003 286);
+  --sidebar-ring: oklch(0.82 0.004 286);
   --terminal-background: #0f0f11;
   --terminal-foreground: #ebebed;
   --terminal-cursor: #ebebed;

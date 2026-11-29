@@ -201,7 +201,7 @@ export function SearchBox({
         // on the window colour. On touch the field keeps the rest of the
         // touch spacing past its buttons above and below it, as a chip does,
         // so a line of level chips wrapped above it shares no tap.
-        "flex min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-background pl-1.5 has-[input:focus-visible]:focus-ring raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]",
+        "flex min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]",
         inBar
           ? "h-control-sm w-full touch:h-field-touch"
           : "touch:my-[calc(var(--spacing-hit-xs)-1px)]",

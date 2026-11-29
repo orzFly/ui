@@ -116,7 +116,10 @@ export function YourTheme({ className }: { className?: string }) {
       api={["ui/Foundations/Theme"]}
       className={className}
     >
-      <div className="grid gap-2 p-2" data-pagefind-ignore>
+      <div
+        className="flex min-h-0 flex-1 flex-col gap-2 p-2"
+        data-pagefind-ignore
+      >
         {styles.length > 1 && (
           <SegmentedControl
             aria-label="Style"
@@ -141,10 +144,13 @@ export function YourTheme({ className }: { className?: string }) {
         <List purpose="listbox" framed asChild>
           <fieldset
             aria-label="Theme"
+            className="flex min-h-0 flex-1 flex-col"
             onPointerLeave={() => show(null)}
             onBlur={(event) => leaves(event) && show(null)}
           >
-            <div className="h-[calc(var(--spacing-row)*4)] overflow-y-auto">
+            {/* Four rows at the least, then whatever height the mosaic's
+                row leaves it: it adds nothing to that row's height. */}
+            <div className="min-h-[calc(var(--spacing-row)*4)] flex-1 overflow-y-auto contain-size">
               {rows.map((theme) => {
                 const schemes = schemesOf(theme);
                 const picked = theme.id === current?.id;
@@ -201,10 +207,6 @@ export function YourTheme({ className }: { className?: string }) {
             );
           })}
         </SegmentedControl>
-        <p className="text-muted-foreground text-ui-sm">
-          Variants, custom themes and a terminal theme of its own are in the top
-          bar&rsquo;s Theme menu.
-        </p>
       </div>
     </HomeModule>
   );

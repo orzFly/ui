@@ -16,7 +16,6 @@ import {
   NavListLink,
 } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
-import { Separator } from "@orz/ui/components/separator";
 import {
   Sheet,
   SheetBody,
@@ -277,7 +276,6 @@ export function Sidebar({ section }: { section: NavNode }) {
   return (
     <Pane
       purpose="sidebar"
-      edge="end"
       asChild
       className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
     >
@@ -285,7 +283,7 @@ export function Sidebar({ section }: { section: NavNode }) {
         <NavListFrame className="flex min-h-0 flex-1 flex-col">
           <nav
             aria-label={section.title}
-            className="min-h-0 flex-1 overflow-y-auto py-4"
+            className="min-h-0 flex-1 overflow-y-auto pt-module pb-4"
           >
             <NavTree node={section} />
           </nav>
@@ -363,7 +361,7 @@ export function Toc({
   const api = meta.api ?? [];
   if (toc.length === 0 && api.length === 0) return null;
   return (
-    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto px-4 py-8 text-prose-sm xl:block">
+    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
       {toc.length > 0 && (
         <nav aria-label="On this page">
           <p className="mb-2 font-medium">On this page</p>
@@ -506,36 +504,33 @@ export function PageFooter({
   const previous = order[index - 1];
   const next = order[index + 1];
   return (
-    <>
-      <Separator className="mt-16 mb-6" />
-      <nav
-        aria-label="Previous and next"
-        data-pagefind-ignore
-        className="grid gap-3 sm:grid-cols-2"
-      >
-        {previous ? (
-          <LinkCard asChild>
-            <Link to={previous.route}>
-              <LinkCardLabel>
-                <ArrowLeftIcon /> Previous
-              </LinkCardLabel>
-              <LinkCardTitle>{previous.title}</LinkCardTitle>
-            </Link>
-          </LinkCard>
-        ) : (
-          <span />
-        )}
-        {next && (
-          <LinkCard asChild className="items-end text-right">
-            <Link to={next.route}>
-              <LinkCardLabel>
-                Next <ArrowRightIcon />
-              </LinkCardLabel>
-              <LinkCardTitle>{next.title}</LinkCardTitle>
-            </Link>
-          </LinkCard>
-        )}
-      </nav>
-    </>
+    <nav
+      aria-label="Previous and next"
+      data-pagefind-ignore
+      className="grid gap-module sm:grid-cols-2"
+    >
+      {previous ? (
+        <LinkCard asChild>
+          <Link to={previous.route}>
+            <LinkCardLabel>
+              <ArrowLeftIcon /> Previous
+            </LinkCardLabel>
+            <LinkCardTitle>{previous.title}</LinkCardTitle>
+          </Link>
+        </LinkCard>
+      ) : (
+        <span />
+      )}
+      {next && (
+        <LinkCard asChild className="items-end text-right">
+          <Link to={next.route}>
+            <LinkCardLabel>
+              Next <ArrowRightIcon />
+            </LinkCardLabel>
+            <LinkCardTitle>{next.title}</LinkCardTitle>
+          </Link>
+        </LinkCard>
+      )}
+    </nav>
   );
 }

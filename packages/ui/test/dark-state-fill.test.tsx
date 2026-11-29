@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
 
-// `dark:bg-input/15` and `data-[state=checked]:bg-primary` are equally
-// specific, and Tailwind sorts the dark: rule after the data-* one, so in
-// dark mode a checked control keeps its resting fill and its mark, drawn in
-// --primary-foreground, sinks into the background. Each state's fill is
-// restated under dark: to win back.
+// A resting fill under dark: (`dark:bg-input/15`, as these once had) and
+// `data-[state=checked]:bg-…` are equally specific, and Tailwind sorts the
+// dark: rule after the data-* one, so in dark mode a checked control would
+// keep its resting fill and its mark would sink into it. Where a control
+// has such a fill, each state's fill is restated under dark: to win back.
 
 const CONTROLS = [
   {
@@ -31,10 +31,10 @@ describe("a state's fill in dark mode", () => {
   for (const { name, element } of CONTROLS) {
     it(`${name} restates each state's fill under dark:`, () => {
       const classes = element().className.split(/\s+/);
-      expect(classes.some((c) => /^dark:bg-/.test(c))).toBe(true);
+      const darkRest = classes.some((c) => /^dark:bg-/.test(c));
       const states = classes.flatMap((c) => STATE_FILL.exec(c)?.[1] ?? []);
       expect(states.length).toBeGreaterThan(0);
-      for (const state of states) {
+      for (const state of darkRest ? states : []) {
         expect(
           classes.some((c) => c.startsWith(`dark:${state}:bg-`)),
           `dark:${state}:bg-…`,

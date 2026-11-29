@@ -38,19 +38,25 @@ function NotFound() {
 }
 
 /**
- * A page that is read rather than used: its text centred in the window, its
- * contents right against the text. The first column keeps the sidebar's room
- * on a page without one, so the text starts at one place on every page, and a
- * sidebar pushes it aside only once the window is too narrow to centre it.
+ * A page that is read rather than used: its article one sheet on the page's
+ * ground, centred in the window, with the way around it (the sidebar, the
+ * contents) on the ground beside it and what leads on (previous and next)
+ * below it. The first column keeps the sidebar's room on a page without one,
+ * so the sheet starts at one place on every page, and a sidebar pushes it
+ * aside only once the window is too narrow to centre it. On a phone the sheet
+ * is the screen: no ground shows round it.
  */
 function ReadingPage({
   sidebar,
   toc,
+  after,
   children,
 }: {
   sidebar?: ReactNode;
   toc?: ReactNode;
-  /** The article, which takes the text column. */
+  /** Below the sheet, on the ground. */
+  after?: ReactNode;
+  /** The article, which takes the sheet. */
   children: ReactNode;
 }) {
   return (
@@ -58,22 +64,27 @@ function ReadingPage({
       {sidebar && (
         <div className="col-start-1 row-start-1 hidden md:block">{sidebar}</div>
       )}
-      {/* From the sidebar to the contents, the gaps either side of the text
-          its own; below xl, on to the window's edge. */}
-      <Pane
-        purpose="document"
-        asChild
+      {/* The sheet spans the text and the gaps either side of it, which
+          become its padding; below xl it stops a module gap short of the
+          window's edge. */}
+      <main
         className={cn(
-          "col-span-full row-start-1 md:grid md:grid-cols-subgrid xl:col-end-5",
+          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:content-start md:pb-10 xl:col-end-5",
           sidebar && "md:ml-60",
         )}
       >
-        <main>
-          <div className="col-span-full py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:grid md:grid-cols-subgrid md:px-0 md:py-10 *:col-start-3">
-            {children}
+        <Pane
+          purpose="document"
+          className="bg-card py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:px-10 md:py-10 md:shadow-surface xl:mr-0"
+        >
+          {children}
+        </Pane>
+        {after && (
+          <div className="px-[max(1.25rem,env(safe-area-inset-left))] pt-6 pb-8 md:col-start-2 md:col-end-5 md:mr-module md:px-0 md:pt-module md:pb-0 xl:mr-0">
+            {after}
           </div>
-        </main>
-      </Pane>
+        )}
+      </main>
       {toc && (
         <div className="col-start-5 row-start-1 hidden md:block">{toc}</div>
       )}
@@ -118,6 +129,7 @@ export function App() {
           section.children.length > 0 && <Sidebar section={section} />
         }
         toc={<Toc toc={page.toc} meta={meta} route={route} />}
+        after={section && <PageFooter section={section} route={route} />}
       >
         <article data-pagefind-body>
           {crumbs.length > 0 && (
@@ -155,7 +167,6 @@ export function App() {
             <page.default components={mdxComponents} />
           </div>
           <InTheDemos route={route} />
-          {section && <PageFooter section={section} route={route} />}
         </article>
       </ReadingPage>
     );
