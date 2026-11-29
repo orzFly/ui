@@ -84,6 +84,14 @@ header's own commands, giving way and taking the arrow keys as the card's do. Th
 the header, so they read what is around the header, not what is around the renderer: hand them
 what they need.
 
+Lent a bar, a view draws no frame and no bar of its own: the card or the viewer is its frame, and
+names it and offers its download already, so the view draws neither again. Its commands and its
+search go into the bar. What belongs to the content itself and is read at a glance stays on the
+view, a strip along its top with no frame of its own: a log's level chips, with its line count
+at their end. The viewer lends its footer too, for what the view reports about what is shown: a
+renderer asks `useContentStatusBar` for that slot, and a hex dump's selection follows the file's
+type and size there.
+
 The header is one Tab stop. Tab lands on the name when it opens or downloads the block, and the
 arrow keys walk the commands and the `⋯`, so a page of blocks costs a Tab each.
 
@@ -95,7 +103,10 @@ Build it from the same parts, so it is cut as every other block is: `ContentFram
 `ToolbarItem`), and a name that is a link or a button is wrapped in `ToolbarFocusable`, so the
 arrow keys reach it. A view that lays out only what is on screen reads `useContentCollapse` to
 size its box. A renderer drawing into a card that fills it edge to edge marks its root
-`data-content-flush`, and the card drops its padding around it.
+`data-content-flush`, and the card drops its padding around it; the viewer, too, takes such a
+view out to its sides and up to its title bar. A strip of the view's own lines up with the
+surface's bar by `--content-inset`, which the viewer sets and a card leaves to the view's own
+default.
 
 ## On each platform
 

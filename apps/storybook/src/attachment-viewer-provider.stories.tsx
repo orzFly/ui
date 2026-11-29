@@ -1,6 +1,18 @@
-import { file, group, MIXED, SETTINGS_PAIR } from "@orz/fixtures/files.ts";
+import deployJson from "@orz/fixtures/config/deploy.json?raw";
+import {
+  bytesFile,
+  file,
+  group,
+  MIXED,
+  SETTINGS_PAIR,
+  textFile,
+} from "@orz/fixtures/files.ts";
+import { syntheticBytes } from "@orz/fixtures/hex.ts";
+import { largeLog } from "@orz/fixtures/logs.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
+import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
 import { Button } from "@orz/ui/components/button";
+import { logContent } from "@orz/ui-ansi";
 import { isTextFile } from "@orz/ui-content";
 import {
   type AttachmentItem,
@@ -18,6 +30,7 @@ import {
   useViewHref,
 } from "@orz/ui-content/attachment";
 import { type CompareSide, MediaCompare } from "@orz/ui-content/compare";
+import { hexContent } from "@orz/ui-hex/content";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
 import { argsUpdater } from "./args.ts";
@@ -64,6 +77,17 @@ const LARGE_ITEMS: AttachmentItem[] = [
     load: async () => logLines(12 * 1024 * 1024),
   },
 ];
+
+/** Views that fill the pane: a tree, a log, a hex dump, a PDF and code. */
+const FLUSH = [
+  textFile("deploy.json", "application/json", deployJson),
+  textFile("server.log", "text/plain", largeLog(40)),
+  textFile("pipeline.yaml", "application/yaml", pipelineYaml),
+  bytesFile("firmware.bin", "application/octet-stream", syntheticBytes(4096)),
+  file("paper.pdf"),
+  file("fetch-task.ts"),
+];
+const FLUSH_RENDERERS = [logContent, ...ATTACHMENT_RENDERERS, hexContent];
 
 const SCREENSHOT: AttachmentItem[] = [
   { ...SETTINGS_PAIR.after.file, key: "settings-after.svg" },
@@ -528,4 +552,40 @@ export const Compare: StoryObj<typeof AttachmentViewerView> = {
     );
   },
   parameters: code(COMPARE),
+};
+
+/**
+ * A view that fills the pane meets the dialog's edges, its commands in the title bar: a JSON or
+ * YAML tree, a log, whose level chips stay as a strip below the bar, a hex dump, whose selection
+ * is in the footer, a PDF and code.
+ */
+export const FlushViews: StoryObj<typeof AttachmentViewerView> = {
+  args: { state: { items: FLUSH, index: 0 } },
+  argTypes: { state: { control: false } },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    return (
+      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+        {FLUSH.map((f, index) => (
+          <Button
+            key={f.name}
+            variant="outline"
+            size="sm"
+            onClick={() => updateArgs({ state: { items: FLUSH, index } })}
+          >
+            {f.name}
+          </Button>
+        ))}
+        <AttachmentViewerView
+          state={args.state ?? null}
+          onNavigate={(index) =>
+            args.state && updateArgs({ state: { ...args.state, index } })
+          }
+          onClose={() => updateArgs({ state: null })}
+        />
+      </div>
+    );
+  },
+  decorators: [withRenderers(...FLUSH_RENDERERS)],
+  parameters: { docs: { story: { inline: false } } },
 };

@@ -1,9 +1,16 @@
+import { textFile } from "@orz/fixtures/files.ts";
+import { largeLog } from "@orz/fixtures/logs.ts";
 import { ansiContent, logContent } from "@orz/ui-ansi";
 import { codeContent } from "@orz/ui-code";
+import { Content } from "@orz/ui-content";
+import { attachmentCard } from "@orz/ui-content/attachment";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { withRenderers, withWidth } from "./decorators.tsx";
+import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
+
+const SERVER_LOG = textFile("server.log", "text/plain", largeLog(40));
+const CARD = attachmentCard();
 
 const ANSI_FENCE = `The \`ansi\` fence draws its escapes; the \`sh\` fence below it goes on to the code renderer.
 
@@ -85,6 +92,35 @@ export const Log: Story = {
           ],
           uses: [["@orz/ui-markdown", "Markdown"]],
           body: "<Markdown>{source}</Markdown>",
+        }),
+        language: "tsx",
+      },
+    },
+  },
+};
+
+/**
+ * A `.log` file embedded in a document, framed by `attachmentCard`: the card's header holds the
+ * log's search and commands, its level chips a strip below it, and ⤢ opens the viewer.
+ */
+export const LogFileCard: Story = {
+  tags: ["edge", "!autodocs"],
+  render: () => <Content source={SERVER_LOG} placement="document" />,
+  decorators: [withViewer({}), withRenderers(CARD, logContent, codeContent)],
+  parameters: {
+    docs: {
+      source: {
+        code: registrationSnippet({
+          renderers: [
+            ["@orz/ui-content/attachment", "attachmentCard()"],
+            ["@orz/ui-ansi", "logContent"],
+            ["@orz/ui-code", "codeContent"],
+          ],
+          uses: [
+            ["@orz/ui-content", "Content"],
+            ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
+          ],
+          body: '<AttachmentViewerProvider>\n  <Content source={file} placement="document" />\n</AttachmentViewerProvider>',
         }),
         language: "tsx",
       },
