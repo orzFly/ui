@@ -21,6 +21,7 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
+import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
@@ -606,10 +607,7 @@ function DropdownMenuLabel({
     <DropdownMenuPrimitive.Label
       data-slot="dropdown-menu-label"
       data-inset={inset}
-      className={cn(
-        "px-1.5 py-1 text-ui-sm font-medium text-muted-foreground data-inset:pl-7",
-        className,
-      )}
+      className={cn(MENU_GROUP_LABEL, "data-inset:pl-7", className)}
       {...props}
     />
   );

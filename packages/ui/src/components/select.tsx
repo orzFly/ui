@@ -12,6 +12,7 @@ import {
   useState,
 } from "react";
 import { cn } from "../lib/utils.ts";
+import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
@@ -231,7 +232,7 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn("px-1.5 py-1 text-ui-sm text-muted-foreground", className)}
+      className={cn(MENU_GROUP_LABEL, className)}
       {...props}
     />
   );

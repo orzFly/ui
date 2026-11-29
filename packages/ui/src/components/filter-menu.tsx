@@ -32,6 +32,7 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { DropdownMenuItem } from "./dropdown-menu.tsx";
+import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { nameOf, SheetFormContext, useSheetForm } from "./menu-sheet/form.ts";
 import { markHandoff } from "./menu-sheet/handoff.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
@@ -1629,10 +1630,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           ) : (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox
             <div key={section.id} role="group" aria-labelledby={labelId}>
-              <div
-                id={labelId}
-                className="px-1.5 py-1 text-muted-foreground text-ui-sm"
-              >
+              <div id={labelId} className={MENU_GROUP_LABEL}>
                 {section.label}
               </div>
               {options}

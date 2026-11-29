@@ -2,6 +2,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import { GROUP_LABEL } from "./group-label.ts";
 
 /**
  * What a list is for, which decides how each style draws it. `listbox` holds
@@ -77,11 +78,9 @@ const ITEM: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
 };
 
 const LABEL: Record<ListPurpose, string> = {
-  listbox:
-    "font-medium text-muted-foreground text-ui-sm raymond:font-bold raymond:text-foreground",
-  menu: "font-medium text-muted-foreground text-ui-sm raymond:text-foreground",
-  collection:
-    "font-medium text-muted-foreground text-ui-sm raymond:font-bold raymond:text-foreground",
+  listbox: `${GROUP_LABEL} raymond:font-bold raymond:text-foreground`,
+  menu: `${GROUP_LABEL} raymond:text-foreground`,
+  collection: `${GROUP_LABEL} raymond:font-bold raymond:text-foreground`,
 };
 
 /**
