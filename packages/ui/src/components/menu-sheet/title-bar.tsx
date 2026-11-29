@@ -9,7 +9,7 @@ const CAPTION_BOX =
   "raymond:h-3.5 raymond:w-4 raymond:min-w-0 raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:focus-visible:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[--focus-offset:-3px] raymond:active:shadow-pressed raymond:[&_svg]:size-2.5 raymond:[&_svg]:stroke-3";
 
 /**
- * The strip over a sheet's rows: which menu it is, and the way out. A
+ * The bar over a sheet's rows: which menu it is, and the way out. A
  * submenu's leads with ‹, back to the menu it came from, where the menu's
  * own leads with its marker, set in line with the rows' icons. Away from the
  * trigger, the title is what still says whose menu this is.
@@ -30,7 +30,7 @@ export function MenuSheetTitleBar({
     <div
       data-slot="menu-sheet-title-bar"
       className={cn(
-        "flex min-h-touch shrink-0 items-center gap-2 border-b bg-muted text-foreground",
+        "flex min-h-touch shrink-0 items-center gap-2 border-b border-border/60 text-foreground",
         // The ‹ keeps its touch room before it, which puts its icon where the
         // marker's square would stand.
         onBack ? "pl-0" : "pl-2.5",

@@ -74,15 +74,14 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // Tailwind to find.
 const LOOK: Record<PanePurpose, string> = {
   app: "bg-background text-foreground",
-  banner:
-    "bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80",
+  banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
   document: "",
   toolbar: "touch:min-h-touch",
   statusbar: "border-t text-muted-foreground text-ui-sm",
   sidebar: "",
   panel: "",
-  window: "bg-background shadow-overlay",
-  titlebar: "border-b bg-muted/50 touch:min-h-touch",
+  window: "bg-popover shadow-overlay",
+  titlebar: "border-b border-border/60 touch:min-h-touch",
 };
 
 const EDGE: Record<
@@ -197,7 +196,7 @@ const DOCKED: Record<PaneBreakpoint, Record<PaneDocked, string>> = {
 // Display Properties' preview is; a document's well takes the card's place
 // on a document.
 const FRAME: Record<PaneFrame, string> = {
-  card: "rounded-surface border bg-card text-card-foreground raymond:border-(--3d-shadow) raymond:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)]",
+  card: "rounded-surface border bg-card text-card-foreground shadow-surface raymond:border-(--3d-shadow) raymond:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)]",
   inset:
     "rounded-frame border bg-muted/40 raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken",
 };

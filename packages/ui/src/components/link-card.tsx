@@ -14,7 +14,7 @@ type LinkCardVariant = "card" | "row";
 // view draw: no frame, rule or fill, the title underlined in the link colour,
 // the rest in the window text, and the dotted focus rectangle around it all.
 const VARIANT: Record<LinkCardVariant, string> = {
-  card: "flex min-h-11 flex-col gap-1 rounded-surface border px-4 py-3 text-prose [&_[data-slot=link-card-description]]:leading-prose-sm",
+  card: "flex min-h-11 flex-col gap-1 rounded-surface border bg-card px-4 py-3 text-prose shadow-surface transition-[color,background-color,box-shadow,translate] duration-100 hover:-translate-y-px hover:shadow-surface-hover motion-reduce:hover:translate-y-0 [&_[data-slot=link-card-description]]:leading-prose-sm",
   row: "grid min-h-row gap-x-6 gap-y-0.5 border-b px-2 py-2 text-prose-sm sm:grid-cols-[11rem_1fr] touch:min-h-touch [li:first-child>&]:border-t",
 };
 
