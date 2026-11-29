@@ -50,6 +50,8 @@ describe("FenceFrame", () => {
     );
     const copy = screen.getByRole("button", { name: "Copy" });
     expect(copy.className).not.toMatch(/(^|\s)text-muted-foreground\b/);
+    // The floating toolbar is no bar: Copy keeps its size.
+    expect(copy.dataset.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();
   });
 
@@ -199,6 +201,8 @@ describe("FenceFrame", () => {
     const copy = screen.getByRole("button", { name: "Copy" });
     expect(copy.parentElement?.dataset.slot).toBe("toolbar-row");
     expect(head.contains(copy)).toBe(true);
+    // At the header's size, as its other commands are.
+    expect(copy.dataset.size).toBe("icon-xs");
     // Its tooltip says what it does; no title doubles it.
     expect(copy.hasAttribute("title")).toBe(false);
     expect(
