@@ -62,19 +62,24 @@ describe("builtinThemes", () => {
     }
   });
 
-  it("puts the terminal on the page's own background and foreground", () => {
+  it("puts the terminal on the page's own background or its card, in its foreground", () => {
     for (const { theme, scheme, palette } of palettes) {
       // The Windows console keeps its own black: its white and bright yellow
       // vanish on the 3D face.
       if (theme.id === "windows-standard") continue;
-      for (const [terminal, ui] of [
-        ["terminal-background", "background"],
-        ["terminal-foreground", "foreground"],
+      for (const [terminal, grounds] of [
+        ["terminal-background", ["background", "card"]],
+        ["terminal-foreground", ["foreground"]],
       ] as const) {
-        const want = rgbOf(palette.tokens[ui]);
         const got = rgbOf(palette.terminal[terminal]);
-        // Within one step of hex rounding per channel.
-        const off = Math.max(...want.map((v, i) => Math.abs(v - got[i])));
+        // Within one step of hex rounding per channel, of any of them: a log
+        // or a recording is read on the page, or on a card.
+        const off = Math.min(
+          ...grounds.map((ui) => {
+            const want = rgbOf(palette.tokens[ui]);
+            return Math.max(...want.map((v, i) => Math.abs(v - got[i])));
+          }),
+        );
         expect(off, `${theme.id} ${scheme} ${terminal}`).toBeLessThanOrEqual(1);
       }
     }

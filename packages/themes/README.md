@@ -68,7 +68,7 @@ import { github } from "@orz/themes/themes/github";
 <!-- generated:themes by scripts/readme.ts: run `pnpm fmt` after changing a built-in theme -->
 | Theme | Import | Style | Light | Dark |
 |---|---|---|---|---|
-| Default | `defaultTheme` (`default`) | Default | ✓ | ✓ |
+| Default | `defaultTheme` (`default`) | Default | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
 | Enterprise Ai | `enterpriseAi` (`enterprise-ai`) | Default | ✓ | ✓ |
 | Warm Ink | `warmInk` (`warm-ink`) | Default | ✓ | ✓ |
 | Picotera | `picotera` | Default | Pico | Tera |
