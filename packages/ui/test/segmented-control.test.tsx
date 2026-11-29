@@ -129,7 +129,7 @@ describe("SegmentedControl's size", () => {
       },
     );
 
-    it("off a toolbar keeps its own size, a segment's words and padding in a padded track", () => {
+    it("off a toolbar stands a control's height, a segment's words inside it", () => {
       render(
         <SegmentedControl aria-label="State" defaultValue="open">
           <SegmentedControlItem value="open">Open</SegmentedControlItem>
@@ -137,12 +137,21 @@ describe("SegmentedControl's size", () => {
       );
       const own = box(track(), style);
       const segment = screen.getByRole("button", { name: "Open" });
-      expect(own.height).toBeUndefined();
-      expect(own.padding).toBe(2);
+      // No track: each segment is a key of its own, edge and all.
+      expect(own.padding).toBe(0);
       expect(box(segment, style).type).toBe("text-ui-sm");
-      expect(needs(segment, style)).toBe(
-        token(style, "text-ui-sm--line-height") + 8,
-      );
+      if (style === "default") {
+        // As tall as a button or a field beside it, its edge inside that.
+        expect(own.height).toBe(token(style, "spacing-control"));
+        expect(needs(segment, style)).toBeLessThanOrEqual(
+          (own.height ?? 0) - 2,
+        );
+      } else {
+        // raymond's run takes its height from its segments' words.
+        expect(needs(segment, style)).toBe(
+          token(style, "text-ui-sm--line-height") + 8,
+        );
+      }
     });
   });
 

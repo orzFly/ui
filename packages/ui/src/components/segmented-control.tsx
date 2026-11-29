@@ -24,10 +24,9 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-// On a toolbar the track is as tall as the bar's commands, and its segments
-// take their type and their icons' size, so the one box drawn at rest is no
-// taller than the box a hover draws beside it. Under raymond, which draws no
-// track, the segments are as tall as the commands themselves.
+// On a toolbar the keys are as tall as the bar's commands, and take their
+// type and their icons' size, so the box drawn at rest is no taller than the
+// box a hover draws beside it.
 const TRACK: Record<ToolbarSize, string> = {
   xs: "h-control-xs raymond:p-0",
   sm: "h-control-sm raymond:p-0",
@@ -201,10 +200,10 @@ function SegmentedControl({
           // Under raymond a run of toolbar buttons only one of which latches,
           // as WordPad's alignment: on the face, with no track of its own.
           className={cn(
-            "grid grid-flow-col rounded-[calc(var(--radius-control)*0.8)] bg-muted p-0.5 raymond:bg-transparent",
-            inToolbar && !dropdown && TRACK[size],
+            "grid grid-flow-col",
+            inToolbar ? !dropdown && TRACK[size] : "h-control raymond:h-auto",
             // As a dropdown, the button alone, on no track.
-            dropdown && "relative bg-transparent p-0",
+            dropdown && "relative",
             overflowed && OUT_OF_FLOW,
             className,
           )}
@@ -218,7 +217,7 @@ function SegmentedControl({
               data-slot="segmented-control-items"
               className={
                 dropdown
-                  ? cn(OUT_OF_FLOW, "grid grid-flow-col p-0.5", TRACK[size])
+                  ? cn(OUT_OF_FLOW, "grid grid-flow-col", TRACK[size])
                   : "contents"
               }
             >
@@ -314,15 +313,19 @@ function SegmentedControlItem({
       // Under raymond flat until the pointer raises it by a pixel, and the
       // pressed one sunk by a pixel over the face dithered with its
       // highlight, as a latched toolbar button is; all in the window text.
+      // Each mode is a key, as a button is, the keys joined edge over edge
+      // so one line parts two; the chosen one is held down, as a toggle
+      // that is on is, its edge drawn over its neighbours'. Grey: the
+      // primary's tint would read as the view's primary action.
       // On touch at least the touch spacing wide: the segments join, so room
       // beside one would part them, and one holding only an icon would share
       // a tap.
       className={cn(
-        "relative inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)*0.6)] px-2.5 text-muted-foreground outline-none transition-colors enabled:hover:text-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:pressed-cue touch:hit-area touch:min-w-touch",
-        // Off a toolbar, a size of its own; on one, the track's height and
-        // the bar's type.
+        "relative inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-pressed:hover:bg-key-hover focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed touch:hit-area touch:min-w-touch raymond:border-0",
+        // Off a toolbar, a control's height and small type; on one, the
+        // track's height and the bar's type.
         context.size === undefined
-          ? "py-1 text-ui-sm [&_svg]:size-3.5"
+          ? "text-ui-sm [&_svg]:size-3.5 raymond:py-1"
           : [textType(context.size), ICON[context.size]],
         "raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         className,

@@ -2,6 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AudioPlayer, VideoPlayer } from "../../src/attachment/index.ts";
 
+/** The element whose whole text is `text`, though its parts are spans of their own. */
+const wholeText = (text: string) => (_: string, el: Element | null) =>
+  el?.textContent === text && el.parentElement?.textContent !== text;
+
 /** Pins a property on the element itself, over happy-dom's getter, as a browser would report it. */
 function set(element: HTMLMediaElement, values: Record<string, unknown>) {
   for (const [name, value] of Object.entries(values)) {
@@ -90,7 +94,7 @@ describe("VideoPlayer", () => {
     set(video, { duration: 120, currentTime: 10 });
     fire(video, "durationchange");
     fire(video, "timeupdate");
-    expect(screen.getByText("0:10 / 2:00")).toBeTruthy();
+    expect(screen.getByText(wholeText("0:10 / 2:00"))).toBeTruthy();
     set(video, { duration: Number.POSITIVE_INFINITY });
     fire(video, "durationchange");
     expect(screen.getByText("0:10")).toBeTruthy();

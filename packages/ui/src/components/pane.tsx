@@ -64,16 +64,22 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
   "xl",
 ];
 
-// The default style rules off each edge a pane meets another at, and fills a
-// sidebar only while it stands beside the rest: a sidebar that fills a phone's
-// screen, or sits above the rest, is no column. A titlebar heads its window
+// The default style lays an app out as modules on the page's ground: what
+// is read and worked on, each pane the app sets beside another, is a card a
+// module gap from the next, and a sidebar, the way around, stands on the
+// ground between them with no fill or rule of its own. A part that paints
+// the ground it sits on (bg-background) paints its card's. On a phone the
+// app is one sheet, the screen, with no ground round it. Inside a card it
+// rules off each edge a pane meets another at, and fills a sidebar only
+// while it stands beside the rest: a sidebar that fills a phone's screen,
+// or sits above the rest, is no column. A titlebar heads its window
 // and a status bar runs along its foot, so their rules are their own. On
 // touch a toolbar and a titlebar are at least the touch spacing tall, so a box
 // that clips at their edge leaves their controls' whole; the room at their
 // ends is the caller's padding. Every class is written out whole, for
 // Tailwind to find.
 const LOOK: Record<PanePurpose, string> = {
-  app: "bg-background text-foreground",
+  app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:overflow-clip md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:rounded-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:border md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:bg-card md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:shadow-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:[--background:var(--card)] md:[&>[data-purpose=sidebar]]:border-0 md:[&>[data-purpose=sidebar]]:bg-transparent",
   banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
   document: "",
   toolbar: "touch:min-h-touch",

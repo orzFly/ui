@@ -109,16 +109,18 @@ export function MediaControls({
     <TooltipProvider>
       <div
         data-slot="media-controls"
-        // On touch as tall as a hit area, since the player around the bar
-        // clips; its end buttons' own margins leave the room at its sides.
+        // The quiet fill of a viewer's bar: it holds controls over the
+        // media, under which play is the one primary action, the time
+        // played in ink and the length after it quieter. On touch as tall
+        // as a hit area, since the player around the bar clips; its end
+        // buttons' own margins leave the room at its sides.
         className={cn(
-          "@container/media-controls flex items-center gap-2 border-t bg-card px-2 py-1 text-card-foreground text-ui-sm touch:min-h-touch",
+          "@container/media-controls flex items-center gap-2 border-t bg-muted px-2 py-1 text-foreground text-ui-sm touch:min-h-touch raymond:bg-card raymond:text-card-foreground",
           className,
         )}
       >
         <Button
           type="button"
-          variant="ghost"
           size="icon-sm"
           disabled={disabled}
           aria-label={playing ? "Pause" : "Play"}
@@ -127,9 +129,12 @@ export function MediaControls({
           {playing ? <Pause /> : <Play />}
         </Button>
         <span className="shrink-0 tabular-nums">
-          {known
-            ? `${formatTime(shown, long)} / ${formatTime(duration, long)}`
-            : formatTime(shown)}
+          {formatTime(shown, long)}
+          {known && (
+            <span className="text-muted-foreground">
+              {` / ${formatTime(duration, long)}`}
+            </span>
+          )}
         </span>
         <div className="relative mx-1 flex min-w-16 flex-1 items-center">
           <Slider
@@ -174,7 +179,7 @@ export function MediaControls({
                     data-slot="media-marker"
                     disabled={disabled}
                     aria-label={`${marker.label || `Marker ${index + 1}`} at ${formatTime(marker.time, long)}`}
-                    className="absolute top-1/2 h-3 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/50 outline-none after:absolute after:-inset-x-2.5 after:-inset-y-1.5 hover:bg-foreground focus-visible:focus-ring disabled:pointer-events-none touch:hit-area"
+                    className="absolute top-1/2 h-3 w-0.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-foreground/55 outline-none after:absolute after:-inset-x-2.75 after:-inset-y-1.5 hover:bg-foreground focus-visible:focus-ring disabled:pointer-events-none touch:hit-area"
                     style={{
                       left: `${(Math.min(marker.time, duration) / duration) * 100}%`,
                     }}
@@ -201,7 +206,7 @@ export function MediaControls({
           <SelectTrigger
             size="sm"
             aria-label="Speed"
-            className="h-control-sm border-transparent px-2 text-ui-sm tabular-nums"
+            className="h-control-sm px-2 text-ui-sm tabular-nums"
           >
             <SelectValue />
           </SelectTrigger>

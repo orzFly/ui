@@ -6,6 +6,10 @@ import {
   type MediaControlsProps,
 } from "../src/components/media-controls.tsx";
 
+/** The element whose whole text is `text`, though its parts are spans of their own. */
+const wholeText = (text: string) => (_: string, el: Element | null) =>
+  el?.textContent === text && el.parentElement?.textContent !== text;
+
 function renderBar(props: Partial<MediaControlsProps> = {}) {
   const handlers = {
     onToggle: vi.fn(),
@@ -70,7 +74,7 @@ describe("MediaControls", () => {
   it("draws play, time, seek and speed, and none of the optional controls", () => {
     renderBar({ time: 5 });
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-    expect(screen.getByText("0:05 / 1:00")).toBeTruthy();
+    expect(screen.getByText(wholeText("0:05 / 1:00"))).toBeTruthy();
     expect(seekThumb()).toBeTruthy();
     expect(screen.getByRole("combobox", { name: "Speed" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
@@ -118,7 +122,7 @@ describe("MediaControls", () => {
     const root = sizeSeekTrack(600);
     fireEvent.pointerDown(root, { clientX: 100, pointerId: 1, button: 0 });
     fireEvent.pointerMove(root, { clientX: 300, pointerId: 1 });
-    expect(screen.getByText("0:30 / 1:00")).toBeTruthy();
+    expect(screen.getByText(wholeText("0:30 / 1:00"))).toBeTruthy();
     expect(onSeek).not.toHaveBeenCalled();
     fireEvent.pointerUp(root, { clientX: 300, pointerId: 1 });
     expect(onSeek).toHaveBeenCalledTimes(1);
@@ -179,10 +183,10 @@ describe("MediaControls", () => {
     const classes = screen
       .getByRole("button", { name: "Intro at 0:15" })
       .className.split(/\s+/);
-    // Drawn 4×12; the ::after reaches 4+2×10 by 12+2×6.
+    // Drawn 2×12; the ::after reaches 2+2×11 by 12+2×6.
     expect(classes).toEqual(
       expect.arrayContaining([
-        "after:-inset-x-2.5",
+        "after:-inset-x-2.75",
         "after:-inset-y-1.5",
         "touch:hit-area",
       ]),

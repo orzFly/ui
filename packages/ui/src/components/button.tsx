@@ -24,26 +24,34 @@ const ICON_ROOM =
 // as the period's message boxes always show one framed button. A
 // disabled one keeps its bevel and embosses its text in grey, not faded.
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent bg-clip-padding text-ui font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area raymond:rounded-none raymond:[--focus-offset:-4px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)] raymond:focus-visible:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)] raymond:in-[[role=alertdialog]]:focus:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent text-ui font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area raymond:rounded-none raymond:bg-clip-padding raymond:[--focus-offset:-4px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)] raymond:focus-visible:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)] raymond:in-[[role=alertdialog]]:focus:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
   {
     variants: {
       variant: {
-        // The default style lifts a button by a light drop under its edge,
-        // which pressing it takes away; a style that bevels draws its
-        // buttons raised, and pressed while held or open.
+        // Every style draws a button raised and sinks it while held or
+        // open; the default style keeps both inside the button's box, so it
+        // stands as tall as a field beside it. Its keys are never the white
+        // a field is typed into: the primary one is the primary's tint
+        // (theme.css, --color-tint), or solid where the primary has no hue
+        // to tint with. Held, every key goes darker, as anything pressed
+        // does: the tint deepens on light and sinks back toward the card on
+        // dark, and an outline key takes the held step. One that stays
+        // down, open on its menu, also steps its edge toward the words, so
+        // it reads apart from the primary; a press that lets go at once
+        // keeps its edge.
         // Under raymond the default button is on the face, never in the
         // highlight colour. Inside a dialog it is the one Enter presses, so
         // it wears the black frame of the window's default, which a
         // disabled one gives up; elsewhere it is a plain push button.
         default:
-          "bg-primary text-primary-foreground shadow-raised hover:bg-primary/80 active:not-aria-[haspopup]:translate-y-px active:shadow-pressed aria-expanded:shadow-pressed raymond:shadow-raised raymond:active:shadow-pressed raymond:[--primary-foreground:var(--foreground)] raymond:[--primary:var(--3d-face)] raymond:in-[[role=dialog],[role=alertdialog]]:not-disabled:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
+          "border-primary-key-edge bg-tint bg-linear-to-b from-primary-solid to-primary-solid text-primary-key-ink shadow-raised hover:bg-tint-hover hover:from-primary-solid-hover hover:to-primary-solid-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:from-primary-solid-held active:to-primary-solid-held active:shadow-pressed aria-expanded:bg-tint-held aria-expanded:from-primary-solid-held aria-expanded:to-primary-solid-held aria-expanded:shadow-pressed raymond:shadow-raised raymond:active:shadow-pressed raymond:[--primary-foreground:var(--foreground)] raymond:[--primary:var(--3d-face)] raymond:in-[[role=dialog],[role=alertdialog]]:not-disabled:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
         // Under raymond an outline button is a plain push button: the face,
         // its bevel, no border, and the window text whatever colour the
         // line around it is set in.
         outline:
-          "border-input bg-background shadow-raised hover:bg-muted hover:text-foreground active:not-aria-[haspopup]:translate-y-px active:shadow-pressed aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--input:transparent] raymond:text-foreground",
+          "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--card:var(--3d-face)] raymond:[--input:transparent] raymond:text-foreground",
         secondary:
-          "bg-secondary text-secondary-foreground shadow-raised hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:not-aria-[haspopup]:translate-y-px active:shadow-pressed aria-expanded:bg-secondary aria-expanded:text-secondary-foreground aria-expanded:shadow-pressed raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face) raymond:aria-expanded:text-foreground",
+          "bg-secondary text-secondary-foreground shadow-raised hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:not-aria-[haspopup]:translate-y-press active:shadow-pressed aria-expanded:bg-secondary aria-expanded:text-secondary-foreground aria-expanded:shadow-pressed raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face) raymond:aria-expanded:text-foreground",
         // A ghost button that is a link to the page on screen marks it as
         // current. Under raymond a ghost button is a flat toolbar button, as
         // ToolbarButton is: raised a pixel under the pointer, sunk a pixel
@@ -57,7 +65,7 @@ const buttonVariants = cva(
         // red. test/destructive-contrast.test.ts pins it. Under raymond, as
         // secondary, a plain push button: the wording carries the danger.
         destructive:
-          "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] shadow-raised hover:bg-destructive/20 active:not-aria-[haspopup]:translate-y-px active:shadow-pressed focus-visible:outline-destructive dark:bg-destructive/20 dark:hover:bg-destructive/30 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:focus-visible:outline-ring",
+          "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] shadow-raised hover:bg-destructive/20 active:not-aria-[haspopup]:translate-y-press active:shadow-pressed focus-visible:outline-destructive dark:bg-destructive/20 dark:hover:bg-destructive/30 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:focus-visible:outline-ring",
         // Under raymond a link is underlined at rest, as a web view's are.
         link: "text-primary underline-offset-4 hover:underline raymond:underline",
       },
