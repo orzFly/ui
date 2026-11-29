@@ -42,7 +42,7 @@ export const Vertical: Story = {
   args: {
     orientation: "vertical",
     icon: InboxIcon,
-    message: "Couldn't load your notes.",
+    message: "Couldn't load your notes",
   },
   decorators: [withWidth("max-w-sm")],
 };

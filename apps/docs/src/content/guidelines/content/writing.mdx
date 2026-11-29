@@ -8,6 +8,7 @@ export const meta = {
     "ui/ConfirmDialog",
     "ui/Primitives/Toaster",
     "ui/LoadFailure",
+    "ui/LoadMoreFooter",
     "ui/Primitives/Switch",
     "ui/Primitives/Label",
     "ui/Primitives/Tabs",
@@ -139,7 +140,7 @@ surface gets which, and sentence case reads as speech, which title case does not
 
 | Text | Case | Ends with | Example |
 |---|---|---|---|
-| Page and dialog title | Sentence | Nothing, or `?` when it asks | Revoke the token for ci-runner? |
+| Title of a page, a dialog or an empty state | Sentence | Nothing, or `?` when it asks | Revoke the token for ci-runner? |
 | Button, menu item, tab | Sentence | Nothing, or `…` when it asks for more | Custom themes… |
 | Field label, setting, column header | Sentence | Nothing; no colon | Terminal theme |
 | Description, help, message of one sentence or more | Sentence | A full stop | A revoked token cannot be restored. |
@@ -165,8 +166,9 @@ when the reader can do something about it, what that is.
 - **Empty**: say what would be here and how it gets here: "No access tokens. Scripts and bots that
   need one get it from the command line."
 - **Failed**: what failed, in the reader's terms, then the way out. `LoadFailure` takes the message,
-  the raw error as its `detail` (shown on hover, not in the sentence) and a Retry. Never show a
-  stack trace or an HTTP status as the message.
+  the raw error as its `detail` (shown on hover, not in the sentence) and a Retry; `RefreshFailure`
+  and `LoadMoreFooter` write their own sentence and keep the raw error out of it the same way.
+  Never show a stack trace or an HTTP status as the message.
 
 ## Spelling, numbers and symbols
 

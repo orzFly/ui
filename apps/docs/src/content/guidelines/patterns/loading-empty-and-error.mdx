@@ -71,7 +71,7 @@ the read runs, and the notes arrive.
 | No permission to see it | What is held back, and how to get access when there is a way | `EmptyState` |
 | Failed, nothing to show, in a line or a list | The error, the server's own words in `detail`, and **Retry** | `LoadFailure` |
 | Failed, nothing to show, filling a pane or a page | What failed as the title, the server's own words below it, and **Retry** | `LoadFailure` with `orientation` |
-| Refresh failed, older data still shown | That the data is stale, and **Retry** | `RefreshFailure` |
+| Refresh failed, older data still shown | That the data is stale, the server's own words in `detail`, and **Retry** | `RefreshFailure` |
 | Loading more of a list | A **Load more** button that turns into its own failure and retry | `LoadMoreFooter` with `usePagedAppend` |
 
 <Example of={DelayedSkeleton} />
@@ -169,7 +169,8 @@ lost behind the failure.
 
 - Keep what loaded already in place while the next page or a refresh loads; replace only what
   changed.
-- A `LoadFailure` puts the raw error in its `title`, so hovering it shows the detail.
+- A failure on one line (`LoadFailure`, `RefreshFailure`, the **Load more** footer's) puts the raw
+  error in its `title`, so hovering it shows the detail.
 
 ### Touch
 

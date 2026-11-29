@@ -125,7 +125,7 @@ describe("LoadFailure with an orientation", () => {
 });
 
 describe("RefreshFailure", () => {
-  it("names what failed and says that saved data remains visible", () => {
+  it("names what failed and says that saved data remains visible, in a sentence that ends in a full stop", () => {
     render(
       <RefreshFailure
         what="the inbox"
@@ -136,10 +136,31 @@ describe("RefreshFailure", () => {
     );
 
     expect(
-      screen.getByText(
-        "Couldn't refresh the inbox (503 Unavailable) — showing saved data.",
-      ),
+      screen.getByText("Couldn't refresh the inbox — showing saved data."),
     ).toBeTruthy();
+  });
+
+  it("leaves the raw error out of the sentence, even when there is none", () => {
+    const { rerender } = render(
+      <RefreshFailure
+        what="the inbox"
+        detail="503 Unavailable"
+        onRetry={() => {}}
+        retrying={false}
+      />,
+    );
+    const line = () =>
+      screen.getByRole("status").querySelector("span")?.textContent;
+    expect(line()).not.toContain("503");
+    rerender(
+      <RefreshFailure
+        what="the inbox"
+        detail={undefined}
+        onRetry={() => {}}
+        retrying={false}
+      />,
+    );
+    expect(line()).toBe("Couldn't refresh the inbox — showing saved data.");
   });
 
   it("retries exactly once per click", () => {
@@ -182,7 +203,7 @@ describe("RefreshFailure", () => {
       />,
     );
     const line = screen.getByText(
-      "Couldn't refresh the inbox (503 Unavailable) — showing saved data.",
+      "Couldn't refresh the inbox — showing saved data.",
     );
 
     expect(line.getAttribute("title")).toBe("503 Unavailable");

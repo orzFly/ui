@@ -797,7 +797,7 @@ describe("mail", () => {
     await click(labelled(container, "Refresh"));
     await wait(LATENCY_MS + 50);
     expect(container.textContent).toContain(
-      "Couldn't refresh the mail (503 Service Unavailable)",
+      "Couldn't refresh the mail — showing saved data.",
     );
     expect(subjects(container)).toEqual(before);
     await click(

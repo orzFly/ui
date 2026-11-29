@@ -6,10 +6,11 @@ import { EmptyState } from "./empty-state.tsx";
 /**
  * `LoadFailure` occupies a surface that has nothing to display;
  * `RefreshFailure` sits above content retained after a transient refresh
- * failure. Both expose the raw error on the message and a retry for only the
- * failed read. A failure here does not recover by itself — unlike a
- * connection banner, which heals once the server is back — so the exit has to
- * be a control, not a promise.
+ * failure. Both take the raw error as `detail`, shown in the message's `title`
+ * rather than in the sentence, and offer a retry for only the failed read. A
+ * failure here does not recover by itself — unlike a connection banner, which
+ * heals once the server is back — so the exit has to be a control, not a
+ * promise.
  *
  * `size` scales the whole row — message and button together — because `xs`
  * exists for `text-ui-sm` surfaces sitting in 16px contexts, where an inherited
@@ -149,7 +150,7 @@ export function RefreshFailure({
 }) {
   return (
     <FailureRow
-      message={`Couldn't refresh ${what} (${detail}) — showing saved data.`}
+      message={`Couldn't refresh ${what} — showing saved data.`}
       detail={detail}
       onRetry={onRetry}
       retrying={retrying}

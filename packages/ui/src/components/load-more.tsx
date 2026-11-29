@@ -28,7 +28,7 @@ export function LoadMoreFailure({
   return (
     <div ref={failure} className="contents">
       <LoadFailure
-        message={`Could not load more: ${error.message}`}
+        message="Couldn't load more."
         detail={error.message}
         onRetry={onRetry}
         retrying={retrying}
