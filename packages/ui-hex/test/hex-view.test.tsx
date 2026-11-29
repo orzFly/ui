@@ -9,6 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -187,6 +188,46 @@ describe("HexView", () => {
     expect(root.querySelector(".orz-hex-status")?.textContent).toContain(
       "0x10–0x12 · 3 bytes",
     );
+  });
+
+  it("draws no edge of its own with frame={false}, and keeps it by default", () => {
+    expect(setup({ frame: false }).root.getAttribute("data-frame")).toBe(
+      "none",
+    );
+    expect(setup().root.hasAttribute("data-frame")).toBe(false);
+  });
+
+  it("hands what its status bar says to statusBar, and draws none", () => {
+    const statusBar = vi.fn((_said: ReactNode) => null);
+    const { root, cell } = setup({ statusBar });
+    expect(root.querySelector(".orz-hex-status")).toBeNull();
+    expect(statusBar).toHaveBeenLastCalledWith(null);
+    fireEvent.pointerDown(cell(0x10), { button: 0, pointerId: 1 });
+    fireEvent.pointerMove(cell(0x12), { buttons: 1, pointerId: 1 });
+    fireEvent.pointerUp(cell(0x12), { pointerId: 1 });
+    expect(statusBar).toHaveBeenLastCalledWith("0x10–0x12 · 3 bytes");
+    // No size: the surface it reports to says that.
+    expect(
+      statusBar.mock.calls.some(([said]) => String(said).includes("100 B")),
+    ).toBe(false);
+  });
+
+  it("hands over Loading… while a page is read", async () => {
+    let resolve: (() => void) | undefined;
+    const statusBar = vi.fn(() => null);
+    setup({
+      statusBar,
+      source: {
+        size: 100,
+        read: (offset, length) =>
+          new Promise((r) => {
+            resolve = () => r(BYTES.subarray(offset, offset + length));
+          }),
+      },
+    });
+    expect(statusBar).toHaveBeenLastCalledWith("Loading…");
+    await act(async () => resolve?.());
+    await waitFor(() => expect(statusBar).toHaveBeenLastCalledWith(null));
   });
 
   it("copies hex or text on the sync path", () => {

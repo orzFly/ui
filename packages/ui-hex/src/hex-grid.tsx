@@ -96,6 +96,19 @@ export interface HexViewProps {
   /** The text pane beside the hex pane. */
   showText?: boolean;
   showStatusBar?: boolean;
+  /**
+   * The view's edge: a border and rounded corners, and under raymond a sunken well. Default true;
+   * false inside a surface that frames it already, where the view takes the surface's whole
+   * width, its column labels too, and draws its focus as a ring inside its edge.
+   */
+  frame?: boolean;
+  /**
+   * Hands what the status bar says (the caret's offset or the selection, "Loading…", "Read failed
+   * at …") to a status line of the caller's, such as the viewer's footer, and the view draws no
+   * status bar or size of its own; `null` when there is nothing to say. What it returns is drawn
+   * in the view, where it takes no room.
+   */
+  statusBar?: (status: ReactNode) => ReactNode;
   uppercase?: boolean;
   fadeZeroBytes?: boolean;
   controlCodes?: ControlCodes;
@@ -251,6 +264,8 @@ export function HexGrid({
   showColumnLabels = true,
   showText = true,
   showStatusBar = true,
+  frame = true,
+  statusBar,
   uppercase = true,
   fadeZeroBytes = true,
   controlCodes = "abbreviations",
@@ -989,6 +1004,13 @@ export function HexGrid({
         ? formatOffset(baseAddress + caret)
         : `${formatOffset(baseAddress + selStart)}–${formatOffset(baseAddress + selLast)} · ${selLast - selStart + 1} bytes`;
   }
+  const statusText = `${statusLeft}${
+    pending
+      ? `${statusLeft ? " · " : ""}Loading…`
+      : readErrorOffset !== null
+        ? `${statusLeft ? " · " : ""}Read failed at ${formatOffset(baseAddress + readErrorOffset)}`
+        : ""
+  }`;
 
   return (
     <div
@@ -999,6 +1021,7 @@ export function HexGrid({
           ? ({ "--hex-auto-width": `${fit.width}px` } as CSSProperties)
           : undefined
       }
+      data-frame={frame ? undefined : "none"}
       data-active-pane={selection?.pane ?? "hex"}
       data-columns-auto={autoColumns ? "" : undefined}
       data-resizable={resize}
@@ -1124,16 +1147,10 @@ export function HexGrid({
           </div>
         </div>
       </div>
-      {showStatusBar && (
+      {statusBar?.(statusText === "" ? null : statusText)}
+      {showStatusBar && statusBar === undefined && (
         <div className="orz-hex-status">
-          <span>
-            {statusLeft}
-            {pending
-              ? `${statusLeft ? " · " : ""}Loading…`
-              : readErrorOffset !== null
-                ? `${statusLeft ? " · " : ""}Read failed at ${formatOffset(baseAddress + readErrorOffset)}`
-                : ""}
-          </span>
+          <span>{statusText}</span>
           {editing?.statusExtra ? (
             <span className="orz-hex-status-end">
               {editing.statusExtra}

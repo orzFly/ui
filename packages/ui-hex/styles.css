@@ -89,6 +89,19 @@
 .orz-hex:focus {
   border-color: var(--ring);
 }
+/* In a surface that frames it already: no edge of its own, the surface's
+   whole width whatever its columns need, and its focus a ring inside its
+   edge, there being no border to colour. */
+.orz-hex[data-frame="none"],
+.orz-hex[data-frame="none"][data-columns-auto] {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+}
+.orz-hex[data-frame="none"]:focus-visible {
+  outline: var(--focus-width) var(--focus-style) var(--ring);
+  outline-offset: calc(-1 * var(--focus-width));
+}
 
 .orz-hex-measure {
   position: absolute;
@@ -539,6 +552,13 @@
     box-shadow: var(--shadow-sunken);
   }
 }
+/* Framed by a surface's own well, it draws none inside it. */
+.orz-hex[data-frame="none"] {
+  @variant raymond {
+    padding: 0;
+    box-shadow: none;
+  }
+}
 .orz-hex [data-hover][data-sel] {
   @variant raymond {
     --cell-bg: var(--cell-fill);
@@ -568,6 +588,13 @@
     box-shadow: var(--shadow-raised);
     color: var(--foreground);
   }
+}
+/* Framed by a surface, under every style, the labels' band runs out over the
+   scroller's padding to the surface's edges, as the view meets them. Here,
+   after the rule above, for the order of their specificity. */
+.orz-hex[data-frame="none"] .orz-hex-header {
+  margin-inline: -0.625rem;
+  padding-inline: 0.625rem;
 }
 .orz-hex-encoding {
   @variant raymond {
