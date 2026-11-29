@@ -662,3 +662,41 @@ export const LabelsByPriority: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withResizable(760)],
 };
+
+/**
+ * A `SegmentedControl` beside a menu, a command with words and one with an
+ * icon, on a bar of each size: its track is as tall as their boxes, and its
+ * words are as large as theirs.
+ */
+export const SegmentedBesideCommands: Story = {
+  render: (args) => (
+    <div className="grid justify-items-start gap-4">
+      {(["xs", "sm", "default"] as const).map((size) => (
+        <Toolbar key={size} {...args} size={size}>
+          <SegmentedControl
+            aria-label="State"
+            defaultValue="open"
+            collapse="never"
+          >
+            <SegmentedControlItem value="open">Open</SegmentedControlItem>
+            <SegmentedControlItem value="closed">Closed</SegmentedControlItem>
+            <SegmentedControlItem value="all">All</SegmentedControlItem>
+          </SegmentedControl>
+          <ToolbarMenu icon={<CircleDotIcon />} label="Status" value="Open">
+            <DropdownMenuItem>Open</DropdownMenuItem>
+            <DropdownMenuItem>Closed</DropdownMenuItem>
+          </ToolbarMenu>
+          <ToolbarButton>
+            <UserIcon />
+            <ToolbarLabel>Assignee</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton aria-label="Archive">
+            <ArchiveIcon />
+          </ToolbarButton>
+        </Toolbar>
+      ))}
+    </div>
+  ),
+  args: { "aria-label": "Issues", fit: true },
+  tags: ["edge", "!autodocs"],
+};

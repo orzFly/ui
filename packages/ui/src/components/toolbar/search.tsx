@@ -101,7 +101,7 @@ export function ToolbarSearch({
     }),
   });
   const store = unit.internal?.store;
-  // A field, or a segment's text, has no smaller size than `sm`.
+  // A field has no smaller size than `sm`.
   const barSize = unit.internal?.size ?? "default";
   const size = barSize === "xs" ? "sm" : barSize;
   const takeover = React.useSyncExternalStore(

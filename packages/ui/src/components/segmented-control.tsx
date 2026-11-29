@@ -11,7 +11,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
-import { FLAT, textSize } from "./toolbar/look.ts";
+import { FLAT, type ToolbarSize, textSize, textType } from "./toolbar/look.ts";
 import { OverflowLabel } from "./toolbar/overflow.tsx";
 import {
   OUT_OF_FLOW,
@@ -23,6 +23,21 @@ import {
   useComposedRef,
   useToolbarUnit,
 } from "./toolbar/store.ts";
+
+// On a toolbar the track is as tall as the bar's commands, and its segments
+// take their type and their icons' size, so the one box drawn at rest is no
+// taller than the box a hover draws beside it. Under raymond, which draws no
+// track, the segments are as tall as the commands themselves.
+const TRACK: Record<ToolbarSize, string> = {
+  xs: "h-control-xs raymond:p-0",
+  sm: "h-control-sm raymond:p-0",
+  default: "h-control raymond:p-0",
+};
+const ICON: Record<ToolbarSize, string> = {
+  xs: "[&_svg]:size-3",
+  sm: "[&_svg]:size-3.5",
+  default: "[&_svg]:size-4",
+};
 
 interface Segment {
   label: React.ReactNode;
@@ -37,6 +52,8 @@ const SegmentedControlContext = React.createContext<{
   onPress: (value: string) => void;
   /** On a toolbar's bar: each segment is one of its arrow-key stops. */
   roving: boolean;
+  /** The bar's size on a toolbar; off one, none. */
+  size: ToolbarSize | undefined;
   /** Writes a segment in, or its latest label and state. */
   register: (value: string, segment: Segment) => void;
   unregister: (value: string) => void;
@@ -44,6 +61,7 @@ const SegmentedControlContext = React.createContext<{
   value: undefined,
   onPress: () => {},
   roving: false,
+  size: undefined,
   register: () => {},
   unregister: () => {},
 });
@@ -53,7 +71,8 @@ const SegmentedControlContext = React.createContext<{
  * typing mode, a light or dark switch. It acts the moment one is pressed. Name it with
  * `aria-label`; `value` with `onValueChange` controls it, `defaultValue` leaves it to itself.
  *
- * In a `Toolbar` short of room it becomes a dropdown of its value (`collapse="dropdown"`),
+ * In a `Toolbar` it takes the bar's `size`, as tall as its commands and in their type. Short
+ * of room there it becomes a dropdown of its value (`collapse="dropdown"`),
  * then a group of radio items in the ⋯ menu; `collapse="overflow"` skips the dropdown, and
  * `"never"` keeps it whole on the bar.
  */
@@ -155,20 +174,19 @@ function SegmentedControl({
   const inToolbar = unit.registered;
   const dropdown = inToolbar && unit.view === "dropdown";
   const overflowed = unit.view === "overflow";
+  const size = unit.internal?.size ?? "default";
   const context = React.useMemo(
     () => ({
       value,
       onPress,
       roving: inToolbar && !dropdown,
+      size: inToolbar ? size : undefined,
       register,
       unregister,
     }),
-    [value, onPress, inToolbar, dropdown, register, unregister],
+    [value, onPress, inToolbar, dropdown, size, register, unregister],
   );
   const current = value === undefined ? undefined : segments.current.get(value);
-  // A field, or a segment's text, has no smaller size than `sm`.
-  const barSize = unit.internal?.size ?? "default";
-  const size = barSize === "xs" ? "sm" : barSize;
   const currentText = current?.text ?? "";
 
   return (
@@ -184,6 +202,7 @@ function SegmentedControl({
           // as WordPad's alignment: on the face, with no track of its own.
           className={cn(
             "grid grid-flow-col rounded-[calc(var(--radius-control)*0.8)] bg-muted p-0.5 raymond:bg-transparent",
+            inToolbar && !dropdown && TRACK[size],
             // As a dropdown, the button alone, on no track.
             dropdown && "relative bg-transparent p-0",
             overflowed && OUT_OF_FLOW,
@@ -199,7 +218,7 @@ function SegmentedControl({
               data-slot="segmented-control-items"
               className={
                 dropdown
-                  ? cn(OUT_OF_FLOW, "grid grid-flow-col p-0.5")
+                  ? cn(OUT_OF_FLOW, "grid grid-flow-col p-0.5", TRACK[size])
                   : "contents"
               }
             >
@@ -299,7 +318,12 @@ function SegmentedControlItem({
       // beside one would part them, and one holding only an icon would share
       // a tap.
       className={cn(
-        "relative inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)*0.6)] px-2.5 py-1 text-muted-foreground text-ui-sm outline-none transition-colors enabled:hover:text-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-3.5 [&_svg]:shrink-0 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:pressed-cue touch:hit-area touch:min-w-touch",
+        "relative inline-flex items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)*0.6)] px-2.5 text-muted-foreground outline-none transition-colors enabled:hover:text-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:pressed-cue touch:hit-area touch:min-w-touch",
+        // Off a toolbar, a size of its own; on one, the track's height and
+        // the bar's type.
+        context.size === undefined
+          ? "py-1 text-ui-sm [&_svg]:size-3.5"
+          : [textType(context.size), ICON[context.size]],
         "raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         className,
       )}

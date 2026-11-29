@@ -133,8 +133,8 @@ function Toolbar({
   fit?: boolean;
   /**
    * The size of the controls in it that are given none. `xs` is for a strip
-   * of small commands, such as a block's header; a search and a segmented
-   * control, which have no `xs`, take `sm` there.
+   * of small commands, such as a block's header; a search, which has no
+   * `xs`, takes `sm` there.
    */
   size?: ToolbarSize;
   /**
