@@ -9,6 +9,7 @@ import {
   font,
   gap,
   hit,
+  icon,
   leastWidth,
   minWidth,
   ms,
@@ -53,6 +54,16 @@ describe("sizes", () => {
     expect(hit("size-4")).toBe(16);
     expect(hit("h-12 touch:hit-area")).toBe(48);
     expect(hit("text-ui touch:hit-area-inline")).toBe(touchSpacing);
+  });
+
+  it("reads the size a part gives an icon that sets none, the last one given", () => {
+    expect(
+      icon(
+        "[&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+      ),
+    ).toBe(14);
+    expect(icon(button())).toBe(16);
+    expect(() => icon("size-4 [&_svg]:size-3")).toThrow();
   });
 
   it("reads font size, gap, duration and a breakpoint", () => {

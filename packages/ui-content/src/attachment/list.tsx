@@ -191,7 +191,7 @@ function AttachmentRow({
             download={item.name}
             aria-label={`download ${item.name}`}
           >
-            <DownloadIcon className="size-3.5" />
+            <DownloadIcon />
           </a>
         </Button>
       )}

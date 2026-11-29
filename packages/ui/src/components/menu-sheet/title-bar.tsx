@@ -5,8 +5,10 @@ import { ModuleMarker } from "../card.tsx";
 
 // Under raymond each is the caption's small raised box, as a dialog's title
 // bar draws its own, with what its 16px leave of the touch spacing beside it.
+// Its glyph's size names the icons Button sizes, as Button's own rule does,
+// which a bare [&_svg] loses to.
 const CAPTION_BOX =
-  "raymond:h-3.5 raymond:w-4 raymond:min-w-0 raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:focus-visible:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[--focus-offset:-3px] raymond:active:shadow-pressed raymond:[&_svg]:size-2.5 raymond:[&_svg]:stroke-3";
+  "raymond:h-3.5 raymond:w-4 raymond:min-w-0 raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:focus-visible:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[--focus-offset:-3px] raymond:active:shadow-pressed raymond:[&_svg:not([class*='size-'])]:size-2.5 raymond:[&_svg]:stroke-3";
 
 /**
  * The bar over a sheet's rows: which menu it is, and the way out. A

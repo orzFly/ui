@@ -69,7 +69,7 @@ const buttonVariants = cva(
         lg: "h-control-lg gap-1.5 px-2.5 touch:min-w-touch has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
         icon: `size-control touch:[--hit-room:var(--spacing-hit)] ${ICON_ROOM}`,
         "icon-xs": `size-control-xs rounded-[min(var(--radius-control),8px)] in-data-[slot=button-group]:rounded-control [&_svg:not([class*='size-'])]:size-3 touch:[--hit-room:var(--spacing-hit-xs)] ${ICON_ROOM}`,
-        "icon-sm": `size-control-sm rounded-[min(var(--radius-control),8px)] in-data-[slot=button-group]:rounded-control touch:[--hit-room:var(--spacing-hit-sm)] ${ICON_ROOM}`,
+        "icon-sm": `size-control-sm rounded-[min(var(--radius-control),8px)] in-data-[slot=button-group]:rounded-control [&_svg:not([class*='size-'])]:size-3.5 touch:[--hit-room:var(--spacing-hit-sm)] ${ICON_ROOM}`,
         "icon-lg": `size-control-lg touch:[--hit-room:var(--spacing-hit-lg)] ${ICON_ROOM}`,
       },
     },
@@ -96,12 +96,13 @@ function Button({
   /**
    * The height, one of the style's control sizes (`xs`, `sm`, `default`,
    * `lg`); an `icon` size is the square of the same height, for a button
-   * that holds only an icon. On a coarse pointer every size keeps its drawn
-   * height, with a hit area the touch spacing tall around it. An icon size
-   * reserves the rest of that spacing beside it as margin, so two of them
-   * side by side never share a tap; a margin given in `className` replaces
-   * it on its side. A text size is drawn at least that spacing wide, so a
-   * short label shares no tap with its neighbour either.
+   * that holds only an icon, which it draws as large as the text size does.
+   * On a coarse pointer every size keeps its drawn height, with a hit area
+   * the touch spacing tall around it. An icon size reserves the rest of that
+   * spacing beside it as margin, so two of them side by side never share a
+   * tap; a margin given in `className` replaces it on its side. A text size
+   * is drawn at least that spacing wide, so a short label shares no tap with
+   * its neighbour either.
    */
   size?: VariantProps<typeof buttonVariants>["size"];
   /** Render the single child element (an `<a>`, a router's link) as the button. */

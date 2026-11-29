@@ -220,6 +220,26 @@ export function gap(text: string, options?: Options): number {
   return found;
 }
 
+/** The variant a part sizes the icons inside it with, which leaves an icon's own size alone. */
+const UNSIZED_ICON = "[&_svg:not([class*='size-'])]";
+
+/**
+ * The side in px a part draws an icon that sets no size of its own at: its last
+ * `[&_svg:not([class*='size-'])]:size-*`, as `cn` keeps the last of two.
+ */
+export function icon(text: string): number {
+  const sides = text.split(/\s+/).flatMap((token) => {
+    const [variant, utility = "", ...rest] = split(token);
+    if (variant !== UNSIZED_ICON || rest.length > 0) return [];
+    const value = /^size-(.+)$/.exec(utility)?.[1];
+    const side = value === undefined ? null : spacing(value);
+    return side === null ? [] : [side];
+  });
+  const found = sides.at(-1);
+  if (found === undefined) throw new Error(`no icon size in "${text}"`);
+  return found;
+}
+
 function match(pattern: RegExp, text: string): number {
   const found = pattern.exec(text)?.[1];
   if (found === undefined) throw new Error(`no ${pattern} in "${text}"`);

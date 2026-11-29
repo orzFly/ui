@@ -415,8 +415,10 @@ function CloseButton({
       <Button
         variant="ghost"
         size="icon-sm"
+        // Under raymond the close box's X. Its size names the icons Button
+        // sizes, as Button's own rule does, which a bare [&_svg] loses to.
         className={cn(
-          "raymond:[&_svg]:size-2.5 raymond:[&_svg]:stroke-3",
+          "raymond:[&_svg:not([class*='size-'])]:size-2.5 raymond:[&_svg]:stroke-3",
           className,
         )}
         {...props}
