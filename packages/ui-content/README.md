@@ -224,6 +224,39 @@ the context around the bar (its `Toolbar`, the card's `ContentCollapse`), not th
 the renderer gives them, it passes as props. Several in one slot line up in the order they mounted,
 those of one commit in tree order.
 
+A renderer lent a bar draws no frame and no bar of its own, and leaves out what the surface already
+shows (the file's name, its download): the surface frames it, and its root carries
+`data-content-flush` so the surface draws it to its edges. A strip of its own that stays on the view
+(a log's level chips) is inset by `var(--content-inset, 0.5rem)`, which a surface sets to where its
+bar's words start; the viewer sets it, a card leaves the default, which matches its header.
+
+A surface with a status line (the viewer's footer) lends a slot there the same way, for what the
+renderer reports about what it shows:
+
+```tsx
+import { ContentStatusBar, useContentStatusBar } from "@orz/ui-content";
+
+// The surface: a second slot, its outlet in the status line.
+const status = useContentTitleBarSlot();
+<ContentStatusBar source={file} slot={status}>
+  <Content source={file} placement="viewer" />
+</ContentStatusBar>
+<footer>
+  <ContentTitleBarOutlet slot={status} />
+</footer>
+
+// A renderer: report there, or in a line of its own.
+const status = useContentStatusBar(source);
+return status === undefined ? (
+  <OwnStatusLine>{said}</OwnStatusLine>
+) : (
+  <ContentTitleBarControls slot={status}>{said}</ContentTitleBarControls>
+);
+```
+
+It is keyed by the source object, as the title bar's is, and filled and drawn with the same
+`ContentTitleBarControls` and `ContentTitleBarOutlet`.
+
 ## Loading text
 
 ```tsx
@@ -483,7 +516,14 @@ fills the window and stays a modal, and the close button, all in one row. Its bo
 for a file nothing can draw. The body sets `--attachment-pane-height` (`75vh`, or the remaining
 height when maximized); a renderer in `"viewer"` placement sizes to it, as in
 `max-h-(--attachment-pane-height)`. The title bar lends the renderer drawing the file a slot
-between the name and the pager, through `ContentTitleBar`, for controls of its own.
+between the name and the pager, through `ContentTitleBar`, for controls of its own, set off from
+the viewer's by a rule while it holds any; the footer lends one after the file's type and size,
+through `ContentStatusBar`, for what the renderer reports, kept whole while the type is cut. A body
+whose root carries `data-content-flush` (a tree, a log, a hex dump, code, a PDF or HTML frame)
+fills the dialog to its sides and up to the title bar, over a rule to the footer, and under raymond
+is a sunken well inside the window's frame; it never scrolls, the view does, and the height it hands
+down leaves the rule or the well's bevel out. Opening, the dialog takes the focus itself rather than
+give it to a search the renderer put in the title bar.
 `AttachmentViewer` is the same dialog on its own, for an app that holds `{ items, index } | null`
 itself and has nothing below a provider to open it, and takes the same `imageLook` props.
 
@@ -568,7 +608,7 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   may stand as it is. With `titleBarFor`, it lends a slot in the header, after the name, to the
   renderer drawing that source. The body keeps a padding, except around a renderer whose root
   carries `data-content-flush`, a view that fills the card edge to edge, as `@orz/ui-code`'s files
-  do.
+  do; the viewer's body takes such a view to its edges too.
 - **`<ContentFrame>`**, **`<ContentHeader icon name? lang? meta?>`** and
   **`<ContentCollapse collapse onOpen? lines?>`** with **`<ContentCollapseBody>`** are the parts
   every block in a document is built from: the edge, the strip that names a block (its icon in the
@@ -591,7 +631,7 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
+| `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
 | `@orz/ui-content/attachment` | the attachment renderers, viewer, links, cards and icons, the parts a block in a document is built from, and `ZoomCanvas` for a renderer that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

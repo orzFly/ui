@@ -30,10 +30,12 @@ export {
 } from "./registry.tsx";
 export { type SourceText, useSourceText } from "./source-text.ts";
 export {
+  ContentStatusBar,
   ContentTitleBar,
   ContentTitleBarControls,
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
+  useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
 } from "./title-bar.tsx";

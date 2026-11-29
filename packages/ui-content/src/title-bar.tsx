@@ -14,8 +14,8 @@ import type { ContentSource } from "./types.ts";
 type Entries = readonly (readonly [string, ReactNode])[];
 
 /**
- * A spot a surface (a card, the viewer) lends in its title bar: the controls renderers put in it,
- * in the order they were put. Opaque outside this file.
+ * A spot a surface (a card, the viewer) lends in its title bar or its status line: what renderers
+ * put in it, in the order they put it. Opaque outside this file.
  */
 export class ContentTitleBarSlot {
   private nodes = new Map<string, ReactNode>();
@@ -113,6 +113,42 @@ export function useContentTitleBar(
   source: ContentSource,
 ): ContentTitleBarSlot | undefined {
   const lent = useContext(TitleBarContext);
+  return lent !== null && lent.source === source ? lent.slot : undefined;
+}
+
+const StatusBarContext = createContext<Lent | null>(null);
+
+/**
+ * Lends `slot`, a spot in a surface's status line (the viewer's footer), to the renderer that
+ * draws `source` below, for what it reports about what it shows (a hex dump's selection). Keyed by
+ * the source object, as `ContentTitleBar` is; what is put in it renders at its
+ * `ContentTitleBarOutlet`, in the context around the status line.
+ */
+export function ContentStatusBar({
+  source,
+  slot,
+  children,
+}: {
+  source: ContentSource;
+  slot: ContentTitleBarSlot;
+  children?: ReactNode;
+}) {
+  const lent = useMemo(() => ({ source, slot }), [source, slot]);
+  return (
+    <StatusBarContext.Provider value={lent}>
+      {children}
+    </StatusBarContext.Provider>
+  );
+}
+
+/**
+ * The slot lent for this source's status, to fill with `ContentTitleBarControls`; undefined when
+ * no surface lent one for it, in which case the renderer reports in a line of its own.
+ */
+export function useContentStatusBar(
+  source: ContentSource,
+): ContentTitleBarSlot | undefined {
+  const lent = useContext(StatusBarContext);
   return lent !== null && lent.source === source ? lent.slot : undefined;
 }
 
