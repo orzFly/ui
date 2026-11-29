@@ -1,4 +1,5 @@
 import { TASK_LABELS, TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
+import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
@@ -442,6 +443,51 @@ export const PermanentOverflow: Story = {
     ),
   },
   decorators: [withResizable(320)],
+};
+
+/**
+ * A command in the ⋯ menu that opens a dialog: the menu goes, its item with
+ * it, as the dialog opens, and the dialog, closed, hands the focus back to
+ * the ⋯.
+ */
+export const OverflowOpensDialog: Story = {
+  render: function Render(args) {
+    const [confirming, setConfirming] = useState(false);
+    return (
+      <>
+        <Toolbar {...args}>
+          <ToolbarButton aria-label="Archive">
+            <ArchiveIcon />
+          </ToolbarButton>
+          <ToolbarSpacer />
+          <ToolbarOverflow>
+            <DropdownMenuItem>
+              <ForwardIcon />
+              Forward
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() => setConfirming(true)}
+            >
+              <Trash2Icon />
+              Delete forever…
+            </DropdownMenuItem>
+          </ToolbarOverflow>
+        </Toolbar>
+        <ConfirmDialog
+          open={confirming}
+          onOpenChange={setConfirming}
+          title="Delete this conversation forever?"
+          confirmLabel="Delete forever"
+          destructive
+          onConfirm={() => setConfirming(false)}
+        />
+      </>
+    );
+  },
+  args: { "aria-label": "Thread actions" },
+  tags: ["edge", "!autodocs"],
 };
 
 /**

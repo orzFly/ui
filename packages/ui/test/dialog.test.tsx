@@ -23,6 +23,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import {
@@ -426,6 +429,133 @@ it("still hands a dialog's focus to its trigger", async () => {
 
   await waitFor(() => expect(document.activeElement).toBe(trigger));
 });
+
+/** A menu whose item opens an overlay through `open` alone, as a ⋯'s "Delete forever…" does. */
+function OpenedFromMenu({
+  as,
+  sub = false,
+  backToTree = false,
+}: {
+  as: "dialog" | "sheet";
+  sub?: boolean;
+  /** The menu hands the focus elsewhere as it closes, as a tree's row menu hands it to the tree. */
+  backToTree?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const Root = as === "dialog" ? Dialog : Sheet;
+  const Content = as === "dialog" ? DialogContent : SheetContent;
+  const Title = as === "dialog" ? DialogTitle : SheetTitle;
+  const item = (
+    <DropdownMenuItem onSelect={() => setOpen(true)}>
+      Delete forever…
+    </DropdownMenuItem>
+  );
+  return (
+    <>
+      {backToTree && <textarea aria-label="Rows" />}
+      <DropdownMenu>
+        <DropdownMenuTrigger>More</DropdownMenuTrigger>
+        <DropdownMenuContent
+          onCloseAutoFocus={
+            backToTree
+              ? (event) => {
+                  event.preventDefault();
+                  screen.getByLabelText("Rows").focus();
+                }
+              : undefined
+          }
+        >
+          <DropdownMenuItem>Forward</DropdownMenuItem>
+          {sub ? (
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>Danger</DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>{item}</DropdownMenuSubContent>
+            </DropdownMenuSub>
+          ) : (
+            item
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <Root open={open} onOpenChange={setOpen}>
+        <Content aria-describedby={undefined}>
+          <Title>Delete forever?</Title>
+        </Content>
+      </Root>
+    </>
+  );
+}
+
+describe.each(["dialog", "sheet"] as const)(
+  "%s opened from a menu item",
+  (as) => {
+    // The item had the focus as it opened the overlay, and went with the
+    // menu: the menu's trigger is where the focus was before it.
+    it("hands focus back to the menu's trigger on close (UI-339)", async () => {
+      render(<OpenedFromMenu as={as} />);
+      const trigger = screen.getByRole("button", { name: "More" });
+      fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+      const item = await screen.findByRole("menuitem", {
+        name: "Delete forever…",
+      });
+      item.focus();
+      fireEvent.keyDown(item, { key: "Enter" });
+      await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      expect(item.isConnected).toBe(false);
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+
+    it("hands it to the menu's trigger from a submenu's item too", async () => {
+      render(<OpenedFromMenu as={as} sub />);
+      const trigger = screen.getByRole("button", { name: "More" });
+      fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+      const danger = await screen.findByRole("menuitem", { name: "Danger" });
+      danger.focus();
+      fireEvent.keyDown(danger, { key: "ArrowRight" });
+      const item = await screen.findByRole("menuitem", {
+        name: "Delete forever…",
+      });
+      item.focus();
+      fireEvent.keyDown(item, { key: "Enter" });
+      await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() => expect(document.activeElement).toBe(trigger));
+    });
+
+    it("hands it to where the menu handed it, when that was not the trigger", async () => {
+      render(<OpenedFromMenu as={as} backToTree />);
+      const trigger = screen.getByRole("button", { name: "More" });
+      fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+      const item = await screen.findByRole("menuitem", {
+        name: "Delete forever…",
+      });
+      item.focus();
+      fireEvent.keyDown(item, { key: "Enter" });
+      await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+      await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+      // The menu's own restore, a task after it went: the dialog keeps the focus.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+        true,
+      );
+
+      fireEvent.keyDown(document, { key: "Escape" });
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByLabelText("Rows")),
+      );
+    });
+  },
+);
 
 /** A part of the page rendered into another document, asking from there. */
 function AskedElsewhere({ body }: { body: HTMLElement }) {

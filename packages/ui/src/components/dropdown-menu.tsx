@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import { cn } from "../lib/utils.ts";
 import {
@@ -37,6 +38,8 @@ const OpenContext = createContext<
       triggerRef: React.RefObject<HTMLElement | null>;
       /** Whether the page around it takes no taps while it is open. */
       modal: boolean;
+      /** Where a dialog or sheet one of its items opens hands the focus back. */
+      overlayReturn: MenuReturn;
     } & SheetForm)
   | null
 >(null);
@@ -143,6 +146,19 @@ function keepFocusWhileClosing(event: React.PointerEvent<HTMLElement>) {
   if (menu?.getAttribute("data-state") === "closed") event.preventDefault();
 }
 
+/**
+ * Tells a dialog or sheet one of the content's items opens where the menu
+ * hands the focus back. The item had the focus, and goes with the menu as
+ * the overlay opens: closed, the overlay hands the focus there instead.
+ */
+function useOverlayReturn(surface: HTMLElement | null) {
+  const overlayReturn = useContext(OpenContext)?.overlayReturn;
+  useLayoutEffect(() => {
+    if (surface !== null && overlayReturn !== undefined)
+      rememberMenu(surface, overlayReturn);
+  }, [surface, overlayReturn]);
+}
+
 /** What every row merges onto its Radix item: `useFilterRow`'s props, and `keepFocusWhileClosing`. */
 function useRowProps(props: Parameters<typeof useFilterRow>[0]) {
   const filterRow = useFilterRow(props);
@@ -193,13 +209,26 @@ function DropdownMenu({
     onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLElement | null>(null);
+  // Its content gives it `restore`.
+  const [overlayReturn] = useState<MenuReturn>(() => ({
+    trigger: () => triggerRef.current,
+    restore: () => triggerRef.current?.focus({ preventScroll: true }),
+  }));
   const form = useSheetForm(open, triggerRef);
   // A sheet covers the page: what it covers takes no tap, no focus and no
   // scrolling. Radix's own default is modal too.
   const held = form.sheet || modal !== false;
   return (
     <OpenContext.Provider
-      value={{ open, setOpen, live, triggerRef, modal: held, ...form }}
+      value={{
+        open,
+        setOpen,
+        live,
+        triggerRef,
+        modal: held,
+        overlayReturn,
+        ...form,
+      }}
     >
       <DropdownMenuPrimitive.Root
         data-slot="dropdown-menu"
@@ -331,6 +360,40 @@ function DropdownMenuContent({
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
+  useOverlayReturn(surface);
+  const closeAutoFocus = (event: Event, content: EventTarget | null) => {
+    onCloseAutoFocus?.(event);
+    if (event.defaultPrevented) return;
+    // A sheet is labelled by its own title, not by the trigger.
+    const id =
+      !sheet && content instanceof HTMLElement
+        ? content.getAttribute("aria-labelledby")
+        : null;
+    const trigger = sheet
+      ? (menu?.triggerRef.current ?? null)
+      : id === null
+        ? null
+        : document.getElementById(id);
+    // Without a trigger to hand the focus to, fall through to Radix's own
+    // restore rather than preventDefault() into a focusless document.
+    if (trigger === null) return;
+    event.preventDefault();
+    // Radix restores focus with a bare focus(), which lets the browser
+    // scroll the trigger back into view — obeying the scroll-padding
+    // useScrollInsets writes on <html>, so the page can travel a full
+    // document height. preventScroll keeps the restore invisible.
+    trigger.focus({ preventScroll: true });
+  };
+  // Kept past the content's unmount, with the props it last had: a dialog an
+  // item opened asks for it once it closes, the menu long gone.
+  useLayoutEffect(() => {
+    if (!menu || !surface) return;
+    menu.overlayReturn.restore = () =>
+      closeAutoFocus(
+        new Event("closeautofocus", { cancelable: true }),
+        surface,
+      );
+  });
   const tapOutside = useTapOutside(
     (menu?.open ?? false) && (menu?.modal ?? true),
     () => menu?.setOpen(false),
@@ -348,30 +411,7 @@ function DropdownMenuContent({
         collisionPadding={roundedEdgePadding(collisionPadding)}
         avoidCollisions={sheet ? false : avoidCollisions}
         onPointerDownOutside={tapOutside}
-        onCloseAutoFocus={(event) => {
-          onCloseAutoFocus?.(event);
-          if (event.defaultPrevented) return;
-          const content = event.currentTarget;
-          // A sheet is labelled by its own title, not by the trigger.
-          const id =
-            !sheet && content instanceof HTMLElement
-              ? content.getAttribute("aria-labelledby")
-              : null;
-          const trigger = sheet
-            ? (menu?.triggerRef.current ?? null)
-            : id === null
-              ? null
-              : document.getElementById(id);
-          // Without a trigger to hand the focus to, fall through to Radix's own
-          // restore rather than preventDefault() into a focusless document.
-          if (trigger === null) return;
-          event.preventDefault();
-          // Radix restores focus with a bare focus(), which lets the browser
-          // scroll the trigger back into view — obeying the scroll-padding
-          // useScrollInsets writes on <html>, so the page can travel a full
-          // document height. preventScroll keeps the restore invisible.
-          trigger.focus({ preventScroll: true });
-        }}
+        onCloseAutoFocus={(event) => closeAutoFocus(event, event.currentTarget)}
         className={
           sheet
             ? cn(className, MENU_SHEET, SHEET_PARENT)
@@ -1271,6 +1311,7 @@ function DropdownMenuSubContent({
   const titleId = useId();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
   const surfaceRef = useComposedRef(ref, setSurface);
+  useOverlayReturn(surface);
   // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
   // now hides; a screen reader would be left in a menu no longer shown.
   useLayoutEffect(() => {

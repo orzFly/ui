@@ -1,6 +1,42 @@
+/**
+ * How a menu hands the focus back as it closes, kept for a dialog or sheet
+ * one of its items opens. The item goes with the menu, which closes as the
+ * overlay opens, while the overlay holds the focus; closed, the overlay
+ * hands it back as the menu would have (UI-339).
+ */
+export interface MenuReturn {
+  /** Its trigger, through which a menu it stands in is found. */
+  trigger: () => HTMLElement | null;
+  /** Does again what its closing does with the focus: to its trigger, or where its caller sends it (a tree's row). */
+  restore: () => void;
+}
+
 // Keyed by the overlay's content element, which Radix dispatches both
 // autofocus events on, so the pair needs no state in the component.
-const openers = new WeakMap<EventTarget, HTMLElement>();
+const openers = new WeakMap<
+  EventTarget,
+  { opener: HTMLElement; menus: MenuReturn[] }
+>();
+
+// A menu's content, and each of its submenus', to its menu's return.
+const menus = new WeakMap<Node, MenuReturn>();
+
+/** For a menu's or a submenu's content: how an overlay its items open hands the focus back. */
+export function rememberMenu(content: Node, menu: MenuReturn): void {
+  menus.set(content, menu);
+}
+
+/** The menus `el` stands in, from the nearest out, each found from the last one's trigger. */
+function menusAround(el: HTMLElement): MenuReturn[] {
+  const found: MenuReturn[] = [];
+  for (let node: Node | null = el; node; node = node.parentNode) {
+    const menu = menus.get(node);
+    if (menu === undefined || found.includes(menu)) continue;
+    found.push(menu);
+    node = menu.trigger() ?? node;
+  }
+  return found;
+}
 
 // What can hold the focus, for finding the control a press landed in.
 const FOCUSABLE =
@@ -83,22 +119,40 @@ export function rememberOpener(event: Event): void {
   watchPresses(owner);
   const opener = openerIn(owner, content as Node);
   const view = owner.defaultView ?? window;
-  if (opener instanceof view.HTMLElement) openers.set(content, opener);
+  if (opener instanceof view.HTMLElement)
+    openers.set(content, { opener, menus: menusAround(opener) });
 }
 
 /**
  * For the same overlay's `onCloseAutoFocus`: hands the focus back to what
- * `rememberOpener` noted. One that has left the page falls through to Radix,
- * which focuses the `Trigger` if there is one.
+ * `rememberOpener` noted, or, when that was a menu's item gone with its
+ * menu, hands it back as the menu's closing would have. One that has left
+ * the page with nothing to stand in for it falls through to Radix, which
+ * focuses the `Trigger` if there is one.
  */
 export function returnToOpener(event: Event): void {
-  if (event.currentTarget === null) return;
-  const opener = openers.get(event.currentTarget);
-  openers.delete(event.currentTarget);
-  if (event.defaultPrevented || opener === undefined || !opener.isConnected)
+  const content = event.currentTarget;
+  if (content === null) return;
+  const noted = openers.get(content);
+  openers.delete(content);
+  if (event.defaultPrevented || noted === undefined) return;
+  if (noted.opener.isConnected) {
+    event.preventDefault();
+    // A bare focus() scrolls the opener into view under the scroll-padding
+    // useScrollInsets writes, as PopoverContent explains (T-388).
+    noted.opener.focus({ preventScroll: true });
     return;
-  event.preventDefault();
-  // A bare focus() scrolls the opener into view under the scroll-padding
-  // useScrollInsets writes, as PopoverContent explains (T-388).
-  opener.focus({ preventScroll: true });
+  }
+  // A menu's item, gone with its menu: the menu hands the focus back, or,
+  // its trigger gone too, the menu it stood in.
+  const owner = (content as Node).ownerDocument ?? document;
+  for (const menu of noted.menus) {
+    const before = owner.activeElement;
+    menu.restore();
+    const now = owner.activeElement;
+    if (now !== null && now !== before && now !== owner.body) {
+      event.preventDefault();
+      return;
+    }
+  }
 }
