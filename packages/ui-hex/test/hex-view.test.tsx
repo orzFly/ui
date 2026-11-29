@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { HexEncoding } from "../src/encodings.ts";
 import { HEX_BYTES_TYPE } from "../src/hex-paste.ts";
@@ -241,6 +241,93 @@ describe("HexView", () => {
     await act(async () => resolve?.());
     await waitFor(() => expect(cell(0).textContent).toBe("41"));
     expect(cell(0).hasAttribute("data-state")).toBe(false);
+  });
+
+  describe("copying bytes not loaded yet, on a page without the Clipboard API", () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(document, "execCommand");
+    });
+
+    /** A source whose reads all wait for `release`. */
+    function heldSource() {
+      const held: (() => void)[] = [];
+      return {
+        source: {
+          size: 100,
+          read: (offset, length) =>
+            new Promise((resolve) => {
+              held.push(() => resolve(BYTES.subarray(offset, offset + length)));
+            }),
+        } satisfies ByteSource,
+        release: () => {
+          for (const go of held.splice(0)) go();
+        },
+      };
+    }
+
+    /** `document.execCommand("copy")`, which happy-dom lacks, as a browser runs it in a press. */
+    function copyCommand() {
+      const clipboard: string[] = [];
+      Object.defineProperty(document, "execCommand", {
+        configurable: true,
+        value: (command: string) => {
+          const clipboardData = new DataTransfer();
+          const event = new ClipboardEvent(command, {
+            bubbles: true,
+            cancelable: true,
+            clipboardData,
+          });
+          (document.activeElement ?? document.body).dispatchEvent(event);
+          if (event.defaultPrevented)
+            clipboard.push(clipboardData.getData("text/plain"));
+          return false;
+        },
+      });
+      return clipboard;
+    }
+
+    it("writes the read bytes through the copy command", async () => {
+      vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+      const clipboard = copyCommand();
+      const onCopy = vi.fn();
+      const { source, release } = heldSource();
+      const { root } = setup({
+        source,
+        selection: { anchor: 0, focus: 3, pane: "hex" },
+        onCopy,
+      });
+      root.focus();
+      fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+      expect(onCopy).not.toHaveBeenCalled();
+      await act(async () => release());
+      await waitFor(() =>
+        expect(onCopy).toHaveBeenCalledWith({ ok: true, bytes: 4 }),
+      );
+      // The command's own copy event is not taken for a second copy by the view.
+      expect(onCopy).toHaveBeenCalledOnce();
+      expect(clipboard).toEqual(["41 48 4F 00"]);
+    });
+
+    it("reports the clipboard unavailable when there is no copy command either", async () => {
+      vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+      const onCopy = vi.fn();
+      const { source, release } = heldSource();
+      const { root } = setup({
+        source,
+        selection: { anchor: 0, focus: 3, pane: "hex" },
+        onCopy,
+      });
+      root.focus();
+      fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+      await act(async () => release());
+      await waitFor(() =>
+        expect(onCopy).toHaveBeenCalledWith({
+          ok: false,
+          reason: "clipboard-unavailable",
+        }),
+      );
+    });
   });
 
   it("reports a failed page and marks its cells", async () => {

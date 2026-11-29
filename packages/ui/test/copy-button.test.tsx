@@ -7,6 +7,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { fakeCopyCommand } from "./fake-copy-command.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
@@ -178,6 +179,35 @@ describe("CopyButton", () => {
     unmount();
     await act(async () => done());
     expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("CopyButton on a page without the Clipboard API", () => {
+  let command: ReturnType<typeof fakeCopyCommand>;
+  beforeEach(() => {
+    vi.stubGlobal("navigator", {});
+    command = fakeCopyCommand();
+  });
+  afterEach(() => command.remove());
+
+  it("copies through the copy command and shows the check", async () => {
+    const { container } = render(<CopyButton text="token" />);
+    const button = screen.getByRole("button", { name: "Copy" });
+    await press(button);
+    expect(command.clipboard).toEqual(["token"]);
+    expect(checked(button)).toBe(true);
+    expect(live(container)).toBe("Copied");
+    expect(toast.error).not.toHaveBeenCalled();
+  });
+
+  it("copies a function's text within the press", async () => {
+    render(<CopyButton text={() => JSON.stringify({ id: 42 }, null, 2)} />);
+    const button = screen.getByRole("button", { name: "Copy" });
+    fireEvent.click(button);
+    // Before the click handler's first await, while the press still counts.
+    expect(command.clipboard).toEqual(['{\n  "id": 42\n}']);
+    await act(async () => {});
+    expect(checked(button)).toBe(true);
   });
 });
 

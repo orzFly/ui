@@ -23,6 +23,7 @@ import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
 import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
+import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
 import { codeContent } from "@orz/ui-code";
@@ -823,12 +824,10 @@ export function Mail() {
   };
   const copyLink = () => {
     if (open === null) return;
-    navigator.clipboard
-      ?.writeText(new URL(threadHref(open), location.href).href)
-      .then(
-        () => toast("Link copied"),
-        () => toast.error("Couldn't copy the link"),
-      );
+    void copyToClipboard(
+      new URL(threadHref(open), location.href).href,
+      "Link copied",
+    );
   };
 
   /** What a key acts on: the open thread, else the selection, else the focused row. */

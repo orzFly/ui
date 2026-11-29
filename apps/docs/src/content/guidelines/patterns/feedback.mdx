@@ -99,7 +99,12 @@ only pull them away. Its failure still toasts, since the button cannot say why i
   screen changes, and the menu is gone. A `CopyButton` that a toolbar moves into its `⋯` menu
   toasts there for the same reason.
 - A control of another kind that answers itself copies with `writeClipboard` from
-  `@orz/ui/lib/clipboard`, which toasts only a failure.
+  `@orz/ui/lib/clipboard`, which toasts only a failure. A component that reports the copy to its
+  caller, as `HexView`'s `onCopy` does, copies with `writeClipboardQuietly`, which says nothing.
+- Copy in the press itself, with the text in hand. A page served over plain http from another
+  machine has no Clipboard API, and the browser's copy command these fall back to works only for
+  a moment after the press, about a second in WebKit: a copy that first waits on a fetch can fail
+  there.
 
 ## Writing the message
 

@@ -1,4 +1,5 @@
 import { ModuleMarker } from "@orz/ui/components/card";
+import { writeClipboardQuietly } from "@orz/ui/lib/clipboard";
 import {
   clampTopRow,
   scrollFromTopRow,
@@ -764,19 +765,17 @@ export function HexGrid({
         report({ ok: true, bytes: length }, out);
         return;
       }
-      const clipboard =
-        typeof navigator === "undefined" ? undefined : navigator.clipboard;
-      if (!clipboard?.writeText) {
-        report({ ok: false, reason: "clipboard-unavailable" });
-        return;
-      }
-      // writeText carries no second type, so the exact bytes stay behind.
+      // Text alone goes this way, so the exact bytes stay behind.
       cache.readRange(from, to - from).then(
         (read) => {
           const out = copied(read);
-          return clipboard.writeText(out.clipboard.text).then(
-            () => report({ ok: true, bytes: length }, out),
-            () => report({ ok: false, reason: "clipboard-unavailable" }),
+          return writeClipboardQuietly(out.clipboard.text).then((ok) =>
+            report(
+              ok
+                ? { ok: true, bytes: length }
+                : { ok: false, reason: "clipboard-unavailable" },
+              out,
+            ),
           );
         },
         () => report({ ok: false, reason: "read-failed" }),

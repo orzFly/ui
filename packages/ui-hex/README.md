@@ -278,12 +278,15 @@ switches panes, and a drag may cross from one pane into the other.
 
 Copy (Ctrl/⌘ + C, or the browser menu) writes the selection as space-separated hex pairs from the
 hex pane, or as the text pane shows it from the text pane, up to 1 MiB. When
-the bytes are not all loaded, the view reads them and writes through `navigator.clipboard`.
+the bytes are not all loaded, the view reads them and then writes the text through
+`navigator.clipboard`, or, on a page without it (plain http from another machine), through the
+browser's copy command, which browsers allow only for a few seconds after the press (about one in
+WebKit), so a slow read there reports `"clipboard-unavailable"`.
 `onCopy` receives `{ ok: true, bytes }`, or `{ ok: false, reason }` with `"too-large"`,
 `"read-failed"` or `"clipboard-unavailable"`; the view shows no toast itself. From the text pane,
 a copy also writes the exact bytes as hex digits under `application/x-orz-hex` (`HEX_BYTES_TYPE`),
-because its text shows an undecodable byte as a dot, which pastes back as `2E`; `navigator.clipboard`
-writes text only, so a copy through it carries no exact bytes. `copyText`,
+because its text shows an undecodable byte as a dot, which pastes back as `2E`; a copy written
+after a read carries text only, so no exact bytes. `copyText`,
 `hexByte`, `formatSize` and the other formatters are exported for copy actions of your own;
 `copyText` takes the view's `encoding` (ASCII by default), and `copyRange` gives the byte range to
 read for it.
@@ -506,7 +509,7 @@ Navigation, selection and copy work as in [Keyboard and copy](#keyboard-and-copy
 - **Cut** copies the selection as a copy does and deletes it only once the copy succeeds, so a
   selection over 1 MiB, or a copy that fails, deletes nothing and reports through `onCopy`. The
   copy carries the exact bytes, so a cut and paste puts back what was cut, dots included. When
-  only text can go, through `navigator.clipboard` because the selection is not loaded, the cut
+  only text can go, because the selection is not loaded and is written after its read, the cut
   deletes only if that text pastes back into the same pane as the same bytes; otherwise it copies,
   keeps the bytes and announces "Copied, not cut", while `onCopy` still reports `{ ok: true }`.
   With the size locked or `readOnly`, cut neither copies nor reports.

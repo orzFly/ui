@@ -23,6 +23,7 @@ import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
+import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { ListTodoIcon, PlusIcon, XIcon } from "lucide-react";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
@@ -174,12 +175,10 @@ export function Tasks() {
         : `Assigned ${taskKey(id)} to ${personOf(login)?.name ?? login}`,
     );
   const copyLink = (id: number) => {
-    navigator.clipboard
-      ?.writeText(new URL(taskHref(id), location.href).href)
-      .then(
-        () => toast("Link copied"),
-        () => toast.error("Couldn't copy the link"),
-      );
+    void copyToClipboard(
+      new URL(taskHref(id), location.href).href,
+      "Link copied",
+    );
   };
   const askDelete = (ids: number[]) => {
     if (ids.length === 0) return;

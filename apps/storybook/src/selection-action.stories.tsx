@@ -6,6 +6,7 @@ import {
   useSelectionRegion,
 } from "@orz/ui/components/selection-action";
 import { Textarea } from "@orz/ui/components/textarea";
+import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyIcon, TextQuoteIcon } from "lucide-react";
 import { useState } from "react";
@@ -100,7 +101,7 @@ export const Usage: Story = {
                 size="sm"
                 variant="outline"
                 onClick={() => {
-                  navigator.clipboard?.writeText(text);
+                  void copyToClipboard(text, "Copied");
                   dismiss();
                 }}
               >
