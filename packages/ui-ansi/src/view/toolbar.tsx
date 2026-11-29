@@ -51,15 +51,21 @@ export interface LevelChipsProps {
   counts: LevelCounts;
   hidden: ReadonlySet<LevelKey>;
   onChange: (hidden: Set<LevelKey>) => void;
+  className?: string;
 }
 
 /** A toggle chip per level that occurs, with its line count. */
-export function LevelChips({ counts, hidden, onChange }: LevelChipsProps) {
+export function LevelChips({
+  counts,
+  hidden,
+  onChange,
+  className,
+}: LevelChipsProps) {
   const present = LEVEL_KEYS.filter((key) => counts[key] > 0);
   const onClick = (key: LevelKey) => (event: MouseEvent) =>
     onChange(toggleLevel(hidden, key, event.shiftKey, present));
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className={cn("flex flex-wrap gap-1", className)}>
       {present.map((key) => (
         <Button
           key={key}
@@ -124,6 +130,11 @@ export interface SearchBoxProps {
   onStep: (back: boolean) => void;
   /** Escape: leaves the box, keeping the query. */
   onLeave: () => void;
+  /**
+   * The field of a `ToolbarSearch` in a bar of the caller's: the bar's field height, as wide as
+   * the search lets it be, with no room kept for a line of chips above it.
+   */
+  inBar?: boolean;
   className?: string;
 }
 
@@ -169,6 +180,7 @@ export function SearchBox({
   onOnlyMatching,
   onStep,
   onLeave,
+  inBar = false,
   className,
 }: SearchBoxProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -189,7 +201,10 @@ export function SearchBox({
         // on the window colour. On touch the field keeps the rest of the
         // touch spacing past its buttons above and below it, as a chip does,
         // so a line of level chips wrapped above it shares no tap.
-        "flex min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-background pl-1.5 has-[input:focus-visible]:focus-ring touch:my-[calc(var(--spacing-hit-xs)-1px)] raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]",
+        "flex min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-background pl-1.5 has-[input:focus-visible]:focus-ring raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]",
+        inBar
+          ? "h-control-sm w-full touch:h-field-touch"
+          : "touch:my-[calc(var(--spacing-hit-xs)-1px)]",
         className,
       )}
     >
@@ -206,7 +221,12 @@ export function SearchBox({
         value={query}
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={onKeyDown}
-        className="h-control-xs w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none aria-invalid:text-destructive"
+        className={cn(
+          "w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none aria-invalid:text-destructive",
+          // The browser's own placeholder, the text at half strength, reads
+          // below 4.5:1 on a title bar's field; a field's muted grey does not.
+          inBar ? "h-full placeholder:text-muted-foreground" : "h-control-xs",
+        )}
       />
       <span
         aria-live="polite"

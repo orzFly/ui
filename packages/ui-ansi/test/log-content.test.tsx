@@ -2,10 +2,18 @@ import {
   Content,
   ContentRenderers,
   type ContentSource,
+  ContentTitleBar,
   type Placement,
   preloadRenderers,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
-import { act, render, screen } from "@testing-library/react";
+import {
+  attachmentCard,
+  ContentCollapse,
+  ContentCollapseBody,
+} from "@orz/ui-content/attachment";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, logContent } from "../src/content.tsx";
 
@@ -19,7 +27,10 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
     chrome: string;
     levels?: unknown;
     filename?: string;
+    downloadUrl?: string;
     maxHeight?: string;
+    toolbar?: (parts: ReactNode) => ReactNode;
+    frame?: boolean;
     className?: string;
   }) => (
     <pre
@@ -28,9 +39,15 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
       data-levels={String(props.levels)}
       data-filename={props.filename}
       data-max-height={props.maxHeight}
+      data-frame={String(props.frame ?? true)}
       className={props.className}
     >
       {props.text}
+      {props.downloadUrl !== undefined && (
+        // biome-ignore lint/a11y/useAnchorContent: named by its label, so the text stays the log's
+        <a href={props.downloadUrl} aria-label="Download" />
+      )}
+      {props.toolbar?.(<button type="button">part</button>)}
     </pre>
   ),
 }));
@@ -142,5 +159,100 @@ describe("file", () => {
     expect(load).not.toHaveBeenCalled();
     expect(screen.getByText(/Too large to preview/)).toBeTruthy();
     expect(screen.queryByTestId("ansi-view")).toBeNull();
+  });
+});
+
+describe("a file lent a bar", () => {
+  const log = () =>
+    file("server.log", {
+      mime: "text/plain",
+      size: 11,
+      load: async () => "ERROR down\n",
+    });
+
+  it("in an embed card: fills it, framed by it, its parts in the card's header, and the card's Download the only one", async () => {
+    render(
+      <ContentRenderers renderers={[attachmentCard(), logContent]}>
+        <Content source={log()} placement="document" />
+      </ContentRenderers>,
+    );
+    const view = await screen.findByTestId("ansi-view");
+    expect(view.dataset.frame).toBe("false");
+    expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    // A screen of it, for the card to measure and cut as every long block.
+    expect(view.dataset.maxHeight).toBe("100vh");
+    expect(screen.getAllByRole("link", { name: "Download" })).toHaveLength(1);
+    const header = document.querySelector("[data-slot=content-header]");
+    expect(header?.contains(screen.getByRole("button", { name: "part" }))).toBe(
+      true,
+    );
+  });
+
+  it("in a block's cut, takes a screen for the block to cut; shown whole, the document's cap", async () => {
+    const source = log();
+    function Card() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentCollapse collapse>
+          <ContentCollapseBody>
+            <ContentTitleBar source={source} slot={slot}>
+              <Content source={source} placement="document" />
+            </ContentTitleBar>
+          </ContentCollapseBody>
+        </ContentCollapse>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[logContent]}>
+        <Card />
+      </ContentRenderers>,
+    );
+    expect((await screen.findByTestId("ansi-view")).dataset.maxHeight).toBe(
+      "100vh",
+    );
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(screen.getByTestId("ansi-view").dataset.maxHeight).toBe("32rem");
+  });
+
+  it("in the viewer: its box takes the pane's height, the view all of it", async () => {
+    const source = log();
+    function Viewer() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentTitleBar source={source} slot={slot}>
+          <Content source={source} placement="viewer" />
+        </ContentTitleBar>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[logContent]}>
+        <Viewer />
+      </ContentRenderers>,
+    );
+    const view = await screen.findByTestId("ansi-view");
+    expect(view.className).toBe("h-full");
+    expect(view.parentElement?.className).toBe("h-(--attachment-pane-height)");
+    expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+  });
+
+  it("leaves an inline log as it was", () => {
+    const source = inline("ERROR down", "log");
+    function Lender() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentTitleBar source={source} slot={slot}>
+          <Content source={source} placement="document" />
+        </ContentTitleBar>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[logContent]}>
+        <Lender />
+      </ContentRenderers>,
+    );
+    const view = screen.getByTestId("ansi-view");
+    expect(view.dataset.chrome).toBe("pane");
+    expect(view.dataset.frame).toBe("true");
+    expect(screen.queryByRole("button", { name: "part" })).toBeNull();
   });
 });

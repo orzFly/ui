@@ -54,7 +54,10 @@ the first renderer that accepts wins.
 - A fence draws the terminal pane, 32rem tall at most in a document.
 - A file draws the file chrome, 32rem at most in a document and the attachment pane's height in a
   viewer. Its final newline is dropped, so it does not end on an empty numbered line. While it loads
-  `ContentLoading` shows; a file that fails to load shows the message and a Retry button.
+  `ContentLoading` shows; a file that fails to load shows the message and a Retry button. Lent a
+  title bar (an embed card's header, the viewer's), it is drawn with `toolbar` and `frame={false}`:
+  its search and commands in that bar, its name and Download left to the surface, and the view out
+  to the surface's edges.
 - A file declared or loaded over `ANSI_PREVIEW_MAX_BYTES` (64 MiB) is not drawn: it shows the
   download link and "Too large to preview — download to view."
 - The view, for `ansiContent` and `logContent` alike, is fetched the first time it draws, so
@@ -81,6 +84,8 @@ import { AnsiView } from "@orz/ui-ansi";
 | `wrap` | The initial wrap state; the Wrap button toggles it. Default `false`. |
 | `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
+| `toolbar` | File chrome: `(parts) => node` hands the header's commands to a bar of the caller's (a card's header, the viewer's title bar) as toolbar parts: the line count when there are no level chips, the search, Wrap and Copy. The file row (name, line count, Wrap, Copy, Download) is not drawn; the level chips stay, a strip atop the view inset by `var(--content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
+| `frame` | File chrome: the ring and rounded corners, and under raymond the sunken well. Default `true`; `false` inside a surface that frames the view already. |
 | `className` | On the root. |
 
 Copy writes the whole text with its escapes stripped, not only the rows on screen; while a filter
