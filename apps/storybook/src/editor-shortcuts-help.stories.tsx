@@ -1,5 +1,17 @@
+import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarOverflow,
+  ToolbarSpacer,
+} from "@orz/ui/components/toolbar";
 import { EditorShortcutsHelp } from "@orz/ui-codemirror/components/editor-shortcuts-help";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { PinIcon } from "lucide-react";
 
 /**
  * The keyboard button that lists MarkdownEditor's paste and quote keys, for a toolbar beside the
@@ -14,3 +26,32 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
+
+/**
+ * In a toolbar of each size, between a segmented control and the bar's own commands: as tall as
+ * they are, one of their arrow-key stops, and never in the ⋯ menu.
+ */
+export const ToolbarSizes: Story = {
+  render: () => (
+    <div className="flex max-w-md flex-col gap-4">
+      {(["xs", "sm", "default"] as const).map((size) => (
+        <Toolbar key={size} aria-label={`Note, ${size}`} size={size}>
+          <SegmentedControl aria-label="View" defaultValue="edit">
+            <SegmentedControlItem value="edit">Edit</SegmentedControlItem>
+            <SegmentedControlItem value="split">Split</SegmentedControlItem>
+            <SegmentedControlItem value="preview">Preview</SegmentedControlItem>
+          </SegmentedControl>
+          <ToolbarSpacer />
+          <EditorShortcutsHelp />
+          <ToolbarButton aria-label="Pin">
+            <PinIcon />
+          </ToolbarButton>
+          <ToolbarOverflow>
+            <DropdownMenuItem>Delete note</DropdownMenuItem>
+          </ToolbarOverflow>
+        </Toolbar>
+      ))}
+    </div>
+  ),
+  tags: ["edge", "!autodocs"],
+};

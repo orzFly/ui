@@ -104,8 +104,9 @@ plain text. `onPaste` sees every paste first; one it takes as files (`preventDef
 alone.
 
 `EditorShortcutsHelp` is a keyboard button listing these keys, for a toolbar beside the editor,
-with Apple's ⌘ ⌥ ⇧ on Apple platforms. Its list portals into the button's own subtree, so a box
-that folds when focus leaves it stays open while the list is.
+with Apple's ⌘ ⌥ ⇧ on Apple platforms. In a `Toolbar` it is one of the bar's commands, at the
+bar's size and in its arrow-key order, and stays on the bar. Its list portals into the button's
+own subtree, so a box that folds when focus leaves it stays open while the list is.
 
 Two images with `→` or `->` between them, alone in a paragraph, are an image pair, which a
 renderer that knows the convention shows as one comparison; the editor colours the arrow green.

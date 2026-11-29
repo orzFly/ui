@@ -4,6 +4,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@orz/ui/components/popover";
+import {
+  ToolbarButton,
+  ToolbarItem,
+  useToolbar,
+  useToolbarItem,
+} from "@orz/ui/components/toolbar";
 import { KeyboardIcon } from "lucide-react";
 import { useState } from "react";
 import { type ModKeyLabels, modKeyLabels } from "../lib/platform.ts";
@@ -23,27 +29,43 @@ const SHORTCUTS: { keys: Key[]; text: string }[] = [
  * `MarkdownEditor`'s paste and quote keys, none of which leave a trace on
  * screen until they are used, behind a keyboard button for a toolbar beside
  * the editor. Apple platforms get ⌘ ⌥ ⇧.
+ *
+ * In a `Toolbar` the button is one of the bar's commands, at the bar's size
+ * and in its arrow-key order, and a part of its own unless the caller's
+ * `ToolbarItem` holds it. It never goes into the ⋯ menu, which its list
+ * could not open from.
  */
 export function EditorShortcutsHelp() {
+  const toolbar = useToolbar();
+  const item = useToolbarItem();
   const labels = modKeyLabels();
   // Portalled into the button's own subtree rather than <body>: a box that
   // folds once focus leaves its DOM would otherwise fold as the popover takes
   // focus, and take the popover's button away with it. `fixed` positioning
   // keeps it unclipped here all the same.
   const [host, setHost] = useState<HTMLElement | null>(null);
-  return (
+  const help = (
     <div ref={setHost} className="contents">
       <Popover>
         <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Keyboard shortcuts"
-            title="Keyboard shortcuts"
-          >
-            <KeyboardIcon className="size-3.5" />
-          </Button>
+          {toolbar ? (
+            // Held by an item, its own or the caller's, as a FilterMenu's
+            // trigger is: a ToolbarButton that opens a surface of its own
+            // warns only standing alone on the bar.
+            <ToolbarButton aria-label="Keyboard shortcuts">
+              <KeyboardIcon />
+            </ToolbarButton>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              aria-label="Keyboard shortcuts"
+              title="Keyboard shortcuts"
+            >
+              <KeyboardIcon className="size-3.5" />
+            </Button>
+          )}
         </PopoverTrigger>
         <PopoverContent
           container={host}
@@ -74,4 +96,5 @@ export function EditorShortcutsHelp() {
       </Popover>
     </div>
   );
+  return toolbar && !item ? <ToolbarItem>{help}</ToolbarItem> : help;
 }
