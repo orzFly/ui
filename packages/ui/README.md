@@ -50,7 +50,8 @@ global. `theme.css` carries no `@source`, so that surface names the files Tailwi
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
 heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`), shadows, text
-sizes, fonts, the focus ring and overlay motion. Their values are the default style's.
+sizes, fonts, the focus ring and overlay motion. Their values are the default style's. Its shadows
+are mixed from the page's `--background`, so they take the theme's hue.
 
 `--font-ui` and `--font-mono` name Noto Sans and Noto Sans Mono first, then the system's faces.
 `styles.css` loads neither; to draw them, install the two fontsource packages from the install

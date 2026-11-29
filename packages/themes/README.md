@@ -148,9 +148,9 @@ syntax theme and its JSON round trip.
   `CustomTerminal`, resolved exactly as a UI side's terminal is, and the result is a
   `TerminalTheme` whose palettes carry `terminal` only. A `CustomTheme` has no `kind`, or
   `kind: "ui"`; `isCustomTerminalTheme(custom)` tells the two apart in an `AnyCustomTheme` list.
-- `markerOf({ primary, muted, background })` is the module marker's square for a palette that
-  names none: `primary` tinted into `muted`, as far as the icon on it keeps 4.5:1. A custom side
-  saved before `marker` existed gets it this way.
+- `markerOf({ primary, muted, background })` is the marker fill, which a `marker` badge is drawn
+  on, for a palette that names none: `primary` tinted into `muted`, as far as `primary` on it keeps
+  4.5:1. A custom side saved before `marker` existed gets it this way.
 - `selectionOf(tokens, seed?)` is the selected-text fill for a palette that names none: the seed
   (an editor theme's selection, `#rrggbbaa` included) or `primary` at 25% over the page, moved in
   lightness until it stands `SELECTION_APART` (an OKLab distance) off the page, a card, a popover,
@@ -169,7 +169,7 @@ syntax theme and its JSON round trip.
   `terminal.options.theme = xtermTheme(tokens)`.
 - `contrastRows(tokens, styles, scheme)`, from `@orz/themes/contrast`, measures a palette against
   `CONTRAST_CHECKS`: the token pairs this package's tests hold every built-in theme to, each with
-  its WCAG floor (4.5:1 for text, selected text, the module marker's icon and a tag's text on its
+  its WCAG floor (4.5:1 for text, selected text, a marker badge's text and a tag's text on its
   own fill, 3:1 for a field's edge, a focus ring, the bar on a highlighted row, the current tab's edge
   and a chart's series). `styles` is the theme's (`stylesOf`), since each style draws some pairs of its
   own, and `scheme` picks the share of a tag's colour in its fill, a surface written `tag-fill`. A
@@ -206,7 +206,7 @@ Standard selects in its highlight, as Windows does.
 
 | Theme | Terminal palette | Licence |
 |---|---|---|
-| Default, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
+| Default, Enterprise Ai, Warm Ink, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
 | Picotera | derived from its own hues (see the module) | — |
 | Solarized | [Solarized](https://github.com/altercation/solarized) | MIT |
 | GitHub | [primer/github-vscode-theme](https://github.com/primer/github-vscode-theme) 6.3.5 | MIT |

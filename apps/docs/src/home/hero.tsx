@@ -2,7 +2,7 @@ import { Card } from "@orz/ui/components/card";
 import { cn } from "@orz/ui/lib/utils";
 import { Command, installOf, LinkButton } from "../mdx.tsx";
 
-/** The page's title: no strip and no marker, since it is not a module of a tool. */
+/** The page's title: a card with no header, since it is not a module of a tool. */
 export function Hero({ className }: { className?: string }) {
   return (
     <Card

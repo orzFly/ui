@@ -47,8 +47,8 @@ const NON_TEXT = 3;
  * or selected row by a tick in its accent-foreground text on its accent fill,
  * in a menu, on the page or in a sidebar, and the current tab by a primary
  * edge on the page; raymond fills the item with primary, which must stand out from the surface and
- * carry its primary-foreground text. A chart's series sits on the page; the module marker's icon,
- * drawn in primary, on its square. The default style draws a tag's name in its colour on its own
+ * carry its primary-foreground text. A chart's series sits on the page; a marker badge's text,
+ * drawn in primary, on the marker fill. The default style draws a tag's name in its colour on its own
  * fill, that colour mixed into the page; raymond draws the colour as a swatch beside the page's
  * text, which no pair here measures.
  */

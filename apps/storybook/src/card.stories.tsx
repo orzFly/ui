@@ -62,7 +62,7 @@ export const Playground: Story = { decorators: narrow };
 
 export const Small: Story = { args: { size: "sm" }, decorators: narrow };
 
-/** The header's marker shows the module's icon; without one it draws ▶. */
+/** The header's marker shows the module's icon before the title; without one there is none. */
 export const WithIcon: Story = {
   decorators: narrow,
   render: (args) => (

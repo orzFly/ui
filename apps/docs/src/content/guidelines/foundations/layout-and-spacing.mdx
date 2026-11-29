@@ -89,7 +89,8 @@ beside the `⋯` ([Toolbars](/guidelines/patterns/toolbars/)).
 
 **A page of modules lays them out in a `ModuleGrid`, which stands them {gap(classes.moduleGrid)}px apart and pads the
 region by the same amount; the page writes no spacing of its own between modules.** Each `Card`
-keeps its own rule on every side, and the page's ground shows between them.
+keeps its own rule on every side and a light shadow under it, and the page's ground shows between
+them.
 
 <Example of={ModuleRegion} />
 
@@ -161,7 +162,8 @@ not lay out by pointer: the components already make room on a coarse pointer by 
 `rounded-lg` is `--radius` itself, `rounded-md` and `rounded-sm` are smaller, `rounded-xl` and up
 are larger. Use the steps rather than pixel values, so a theme that squares its corners squares
 yours too. A box inside a rounded box takes a smaller step than its parent, so the two curves stay
-concentric.
+concentric. The components round to `--radius` too: a card and a dialog, a menu or a popover, a
+viewer's frame, a control and a chip; a row, a tab and a block inside a part stay square.
 
 ## On each platform
 

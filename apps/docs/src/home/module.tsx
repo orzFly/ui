@@ -10,9 +10,9 @@ import { BASE } from "../router.tsx";
 import { storybookHref } from "../routes.ts";
 
 /**
- * One module of the home page's mosaic: a card under a strip with the marker
- * and the title, then at its end the components it is built from, each
- * linking to its Storybook page, and the action.
+ * One module of the home page's mosaic: a card headed by its icon and title,
+ * then at the header's end the components it is built from, each linking to
+ * its Storybook page, and the action.
  */
 export function HomeModule({
   icon,
