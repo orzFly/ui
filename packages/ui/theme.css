@@ -171,11 +171,11 @@
   /* A row of a menu or a list, a tab, a small block inside a part. */
   --radius-item: 0;
   /* A viewer's or an editor's frame. */
-  --radius-frame: 0;
+  --radius-frame: var(--radius);
   /* Card and Dialog. */
-  --radius-surface: 0;
+  --radius-surface: var(--radius);
   /* Menus, popovers and the like. */
-  --radius-overlay: 0;
+  --radius-overlay: var(--radius);
   --radius-chip: var(--radius);
 
   /* Body text, then secondary and table text, then counts and badges;
@@ -295,22 +295,51 @@
    utility itself, where a [data-style] rule could not reach it. */
 @layer theme {
   :root {
-    /* Surfaces tile flat; only what floats above the mosaic casts one
-       small hard shadow, beside its 1px rule. */
-    --shadow-raised: 0 0 #0000;
+    /* Each layer casts a light offset shadow beside its 1px rule: a sharp
+       drop right under its edge and a soft spread below that, each layer up
+       dropping further. Mixed from the page's own colour toward black, which
+       keeps its hue, so a tinted page's shadows never turn grey. Worked out
+       here, from the page's background: a subtree themed apart keeps them. */
+    --shadow-tint: color-mix(in oklab, var(--background) 25%, #000);
+    --shadow-raised: 0 1.5px 0
+      color-mix(in oklab, var(--shadow-tint) 13%, transparent);
     /* A bevelled style's field, and its button while held. */
     --shadow-sunken: 0 0 #0000;
     --shadow-pressed: 0 0 #0000;
-    --shadow-menu: 2px 2px 0 0 rgb(15 23 39 / 0.14);
-    --shadow-overlay: 3px 3px 0 0 rgb(15 23 39 / 0.14);
+    --shadow-surface:
+      0 2px 0 color-mix(in oklab, var(--shadow-tint) 9%, transparent),
+      0 4px 10px -2px color-mix(in oklab, var(--shadow-tint) 10%, transparent);
+    --shadow-surface-hover:
+      0 3px 0 color-mix(in oklab, var(--shadow-tint) 12%, transparent),
+      0 7px 16px -2px color-mix(in oklab, var(--shadow-tint) 14%, transparent);
+    --shadow-menu:
+      0 3px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
+      0 8px 20px -4px color-mix(in oklab, var(--shadow-tint) 18%, transparent);
+    --shadow-overlay:
+      0 4px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
+      0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent);
     --state-cue: linear-gradient(currentColor, currentColor);
     --pressed-cue: inset 0 0 0 1px var(--input);
     --tab-cue: inset 0 2px 0 0 var(--primary);
     --tab-line-cue: inset 0 -2px 0 0 var(--primary);
   }
+  /* A dark page is close to black already, so its shadows need far more of
+     it to show. */
   .dark {
-    --shadow-menu: 2px 2px 0 0 rgb(0 0 0 / 0.55);
-    --shadow-overlay: 3px 3px 0 0 rgb(0 0 0 / 0.65);
+    --shadow-raised: 0 1.5px 0
+      color-mix(in oklab, var(--shadow-tint) 45%, transparent);
+    --shadow-surface:
+      0 2px 0 color-mix(in oklab, var(--shadow-tint) 55%, transparent),
+      0 5px 14px -2px color-mix(in oklab, var(--shadow-tint) 50%, transparent);
+    --shadow-surface-hover:
+      0 3px 0 color-mix(in oklab, var(--shadow-tint) 65%, transparent),
+      0 8px 20px -2px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
+    --shadow-menu:
+      0 3px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent),
+      0 10px 24px -4px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
+    --shadow-overlay:
+      0 4px 0 color-mix(in oklab, var(--shadow-tint) 65%, transparent),
+      0 18px 40px -8px color-mix(in oklab, var(--shadow-tint) 70%, transparent);
     --color-scrim: color-mix(in oklab, #000 45%, transparent);
   }
 }
@@ -329,6 +358,18 @@
 }
 @utility shadow-pressed {
   --tw-shadow: var(--shadow-pressed);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-surface {
+  --tw-shadow: var(--shadow-surface);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-surface-hover {
+  --tw-shadow: var(--shadow-surface-hover);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);

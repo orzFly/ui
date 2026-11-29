@@ -52,7 +52,15 @@ const twMerge = extendTailwindMerge({
       ],
       leading: ["prose", "prose-sm"],
       font: ["ui"],
-      shadow: ["raised", "sunken", "pressed", "menu", "overlay"],
+      shadow: [
+        "raised",
+        "sunken",
+        "pressed",
+        "surface",
+        "surface-hover",
+        "menu",
+        "overlay",
+      ],
     },
   },
 });
