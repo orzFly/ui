@@ -60,7 +60,8 @@ the contrast of the pair in the theme you are looking at.
 | A menu, popover, dialog or sheet | `bg-popover` | `text-popover-foreground` |
 | A well, a code span, a quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
 | The app's side navigation, where it meets the window's edge | `bg-sidebar` | `text-sidebar-foreground` |
-| The one main action in view | `bg-primary` | `text-primary-foreground` |
+| The one main action in view | `bg-tint`, the primary's tint; solid `bg-primary` where the primary has no hue | `text-tint-ink`; `text-primary-foreground` on the solid |
+| What the primary marks as on or current: a nav's current place, a box ticked, a switch's run | `bg-tint`, or `bg-fill` for a run | `text-tint-ink` |
 | A second action beside it | `bg-secondary` | `text-secondary-foreground` |
 | A hovered or selected row, with a `state-cue` tick on its leading edge | `bg-accent` | `text-accent-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
@@ -73,12 +74,12 @@ fill.
 <Example of={MailSurfaces} />
 
 The Mail demo in miniature, on the surfaces in the table: the folders on `sidebar`, **Compose** on
-`primary`, the open conversation and the current folder on `accent`, names and dates on the page's
+`primary`, the current folder in the primary's tint, the open conversation on `accent`, names and dates on the page's
 `foreground` and `muted-foreground`, a code span on `muted`, and **More actions** opening on
 `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
-The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`. Reach
-for the tokens yourself for the surfaces you build.
+The components already make these choices: a `Card` is `bg-card`, a `Button` is the primary's
+tint. Reach for the tokens yourself for the surfaces you build.
 
 ## Selected text
 
@@ -181,6 +182,12 @@ menu, a sidebar or a `Select`, draw the tag itself, as the list does, so the col
 in the list finds it where it is chosen.
 
 ## Tints
+
+What the primary marks is tinted with it, never filled: `bg-tint` under the words in `text-tint-ink`,
+the primary held dark enough on light, and light enough on dark, to read on the tint in every
+palette, edged in `border-tint-edge`. A run that has to read from across the row, a switch that is
+on or a slider's track up to its thumb, takes more of it, `bg-fill`. A primary with no hue has no
+tint to show, so the primary `Button` draws it solid instead.
 
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
 theme. Text on a tint of its own colour is where contrast fails first, so a component that sets
