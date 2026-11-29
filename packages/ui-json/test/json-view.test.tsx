@@ -14,6 +14,12 @@ const toast = vi.hoisted(() => ({
 }));
 vi.mock("sonner", () => ({ toast }));
 
+import { Toolbar } from "@orz/ui/components/toolbar";
+import {
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 import { JsonView } from "../src/json-view.tsx";
 import { parseJson } from "../src/parse.ts";
 import { ROW_BUDGET } from "../src/tree.ts";
@@ -452,6 +458,141 @@ loop: &loop [1, *loop]
     expect(rowOf("$.deep.inner.target")?.getAttribute("aria-selected")).toBe(
       "true",
     );
+  });
+});
+
+describe("JsonView in a bar of the caller's", () => {
+  /** A surface's bar, lent to the view as the viewer and a card lend theirs. */
+  function Lent({ frame }: { frame?: boolean }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <>
+        <Toolbar aria-label="Viewer" size="sm">
+          <ContentTitleBarOutlet slot={slot} />
+        </Toolbar>
+        <JsonView
+          value={value}
+          defaultExpandDepth={1}
+          toolbar={(parts) => (
+            <ContentTitleBarControls slot={slot}>
+              {parts}
+            </ContentTitleBarControls>
+          )}
+          frame={frame}
+        />
+      </>
+    );
+  }
+  const bar = () => screen.getByRole("toolbar", { name: "Viewer" });
+  const search = () =>
+    within(bar()).getByRole("searchbox", {
+      name: "Search keys and values",
+    }) as HTMLInputElement;
+  /** Types `text` as a keystroke does, past React's record of the value, the caret at `caret`. */
+  const typed = (input: HTMLInputElement, text: string, caret: number) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(input, text);
+    input.setSelectionRange(caret, caret);
+    fireEvent.input(input);
+  };
+
+  // The rows' sizes above would read every part of the bar as wider than
+  // the bar; laid out at nothing, as happy-dom lays out, it moves no part.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.closest("[data-slot=toolbar]")) return rect(0, 0);
+        return this.getAttribute("role") === "tree" ? rect(600) : rect(22);
+      },
+    );
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+      function (this: HTMLElement) {
+        return this.closest("[data-slot=toolbar]") ? 0 : 800;
+      },
+    );
+  });
+
+  it("puts its commands and search in that bar, at its size, and draws no bar of its own", async () => {
+    render(<Lent />);
+    await act(async () => {});
+    expect(screen.queryByRole("toolbar", { name: "Document" })).toBeNull();
+    for (const name of [
+      "Collapse all",
+      "Expand all",
+      "Copy document",
+      "Wrap long strings",
+      "Inspect document",
+    ]) {
+      const button = within(bar()).getByRole("button", { name });
+      expect(button.dataset.size).toBe("icon-sm");
+      expect(button.hasAttribute("title")).toBe(false);
+    }
+    expect(search()).toBeTruthy();
+  });
+
+  it("keeps the caret where it was typed, and filters the rows", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Lent />);
+      await act(async () => {});
+      const input = search();
+      act(() => input.focus());
+      typed(input, "ter", 3);
+      // An "i" typed after the "t".
+      typed(input, "tier", 2);
+      expect(search()).toBe(input);
+      expect(input.value).toBe("tier");
+      expect(input.selectionStart).toBe(2);
+      act(() => vi.advanceTimersByTime(200));
+      expect(paths()).toEqual(["$.metadata", "$.metadata.tier"]);
+      expect(within(bar()).getByRole("status").textContent).toBe("1 match");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves a composition's text alone until it ends", async () => {
+    render(<Lent />);
+    await act(async () => {});
+    const input = search();
+    act(() => input.focus());
+    fireEvent.compositionStart(input);
+    typed(input, "ｔ", 1);
+    expect(input.value).toBe("ｔ");
+    expect(input.selectionStart).toBe(1);
+    typed(input, "ｔｉ", 2);
+    expect(input.value).toBe("ｔｉ");
+    fireEvent.compositionEnd(input, { data: "ｔｉ" });
+    expect(search()).toBe(input);
+    expect(input.value).toBe("ｔｉ");
+    expect(input.selectionStart).toBe(2);
+    expect(document.activeElement).toBe(input);
+  });
+
+  it("focuses that bar's search with Ctrl+F in the tree", async () => {
+    render(<Lent />);
+    await act(async () => {});
+    key("f", { ctrlKey: true });
+    await act(async () => {});
+    expect(document.activeElement).toBe(search());
+  });
+
+  it("draws no edge of its own with frame={false}", () => {
+    const { container } = render(<Lent frame={false} />);
+    const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
+    expect(root?.classList).not.toContain("border");
+    expect(root?.classList).not.toContain("rounded-frame");
+    expect(root?.hasAttribute("data-purpose")).toBe(false);
+  });
+
+  it("keeps its edge and its own bar without either prop", () => {
+    const { container } = render(<JsonView value={value} />);
+    const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
+    expect(root?.classList).toContain("border");
+    expect(root?.classList).toContain("rounded-frame");
+    expect(screen.getByRole("toolbar", { name: "Document" })).toBeTruthy();
   });
 });
 

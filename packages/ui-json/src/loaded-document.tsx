@@ -1,8 +1,11 @@
 import { Button } from "@orz/ui/components/button";
+import { cn } from "@orz/ui/lib/utils";
 import {
   ContentLoading,
   type ContentProps,
   type ContentSource,
+  ContentTitleBarControls,
+  useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
 import {
@@ -103,6 +106,7 @@ function LoadedDocument({
   maxBytes,
 }: DocumentContentProps) {
   const text = useSourceText(source);
+  const titleBar = useContentTitleBar(source);
   const { parser, retry } = useParser(load);
   const tooLarge = text.status === "ready" && text.text.length > maxBytes;
   const parse = parser.status === "ready" ? parser.parse : undefined;
@@ -123,10 +127,19 @@ function LoadedDocument({
   if (text.status === "error" || tooLarge) {
     return <Next source={source} placement={placement} className={className} />;
   }
+  // Lent a bar, the surface frames the tree and holds its commands: the view
+  // draws neither, and fills the surface to its edges. So does the text drawn
+  // as code below a reason it is not a tree; in the viewer that one takes the
+  // pane's height whole, the code scrolling in what the reason leaves.
+  const flush = titleBar !== undefined ? "" : undefined;
+  const shared = flush !== undefined && placement === "viewer";
   if (parser.status === "error") {
     // The text still shows, as code, below the reason it is not a tree.
     return (
-      <div className={className}>
+      <div
+        data-content-flush={flush}
+        className={cn(shared && SHARED_PANE, className)}
+      >
         <WarningStrip
           className="border-b-0"
           action={
@@ -142,7 +155,11 @@ function LoadedDocument({
         >
           Couldn't load the {format} reader: {parser.error.message}
         </WarningStrip>
-        <Next source={source} placement={placement} />
+        <Next
+          source={source}
+          placement={placement}
+          className={shared ? REST_OF_PANE : undefined}
+        />
       </div>
     );
   }
@@ -154,21 +171,51 @@ function LoadedDocument({
     // Reading again would fail the same way, so there is no retry: the text still shows, as
     // code, below what was wrong with it.
     return (
-      <div className={className}>
+      <div
+        data-content-flush={flush}
+        className={cn(shared && SHARED_PANE, className)}
+      >
         <WarningStrip className="border-b-0">
           Not valid {format}: {message} at line {line}, column {column}
         </WarningStrip>
-        <Next source={source} placement={placement} />
+        <Next
+          source={source}
+          placement={placement}
+          className={shared ? REST_OF_PANE : undefined}
+        />
       </div>
     );
   }
   // The view fills its parent; the viewer sets the pane's height.
   return (
     <div
+      data-content-flush={flush}
       className={className}
       style={{ height: "var(--attachment-pane-height)" }}
     >
-      <JsonView document={parsed.document} fill />
+      <JsonView
+        document={parsed.document}
+        fill
+        toolbar={
+          titleBar === undefined
+            ? undefined
+            : (parts) => (
+                <ContentTitleBarControls slot={titleBar}>
+                  {parts}
+                </ContentTitleBarControls>
+              )
+        }
+        frame={titleBar === undefined}
+      />
     </div>
   );
 }
+
+/** The pane's height, shared by a reason the text is no tree and the code below it. */
+const SHARED_PANE = "flex h-(--attachment-pane-height) flex-col";
+/**
+ * The code's part of it: what the reason leaves, handed down as the pane's height. A container's
+ * height, since the code's cap is a percentage of nothing through the wrappers between.
+ */
+const REST_OF_PANE =
+  "min-h-0 flex-1 [container-type:size] [--attachment-pane-height:100cqh]";

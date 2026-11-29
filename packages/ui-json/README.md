@@ -60,6 +60,27 @@ const parsed = await parseToml(text);
 if (parsed.ok) <JsonView document={parsed.document} />;
 ```
 
+## In a surface's bar
+
+Inside a surface that frames the view and has a bar of its own (a card, the attachment viewer),
+pass `frame={false}` and `toolbar`: the view draws no edge and no bar, and hands its parts (its
+commands, the match count while there is a query, and the search) to the callback, which puts
+them in that bar. Ctrl+F in the tree focuses that search.
+
+```tsx
+<JsonView
+  document={document}
+  fill
+  frame={false}
+  toolbar={(parts) => (
+    <ContentTitleBarControls slot={slot}>{parts}</ContentTitleBarControls>
+  )}
+/>
+```
+
+`jsonContent`, `yamlContent` and `tomlContent` draw the tree this way whenever the surface lends
+them its title bar (`@orz/ui-content`'s "Title bar").
+
 ## Loading
 
 The renderers' own components, the tree and what loads it, are fetched the first time each draws,

@@ -9,7 +9,12 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { Input } from "@orz/ui/components/input";
 import { Pane } from "@orz/ui/components/pane";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import {
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarSearch,
+  type ToolbarSearchHandle,
+} from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { cn } from "@orz/ui/lib/utils";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -140,6 +145,20 @@ export type JsonViewProps = (
   /** The toolbar's Inspect document button. Default true; the dialog's nested view sets false. */
   inspectRoot?: boolean;
 
+  /**
+   * Hands the toolbar's parts to a bar of the caller's (a card's header, the viewer's title bar)
+   * instead of drawing a bar of its own: Collapse all, Expand all, Copy, Wrap, Inspect document,
+   * the match count while there is a query, and the search, as toolbar parts (`ToolbarButton`,
+   * `ToolbarItem`, `ToolbarSearch`) at the bar's size, wrapped in nothing. What it returns is
+   * drawn where the view's own bar was; Ctrl+F in the tree focuses that search.
+   */
+  toolbar?: (parts: ReactNode) => ReactNode;
+  /**
+   * The view's edge: a border and rounded corners, and under raymond a document's sunken well.
+   * Default true; false inside a surface that frames it already.
+   */
+  frame?: boolean;
+
   /** Every visible and announced string; English by default. */
   labels?: Partial<JsonViewLabels>;
   className?: string;
@@ -254,6 +273,8 @@ function JsonViewBody({
   fill = false,
   maxHeight = 480,
   inspectRoot = true,
+  toolbar,
+  frame = true,
   labels: labelsProp,
   className,
 }: BodyProps) {
@@ -1033,6 +1054,8 @@ function JsonViewBody({
   // --- keyboard ---------------------------------------------------------------
 
   const searchInput = useRef<HTMLInputElement>(null);
+  // The search handed to the caller's bar, which may have folded it into its icon.
+  const searchHandle = useRef<ToolbarSearchHandle>(null);
   const typed = useRef({ text: "", at: Number.NEGATIVE_INFINITY });
 
   const moveTo = (next: Cursor) => {
@@ -1126,6 +1149,10 @@ function JsonViewBody({
     }
     if (mod && (key === "f" || key === "F")) {
       handled();
+      if (toolbar !== undefined) {
+        searchHandle.current?.focus();
+        return;
+      }
       searchInput.current?.focus();
       searchInput.current?.select();
       return;
@@ -1291,99 +1318,116 @@ function JsonViewBody({
     return { top: first.start, height: last.end - first.start, key };
   })();
 
-  return (
-    <Pane
-      purpose="document"
-      data-slot="json-view"
-      className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-frame border bg-background text-foreground",
-        fill && "h-full min-h-0",
-        className,
-      )}
-    >
-      <Pane
-        purpose="toolbar"
-        role="toolbar"
-        aria-label={labels.toolbar}
-        // On touch the buttons' line is as tall as a hit area when the
-        // search wraps below it, since the frame clips; their own margins
-        // keep them in from its side.
-        className="flex flex-none flex-wrap items-center gap-0.5 border-b bg-muted px-1 py-0.5 touch:*:data-[slot=toolbar-button]:my-hit-sm raymond:mb-0.5 raymond:pl-2.5"
+  // In a bar of the caller's each command takes the bar's size and its
+  // tooltip; in the view's own, a size of its own and a title. There Inspect
+  // document is braces, not ⤢, which beside the viewer's ⛶ read as one
+  // button, and it is the first to go into the ⋯.
+  const command = (label: string) =>
+    toolbar !== undefined
+      ? { "aria-label": label }
+      : { "aria-label": label, size: "icon-sm" as const, title: label };
+  const commands = (
+    <>
+      <ToolbarButton {...command(labels.collapseAll)} onClick={collapseAll}>
+        <ChevronsDownUpIcon />
+      </ToolbarButton>
+      <ToolbarButton {...command(labels.expandAll)} onClick={expandAll}>
+        <ChevronsUpDownIcon />
+      </ToolbarButton>
+      <CopyButton text={documentText} copiedLabel={labels.copied} asChild>
+        <ToolbarButton {...command(labels.copyDocument)} />
+      </CopyButton>
+      <ToolbarButton
+        {...command(labels.wrap)}
+        aria-pressed={wrap}
+        className="aria-pressed:bg-accent aria-pressed:pressed-cue"
+        onClick={() => setWrap(!wrap)}
       >
+        <WrapTextIcon />
+      </ToolbarButton>
+      {inspectRoot && (
         <ToolbarButton
-          size="icon-sm"
-          aria-label={labels.collapseAll}
-          title={labels.collapseAll}
-          onClick={collapseAll}
+          {...command(labels.inspectDocument)}
+          priority={toolbar !== undefined ? 0 : undefined}
+          onClick={() => openInspect("$")}
         >
-          <ChevronsDownUpIcon />
+          {toolbar !== undefined ? <BracesIcon /> : <Maximize2Icon />}
         </ToolbarButton>
-        <ToolbarButton
-          size="icon-sm"
-          aria-label={labels.expandAll}
-          title={labels.expandAll}
-          onClick={expandAll}
-        >
-          <ChevronsUpDownIcon />
-        </ToolbarButton>
-        <CopyButton text={documentText} copiedLabel={labels.copied} asChild>
-          <ToolbarButton
-            size="icon-sm"
-            aria-label={labels.copyDocument}
-            title={labels.copyDocument}
-          />
-        </CopyButton>
-        <ToolbarButton
-          size="icon-sm"
-          aria-label={labels.wrap}
-          title={labels.wrap}
-          aria-pressed={wrap}
-          className="aria-pressed:bg-accent aria-pressed:pressed-cue"
-          onClick={() => setWrap(!wrap)}
-        >
-          <WrapTextIcon />
-        </ToolbarButton>
-        {inspectRoot && (
-          <ToolbarButton
-            size="icon-sm"
-            aria-label={labels.inspectDocument}
-            title={labels.inspectDocument}
-            onClick={() => openInspect("$")}
-          >
-            <Maximize2Icon />
-          </ToolbarButton>
-        )}
-        <div className="ml-auto flex min-w-0 items-center gap-1">
-          {query && (
-            <span
-              role="status"
-              className="px-1 font-mono text-muted-foreground text-ui-xs tabular-nums"
-            >
-              {labels.matches(search?.matched.size ?? 0)}
-            </span>
-          )}
-          <div className="relative flex min-w-0 items-center">
-            <SearchIcon
-              aria-hidden
-              className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
-            />
-            <Input
-              ref={searchInput}
-              type="search"
+      )}
+    </>
+  );
+  const matches = labels.matches(search?.matched.size ?? 0);
+
+  const content = (
+    <>
+      {toolbar !== undefined ? (
+        toolbar(
+          <>
+            {commands}
+            {query && (
+              <ToolbarItem
+                overflow={<DropdownMenuLabel>{matches}</DropdownMenuLabel>}
+              >
+                <span
+                  role="status"
+                  className="px-1 font-mono text-muted-foreground text-ui-xs tabular-nums whitespace-nowrap"
+                >
+                  {matches}
+                </span>
+              </ToolbarItem>
+            )}
+            <ToolbarSearch
+              ref={searchHandle}
               value={queryInput}
-              aria-label={labels.search}
+              onValueChange={setQueryInput}
+              label={labels.search}
               placeholder={labels.search}
-              className="h-control-sm w-52 max-w-full pl-7"
-              onChange={(event) => setQueryInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key !== "Escape" || !queryInput) return;
-                event.preventDefault();
-                clearSearch();
-              }}
             />
+          </>,
+        )
+      ) : (
+        <Pane
+          purpose="toolbar"
+          role="toolbar"
+          aria-label={labels.toolbar}
+          // On touch the buttons' line is as tall as a hit area when the
+          // search wraps below it, since the frame clips; their own margins
+          // keep them in from its side.
+          className="flex flex-none flex-wrap items-center gap-0.5 border-b bg-muted px-1 py-0.5 touch:*:data-[slot=toolbar-button]:my-hit-sm raymond:mb-0.5 raymond:pl-2.5"
+        >
+          {commands}
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            {query && (
+              <span
+                role="status"
+                className="px-1 font-mono text-muted-foreground text-ui-xs tabular-nums"
+              >
+                {matches}
+              </span>
+            )}
+            <div className="relative flex min-w-0 items-center">
+              <SearchIcon
+                aria-hidden
+                className="pointer-events-none absolute left-2 size-3.5 text-muted-foreground"
+              />
+              <Input
+                ref={searchInput}
+                type="search"
+                value={queryInput}
+                aria-label={labels.search}
+                placeholder={labels.search}
+                className="h-control-sm w-52 max-w-full pl-7"
+                onChange={(event) => setQueryInput(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key !== "Escape" || !queryInput) return;
+                  event.preventDefault();
+                  clearSearch();
+                }}
+              />
+            </div>
           </div>
-        </div>
-      </Pane>
+        </Pane>
+      )}
 
       {warning && !warnDismissed && (
         <WarningStrip
@@ -1556,6 +1600,25 @@ function JsonViewBody({
           />
         )}
       />
+    </>
+  );
+
+  const root = cn(
+    frame
+      ? "flex min-w-0 flex-col overflow-hidden rounded-frame border bg-background text-foreground"
+      : "flex min-w-0 flex-col overflow-hidden bg-background text-foreground",
+    fill && "h-full min-h-0",
+    className,
+  );
+  // Unframed it is a plain box: a document Pane would draw raymond's well
+  // inside the surface's own.
+  return frame ? (
+    <Pane purpose="document" data-slot="json-view" className={root}>
+      {content}
     </Pane>
+  ) : (
+    <div data-slot="json-view" className={root}>
+      {content}
+    </div>
   );
 }
