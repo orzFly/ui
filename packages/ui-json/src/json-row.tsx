@@ -563,6 +563,9 @@ function JsonRowViewImpl({
       ref={measureRef}
       id={id}
       role="treeitem"
+      // Named by its content, which leaves the ⋯ out: a browser reads a visible button's label
+      // into a name from content, so the name would change as the ⋯ comes and goes.
+      aria-labelledby={`${id}-content`}
       aria-level={row.depth + 1}
       aria-expanded={row.expandable ? row.expanded : undefined}
       aria-selected={inBlock || valueSelected || keySelected}
@@ -582,6 +585,7 @@ function JsonRowViewImpl({
         </span>
       )}
       <span
+        id={`${id}-content`}
         data-in-selection={inBlock || undefined}
         className={blockClass}
         style={reachStyle}

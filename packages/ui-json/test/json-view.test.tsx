@@ -1021,6 +1021,31 @@ describe("JsonView for a screen reader", () => {
     expect(rowOf("$.messages")?.getAttribute("aria-posinset")).toBe("3");
   });
 
+  // A browser reads a row's ⋯ into the name of a row named from its content, once the ⋯ is up:
+  // on touch, under the mouse, on the keyboard's row and beside a selected key. Testing
+  // Library's names leave a button's label out of its row's, so what names the row is checked.
+  it("names a row by its content alone, with its ⋯ outside what names it", () => {
+    renderControlled({ type: "key", path: "$.model" });
+    expect(
+      screen.getByRole("button", { name: "Actions for $.model" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("treeitem", { name: 'model : "model-large"' }),
+    ).toBe(rowOf("$.model"));
+    for (const row of screen.getAllByRole("treeitem")) {
+      const naming = row.hasAttribute("aria-label")
+        ? []
+        : row.hasAttribute("aria-labelledby")
+          ? (row.getAttribute("aria-labelledby") as string)
+              .split(" ")
+              .map((id) => document.getElementById(id) as HTMLElement)
+          : [row];
+      for (const el of naming) {
+        expect(el.querySelector("[data-slot=json-row-menu]")).toBeNull();
+      }
+    }
+  });
+
   it("says a key alone is selected", () => {
     renderControlled({ type: "key", path: "$.model" });
     const row = rowOf("$.model") as HTMLElement;
