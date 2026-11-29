@@ -457,11 +457,18 @@ function oneLine(text: string): string {
   return text.replace(/\s*(?:\r\n|[\n\r\u2028\u2029])\s*/g, " ");
 }
 
+const NO_COMMENTS: { leading: string[]; dangling: string[] } = Object.freeze({
+  leading: Object.freeze([]) as unknown as string[],
+  dangling: Object.freeze([]) as unknown as string[],
+});
+
 /** The lines of a member's leading comments, and of a container's dangling ones. */
 function commentRowsOf(facts: NodeFacts | undefined): {
   leading: string[];
   dangling: string[];
 } {
+  // Most members have none: the walk asks for every row it makes.
+  if (!facts?.leading && !facts?.dangling) return NO_COMMENTS;
   const leading: string[] = [];
   const dangling: string[] = [];
   for (const comment of facts?.leading ?? [])
@@ -545,6 +552,44 @@ export interface FlattenOptions {
 
 const NONE: readonly number[] = [];
 
+interface NodeFrame {
+  type: "node";
+  key: string | null;
+  index: number | null;
+  depth: number;
+  path: string;
+  value: unknown;
+  kind: JsonKind;
+  facts: NodeFacts | undefined;
+  setSize: number;
+  posInSet: number;
+}
+
+interface BucketFrame {
+  type: "bucket";
+  container: string;
+  holder: object;
+  keys: readonly string[] | null;
+  from: number;
+  to: number;
+  depth: number;
+  setSize: number;
+  posInSet: number;
+  /** In search mode, the positions listed in it; `null` lists them all. */
+  positions: readonly number[] | null;
+}
+
+type Frame =
+  | NodeFrame
+  | BucketFrame
+  | {
+      type: "dangling";
+      lines: string[];
+      from: number;
+      depth: number;
+      path: string;
+    };
+
 /**
  * Walk the value depth-first, emitting a row per visible node, per bucket of a large container's
  * members, and per line of each visible comment.
@@ -557,6 +602,208 @@ const NONE: readonly number[] = [];
 export function flatten(
   value: unknown,
   options: FlattenOptions,
+): FlattenResult {
+  const rootKind = kindOf(value);
+  return walk(
+    value,
+    options,
+    {
+      type: "node",
+      key: null,
+      index: null,
+      depth: isRootHidden(value) ? -1 : 0,
+      path: "$",
+      value,
+      kind: rootKind,
+      facts: options.facts?.(null, ROOT_KEY),
+      setSize: 1,
+      posInSet: 1,
+    },
+    ROW_BUDGET,
+  );
+}
+
+/**
+ * A non-empty root container gets no row of its own: it is always open, so a row for it would
+ * only add a blank first line and a level of indentation. Its members start at depth 0. A scalar
+ * or empty root still shows as one row.
+ */
+function isRootHidden(value: unknown): boolean {
+  const kind = kindOf(value);
+  return isContainer(kind) && sizeOf(value, kind) > 0;
+}
+
+/**
+ * The rows after one row opened or closed, from the rows before: only what the row shows and
+ * holds is walked again, and every other row is the same object as before. `at` is the row's
+ * place in `previous`, whose walk had the same options but for that row's state in `expanded`.
+ * `null` where a whole walk is needed instead: under a search, or over the row budget.
+ */
+export function reflatten(
+  value: unknown,
+  previous: FlattenResult,
+  at: number,
+  options: FlattenOptions,
+): FlattenResult | null {
+  if (previous.limited || options.visible) return null;
+  const rows = previous.rows;
+  const row = rows[at];
+  if (row === undefined || row.kind === "comment") return null;
+  let first: Frame;
+  if (row.kind === "bucket") {
+    const found = resolvePath(value, row.container);
+    if (!found.found || found.value === null || typeof found.value !== "object")
+      return null;
+    const holder = found.value;
+    first = {
+      type: "bucket",
+      container: row.container,
+      holder,
+      keys: Array.isArray(holder) ? null : keysOf(holder),
+      from: row.from,
+      to: row.to,
+      depth: row.depth,
+      setSize: row.setSize,
+      posInSet: row.posInSet,
+      positions: null,
+    };
+  } else {
+    const found = resolvePath(value, row.path);
+    if (!found.found) return null;
+    first = {
+      type: "node",
+      key: row.key,
+      index: row.index,
+      depth: row.depth,
+      path: row.path,
+      value: found.value,
+      kind: row.kind,
+      facts: options.facts?.(found.parent, found.key),
+      setSize: row.setSize,
+      posInSet: row.posInSet,
+    };
+  }
+  const [start, end] = rowSpan(rows, at);
+  const kept = start + rows.length - end;
+  const walked = walk(value, options, first, ROW_BUDGET - kept);
+  if (walked.limited) return null;
+  return {
+    rows: rows.slice(0, start).concat(walked.rows, rows.slice(end)),
+    limited: false,
+  };
+}
+
+/** One row opening or closing, as a view's toggle changes the open set. */
+export interface Toggled {
+  path: string;
+  opened: boolean;
+  /**
+   * The keys the toggle added to the set or took out of it; `null` for a bucket, whose closing
+   * forgets what was open inside it.
+   */
+  keys: string[] | null;
+}
+
+/** A walk, what it was walked with besides the open set, and the rows a closing took out. */
+export interface Walked {
+  result: FlattenResult;
+  inputs: readonly unknown[];
+  closed: { path: string; rows: JsonRow[]; keys: string[] } | null;
+}
+
+const sameKeys = (a: readonly string[], b: readonly string[]) => {
+  if (a.length !== b.length) return false;
+  const set = new Set(a);
+  return b.every((key) => set.has(key));
+};
+
+/**
+ * The rows after the open set changed since `last`, walked with `options`; `inputs` are what
+ * else the walk depends on, so a change in any of them walks the whole value. When the change
+ * is one row's toggle, only that row is walked again (`reflatten`), and a container that opens
+ * again with the keys its closing took out gets back the very rows that closing took out.
+ */
+export function rewalk(
+  last: Walked | null,
+  toggled: Toggled | null,
+  value: unknown,
+  options: FlattenOptions,
+  inputs: readonly unknown[],
+): Walked {
+  const whole = (): Walked => ({
+    result: flatten(value, options),
+    inputs,
+    closed: null,
+  });
+  if (
+    last === null ||
+    toggled === null ||
+    last.result.limited ||
+    inputs.length !== last.inputs.length ||
+    !inputs.every((input, i) => Object.is(input, last.inputs[i]))
+  ) {
+    return whole();
+  }
+  const rows = last.result.rows;
+  const at = rows.findIndex((row) => row.path === toggled.path);
+  if (at < 0) return whole();
+  const [start, end] = rowSpan(rows, at);
+  const kept = last.closed;
+  if (
+    toggled.opened &&
+    toggled.keys !== null &&
+    kept?.path === toggled.path &&
+    sameKeys(kept.keys, toggled.keys) &&
+    rows.length - (end - start) + kept.rows.length < ROW_BUDGET
+  ) {
+    return {
+      result: {
+        rows: rows.slice(0, start).concat(kept.rows, rows.slice(end)),
+        limited: false,
+      },
+      inputs,
+      closed: null,
+    };
+  }
+  const result = reflatten(value, last.result, at, options);
+  if (result === null) return whole();
+  let closed: Walked["closed"] = null;
+  if (toggled.keys !== null && !toggled.opened) {
+    closed = {
+      path: toggled.path,
+      rows: rows.slice(start, end),
+      keys: toggled.keys,
+    };
+  } else if (toggled.keys !== null && kept?.path !== toggled.path) {
+    // Another container opening leaves what was open inside a closed one alone.
+    closed = kept;
+  }
+  return { result, inputs, closed };
+}
+
+/**
+ * The rows a row stands for, `[start, end)`: its leading comments, rows of their own before it,
+ * the row, and what it holds after it, deeper, its dangling comments included.
+ */
+function rowSpan(rows: readonly JsonRow[], at: number): [number, number] {
+  const row = rows[at] as JsonRow;
+  let start = at;
+  while (start > 0) {
+    const before = rows[start - 1] as JsonRow;
+    if (before.kind !== "comment" || before.member !== row.path) break;
+    start--;
+  }
+  let end = at + 1;
+  while (end < rows.length && (rows[end] as JsonRow).depth > row.depth) end++;
+  return [start, end];
+}
+
+/** The walk behind `flatten` and `reflatten`, from `first`, stopping at `budget` rows. */
+function walk(
+  value: unknown,
+  options: FlattenOptions,
+  first: Frame,
+  budget: number,
 ): FlattenResult {
   const {
     expanded,
@@ -572,65 +819,12 @@ export function flatten(
   const rows: JsonRow[] = [];
   let limited = false;
 
-  interface NodeFrame {
-    type: "node";
-    key: string | null;
-    index: number | null;
-    depth: number;
-    path: string;
-    value: unknown;
-    kind: JsonKind;
-    facts: NodeFacts | undefined;
-    setSize: number;
-    posInSet: number;
-  }
-  interface BucketFrame {
-    type: "bucket";
-    container: string;
-    holder: object;
-    keys: readonly string[] | null;
-    from: number;
-    to: number;
-    depth: number;
-    setSize: number;
-    posInSet: number;
-    /** In search mode, the positions listed in it; `null` lists them all. */
-    positions: readonly number[] | null;
-  }
-  type Frame =
-    | NodeFrame
-    | BucketFrame
-    | {
-        type: "dangling";
-        lines: string[];
-        from: number;
-        depth: number;
-        path: string;
-      };
-
-  // A non-empty root container gets no row of its own: it is always open, so a row for it
-  // would only add a blank first line and a level of indentation. Its members start at
-  // depth 0. A scalar or empty root still shows as one row.
-  const rootKind = kindOf(value);
-  const rootHidden = isContainer(rootKind) && sizeOf(value, rootKind) > 0;
-  const stack: Frame[] = [
-    {
-      type: "node",
-      key: null,
-      index: null,
-      depth: rootHidden ? -1 : 0,
-      path: "$",
-      value,
-      kind: rootKind,
-      facts: facts?.(null, ROOT_KEY),
-      setSize: 1,
-      posInSet: 1,
-    },
-  ];
+  const rootHidden = isRootHidden(value);
+  const stack: Frame[] = [first];
 
   const push = (row: JsonRow) => {
     rows.push(row);
-    if (rows.length >= ROW_BUDGET) limited = true;
+    if (rows.length >= budget) limited = true;
     return limited;
   };
 

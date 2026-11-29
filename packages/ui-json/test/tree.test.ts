@@ -9,20 +9,26 @@ import {
   chainAt,
   childPath,
   expandLevels,
+  type FlattenResult,
   flatten,
   isInBucket,
   type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
   keysOf,
+  keysToOpen,
   PREVIEW_LIMIT,
   pathSegments,
   ROW_BUDGET,
   readBucketKey,
+  reflatten,
   resolvePath,
   revealKeys,
+  rewalk,
   SEARCH_BUDGET,
   searchPaths,
+  type Toggled,
+  type Walked,
   WRAP_PREVIEW_LIMIT,
 } from "../src/tree.ts";
 import type { JsonDocument } from "../src/types.ts";
@@ -386,6 +392,226 @@ describe("buckets", () => {
     const [result, elapsed] = cpuMs(() => flatten(value, { expanded }));
     expect(result.rows).toHaveLength(2000);
     expect(elapsed).toBeLessThan(50);
+  });
+});
+
+describe("reflatten and rewalk", () => {
+  /** Opens or closes a row's keys in the set as JsonView's toggle does, and says what changed. */
+  function toggle(
+    value: unknown,
+    expanded: Set<string>,
+    row: JsonNodeRow | JsonBucketRow,
+  ): Toggled {
+    const keys: string[] = [];
+    if (!expanded.has(row.path)) {
+      for (const key of keysToOpen(row)) {
+        if (!expanded.has(key)) keys.push(key);
+        expanded.add(key);
+      }
+      return {
+        path: row.path,
+        opened: true,
+        keys: row.kind === "bucket" ? null : keys,
+      };
+    }
+    const bucket = readBucketKey(row.path);
+    const found = bucket ? resolvePath(value, bucket.container) : null;
+    const holder = found?.found ? (found.value as object) : null;
+    for (const key of [...expanded]) {
+      const inside =
+        bucket && holder
+          ? isInBucket(holder, key, bucket)
+          : readBucketKey(key)?.container === row.path;
+      if (key === row.path || inside) {
+        expanded.delete(key);
+        keys.push(key);
+      }
+    }
+    return {
+      path: row.path,
+      opened: false,
+      keys: row.kind === "bucket" ? null : keys,
+    };
+  }
+
+  // Two walks' rows as text: a deep comparison of thousands of rows a step is slow. A row's
+  // value is its path's, so it is left out.
+  const text = (result: FlattenResult | null) =>
+    JSON.stringify(result, (key, field) =>
+      key === "value" ? undefined : field,
+    );
+  function expectRows(actual: FlattenResult | null, expected: string) {
+    if (text(actual) !== expected) expect(text(actual)).toBe(expected);
+  }
+
+  const summary = (record: Record<string, unknown>) =>
+    "id" in record
+      ? { tags: [], name: String(record.id), args: null, text: null }
+      : null;
+
+  function opened(document: JsonDocument) {
+    const { value, facts } = document;
+    const { open } = expandLevels(value, {
+      from: "$",
+      depth: 3,
+      expanded: none,
+      facts,
+      baseRows: flatten(value, { expanded: none, facts }).rows.length,
+    });
+    return new Set(open);
+  }
+
+  // Toggles rows picked by a fixed seed, now and then opens a row's levels instead, and holds
+  // every walk to a whole walk of the same set: a toggle's walk of one row's subtree, spliced
+  // into the rows before, and a container's rows kept from its closing for its opening again.
+  function agrees(document: JsonDocument, steps: number) {
+    const { value, facts } = document;
+    const expanded = opened(document);
+    const options = { expanded, facts, summary };
+    const inputs = [value, facts, summary];
+    let walked = rewalk(null, null, value, options, inputs);
+    let seed = 7;
+    const pick = (n: number) => {
+      seed = (seed * 48271) % 2147483647;
+      return seed % n;
+    };
+    let reused = 0;
+    for (let step = 0; step < steps; step++) {
+      const previous = walked.result;
+      const all = previous.rows.filter(
+        (row): row is JsonNodeRow | JsonBucketRow =>
+          row.kind === "bucket" || (row.kind !== "comment" && row.expandable),
+      );
+      // Every other pick is a bucket or a top-level row, which a thousand records would bury,
+      // and a row just closed is often opened again straight away.
+      const shallow = all.filter(
+        (row) => row.kind === "bucket" || row.depth < 1,
+      );
+      const closed = walked.closed?.path;
+      const again = all.find((row) => row.path === closed);
+      const row =
+        again && step % 3 === 0
+          ? again
+          : ((step % 2 === 0 && shallow.length > 0 ? shallow : all)[
+              pick(
+                step % 2 === 0 && shallow.length > 0
+                  ? shallow.length
+                  : all.length,
+              )
+            ] as JsonNodeRow | JsonBucketRow);
+      let toggled: Toggled | null;
+      if (step % 7 === 6) {
+        // Any other change to the set: the levels under a row.
+        const { open } = expandLevels(value, {
+          from: row.kind === "bucket" ? row.container : row.path,
+          depth: 2,
+          expanded,
+          facts,
+          baseRows: previous.rows.length,
+        });
+        for (const key of open) expanded.add(key);
+        toggled = null;
+      } else {
+        toggled = toggle(value, expanded, row);
+      }
+      const at = previous.rows.indexOf(row);
+      const whole = text(flatten(value, options));
+      if (toggled !== null) {
+        const next = reflatten(value, previous, at, options);
+        expectRows(next, whole);
+        // What lies before the row is kept as it was, but for the row's own comments.
+        const remade = previous.rows
+          .slice(0, at)
+          .filter(
+            (kept, i) => kept.kind !== "comment" && next?.rows[i] !== kept,
+          );
+        expect(remade).toEqual([]);
+      }
+      const kept = walked.closed;
+      walked = rewalk(walked, toggled, value, options, inputs);
+      expectRows(walked.result, whole);
+      if (kept && toggled?.opened && kept.path === toggled.path) {
+        if (walked.result.rows.includes(kept.rows.at(-1) as JsonRow)) reused++;
+      }
+    }
+    return reused;
+  }
+
+  it("walks again only the row that opened or closed, as a whole walk would", () => {
+    const records = Array.from({ length: 1001 }, (_, i) =>
+      i % 100 === 0 ? `{"id": ${i}, "tags": [{"b": [${i}]}]}` : `{"id": ${i}}`,
+    ).join(",");
+    const keyed = Array.from({ length: 1001 }, (_, i) => `"k${i}": ${i}`).join(
+      ",",
+    );
+    const reused = agrees(
+      doc(
+        `// head\n{\n  // about meta\n  "meta": {"name": "x", "deep": {"k": [1, 2]}}, // after meta\n  "items": [${records}\n  // last\n  ],\n  "big": {${keyed}},\n  "after": [1, {"z": null}]\n  // end\n}`,
+      ),
+      60,
+    );
+    expect(reused).toBeGreaterThan(0);
+  });
+
+  it("walks a YAML document's aliases and comments as a whole walk would", () => {
+    const result = readYaml(
+      "# head\nbase: &b\n  x: 1\n  y: [1, 2] # ys\nuse: *b\nlist:\n  # first\n  - *b\n  - {z: [3, 4]}\n",
+    );
+    if (!result.ok) throw new Error(result.error.message);
+    agrees(result.document, 40);
+  });
+
+  it("gives a container that opens again the rows its closing took out", () => {
+    const value = {
+      meta: { name: "events" },
+      items: Array.from({ length: 2500 }, (_, i) => ({ id: i, ok: true })),
+    };
+    const expanded = opened({ value });
+    const options = { expanded };
+    const step = (last: Walked, path: string) =>
+      rewalk(
+        last,
+        toggle(value, expanded, node(last.result.rows, path)),
+        value,
+        options,
+        [value],
+      );
+    const before = rewalk(null, null, value, options, [value]);
+    const at = before.result.rows.findIndex((row) => row.path === "$.items");
+    // A container opening elsewhere in between keeps the closed one's rows.
+    const metaShut = step(before, "$.meta");
+    const bothShut = step(metaShut, "$.items");
+    expect(paths(bothShut.result.rows)).toEqual(["$.meta", "$.items"]);
+    const metaOpen = step(bothShut, "$.meta");
+    const again = step(metaOpen, "$.items");
+    expect(again.result).toEqual(before.result);
+    const remade = again.result.rows
+      .slice(at)
+      .filter((row, i) => row !== before.result.rows[at + i]);
+    expect(remade).toEqual([]);
+    // Any other change to the set walks it again.
+    const shutAgain = step(again, "$.items");
+    expect(shutAgain.closed?.path).toBe("$.items");
+    expanded.add("$.items[3]");
+    expect(rewalk(shutAgain, null, value, options, [value]).closed).toBeNull();
+  });
+
+  it("leaves a search, and a walk past the row budget, to a whole walk", () => {
+    const wide = Object.fromEntries(
+      Array.from({ length: 900 }, (_, i) => [`k${i}`, i]),
+    );
+    const value = Array.from({ length: 25 }, () => ({ ...wide }));
+    const expanded = new Set(Array.from({ length: 22 }, (_, i) => `$[${i}]`));
+    const previous = flatten(value, { expanded });
+    expect(previous.limited).toBe(false);
+    const row = node(previous.rows, "$[22]");
+    expanded.add(row.path);
+    const at = previous.rows.indexOf(row);
+    expect(reflatten(value, previous, at, { expanded })).toBeNull();
+    expect(flatten(value, { expanded }).limited).toBe(true);
+    expect(
+      reflatten(value, previous, at, { expanded, visible: new Set() }),
+    ).toBeNull();
   });
 });
 

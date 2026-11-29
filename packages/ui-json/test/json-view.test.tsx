@@ -924,6 +924,22 @@ describe("JsonView buckets", () => {
     expect(screen.getByText("$ [1000 … 1499]")).toBeTruthy();
   });
 
+  it("opens one menu, at an open bucket's own ⋯, beside the members it selects", async () => {
+    render(<JsonView value={items(1500)} />);
+    const button = within(rowOf(B0) as HTMLElement).getByRole("button");
+    fireEvent.pointerDown(button, { button: 0, pointerType: "mouse" });
+    await screen.findByRole("menu");
+    expect(screen.getAllByRole("menu")).toHaveLength(1);
+    // The members are selected, and their frame's ⋯ stays closed.
+    expect(rowOf("$[0]")?.getAttribute("aria-selected")).toBe("true");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      document
+        .querySelector("[data-slot=json-selection-menu] button")
+        ?.getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
   it("goes into a bucket with → and out with ←, Enter doing nothing there", () => {
     const changes: (JsonSelection | null)[] = [];
     render(

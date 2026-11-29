@@ -8,7 +8,15 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
-import { type CSSProperties, memo, type ReactNode, type Ref } from "react";
+import {
+  type CSSProperties,
+  createContext,
+  memo,
+  type ReactNode,
+  type Ref,
+  useContext,
+  useRef,
+} from "react";
 import { createPortal } from "react-dom";
 import type { JsonViewLabels } from "./labels.ts";
 import {
@@ -18,7 +26,7 @@ import {
   type JsonNodeRow,
   type JsonRow,
 } from "./tree.ts";
-import type { JsonSummaryToken } from "./types.ts";
+import type { JsonSummary, JsonSummaryToken } from "./types.ts";
 
 const VALUE_CLASS: Record<JsonKind, string> = {
   string: "text-warning",
@@ -177,13 +185,8 @@ const FOCUS_RING =
 /** The selection's right edge, which the selected rows' content reaches. */
 const REACH_SELECTION = { minWidth: "var(--json-sel-right)" };
 
-export interface RowMenuProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  /** The items, asked for only while the menu is open. */
-  items: () => ReactNode;
-  onCloseAutoFocus: (event: Event) => void;
-}
+/** Asks for the menu of the row with this key, a node's path or a bucket's key, open or closed. */
+export type OnRowMenu = (key: string, open: boolean) => void;
 
 export interface JsonRowViewProps {
   row: JsonRow;
@@ -203,47 +206,143 @@ export interface JsonRowViewProps {
   focused: boolean;
   /** The row is the one the keyboard and the ⋯ menu follow, or its key is selected: its ⋯ shows. */
   showMenu: boolean;
-  menu: RowMenuProps | null;
+  /** The view's menu is open at this row's ⋯. */
+  menuOpen: boolean;
+  /** One function for every row, so a row that did not change is not drawn again. */
+  onMenu: OnRowMenu;
   measureRef?: Ref<HTMLDivElement>;
 }
 
-function MenuButton({
+/** The view's menu's id; the ⋯ it is open at is `<id>-button`, which names it. */
+const MenuIdContext = createContext("");
+
+/**
+ * The menu every ⋯ in the view opens, one root for them all: a root under each row's ⋯ cost
+ * each row on screen a menu's render on every toggle. It stands at the ⋯ that holds its trigger,
+ * which only the ⋯ it is open at does.
+ */
+export function RowMenu({
+  id,
+  open,
   label,
-  menu,
+  items,
+  onClose,
+  onCloseAutoFocus,
+  children,
+}: {
+  id: string;
+  open: boolean;
+  /** What a phone's sheet calls the menu; elsewhere it is named by its ⋯. */
+  label: string;
+  /** The items, asked for only while the menu is open. */
+  items: () => ReactNode;
+  onClose: () => void;
+  onCloseAutoFocus: (event: Event) => void;
+  children: ReactNode;
+}) {
+  return (
+    <MenuIdContext.Provider value={id}>
+      <DropdownMenu open={open} onOpenChange={(next) => !next && onClose()}>
+        {children}
+        {open && (
+          <DropdownMenuContent
+            id={id}
+            aria-labelledby={`${id}-button`}
+            aria-label={label}
+            align="end"
+            className="w-auto min-w-56"
+            onCloseAutoFocus={onCloseAutoFocus}
+          >
+            {items()}
+          </DropdownMenuContent>
+        )}
+      </DropdownMenu>
+    </MenuIdContext.Provider>
+  );
+}
+
+/**
+ * A ⋯: a plain button that asks the view for its menu, opening on a press as a menu trigger
+ * does, and on a tap's click. While its menu is open it holds the menu's trigger, laid over it,
+ * which the menu is placed against.
+ */
+const MenuButton = memo(function MenuButton({
+  label,
+  menuKey,
+  open,
+  onMenu,
   className,
 }: {
   label: string;
-  menu: RowMenuProps | null;
+  menuKey: string;
+  open: boolean;
+  onMenu: OnRowMenu;
   className: string;
 }) {
+  const menuId = useContext(MenuIdContext);
+  // What a tap leaves the menu as, decided at its pointerdown: by its click, a tap that dismissed
+  // the open menu reads it closed already.
+  const tap = useRef<boolean | null>(null);
   return (
-    <DropdownMenu open={menu?.open ?? false} onOpenChange={menu?.onOpenChange}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          tabIndex={-1}
-          aria-label={label}
-          data-slot="json-row-menu"
-          // A press leaves the focus on the tree.
-          onMouseDown={(event) => event.preventDefault()}
-          className={cn(ABOVE, "text-muted-foreground", className)}
-        >
-          <MoreHorizontalIcon />
-        </Button>
-      </DropdownMenuTrigger>
-      {menu?.open && (
-        <DropdownMenuContent
-          align="end"
-          className="w-auto min-w-56"
-          onCloseAutoFocus={menu.onCloseAutoFocus}
-        >
-          {menu.items()}
-        </DropdownMenuContent>
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon-xs"
+      tabIndex={-1}
+      id={open ? `${menuId}-button` : undefined}
+      aria-label={label}
+      aria-haspopup="menu"
+      aria-expanded={open}
+      aria-controls={open ? menuId : undefined}
+      data-state={open ? "open" : "closed"}
+      data-slot="json-row-menu"
+      // A press leaves the focus on the tree.
+      onMouseDown={(event) => event.preventDefault()}
+      onPointerDown={(event) => {
+        tap.current = null;
+        if (event.button !== 0 || event.ctrlKey) return;
+        // A finger lands on a ⋯ at the start of every scroll that crosses it: a tap waits for
+        // its click, which the browser withholds once the touch has become a scroll.
+        if (event.pointerType === "touch" || event.pointerType === "pen") {
+          tap.current = !open;
+          return;
+        }
+        onMenu(menuKey, !open);
+        // Leaves the focus for the menu to take.
+        if (!open) event.preventDefault();
+      }}
+      onClick={() => {
+        const next = tap.current;
+        tap.current = null;
+        if (next !== null && next !== open) onMenu(menuKey, next);
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" || event.key === " ") onMenu(menuKey, !open);
+        else if (event.key === "ArrowDown") onMenu(menuKey, true);
+        else return;
+        event.preventDefault();
+      }}
+      className={cn(ABOVE, "text-muted-foreground", className)}
+    >
+      <MoreHorizontalIcon />
+      {open && (
+        <DropdownMenuTrigger asChild>
+          {/* Over the button's border box: an absolute box starts inside the border. */}
+          <span
+            aria-hidden
+            className="pointer-events-none absolute -inset-px"
+          />
+        </DropdownMenuTrigger>
       )}
-    </DropdownMenu>
+    </Button>
   );
-}
+});
+
+const SELECTION_BUTTON = cn(
+  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-xs raymond:bg-primary raymond:text-primary-foreground",
+  HELD,
+  ON_LAST_LINE,
+);
 
 /**
  * The selection's ⋯, inside its frame at the bottom right of the part in view: held to the view's
@@ -255,13 +354,17 @@ export function SelectionMenu({
   height,
   wrap,
   label,
-  menu,
+  menuKey,
+  open,
+  onMenu,
 }: {
   top: number;
   height: number;
   wrap: boolean;
   label: string;
-  menu: RowMenuProps;
+  menuKey: string;
+  open: boolean;
+  onMenu: OnRowMenu;
 }) {
   return (
     <div
@@ -275,12 +378,10 @@ export function SelectionMenu({
     >
       <MenuButton
         label={label}
-        menu={menu}
-        className={cn(
-          "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-xs raymond:bg-primary raymond:text-primary-foreground",
-          HELD,
-          ON_LAST_LINE,
-        )}
+        menuKey={menuKey}
+        open={open}
+        onMenu={onMenu}
+        className={SELECTION_BUTTON}
       />
     </div>
   );
@@ -379,6 +480,253 @@ function rowStyle(start: number, wrap: boolean): CSSProperties {
 const ROW_BASE =
   "group/row absolute left-0 flex cursor-default font-mono text-data select-none";
 
+function sameSummary(a: JsonSummary | null, b: JsonSummary | null): boolean {
+  if (a === b) return true;
+  if (a === null || b === null) return false;
+  if (a.name !== b.name || a.text !== b.text) return false;
+  if (a.tags.length !== b.tags.length) return false;
+  for (let i = 0; i < a.tags.length; i++) {
+    const x = a.tags[i];
+    const y = b.tags[i];
+    if (
+      x?.key !== y?.key ||
+      x?.text !== y?.text ||
+      Boolean(x?.emphasis) !== Boolean(y?.emphasis)
+    ) {
+      return false;
+    }
+  }
+  if (a.args === b.args) return true;
+  if (a.args === null || b.args === null || a.args.length !== b.args.length) {
+    return false;
+  }
+  return a.args.every(
+    (x, i) => x.kind === b.args?.[i]?.kind && x.text === b.args?.[i]?.text,
+  );
+}
+
+/**
+ * Whether two rows draw the same. Each walk of the tree builds its rows anew, so a row that did
+ * not change is a new object all the same; its value is compared by reference, never walked.
+ */
+function sameRow(a: JsonRow, b: JsonRow): boolean {
+  if (a === b) return true;
+  if (a.kind !== b.kind || a.path !== b.path) return false;
+  const x = a as unknown as Record<string, unknown>;
+  const y = b as unknown as Record<string, unknown>;
+  for (const key in x) {
+    if (Object.is(x[key], y[key])) continue;
+    if (key === "summary") {
+      if (
+        sameSummary(x[key] as JsonSummary | null, y[key] as JsonSummary | null)
+      ) {
+        continue;
+      }
+      return false;
+    }
+    if (key === "keys") {
+      const p = x[key] as [string, string] | null;
+      const q = y[key] as [string, string] | null;
+      if (p !== null && q !== null && p[0] === q[0] && p[1] === q[1]) continue;
+    }
+    return false;
+  }
+  return true;
+}
+
+function sameProps<P extends { row: JsonRow }>(prev: P, next: P): boolean {
+  for (const key in next) {
+    if (key === "row") {
+      if (!sameRow(prev.row, next.row)) return false;
+    } else if (!Object.is(prev[key], next[key])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+interface RowContentProps {
+  row: JsonRow;
+  wrap: boolean;
+  needle: string;
+  labels: JsonViewLabels;
+  keySelected: boolean;
+  valueSelected: boolean;
+  joinsNext: boolean;
+}
+
+/**
+ * What a row shows, inside the element that names it. Apart from the row so that a row only
+ * moved, below a container that opened or closed, is placed again without being drawn again.
+ */
+const RowContent = memo(function RowContent({
+  row,
+  wrap,
+  needle,
+  labels,
+  keySelected,
+  valueSelected,
+  joinsNext,
+}: RowContentProps) {
+  if (row.kind === "comment") {
+    return (
+      <>
+        <span
+          data-part="gutter"
+          className="flex-none self-stretch"
+          style={{ width: `calc(${indentOf(row.depth)} + 0.875rem)` }}
+        />
+        <span
+          data-end
+          className={cn(
+            ABOVE,
+            "text-muted-foreground",
+            wrap &&
+              cn("min-w-0 flex-1 break-all whitespace-pre-wrap", LINE_BAND),
+          )}
+        >
+          <Highlight text={row.text} needle={needle} />
+        </span>
+      </>
+    );
+  }
+
+  if (row.kind === "bucket") {
+    return (
+      <>
+        <Gutter depth={row.depth} expandable expanded={row.expanded} />
+        <span
+          className={cn(
+            "relative flex min-w-0 flex-1 self-stretch pr-1.5",
+            wrap ? cn("items-start", PIECE_BAND) : "items-center",
+          )}
+        >
+          {/* Structure, not data: an index's grey, no key colour, no search marks. */}
+          <span
+            data-part="value"
+            data-end
+            className={cn(
+              ABOVE,
+              "text-muted-foreground",
+              wrap && "min-w-0 flex-1 truncate",
+            )}
+          >
+            {row.label}
+          </span>
+        </span>
+      </>
+    );
+  }
+
+  const container = isContainer(row.kind);
+  const hasKey = row.key !== null && row.index === null;
+  return (
+    <>
+      <Gutter
+        depth={row.depth}
+        expandable={row.expandable}
+        expanded={row.expanded}
+      />
+      {hasKey ? (
+        <>
+          <span
+            data-part="key"
+            data-in-selection={keySelected || undefined}
+            className={cn(
+              "relative flex-none text-primary",
+              wrap && cn("max-w-1/2 break-all whitespace-pre-wrap", LINE_BAND),
+              keySelected && cn(KEY_PIECE, "-mx-0.5 px-0.5", SELECTED_TEXT),
+            )}
+          >
+            <span className={ABOVE}>
+              <Highlight text={row.key as string} needle={needle} />
+            </span>
+          </span>
+          <span
+            data-part="gutter"
+            className={cn(
+              ABOVE,
+              "flex-none text-muted-foreground",
+              wrap && LINE_BAND,
+            )}
+          >
+            :&nbsp;
+          </span>
+        </>
+      ) : row.index !== null ? (
+        <span
+          data-part="gutter"
+          className={cn(
+            ABOVE,
+            "flex-none text-muted-foreground",
+            wrap && LINE_BAND,
+          )}
+        >
+          <Highlight text={String(row.index)} needle={needle} />
+          :&nbsp;
+        </span>
+      ) : null}
+      <span
+        data-in-selection={valueSelected || undefined}
+        className={cn(
+          "relative flex min-w-0 flex-1 self-stretch pr-1.5",
+          wrap ? cn("items-start", PIECE_BAND) : "items-center",
+          valueSelected && cn(PIECE, joinsNext && JOINS_NEXT, SELECTED_TEXT),
+        )}
+      >
+        <span
+          data-part="value"
+          data-end
+          className={cn(
+            ABOVE,
+            VALUE_CLASS[row.kind],
+            wrap &&
+              (container
+                ? cn("min-w-0 flex-1 truncate", containerTailClass(row))
+                : "min-w-0 flex-1 break-all whitespace-pre-wrap"),
+          )}
+        >
+          {row.mark !== null && (
+            <span data-mark className="text-muted-foreground">
+              <Highlight text={row.mark} needle={needle} />
+              {(row.preview !== "" || row.summary !== null) && <>&nbsp;</>}
+            </span>
+          )}
+          {container ? (
+            <>
+              <span>{row.preview}</span>
+              <Summary row={row} />
+            </>
+          ) : (
+            <Highlight text={row.preview} needle={needle} />
+          )}
+          {row.truncated && (
+            <Badge
+              variant="outline"
+              className="ml-2 align-middle font-normal text-muted-foreground tabular-nums"
+            >
+              {labels.chars(formatChars(row.size))}
+            </Badge>
+          )}
+        </span>
+        {row.trailing !== null && (
+          <span
+            data-part="value"
+            data-end
+            className={cn(
+              ABOVE,
+              "ml-[2ch] flex-none text-muted-foreground",
+              wrap && "min-w-0 shrink break-all whitespace-pre-wrap",
+            )}
+          >
+            <Highlight text={row.trailing} needle={needle} />
+          </span>
+        )}
+      </span>
+    </>
+  );
+}, sameProps);
+
 function JsonRowViewImpl({
   row,
   id,
@@ -393,7 +741,8 @@ function JsonRowViewImpl({
   keySelected,
   focused,
   showMenu,
-  menu,
+  menuOpen,
+  onMenu,
   measureRef,
 }: JsonRowViewProps) {
   const layout = wrap
@@ -407,6 +756,17 @@ function JsonRowViewImpl({
   const reach = inBlock || valueSelected;
   // Under wrap every row's content runs to the ⋯'s room already.
   const reachStyle = reach && !wrap ? REACH_SELECTION : undefined;
+  const shown = (
+    <RowContent
+      row={row}
+      wrap={wrap}
+      needle={needle}
+      labels={labels}
+      keySelected={keySelected}
+      valueSelected={valueSelected}
+      joinsNext={joinsNext}
+    />
+  );
 
   if (row.kind === "comment") {
     // A comment its member's row reads out is hidden here, so browse mode and the keyboard,
@@ -440,22 +800,7 @@ function JsonRowViewImpl({
           )}
           style={reachStyle}
         >
-          <span
-            data-part="gutter"
-            className="flex-none self-stretch"
-            style={{ width: `calc(${indentOf(row.depth)} + 0.875rem)` }}
-          />
-          <span
-            data-end
-            className={cn(
-              ABOVE,
-              "text-muted-foreground",
-              wrap &&
-                cn("min-w-0 flex-1 break-all whitespace-pre-wrap", LINE_BAND),
-            )}
-          >
-            <Highlight text={row.text} needle={needle} />
-          </span>
+          {shown}
         </span>
         <span aria-hidden className={cn(SLOT, "w-control-xs")} />
       </div>
@@ -480,7 +825,9 @@ function JsonRowViewImpl({
     ) : (
       <MenuButton
         label={labels.rowActions(name)}
-        menu={menu}
+        menuKey={row.path}
+        open={menuOpen}
+        onMenu={onMenu}
         // After the row's content; held at the view's right edge when the row runs past it,
         // on the ground so the text under it does not show.
         className={cn(
@@ -523,34 +870,13 @@ function JsonRowViewImpl({
           className={blockClass}
           style={reachStyle}
         >
-          <Gutter depth={row.depth} expandable expanded={row.expanded} />
-          <span
-            className={cn(
-              "relative flex min-w-0 flex-1 self-stretch pr-1.5",
-              wrap ? cn("items-start", PIECE_BAND) : "items-center",
-            )}
-          >
-            {/* Structure, not data: an index's grey, no key colour, no search marks. */}
-            <span
-              data-part="value"
-              data-end
-              className={cn(
-                ABOVE,
-                "text-muted-foreground",
-                wrap && "min-w-0 flex-1 truncate",
-              )}
-            >
-              {row.label}
-            </span>
-          </span>
+          {shown}
         </span>
         {ownMenu(`${row.container} ${row.label}`)}
       </div>
     );
   }
 
-  const container = isContainer(row.kind);
-  const hasKey = row.key !== null && row.index === null;
   const said = keySelected
     ? labels.keySelected
     : valueSelected
@@ -590,108 +916,7 @@ function JsonRowViewImpl({
         className={blockClass}
         style={reachStyle}
       >
-        <Gutter
-          depth={row.depth}
-          expandable={row.expandable}
-          expanded={row.expanded}
-        />
-        {hasKey ? (
-          <>
-            <span
-              data-part="key"
-              data-in-selection={keySelected || undefined}
-              className={cn(
-                "relative flex-none text-primary",
-                wrap &&
-                  cn("max-w-1/2 break-all whitespace-pre-wrap", LINE_BAND),
-                keySelected && cn(KEY_PIECE, "-mx-0.5 px-0.5", SELECTED_TEXT),
-              )}
-            >
-              <span className={ABOVE}>
-                <Highlight text={row.key as string} needle={needle} />
-              </span>
-            </span>
-            <span
-              data-part="gutter"
-              className={cn(
-                ABOVE,
-                "flex-none text-muted-foreground",
-                wrap && LINE_BAND,
-              )}
-            >
-              :&nbsp;
-            </span>
-          </>
-        ) : row.index !== null ? (
-          <span
-            data-part="gutter"
-            className={cn(
-              ABOVE,
-              "flex-none text-muted-foreground",
-              wrap && LINE_BAND,
-            )}
-          >
-            <Highlight text={String(row.index)} needle={needle} />
-            :&nbsp;
-          </span>
-        ) : null}
-        <span
-          data-in-selection={valueSelected || undefined}
-          className={cn(
-            "relative flex min-w-0 flex-1 self-stretch pr-1.5",
-            wrap ? cn("items-start", PIECE_BAND) : "items-center",
-            valueSelected && cn(PIECE, joinsNext && JOINS_NEXT, SELECTED_TEXT),
-          )}
-        >
-          <span
-            data-part="value"
-            data-end
-            className={cn(
-              ABOVE,
-              VALUE_CLASS[row.kind],
-              wrap &&
-                (container
-                  ? cn("min-w-0 flex-1 truncate", containerTailClass(row))
-                  : "min-w-0 flex-1 break-all whitespace-pre-wrap"),
-            )}
-          >
-            {row.mark !== null && (
-              <span data-mark className="text-muted-foreground">
-                <Highlight text={row.mark} needle={needle} />
-                {(row.preview !== "" || row.summary !== null) && <>&nbsp;</>}
-              </span>
-            )}
-            {container ? (
-              <>
-                <span>{row.preview}</span>
-                <Summary row={row} />
-              </>
-            ) : (
-              <Highlight text={row.preview} needle={needle} />
-            )}
-            {row.truncated && (
-              <Badge
-                variant="outline"
-                className="ml-2 align-middle font-normal text-muted-foreground tabular-nums"
-              >
-                {labels.chars(formatChars(row.size))}
-              </Badge>
-            )}
-          </span>
-          {row.trailing !== null && (
-            <span
-              data-part="value"
-              data-end
-              className={cn(
-                ABOVE,
-                "ml-[2ch] flex-none text-muted-foreground",
-                wrap && "min-w-0 shrink break-all whitespace-pre-wrap",
-              )}
-            >
-              <Highlight text={row.trailing} needle={needle} />
-            </span>
-          )}
-        </span>
+        {shown}
       </span>
       {ownMenu(row.path)}
     </div>
@@ -737,4 +962,4 @@ function Gutter({
   );
 }
 
-export const JsonRowView = memo(JsonRowViewImpl);
+export const JsonRowView = memo(JsonRowViewImpl, sameProps);
