@@ -354,6 +354,59 @@ describe("Toolbar", () => {
     ).toBe("true");
   });
 
+  it("makes no toolbar of a group in the bar, whatever may be chosen in it", async () => {
+    render(
+      <>
+        <Toolbar aria-label="Issues">
+          <ToolbarGroup>
+            <ToolbarButton aria-label="Refresh">
+              <Icon />
+            </ToolbarButton>
+          </ToolbarGroup>
+          <ToolbarGroup selection="multiple">
+            <ToolbarButton value="grouped" aria-label="Grouped">
+              <Icon />
+            </ToolbarButton>
+          </ToolbarGroup>
+          <ToolbarGroup label="Text style" selection="multiple">
+            <ToolbarButton value="bold" aria-label="Bold">
+              <Icon />
+            </ToolbarButton>
+          </ToolbarGroup>
+          <ToolbarGroup label="Alignment" selection="single">
+            <ToolbarButton value="left" aria-label="Left">
+              <Icon />
+            </ToolbarButton>
+          </ToolbarGroup>
+          <ToolbarGroup label="Marks" selection="multiple" role="toolbar">
+            <ToolbarButton value="code" aria-label="Code">
+              <Icon />
+            </ToolbarButton>
+          </ToolbarGroup>
+        </Toolbar>
+        <ToolbarGroup label="Alone" selection="multiple">
+          <ToolbarButton value="italic" aria-label="Italic">
+            <Icon />
+          </ToolbarButton>
+        </ToolbarGroup>
+      </>,
+    );
+    await settle();
+    const groups = [
+      ...document.querySelectorAll("[data-slot=toolbar-group]"),
+    ].map((el) => [el.getAttribute("role"), el.getAttribute("aria-label")]);
+    expect(groups).toEqual([
+      ["group", null],
+      ["group", null],
+      ["group", "Text style"],
+      ["radiogroup", "Alignment"],
+      // The caller's own role stands.
+      ["toolbar", "Marks"],
+      // Alone it moves its own focus, as a toolbar does.
+      ["toolbar", "Alone"],
+    ]);
+  });
+
   it("follows a pressed toggle into the menu as a check item, and a link as a link", async () => {
     const onStar = vi.fn();
     render(

@@ -597,6 +597,10 @@ function GroupBar(props: ToolbarGroupProps) {
       ) : (
         <Root
           type="multiple"
+          // Radix makes it a toolbar. In one, the arrow keys are the bar's,
+          // so it is a group of the bar's commands, as one of plain commands
+          // is; alone, it moves its own focus and stays a toolbar.
+          role={unit.internal ? "group" : "toolbar"}
           value={[...values]}
           onValueChange={(next: string[]) => set(next)}
           {...shared}
