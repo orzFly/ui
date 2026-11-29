@@ -79,7 +79,7 @@ export function LevelChips({
           // below it, as a Toggle does, so the lines of chips that wrap share
           // no tap.
           className={cn(
-            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:pressed-cue aria-pressed:no-underline aria-pressed:opacity-100",
+            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs aria-pressed:pressed-cue aria-pressed:no-underline aria-pressed:opacity-100",
             RAYMOND_LATCH,
           )}
           onClick={onClick(key)}
@@ -156,10 +156,7 @@ function Toggle({
       aria-label={label}
       title={label}
       aria-pressed={pressed}
-      className={cn(
-        "aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:pressed-cue",
-        RAYMOND_LATCH,
-      )}
+      className={cn("aria-pressed:pressed-cue", RAYMOND_LATCH)}
       onClick={() => onPressed(!pressed)}
     >
       {children}

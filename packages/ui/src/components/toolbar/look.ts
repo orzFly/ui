@@ -10,11 +10,11 @@ export const FLAT =
 /**
  * A toggle of a `ToolbarGroup` with a `selection`, which Radix marks with
  * `data-state=on` (and a single choice with `aria-checked` rather than
- * `aria-pressed`): filled and ringed as a segmented control's pressed one,
- * latched under raymond.
+ * `aria-pressed`): held down as a key that stays down is, latched under
+ * raymond.
  */
 export const TOGGLE =
-  "data-[state=on]:bg-muted data-[state=on]:text-foreground data-[state=on]:pressed-cue raymond:data-[state=on]:bg-(--3d-highlight) raymond:data-[state=on]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=on]:bg-size-[2px_2px] raymond:data-[state=on]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "data-[state=on]:pressed-cue raymond:data-[state=on]:bg-(--3d-highlight) raymond:data-[state=on]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=on]:bg-size-[2px_2px] raymond:data-[state=on]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
 
 export type ToolbarSize = "xs" | "sm" | "default";
 

@@ -346,7 +346,8 @@
       0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent);
     --state-cue: linear-gradient(currentColor, currentColor);
     --pressed-cue:
-      inset 0 0 0 1px var(--input),
+      inset 0 0 0 1px
+      oklch(from var(--input) calc(l + var(--step-key-held-edge)) c h),
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
     --tab-cue: inset 0 2px 0 0 var(--primary);
     --tab-line-cue: inset 0 -2px 0 0 var(--primary);
@@ -384,7 +385,8 @@
     --shadow-pressed: inset 0 1px 3px
       color-mix(in oklab, var(--shadow-tint) 70%, transparent);
     --pressed-cue:
-      inset 0 0 0 1px var(--input),
+      inset 0 0 0 1px
+      oklch(from var(--input) calc(l + var(--step-key-held-edge)) c h),
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
     --lift: 0 1px 2px color-mix(in oklab, var(--shadow-tint) 80%, transparent);
     --shadow-place: 0 1px 3px
@@ -497,11 +499,16 @@
   background-size: 2px 50%;
   background-repeat: no-repeat;
 }
-/* A pressed toggle (`aria-pressed:pressed-cue`): its fill measures barely
-   over 1:1 against the bar or track it sits on, so the field edge rings it,
-   held to 3:1, and it stays sunk as a held button is. */
+/* A command that stays on (`aria-pressed:pressed-cue`), a bare one on a
+   bar included: held down as a key that stays down is, the held step for its
+   fill, its edge a step toward the words, sunk. */
 @utility pressed-cue {
-  box-shadow: var(--pressed-cue);
+  border-color: oklch(
+    from var(--input) calc(l + var(--step-key-held-edge)) c h
+  );
+  background-color: oklch(from var(--card) calc(l + var(--step-key-held)) c h);
+  color: var(--foreground);
+  box-shadow: var(--shadow-pressed);
 }
 
 /* The current tab: a white box joined to its content, with a 2px primary

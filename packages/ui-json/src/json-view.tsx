@@ -1434,7 +1434,7 @@ function JsonViewBody({
       <ToolbarButton
         {...command(labels.wrap)}
         aria-pressed={wrap}
-        className="aria-pressed:bg-accent aria-pressed:pressed-cue"
+        className="aria-pressed:pressed-cue"
         onClick={() => setWrap(!wrap)}
       >
         <WrapTextIcon />

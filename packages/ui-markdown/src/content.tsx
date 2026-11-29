@@ -1,6 +1,5 @@
 import { Button } from "@orz/ui/components/button";
 import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   ContentLoading,
@@ -71,10 +70,7 @@ function MarkdownDocument({
       tooltip={
         showSource ? "Back to the rendered document" : "The markdown as written"
       }
-      className={cn(
-        "font-normal text-muted-foreground",
-        showSource && "bg-muted text-foreground pressed-cue",
-      )}
+      className="font-normal text-muted-foreground aria-pressed:pressed-cue"
       onClick={() => setShowSource((shown) => !shown)}
     >
       <CodeIcon />

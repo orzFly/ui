@@ -896,7 +896,7 @@ export function AnsiView({
         aria-label="Wrap lines"
         title="Wrap lines"
         aria-pressed={wrap}
-        className="aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:pressed-cue"
+        className="aria-pressed:pressed-cue"
         onClick={() => setWrap((on) => !on)}
       >
         <WrapTextIcon />
@@ -1021,7 +1021,7 @@ export function AnsiView({
       <ToolbarButton
         aria-label="Wrap lines"
         aria-pressed={wrap}
-        className="aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:pressed-cue"
+        className="aria-pressed:pressed-cue"
         onClick={() => setWrap((on) => !on)}
       >
         <WrapTextIcon />
