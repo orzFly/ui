@@ -20,11 +20,6 @@ export const CHECKBOX_BOX =
 export const CHECKBOX_INDICATOR =
   "group grid place-content-center text-current [&>svg]:size-3.5 raymond:size-1.75 raymond:[&>svg]:hidden raymond:bg-no-repeat raymond:data-[state=checked]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M6%200h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z%27/%3E%3C/svg%3E')] raymond:data-[state=indeterminate]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M1%203h5v2H1z%27/%3E%3C/svg%3E')]";
 
-// A size class of their own, which the indicator's outranks: a row that sizes
-// every unsized icon it holds (a FilterMenu's) would otherwise outrank the
-// indicator and draw them a full 16px, past the box's border.
-const ICON = "size-3.5";
-
 /**
  * A checkbox drawn and not operated: the look of a `Checkbox` in `state`, for
  * a row that is picked as a whole. Hidden from a screen reader, which hears
@@ -55,15 +50,8 @@ export function CheckboxMark({
     >
       {state !== "unchecked" && (
         <span data-state={state} className={CHECKBOX_INDICATOR}>
-          <CheckIcon
-            className={cn(ICON, "group-data-[state=indeterminate]:hidden")}
-          />
-          <MinusIcon
-            className={cn(
-              ICON,
-              "hidden group-data-[state=indeterminate]:block",
-            )}
-          />
+          <CheckIcon className="group-data-[state=indeterminate]:hidden" />
+          <MinusIcon className="hidden group-data-[state=indeterminate]:block" />
         </span>
       )}
     </span>

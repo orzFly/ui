@@ -19,6 +19,7 @@ import { useMenuSheetRoom } from "./menu-sheet/room.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
+import { ROW_ICONS } from "./row-icons.ts";
 
 /** From `Select` to its trigger, which decides the form, and its content. */
 const SelectFormContext = createContext<
@@ -251,7 +252,8 @@ function SelectItem({
         // Under raymond a highlighted item takes the highlight colour, the
         // palette's primary; accent stays the soft fill an app's rows use.
         // The highlight alone marks the picked item: no check.
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 raymond:pr-1.5 raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)]",
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 raymond:pr-1.5 raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)]",
+        ROW_ICONS,
         className,
       )}
       {...props}

@@ -38,6 +38,7 @@ import {
 } from "./dropdown-menu.tsx";
 import { Input } from "./input.tsx";
 import { Popover, PopoverAnchor, PopoverContent } from "./popover.tsx";
+import { ROW_ICONS } from "./row-icons.ts";
 import { Skeleton } from "./skeleton.tsx";
 
 /** What a row's render function knows about the row it draws. */
@@ -2359,7 +2360,8 @@ function TreeItem({
         context.activate(event, place);
       }}
       className={cn(
-        "flex min-w-0 flex-1 items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex min-w-0 flex-1 items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none",
+        ROW_ICONS,
         // A row cut or being dragged fades, as Explorer fades a cut file.
         "group-data-cut/tree-row:[&_svg]:opacity-50 group-data-dragging/tree-row:[&_svg]:opacity-50",
         // A row drawn without a TreeLabel takes raymond's highlight and focus

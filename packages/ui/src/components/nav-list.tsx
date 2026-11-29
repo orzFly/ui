@@ -4,6 +4,7 @@ import * as React from "react";
 
 import { isPlainPress } from "../lib/link.ts";
 import { cn } from "../lib/utils.ts";
+import { ROW_ICONS } from "./row-icons.ts";
 
 /**
  * How a column of places is drawn. `rows` tiles full rows, the current one in the state fill
@@ -109,8 +110,8 @@ const indent = (
     : style;
 
 const LINK: Record<NavListVariant, string> = {
-  rows: "relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:shadow-place data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-  rail: "-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px]",
+  rows: `relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:shadow-place data-current:state-cue ${ROW_ICONS}`,
+  rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px] ${ROW_ICONS}`,
 };
 
 function NavListLink({

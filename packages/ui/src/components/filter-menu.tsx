@@ -42,6 +42,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "./popover.tsx";
+import { ROW_ICONS } from "./row-icons.ts";
 import { RovingItem, RovingTaken } from "./toolbar/command.tsx";
 import { OverflowName, OverflowValue } from "./toolbar/overflow.tsx";
 import {
@@ -351,14 +352,17 @@ const GRACE_MS = 300;
 // Under raymond the highlighted row fills with the highlight colour, the
 // palette's primary, as DropdownMenu's items do.
 const ROW_CLASS =
-  "group/option relative flex w-full cursor-default items-center rounded-item text-ui min-h-row touch:min-h-touch select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+  "group/option relative flex w-full cursor-default items-center rounded-item text-ui min-h-row touch:min-h-touch select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
+
+/** A row with the sizing of the icons it holds. */
+const ROW = cn(ROW_CLASS, ROW_ICONS);
 
 const CELL_CLASS = "gap-1.5 py-1 pl-1.5";
 
 // A checkbox's mark keeps the window's text colour under raymond: its dash
 // is drawn in the current colour, which would go white on the box's white.
 const OPTION_CLASS = cn(
-  ROW_CLASS,
+  ROW,
   CELL_CLASS,
   "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue raymond:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
 );
@@ -1585,7 +1589,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 data-disabled={row.disabled ? "" : undefined}
                 className={
                   split
-                    ? ROW_CLASS
+                    ? ROW
                     : cn(
                         OPTION_CLASS,
                         // Room after the content for the check, which a

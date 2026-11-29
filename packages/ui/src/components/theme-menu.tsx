@@ -517,10 +517,7 @@ export function ThemeMenu({
               onCustomize(theme.id, slot);
             }}
           >
-            {/* The row gives an icon that sets no size its own 16px, in a
-                rule that comes after Button's, so the pencil carries
-                icon-xs's size itself. */}
-            <PencilIcon className="size-3" />
+            <PencilIcon />
           </Button>
         )}
         <SchemeMarks theme={theme} />

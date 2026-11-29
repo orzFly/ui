@@ -784,6 +784,10 @@ describe("ThemeMenu: onCustomize", () => {
     const edit = screen.getByRole("button", { name: "Edit Sunrise" });
     // A Button, so it takes the style's xs size and a touch hit area.
     expect(edit.dataset.size).toBe("icon-xs");
+    // With no size of its own: the row's sizing leaves the button's alone.
+    expect(edit.querySelector("svg")?.getAttribute("class")).not.toMatch(
+      /size-/,
+    );
     expect(drawnIconSize(edit)).toBe(buttonIconSize("icon-xs"));
     fireEvent.click(edit);
     expect(onCustomize).toHaveBeenLastCalledWith("custom-sunrise", "ui");
