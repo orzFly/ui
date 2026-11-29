@@ -126,8 +126,12 @@ only pull them away. Its failure still toasts, since the button cannot say why i
 
 - Toasts stack in a corner, out of the way of the work. Hovering one pauses its timer, so it can be
   read and its action taken.
-- A toast's action is reachable from the keyboard; still, anything that matters is also reachable
-  where it happened, since a toast may be gone before focus reaches it.
+- A toast shows over every overlay and takes the pointer there too: pressing it, or its action,
+  closes nothing beneath it.
+- A toast's action is reachable from the keyboard. Alt+T moves the focus to the toasts, from
+  inside an open Dialog, Sheet, Popover or menu as well, and Tab past them, Escape or the action
+  itself takes it back where it was. Still, anything that matters is also reachable where it
+  happened, since a toast may be gone before focus reaches it.
 
 ### Touch
 

@@ -1,0 +1,334 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
+import { type ReactElement, useState } from "react";
+import { toast } from "sonner";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "../src/components/dialog.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "../src/components/popover.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
+import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
+import { Toaster } from "../src/components/sonner.tsx";
+
+// A delete inside an overlay is done at once and toasted with Undo, as the
+// Destructive actions guideline has it; the toast comes up while the overlay
+// is still open, over it (UI-363).
+
+/** Controlled only, so it opens with state a dismissal can close. */
+function OpenConfirmDialog() {
+  const [open, setOpen] = useState(true);
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Delete the label?"
+      confirmLabel="Delete"
+      onConfirm={() => {}}
+    />
+  );
+}
+
+interface Layer {
+  name: string;
+  ui: ReactElement;
+  /** The overlay's surface while it is open. */
+  surface: () => HTMLElement | null;
+  /** Whether it holds the page still, the pointer turned off on it. */
+  modal: boolean;
+  /** Whether its focus trap takes branches: Radix's Select's does not. */
+  keyboard: boolean;
+  /** A menu hands focus that comes back to itself on to its first item. */
+  roves?: boolean;
+}
+
+const LAYERS: Layer[] = [
+  {
+    name: "Dialog",
+    ui: (
+      <Dialog defaultOpen>
+        <DialogContent>
+          <DialogTitle>Labels</DialogTitle>
+          <input aria-label="Name" />
+        </DialogContent>
+      </Dialog>
+    ),
+    surface: () => screen.queryByRole("dialog"),
+    modal: true,
+    keyboard: true,
+  },
+  {
+    name: "ConfirmDialog",
+    ui: <OpenConfirmDialog />,
+    surface: () => screen.queryByRole("dialog"),
+    modal: true,
+    keyboard: true,
+  },
+  {
+    name: "Sheet",
+    ui: (
+      <Sheet defaultOpen>
+        <SheetContent>
+          <SheetTitle>Labels</SheetTitle>
+          <input aria-label="Name" />
+        </SheetContent>
+      </Sheet>
+    ),
+    surface: () => screen.queryByRole("dialog"),
+    modal: true,
+    keyboard: true,
+  },
+  {
+    name: "DropdownMenu",
+    ui: (
+      <DropdownMenu defaultOpen>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    ),
+    surface: () => screen.queryByRole("menu"),
+    modal: true,
+    roves: true,
+    keyboard: true,
+  },
+  {
+    name: "modal Popover",
+    ui: (
+      <Popover defaultOpen modal>
+        <PopoverTrigger>Labels</PopoverTrigger>
+        <PopoverContent>
+          <input aria-label="Name" />
+        </PopoverContent>
+      </Popover>
+    ),
+    surface: () => document.querySelector("[data-slot=popover-content]"),
+    modal: true,
+    keyboard: true,
+  },
+  {
+    name: "Popover",
+    ui: (
+      <Popover defaultOpen>
+        <PopoverTrigger>Labels</PopoverTrigger>
+        <PopoverContent>
+          <input aria-label="Name" />
+        </PopoverContent>
+      </Popover>
+    ),
+    surface: () => document.querySelector("[data-slot=popover-content]"),
+    modal: false,
+    keyboard: true,
+  },
+  {
+    name: "Select",
+    ui: (
+      <Select defaultOpen defaultValue="pear">
+        <SelectTrigger aria-label="Fruit">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="apple">Apple</SelectItem>
+          <SelectItem value="pear">Pear</SelectItem>
+        </SelectContent>
+      </Select>
+    ),
+    surface: () => screen.queryByRole("listbox"),
+    modal: true,
+    keyboard: false,
+  },
+];
+
+afterEach(() => {
+  act(() => {
+    toast.dismiss();
+  });
+  cleanup();
+  vi.useRealTimers();
+});
+
+/** Toasts with an Undo, and finds the toast's action and region. */
+async function raiseToast() {
+  const onUndo = vi.fn();
+  act(() => {
+    toast("Label removed", {
+      duration: Number.POSITIVE_INFINITY,
+      action: { label: "Undo", onClick: onUndo },
+    });
+  });
+  // The overlay hides the page from a screen reader, but not the toasts:
+  // their region is a live one.
+  const undo = await screen.findByRole("button", { name: "Undo" });
+  const region = undo.closest("section");
+  if (!region) throw new Error("the toast is in no region");
+  return { onUndo, undo, region };
+}
+
+/** Opens the layer over a Toaster and toasts with an Undo once it is up. */
+async function openWithToast(layer: Layer) {
+  render(
+    <>
+      {layer.ui}
+      <Toaster />
+    </>,
+  );
+  await waitFor(() => expect(layer.surface()).not.toBeNull());
+  // Radix starts listening for presses outside a tick after the layer opens.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+  return raiseToast();
+}
+
+/** A mouse press and release on `el`, as a browser dispatches them. */
+function press(el: HTMLElement) {
+  fireEvent.pointerDown(el, { button: 0, pointerType: "mouse" });
+  fireEvent.mouseDown(el, { button: 0 });
+  fireEvent.pointerUp(el, { button: 0, pointerType: "mouse" });
+  fireEvent.mouseUp(el, { button: 0 });
+  fireEvent.click(el, { button: 0 });
+}
+
+const altT = (on: Element) =>
+  fireEvent.keyDown(on, { key: "†", code: "KeyT", altKey: true });
+
+describe.each(LAYERS)("a toast over an open $name", (layer) => {
+  it.runIf(layer.modal)(
+    "takes the pointer, which the open overlay turns off on the page",
+    async () => {
+      const { undo } = await openWithToast(layer);
+      expect(getComputedStyle(document.body).pointerEvents).toBe("none");
+      const toaster = undo.closest<HTMLElement>("[data-sonner-toaster]");
+      expect(toaster && getComputedStyle(toaster).pointerEvents).toBe("auto");
+    },
+  );
+
+  it("runs its action on a press, and the overlay stays open", async () => {
+    const { onUndo, undo } = await openWithToast(layer);
+    press(undo);
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    expect(layer.surface()).not.toBeNull();
+  });
+
+  it.runIf(layer.keyboard)(
+    "takes the focus on Alt+T past the overlay's trap, and hands it back on Escape",
+    async () => {
+      const { region } = await openWithToast(layer);
+      const before = document.activeElement;
+      expect(layer.surface()?.contains(before)).toBe(true);
+      altT(before ?? document.body);
+      expect(region.contains(document.activeElement)).toBe(true);
+      fireEvent.keyDown(document.activeElement ?? document.body, {
+        key: "Escape",
+        code: "Escape",
+      });
+      expect(layer.surface()).not.toBeNull();
+      await waitFor(() =>
+        layer.roves
+          ? expect(layer.surface()?.contains(document.activeElement)).toBe(true)
+          : expect(document.activeElement).toBe(before),
+      );
+      expect(region.contains(document.activeElement)).toBe(false);
+      expect(layer.surface()).not.toBeNull();
+    },
+  );
+
+  it.runIf(layer.keyboard)(
+    "hands the focus back once the action taken from the keyboard takes the toast away",
+    async () => {
+      const { onUndo, undo, region } = await openWithToast(layer);
+      const before = document.activeElement;
+      altT(before ?? document.body);
+      // Tab, which happy-dom does not move, reaches the action next.
+      act(() => undo.focus());
+      expect(document.activeElement).toBe(undo);
+      fireEvent.click(undo);
+      expect(onUndo).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(region.contains(undo)).toBe(false));
+      await waitFor(() => expect(document.activeElement).toBe(before));
+      expect(layer.surface()).not.toBeNull();
+    },
+  );
+});
+
+describe("a Dialog under a toast", () => {
+  const dialog = LAYERS[0];
+
+  it("still closes on a press of its scrim", async () => {
+    await openWithToast(dialog);
+    const scrim = document.querySelector<HTMLElement>(
+      "[data-slot=dialog-overlay]",
+    );
+    if (!scrim) throw new Error("no scrim");
+    press(scrim);
+    await waitFor(() => expect(dialog.surface()).toBeNull());
+  });
+
+  it("still keeps the focus off the page behind it", async () => {
+    const page = render(<button type="button">Page</button>);
+    await openWithToast(dialog);
+    const before = document.activeElement;
+    act(() => page.getByText("Page").focus());
+    expect(document.activeElement).toBe(before);
+    expect(dialog.surface()?.contains(document.activeElement)).toBe(true);
+  });
+});
+
+describe("the toasts with no overlay open", () => {
+  async function fromArchive() {
+    render(
+      <>
+        <button type="button">Archive</button>
+        <Toaster />
+      </>,
+    );
+    const archive = screen.getByRole("button", { name: "Archive" });
+    act(() => archive.focus());
+    const raised = await raiseToast();
+    altT(archive);
+    expect(raised.region.contains(document.activeElement)).toBe(true);
+    return { archive, ...raised };
+  }
+
+  it("hand the focus back once the action taken from the keyboard takes the toast away", async () => {
+    const { archive, onUndo, undo } = await fromArchive();
+    act(() => undo.focus());
+    fireEvent.click(undo);
+    expect(onUndo).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(document.activeElement).toBe(archive));
+  });
+
+  it("hand the focus back on Escape", async () => {
+    const { archive } = await fromArchive();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+      code: "Escape",
+    });
+    await waitFor(() => expect(document.activeElement).toBe(archive));
+  });
+});

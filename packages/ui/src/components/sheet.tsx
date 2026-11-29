@@ -2,6 +2,7 @@ import { XIcon } from "lucide-react";
 import { Dialog as SheetPrimitive } from "radix-ui";
 import type * as React from "react";
 import { rememberOpener, returnToOpener } from "../lib/focus-return.ts";
+import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
@@ -102,6 +103,7 @@ function SheetContent({
         {...props}
       >
         {children}
+        <ToastRegionBranches />
         {showCloseButton && <SheetCloseButton />}
       </SheetPrimitive.Content>
     </SheetPortal>

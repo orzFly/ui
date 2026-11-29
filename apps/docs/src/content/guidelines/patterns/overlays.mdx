@@ -14,6 +14,7 @@ export const meta = {
     "ui/Primitives/HoverCard",
     "ui/Primitives/Tooltip",
     "ui/ConfirmDialog",
+    "ui/Primitives/Toaster",
     "ui-content/AttachmentViewerProvider",
   ],
 };
@@ -103,9 +104,10 @@ of the menu's sheet, its box under the title bar, and the sheet sits on the keyb
 ## Closing
 
 Every overlay closes on Escape, and a Dialog, Sheet, Popover and menu on a click or tap outside
-them. Focus returns to the trigger that opened them; from a Dialog or Sheet a menu's item opened,
-it returns where the menu hands it back, its trigger unless the menu says otherwise, since the item
-went with the menu. A Dialog, a Sheet, a `DropdownMenu`, a `Select` and any menu open as a sheet hold the page
+them. A toast is outside none of them: pressing one, or its action, closes no overlay, and Escape
+pressed among the toasts takes the focus back to the overlay rather than closing it. Focus returns
+to the trigger that opened them; from a Dialog or Sheet a menu's item opened, it returns where the
+menu hands it back, its trigger unless the menu says otherwise, since the item went with the menu. A Dialog, a Sheet, a `DropdownMenu`, a `Select` and any menu open as a sheet hold the page
 still while they are open, and the click or tap that closes one does nothing else: it follows no
 link and opens no other menu. A tap closes it as the finger lifts. A Popover, and a `FilterMenu`
 beside its trigger, leave the page live: the click that closes one also does what it would have

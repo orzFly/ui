@@ -119,7 +119,8 @@ patterns, so an app keeps to these keys and adds no competing ones:
 | Arrow keys | Move within a group: `RadioGroup`, `Tabs`, a `Toolbar`, a menu, `Select`'s list, a `Slider` |
 | Enter | Activates a button or link, submits a form, picks a menu item |
 | Space | Activates a button, toggles a `Checkbox` or `Switch` |
-| Escape | Closes the innermost open overlay, and nothing else |
+| Escape | Closes the innermost open overlay, and nothing else; among the toasts, takes the focus back where it was instead |
+| Alt+T | Moves the focus to the toasts, over an open overlay too; Tab past them takes it back |
 | `/` | Focuses the page's search (`useSlashShortcut`) unless shortcuts are turned off; typed as itself inside a field |
 
 <Example of={ThreadToolbar} />

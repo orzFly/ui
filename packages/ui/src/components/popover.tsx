@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useContext, useRef, useState } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { MENU_SHEET } from "./menu-sheet/classes.ts";
 import { SheetFormContext } from "./menu-sheet/form.ts";
@@ -133,16 +134,17 @@ function PopoverContent({
           sheet ? cn(className, MENU_SHEET) : cn(FLOATING_POPOVER, className)
         }
         {...props}
-        {...(sheet && {
-          "data-form": "sheet",
-          "aria-modal": true,
-          children: (
-            <SheetFormContext.Provider value={false}>
-              {props.children}
-            </SheetFormContext.Provider>
-          ),
-        })}
-      />
+        {...(sheet && { "data-form": "sheet", "aria-modal": true })}
+      >
+        {sheet ? (
+          <SheetFormContext.Provider value={false}>
+            {props.children}
+          </SheetFormContext.Provider>
+        ) : (
+          props.children
+        )}
+        <ToastRegionBranches />
+      </PopoverPrimitive.Content>
     </PopoverPrimitive.Portal>
   );
 }

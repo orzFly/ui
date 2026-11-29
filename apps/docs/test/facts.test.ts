@@ -9,7 +9,10 @@ import {
   themesForStyle,
 } from "@orz/themes";
 import { autoTagColor, TAG_COLORS } from "@orz/ui/components/badge";
-import { createThemeStore, useStyle } from "@orz/ui/theme";
+import { Toaster } from "@orz/ui/components/sonner";
+import { createThemeStore, ThemeProvider, useStyle } from "@orz/ui/theme";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { workspaces } from "../../../scripts/install.ts";
 import { classOf } from "../scripts/data.ts";
@@ -235,6 +238,29 @@ describe("useOverlayScrollbars", () => {
     ].map(([name]) => name);
     expect(named.length).toBeGreaterThan(0);
     expect(new Set(named)).toEqual(new Set([applied]));
+  });
+});
+
+describe("the toasts", () => {
+  // sonner's default, which the Toaster keeps, and names in its region's label.
+  const html = renderToString(
+    createElement(
+      ThemeProvider,
+      {
+        store: createThemeStore({ storageKey: "facts", themes: builtinThemes }),
+      },
+      createElement(Toaster),
+    ),
+  );
+  const label = /aria-label="Notifications ([^"]+)"/.exec(html)?.[1] ?? "";
+
+  it.each([
+    "apps/docs/src/content/guidelines/content/accessibility.mdx",
+    "apps/docs/src/content/guidelines/patterns/feedback.mdx",
+    "apps/docs/src/content/guidelines/patterns/destructive-actions.mdx",
+  ])("%s names the hotkey the Toaster answers to", (path) => {
+    expect(label.toLowerCase()).toBe("alt+t");
+    expect(read(path)).toContain("Alt+T");
   });
 });
 

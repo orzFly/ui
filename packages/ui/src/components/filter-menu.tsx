@@ -1831,6 +1831,8 @@ export function FilterMenu<R extends FilterMenuRow>({
           onPointerDown={onSurfacePointerDown}
           onMouseDown={onSurfaceMouseDown}
           onEscapeKeyDown={(event) => {
+            // Taken already, as the toasts take one pressed among them.
+            if (event.defaultPrevented) return;
             // That Escape cancels the composition, not the menu.
             if (isComposing(event)) {
               event.preventDefault();
@@ -1954,6 +1956,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 // The topmost layer gets Escape, so the menu's own keys live here
                 // while the submenu is open.
                 onEscapeKeyDown={(event) => {
+                  if (event.defaultPrevented) return;
                   event.preventDefault();
                   if (isComposing(event)) return;
                   if (subIndex >= 0 || inSubBox) backToParent();

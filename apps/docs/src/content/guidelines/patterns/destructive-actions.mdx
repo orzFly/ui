@@ -74,6 +74,11 @@ in with it stops, so **Revoke…** asks first and says both.
 has a reversible alternative the wording can point at ("Archive it instead to keep its history").
 An action with no such alternative, that destroys a lot, deserves more than this dialog.
 
+A delete inside a Dialog, a Sheet or a menu follows the same table. Do it and toast with **Undo**
+while the overlay stays open: the toast comes up over it and takes the pointer there, and **Undo**
+runs without closing the overlay. From the keyboard Alt+T reaches it, and the focus comes back to
+the overlay afterwards.
+
 ## Writing the confirmation
 
 - The title is the question, with the object: "Delete 3 conversations forever?", "Revoke the token for

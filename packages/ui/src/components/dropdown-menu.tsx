@@ -13,6 +13,7 @@ import {
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
+import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import {
   FilterBox,
@@ -401,6 +402,29 @@ function DropdownMenuContent({
     onPointerDownOutside,
   );
   const title = sheet ? (props["aria-label"] ?? menu?.name ?? "") : "";
+  const sheetForm = sheet
+    ? sheetProps({
+        title,
+        titleId,
+        handoff: menu?.handoff ?? false,
+        bar: (
+          <MenuSheetTitleBar
+            id={titleId}
+            title={title}
+            onClose={() => menu?.setOpen(false)}
+          />
+        ),
+        children: (
+          <div
+            role="menu"
+            aria-labelledby={title === "" ? undefined : titleId}
+            className={MENU_SHEET_LIST}
+          >
+            {props.children}
+          </div>
+        ),
+      })
+    : null;
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
@@ -419,29 +443,11 @@ function DropdownMenuContent({
             : cn(FLOATING_MENU, className)
         }
         {...props}
-        {...(sheet &&
-          sheetProps({
-            title,
-            titleId,
-            handoff: menu?.handoff ?? false,
-            bar: (
-              <MenuSheetTitleBar
-                id={titleId}
-                title={title}
-                onClose={() => menu?.setOpen(false)}
-              />
-            ),
-            children: (
-              <div
-                role="menu"
-                aria-labelledby={title === "" ? undefined : titleId}
-                className={MENU_SHEET_LIST}
-              >
-                {props.children}
-              </div>
-            ),
-          }))}
-      />
+        {...sheetForm}
+      >
+        {sheetForm === null ? props.children : sheetForm.children}
+        <ToastRegionBranches />
+      </DropdownMenuPrimitive.Content>
     </DropdownMenuPrimitive.Portal>
   );
 }

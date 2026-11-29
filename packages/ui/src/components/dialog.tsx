@@ -11,6 +11,7 @@ import {
   otherDocument,
   releaseFocus,
 } from "../lib/other-window.ts";
+import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
@@ -367,6 +368,7 @@ function DialogContent({
         {...props}
       >
         {children}
+        <ToastRegionBranches />
         {showCloseButton && (
           // Under raymond the corner X is the title bar's close box, a small
           // raised button; held, it sinks as a push button does. On touch it
