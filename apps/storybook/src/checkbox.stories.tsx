@@ -129,3 +129,39 @@ export const SelectSlot: Story = {
     </div>
   ),
 };
+
+/**
+ * Disabled: the icon while idle, as when enabled, and a disabled box while revealed, checked or
+ * partly checked.
+ */
+export const SelectSlotDisabled: Story = {
+  args: { disabled: true },
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex items-center gap-6">
+      <SelectSlotView
+        {...args}
+        aria-label="Select brief.md"
+        icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+      />
+      <SelectSlotView
+        {...args}
+        aria-label="Select notes.md"
+        revealed
+        icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+      />
+      <SelectSlotView
+        {...args}
+        aria-label="Select todo.md"
+        defaultChecked
+        icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+      />
+      <SelectSlotView
+        {...args}
+        aria-label="Select drafts"
+        defaultChecked="indeterminate"
+        icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+      />
+    </div>
+  ),
+};

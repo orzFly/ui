@@ -127,6 +127,18 @@ export const AllSelected: Story = {
   decorators: [withWidth("w-96")],
 };
 
+/**
+ * Given the list's icon, the box stands in for it: the icon while nothing is
+ * selected, the box while the pointer is on the bar.
+ */
+export const Icon: Story = {
+  args: {
+    count: 0,
+    icon: <InboxIcon className="size-4 text-muted-foreground" />,
+  },
+  decorators: [withWidth("w-96")],
+};
+
 const LABELS = ["bug", "design", "docs", "ui"];
 const PEOPLE = ["alice", "bot-one", "newcomer"];
 
@@ -335,4 +347,18 @@ export const OneHeight: Story = {
       </div>
     );
   },
+};
+
+/**
+ * Nothing to select: the box is disabled, and stays behind the icon until
+ * the pointer is on the bar.
+ */
+export const IconEmptyList: Story = {
+  args: {
+    count: 0,
+    total: 0,
+    icon: <InboxIcon className="size-4 text-muted-foreground" />,
+  },
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("w-96")],
 };

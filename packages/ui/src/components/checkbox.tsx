@@ -61,14 +61,18 @@ function SelectSlot({
           {icon}
         </span>
       )}
-      {/* Faded rather than hidden: a hidden box would take neither the focus nor a press. */}
-      <Checkbox
-        className={cn(
-          "opacity-0 group-data-revealed/select-slot:opacity-100 focus-visible:opacity-100 data-[state=checked]:opacity-100 data-[state=indeterminate]:opacity-100 touch:in-data-selecting:opacity-100",
-          className,
-        )}
-        {...props}
-      />
+      {/* Faded rather than hidden: a hidden box would take neither the focus nor a press.
+          Faded on a span of its own rather than on the box: a disabled box sets its own
+          opacity under a pseudo-class, and under a style its attribute too, which outranks a
+          bare opacity-0 and would draw the box over the icon. Out here the two opacities
+          multiply, so the box hides whatever its look, and once shown keeps a disabled
+          Checkbox's. */}
+      <span
+        data-slot="select-slot-box"
+        className="inline-grid place-items-center opacity-0 group-data-revealed/select-slot:opacity-100 group-has-focus-visible/select-slot:opacity-100 group-has-data-[state=checked]/select-slot:opacity-100 group-has-data-[state=indeterminate]/select-slot:opacity-100 touch:in-data-selecting:opacity-100"
+      >
+        <Checkbox className={className} {...props} />
+      </span>
     </span>
   );
 }
