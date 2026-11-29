@@ -197,7 +197,8 @@ beside the theme. It is not a redesign of every surface.
 - A well drawn with an inset shadow (a sunken pane, a list box) is the frame around a scroller,
   never the scroller: a scrolling element paints its content over its own inset shadow.
 - Adding a style's classes never moves the default style. Check it with `scripts/visual-check.ts`
-  (`--compare`) or a before/after capture of the demos the change touches.
+  (`--compare`), which captures Storybook or, with `--site`, the built docs site, under any
+  `--theme` and `--style`, or with a before/after capture of the demos the change touches.
 
 ## Docs site
 
