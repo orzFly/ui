@@ -29,10 +29,11 @@ becomes raymond's panels. No transition.
 - **THESIS.** The home page is a module mosaic: the page is tiled from the library's own modules,
   each one a real component at work under a marked header, so the page is its own proof. It refuses
   the category's default, a headline over subcopy and buttons with a row of equal cards below.
-- **OWN-WORLD.** The default style as `DESIGN.md` records it: white ground, ink text, one ai accent;
-  modules tiled edge to edge on shared 1px rules, square corners, each headed by a strip with the
-  16px marker square; 13px body and 28px rows at a pointer. Only the hero headline steps outside the
-  UI type scale. Under raymond the same modules become raymond's panels, because they are `Card`s.
+- **OWN-WORLD.** The default style as `DESIGN.md` records it: white modules a step above a grey
+  page, near-black ink and primary, colour left to status and tags; modules a gap apart, each in its
+  own 1px rule with a 2px corner and a light offset shadow, headed by a clear ruled header with the
+  module's icon; 13px body and 28px rows at a pointer. Only the hero headline steps outside the UI
+  type scale. Under raymond the same modules become raymond's panels, because they are `Card`s.
 - **STORY.** The visitor reads that these are components for tools people live in all day, sees a
   task list, a CI log, a diff and a terminal recording working on realistic data, picks a theme and
   watches every module (the terminal included) repaint, and copies the install line or follows Get

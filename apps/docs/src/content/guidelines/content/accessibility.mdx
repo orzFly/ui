@@ -50,8 +50,8 @@ follows.
   marks a highlighted or selected row, the edge across the current tab and the ring around a pressed
   toggle, a chart's series, the thumb of a switch, an icon that carries meaning on its own
   ([SC 1.4.11](https://www.w3.org/TR/WCAG22/#non-text-contrast)). A fill alone is never the state:
-  a row's highlight measures barely over 1:1 against the list around it. The icon in a module
-  marker is held to 4.5:1 on its square, as text is.
+  a row's highlight measures barely over 1:1 against the list around it. A marker badge's
+  count is held to 4.5:1 on its fill, as text is.
 - **Disabled controls are exempt.** They are drawn at half opacity on purpose; do not use the same
   look for anything a reader is meant to read.
 - **Colour reads from the tokens, never a hard-coded value.** A token is held to these numbers in
@@ -62,7 +62,9 @@ follows.
   *and* has a failed icon.
 
 Catppuccin, and the Pro themes drawn from Prohibitorum, keep their published values, so a few of
-their pairs fall below these numbers. These are all of them, measured from the palettes:
+their pairs fall below these numbers. A few other themes keep a file tree's status colours on a
+hovered row's accent or in a sidebar, where the letter beside each says the status too. These are
+all of them, measured from the palettes:
 
 <BelowFloor />
 

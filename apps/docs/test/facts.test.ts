@@ -80,14 +80,14 @@ describe("typography", () => {
       );
     }
     expect(classOf("card.tsx", "slot:card-title").split(" ")).toEqual(
-      expect.arrayContaining(["font-heading", "text-ui-sm", "font-bold"]),
+      expect.arrayContaining(["font-heading", "text-ui-sm", "font-semibold"]),
     );
     expect(
       read(
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-bold`, and a `Badge` is `text-ui-xs`.",
+      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, and a `Badge` is `text-ui-xs`.",
     );
   });
 

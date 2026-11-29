@@ -18,7 +18,7 @@ function Card({
         // track is 0, so each card of a stack in a scroller was squashed to
         // its padding. Its least width stays 0, as it was, so the card still
         // narrows to its column and clips a wider child.
-        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground border [--card-spacing:--spacing(3)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
+        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground border shadow-surface [--card-spacing:--spacing(3)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
         // Under raymond a card is a group box: the border gives way to an
         // etched frame, a dark line with a lit one a pixel down and right,
         // drawn behind the content. With a header the frame's top runs
@@ -61,25 +61,30 @@ function ModuleGrid({
 }
 
 /**
- * The square that heads a module, in a card's header, a viewer's toolbar or
- * an overlay's title: the module's icon in `primary` on the marker tint, or a
- * ▶ when it has none. The square keeps the ▶ apart from a row's disclosure
- * chevron, so a marker never reads as "expand".
+ * The mark that heads a module, in a card's header, a viewer's toolbar or an
+ * overlay's title: the module's icon. One with no icon draws nothing in the
+ * default style; it stays in place, marked `data-empty`, for a style that
+ * draws a mark of its own.
  */
 function ModuleMarker({
   icon,
   className,
   ...props
 }: React.ComponentProps<"span"> & {
-  /** An icon, sized and stroked by the marker; omitted, the marker draws a solid square. */
+  /** An icon, sized by the marker; omitted, the marker is empty. */
   icon?: React.ReactNode;
 }) {
   return (
     <span
       data-slot="module-marker"
+      data-empty={
+        icon === undefined || icon === null || typeof icon === "boolean"
+          ? ""
+          : undefined
+      }
       aria-hidden="true"
       className={cn(
-        "inline-grid size-4 shrink-0 place-items-center bg-marker text-primary [&_svg:not([data-default])]:size-[11px] [&_svg:not([data-default])]:stroke-[2.4]",
+        "inline-grid size-4 shrink-0 place-items-center text-muted-foreground data-empty:hidden [&_svg:not([data-default])]:size-3.5",
         className,
       )}
       {...props}
@@ -101,8 +106,8 @@ function ModuleMarker({
 }
 
 /**
- * The card's header: a ruled strip holding the module marker, then the title
- * and the action.
+ * The card's header, ruled off from the content: the module marker, then the
+ * title and the action.
  */
 function CardHeader({
   className,
@@ -110,7 +115,7 @@ function CardHeader({
   children,
   ...props
 }: React.ComponentProps<"div"> & {
-  /** The module marker's icon; omitted, the marker draws a solid square. */
+  /** The module marker's icon; omitted, the header has none. */
   icon?: React.ReactNode;
 }) {
   return (
@@ -121,7 +126,7 @@ function CardHeader({
         // touch spacing tall, so the card, which clips, leaves its hit area
         // whole and the content under it stands clear; an icon button's own
         // margin leaves the room at the end.
-        "group/card-header @container/card-header flex min-h-row flex-wrap items-center gap-x-2 gap-y-0.5 border-b bg-muted px-2 py-0.5 text-ui-sm touch:has-[a[href],button]:min-h-touch",
+        "group/card-header @container/card-header flex min-h-row flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--card-spacing) py-0.5 text-ui-sm touch:has-[a[href],button]:min-h-touch",
         // Under raymond the header is the group box's legend, on the card's
         // face with no rule: the frame breaks around each of its parts,
         // which mask half the gap on either side in the card's colour. The
@@ -142,7 +147,7 @@ function CardTitle({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="card-title"
       className={cn(
-        "font-heading text-ui-sm font-bold text-card-foreground",
+        "font-heading text-ui-sm font-semibold text-card-foreground",
         className,
       )}
       {...props}
@@ -178,7 +183,7 @@ function CardFooter({ className, ...props }: React.ComponentProps<"div">) {
         // Under raymond the footer is the group box's face, with no rule. On
         // touch it is the touch spacing tall, as a header that holds a target
         // is.
-        "flex items-center rounded-b-surface border-t bg-muted px-(--card-spacing) py-2 touch:min-h-touch raymond:border-t-transparent raymond:bg-transparent",
+        "flex items-center rounded-b-surface border-t border-border/60 px-(--card-spacing) py-2 touch:min-h-touch raymond:border-t-transparent raymond:bg-transparent",
         className,
       )}
       {...props}

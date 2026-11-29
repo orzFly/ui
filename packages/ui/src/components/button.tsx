@@ -28,8 +28,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // The depth tokens are no-ops in the default style; a style that
-        // bevels draws its buttons raised, and pressed while held or open.
+        // The default style lifts a button by a light drop under its edge,
+        // which pressing it takes away; a style that bevels draws its
+        // buttons raised, and pressed while held or open.
         // Under raymond the default button is on the face, never in the
         // highlight colour. Inside a dialog it is the one Enter presses, so
         // it wears the black frame of the window's default, which a
@@ -49,7 +50,7 @@ const buttonVariants = cva(
         // while held or while its menu is open, and the current page's
         // latched, sunk over the face dithered with its highlight.
         ghost:
-          "hover:bg-muted hover:text-foreground hover:shadow-raised active:shadow-pressed aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:shadow-pressed aria-[current=page]:bg-muted raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-[current=page]:bg-(--3d-highlight) raymond:aria-[current=page]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-[current=page]:bg-size-[2px_2px] raymond:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
+          "hover:bg-muted hover:text-foreground active:shadow-pressed aria-expanded:bg-muted aria-expanded:text-foreground aria-expanded:shadow-pressed aria-[current=page]:bg-muted raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-[current=page]:bg-(--3d-highlight) raymond:aria-[current=page]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-[current=page]:bg-size-[2px_2px] raymond:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
         // Not bare text-destructive: on its own 10-30% tint that measured
         // 3.2-4.5:1 in 15 of the 19 themes. Mixing 65% of --foreground in
         // clears 4.5:1 in every theme at rest and on hover; the tint keeps the

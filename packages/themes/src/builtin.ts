@@ -2,6 +2,7 @@ import { afterglow } from "./themes/afterglow.ts";
 import { catppuccin } from "./themes/catppuccin.ts";
 import { defaultTheme } from "./themes/default.ts";
 import { dracula } from "./themes/dracula.ts";
+import { enterpriseAi } from "./themes/enterprise-ai.ts";
 import { github } from "./themes/github.ts";
 import { gruvbox } from "./themes/gruvbox.ts";
 import { monokai } from "./themes/monokai.ts";
@@ -19,6 +20,7 @@ import { proSand } from "./themes/pro-sand.ts";
 import { solarized } from "./themes/solarized.ts";
 import { tokyoNight } from "./themes/tokyo-night.ts";
 import { vs } from "./themes/vs.ts";
+import { warmInk } from "./themes/warm-ink.ts";
 import { windowsStandard } from "./themes/windows-standard.ts";
 import type { Theme } from "./types.ts";
 
@@ -28,6 +30,8 @@ import type { Theme } from "./types.ts";
  */
 export const builtinThemes: readonly Theme[] = [
   defaultTheme,
+  enterpriseAi,
+  warmInk,
   picotera,
   solarized,
   vs,

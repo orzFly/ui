@@ -171,7 +171,7 @@ function SheetTitle({
   children,
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Title> & {
-  /** The module marker's icon; omitted, the marker draws ▶. */
+  /** The module marker's icon; omitted, the title has none. */
   icon?: React.ReactNode;
 }) {
   return (

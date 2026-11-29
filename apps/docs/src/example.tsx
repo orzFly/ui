@@ -114,7 +114,7 @@ export function Example({
       variant="framed"
       className="my-6"
     >
-      {/* A module's ruled header: its marker and name, then the tabs joined to the frame below. */}
+      {/* A module's header: its marker, where a style draws one, and name, then the tabs joined to the frame below. */}
       <TabsBar>
         <div className="flex min-h-control items-center gap-2 px-3">
           <ModuleMarker />

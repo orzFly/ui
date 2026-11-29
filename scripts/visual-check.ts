@@ -1,15 +1,23 @@
-// Captures every Storybook story as PNGs, and compares two captures pixel for pixel, so a change
-// that should draw nothing new can be shown to draw nothing new.
+// Captures every Storybook story, or every page of the docs site, as PNGs, and compares two
+// captures pixel for pixel, so a change that should draw nothing new can be shown to draw nothing
+// new, and one that should can be looked over page by page.
 //
 //   node scripts/visual-check.ts <label> [--url <storybook>] [--static <dir> [--port <n>]]
-//                                        [--style <id>] [--filter <text>] [--jobs <n>]
+//                                        [--style <id>] [--theme <id>] [--filter <text>] [--jobs <n>]
+//   node scripts/visual-check.ts <label> --site <dir> [--port <n>] [--style <id>] [--theme <id>]
+//                                        [--filter <text>] [--jobs <n>]
 //   node scripts/visual-check.ts --compare <a> <b>
 //
 // A capture opens each story's iframe at 1280×800 under a fine and a coarse pointer, light and
 // dark, and writes .tmp/visual/<label>/<story>@<pointer>-<mode>.png. It builds nothing: --url
 // names a running Storybook (default http://localhost:6006), --static a built one it serves
-// itself on --port (default 6199; two captures compared must use the same one). A comparison writes .tmp/visual/compare-<a>-<b>/ (report.md and a diff image per story
-// that differs) and exits 1 when any story differs.
+// itself on --port (default 6199; two captures compared must use the same one). --site serves a
+// built docs site (apps/docs/dist) the same way and captures each prerendered route instead,
+// skipping the Storybook copied under storybook/, into .tmp/visual/<label>/site/. --theme picks
+// the theme (default "default"), --style the style, --filter keeps the stories whose id, or the
+// routes whose path, contains the text. A comparison writes .tmp/visual/compare-<a>-<b>/
+// (report.md and a diff image per capture that differs, and the same under site/ for the
+// site's captures) and exits 1 when any capture differs.
 import { spawn } from "node:child_process";
 import {
   existsSync,
@@ -33,6 +41,14 @@ const HEIGHT = 800;
 // A story taller than this is cut here; nothing in the catalogue comes close.
 const MAX_HEIGHT = 4000;
 const DEFAULT_THEME = "default";
+const SITE = "site";
+// The docs site's theme store key, read from the site so the two never part.
+const SITE_STORAGE_KEY = (() => {
+  const head = readFileSync(join(ROOT, "apps/docs/src/head.ts"), "utf8");
+  const match = /THEME_STORAGE_KEY = "([^"]+)"/.exec(head);
+  if (!match) throw new Error("apps/docs/src/head.ts: no THEME_STORAGE_KEY");
+  return match[1];
+})();
 const VARIANTS = [
   { pointer: "fine", mode: "light" },
   { pointer: "fine", mode: "dark" },
@@ -84,8 +100,10 @@ interface Options {
   label: string;
   url: string | undefined;
   staticDir: string | undefined;
+  siteDir: string | undefined;
   port: number;
   style: string | undefined;
+  theme: string;
   filter: string | undefined;
   jobs: number;
 }
@@ -101,15 +119,17 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   }
   if (rest.length !== 1) {
     throw new Error(
-      "usage: visual-check.ts <label> [--url u] [--static dir] [--style id] [--filter t] [--jobs n] | --compare <a> <b>",
+      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--style id] [--theme id] [--filter t] [--jobs n] | --compare <a> <b>",
     );
   }
   return {
     label: rest[0],
     url: flags.get("url"),
     staticDir: flags.get("static"),
+    siteDir: flags.get("site"),
     port: Number(flags.get("port") ?? 6199),
     style: flags.get("style"),
+    theme: flags.get("theme") ?? DEFAULT_THEME,
     filter: flags.get("filter"),
     jobs: Number(flags.get("jobs") ?? 4),
   };
@@ -289,12 +309,18 @@ async function launchChromium(): Promise<{ cdp: Cdp; kill: () => void }> {
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** A tab: one target and its session. */
+/** A tab: one target and its session, in a browser context of its own. */
 async function openTab(cdp: Cdp) {
+  // Tabs side by side on one origin would share its localStorage, and a theme store follows
+  // another tab's write to it: a page would be captured in the theme the tab beside it set.
+  const { browserContextId } = await cdp.send<{ browserContextId: string }>(
+    "Target.createBrowserContext",
+  );
   const { targetId } = await cdp.send<{ targetId: string }>(
     "Target.createTarget",
     {
       url: "about:blank",
+      browserContextId,
     },
   );
   const { sessionId } = await cdp.send<{ sessionId: string }>(
@@ -354,7 +380,7 @@ async function openTab(cdp: Cdp) {
     send,
     evaluate,
     networkIdle,
-    close: () => cdp.send("Target.closeTarget", { targetId }),
+    close: () => cdp.send("Target.disposeBrowserContext", { browserContextId }),
   };
 }
 
@@ -406,28 +432,84 @@ async function screenshot(tab: Tab): Promise<Buffer> {
   return Buffer.from(data, "base64");
 }
 
-async function capture(
+type Variant = (typeof VARIANTS)[number];
+
+async function captureStory(
   tab: Tab,
   base: string,
   story: Story,
-  variant: (typeof VARIANTS)[number],
-  style: string | undefined,
+  variant: Variant,
+  options: Options,
 ) {
-  // Under another style the store falls back from the default theme to that
-  // style's first theme, on the side the mode asks for if it has one.
+  // Under another style the store falls back from the theme to that style's
+  // first theme, on the side the mode asks for if it has one.
   const globals = [
-    `theme:${DEFAULT_THEME}_${variant.mode}`,
+    `theme:${options.theme}_${variant.mode}`,
     `pointer:${variant.pointer}`,
-    ...(style === undefined ? [] : [`style:${style}`]),
+    ...(options.style === undefined ? [] : [`style:${options.style}`]),
   ];
   const url = `${base}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=${globals.join(";")}`;
   await tab.send("Page.navigate", { url });
+  await waitFor(tab, READY, `${story.id}: not rendered after 30s`);
+  return settle(tab);
+}
+
+async function capturePage(
+  tab: Tab,
+  base: string,
+  route: string,
+  variant: Variant,
+  options: Options,
+) {
+  // The site's pickers persist to the theme store's key; it is set, and the paint cache the
+  // last capture left dropped, before any of the page's scripts run.
+  const pref = JSON.stringify({
+    ui: { theme: options.theme, mode: variant.mode },
+    ...(options.style === undefined ? {} : { style: options.style }),
+  });
+  const key = JSON.stringify(SITE_STORAGE_KEY);
+  const { identifier } = await tab.send<{ identifier: string }>(
+    "Page.addScriptToEvaluateOnNewDocument",
+    {
+      source: `try {
+        localStorage.setItem(${key}, ${JSON.stringify(pref)});
+        for (const suffix of ["-paint", "-kind", "-custom"]) localStorage.removeItem(${key} + suffix);
+      } catch {}`,
+    },
+  );
+  // The site has no pointer toggle: touch sizing follows the media query, as on a phone.
+  const coarse = variant.pointer === "coarse";
+  await tab.send("Emulation.setEmulatedMedia", {
+    features: [
+      { name: "pointer", value: variant.pointer },
+      { name: "any-pointer", value: variant.pointer },
+      { name: "hover", value: coarse ? "none" : "hover" },
+      { name: "any-hover", value: coarse ? "none" : "hover" },
+      { name: "prefers-color-scheme", value: variant.mode },
+    ],
+  });
+  try {
+    await tab.send("Page.navigate", { url: `${base}${route}` });
+    await waitFor(
+      tab,
+      `document.readyState === "complete"`,
+      `${route}: not loaded after 30s`,
+    );
+    return await settle(tab);
+  } finally {
+    await tab.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+}
+
+async function waitFor(tab: Tab, expression: string, timeout: string) {
   const start = Date.now();
-  while (!(await tab.evaluate<boolean>(READY))) {
-    if (Date.now() - start > 30_000)
-      throw new Error(`${story.id}: not rendered after 30s`);
+  while (!(await tab.evaluate<boolean>(expression))) {
+    if (Date.now() - start > 30_000) throw new Error(timeout);
     await delay(50);
   }
+}
+
+async function settle(tab: Tab) {
   await tab.evaluate("document.fonts.ready.then(() => true)");
   await tab.networkIdle(300, 10_000);
   // A story that settles over several frames (a measured layout, a lazy chunk, an async
@@ -460,33 +542,89 @@ function readUnstable(dir: string): Set<string> {
   }
 }
 
-const fileOf = (id: string, variant: (typeof VARIANTS)[number]) =>
+const fileOf = (id: string, variant: Variant) =>
   `${id}@${variant.pointer}-${variant.mode}.png`;
+
+/** A route as a file name: `/guidelines/patterns/forms/` is `guidelines.patterns.forms`. */
+const pageIdOf = (route: string) =>
+  route.replace(/^\/|\/$/g, "").replaceAll("/", ".") || "index";
+
+/** Every prerendered route of a built docs site, but the Storybook copied into it. */
+function routesOf(dir: string): string[] {
+  const routes: string[] = [];
+  const walk = (sub: string) => {
+    for (const entry of readdirSync(join(dir, sub), { withFileTypes: true })) {
+      if (entry.isDirectory()) {
+        if (sub === "" && entry.name === "storybook") continue;
+        walk(`${sub}${entry.name}/`);
+      } else if (entry.name === "index.html") {
+        routes.push(`/${sub}`);
+      }
+    }
+  };
+  walk("");
+  return routes.sort();
+}
+
+interface Job {
+  name: string;
+  variant: Variant;
+  run: (
+    tab: Tab,
+    variant: Variant,
+  ) => Promise<{ png: Buffer; stable: boolean }>;
+}
 
 async function runCapture(options: Options) {
   let base = options.url ?? "http://localhost:6006";
   let server: Server | undefined;
-  if (options.staticDir !== undefined) {
+  const served = options.siteDir ?? options.staticDir;
+  if (served !== undefined) {
     ({ url: base, server } = await serve(
-      join(process.cwd(), options.staticDir),
+      join(process.cwd(), served),
       options.port,
     ));
   }
   base = base.replace(/\/$/, "");
-  const index = (await (await fetch(`${base}/index.json`)).json()) as {
-    entries: Record<string, Story & { type: string }>;
-  };
-  const stories = Object.values(index.entries).filter(
-    (entry) =>
-      entry.type === "story" &&
-      (options.filter === undefined || entry.id.includes(options.filter)),
-  );
-  const dir = join(OUT, options.label);
+  let dir: string;
+  let targets: { id: string; run: Job["run"] }[];
+  if (options.siteDir !== undefined) {
+    dir = join(OUT, options.label, SITE);
+    targets = routesOf(join(process.cwd(), options.siteDir))
+      .filter(
+        (route) =>
+          options.filter === undefined || route.includes(options.filter),
+      )
+      .map((route) => ({
+        id: pageIdOf(route),
+        run: (tab, variant) => capturePage(tab, base, route, variant, options),
+      }));
+  } else {
+    dir = join(OUT, options.label);
+    const index = (await (await fetch(`${base}/index.json`)).json()) as {
+      entries: Record<string, Story & { type: string }>;
+    };
+    targets = Object.values(index.entries)
+      .filter(
+        (entry) =>
+          entry.type === "story" &&
+          (options.filter === undefined || entry.id.includes(options.filter)),
+      )
+      .map((story) => ({
+        id: story.id,
+        run: (tab, variant) => captureStory(tab, base, story, variant, options),
+      }));
+  }
   mkdirSync(dir, { recursive: true });
-  const jobs = stories.flatMap((story) =>
-    VARIANTS.map((variant) => ({ story, variant })),
+  const jobs: Job[] = targets.flatMap((target) =>
+    VARIANTS.map((variant) => ({
+      name: fileOf(target.id, variant),
+      variant,
+      run: target.run,
+    })),
   );
-  console.log(`${stories.length} stories, ${jobs.length} captures → ${dir}`);
+  const what = options.siteDir === undefined ? "stories" : "pages";
+  console.log(`${targets.length} ${what}, ${jobs.length} captures → ${dir}`);
 
   const { cdp, kill } = await launchChromium();
   let done = 0;
@@ -500,15 +638,9 @@ async function runCapture(options: Options) {
     const worker = async (queue: typeof jobs, retry: boolean) => {
       let tab = await openTab(cdp);
       for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
-        const name = fileOf(job.story.id, job.variant);
+        const { name } = job;
         try {
-          const { png, stable } = await capture(
-            tab,
-            base,
-            job.story,
-            job.variant,
-            options.style,
-          );
+          const { png, stable } = await job.run(tab, job.variant);
           writeFileSync(join(dir, name), png);
           if (stable) unstable.delete(name);
           else {
@@ -551,10 +683,26 @@ async function runCapture(options: Options) {
 }
 
 function runCompare(a: string, b: string) {
-  const dirA = join(OUT, a);
-  const dirB = join(OUT, b);
   const out = join(OUT, `compare-${a}-${b}`);
   rmSync(out, { recursive: true, force: true });
+  compareDirs(a, b, join(OUT, a), join(OUT, b), out);
+  // The site's captures, when either side has them, get a report of their own.
+  const siteA = join(OUT, a, SITE);
+  const siteB = join(OUT, b, SITE);
+  if (existsSync(siteA) || existsSync(siteB)) {
+    mkdirSync(siteA, { recursive: true });
+    mkdirSync(siteB, { recursive: true });
+    compareDirs(`${a}/${SITE}`, `${b}/${SITE}`, siteA, siteB, join(out, SITE));
+  }
+}
+
+function compareDirs(
+  a: string,
+  b: string,
+  dirA: string,
+  dirB: string,
+  out: string,
+) {
   mkdirSync(out, { recursive: true });
   const filesA = new Set(readdirSync(dirA).filter((f) => f.endsWith(".png")));
   const filesB = new Set(readdirSync(dirB).filter((f) => f.endsWith(".png")));
