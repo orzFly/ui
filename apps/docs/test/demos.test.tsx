@@ -999,7 +999,8 @@ describe("binary-inspector", () => {
     );
   const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
   const status = (container: HTMLElement) =>
-    container.querySelector("footer p")?.textContent;
+    container.querySelector("footer [data-slot=toolbar-item-text]")
+      ?.textContent;
   const inspector = (container: HTMLElement) =>
     container.querySelector("aside[aria-label=Inspector]")?.textContent;
 

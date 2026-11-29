@@ -1,5 +1,5 @@
-import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
+import { DropdownMenuLabel } from "@orz/ui/components/dropdown-menu";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { InfoPopover } from "@orz/ui/components/info-popover";
@@ -24,16 +24,17 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@orz/ui/components/sheet";
 import { Skeleton } from "@orz/ui/components/skeleton";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@orz/ui/components/tooltip";
+  Toolbar,
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarItemText,
+  ToolbarLabel,
+  ToolbarOverflow,
+  ToolbarSpacer,
+} from "@orz/ui/components/toolbar";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
 import {
   blobSource,
@@ -150,6 +151,7 @@ export function BinaryInspector() {
     state: StructureState;
   } | null>(null);
   const [reverting, setReverting] = useState(false);
+  const [inspecting, setInspecting] = useState(false);
   // What opening another file would do, held while the reader decides about unsaved edits.
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const editor = useRef<HexViewHandle>(null);
@@ -158,6 +160,9 @@ export function BinaryInspector() {
   const edits = useEdits(doc);
   const { dirty, canUndo, canRedo } = useHexDocumentState(doc ?? PLACEHOLDER);
   const changes = doc ? describeEdits(doc) : "";
+  const state = dirty ? "Modified" : changes ? "Downloaded" : "Unmodified";
+  const status =
+    doc && !fetching ? [state, changes].filter(Boolean).join(" · ") : "";
   // The document the structure was last read for, so a new file reads at once and an edit waits.
   const parsedFor = useRef<HexDocument | null>(null);
 
@@ -404,10 +409,10 @@ export function BinaryInspector() {
         </div>
         {/* The safe area pads below the bar, so a style that tightens the bar keeps clear of it. */}
         <footer className="pb-[max(0px,calc(env(safe-area-inset-bottom)-0.5rem))]">
-          <Pane
-            purpose="toolbar"
+          <Toolbar
             edge="top"
-            className="flex flex-wrap items-center gap-x-3 gap-y-2 px-2 py-2 md:px-3"
+            aria-label="File"
+            className="gap-1 px-2 py-2 md:px-3"
           >
             <SegmentedControl
               aria-label="Typing"
@@ -419,75 +424,77 @@ export function BinaryInspector() {
               </SegmentedControlItem>
               <SegmentedControlItem value="insert">Insert</SegmentedControlItem>
             </SegmentedControl>
-            <p className="min-w-0 flex-1 truncate text-muted-foreground text-ui max-sm:order-last max-sm:basis-full">
-              {doc && !fetching
-                ? [
-                    dirty ? "Modified" : changes ? "Downloaded" : "Unmodified",
-                    changes,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")
-                : ""}
-            </p>
-            <TooltipProvider>
-              <div className="ml-auto flex items-center gap-1">
-                <Named label="Undo">
-                  <ToolbarButton
-                    aria-label="Undo"
-                    disabled={!doc || !canUndo}
-                    onClick={() => doc?.undo()}
-                  >
-                    <Undo2Icon />
-                  </ToolbarButton>
-                </Named>
-                <Named label="Redo">
-                  <ToolbarButton
-                    aria-label="Redo"
-                    disabled={!doc || !canRedo}
-                    onClick={() => doc?.redo()}
-                  >
-                    <Redo2Icon />
-                  </ToolbarButton>
-                </Named>
-                <Sheet>
-                  <Named label="Inspector">
-                    <SheetTrigger asChild>
-                      <ToolbarButton
-                        aria-label="Inspector"
-                        disabled={!doc}
-                        className="lg:hidden"
-                      >
-                        <ScanSearchIcon />
-                      </ToolbarButton>
-                    </SheetTrigger>
-                  </Named>
-                  <SheetContent side="bottom" className="gap-0">
-                    <SheetHeader className="pb-0">
-                      <SheetTitle>Inspector</SheetTitle>
-                      <SheetDescription className="sr-only">
-                        The selected bytes read as numbers and text
-                      </SheetDescription>
-                    </SheetHeader>
-                    <SheetBody className="p-4">{inspector}</SheetBody>
-                  </SheetContent>
-                </Sheet>
-                <ToolbarButton
-                  size="sm"
-                  disabled={!changes || !!fetching}
-                  onClick={() => setReverting(true)}
-                >
-                  <RotateCcwIcon />
-                  {/* Words on a phone too: nothing undoes a revert, and Download is what the bar is for. */}
-                  Revert…
-                </ToolbarButton>
-                <Button size="sm" disabled={!doc || !!fetching} onClick={save}>
-                  <DownloadIcon />
-                  Download
-                </Button>
-              </div>
-            </TooltipProvider>
-          </Pane>
+            {/* Its first word says whether there is anything to download: cut to that, then the first part into the ⋯. */}
+            <ToolbarItem
+              flex
+              keepChars={state.length}
+              priority={-2}
+              overflow={
+                status && <DropdownMenuLabel>{status}</DropdownMenuLabel>
+              }
+              className="px-2"
+            >
+              <ToolbarItemText className="text-muted-foreground text-ui">
+                {status}
+              </ToolbarItemText>
+            </ToolbarItem>
+            <ToolbarSpacer />
+            <ToolbarButton
+              aria-label="Undo"
+              disabled={!doc || !canUndo}
+              onClick={() => doc?.undo()}
+            >
+              <Undo2Icon />
+            </ToolbarButton>
+            <ToolbarButton
+              aria-label="Redo"
+              disabled={!doc || !canRedo}
+              onClick={() => doc?.redo()}
+            >
+              <Redo2Icon />
+            </ToolbarButton>
+            <ToolbarButton
+              aria-label="Inspector"
+              disabled={!doc}
+              className="lg:hidden"
+              onClick={() => setInspecting(true)}
+            >
+              <ScanSearchIcon />
+            </ToolbarButton>
+            {/* Its words kept, since nothing undoes a revert; the rarest command, the first into the ⋯. */}
+            <ToolbarButton
+              labelCollapse="never"
+              priority={-1}
+              disabled={!changes || !!fetching}
+              onClick={() => setReverting(true)}
+            >
+              <RotateCcwIcon />
+              <ToolbarLabel>Revert…</ToolbarLabel>
+            </ToolbarButton>
+            {/* The ⋯ before Download, which keeps the bar's end: it is what the bar is for. */}
+            <ToolbarOverflow />
+            <ToolbarButton
+              variant="default"
+              priority="pin"
+              disabled={!doc || !!fetching}
+              onClick={save}
+            >
+              <DownloadIcon />
+              <ToolbarLabel>Download</ToolbarLabel>
+            </ToolbarButton>
+          </Toolbar>
         </footer>
+        <Sheet open={inspecting} onOpenChange={setInspecting}>
+          <SheetContent side="bottom" className="gap-0">
+            <SheetHeader className="pb-0">
+              <SheetTitle>Inspector</SheetTitle>
+              <SheetDescription className="sr-only">
+                The selected bytes read as numbers and text
+              </SheetDescription>
+            </SheetHeader>
+            <SheetBody className="p-4">{inspector}</SheetBody>
+          </SheetContent>
+        </Sheet>
         <ConfirmDialog
           open={reverting}
           onOpenChange={setReverting}
@@ -544,15 +551,5 @@ function FilePicker({
         Open file…
       </FileDropTrigger>
     </div>
-  );
-}
-
-/** The tooltip that shows an icon button's name, which its `aria-label` already carries. */
-function Named({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
   );
 }

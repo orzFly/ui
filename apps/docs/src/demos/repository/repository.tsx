@@ -27,7 +27,12 @@ import {
 } from "@orz/ui/components/segmented-control";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import { Skeleton } from "@orz/ui/components/skeleton";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarFocusable,
+  ToolbarItem,
+} from "@orz/ui/components/toolbar";
 import {
   Tooltip,
   TooltipContent,
@@ -536,41 +541,39 @@ function Place({
 
   return (
     <>
-      <Pane
-        purpose="toolbar"
+      <Toolbar
         edge="bottom"
-        className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 px-2 py-2"
+        aria-label={folder ? "Folder" : "File"}
+        className="shrink-0 gap-2 px-2 py-2"
       >
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <ToolbarButton asChild className="md:hidden">
-              <a
-                href={hrefOf("")}
-                aria-label="Back to the files"
-                onClick={(event) => go(event, "")}
-              >
-                <ArrowLeftIcon />
-              </a>
-            </ToolbarButton>
-          </TooltipTrigger>
-          <TooltipContent>Back to the files</TooltipContent>
-        </Tooltip>
-        <Breadcrumbs path={path} />
+        <ToolbarButton asChild priority="pin" className="md:hidden">
+          <a
+            href={hrefOf("")}
+            aria-label="Back to the files"
+            onClick={(event) => go(event, "")}
+          >
+            <ArrowLeftIcon />
+          </a>
+        </ToolbarButton>
+        <ToolbarItem flex minWidth={PATH_MIN_WIDTH}>
+          <Breadcrumbs path={path} />
+        </ToolbarItem>
         {status && status !== "changes" && (
-          <Badge variant={BADGE[status]}>{LABELS[status]}</Badge>
+          <ToolbarItem>
+            <Badge variant={BADGE[status]}>{LABELS[status]}</Badge>
+          </ToolbarItem>
         )}
         {(change || image) && (
           <SegmentedControl
             aria-label="View"
             value={view}
             onValueChange={(value) => setView(value as "file" | "changes")}
-            className="ml-auto"
           >
             <SegmentedControlItem value="file">File</SegmentedControlItem>
             <SegmentedControlItem value="changes">Changes</SegmentedControlItem>
           </SegmentedControl>
         )}
-      </Pane>
+      </Toolbar>
       <Pane purpose="document" className="min-h-0 flex-1 overflow-y-auto">
         {!known ? (
           <EmptyState
@@ -648,6 +651,12 @@ function Viewed({ source }: { source: ReturnType<typeof repositoryFile> }) {
   ) : null;
 }
 
+/**
+ * The least width the path keeps in the file's bar, wrapping onto more lines inside it, before
+ * the view switch gives up its room.
+ */
+const PATH_MIN_WIDTH = 96;
+
 /** The way from the project down to `path`, each folder on it a link. */
 function Breadcrumbs({ path }: { path: string }) {
   const parts = path.split("/").filter(Boolean);
@@ -677,13 +686,15 @@ function Breadcrumbs({ path }: { path: string }) {
                   {step.name}
                 </span>
               ) : (
-                <a
-                  href={hrefOf(step.to)}
-                  onClick={(event) => go(event, step.to)}
-                  className="truncate text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:focus-ring"
-                >
-                  {step.name}
-                </a>
+                <ToolbarFocusable link>
+                  <a
+                    href={hrefOf(step.to)}
+                    onClick={(event) => go(event, step.to)}
+                    className="truncate text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:focus-ring"
+                  >
+                    {step.name}
+                  </a>
+                </ToolbarFocusable>
               )}
             </li>
           );

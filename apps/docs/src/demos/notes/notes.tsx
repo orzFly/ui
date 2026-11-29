@@ -1,10 +1,7 @@
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -12,13 +9,13 @@ import {
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@orz/ui/components/tooltip";
+  Toolbar,
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarOverflow,
+} from "@orz/ui/components/toolbar";
+import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { cn } from "@orz/ui/lib/utils";
 import { EditorShortcutsHelp } from "@orz/ui-codemirror/components/editor-shortcuts-help";
 import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
@@ -26,12 +23,7 @@ import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { attachmentLinks, Markdown, markdownEmbeds } from "@orz/ui-markdown";
 import { mermaidContent } from "@orz/ui-mermaid";
-import {
-  ArrowLeftIcon,
-  EllipsisIcon,
-  PlusIcon,
-  Trash2Icon,
-} from "lucide-react";
+import { ArrowLeftIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useViewerHistory } from "../viewer-history.ts";
@@ -60,6 +52,9 @@ const MODES: { mode: Mode; label: string }[] = [
   { mode: "split", label: "Split" },
   { mode: "preview", label: "Preview" },
 ];
+
+/** The least width the note's title keeps in its bar before the view switch gives up its room. */
+const TITLE_MIN_WIDTH = 96;
 
 /** Where the screen is. On a phone `open` says whether the note is pushed over the list. */
 interface View {
@@ -214,10 +209,17 @@ export function Notes() {
                     !view.open && "max-md:hidden",
                   )}
                 >
-                  <Pane purpose="toolbar" edge="bottom" asChild>
-                    <header className="flex shrink-0 items-center gap-2 px-2 py-2 md:px-4">
+                  <header className="shrink-0">
+                    {/* The title runs to two lines, taller than a control: before the page lays
+                        the bar out, its row is not cut to a control's height. */}
+                    <Toolbar
+                      edge="bottom"
+                      aria-labelledby="note-title"
+                      className="gap-2 px-2 py-2 [--toolbar-row-cap:none] md:px-4"
+                    >
                       <ToolbarButton
                         className="md:hidden"
+                        priority="pin"
                         aria-label="Back to notes"
                         onClick={() =>
                           setView((was) => ({ ...was, open: false }))
@@ -225,18 +227,20 @@ export function Notes() {
                       >
                         <ArrowLeftIcon />
                       </ToolbarButton>
-                      <div className="min-w-0 flex-1">
-                        <h2
-                          id="note-title"
-                          className="truncate font-semibold leading-snug"
-                        >
-                          {titleOf(note.body)}
-                        </h2>
-                        <p className="truncate text-muted-foreground text-ui-sm">
-                          {note.folder} · Edited{" "}
-                          <Timestamp value={note.updated} />
-                        </p>
-                      </div>
+                      <ToolbarItem flex minWidth={TITLE_MIN_WIDTH}>
+                        <div className="min-w-0 flex-1">
+                          <h2
+                            id="note-title"
+                            className="truncate font-semibold leading-snug"
+                          >
+                            {titleOf(note.body)}
+                          </h2>
+                          <p className="truncate text-muted-foreground text-ui-sm">
+                            {note.folder} · Edited{" "}
+                            <Timestamp value={note.updated} />
+                          </p>
+                        </div>
+                      </ToolbarItem>
                       <SegmentedControl
                         aria-label="View"
                         value={mode}
@@ -264,42 +268,30 @@ export function Notes() {
                           Preview
                         </SegmentedControlItem>
                       </SegmentedControl>
-                      <div
+                      <ToolbarItem
                         className={cn(
                           mode === "preview" && "lg:hidden",
                           !phoneEditing && "max-lg:hidden",
                         )}
                       >
                         <EditorShortcutsHelp />
-                      </div>
-                      <DropdownMenu>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <DropdownMenuTrigger asChild>
-                              <ToolbarButton aria-label="More actions">
-                                <EllipsisIcon />
-                              </ToolbarButton>
-                            </DropdownMenuTrigger>
-                          </TooltipTrigger>
-                          <TooltipContent>More actions</TooltipContent>
-                        </Tooltip>
-                        <DropdownMenuContent align="end" className="w-44">
-                          <DropdownMenuItem onSelect={create}>
-                            <PlusIcon />
-                            New note
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onSelect={() => remove(note.id)}
-                          >
-                            <Trash2Icon />
-                            Delete note
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </header>
-                  </Pane>
+                      </ToolbarItem>
+                      <ToolbarOverflow contentClassName="w-44">
+                        <DropdownMenuItem onSelect={create}>
+                          <PlusIcon />
+                          New note
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          variant="destructive"
+                          onSelect={() => remove(note.id)}
+                        >
+                          <Trash2Icon />
+                          Delete note
+                        </DropdownMenuItem>
+                      </ToolbarOverflow>
+                    </Toolbar>
+                  </header>
                   <div className="flex min-h-0 flex-1">
                     <Pane
                       purpose="panel"

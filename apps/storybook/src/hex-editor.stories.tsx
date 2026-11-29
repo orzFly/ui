@@ -5,12 +5,18 @@ import {
   syntheticSource,
 } from "@orz/fixtures/hex.ts";
 import { Input } from "@orz/ui/components/input";
-import { Pane } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { ToolbarButton, ToolbarSeparator } from "@orz/ui/components/toolbar";
+import {
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarItemText,
+  ToolbarLabel,
+  ToolbarSeparator,
+  Toolbar as ToolbarView,
+} from "@orz/ui/components/toolbar";
 import {
   blobSource,
   bytesSource,
@@ -48,16 +54,31 @@ const doc = useMemo(() => createHexDocument(bytesSource(bytes)), [bytes]);
 <HexEditor document={doc} rows={16} onPaste={(result) => …} onCopy={(result) => …} />`;
 
 const TOOLBAR = `const { size, dirty, canUndo, canRedo } = useHexDocumentState(doc);
+const state = dirty ? "Unsaved changes" : "Saved";
 
-<Pane purpose="toolbar">
-  <ToolbarButton size="sm" disabled={!canUndo} onClick={() => doc.undo()}>Undo</ToolbarButton>
-  <ToolbarButton size="sm" disabled={!canRedo} onClick={() => doc.redo()}>Redo</ToolbarButton>
+<Toolbar aria-label="File" size="sm">
+  <ToolbarButton disabled={!canUndo} onClick={() => doc.undo()}>
+    <Undo2 />
+    <ToolbarLabel>Undo</ToolbarLabel>
+  </ToolbarButton>
+  <ToolbarButton disabled={!canRedo} onClick={() => doc.redo()}>
+    <Redo2 />
+    <ToolbarLabel>Redo</ToolbarLabel>
+  </ToolbarButton>
+  <ToolbarSeparator />
   <SegmentedControl aria-label="Typing mode" value={mode} onValueChange={setMode} disabled={!doc.resizable}>
     <SegmentedControlItem value="overwrite">Overwrite</SegmentedControlItem>
     <SegmentedControlItem value="insert">Insert</SegmentedControlItem>
   </SegmentedControl>
-  <ToolbarButton size="sm" onClick={async () => { save(await doc.toBlob()); doc.markSaved(); }}>Download</ToolbarButton>
-</Pane>
+  <ToolbarSeparator />
+  <ToolbarButton onClick={async () => { save(await doc.toBlob()); doc.markSaved(); }}>
+    <Download />
+    <ToolbarLabel>Download</ToolbarLabel>
+  </ToolbarButton>
+  <ToolbarItem flex keepChars={state.length}>
+    <ToolbarItemText>{state} · {size} bytes</ToolbarItemText>
+  </ToolbarItem>
+</Toolbar>
 <HexEditor document={doc} mode={mode} onModeChange={setMode} />`;
 
 const FROM_FILE = `const doc = useMemo(() => createHexDocument(blobSource(file)), [file]);
@@ -124,25 +145,17 @@ export const Toolbar: Story = {
     const doc = useMemo(() => createHexDocument(bytesSource(SAMPLE_PNG)), []);
     const [mode, setMode] = useState<HexEditMode>("overwrite");
     const { size, dirty, canUndo, canRedo } = useHexDocumentState(doc);
+    const state = dirty ? "Unsaved changes" : "Saved";
     return (
       <div className="grid gap-3">
-        <Pane
-          purpose="toolbar"
-          className="flex flex-wrap items-center gap-0.5 px-1.5 py-1.5"
-        >
-          <ToolbarButton
-            size="sm"
-            disabled={!canUndo}
-            onClick={() => doc.undo()}
-          >
-            <Undo2 /> Undo
+        <ToolbarView aria-label="File" size="sm" className="p-1.5">
+          <ToolbarButton disabled={!canUndo} onClick={() => doc.undo()}>
+            <Undo2 />
+            <ToolbarLabel>Undo</ToolbarLabel>
           </ToolbarButton>
-          <ToolbarButton
-            size="sm"
-            disabled={!canRedo}
-            onClick={() => doc.redo()}
-          >
-            <Redo2 /> Redo
+          <ToolbarButton disabled={!canRedo} onClick={() => doc.redo()}>
+            <Redo2 />
+            <ToolbarLabel>Redo</ToolbarLabel>
           </ToolbarButton>
           <ToolbarSeparator />
           <SegmentedControl
@@ -158,23 +171,29 @@ export const Toolbar: Story = {
           </SegmentedControl>
           <ToolbarSeparator />
           <ToolbarButton
-            size="sm"
             onClick={() =>
               download(doc, "sample.png").catch((error: unknown) =>
                 toast.error(`Export failed: ${String(error)}`),
               )
             }
           >
-            <Download /> Download
+            <Download />
+            <ToolbarLabel>Download</ToolbarLabel>
           </ToolbarButton>
-          <span className="ml-2 flex items-center gap-1.5 text-muted-foreground text-xs">
+          <ToolbarItem
+            flex
+            keepChars={state.length}
+            className="gap-1.5 ps-2 text-muted-foreground text-ui-sm"
+          >
             <span
               aria-hidden
-              className={`size-2 rounded-full ${dirty ? "bg-destructive" : "bg-muted-foreground/30"}`}
+              className={`size-2 shrink-0 rounded-full ${dirty ? "bg-destructive" : "bg-muted-foreground/30"}`}
             />
-            {dirty ? "Unsaved changes" : "Saved"} · {size} bytes
-          </span>
-        </Pane>
+            <ToolbarItemText>
+              {state} · {size} bytes
+            </ToolbarItemText>
+          </ToolbarItem>
+        </ToolbarView>
         <HexEditor
           {...args}
           document={doc}
