@@ -1,9 +1,15 @@
-import type { CompletionValue, ValueProviders } from "@orz/query";
+import {
+  type CompiledQuerySchema,
+  type CompletionValue,
+  defineQuerySchema,
+  type ValueProviders,
+} from "@orz/query";
 import { act, fireEvent, render } from "@testing-library/react";
 import { type FormEvent, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import {
+  type OptionProps,
   QueryBox,
   type QuerySubmission,
   type RowSource,
@@ -45,10 +51,16 @@ function Harness({
   ...props
 }: {
   initial?: string;
-  onSubmit?: (query: string, submission: QuerySubmission<Past>) => void;
+  onSubmit?: (query: string, submission: QuerySubmission<Past>) => unknown;
   onEscape?: () => void;
   onOpenChange?: (open: boolean) => void;
-  sources?: readonly RowSource<Past>[];
+  /** Given the value, for rows that answer what is typed. */
+  sources?:
+    | readonly RowSource<Past>[]
+    | ((value: string) => readonly RowSource<Past>[]);
+  /** Leave the submit row out, as a box that only jumps does. */
+  noSubmitRow?: boolean;
+  schema?: CompiledQuerySchema;
   limit?: number;
   providers?: ValueProviders;
   /** Load a submitted past query into the box, as an app would. */
@@ -67,21 +79,26 @@ function Harness({
   );
   return (
     <QueryBox<Past>
-      schema={todouSchema}
+      schema={props.schema ?? todouSchema}
       providers={props.providers ?? PROVIDERS}
       value={value}
       onValueChange={setValue}
       onSubmit={(query, submission) => {
-        props.onSubmit?.(query, submission);
+        const taken = props.onSubmit?.(query, submission);
         if (props.loadChosen && submission.from === "row") {
           setValue(submission.row.q);
         }
+        return taken;
       }}
-      renderSubmitRow={(query, option) => (
-        <div {...option} data-row="submit">
-          Search for “{query}”
-        </div>
-      )}
+      {...(props.noSubmitRow
+        ? {}
+        : {
+            renderSubmitRow: (query: string, option: OptionProps) => (
+              <div {...option} data-row="submit">
+                Search for “{query}”
+              </div>
+            ),
+          })}
       inputProps={{
         "aria-label": "Search",
         ...(props.onClick === undefined ? {} : { onClick: props.onClick }),
@@ -90,7 +107,14 @@ function Harness({
       {...(props.onOpenChange === undefined
         ? {}
         : { onOpenChange: props.onOpenChange })}
-      {...(props.sources === undefined ? {} : { sources: props.sources })}
+      {...(props.sources === undefined
+        ? {}
+        : {
+            sources:
+              typeof props.sources === "function"
+                ? props.sources(value)
+                : props.sources,
+          })}
       {...(props.limit === undefined ? {} : { limit: props.limit })}
       {...(props.past === undefined
         ? {}
@@ -1081,5 +1105,185 @@ describe("QueryBox · busy", () => {
     idle.unmount();
     const box = mount({ busy: true });
     expect(box.input.getAttribute("aria-busy")).toBe("true");
+  });
+});
+
+describe("QueryBox · without a submit row", () => {
+  /**
+   * A box that only jumps, as todou's outside a project: a project's prefix
+   * it finishes, and the cards a whole reference names it goes to.
+   */
+  const jumps = (value: string): RowSource<Past>[] => {
+    const word = value.trim().toLowerCase();
+    const finishing =
+      word !== "" && "todou/".startsWith(word) && word !== "todou/";
+    return [
+      pastRows([], {
+        id: "prefix",
+        matched: finishing,
+        yields: false,
+        completes: true,
+        rows: finishing ? [{ q: "todou/" }] : [],
+        apply: () => ({ value: "todou/", caret: 6 }),
+      }),
+      pastRows([], {
+        id: "card",
+        matched: word.startsWith("tod"),
+        yields: false,
+        rows: word.startsWith("tod")
+          ? [{ q: "todou/12" }, { q: "todou/7" }]
+          : [],
+      }),
+    ];
+  };
+  /** Nothing to search, so no keys either. */
+  const noSyntax = defineQuerySchema({ qualifiers: {} });
+  const mountJumps = (props: Parameters<typeof Harness>[0] = {}) =>
+    mount({ noSubmitRow: true, schema: noSyntax, sources: jumps, ...props });
+
+  it("draws none, and opens only with rows to show", () => {
+    const box = mountJumps();
+    act(() => box.input.focus());
+    expect(box.listbox()).toBeNull();
+    expect(box.input.getAttribute("aria-expanded")).toBe("false");
+    box.type("zz");
+    expect(box.listbox()).toBeNull();
+    expect(box.input.getAttribute("aria-expanded")).toBe("false");
+    box.type("tod");
+    expect(box.texts()).toEqual(["todou/", "todou/12", "todou/7"]);
+    expect(box.input.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("still opens on focus for past queries", () => {
+    const box = mountJumps({ past: ["todou/12"] });
+    act(() => box.input.focus());
+    expect(box.texts()).toEqual(["todou/12"]);
+  });
+
+  it("takes the first matched completion on Tab with nothing highlighted", () => {
+    const box = mountJumps();
+    box.type("tod");
+    box.key("Tab");
+    expect(box.input.value).toBe("todou/");
+    expect(box.input.selectionStart).toBe(6);
+    box.unmount();
+    const keys = mountJumps({ schema: todouSchema });
+    keys.type("ass");
+    keys.key("Tab");
+    expect(keys.input.value).toBe("assignee:");
+  });
+
+  it("leaves the key table under an empty word to be read, not taken on Tab", () => {
+    const box = mountJumps({ schema: todouSchema });
+    box.type("x ");
+    expect(box.listbox()).not.toBeNull();
+    expect(box.key("Tab")).toBe(true);
+    expect(box.input.value).toBe("x ");
+  });
+
+  it("walks only the rows it draws, aria-activedescendant following", () => {
+    const box = mountJumps();
+    box.type("tod");
+    const ids = box.options().map((o) => o.id);
+    box.key("ArrowDown");
+    expect(box.input.getAttribute("aria-activedescendant")).toBe(ids[0]);
+    box.key("End");
+    expect(box.input.getAttribute("aria-activedescendant")).toBe(ids[2]);
+    box.key("ArrowDown");
+    expect(box.input.getAttribute("aria-activedescendant")).toBe(ids[2]);
+    box.key("Home");
+    box.key("ArrowUp");
+    expect(box.input.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("hands Enter on nothing to onSubmit, and stays as it was when refused", () => {
+    const onSubmit = vi.fn(() => false);
+    const onOpenChange = vi.fn();
+    const box = mountJumps({ onSubmit, onOpenChange });
+    box.type("tod");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("tod", {
+      from: "input",
+      panelOpen: true,
+    });
+    expect(box.listbox()).not.toBeNull();
+    expect(box.input.getAttribute("aria-expanded")).toBe("true");
+    expect(onOpenChange.mock.calls).toEqual([[true]]);
+  });
+
+  it("keeps the highlight on a refused row", () => {
+    const onSubmit = vi.fn(() => false);
+    const box = mountJumps({ onSubmit });
+    box.type("tod");
+    box.key("ArrowDown");
+    box.key("ArrowDown");
+    const id = box.options()[1]?.id;
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("tod", {
+      from: "row",
+      row: { q: "todou/12" },
+    });
+    expect(box.input.getAttribute("aria-activedescendant")).toBe(id);
+    expect(box.options()[1]?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("closes once the app takes a row", () => {
+    const onSubmit = vi.fn();
+    const box = mountJumps({ onSubmit });
+    box.type("tod");
+    box.key("ArrowDown");
+    box.key("ArrowDown");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("tod", {
+      from: "row",
+      row: { q: "todou/12" },
+    });
+    expect(box.listbox()).toBeNull();
+    expect(box.input.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+
+  it("submits a reference no row names, for the app to look up", () => {
+    const onSubmit = vi.fn();
+    const box = mountJumps({ onSubmit });
+    box.type("BILL-12");
+    expect(box.listbox()).toBeNull();
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("BILL-12", {
+      from: "input",
+      panelOpen: false,
+    });
+  });
+});
+
+describe("QueryBox · a submission the app refuses", () => {
+  it("leaves the panel open and the query as typed, from the submit row too", () => {
+    const onSubmit = vi.fn(() => false);
+    const box = mount({ onSubmit });
+    box.type("flaky");
+    box.key("Enter");
+    expect(box.listbox()).not.toBeNull();
+    box.key("ArrowDown");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenLastCalledWith("flaky", { from: "submit-row" });
+    expect(box.options()[0]?.getAttribute("aria-selected")).toBe("true");
+    expect(box.input.value).toBe("flaky");
+  });
+
+  it("takes a refused past query back out of the box", () => {
+    const onSubmit = vi.fn(() => false);
+    const box = mount({ onSubmit, past: ["is:open", "flaky test"] });
+    box.type("fl");
+    box.key("ArrowDown");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("flaky test", { from: "history" });
+    expect(box.input.value).toBe("fl");
+    expect(box.options()[0]?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("takes anything else returned, a navigation's promise say", () => {
+    const box = mount({ onSubmit: () => Promise.resolve() });
+    box.type("flaky");
+    box.key("Enter");
+    expect(box.listbox()).toBeNull();
   });
 });

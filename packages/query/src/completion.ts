@@ -59,7 +59,7 @@ export type ValueSlot = Extract<
 /**
  * What one source offers, and whether the caret is actually on something it
  * recognises. `matched` is the whole ordering rule: a source that only
- * *could* be useful stays below the submit row.
+ * *could* be useful stays in the lower band, below the submit row.
  */
 export type SourceResult<Row> = {
   matched: boolean;
@@ -516,20 +516,17 @@ export function valueRows(
 }
 
 /**
- * The offered rows, in order: **the submit row is first** unless something
- * is genuinely being completed.
- *
- * The reader is typing a query, not filling in a form. Putting a completion
- * above the submit row means Enter submits something they did not ask for,
- * and the only evidence that they wanted one is that what they typed
- * actually prefixes something. Everything else — the full list of keys after
- * a space, say — is still shown, because that is how the syntax is
- * discovered, but it waits below.
+ * The offered rows in two bands: `matched`, the rows of the sources the
+ * caret is really on, and `rest`, everything else — the full list of keys
+ * after a space, say — which is still shown, because that is how the syntax
+ * is discovered, but waits below. `orderRows` puts the submit row between
+ * them; a box with no submit row shows them one after the other, and still
+ * tells them apart, as only a matched completion is worth taking unaimed.
  *
  * `limit` is spent here rather than inside each source, so that a source
  * added later lands in the same budget without having to remember one. The
- * matched rows spend it first — they are what the reader is completing — the
- * submit row is never spent, and whatever is left goes to the rest.
+ * matched rows spend it first — they are what the reader is completing — and
+ * whatever is left goes to the rest.
  *
  * A source marked `yields` waits for both of those to be served and takes
  * only the remainder. History is the one that does in `QueryBox`: a
@@ -538,11 +535,10 @@ export function valueRows(
  * syntax can be discovered — so history is what gives way when the panel is
  * full.
  */
-export function orderRows<Row>(
+export function bandRows<Row>(
   results: readonly SourceResult<Row>[],
-  submit: Row,
   limit = 20,
-): Row[] {
+): { matched: Row[]; rest: Row[] } {
   const band = (yields: boolean, matched: boolean) =>
     results
       .filter((r) => (r.yields ?? false) === yields && r.matched === matched)
@@ -556,5 +552,24 @@ export function orderRows<Row>(
 
   const matched = [...firmMatched, ...softMatched].slice(0, limit);
   const rest = [...firmRest, ...softRest].slice(0, limit - matched.length);
+  return { matched, rest };
+}
+
+/**
+ * The offered rows, in order: **the submit row is first** unless something
+ * is genuinely being completed. It goes between `bandRows`' two bands, and
+ * `limit` never spends it.
+ *
+ * The reader is typing a query, not filling in a form. Putting a completion
+ * above the submit row means Enter submits something they did not ask for,
+ * and the only evidence that they wanted one is that what they typed
+ * actually prefixes something.
+ */
+export function orderRows<Row>(
+  results: readonly SourceResult<Row>[],
+  submit: Row,
+  limit = 20,
+): Row[] {
+  const { matched, rest } = bandRows(results, limit);
   return [...matched, submit, ...rest];
 }

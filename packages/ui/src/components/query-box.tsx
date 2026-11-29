@@ -1,8 +1,8 @@
 import {
+  bandRows,
   type CompiledQuerySchema,
   type CompletionRow,
   type CompletionValue,
-  orderRows,
   parseQuery,
   type SourceResult,
   type ValueProviders,
@@ -54,7 +54,7 @@ export type OptionProps = {
  */
 export type RowSource<R> = {
   id: string;
-  /** Whether the caret is on something this source recognises; see `orderRows`. */
+  /** Whether the caret is on something this source recognises; see `bandRows`. */
   matched: boolean;
   /** Takes only what the other sources left. */
   yields?: boolean;
@@ -66,8 +66,9 @@ export type RowSource<R> = {
   /**
    * The rows finish the word being typed, as the schema's completions do:
    * Enter and a click take `apply` too, and submit nothing, and Tab with
-   * nothing highlighted takes the first one above the submit row. A row
-   * whose `apply` gives null is submitted as any other app row.
+   * nothing highlighted takes the first one that is `matched` (above the
+   * submit row, where there is one). A row whose `apply` gives null is
+   * submitted as any other app row.
    */
   completes?: boolean;
   /** Shift+Delete on the highlighted row. */
@@ -91,8 +92,9 @@ export type QuerySubmission<R> =
       /** Enter in the box with no row highlighted: the query as typed. */
       from: "input";
       /**
-       * The panel was showing. Escape hides it, and so does a submit, until
-       * the query changes or the box is focused again.
+       * The panel was showing. Escape hides it, and so does a submit the app
+       * takes, until the query changes or the box is focused again; a box
+       * without a submit row also has none to show while it has no rows.
        */
       panelOpen: boolean;
     }
@@ -151,7 +153,7 @@ function rowKey<R>(row: BoxRow<R>): string {
  * nothing. Matched against the whole value, not the word at the caret: a past
  * query is a whole search, not the end of a word. Both bands yield, so they
  * take only the room the other rows leave, and the first counts as matched,
- * which puts it above the submit row.
+ * which puts it above the submit row, where there is one.
  */
 function historyResults<R>(
   entries: readonly QueryHistoryEntry[],
@@ -308,6 +310,12 @@ function HistoryRow({
  * below it. Tab loads one into the box, Enter or a click submits it, and
  * Shift+Delete or its × forgets it. The box records nothing itself; the app
  * records a query in `onSubmit`, where it knows a search really ran.
+ *
+ * A box with nothing to search, one that only jumps to what a query names,
+ * leaves out `renderSubmitRow`: its panel holds only the rows it offers, and
+ * opens only when there are some. Enter on nothing still reaches `onSubmit`,
+ * which returns `false` for a query that names nothing, and the box stays as
+ * it was.
  */
 export function QueryBox<R>({
   schema,
@@ -337,15 +345,23 @@ export function QueryBox<R>({
   /**
    * Enter, or a click on a row that submits, with what it was on. An empty
    * box submits only from a row: `""` from its submit row.
+   *
+   * Returning `false` refuses it, there and then: the box stays as it was,
+   * its panel, its highlight and its value, a past query chosen included.
+   * Anything else returned, a navigation's promise say, is taken.
    */
-  onSubmit: (query: string, submission: QuerySubmission<R>) => void;
+  onSubmit: (query: string, submission: QuerySubmission<R>) => unknown;
   sources?: readonly RowSource<R>[];
   /** Past queries offered in the panel: `useQueryHistory`'s, or any with the same shape. */
   history?: Pick<QueryHistory, "entries" | "remove">;
   /** The address of a query's results; given, each history row is a link there. */
   queryHref?: (query: string) => string;
-  /** The row that submits the query as typed, always present; given `""` in an empty box. */
-  renderSubmitRow: (query: string, option: OptionProps) => ReactNode;
+  /**
+   * The row that submits the query as typed, between the matched rows and
+   * the rest; given `""` in an empty box. Left out, the panel has no submit
+   * row, and opens only with rows to show.
+   */
+  renderSubmitRow?: (query: string, option: OptionProps) => ReactNode;
   /**
    * Draws a value row's value as the app draws it elsewhere: a label as its
    * chip, a person with their avatar. Given the option as its provider gave
@@ -415,9 +431,20 @@ export function QueryBox<R>({
     })),
     ...(history === undefined ? [] : historyResults<R>(history.entries, value)),
   ];
-  const rows = orderRows<BoxRow<R>>(results, { kind: "submit" }, limit);
+  const bands = bandRows<BoxRow<R>>(results, limit);
+  const rows: BoxRow<R>[] =
+    renderSubmitRow === undefined
+      ? [...bands.matched, ...bands.rest]
+      : [...bands.matched, { kind: "submit" }, ...bands.rest];
   const query = value.trim();
-  const open = focused && !dismissed && (query !== "" || rows.length > 1);
+  // A submit row says what Enter does once there is a query; without one, a
+  // panel with no rows would say nothing at all.
+  const open =
+    focused &&
+    !dismissed &&
+    (renderSubmitRow === undefined
+      ? rows.length > 0
+      : query !== "" || rows.length > 1);
   const hl =
     highlightKey === null
       ? NONE
@@ -523,10 +550,11 @@ export function QueryBox<R>({
    * either — an unaimed Tab means "finish the word I am typing", and a
    * whole past query is a long way from that.
    *
-   * Only a completion above the submit row counts, one the typed word really
-   * matches. The key table under an empty word is there to be read; taking
-   * it unaimed turned a held Tab into `is:open is:open …` forever and left
-   * the box a focus trap. Without a match Tab moves focus on.
+   * Only a matched completion counts, one the typed word really matches,
+   * above the submit row where there is one. The key table under an empty
+   * word is there to be read; taking it unaimed turned a held Tab into
+   * `is:open is:open …` forever and left the box a focus trap. Without a
+   * match Tab moves focus on.
    */
   const acceptable = (
     from: number,
@@ -539,8 +567,8 @@ export function QueryBox<R>({
       const apply = at.source.apply?.(at.row);
       if (apply != null) return apply;
     }
-    for (const row of rows) {
-      if (row.kind === "submit") return null;
+    // The matched band leads `rows`, with or without a submit row after it.
+    for (const row of bands.matched) {
       const apply = completion(row);
       if (apply !== null) return apply;
     }
@@ -561,11 +589,17 @@ export function QueryBox<R>({
     // empty query goes (a search page, everything unfiltered) is the app's.
     if (query === "" && chosen === undefined) return;
     // A past query is submitted as it was searched, in place of the value.
+    // Loaded before `onSubmit`, so a value the app sets there has the last
+    // word.
     const submitted = chosen?.kind === "history" ? chosen.entry.q : query;
     if (chosen?.kind === "history") emit(submitted);
+    if (onSubmit(submitted, submissionOf(chosen, open)) === false) {
+      // Refused: nothing was submitted, so the box is left as it was.
+      if (chosen?.kind === "history") emit(value);
+      return;
+    }
     setDismissed(true);
     setHighlight(NONE);
-    onSubmit(submitted, submissionOf(chosen, open));
   };
 
   /** Forgets a past query, or an app row that can be removed. */
@@ -759,7 +793,7 @@ export function QueryBox<R>({
             if (row.kind === "submit") {
               return (
                 <Fragment key={rowKey(row)}>
-                  {renderSubmitRow(query, option)}
+                  {renderSubmitRow?.(query, option)}
                 </Fragment>
               );
             }

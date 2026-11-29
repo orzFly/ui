@@ -18,6 +18,7 @@ export {
   summarizeCommands,
 } from "./commands.ts";
 export {
+  bandRows,
   type CompletionRow,
   type CompletionSlot,
   type CompletionValue,

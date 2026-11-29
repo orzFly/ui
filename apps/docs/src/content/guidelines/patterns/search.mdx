@@ -1,7 +1,7 @@
 export const meta = {
   title: "Search",
   description:
-    "A box people search from keeps the queries they ran and draws values as the app does: which boxes keep them, in which bucket, when a query counts as searched, how a value looks, and the words an app finishes.",
+    "A box people search from keeps the queries they ran and draws values as the app does: which boxes keep them, in which bucket, when a query counts as searched, how a value looks, the words an app finishes, and a box that only jumps.",
   order: 38,
   api: ["ui/QueryBox"],
 };
@@ -50,6 +50,8 @@ else:
 - The submit row asks for a search of exactly what was typed, and so does Enter after Escape hid
   the panel (`panelOpen: false`). Search them as they are, even when they name one thing.
 - A submission the app refuses, a form field that fails its check, is not a search either.
+  Return `false` from `onSubmit`, and the box stays as it was: its panel, its highlight and the
+  query.
 - A past query chosen from its row arrives `from: "history"`. It was a search when it was
   recorded, so search it as it is, without asking again whether it names one thing.
 
@@ -99,3 +101,20 @@ the word into the query and puts the caret after it. Its rows then behave as the
 completions: Enter, a click or Tab rewrites the query and keeps the reader in the box, and nothing
 is searched. A row that goes somewhere, a jump to one issue, stays in a source without
 `completes`, so choosing it submits.
+
+## A box that only jumps
+
+A box with nothing to search, one that only takes the reader to what a query names (an issue by
+its number, a project by its prefix), has nothing for a submit row to do: leave out
+`renderSubmitRow`. Its panel then holds only the places and the words it offers, and opens only
+when there are some, so text that names nothing opens nothing.
+
+Draw each place as a link, as on [Navigation](/guidelines/patterns/navigation/), from a source
+without `completes`, and a prefix the app finishes from one that `completes`: Tab with nothing
+highlighted still finishes the word being typed, and only that.
+
+Enter with no row highlighted still reaches `onSubmit`, `from: "input"`, since a pasted reference
+names a place before any row has had time to offer it. Look it up with `busy` set
+([Waiting on a query](#waiting-on-a-query)), and return `false` for text that names nothing.
+With no search to fall back on, `panelOpen` changes nothing: a panel with no rows is not shown
+either.

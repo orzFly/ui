@@ -487,9 +487,15 @@ value elsewhere: given the option as its provider gave it, with the key and spec
 it returns a `leading` mark for the icon's place (an avatar, centred on the icon so every row's
 text still starts at one edge) and a `body` for the text (a label's chip); the hint still follows.
 
-Past queries follow everything else in the panel: Tab loads one, Enter submits it with
-`fromHistory`, and Shift+Delete or its × forgets it. The box records nothing itself; `record` a
+Past queries follow everything else in the panel: Tab loads one, Enter submits it
+`from: "history"`, and Shift+Delete or its × forgets it. The box records nothing itself; `record` a
 query in `onSubmit`, where the app knows a search ran.
+
+`onSubmit` returning `false` refuses a submission: the box stays as it was, panel, highlight and
+value. A box with nothing to search, one that only jumps to what a query names, leaves out
+`renderSubmitRow`. Its panel then holds only its rows and opens only when there are some; Tab
+still takes the first matched completion, and Enter on nothing still reaches `onSubmit`, which
+refuses text that names nothing.
 
 ## Filter menu
 

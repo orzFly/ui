@@ -108,7 +108,8 @@ provider), and a provider's option that restates an enum value or a special take
 than adding a second row (`mergeOptions`). `keyRows` and `valueRows` turn a query slot into rows that
 carry the rewritten query; a value row also carries, in `value`, the option it offers as it was
 given, with its key and spec, so an app can draw it as it draws that value elsewhere. `orderRows`
-keeps the submit row first unless something is genuinely being completed.
+keeps the submit row first unless something is genuinely being completed; `bandRows` gives the two
+bands it goes between, for a box with no submit row.
 
 ## Building blocks
 

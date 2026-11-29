@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createCommandRegistry } from "../src/commands.ts";
 import {
+  bandRows,
   type CompletionRow,
   commandCompletionSlot,
   filterOptions,
@@ -300,6 +301,45 @@ describe("a source that yields", () => {
     expect(rows.slice(3)).toEqual(
       [...many("k", 17), row("c0")].map((r) => r.key),
     );
+  });
+});
+
+describe("row bands, for a box with no submit row", () => {
+  const row = (key: string) => ({ key }) as { key: string };
+  const many = (prefix: string, n: number) =>
+    Array.from({ length: n }, (_, i) => row(`${prefix}${i}`));
+  const keys = (rows: readonly { key: string }[]) => rows.map((r) => r.key);
+
+  it("keeps the matched rows apart from the rest", () => {
+    const { matched, rest } = bandRows([
+      { matched: false, rows: [row("a")] },
+      { matched: true, rows: [row("b")] },
+      { matched: true, yields: true, rows: [row("h")] },
+    ]);
+    expect(keys(matched)).toEqual(["b", "h"]);
+    expect(keys(rest)).toEqual(["a"]);
+  });
+
+  it("spends the whole limit on rows, as there is no submit row to leave out", () => {
+    const { matched, rest } = bandRows(
+      [
+        { matched: true, rows: many("m", 3) },
+        { matched: false, rows: many("u", 30) },
+      ],
+      10,
+    );
+    expect(keys(matched)).toEqual(keys(many("m", 3)));
+    expect(keys(rest)).toEqual(keys(many("u", 7)));
+  });
+
+  it("is what orderRows puts the submit row between", () => {
+    const results = [
+      { matched: false, rows: many("k", 7) },
+      { matched: true, yields: true, rows: many("h", 40) },
+    ];
+    const search = row("search");
+    const { matched, rest } = bandRows(results);
+    expect(orderRows(results, search)).toEqual([...matched, search, ...rest]);
   });
 });
 

@@ -4,6 +4,7 @@ import {
   PROVIDERS,
   QUALIFIERS,
 } from "@orz/fixtures/query.ts";
+import { TASKS } from "@orz/fixtures/tasks.ts";
 import { type CompiledQuerySchema, defineQuerySchema } from "@orz/query";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
@@ -12,8 +13,9 @@ import {
   type QueryHistoryEntry,
   useQueryHistory,
 } from "@orz/ui/hooks/use-query-history";
+import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FolderIcon, SearchIcon } from "lucide-react";
+import { FolderIcon, SearchIcon, SquareDotIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
@@ -187,6 +189,83 @@ const projectPrefixes: RowSource<Project> = {
   onSubmit={search}
   renderSubmitRow={(query, option) => <div {...option}>Search for “{query}”</div>}
   inputProps={{ "aria-label": "Search" }}
+/>`;
+
+/** Nothing to search, so no keys to complete: a box that only jumps. */
+const NO_SYNTAX = defineQuerySchema({ qualifiers: {} });
+
+/** A whole reference: a project's prefix and a card's number. */
+const REFERENCE = /^([a-z]+-)(\d+)$/i;
+
+/**
+ * A row of the box that only jumps: a project's prefix it finishes, or, with
+ * an `href`, a place it goes to, drawn as a link a plain click takes over.
+ */
+type Offer = { text: string; hint: string; href?: string; project: boolean };
+
+// Written by hand: the story wires an app's sources and its refusals into
+// the box, and the generated snippet would print its functions as `() => {}`.
+const jumpsSource = `import { QueryBox, type RowSource } from "@orz/ui/components/query-box";
+import { isPlainClick } from "@orz/ui/lib/link";
+
+// Nothing to search here, so no keys to complete either.
+const schema = defineQuerySchema({ qualifiers: {} });
+
+// One row type for every source: a prefix to finish, or a place to go.
+type Offer = { text: string; hint: string; href?: string };
+
+// From the word typed: the project prefixes it begins (\`ac\`), and the
+// places it names, a project (\`ACC-\`) or one card (\`ACC-12\`).
+const finishing: Offer[] = prefixesBegunBy(value);
+const places: Offer[] = placesNamedBy(value);
+
+// Finishes a project's prefix: \`ac\` and Tab is \`ACC-\`.
+const prefixes: RowSource<Offer> = {
+  id: "prefix",
+  matched: finishing.length > 0,
+  rows: finishing,
+  key: (offer) => offer.text,
+  completes: true,
+  apply: (offer) => ({ value: offer.text, caret: offer.text.length }),
+  render: (offer, option) => <button type="button" {...option}>{offer.text}</button>,
+};
+
+// Goes to a project, with its newest cards, or to the one card a reference names.
+const jumps: RowSource<Offer> = {
+  id: "jump",
+  matched: places.length > 0,
+  rows: places,
+  key: (jump) => jump.href ?? jump.text,
+  render: (jump, option) => (
+    <a
+      {...option}
+      href={jump.href}
+      onClick={(event) => {
+        if (!isPlainClick(event)) return;
+        event.preventDefault();
+        option.onClick();
+      }}
+    >
+      {jump.text}
+    </a>
+  ),
+};
+
+<QueryBox
+  schema={schema}
+  providers={{}}
+  value={value}
+  onValueChange={setValue}
+  sources={[prefixes, jumps]}
+  busy={busy}
+  onSubmit={(query, submission) => {
+    if (submission.from === "row") return navigate(submission.row.href!);
+    // A pasted reference is looked up first; any other text names nothing.
+    if (!isReference(query)) return false;
+    setBusy(true);
+    lookUp(query).then((card) => navigate(card.href)).finally(() => setBusy(false));
+  }}
+  inputProps={{ "aria-label": "Go to", placeholder: "Go to…" }}
 />`;
 
 const meta = {
@@ -432,6 +511,150 @@ export const CompletingSource: Story = {
             ),
           },
         ]}
+      />
+    );
+  },
+};
+
+/**
+ * A box with nothing to search, one that only goes places: no
+ * `renderSubmitRow`, so no submit row, and a panel that opens only when it
+ * has rows. Type `ac` for `ACC-` (Tab takes it), then `ACC-` for the
+ * project and its newest cards, or `ACC-12` for that card. Text that names
+ * nothing opens nothing, and Enter on it does nothing: `onSubmit` returns
+ * `false`. Paste a whole reference and press Enter at once, and the input is
+ * busy while it is looked up.
+ */
+export const JumpsOnly: Story = {
+  args: {
+    schema: NO_SYNTAX,
+    providers: {},
+    renderSubmitRow: undefined,
+    inputProps: { "aria-label": "Go to", placeholder: "Go to…" },
+  },
+  parameters: {
+    docs: { source: { code: jumpsSource, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    const [busy, setBusy] = useState(false);
+    const word = value.trim().toLowerCase();
+    const finishing: Offer[] = PROJECTS.filter((each) => {
+      const prefix = each.prefix.toLowerCase();
+      return word !== "" && prefix.startsWith(word) && prefix !== word;
+    }).map((each) => ({ text: each.prefix, hint: each.name, project: true }));
+    const project = PROJECTS.find((each) => each.prefix.toLowerCase() === word);
+    const reference = REFERENCE.exec(word);
+    const named = PROJECTS.find(
+      (each) => each.prefix.toLowerCase() === reference?.[1],
+    );
+    const card = TASKS.find((task) => task.id === Number(reference?.[2]));
+    const cardJump = (prefix: string, task: (typeof TASKS)[number]): Offer => ({
+      text: `${prefix}${task.id}`,
+      hint: task.title,
+      href: `#${prefix}${task.id}`,
+      project: false,
+    });
+    const places: Offer[] =
+      project !== undefined
+        ? [
+            {
+              text: project.name,
+              hint: project.prefix,
+              href: `#${project.prefix}`,
+              project: true,
+            },
+            ...TASKS.slice(0, 3).map((task) => cardJump(project.prefix, task)),
+          ]
+        : named !== undefined && card !== undefined
+          ? [cardJump(named.prefix, card)]
+          : [];
+    // Where a jump lands is the app's; here the box empties, as a page left
+    // behind would.
+    const go = () => setValue("");
+    return (
+      <QueryBox
+        {...args}
+        value={value}
+        busy={busy}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        sources={[
+          {
+            id: "prefix",
+            matched: finishing.length > 0,
+            rows: finishing,
+            key: (each) => each.text,
+            completes: true,
+            apply: (each) => ({ value: each.text, caret: each.text.length }),
+            render: (each, option) => (
+              <button type="button" {...option}>
+                <FolderIcon
+                  className="size-3.5 shrink-0 text-muted-foreground"
+                  aria-hidden
+                />
+                <span className="truncate font-mono text-ui-sm">
+                  {each.text}
+                </span>
+                <span className="truncate text-muted-foreground text-ui-sm">
+                  {each.hint}
+                </span>
+              </button>
+            ),
+          },
+          {
+            id: "jump",
+            matched: places.length > 0,
+            rows: places,
+            key: (jump) => jump.href ?? jump.text,
+            render: (jump, option) => {
+              const Icon = jump.project ? FolderIcon : SquareDotIcon;
+              return (
+                <a
+                  {...option}
+                  href={jump.href}
+                  onClick={(event) => {
+                    if (!isPlainClick(event)) return;
+                    event.preventDefault();
+                    option.onClick();
+                  }}
+                >
+                  <Icon
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                    aria-hidden
+                  />
+                  <span
+                    className={
+                      jump.project
+                        ? "truncate"
+                        : "shrink-0 font-mono text-ui-sm"
+                    }
+                  >
+                    {jump.text}
+                  </span>
+                  <span className="truncate text-muted-foreground text-ui-sm">
+                    {jump.hint}
+                  </span>
+                </a>
+              );
+            },
+          },
+        ]}
+        onSubmit={(query, submission) => {
+          args.onSubmit(query, submission);
+          if (submission.from !== "input") return go();
+          // A pasted reference is looked up first; any other text names
+          // nothing here, and Enter on it does nothing.
+          if (!REFERENCE.test(query)) return false;
+          setBusy(true);
+          setTimeout(() => {
+            setBusy(false);
+            go();
+          }, 800);
+        }}
       />
     );
   },
