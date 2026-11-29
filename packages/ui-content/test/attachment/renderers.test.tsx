@@ -22,10 +22,12 @@ import {
   ContentLoading,
   type ContentRenderer,
   ContentRenderers,
+  ContentTitleBar,
   type Placement,
   preloadRenderers,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
+  useContentTitleBarSlot,
   useSourceText,
 } from "../../src/index.ts";
 import { file, stubText } from "./fixtures.tsx";
@@ -424,6 +426,47 @@ describe("the frame renderers", () => {
       "https://app.example/view/demo.html",
       "https://app.example/raw/paper.pdf",
     ]);
+  });
+
+  it.each([
+    ["HTML", "demo.html"],
+    ["PDF", "paper.pdf"],
+  ])(
+    "fills a pane that lends it the title bar edge to edge, with %s",
+    (_, name) => {
+      const source = file(name);
+      function Lender() {
+        const slot = useContentTitleBarSlot();
+        return (
+          <ContentTitleBar source={source} slot={slot}>
+            <Content source={source} placement="viewer" />
+          </ContentTitleBar>
+        );
+      }
+      const { container } = render(
+        <ContentRenderers renderers={RENDERERS}>
+          <AttachmentViewerProvider>
+            <Lender />
+          </AttachmentViewerProvider>
+        </ContentRenderers>,
+      );
+      const frame = container.querySelector("iframe");
+      expect(frame?.hasAttribute("data-content-flush")).toBe(true);
+      expect(frame?.classList).toContain("block");
+      expect(frame?.classList).not.toContain("border");
+      expect(frame?.classList).not.toContain("rounded-item");
+    },
+  );
+
+  it.each([
+    ["HTML", "demo.html"],
+    ["PDF", "paper.pdf"],
+  ])("draws its own edge, with %s, where no bar is lent", (_, name) => {
+    const { container } = draw(file(name), "viewer");
+    const frame = container.querySelector("iframe");
+    expect(frame?.hasAttribute("data-content-flush")).toBe(false);
+    expect(frame?.classList).toContain("border");
+    expect(frame?.classList).toContain("rounded-item");
   });
 
   it.each([

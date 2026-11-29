@@ -1,9 +1,11 @@
+import { Toolbar } from "@orz/ui/components/toolbar";
 import {
   Content,
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
   ContentTitleBar,
+  ContentTitleBarOutlet,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
@@ -454,7 +456,7 @@ describe("a file in an embed card", () => {
     expect(block.className).toBe("max-h-[70vh] overflow-auto");
   });
 
-  it("puts Copy in the card's header, none beside the code", async () => {
+  it("puts Copy in the card's header, at its size, none beside the code", async () => {
     inCard(file("a.py", { size: 8, load: async () => "print(1)" }));
     const block = await screen.findByTestId("code-block");
     expect(block.dataset.copy).toBe("false");
@@ -462,6 +464,7 @@ describe("a file in an embed card", () => {
     expect(
       document.querySelector("[data-slot=content-header]")?.contains(copy),
     ).toBe(true);
+    expect(copy.dataset.size).toBe("icon-xs");
   });
 
   it("fills the card edge to edge once loaded", async () => {
@@ -474,19 +477,42 @@ describe("a file in an embed card", () => {
     );
   });
 
-  it("keeps its own Copy in the viewer", async () => {
+  it("puts Copy in the viewer's title bar, at its size, none beside the code", async () => {
     const viewed = file("a.py", { size: 8, load: async () => "print(1)" });
     function Viewer() {
       const slot = useContentTitleBarSlot();
       return (
-        <ContentTitleBar source={viewed} slot={slot}>
-          <Content source={viewed} placement="viewer" />
-        </ContentTitleBar>
+        <>
+          <Toolbar size="sm" aria-label="a.py">
+            <ContentTitleBarOutlet slot={slot} />
+          </Toolbar>
+          <ContentTitleBar source={viewed} slot={slot}>
+            <Content source={viewed} placement="viewer" />
+          </ContentTitleBar>
+        </>
       );
     }
     render(
       <ContentRenderers renderers={[codeContent]}>
         <Viewer />
+      </ContentRenderers>,
+    );
+    const block = await screen.findByTestId("code-block");
+    expect(block.dataset.copy).toBe("false");
+    const copy = await screen.findByRole("button", { name: "Copy" });
+    expect(screen.getByRole("toolbar", { name: "a.py" }).contains(copy)).toBe(
+      true,
+    );
+    expect(copy.dataset.size).toBe("icon-sm");
+  });
+
+  it("keeps its own Copy where no bar is lent", async () => {
+    render(
+      <ContentRenderers renderers={[codeContent]}>
+        <Content
+          source={file("a.py", { size: 8, load: async () => "print(1)" })}
+          placement="viewer"
+        />
       </ContentRenderers>,
     );
     const block = await screen.findByTestId("code-block");

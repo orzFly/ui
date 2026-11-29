@@ -15,6 +15,7 @@ import {
   ToolbarButton,
   ToolbarFocusable,
   ToolbarItem,
+  ToolbarSeparator,
 } from "@orz/ui/components/toolbar";
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
@@ -31,7 +32,6 @@ import {
   MinimizeIcon,
 } from "lucide-react";
 import {
-  type CSSProperties,
   createContext,
   createElement,
   type ReactNode,
@@ -43,6 +43,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { useCompareMode } from "../compare/compare-mode.tsx";
 import { CompareTick } from "../compare/media-compare.tsx";
@@ -56,6 +57,7 @@ import {
 } from "../file-kind.ts";
 import { Content, useContentDisplay } from "../registry.tsx";
 import {
+  ContentStatusBar,
   ContentTitleBar,
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
@@ -369,20 +371,22 @@ function DownloadOnlyPane({ file }: { file: FileSource }) {
   );
 }
 
+/** The spots the viewer lends the renderer drawing its item: in the title bar and the footer. */
+type Lent = { slot: ContentTitleBarSlot; status: ContentTitleBarSlot };
+
 /** Inline text has no size to gate on and nothing to download: it is drawn. */
 function InlineBody({
   source,
   maximized,
   slot,
-}: {
-  source: InlineSource;
-  maximized: boolean;
-  slot: ContentTitleBarSlot;
-}) {
+  status,
+}: { source: InlineSource; maximized: boolean } & Lent) {
   return (
     <ViewerPane maximized={maximized}>
       <ContentTitleBar source={source} slot={slot}>
-        <Content source={source} placement="viewer" />
+        <ContentStatusBar source={source} slot={status}>
+          <Content source={source} placement="viewer" />
+        </ContentStatusBar>
       </ContentTitleBar>
     </ViewerPane>
   );
@@ -392,11 +396,8 @@ function ViewerBody({
   file,
   maximized,
   slot,
-}: {
-  file: FileSource;
-  maximized: boolean;
-  slot: ContentTitleBarSlot;
-}) {
+  status,
+}: { file: FileSource; maximized: boolean } & Lent) {
   const canPreview = useCanPreview(file);
   const gate = useGate(file);
   const viewer = useContext(AttachmentViewerContext);
@@ -412,12 +413,24 @@ function ViewerBody({
         <LargeTextPane gate={gate} onPreview={() => setAsked(true)} />
       ) : (
         <ContentTitleBar source={file} slot={slot}>
-          <Content source={file} placement="viewer" />
+          <ContentStatusBar source={file} slot={status}>
+            <Content source={file} placement="viewer" />
+          </ContentStatusBar>
         </ContentTitleBar>
       )}
     </ViewerPane>
   );
 }
+
+/**
+ * A pane around a view that fills it edge to edge (`data-content-flush` on its root): out to the
+ * dialog's sides and up against the title bar, over a rule to the footer; under raymond a sunken
+ * well inside the window's frame, two pixels under the caption. It never scrolls, the view does,
+ * so the height it hands down leaves out its rule, or its well's bevel. `--content-inset` tells a
+ * strip of the view's own how far in the title bar's words start.
+ */
+const FLUSH =
+  "has-[>[data-content-flush]]:-mx-4 has-[>[data-content-flush]]:-mt-4 has-[>[data-content-flush]]:overflow-hidden has-[>[data-content-flush]]:border-b has-[>[data-content-flush]]:[--content-inset:--spacing(4)] raymond:has-[>[data-content-flush]]:mx-[calc(var(--spacing)*-4+3px)] raymond:has-[>[data-content-flush]]:mt-[calc(var(--spacing)*-4+2px)] raymond:has-[>[data-content-flush]]:border-b-0 raymond:has-[>[data-content-flush]]:bg-(--window) raymond:has-[>[data-content-flush]]:p-0.5 raymond:has-[>[data-content-flush]]:shadow-sunken raymond:has-[>[data-content-flush]]:[--background:var(--window)] raymond:has-[>[data-content-flush]]:[--content-inset:--spacing(2)]";
 
 /** The viewer's scrolling body, between its title row and its footer. */
 function ViewerPane({
@@ -430,18 +443,20 @@ function ViewerPane({
   return (
     <DialogBody
       // Inset as the title row and footer are: a renderer draws to its own
-      // edges, and the scrollbar sits by it rather than on the frame.
+      // edges, and the scrollbar sits by it rather than on the frame. A
+      // renderer in "viewer" placement no longer knows the pane it is drawn
+      // in, so the pane hands down the height it may fill; maximized, that
+      // is its content box, which a rule or a bevel is already outside of.
+      // A flush pane never scrolls, so there it is a container's height: a
+      // percentage resolves to no cap through a view's wrappers of auto
+      // height, and a code file would run past the pane's foot.
       className={cn(
         "mx-0 overflow-auto px-0",
-        maximized ? "flex-1" : "max-h-[75vh]",
+        FLUSH,
+        maximized
+          ? "flex-1 [--attachment-pane-height:100%] has-[>[data-content-flush]]:[container-type:size] has-[>[data-content-flush]]:[--attachment-pane-height:100cqh]"
+          : "max-h-[75vh] [--attachment-pane-height:75vh] has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-1px)] raymond:has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-4px)]",
       )}
-      // A renderer in "viewer" placement no longer knows the pane it is drawn
-      // in, so the pane hands down the height it may fill.
-      style={
-        {
-          "--attachment-pane-height": maximized ? "100%" : "75vh",
-        } as CSSProperties
-      }
     >
       {children}
     </DialogBody>
@@ -502,11 +517,35 @@ function CopyAction({
   );
 }
 
-/** What is shown, cut to fit on the left, and what can be done with it on the right. */
-function FooterRow({ meta, children }: { meta: string; children: ReactNode }) {
+/**
+ * What is shown, cut to fit on the left, then what its renderer reports in `status`, kept whole;
+ * what can be done with it on the right. An empty status draws nothing, its "·" included.
+ */
+function FooterRow({
+  meta,
+  status,
+  children,
+}: {
+  meta: string;
+  status?: ContentTitleBarSlot;
+  children: ReactNode;
+}) {
   return (
     <div className="flex items-center justify-between gap-3 text-ui-sm text-muted-foreground">
-      <span className="truncate">{meta}</span>
+      <span className="flex min-w-0 items-center">
+        <span className="truncate">{meta}</span>
+        {status !== undefined && (
+          <span
+            data-slot="viewer-status"
+            className={cn(
+              "shrink-0 whitespace-pre tabular-nums empty:hidden",
+              meta !== "" && "before:content-['_·_']",
+            )}
+          >
+            <ContentTitleBarOutlet slot={status} />
+          </span>
+        )}
+      </span>
       <span className="flex shrink-0 items-center gap-3">{children}</span>
     </div>
   );
@@ -515,7 +554,13 @@ function FooterRow({ meta, children }: { meta: string; children: ReactNode }) {
 const joined = (parts: (string | undefined)[]) =>
   parts.filter(Boolean).join(" · ");
 
-function ViewerFooter({ file }: { file: FileSource }) {
+function ViewerFooter({
+  file,
+  status,
+}: {
+  file: FileSource;
+  status: ContentTitleBarSlot;
+}) {
   const viewer = useContext(AttachmentViewerContext);
   const tab = viewer?.viewHref?.(file);
   return (
@@ -524,6 +569,7 @@ function ViewerFooter({ file }: { file: FileSource }) {
         file.mime,
         file.size !== undefined ? formatSize(file.size) : undefined,
       ])}
+      status={status}
     >
       {tab !== undefined && (
         <a
@@ -547,9 +593,15 @@ function ViewerFooter({ file }: { file: FileSource }) {
 }
 
 /** Inline text's footer: its language and what it draws, and the text to copy. */
-function InlineFooter({ source }: { source: InlineSource }) {
+function InlineFooter({
+  source,
+  status,
+}: {
+  source: InlineSource;
+  status: ContentTitleBarSlot;
+}) {
   return (
-    <FooterRow meta={joined([source.lang, source.type])}>
+    <FooterRow meta={joined([source.lang, source.type])} status={status}>
       <CopyAction text={source.text}>Copy</CopyAction>
     </FooterRow>
   );
@@ -617,6 +669,64 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
   return <FooterRow meta={meta}>{actions}</FooterRow>;
 }
 
+/**
+ * A rule between what the renderer put in the title bar and the viewer's own controls, while it
+ * put anything. A component of its own, so that only it follows the slot: the viewer re-rendering
+ * on each change would draw the renderer again, which puts its controls again.
+ */
+function LentSeparator({ slot }: { slot: ContentTitleBarSlot }) {
+  const entries = useSyncExternalStore(
+    slot.subscribe,
+    slot.snapshot,
+    slot.snapshot,
+  );
+  return entries.some(([, node]) => node != null && node !== false) ? (
+    <ToolbarSeparator />
+  ) : null;
+}
+
+/**
+ * Radix's choice of what takes the focus on open: the first Tab stop that is not a link and is
+ * shown. Its walk, from @radix-ui/react-focus-scope.
+ */
+function openingFocus(container: HTMLElement): HTMLElement | null {
+  const walker = container.ownerDocument.createTreeWalker(
+    container,
+    NodeFilter.SHOW_ELEMENT,
+    {
+      acceptNode(node) {
+        const element = node as HTMLElement & { disabled?: boolean };
+        const hiddenInput =
+          element.tagName === "INPUT" &&
+          (element as HTMLInputElement).type === "hidden";
+        if (element.disabled || element.hidden || hiddenInput)
+          return NodeFilter.FILTER_SKIP;
+        return element.tabIndex >= 0
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_SKIP;
+      },
+    },
+  );
+  while (walker.nextNode()) {
+    const element = walker.currentNode as HTMLElement;
+    if (element.tagName === "A") continue;
+    if (element.checkVisibility?.({ checkVisibilityCSS: true }) ?? true)
+      return element;
+  }
+  return null;
+}
+
+const TEXT_INPUT = /^(?:text|search|email|url|tel|password|number)$/;
+
+function isTextField(element: HTMLElement): boolean {
+  return (
+    element.isContentEditable ||
+    element.tagName === "TEXTAREA" ||
+    (element.tagName === "INPUT" &&
+      TEXT_INPUT.test((element as HTMLInputElement).type))
+  );
+}
+
 function keepsArrowKeys(target: EventTarget): boolean {
   return (
     target instanceof HTMLElement &&
@@ -650,6 +760,7 @@ export function AttachmentViewer({
   // the dialog stays a modal.
   const [maximized, setMaximized] = useState(false);
   const slot = useContentTitleBarSlot();
+  const status = useContentTitleBarSlot();
   // Held here rather than in the image, so paging and reopening keep it.
   const [ownLook, setOwnLook] = useState(DEFAULT_IMAGE_LOOK);
   const look = imageLook ?? ownLook;
@@ -761,6 +872,16 @@ export function AttachmentViewer({
         ref={setDialog}
         aria-describedby={undefined}
         showCloseButton={false}
+        // A search a renderer put in the title bar would otherwise take the
+        // focus on open, and on a phone bring up the keyboard: the dialog
+        // takes it then, and the arrow keys still page.
+        onOpenAutoFocus={(event) => {
+          const dialog = event.currentTarget as HTMLElement;
+          const first = openingFocus(dialog);
+          if (first === null || !isTextField(first)) return;
+          event.preventDefault();
+          dialog.focus({ preventScroll: true });
+        }}
         onKeyDown={(e) => {
           // A focused video seeks, and a field moves its caret, on the same
           // keys: those belong to whatever the body drew. A menu opened from
@@ -796,6 +917,7 @@ export function AttachmentViewer({
                 {title}
               </DialogTitle>
               <ContentTitleBarOutlet slot={slot} />
+              <LentSeparator slot={slot} />
               {count > 1 && (
                 <ToolbarItem
                   priority={2}
@@ -861,9 +983,10 @@ export function AttachmentViewer({
                     file={file}
                     maximized={maximized}
                     slot={slot}
+                    status={status}
                   />
                 </ViewerImageContext.Provider>
-                <ViewerFooter file={file} />
+                <ViewerFooter file={file} status={status} />
               </>
             )}
             {inline !== undefined && (
@@ -874,9 +997,14 @@ export function AttachmentViewer({
                     source={inline}
                     maximized={maximized}
                     slot={slot}
+                    status={status}
                   />
                 </ViewerImageContext.Provider>
-                <InlineFooter key={state?.index} source={inline} />
+                <InlineFooter
+                  key={state?.index}
+                  source={inline}
+                  status={status}
+                />
               </>
             )}
             {pair !== undefined && (

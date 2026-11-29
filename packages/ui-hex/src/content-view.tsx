@@ -4,6 +4,9 @@ import {
   ContentLoading,
   type ContentProps,
   type ContentSource,
+  ContentTitleBarControls,
+  useContentStatusBar,
+  useContentTitleBar,
 } from "@orz/ui-content";
 import { useEffect, useState } from "react";
 import { HexView } from "./hex-view.tsx";
@@ -67,6 +70,8 @@ function LoadedHex({
 }: ContentProps & { source: FileSource; url: string }) {
   const [attempt, setAttempt] = useState(0);
   const bytes = useFileBytes(url, attempt);
+  const titleBar = useContentTitleBar(source);
+  const status = useContentStatusBar(source);
   if (bytes.status === "loading") {
     return <ContentLoading className={className} />;
   }
@@ -91,13 +96,30 @@ function LoadedHex({
     );
   }
   // The view fills its parent; the viewer sets the pane's height. Inline, so
-  // the package needs no Tailwind source scanning for one class.
+  // the package needs no Tailwind source scanning for one class. Lent a bar,
+  // the surface frames the view, which fills it to its edges; lent a status
+  // line, the view says there what its own status bar would.
   return (
     <div
+      data-content-flush={titleBar !== undefined ? "" : undefined}
       className={className}
       style={{ height: "var(--attachment-pane-height)" }}
     >
-      <HexView source={bytes.source} columns="auto" aria-label={source.name} />
+      <HexView
+        source={bytes.source}
+        columns="auto"
+        aria-label={source.name}
+        frame={titleBar === undefined}
+        statusBar={
+          status === undefined
+            ? undefined
+            : (said) => (
+                <ContentTitleBarControls slot={status}>
+                  {said}
+                </ContentTitleBarControls>
+              )
+        }
+      />
     </div>
   );
 }

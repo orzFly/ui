@@ -1,5 +1,9 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
-import { ToolbarButton, ToolbarFocusable } from "@orz/ui/components/toolbar";
+import {
+  ToolbarButton,
+  ToolbarFocusable,
+  useToolbar,
+} from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCollapse,
@@ -32,15 +36,17 @@ export function useInFenceFrame(): boolean {
 
 /**
  * Copy, drawn as the commands of the header or the floating toolbar it sits among. The floating
- * one is no `Toolbar`, so there it is a button of its own; in the header it is a part, the last
- * to go into the ⋯, being what a code block is most often used for.
+ * one is no `Toolbar`, so there it is a button of its own at the floating toolbar's size; in a
+ * bar (a header, the viewer's title bar) it is a part at the bar's size, the last to go into the
+ * ⋯, being what a code block is most often used for.
  */
 export function FenceCopy({ text }: { text: string }) {
+  const inBar = useToolbar() !== null;
   return (
     <CopyButton text={text} asChild>
       <ToolbarButton
         type="button"
-        size="icon-xs"
+        size={inBar ? undefined : "icon-xs"}
         aria-label="Copy"
         tooltip="Copy"
         priority={1}

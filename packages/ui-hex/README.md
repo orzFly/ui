@@ -187,6 +187,8 @@ in.
 | `rows` | | A fixed viewport height in rows; omitted, the view fills its parent's height |
 | `resizable` | `false` | A resize handle in the bottom corner: `true` for both ways, `"horizontal"` or `"vertical"` |
 | `showAddresses`, `showColumnLabels`, `showText`, `showStatusBar` | `true` | |
+| `frame` | `true` | The border and rounded corners, and under raymond the sunken well; `false` inside a surface that frames the view already, where it takes the surface's whole width, its column labels' band too, and draws its focus as a ring inside its edge |
+| `statusBar` | | `(status) => node`: hands what the status bar says (the caret's offset or the selection, "Loading…", "Read failed at …"; `null` when there is nothing) to a status line of the caller's, such as the viewer's footer, and draws no status bar or size of its own. Not on `HexEditor`, whose typing mode is in its status bar |
 | `uppercase` | `true` | Hex digit case |
 | `fadeZeroBytes` | `true` | Fades `00` |
 | `controlCodes` | `"abbreviations"` | Or `"dots"` |
@@ -253,7 +255,9 @@ It accepts a file with a `url` that is not text (by `isTextFile`) and is not `de
 instead of a download pane, while a document keeps its link. The file is fetched once into a
 `Blob`, and the view pages through it. The view fills the pane, whose height is the viewer's
 `--attachment-pane-height`, with `columns="auto"`, so a phone gets fewer bytes per row rather than a
-sideways scroll. While it loads, `ContentLoading` shows; a fetch that fails shows
+sideways scroll. In the viewer it is drawn with `frame={false}`, out to the dialog's edges, and its
+status goes to the viewer's footer, after the file's type and size (`@orz/ui-content`'s "Title
+bar"). While it loads, `ContentLoading` shows; a fetch that fails shows
 the message and a Retry button. The view itself is fetched the first time it draws, so
 registering `hexContent` puts only its description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
 

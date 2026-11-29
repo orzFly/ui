@@ -4,7 +4,9 @@ import {
   type ContentSource,
   preloadRenderers,
 } from "@orz/ui-content";
+import { AttachmentViewer } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import {
   afterEach,
   beforeAll,
@@ -17,17 +19,27 @@ import {
 import { HEX_PREVIEW_MAX_BYTES, hexContent } from "../src/content.tsx";
 import type { ByteSource } from "../src/source.ts";
 
-// The view has tests of its own; here it only shows what it was handed.
+// The view has tests of its own; here it only shows what it was handed, and
+// reports a selection to the status line it was given.
 vi.mock("../src/hex-view.tsx", () => ({
   HexView: ({
     source,
     "aria-label": label,
+    frame,
+    statusBar,
   }: {
     source: ByteSource;
     "aria-label"?: string;
+    frame?: boolean;
+    statusBar?: (status: ReactNode) => ReactNode;
   }) => (
-    <div data-testid="hex" data-size={source.size}>
+    <div
+      data-testid="hex"
+      data-size={source.size}
+      data-frame={String(frame ?? true)}
+    >
       {label}
+      {statusBar?.("0x40–0x4F · 16 bytes")}
     </div>
   ),
 }));
@@ -86,10 +98,31 @@ describe("hexContent", () => {
     ).toBe(false);
   });
 
+  it("fills the viewer edge to edge, framed by it, its status in the footer", async () => {
+    render(
+      <ContentRenderers renderers={[hexContent]}>
+        <AttachmentViewer
+          state={{ items: [file({ size: 5 })], index: 0 }}
+          onNavigate={() => {}}
+          onClose={() => {}}
+        />
+      </ContentRenderers>,
+    );
+    const hex = await screen.findByTestId("hex");
+    expect(hex.dataset.frame).toBe("false");
+    expect(hex.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    expect(
+      document.querySelector("[data-slot=viewer-status]")?.textContent,
+    ).toBe("0x40–0x4F · 16 bytes");
+    expect(screen.getByText("application/octet-stream · 5 B")).toBeTruthy();
+  });
+
   it("draws the fetched bytes", async () => {
     mount(file());
     const hex = await screen.findByTestId("hex");
     expect(hex.dataset.size).toBe("5");
+    expect(hex.dataset.frame).toBe("true");
+    expect(hex.parentElement?.hasAttribute("data-content-flush")).toBe(false);
     expect(hex.textContent).toBe("cache.bin");
     expect(fetchMock).toHaveBeenCalledWith(
       "/files/cache.bin",

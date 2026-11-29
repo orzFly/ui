@@ -4,19 +4,35 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  ContentTitleBar,
+  ContentTitleBarOutlet,
   preloadRenderers,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { jsonContent } from "../src/content.tsx";
 import { tomlContent } from "../src/toml-content.tsx";
 import type { JsonDocument } from "../src/types.ts";
 import { yamlContent } from "../src/yaml-content.tsx";
 
-// The view has tests of its own; here it only shows what it was handed.
+// The view has tests of its own; here it only shows what it was handed, and
+// hands a part to the bar it was given.
 vi.mock("../src/json-view.tsx", () => ({
-  JsonView: ({ document }: { document: JsonDocument }) => (
-    <div data-testid="tree">{JSON.stringify(document.value)}</div>
+  JsonView: ({
+    document,
+    toolbar,
+    frame,
+  }: {
+    document: JsonDocument;
+    toolbar?: (parts: ReactNode) => ReactNode;
+    frame?: boolean;
+  }) => (
+    <div data-testid="tree" data-frame={String(frame ?? true)}>
+      {JSON.stringify(document.value)}
+      {toolbar?.(<button type="button">part</button>)}
+    </div>
   ),
 }));
 
@@ -55,8 +71,10 @@ afterEach(() => {
 const codeContent: ContentRenderer = {
   name: "code",
   accepts: () => true,
-  Component: ({ source }: ContentProps) => (
-    <pre data-testid="code">{source.kind === "file" ? source.name : ""}</pre>
+  Component: ({ source, className }: ContentProps) => (
+    <pre data-testid="code" className={className}>
+      {source.kind === "file" ? source.name : ""}
+    </pre>
   ),
 };
 
@@ -129,6 +147,66 @@ describe("jsonContent", () => {
     expect(screen.getByRole("status").textContent).toBe(
       "Not valid JSON: Trailing commas are not allowed in JSON at line 1, column 8",
     );
+  });
+});
+
+describe("jsonContent lent a title bar", () => {
+  /** The viewer's lending, in brief: a bar's outlet, and the slot lent for `source`. */
+  function lent(source: ContentSource) {
+    function Surface() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <>
+          <div data-testid="bar">
+            <ContentTitleBarOutlet slot={slot} />
+          </div>
+          <ContentTitleBar source={source} slot={slot}>
+            <Content source={source} placement="viewer" />
+          </ContentTitleBar>
+        </>
+      );
+    }
+    return render(
+      <ContentRenderers renderers={[jsonContent, codeContent]}>
+        <Surface />
+      </ContentRenderers>,
+    );
+  }
+
+  it("fills the surface edge to edge, framed by it, its parts in the surface's bar", async () => {
+    lent(file("config.json", '{"a": 1}'));
+    const tree = await screen.findByTestId("tree");
+    expect(tree.dataset.frame).toBe("false");
+    expect(tree.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    expect(
+      within(screen.getByTestId("bar")).getByRole("button", { name: "part" }),
+    ).toBeTruthy();
+    expect(within(tree).queryByRole("button")).toBeNull();
+  });
+
+  it("keeps its frame and bar where none is lent", async () => {
+    mount(file("config.json", '{"a": 1}'));
+    const tree = await screen.findByTestId("tree");
+    expect(tree.dataset.frame).toBe("true");
+    expect(tree.parentElement?.hasAttribute("data-content-flush")).toBe(false);
+    expect(within(tree).queryByRole("button")).toBeNull();
+  });
+
+  it("shares the pane between the reason and the code, flush, when it does not parse", async () => {
+    lent(file("config.json", '{"a": 1,}'));
+    const code = await screen.findByTestId("code");
+    const root = code.parentElement;
+    expect(root?.hasAttribute("data-content-flush")).toBe(true);
+    expect(root?.className).toContain("h-(--attachment-pane-height)");
+    expect(code.className).toContain("flex-1");
+    expect(code.className).toContain("[--attachment-pane-height:100cqh]");
+  });
+
+  it("draws the code under the reason as it did where none is lent", async () => {
+    mount(file("config.json", '{"a": 1,}'));
+    const code = await screen.findByTestId("code");
+    expect(code.parentElement?.hasAttribute("data-content-flush")).toBe(false);
+    expect(code.className).toBe("");
   });
 });
 

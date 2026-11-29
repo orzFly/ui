@@ -1,6 +1,13 @@
 import { Button } from "@orz/ui/components/button";
 import { ModuleMarker } from "@orz/ui/components/card";
 import { CopyButton } from "@orz/ui/components/copy-button";
+import { DropdownMenuLabel } from "@orz/ui/components/dropdown-menu";
+import {
+  ToolbarButton,
+  ToolbarItem,
+  ToolbarSearch,
+  type ToolbarSearchHandle,
+} from "@orz/ui/components/toolbar";
 import { cellWidth as codePointCells } from "@orz/ui/lib/cell-width";
 import { rowsInViewport } from "@orz/ui/lib/scroll-map";
 import { cn } from "@orz/ui/lib/utils";
@@ -63,6 +70,19 @@ export interface AnsiViewProps {
    * a new one parses the text again. Default false.
    */
   levels?: boolean | LevelDetector;
+  /**
+   * With chrome="file": hands the header's commands to a bar of the caller's (a card's header,
+   * the viewer's title bar), and the file's row (its name, line count, Wrap, Copy and Download)
+   * is not drawn. The parts, toolbar parts wrapped in nothing: the line count when there are no
+   * level chips, the search, Wrap and Copy. The chips stay, a strip atop the view, the line count
+   * at its end; Ctrl+F in the view focuses the handed search.
+   */
+  toolbar?: (parts: ReactNode) => ReactNode;
+  /**
+   * With chrome="file": the view's edge, a ring and rounded corners, and under raymond a sunken
+   * well. Default true; false inside a surface that frames it already.
+   */
+  frame?: boolean;
   className?: string;
 }
 
@@ -338,6 +358,8 @@ export function AnsiView({
   wrap: initialWrap = false,
   maxHeight,
   levels = false,
+  toolbar,
+  frame = true,
   className,
 }: AnsiViewProps) {
   const detector = levels === true ? detectLevel : levels || false;
@@ -347,11 +369,15 @@ export function AnsiView({
   const [wrap, setWrap] = useState(initialWrap);
   const scrollRef = useRef<HTMLElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The search handed to the caller's bar, which may have folded it into its icon.
+  const searchHandle = useRef<ToolbarSearchHandle>(null);
   const virtualRef = useRef<VirtualRowsHandle>(null);
   const { rowHeight, cellWidth, width, viewportHeight } =
     useCellMetrics(scrollRef);
   // Fences are short and keep the browser's find-in-page.
   const searchable = chrome === "file";
+  // The header's commands are in the caller's bar; the file's row is not drawn.
+  const handed = searchable && toolbar !== undefined;
 
   const [hidden, setHidden] = useState<ReadonlySet<LevelKey>>(NO_LEVELS);
   const [query, setQuery] = useState("");
@@ -850,6 +876,11 @@ export function AnsiView({
   const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     if (event.key.toLowerCase() !== "f") return;
+    if (handed) {
+      event.preventDefault();
+      searchHandle.current?.focus();
+      return;
+    }
     const input = searchRef.current;
     if (!input) return;
     event.preventDefault();
@@ -924,13 +955,91 @@ export function AnsiView({
   const countLabel = shown
     ? `${shown.length.toLocaleString("en-US")} of ${lineCountLabel(count)}`
     : lineCountLabel(count);
+  const countText = done ? countLabel : `Parsing… ${countLabel}`;
+  const chips = parse.levelCounts && text !== "" && (
+    <LevelChips
+      // On a strip of their own they wrap in one flow with the line count,
+      // which ends the last line of chips rather than taking one.
+      className={handed ? "contents" : undefined}
+      counts={parse.levelCounts}
+      hidden={hidden}
+      onChange={(next) => {
+        setHidden(next);
+        resetNav();
+      }}
+    />
+  );
+  const searchBox = (inBar: boolean) => (
+    <SearchBox
+      inBar={inBar}
+      className={inBar ? undefined : "ml-auto"}
+      inputRef={searchRef}
+      query={query}
+      onQuery={(next) => {
+        setQuery(next);
+        resetNav();
+      }}
+      counter={{ ...search, current }}
+      caseSensitive={caseSensitive}
+      onCaseSensitive={(on) => {
+        setCaseSensitive(on);
+        resetNav();
+      }}
+      regex={regex}
+      onRegex={(on) => {
+        setRegex(on);
+        resetNav();
+      }}
+      onlyMatching={onlyMatching}
+      onOnlyMatching={setOnlyMatching}
+      onStep={stepMatch}
+      onLeave={() => scrollRef.current?.focus()}
+    />
+  );
+  // Each part at the bar's size. The search's own field, which with its
+  // counter and buttons needs more room than a plain one.
+  const parts = handed && (
+    <>
+      {!chips && (
+        <ToolbarItem
+          overflow={<DropdownMenuLabel>{countText}</DropdownMenuLabel>}
+        >
+          <span className="whitespace-nowrap px-1 text-muted-foreground text-ui-sm tabular-nums">
+            {countText}
+          </span>
+        </ToolbarItem>
+      )}
+      <ToolbarSearch
+        ref={searchHandle}
+        value={query}
+        label="Search log"
+        minWidth={200}
+        maxWidth={320}
+      >
+        {searchBox(true)}
+      </ToolbarSearch>
+      <ToolbarButton
+        aria-label="Wrap lines"
+        aria-pressed={wrap}
+        className="aria-pressed:bg-muted aria-pressed:text-foreground aria-pressed:pressed-cue"
+        onClick={() => setWrap((on) => !on)}
+      >
+        <WrapTextIcon />
+      </ToolbarButton>
+      <CopyButton text={allText} asChild>
+        <ToolbarButton aria-label="Copy output" />
+      </CopyButton>
+    </>
+  );
+  const framed = frame || !handed;
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+F from anywhere inside the view goes to its search box
     <div
       className={cn(
-        "ansi-view flex flex-col overflow-hidden rounded-frame bg-terminal-background ring-1 ring-border text-terminal-foreground",
+        "ansi-view flex flex-col overflow-hidden bg-terminal-background text-terminal-foreground",
+        framed && "rounded-frame ring-1 ring-border",
         TERMINAL_TEXT,
-        RAYMOND_WELL,
+        framed && RAYMOND_WELL,
         className,
       )}
       style={rootStyle}
@@ -941,68 +1050,56 @@ export function AnsiView({
           is as tall as a button's hit area, since the frame clips and the
           buttons of one row stand above the other's; their own margins
           leave the room at the rows' ends. */}
-      <div className="shrink-0 border-b border-border bg-muted font-ui text-foreground text-ui-sm raymond:border-b-0 raymond:bg-(--3d-face)">
-        <div className="flex items-center gap-2 py-1 pr-1 pl-2 touch:min-h-touch">
-          <ModuleMarker icon={<SquareTerminalIcon />} />
-          {filename !== undefined && (
-            <span className="min-w-0 truncate font-bold">{filename}</span>
+      {handed ? (
+        // The chips alone, a strip in from the edges as far as the bar's
+        // words above it, its line count at its end; nothing without them.
+        <div
+          className={cn(
+            "shrink-0 font-ui text-foreground text-ui-sm",
+            chips &&
+              "border-b border-border bg-muted raymond:border-b-0 raymond:bg-(--3d-face)",
           )}
-          <span className="shrink-0 text-muted-foreground">
-            {done ? countLabel : `Parsing… ${countLabel}`}
-          </span>
-          <div className="ml-auto flex shrink-0 gap-0.5">
-            {tools}
-            {downloadUrl !== undefined && (
-              <Button asChild size="icon-xs" variant="ghost">
-                <a
-                  href={downloadUrl}
-                  download={filename ?? ""}
-                  aria-label="Download"
-                  title="Download"
-                >
-                  <DownloadIcon />
-                </a>
-              </Button>
+        >
+          {toolbar?.(parts)}
+          {chips && (
+            <div className="flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 touch:min-h-touch touch:py-0 raymond:pt-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]">
+              {chips}
+              <span className="ml-auto shrink-0 ps-1 text-muted-foreground tabular-nums">
+                {countText}
+              </span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="shrink-0 border-b border-border bg-muted font-ui text-foreground text-ui-sm raymond:border-b-0 raymond:bg-(--3d-face)">
+          <div className="flex items-center gap-2 py-1 pr-1 pl-2 touch:min-h-touch">
+            <ModuleMarker icon={<SquareTerminalIcon />} />
+            {filename !== undefined && (
+              <span className="min-w-0 truncate font-bold">{filename}</span>
             )}
+            <span className="shrink-0 text-muted-foreground">{countText}</span>
+            <div className="ml-auto flex shrink-0 gap-0.5">
+              {tools}
+              {downloadUrl !== undefined && (
+                <Button asChild size="icon-xs" variant="ghost">
+                  <a
+                    href={downloadUrl}
+                    download={filename ?? ""}
+                    aria-label="Download"
+                    title="Download"
+                  >
+                    <DownloadIcon />
+                  </a>
+                </Button>
+              )}
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border border-dashed py-1 pr-1 pl-2 touch:min-h-touch touch:py-0 raymond:border-t-0 raymond:pt-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]">
+            {chips}
+            {searchBox(false)}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border border-dashed py-1 pr-1 pl-2 touch:min-h-touch touch:py-0 raymond:border-t-0 raymond:pt-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]">
-          {parse.levelCounts && text !== "" && (
-            <LevelChips
-              counts={parse.levelCounts}
-              hidden={hidden}
-              onChange={(next) => {
-                setHidden(next);
-                resetNav();
-              }}
-            />
-          )}
-          <SearchBox
-            className="ml-auto"
-            inputRef={searchRef}
-            query={query}
-            onQuery={(next) => {
-              setQuery(next);
-              resetNav();
-            }}
-            counter={{ ...search, current }}
-            caseSensitive={caseSensitive}
-            onCaseSensitive={(on) => {
-              setCaseSensitive(on);
-              resetNav();
-            }}
-            regex={regex}
-            onRegex={(on) => {
-              setRegex(on);
-              resetNav();
-            }}
-            onlyMatching={onlyMatching}
-            onOnlyMatching={setOnlyMatching}
-            onStep={stepMatch}
-            onLeave={() => scrollRef.current?.focus()}
-          />
-        </div>
-      </div>
+      )}
       {scroller}
     </div>
   );

@@ -46,7 +46,9 @@ export type HexPasteResult =
       reason: "not-hex" | "unencodable" | "empty" | "read-only";
     };
 
-export interface HexEditorProps extends Omit<HexViewProps, "source"> {
+/** No `statusBar`: the typing mode's switch is in the status bar. */
+export interface HexEditorProps
+  extends Omit<HexViewProps, "source" | "statusBar"> {
   document: HexDocument;
   mode?: HexEditMode;
   /** "overwrite". */

@@ -7,9 +7,11 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  ContentStatusBar,
   ContentTitleBar,
   ContentTitleBarControls,
   ContentTitleBarOutlet,
+  useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
 } from "../src/index.ts";
@@ -106,6 +108,79 @@ describe("useContentTitleBar", () => {
     render(<Surface />);
     expect(screen.getByText("source: slot")).toBeTruthy();
     expect(screen.getByText("copy: none")).toBeTruthy();
+  });
+});
+
+describe("useContentStatusBar", () => {
+  /** Reports "status of …" in the status line it is lent, or draws "no status". */
+  const status: ContentRenderer = {
+    name: "status",
+    accepts: (source) => source.kind === "inline" || source.name.endsWith(".s"),
+    Component: ({ source }) => {
+      const slot = useContentStatusBar(source);
+      const label = source.kind === "inline" ? source.text : source.name;
+      if (slot === undefined) return <span>no status for {label}</span>;
+      return (
+        <ContentTitleBarControls slot={slot}>
+          <span>status of {label}</span>
+        </ContentTitleBarControls>
+      );
+    },
+  };
+  /** A document that embeds a source of its own. */
+  const holder: ContentRenderer = {
+    name: "holder",
+    accepts: (source) => source.kind === "file" && source.name === "doc.md",
+    Component: () => (
+      <Content source={{ kind: "inline", text: "fence" }} placement="viewer" />
+    ),
+  };
+  function Surface({ source }: { source: ContentSource }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <ContentRenderers renderers={[holder, status]}>
+        <div data-testid="line">
+          <ContentTitleBarOutlet slot={slot} />
+        </div>
+        <ContentStatusBar source={source} slot={slot}>
+          <Content source={source} placement="viewer" />
+        </ContentStatusBar>
+      </ContentRenderers>
+    );
+  }
+
+  it("lends the status line to the renderer drawing its source, which reports there", () => {
+    render(<Surface source={file("a.s")} />);
+    expect(screen.getByTestId("line").textContent).toBe("status of a.s");
+  });
+
+  it("lends nothing to a source nested inside it", () => {
+    render(<Surface source={file("doc.md")} />);
+    expect(screen.getByText("no status for fence")).toBeTruthy();
+    expect(screen.getByTestId("line").textContent).toBe("");
+  });
+
+  it("lends nothing through the title bar's context, nor the title bar through its", () => {
+    const source = file("a.s");
+    function Probe() {
+      const bar = useContentTitleBar(source);
+      const line = useContentStatusBar(source);
+      return (
+        <span>
+          bar: {bar ? "slot" : "none"}, line: {line ? "slot" : "none"}
+        </span>
+      );
+    }
+    function Lender() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentStatusBar source={source} slot={slot}>
+          <Probe />
+        </ContentStatusBar>
+      );
+    }
+    render(<Lender />);
+    expect(screen.getByText("bar: none, line: slot")).toBeTruthy();
   });
 });
 

@@ -1,5 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { useContext, useState } from "react";
+import {
+  createRef,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useState,
+} from "react";
 import { renderToString } from "react-dom/server";
 import {
   afterEach,
@@ -47,6 +53,7 @@ import {
   ToolbarMenu,
   ToolbarOverflow,
   ToolbarSearch,
+  type ToolbarSearchHandle,
   ToolbarSeparator,
   ToolbarSpacer,
   useToolbarItem,
@@ -768,6 +775,80 @@ describe("ToolbarSearch", () => {
     await settle();
     fireEvent.keyDown(screen.getByRole("searchbox"), { key: "ArrowLeft" });
     expect(outer).not.toHaveBeenCalled();
+  });
+
+  describe("handle", () => {
+    function Handled({
+      handle,
+      initial = "",
+      children,
+    }: {
+      handle: RefObject<ToolbarSearchHandle | null>;
+      initial?: string;
+      children?: ReactNode;
+    }) {
+      const [value, setValue] = useState(initial);
+      return (
+        <Toolbar aria-label="Issues">
+          <ToolbarSearch
+            ref={handle}
+            label="Search issues"
+            value={value}
+            onValueChange={setValue}
+          >
+            {children}
+          </ToolbarSearch>
+          <ToolbarButton aria-label="Archive">
+            <Icon />
+          </ToolbarButton>
+        </Toolbar>
+      );
+    }
+
+    it("opens the field from its icon and focuses it", async () => {
+      const handle = createRef<ToolbarSearchHandle>();
+      render(<Handled handle={handle} />);
+      await settle();
+      await layout.resize(80);
+      expect(
+        document
+          .querySelector("[data-slot=toolbar-search]")
+          ?.hasAttribute("data-collapsed"),
+      ).toBe(true);
+      act(() => handle.current?.focus());
+      await settle();
+      await settle();
+      expect(document.activeElement).toBe(
+        screen.getByRole("searchbox", { name: "Search issues", hidden: true }),
+      );
+    });
+
+    it("focuses an open field and selects its text", async () => {
+      const handle = createRef<ToolbarSearchHandle>();
+      render(<Handled handle={handle} initial="bug" />);
+      await settle();
+      act(() => handle.current?.focus());
+      const input = screen.getByRole("searchbox") as HTMLInputElement;
+      expect(document.activeElement).toBe(input);
+      expect([input.selectionStart, input.selectionEnd]).toEqual([0, 3]);
+    });
+
+    it("reaches a field of the caller's own", async () => {
+      const handle = createRef<ToolbarSearchHandle>();
+      render(
+        <Handled handle={handle}>
+          <input aria-label="Query" defaultValue="" />
+        </Handled>,
+      );
+      await settle();
+      await layout.resize(60);
+      act(() => handle.current?.focus());
+      await settle();
+      await settle();
+      expect(document.activeElement).toBe(
+        screen.getByRole("textbox", { name: "Query", hidden: true }),
+      );
+    });
   });
 });
 

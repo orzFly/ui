@@ -1,13 +1,16 @@
 import { file } from "@orz/fixtures/files.ts";
 import { Button } from "@orz/ui/components/button";
+import { Pane } from "@orz/ui/components/pane";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
   Content,
   type ContentRenderer,
   type ContentSource,
+  ContentStatusBar as ContentStatusBarView,
   ContentTitleBar,
   ContentTitleBarControls,
   ContentTitleBarOutlet,
+  useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
   useSourceText,
@@ -67,6 +70,36 @@ const wrapToggle: ContentRenderer = {
           >
             {text.status === "ready" ? text.text : "loading…"}
           </pre>
+        )}
+      </>
+    );
+  },
+};
+
+/**
+ * Draws any file's text, and reports its line count in the surface's status line when one is lent
+ * for this source, below the text when none is.
+ */
+const lineCount: ContentRenderer = {
+  name: "line-count",
+  accepts: (source) => source.kind === "file",
+  Component: ({ source }) => {
+    const status = useContentStatusBar(source);
+    const text = useSourceText(source);
+    const said =
+      text.status === "ready" ? `${text.text.split("\n").length} lines` : null;
+    return (
+      <>
+        {status !== undefined && (
+          <ContentTitleBarControls slot={status}>
+            {said}
+          </ContentTitleBarControls>
+        )}
+        <pre className="overflow-x-auto text-xs whitespace-pre">
+          {text.status === "ready" ? text.text : "loading…"}
+        </pre>
+        {status === undefined && said !== null && (
+          <p className="mt-2 text-ui-sm text-muted-foreground">{said}</p>
         )}
       </>
     );
@@ -179,6 +212,54 @@ if (text.status === "error") {
 }
 return <pre>{text.status === "ready" ? text.text : "loading…"}</pre>;`;
 
+const STATUS_BAR = `import {
+  Content,
+  ContentStatusBar,
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
+  type ContentRenderer,
+  useContentStatusBar,
+  useContentTitleBarSlot,
+  useSourceText,
+} from "@orz/ui-content";
+import { ContentFrame } from "@orz/ui-content/attachment";
+import { Pane } from "@orz/ui/components/pane";
+
+// The surface: lends a spot in its status line to the renderer drawing \`source\`.
+export function FilePanel({ source }: { source: FileSource }) {
+  const status = useContentTitleBarSlot();
+  return (
+    <ContentFrame>
+      <ContentStatusBar source={source} slot={status}>
+        <Content source={source} placement="document" />
+      </ContentStatusBar>
+      <Pane purpose="statusbar">
+        <ContentTitleBarOutlet slot={status} />
+      </Pane>
+    </ContentFrame>
+  );
+}
+
+// The renderer: reports there, or below its text when no surface lent a line.
+const lineCount: ContentRenderer = {
+  name: "line-count",
+  accepts: (source) => source.kind === "file",
+  Component: ({ source }) => {
+    const status = useContentStatusBar(source);
+    const text = useSourceText(source);
+    const said = text.status === "ready" ? \`\${text.text.split("\\n").length} lines\` : null;
+    return (
+      <>
+        {status !== undefined && (
+          <ContentTitleBarControls slot={status}>{said}</ContentTitleBarControls>
+        )}
+        <pre>{text.text}</pre>
+        {status === undefined && <p>{said}</p>}
+      </>
+    );
+  },
+};`;
+
 const code = (snippet: string) => ({
   docs: { source: { code: snippet, language: "tsx" } },
 });
@@ -232,4 +313,31 @@ export const UseSourceText: Story = {
   name: "useSourceText",
   render: () => <Content source={FLAKY} placement="document" />,
   parameters: code(USE_SOURCE_TEXT),
+};
+
+/**
+ * A surface's status line lent the same way: the renderer reports its file's line count there,
+ * found with `useContentStatusBar(source)`, as the viewer's footer takes a hex dump's selection.
+ */
+export const ContentStatusBar: Story = {
+  render: function Render(args) {
+    const status = useContentTitleBarSlot();
+    return (
+      <ContentFrame>
+        <div className="max-h-64 overflow-auto p-3">
+          <ContentStatusBarView source={args.source} slot={status}>
+            <Content source={args.source} placement="document" />
+          </ContentStatusBarView>
+        </div>
+        <Pane
+          purpose="statusbar"
+          className="flex items-center border-t px-3 py-1.5 text-ui-sm text-muted-foreground"
+        >
+          <ContentTitleBarOutlet slot={status} />
+        </Pane>
+      </ContentFrame>
+    );
+  },
+  decorators: [withRenderers(lineCount)],
+  parameters: code(STATUS_BAR),
 };

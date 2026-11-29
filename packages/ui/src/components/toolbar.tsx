@@ -64,7 +64,7 @@ import {
   overflowClass,
   ToolbarOverflow,
 } from "./toolbar/overflow.tsx";
-import { ToolbarSearch } from "./toolbar/search.tsx";
+import { ToolbarSearch, type ToolbarSearchHandle } from "./toolbar/search.tsx";
 import {
   dev,
   LabelHostContext,
@@ -1470,6 +1470,7 @@ export {
   ToolbarOverflow,
   type ToolbarPriority,
   ToolbarSearch,
+  type ToolbarSearchHandle,
   ToolbarSeparator,
   ToolbarSpacer,
   useToolbar,

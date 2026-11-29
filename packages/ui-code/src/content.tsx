@@ -51,8 +51,9 @@ function CodeFile({
 }) {
   const collapse = useContentCollapse();
   const titleBar = useContentTitleBar(source);
-  // In a card, Copy joins the card's header, as a fence's sits in its own.
-  const headed = placement === "document" && titleBar !== undefined;
+  // Copy joins the bar it is lent, a card's header or the viewer's title bar,
+  // as a fence's sits in its own: floated, it would sit on the code's corner.
+  const headed = titleBar !== undefined;
   return (
     <>
       {headed && (
@@ -134,7 +135,7 @@ function InlineCode({
  *
  * An inline source sits in a `FenceFrame`: Copy, its language or the `title` it names, and past
  * `FENCE_COLLAPSE_LINES` cut at the shared cap behind Show all unless its `collapse` is false. A
- * file in an embed card puts its Copy in the card's header.
+ * file lent a bar (an embed card's header, the viewer's title bar) puts its Copy there.
  */
 export const codeContent: ContentRenderer = {
   name: "code",

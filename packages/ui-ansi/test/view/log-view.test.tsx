@@ -1,5 +1,18 @@
+import { Toolbar } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  ContentTitleBarControls,
+  ContentTitleBarOutlet,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -220,6 +233,112 @@ describe("level rows", () => {
     expect(row(container, 0).getAttribute("data-level")).toBe("error");
     expect(row(container, 1).hasAttribute("data-level")).toBe(false);
     expect(chip("ERROR").textContent).toBe("ERROR 1");
+  });
+});
+
+describe("in a bar of the caller's", () => {
+  /** A surface's bar, lent to the view as the viewer and a card lend theirs. */
+  function Lent({ levels = true }: { levels?: boolean }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <>
+        <Toolbar aria-label="Viewer" size="sm">
+          <ContentTitleBarOutlet slot={slot} />
+        </Toolbar>
+        <AnsiView
+          chrome="file"
+          filename="server.log"
+          downloadUrl="https://app.example/server.log"
+          levels={levels}
+          text={LOG}
+          toolbar={(parts) => (
+            <ContentTitleBarControls slot={slot}>
+              {parts}
+            </ContentTitleBarControls>
+          )}
+          frame={false}
+        />
+      </>
+    );
+  }
+  const bar = () => screen.getByRole("toolbar", { name: "Viewer" });
+
+  it("draws no file row and no Download, its search and commands in that bar", async () => {
+    const { container } = render(<Lent />);
+    await act(async () => {});
+    expect(container.querySelector(".ansi-view")?.textContent).not.toContain(
+      "server.log",
+    );
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+    expect(
+      within(bar()).getByRole("searchbox", { name: "Search log" }),
+    ).toBeTruthy();
+    expect(
+      within(bar()).getByRole("button", { name: "Wrap lines" }).dataset.size,
+    ).toBe("icon-sm");
+    expect(
+      within(bar()).getByRole("button", { name: "Copy output" }),
+    ).toBeTruthy();
+  });
+
+  it("keeps the chips, a strip with the line count at its end, which follows the filter", async () => {
+    render(<Lent />);
+    await act(async () => {});
+    // The chips' own row, in the strip.
+    const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
+    expect(strip.className).toContain("px-[var(--content-inset,0.5rem)]");
+    expect(strip.className).not.toContain("border-dashed");
+    expect(within(strip).getByText("26 lines")).toBeTruthy();
+    expect(within(bar()).queryByText(/lines$/)).toBeNull();
+    fireEvent.click(chip("ERROR"));
+    expect(within(strip).getByText("13 of 26 lines")).toBeTruthy();
+  });
+
+  it("puts the line count in that bar when there are no chips", async () => {
+    const { container } = render(<Lent levels={false} />);
+    await act(async () => {});
+    expect(within(bar()).getByText("26 lines")).toBeTruthy();
+    // Nothing above the log: the strip is empty and draws no edge.
+    const strip = container.querySelector(".ansi-view")
+      ?.firstElementChild as HTMLElement;
+    expect(strip.childElementCount).toBe(0);
+    expect(strip.className).not.toContain("border-b");
+  });
+
+  it("focuses that bar's search with Ctrl+F in the view", async () => {
+    render(<Lent />);
+    await act(async () => {});
+    const region = screen.getByRole("region", { name: "server.log" });
+    region.focus();
+    expect(fireEvent.keyDown(region, { key: "f", ctrlKey: true })).toBe(false);
+    await act(async () => {});
+    expect(document.activeElement).toBe(
+      within(bar()).getByRole("searchbox", { name: "Search log" }),
+    );
+  });
+
+  it("draws no edge of its own with frame={false}", () => {
+    const { container } = render(<Lent />);
+    const root = container.querySelector<HTMLElement>(".ansi-view");
+    expect(root?.classList).not.toContain("ring-1");
+    expect(root?.classList).not.toContain("rounded-frame");
+    expect(root?.className).not.toContain("raymond:shadow-sunken");
+  });
+
+  it("keeps its row, edge and Download without either prop", () => {
+    const { container } = render(
+      <AnsiView
+        chrome="file"
+        filename="server.log"
+        downloadUrl="https://app.example/server.log"
+        levels
+        text={LOG}
+      />,
+    );
+    const root = container.querySelector<HTMLElement>(".ansi-view");
+    expect(root?.classList).toContain("ring-1");
+    expect(root?.textContent).toContain("server.log");
+    expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
   });
 });
 

@@ -3,6 +3,7 @@ import { cn } from "@orz/ui/lib/utils";
 import { Download } from "lucide-react";
 import { useState } from "react";
 import { ContentLoading } from "../loading.tsx";
+import { useContentTitleBar } from "../title-bar.tsx";
 import type {
   ContentProps,
   ContentRendererProps,
@@ -14,11 +15,24 @@ import { AudioPlayer, VideoPlayer } from "./media-player.tsx";
 import { type FrameContentOptions, fileOf } from "./media-source.ts";
 import { type FileSource, useViewHref } from "./viewer.tsx";
 
+/**
+ * A frame lent the viewer's title bar fills the pane edge to edge, the pane being its edge;
+ * elsewhere it draws its own.
+ */
+function useFrameEdge(source: ContentProps["source"]) {
+  const flush = useContentTitleBar(source) !== undefined;
+  return {
+    "data-content-flush": flush ? "" : undefined,
+    edge: flush ? "block" : "rounded-item border",
+  };
+}
+
 /** `htmlContent`'s component, for the options it was made with. */
 export function htmlFile(options: FrameContentOptions) {
   return function HtmlFile({ source, className }: ContentProps) {
     const file = fileOf(source);
     const viewHref = useViewHref(file);
+    const { edge, ...flush } = useFrameEdge(source);
     return (
       // Never add allow-same-origin: a file served from the app's own origin
       // could then run scripts that call the app's API with the reader's
@@ -29,8 +43,10 @@ export function htmlFile(options: FrameContentOptions) {
         src={options.src?.(file) ?? viewHref}
         sandbox="allow-scripts"
         title={file.name}
+        {...flush}
         className={cn(
-          "h-(--attachment-pane-height) w-full rounded-item border bg-white",
+          "h-(--attachment-pane-height) w-full bg-white",
+          edge,
           className,
         )}
       />
@@ -43,15 +59,14 @@ export function pdfFile(options: FrameContentOptions) {
   return function PdfFile({ source, className }: ContentProps) {
     const file = fileOf(source);
     const viewHref = useViewHref(file);
+    const { edge, ...flush } = useFrameEdge(source);
     return (
       // No sandbox: Chromium's PDF viewer refuses to run in a sandboxed frame.
       <iframe
         src={options.src?.(file) ?? viewHref}
         title={file.name}
-        className={cn(
-          "h-(--attachment-pane-height) w-full rounded-item border",
-          className,
-        )}
+        {...flush}
+        className={cn("h-(--attachment-pane-height) w-full", edge, className)}
       />
     );
   };

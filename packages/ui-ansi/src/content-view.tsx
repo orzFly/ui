@@ -5,8 +5,11 @@ import {
   ContentLoading,
   type ContentProps,
   type ContentSource,
+  ContentTitleBarControls,
+  useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
+import { useContentCollapse } from "@orz/ui-content/attachment";
 import { ANSI_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
 import { AnsiView } from "./view/ansi-view.tsx";
 
@@ -34,6 +37,8 @@ interface FileProps extends ContentProps {
 
 function LoadedFile({ source, placement, className, levels }: FileProps) {
   const text = useSourceText(source);
+  const titleBar = useContentTitleBar(source);
+  const collapse = useContentCollapse();
   if (text.status === "loading") {
     return <ContentLoading className={className} />;
   }
@@ -59,20 +64,54 @@ function LoadedFile({ source, placement, className, levels }: FileProps) {
       />
     );
   }
+  // The final newline would otherwise end the file on an empty numbered line.
+  const shown = text.text.replace(/\r?\n$/, "");
+  const maxHeight = placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined;
+  if (titleBar === undefined) {
+    return (
+      <AnsiView
+        chrome="file"
+        levels={levels}
+        filename={source.name}
+        downloadUrl={source.url}
+        text={shown}
+        maxHeight={maxHeight}
+        className={cn(
+          placement === "viewer" && "h-(--attachment-pane-height)",
+          className,
+        )}
+      />
+    );
+  }
+  // Lent a bar, the surface frames the log, names it and offers its download:
+  // the view draws none of these, and fills the surface to its edges. Its own
+  // row gone, a log at the document's cap no longer outgrows a card's cut, so
+  // there it takes a screen, which the card cuts as it cuts every long block,
+  // laying out no more rows than that; shown whole, the document's cap again.
+  const cut = collapse !== null && !collapse.expanded;
   return (
-    <AnsiView
-      chrome="file"
-      levels={levels}
-      filename={source.name}
-      downloadUrl={source.url}
-      // The final newline would otherwise end the file on an empty numbered line.
-      text={text.text.replace(/\r?\n$/, "")}
-      maxHeight={placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined}
+    <div
+      data-content-flush=""
       className={cn(
         placement === "viewer" && "h-(--attachment-pane-height)",
         className,
       )}
-    />
+    >
+      <AnsiView
+        chrome="file"
+        levels={levels}
+        filename={source.name}
+        text={shown}
+        maxHeight={placement === "document" && cut ? "100vh" : maxHeight}
+        toolbar={(parts) => (
+          <ContentTitleBarControls slot={titleBar}>
+            {parts}
+          </ContentTitleBarControls>
+        )}
+        frame={false}
+        className={cn(placement === "viewer" && "h-full")}
+      />
+    </div>
   );
 }
 

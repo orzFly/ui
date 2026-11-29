@@ -1,3 +1,4 @@
+import { ToolbarButton, ToolbarSearch } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
@@ -16,9 +17,13 @@ import {
   videoContent,
 } from "../../src/attachment/index.ts";
 import {
+  type ContentRenderer,
   ContentRenderers,
+  ContentTitleBarControls,
   preloadRenderers,
   TEXT_PREVIEW_HARD_MAX_BYTES,
+  useContentStatusBar,
+  useContentTitleBar,
 } from "../../src/index.ts";
 import { file, stubText } from "./fixtures.tsx";
 
@@ -595,6 +600,119 @@ describe("AttachmentViewer edges", () => {
       />,
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("AttachmentViewer, lending its bars", () => {
+  /**
+   * Draws `.rep` files: reports "0x10 · 4 bytes" in the status line it is lent, and with
+   * `.bar.rep` puts a button in the title bar, with `.find.rep` a search.
+   */
+  const reporter: ContentRenderer = {
+    name: "reporter",
+    accepts: (source) => source.kind === "file" && source.name.endsWith(".rep"),
+    Component: ({ source }) => {
+      const status = useContentStatusBar(source);
+      const bar = useContentTitleBar(source);
+      const name = source.kind === "file" ? source.name : "";
+      return (
+        <>
+          <span data-testid="reporter">{name}</span>
+          {status !== undefined && (
+            <ContentTitleBarControls slot={status}>
+              <span>0x10 · 4 bytes</span>
+            </ContentTitleBarControls>
+          )}
+          {bar !== undefined && name.endsWith(".bar.rep") && (
+            <ContentTitleBarControls slot={bar}>
+              <ToolbarButton aria-label="Tool">
+                <svg aria-hidden />
+              </ToolbarButton>
+            </ContentTitleBarControls>
+          )}
+          {bar !== undefined && name.endsWith(".find.rep") && (
+            <ContentTitleBarControls slot={bar}>
+              <ToolbarSearch label="Find in file" />
+            </ContentTitleBarControls>
+          )}
+        </>
+      );
+    },
+  };
+
+  function Lending({ items }: { items: FileSource[] }) {
+    const [state, setState] = useState<AttachmentViewerState | null>({
+      items,
+      index: 0,
+    });
+    return (
+      <ContentRenderers renderers={[reporter, stubText]}>
+        <AttachmentViewer
+          state={state}
+          onNavigate={(index) => setState({ items, index })}
+          onClose={() => setState(null)}
+        />
+      </ContentRenderers>
+    );
+  }
+
+  const status = () =>
+    document.querySelector<HTMLElement>("[data-slot=viewer-status]");
+  const separators = () =>
+    screen
+      .getByRole("toolbar", { name: /\.(rep|txt)$/ })
+      .querySelectorAll("[data-slot=toolbar-separator]");
+
+  it("draws what the renderer reports after the type and size, parted by a dot", () => {
+    render(
+      <Lending
+        items={[
+          file("dump.rep", { mime: "application/octet-stream", size: 4 }),
+        ]}
+      />,
+    );
+    expect(screen.getByText("application/octet-stream · 4 B")).toBeTruthy();
+    expect(status()?.textContent).toBe("0x10 · 4 bytes");
+    expect(status()?.className).toContain("before:content-['_·_']");
+  });
+
+  it("draws no dot before a report with no type or size", () => {
+    render(<Lending items={[file("dump.rep")]} />);
+    expect(status()?.textContent).toBe("0x10 · 4 bytes");
+    expect(status()?.className).not.toContain("before:");
+  });
+
+  it("leaves the footer as it was while nothing is reported", () => {
+    render(
+      <Lending items={[file("a.txt", { mime: "text/plain", size: 10 })]} />,
+    );
+    expect(status()?.childNodes).toHaveLength(0);
+    expect(status()?.className).toContain("empty:hidden");
+  });
+
+  it("parts the renderer's controls from its own by a rule, only when it put some", async () => {
+    render(
+      <Lending items={[file("a.txt", { size: 10 }), file("tools.bar.rep")]} />,
+    );
+    await act(async () => {});
+    expect(separators()).toHaveLength(0);
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Tool" })).toBeTruthy();
+    expect(separators()).toHaveLength(1);
+  });
+
+  it("keeps the focus out of a search in the title bar on open, and still pages", async () => {
+    render(
+      <Lending items={[file("log.find.rep"), file("b.txt", { size: 10 })]} />,
+    );
+    await act(async () => {});
+    const search = screen.getByRole("searchbox", { name: "Find in file" });
+    const dialog = screen.getByRole("dialog");
+    expect(document.activeElement).not.toBe(search);
+    expect(document.activeElement).toBe(dialog);
+    fireEvent.keyDown(dialog, { key: "ArrowRight" });
+    expect(title()).toBe("b.txt");
   });
 });
 
