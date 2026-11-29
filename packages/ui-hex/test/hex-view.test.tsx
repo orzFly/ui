@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { Toaster } from "@orz/ui/components/sonner";
 import {
   act,
   fireEvent,
@@ -8,7 +9,8 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { toast } from "sonner";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { HexEncoding } from "../src/encodings.ts";
 import { HEX_BYTES_TYPE } from "../src/hex-paste.ts";
@@ -243,7 +245,7 @@ describe("HexView", () => {
     expect(cell(0).hasAttribute("data-state")).toBe(false);
   });
 
-  describe("copying bytes not loaded yet, on a page without the Clipboard API", () => {
+  describe("copying bytes not loaded yet", () => {
     afterEach(() => {
       vi.unstubAllGlobals();
       Reflect.deleteProperty(document, "execCommand");
@@ -266,12 +268,16 @@ describe("HexView", () => {
       };
     }
 
-    /** `document.execCommand("copy")`, which happy-dom lacks, as a browser runs it in a press. */
-    function copyCommand() {
+    /**
+     * `document.execCommand("copy")`, which happy-dom lacks, as a browser runs it: in a press,
+     * and with no copy event at all once `press.on` is false.
+     */
+    function copyCommand(press = { on: true }) {
       const clipboard: string[] = [];
       Object.defineProperty(document, "execCommand", {
         configurable: true,
         value: (command: string) => {
+          if (!press.on) return false;
           const clipboardData = new DataTransfer();
           const event = new ClipboardEvent(command, {
             bubbles: true,
@@ -287,7 +293,7 @@ describe("HexView", () => {
       return clipboard;
     }
 
-    it("writes the read bytes through the copy command", async () => {
+    it("writes the read bytes through the copy command on a page without the Clipboard API", async () => {
       vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
       const clipboard = copyCommand();
       const onCopy = vi.fn();
@@ -309,7 +315,7 @@ describe("HexView", () => {
       expect(clipboard).toEqual(["41 48 4F 00"]);
     });
 
-    it("reports the clipboard unavailable when there is no copy command either", async () => {
+    it("reports the clipboard unavailable on a page without the Clipboard API or the copy command", async () => {
       vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
       const onCopy = vi.fn();
       const { source, release } = heldSource();
@@ -327,6 +333,161 @@ describe("HexView", () => {
           reason: "clipboard-unavailable",
         }),
       );
+    });
+
+    describe("once the read outlasts the press, on a page without the Clipboard API", () => {
+      afterEach(() => {
+        act(() => {
+          toast.dismiss();
+        });
+      });
+
+      /** A copy whose bytes arrive after the press, with the offer's toaster mounted. */
+      async function lapsed() {
+        vi.stubGlobal("navigator", { ...navigator, clipboard: undefined });
+        const press = { on: true };
+        const clipboard = copyCommand(press);
+        render(<Toaster />);
+        const onCopy = vi.fn();
+        const { source, release } = heldSource();
+        const { root } = setup({
+          source,
+          selection: { anchor: 0, focus: 3, pane: "hex" },
+          onCopy,
+        });
+        root.focus();
+        fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+        press.on = false;
+        await act(async () => release());
+        const button = await screen.findByRole("button", { name: "Copy" });
+        return { press, clipboard, onCopy, button };
+      }
+
+      it("offers the copy, and reports it once the offer is pressed", async () => {
+        const { press, clipboard, onCopy, button } = await lapsed();
+        expect(onCopy).not.toHaveBeenCalled();
+        press.on = true;
+        fireEvent.click(button);
+        await waitFor(() =>
+          expect(onCopy).toHaveBeenCalledWith({ ok: true, bytes: 4 }),
+        );
+        expect(onCopy).toHaveBeenCalledOnce();
+        expect(clipboard).toEqual(["41 48 4F 00"]);
+      });
+
+      it("reports the clipboard unavailable when the offer's press is refused too", async () => {
+        const { onCopy, button } = await lapsed();
+        fireEvent.click(button);
+        await waitFor(() =>
+          expect(onCopy).toHaveBeenCalledWith({
+            ok: false,
+            reason: "clipboard-unavailable",
+          }),
+        );
+      });
+
+      it("is finished as well by a second Ctrl+C, now that the bytes are in hand", async () => {
+        const { onCopy } = await lapsed();
+        const root = screen.getByRole("application");
+        const setData = vi.fn();
+        fireEvent.copy(root, { clipboardData: { setData } });
+        expect(setData).toHaveBeenCalledWith("text/plain", "41 48 4F 00");
+        await waitFor(() =>
+          expect(screen.queryByRole("button", { name: "Copy" })).toBeNull(),
+        );
+        expect(onCopy).toHaveBeenCalledOnce();
+        expect(onCopy).toHaveBeenCalledWith({ ok: true, bytes: 4 });
+      });
+
+      it("reports nothing when the offer is waved away", async () => {
+        const { onCopy } = await lapsed();
+        act(() => {
+          toast.dismiss();
+        });
+        await waitFor(() =>
+          expect(screen.queryByRole("button", { name: "Copy" })).toBeNull(),
+        );
+        expect(onCopy).not.toHaveBeenCalled();
+      });
+    });
+
+    describe("where the Clipboard API takes items", () => {
+      class Item {
+        items: Record<string, Promise<Blob>>;
+        constructor(items: Record<string, Promise<Blob>>) {
+          this.items = items;
+        }
+      }
+      const write = vi.fn(async ([item]: Item[]) => {
+        await item?.items["text/plain"];
+      });
+
+      beforeEach(() => {
+        write.mockClear();
+        vi.stubGlobal("navigator", { ...navigator, clipboard: { write } });
+        vi.stubGlobal("ClipboardItem", Item);
+      });
+
+      it("hands the copy over inside the press, before the bytes are read", async () => {
+        const onCopy = vi.fn();
+        const { source, release } = heldSource();
+        const { root } = setup({
+          source,
+          selection: { anchor: 0, focus: 3, pane: "hex" },
+          onCopy,
+        });
+        root.focus();
+        fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+        expect(write).toHaveBeenCalledOnce();
+        await act(async () => release());
+        await waitFor(() =>
+          expect(onCopy).toHaveBeenCalledWith({ ok: true, bytes: 4 }),
+        );
+        const [[[item]]] = write.mock.calls as unknown as [[[Item]]];
+        const blob = await item.items["text/plain"];
+        expect(await blob?.text()).toBe("41 48 4F 00");
+      });
+
+      it("writes once for a second copy while the bytes are on their way", async () => {
+        const onCopy = vi.fn();
+        const { source, release } = heldSource();
+        const { root } = setup({
+          source,
+          selection: { anchor: 0, focus: 3, pane: "hex" },
+          onCopy,
+        });
+        root.focus();
+        fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+        fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+        expect(write).toHaveBeenCalledOnce();
+        await act(async () => release());
+        await waitFor(() =>
+          expect(onCopy).toHaveBeenCalledWith({ ok: true, bytes: 4 }),
+        );
+        expect(onCopy).toHaveBeenCalledOnce();
+      });
+
+      it("reports a read that failed", async () => {
+        const onCopy = vi.fn();
+        const failing: ByteSource = {
+          size: 100,
+          read: () => Promise.reject(new Error("gone")),
+        };
+        const { root } = setup({
+          source: failing,
+          selection: { anchor: 0, focus: 3, pane: "hex" },
+          onCopy,
+        });
+        root.focus();
+        fireEvent.copy(root, { clipboardData: { setData: vi.fn() } });
+        await waitFor(() =>
+          expect(onCopy).toHaveBeenCalledWith({
+            ok: false,
+            reason: "read-failed",
+          }),
+        );
+        expect(onCopy).toHaveBeenCalledOnce();
+      });
     });
   });
 

@@ -1,5 +1,5 @@
 import { ModuleMarker } from "@orz/ui/components/card";
-import { writeClipboardQuietly } from "@orz/ui/lib/clipboard";
+import { offerCopy, writeClipboardQuietly } from "@orz/ui/lib/clipboard";
 import {
   clampTopRow,
   scrollFromTopRow,
@@ -716,6 +716,7 @@ export function HexGrid({
   // Copy
 
   const onCopyRef = useLatest(onCopy);
+  const pendingCopyRef = useRef<string | null>(null);
   const copy = useCallback(
     (event: ClipboardEvent, onCopied?: (copied: HexCopied) => void) => {
       const sel = selectionRef.current;
@@ -765,20 +766,40 @@ export function HexGrid({
         report({ ok: true, bytes: length }, out);
         return;
       }
-      // Text alone goes this way, so the exact bytes stay behind.
-      cache.readRange(from, to - from).then(
-        (read) => {
-          const out = copied(read);
-          return writeClipboardQuietly(out.clipboard.text).then((ok) =>
-            report(
-              ok
-                ? { ok: true, bytes: length }
-                : { ok: false, reason: "clipboard-unavailable" },
-              out,
-            ),
+      // A second copy of these bytes while they are on their way, from a second press or a
+      // second copy event for the same one, would cancel this write with its own.
+      const key = `${onCopied ? "cut" : "copy"} ${sel.pane} ${start} ${end}`;
+      if (pendingCopyRef.current === key) return;
+      pendingCopyRef.current = key;
+      const settle = () => {
+        if (pendingCopyRef.current === key) pendingCopyRef.current = null;
+      };
+      // Text alone goes this way, so the exact bytes stay behind. It is handed over now, inside
+      // the press, though it arrives only once the read is done.
+      const read = cache.readRange(from, to - from).then(copied);
+      writeClipboardQuietly(read.then((out) => out.clipboard.text)).then(
+        async (outcome) => {
+          // From here a press copies the bytes from the cache, so it may close the offer below.
+          settle();
+          const out = await read;
+          // A read that outlasted the press leaves the copy to a press of its own; one waved
+          // away copies nothing and is the reader's choice, not a failure to report.
+          const settled =
+            outcome === "needs-press"
+              ? await offerCopy(out.clipboard.text)
+              : outcome;
+          if (settled === "dismissed") return;
+          report(
+            settled === "copied"
+              ? { ok: true, bytes: length }
+              : { ok: false, reason: "clipboard-unavailable" },
+            out,
           );
         },
-        () => report({ ok: false, reason: "read-failed" }),
+        () => {
+          settle();
+          report({ ok: false, reason: "read-failed" });
+        },
       );
     },
     [cache, decoding, onCopyRef, selectionRef, source, uppercase],

@@ -1,6 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { Toaster } from "@orz/ui/components/sonner";
-import { copyToClipboard } from "@orz/ui/lib/clipboard";
+import { copyToClipboard, offerCopy } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { toast } from "sonner";
 
@@ -55,8 +55,9 @@ export const Playground: Story = {
 };
 
 // A render that takes no args, on purpose: Storybook then shows the story as
-// written, so the snippet prints the `toast.*` and `copyToClipboard` calls,
-// which are the usage.
+// written, so the snippet prints the `toast.*`, `copyToClipboard` and
+// `offerCopy` calls, which are the usage. `offerCopy` is what a copy whose text
+// came too late for its press shows.
 export const Kinds: Story = {
   render: () => (
     <div className="flex flex-wrap gap-2">
@@ -91,6 +92,14 @@ export const Kinds: Story = {
         onClick={() => copyToClipboard("https://app.example/", "Link copied")}
       >
         Copy (clipboard helper)
+      </Button>
+      <Button
+        variant="outline"
+        onClick={() =>
+          offerCopy("https://app.example/", { copied: "Link copied" })
+        }
+      >
+        Copy offer (clipboard helper)
       </Button>
     </div>
   ),

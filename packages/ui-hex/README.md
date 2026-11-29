@@ -278,12 +278,15 @@ switches panes, and a drag may cross from one pane into the other.
 
 Copy (Ctrl/⌘ + C, or the browser menu) writes the selection as space-separated hex pairs from the
 hex pane, or as the text pane shows it from the text pane, up to 1 MiB. When
-the bytes are not all loaded, the view reads them and then writes the text through
-`navigator.clipboard`, or, on a page without it (plain http from another machine), through the
-browser's copy command, which browsers allow only for a few seconds after the press (about one in
-WebKit), so a slow read there reports `"clipboard-unavailable"`.
+the bytes are not all loaded, the view hands the copy to `navigator.clipboard` inside the press,
+as an item whose text arrives once the read is done. On a page without it (plain http from
+another machine), it writes the text after the read through the browser's copy command, which
+browsers allow only for a few seconds after the press (about one in WebKit). A read that outlasts
+that leaves the copy to `offerCopy` from `@orz/ui/lib/clipboard`: a toast whose **Copy** button
+makes it in a press of its own, and the copy is reported once that press makes it.
 `onCopy` receives `{ ok: true, bytes }`, or `{ ok: false, reason }` with `"too-large"`,
-`"read-failed"` or `"clipboard-unavailable"`; the view shows no toast itself. From the text pane,
+`"read-failed"` or `"clipboard-unavailable"`; an offer closed unpressed reports nothing. Apart from
+that offer the view shows no toast itself. From the text pane,
 a copy also writes the exact bytes as hex digits under `application/x-orz-hex` (`HEX_BYTES_TYPE`),
 because its text shows an undecodable byte as a dot, which pastes back as `2E`; a copy written
 after a read carries text only, so no exact bytes. `copyText`,
@@ -507,7 +510,8 @@ Navigation, selection and copy work as in [Keyboard and copy](#keyboard-and-copy
 - **A byte still loading or failed to read** counts as 0 when a typed digit keeps its other digit.
   Nothing waits for the read.
 - **Cut** copies the selection as a copy does and deletes it only once the copy succeeds, so a
-  selection over 1 MiB, or a copy that fails, deletes nothing and reports through `onCopy`. The
+  selection over 1 MiB, or a copy that fails, deletes nothing and reports through `onCopy`; a copy
+  left to an offer deletes once the offer's press makes it, and not if the offer closes. The
   copy carries the exact bytes, so a cut and paste puts back what was cut, dots included. When
   only text can go, because the selection is not loaded and is written after its read, the cut
   deletes only if that text pastes back into the same pane as the same bytes; otherwise it copies,

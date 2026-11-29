@@ -7,7 +7,13 @@ import {
 } from "../src/lib/clipboard.ts";
 import { fakeCopyCommand } from "./fake-copy-command.ts";
 
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock("sonner", () => ({
+  toast: Object.assign(vi.fn(), {
+    success: vi.fn(),
+    error: vi.fn(),
+    dismiss: vi.fn(),
+  }),
+}));
 
 const writeText = vi.fn<(text: string) => Promise<void>>();
 
@@ -19,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   Reflect.deleteProperty(document, "execCommand");
+  vi.mocked(toast).mockClear();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
 });
@@ -85,11 +92,17 @@ describe("writeClipboard", () => {
       expect(clipboard).toEqual(["a"]);
     });
 
-    it("toasts once the press is over and the command is refused", async () => {
+    it("offers the copy, not a failure, once the press is over", () => {
       const { clipboard } = fakeCopyCommand({ inPress: false });
-      expect(await writeClipboard("a")).toBe(false);
-      expect(clipboard).toEqual([]);
-      expect(toast.error).toHaveBeenCalledOnce();
+      void writeClipboard("a");
+      return vi.waitFor(() => {
+        expect(toast).toHaveBeenCalledWith(
+          "Ready to copy",
+          expect.objectContaining({ action: expect.anything() }),
+        );
+        expect(clipboard).toEqual([]);
+        expect(toast.error).not.toHaveBeenCalled();
+      });
     });
 
     it("toasts where there is no copy command either", async () => {
@@ -99,24 +112,127 @@ describe("writeClipboard", () => {
   });
 });
 
+/** A promise and the hand that settles it. */
+function later<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (error: unknown) => void;
+  const promise = new Promise<T>((yes, no) => {
+    resolve = yes;
+    reject = no;
+  });
+  return { promise, resolve, reject };
+}
+
 describe("writeClipboardQuietly", () => {
   it("copies without a word", async () => {
-    expect(await writeClipboardQuietly("a")).toBe(true);
+    expect(await writeClipboardQuietly("a")).toBe("copied");
     expect(writeText).toHaveBeenCalledWith("a");
     expect(toast.success).not.toHaveBeenCalled();
   });
 
   it("fails without a word", async () => {
     writeText.mockRejectedValue(new Error("denied"));
-    expect(await writeClipboardQuietly("a")).toBe(false);
+    expect(await writeClipboardQuietly("a")).toBe("unavailable");
     expect(toast.error).not.toHaveBeenCalled();
   });
 
-  it("copies through the copy command without the Clipboard API", async () => {
-    vi.stubGlobal("navigator", {});
-    const { clipboard } = fakeCopyCommand();
-    expect(await writeClipboardQuietly("a")).toBe(true);
-    expect(clipboard).toEqual(["a"]);
+  describe("without the Clipboard API", () => {
+    beforeEach(() => {
+      vi.stubGlobal("navigator", {});
+    });
+
+    it("copies through the copy command", async () => {
+      const { clipboard } = fakeCopyCommand();
+      expect(await writeClipboardQuietly("a")).toBe("copied");
+      expect(clipboard).toEqual(["a"]);
+    });
+
+    it("needs a press of its own once the press is over", async () => {
+      const { clipboard } = fakeCopyCommand({ inPress: false });
+      expect(await writeClipboardQuietly("a")).toBe("needs-press");
+      expect(clipboard).toEqual([]);
+    });
+
+    it("is unavailable where there is no copy command", async () => {
+      expect(await writeClipboardQuietly("a")).toBe("unavailable");
+    });
+
+    it("copies text that arrives while the press still counts", async () => {
+      const { clipboard } = fakeCopyCommand();
+      const text = later<string>();
+      const outcome = writeClipboardQuietly(text.promise);
+      text.resolve("late");
+      expect(await outcome).toBe("copied");
+      expect(clipboard).toEqual(["late"]);
+    });
+
+    it("needs a press of its own for text that arrives after the press", async () => {
+      const { clipboard, setInPress } = fakeCopyCommand();
+      const text = later<string>();
+      const outcome = writeClipboardQuietly(text.promise);
+      setInPress(false);
+      text.resolve("late");
+      expect(await outcome).toBe("needs-press");
+      expect(clipboard).toEqual([]);
+    });
+
+    it("rejects when the text does", async () => {
+      const { execCommand } = fakeCopyCommand();
+      const failed = new Error("read failed");
+      await expect(writeClipboardQuietly(Promise.reject(failed))).rejects.toBe(
+        failed,
+      );
+      expect(execCommand).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("with text still on its way, where the Clipboard API takes items", () => {
+    const write = vi.fn<(items: ClipboardItem[]) => Promise<void>>();
+
+    class Item {
+      items: Record<string, Promise<Blob>>;
+      constructor(items: Record<string, Promise<Blob>>) {
+        this.items = items;
+      }
+    }
+
+    beforeEach(() => {
+      write.mockReset().mockResolvedValue(undefined);
+      vi.stubGlobal("navigator", { clipboard: { writeText, write } });
+      vi.stubGlobal("ClipboardItem", Item);
+    });
+
+    it("hands the item over inside the press, before the text arrives", async () => {
+      const text = later<string>();
+      const outcome = writeClipboardQuietly(text.promise);
+      expect(write).toHaveBeenCalledOnce();
+      text.resolve("late");
+      expect(await outcome).toBe("copied");
+      const [[[item]]] = write.mock.calls as unknown as [[[Item]]];
+      const blob = await item.items["text/plain"];
+      expect(await blob?.text()).toBe("late");
+      expect(writeText).not.toHaveBeenCalled();
+    });
+
+    it("writes the text once it arrives where the item is refused", async () => {
+      write.mockRejectedValue(new TypeError("promises are not supported"));
+      const text = later<string>();
+      const outcome = writeClipboardQuietly(text.promise);
+      text.resolve("late");
+      expect(await outcome).toBe("copied");
+      expect(writeText).toHaveBeenCalledWith("late");
+    });
+
+    it("rejects when the text does", async () => {
+      const failed = new Error("read failed");
+      write.mockImplementation(async ([item]) => {
+        await (item as unknown as Item).items["text/plain"];
+      });
+      await expect(writeClipboardQuietly(Promise.reject(failed))).rejects.toBe(
+        failed,
+      );
+      expect(writeText).not.toHaveBeenCalled();
+    });
   });
 });
 

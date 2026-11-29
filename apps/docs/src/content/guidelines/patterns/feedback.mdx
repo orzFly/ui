@@ -64,6 +64,7 @@ control that can fix it.
 |---|---|---|
 | An action finished as expected | Nothing; maybe undo it | `toast()`, `toast.success()`, with an `action` to undo |
 | A control shows its own result where it was pressed | Nothing | No toast: `CopyButton` turns into a check; `writeClipboard` toasts only a failure |
+| A copy came too late for the press that asked for it | Press once more | The copy offer: `offerCopy`, which `writeClipboard` and `copyToClipboard` raise themselves |
 | Something finished in the background, out of view | Know, maybe open it | `toast()` with an action that opens it |
 | A field or a form is wrong | Fix that field | An inline message under the field |
 | A surface failed to load and has nothing to show | Retry | `LoadFailure` in its place |
@@ -101,10 +102,15 @@ only pull them away. Its failure still toasts, since the button cannot say why i
 - A control of another kind that answers itself copies with `writeClipboard` from
   `@orz/ui/lib/clipboard`, which toasts only a failure. A component that reports the copy to its
   caller, as `HexView`'s `onCopy` does, copies with `writeClipboardQuietly`, which says nothing.
-- Copy in the press itself, with the text in hand. A page served over plain http from another
-  machine has no Clipboard API, and the browser's copy command these fall back to works only for
-  a moment after the press, about a second in WebKit: a copy that first waits on a fetch can fail
-  there.
+- Copy in the press itself. Text still on its way, such as bytes being read, goes to any of these
+  as a promise, handed over inside the press. A page served over plain http from another machine
+  has no Clipboard API, and the browser's copy command these fall back to works only for a moment
+  after the press, about a second in WebKit.
+- A copy whose text came too late for its press is offered instead of failing: a toast, "Ready to
+  copy", whose **Copy** button makes the copy in a press of its own. `writeClipboard` and
+  `copyToClipboard` offer it themselves. A component that reports the copy calls `offerCopy` when
+  `writeClipboardQuietly` answers `"needs-press"`, and reports the offer's outcome; one closed
+  unpressed was the reader's choice and reports nothing.
 
 ## Writing the message
 
