@@ -180,6 +180,13 @@ export type MarkdownEditorProps = {
   /** Extra CodeMirror extensions, appended last so they can override. */
   extensions?: Extension;
   /**
+   * The underlying EditorView once mounted, and null once gone, as
+   * `CodeEditor` hands it out: for a caller that has to reach the view, to
+   * pass it to `revealBrokenCommands` at send, say. Never called under
+   * `plain`, which has no view.
+   */
+  onView?: (view: EditorView | null) => void;
+  /**
    * A native textarea (`PlainMarkdownEditor`) in place of CodeMirror, with
    * the same handle, keys and callbacks and none of the extensions. Read
    * once, at mount: switching under an open draft would drop it.
@@ -282,6 +289,7 @@ function CodeMirrorMarkdownEditor({
   onDragOver,
   staging,
   extensions,
+  onView,
   purpose,
   className,
   ref,
@@ -295,6 +303,7 @@ function CodeMirrorMarkdownEditor({
     onDrop,
     onDragOver,
     staging,
+    onView,
   });
   handlers.current = {
     onSubmit,
@@ -303,6 +312,7 @@ function CodeMirrorMarkdownEditor({
     onDrop,
     onDragOver,
     staging,
+    onView,
   };
 
   // Built once, like the handlers: a new instance would make the compartment
@@ -314,11 +324,10 @@ function CodeMirrorMarkdownEditor({
           (key) => handlers.current.staging?.knows(key) ?? false,
         ),
   );
-  const bindView = useCallback(
-    (view: EditorView | null) =>
-      handlers.current.staging?.bind(view === null ? null : viewSurface(view)),
-    [],
-  );
+  const bindView = useCallback((view: EditorView | null) => {
+    handlers.current.staging?.bind(view === null ? null : viewSurface(view));
+    handlers.current.onView?.(view);
+  }, []);
 
   useEffect(() => {
     const prefetch = () => void prefetchPasteConverter().catch(() => {});

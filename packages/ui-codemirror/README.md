@@ -200,6 +200,7 @@ The command grammar lives in `@orz/query`, a dependency of this package; these e
 panel and the highlight on top of it.
 
 ```tsx
+import type { EditorView } from "@codemirror/view";
 import {
   createCommandRegistry,
   parseCommandLines,
@@ -208,6 +209,7 @@ import {
 import {
   commandCompletionSource,
   commandDecoration,
+  revealBrokenCommands,
 } from "@orz/ui-codemirror/extensions/slash-commands";
 
 type Action =
@@ -261,11 +263,16 @@ const extensions = [
   commandDecoration(getRegistry, getProviders),
 ];
 
+let view: EditorView | null = null;
+
 <MarkdownEditor
   extensions={extensions}
+  onView={(v) => (view = v)}
   onSubmit={(value) => {
     const { body, commands, invalid } = parseCommandLines(value, registry, providers);
     // body: the text with every command line removed; commands: Action[].
+    // Judged as it stands: show the broken lines now, not when the draft settles.
+    if (invalid.length > 0 && view !== null) revealBrokenCommands(view);
   }}
 />;
 ```
@@ -278,9 +285,20 @@ reason. Arguments are shell words (`/move 'In Progress' alice`); see `@orz/query
 The panel offers the current argument's values, inserts a space and reopens for the next argument,
 and leads with an `↵ end of command` row while every remaining argument is optional. A `search`
 provider is asked per keystroke and the request is aborted when the next key arrives. The highlight
-tints recognized lines, marks the name (`cm-command-name`) and each argument (`cm-command-arg`,
-plus `-special` or `-invalid`), and redraws when the getters return a new registry or providers
-object, so replace `providers` rather than mutating it.
+sets a recognized line's name in semibold (`cm-command-name`) and tints each argument
+(`cm-command-arg`, plus `-special`), and redraws when the getters return a new registry or providers
+object, so replace `providers` rather than mutating it. The line itself (`cm-command-line`) takes no
+fill, which would read as the selection, and is kept from the browser's spell checker, which would
+draw its wave under a login or a label.
+
+A broken line (`cm-command-line-broken`) has one wave, under the part to blame: an argument that
+names nothing (`cm-command-arg-invalid`), or else `cm-command-broken` over the arguments `compile`
+turned down, or over the name of a command that takes none. A line being typed is not called broken
+halfway through a word: `/label b` is on its way to `/label bug`. A line an edit touched is drawn
+broken only once the draft has been still for `brokenAfter`, the third argument's option; a fix
+shows at once, and so does a line no edit touched, a loaded draft or a value the providers have just
+ruled out. An app that judges the draft without waiting, at send, calls `revealBrokenCommands` with
+the view `onView` hands out, so the editor marks the lines the app reports.
 
 An argument row is its value and its hint. To draw it as the app draws that value elsewhere, a
 status as its pill or a person with their avatar, pass `argumentOption` in the third argument. It

@@ -5,7 +5,12 @@ import {
   startCompletion,
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
-import type { Extension, Range } from "@codemirror/state";
+import {
+  type Extension,
+  type Range,
+  StateEffect,
+  StateField,
+} from "@codemirror/state";
 import {
   Decoration,
   type DecorationSet,
@@ -262,17 +267,84 @@ export function commandCompletionSource<T>(
   };
 }
 
-const commandLine = Decoration.line({ class: "cm-command-line" });
+// A command is names and values, not prose: the browser's spell checker would
+// draw its wave under a login or a label, where it reads as a broken line's.
+// The attribute is per element, so prose lines around it stay checked.
+const notProse = { spellcheck: "false" };
+const commandLine = Decoration.line({
+  class: "cm-command-line",
+  attributes: notProse,
+});
 const brokenCommandLine = Decoration.line({
   class: "cm-command-line cm-command-line-broken",
+  attributes: notProse,
 });
 const commandName = Decoration.mark({ class: "cm-command-name" });
+/**
+ * Where a broken line goes wrong when no argument names nothing: `compile`
+ * turned the arguments down together, or a command that takes none has
+ * nothing to act on here.
+ */
+const brokenPart = Decoration.mark({ class: "cm-command-broken" });
 const argumentMark: Record<ValueVerdict, Decoration> = {
   valid: Decoration.mark({ class: "cm-command-arg" }),
   unknown: Decoration.mark({ class: "cm-command-arg" }),
   special: Decoration.mark({ class: "cm-command-arg cm-command-arg-special" }),
   invalid: Decoration.mark({ class: "cm-command-arg cm-command-arg-invalid" }),
 };
+
+type Span = { from: number; to: number };
+
+/** Ends the wait: every line an edit touched is judged as it now stands. */
+const settle = StateEffect.define<null>();
+
+/**
+ * What the document changed since it was last still, so a line being typed
+ * is not called broken halfway through a word: `/label b` is on its way to
+ * `/label bug`. Only the broken side waits; a line that reads as a working
+ * command is drawn as one at once, so a fix shows the moment it is made.
+ */
+const edited = StateField.define<readonly Span[]>({
+  create: () => [],
+  update(spans, tr) {
+    if (tr.effects.some((effect) => effect.is(settle))) return [];
+    if (!tr.docChanged) return spans;
+    const next = spans.map(({ from, to }) => ({
+      from: tr.changes.mapPos(from, -1),
+      to: tr.changes.mapPos(to, 1),
+    }));
+    tr.changes.iterChangedRanges((_fromA, _toA, from, to) => {
+      next.push({ from, to });
+    });
+    next.sort((a, b) => a.from - b.from);
+    const merged: Span[] = [];
+    for (const span of next) {
+      const last = merged.at(-1);
+      if (last !== undefined && span.from <= last.to) {
+        last.to = Math.max(last.to, span.to);
+      } else {
+        merged.push({ ...span });
+      }
+    }
+    return merged;
+  },
+});
+
+const touches = (spans: readonly Span[], from: number, to: number) =>
+  spans.some((span) => span.from <= to && span.to >= from);
+
+/**
+ * Draws every recognized line an edit has held back from looking broken as
+ * it now stands, at once, rather than when the draft has been still for
+ * `brokenAfter`. Call it where the app judges the draft without waiting, at
+ * send, so the editor shows the broken lines the app is reporting. True when
+ * a line was held back.
+ */
+export function revealBrokenCommands(view: EditorView): boolean {
+  if ((view.state.field(edited, false)?.length ?? 0) === 0) return false;
+  view.dispatch({ effects: settle.of(null) });
+  return true;
+}
 
 function commandDecorations<T>(
   view: EditorView,
@@ -281,6 +353,7 @@ function commandDecorations<T>(
 ): DecorationSet {
   if (registry === null) return Decoration.none;
   const doc = view.state.doc;
+  const held = view.state.field(edited);
   const found = commandLinesOf(
     doc.toString(),
     registry,
@@ -289,22 +362,30 @@ function commandDecorations<T>(
   const marks: Range<Decoration>[] = [];
   for (const [index, recognized] of found) {
     const line = doc.line(index + 1);
+    const broken =
+      recognized.compiled === null && !touches(held, line.from, line.to);
+    const nameEnd = line.from + 1 + recognized.command.name.length;
     marks.push(
-      (recognized.compiled === null ? brokenCommandLine : commandLine).range(
-        line.from,
-      ),
-      commandName.range(
-        line.from,
-        line.from + 1 + recognized.command.name.length,
-      ),
+      (broken ? brokenCommandLine : commandLine).range(line.from),
+      commandName.range(line.from, nameEnd),
     );
+    // One wave on a broken line, under the part to blame: an argument that
+    // names nothing carries its own, so only a line without one gets this.
+    if (broken && !recognized.verdicts.includes("invalid")) {
+      const first = recognized.words[0];
+      const last = recognized.words.at(-1);
+      marks.push(
+        first === undefined || last === undefined
+          ? brokenPart.range(line.from, nameEnd)
+          : brokenPart.range(line.from + first.start, line.from + last.end),
+      );
+    }
     for (const [i, word] of recognized.words.entries()) {
       const verdict = recognized.verdicts[i] ?? "valid";
       marks.push(
-        argumentMark[verdict].range(
-          line.from + word.start,
-          line.from + word.end,
-        ),
+        argumentMark[
+          verdict === "invalid" && !broken ? "unknown" : verdict
+        ].range(line.from + word.start, line.from + word.end),
       );
     }
   }
@@ -312,20 +393,22 @@ function commandDecorations<T>(
 }
 
 /**
- * Highlight for recognized command lines. Redrawn when the document changes
- * and when the registry or the providers finally arrive — the latter is why
- * the plugin keeps the last ones it saw rather than reading them once at
- * construction.
+ * Highlight for recognized command lines. Redrawn when the document changes,
+ * when the wait for a still draft ends, and when the registry or the
+ * providers finally arrive — the latter is why the plugin keeps the last ones
+ * it saw rather than reading them once at construction.
  */
 function commandHighlight<T>(
   getRegistry: () => CommandRegistry<T> | null,
   getProviders: () => ValueProviders | null,
+  brokenAfter: number,
 ): Extension {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet;
       #registry: CommandRegistry<T> | null;
       #providers: ValueProviders | null;
+      #timer: ReturnType<typeof setTimeout> | undefined;
 
       constructor(view: EditorView) {
         this.#registry = getRegistry();
@@ -338,10 +421,16 @@ function commandHighlight<T>(
       }
 
       update(update: ViewUpdate) {
+        if (update.docChanged) this.#wait(update.view);
+        const settled = update.transactions.some((tr) =>
+          tr.effects.some((effect) => effect.is(settle)),
+        );
+        if (settled) clearTimeout(this.#timer);
         const registry = getRegistry();
         const providers = getProviders();
         if (
           !update.docChanged &&
+          !settled &&
           registry === this.#registry &&
           providers === this.#providers
         ) {
@@ -351,24 +440,34 @@ function commandHighlight<T>(
         this.#providers = providers;
         this.decorations = commandDecorations(update.view, registry, providers);
       }
+
+      #wait(view: EditorView) {
+        clearTimeout(this.#timer);
+        this.#timer = setTimeout(() => {
+          // An input method composing a word past the wait is still typing
+          // it, and redrawing the marks around its text can end the
+          // composition early.
+          if (view.composing) this.#wait(view);
+          else revealBrokenCommands(view);
+        }, brokenAfter);
+      }
+
+      destroy() {
+        clearTimeout(this.#timer);
+      }
     },
     { decorations: (plugin) => plugin.decorations },
   );
 }
 
-// An argument draws as a value does in @orz/ui's highlightQuery, written out
-// again here because a CodeMirror theme cannot use its classes.
+// The line itself carries no fill: a band across it reads as the selection,
+// and the name's weight is what says the line is a command, as primary is
+// the ink under the default palette and its colour alone would not. An
+// argument draws as a value does in @orz/ui's highlightQuery, written out
+// again here because a CodeMirror theme cannot use its classes, and the part
+// of a broken line to blame as it draws a value that names nothing.
 const commandTheme = EditorView.theme({
-  ".cm-command-line": {
-    backgroundColor: "color-mix(in oklab, var(--primary) 18%, transparent)",
-    borderRadius: "min(var(--radius-item), 0.25rem)",
-  },
-  ".cm-command-line-broken": {
-    backgroundColor: "color-mix(in oklab, var(--destructive) 16%, transparent)",
-    textDecoration: "underline wavy var(--destructive)",
-    textDecorationSkipInk: "none",
-  },
-  ".cm-command-name": { color: "var(--primary)" },
+  ".cm-command-name": { color: "var(--primary)", fontWeight: "600" },
   ".cm-command-arg": {
     backgroundColor: "color-mix(in oklab, var(--primary) 12%, transparent)",
     borderRadius: "min(var(--radius-item), 3px)",
@@ -378,18 +477,37 @@ const commandTheme = EditorView.theme({
     textDecorationThickness: "1.5px",
     textUnderlineOffset: "3px",
   },
-  ".cm-command-arg-invalid": {
-    backgroundColor: "transparent",
+  ".cm-command-arg-invalid, .cm-command-broken": {
     color: "var(--warning)",
     textDecoration: "underline wavy var(--warning)",
     textDecorationSkipInk: "none",
   },
+  ".cm-command-arg-invalid, .cm-command-broken .cm-command-arg": {
+    backgroundColor: "transparent",
+  },
+  // The wave is the line's one underline.
+  ".cm-command-broken .cm-command-arg-special": { textDecoration: "none" },
 });
+
+export type CommandDecorationOptions = {
+  /**
+   * How long the draft must be still, in milliseconds, before a line an edit
+   * touched is drawn broken. A line no edit has touched (a draft as it was
+   * loaded, a value the providers have just ruled out) is drawn at once, and
+   * so is a fix. Default 1000.
+   */
+  brokenAfter?: number;
+};
 
 /** The highlight and theme half; the panel source is registered by the caller. */
 export function commandDecoration<T>(
   getRegistry: () => CommandRegistry<T> | null,
   getProviders: () => ValueProviders | null = () => null,
+  { brokenAfter = 1000 }: CommandDecorationOptions = {},
 ): Extension {
-  return [commandHighlight(getRegistry, getProviders), commandTheme];
+  return [
+    edited,
+    commandHighlight(getRegistry, getProviders, brokenAfter),
+    commandTheme,
+  ];
 }

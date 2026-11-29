@@ -68,7 +68,7 @@ export function PlainMarkdownEditor({
   purpose = "field",
   className,
   ref,
-}: Omit<MarkdownEditorProps, "plain" | "extensions">) {
+}: Omit<MarkdownEditorProps, "plain" | "extensions" | "onView">) {
   const area = useRef<HTMLTextAreaElement>(null);
   // Read once, like the CodeMirror editor: the textarea owns the document
   // from then on, so it is uncontrolled.

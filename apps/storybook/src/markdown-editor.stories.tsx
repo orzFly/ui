@@ -603,9 +603,10 @@ const SLASH_DRAFT = [
 ].join("\n");
 
 /**
- * Type `/` at the start of a line for the command panel. A recognized line is
- * tinted, one whose argument names nothing is underlined, and the parse
- * below is what a submit would see. Arguments are shell words, so
+ * Type `/` at the start of a line for the command panel. A recognized line's
+ * name is set in semibold; in a broken one the argument that names nothing
+ * takes a wave once you stop typing, and the parse below is what a submit
+ * would see. Arguments are shell words, so
  * `'In Progress'` is one; `/assign {alice,bot-one}` expands to a list
  * because its argument is declared `multiple`, and `/label` takes the rest
  * of the line unquoted. `/me` takes it `verbatim`, so its text keeps the

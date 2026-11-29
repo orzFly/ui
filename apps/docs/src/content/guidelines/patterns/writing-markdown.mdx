@@ -72,6 +72,19 @@ their name, like a pill or a chip, starts where every row's text does. A slash c
 that value elsewhere. Values keep the order the app gives them: statuses in the order work moves
 through them, not alphabetically.
 
+## Slash commands
+
+A line that spells a command (`/close`, `/label bug`) is taken out of the text and done when the
+text is sent. Name what the commands will do on the send button, from `summarizeCommands`, so the
+author reads what will happen before it does; the editor only marks which lines are commands.
+
+A line that reads as a command but will not be done, a label that does not exist or a quote left
+open, is an error the author has to fix before sending, and it waits until they stop typing:
+`/label b` on its way to `/label bug` is not one yet. Report it on the editor's beat, so the app and
+the editor never disagree: show it once the draft has been as still as `commandDecoration`'s
+`brokenAfter`, take it away the moment the line is fixed, and when the author sends, judge the draft
+as it stands and call `revealBrokenCommands` so the editor marks the same lines at once.
+
 ## A plain text box
 
 Some readers would rather have the browser's own text box: a phone keyboard's corrections and

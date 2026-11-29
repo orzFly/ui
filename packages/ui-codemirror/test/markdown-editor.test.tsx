@@ -28,6 +28,21 @@ describe("MarkdownEditor", () => {
     expect(cmGetValue(view.container)).toBe("replaced");
   });
 
+  it("hands its EditorView to onView at mount, and null once unmounted", () => {
+    const onView = vi.fn();
+    const view = render(<MarkdownEditor initialValue="# hi" onView={onView} />);
+    expect(onView).toHaveBeenCalledTimes(1);
+    expect(onView).toHaveBeenLastCalledWith(cmView(view.container));
+    view.unmount();
+    expect(onView).toHaveBeenLastCalledWith(null);
+  });
+
+  it("never calls onView for a plain textarea", () => {
+    const onView = vi.fn();
+    render(<MarkdownEditor plain onView={onView} />);
+    expect(onView).not.toHaveBeenCalled();
+  });
+
   it("reports edits through onChange", () => {
     const onChange = vi.fn();
     const view = render(<MarkdownEditor onChange={onChange} />);
