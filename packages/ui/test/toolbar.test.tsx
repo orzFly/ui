@@ -2178,4 +2178,50 @@ describe("ToolbarItem keepChars", () => {
     await settle();
     expect(trigger()).toBeNull();
   });
+
+  function Titled({ query = "" }: { query?: string }) {
+    return (
+      <Toolbar aria-label="Header">
+        <ToolbarItem flex keepChars={20}>
+          <ToolbarItemText>{SHORT}</ToolbarItemText>
+        </ToolbarItem>
+        <ToolbarSearch label="Search" value={query} onValueChange={() => {}} />
+        <ToolbarButton aria-label="Raw">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>
+    );
+  }
+  // The item its 84px of words and nothing around them, the search counted
+  // at its 160px minWidth, the command and the ⋯ 28px each.
+  const minWidth = () => Number.parseFloat(item()?.style.minWidth ?? "");
+
+  it("holds the item to the width it keeps, so a search at its widest narrows first", async () => {
+    // Laid out from a basis of nothing beside a search at `flex: 0 1 280px`,
+    // the item would be handed what the search's 280px leave: at 300px wide,
+    // 300 - 280 - 28 = 0 of the 84 the bar counted it at.
+    render(<Titled />);
+    await layout.resize(84 + 160 + 28);
+    expect(trigger()).toBeNull();
+    expect(minWidth()).toBe(84);
+    await layout.resize(1000);
+    expect(minWidth()).toBe(84);
+  });
+
+  it("cuts the item past keepChars only when the bar is short with everything moved, then scrolls", async () => {
+    // With a query, the search keeps its field: the command goes into the ⋯,
+    // then the item gives up its words, and only then does the bar scroll.
+    render(<Titled query="retry" />);
+    await layout.resize(84 + 160 + 28 - 10);
+    expect(overflowed("Raw")).toBe(true);
+    expect(minWidth()).toBe(74);
+    expect(row()?.closest("[data-slot=toolbar]")?.className).not.toContain(
+      "overflow-x-auto",
+    );
+    await layout.resize(160 + 28 - 1);
+    expect(minWidth()).toBe(0);
+    expect(row()?.closest("[data-slot=toolbar]")?.className).toContain(
+      "overflow-x-auto",
+    );
+  });
 });

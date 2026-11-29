@@ -46,8 +46,11 @@ import {
   ArrowDownUpIcon,
   ArrowLeftIcon,
   BoldIcon,
+  ChevronsDownUpIcon,
+  ChevronsUpDownIcon,
   CircleDotIcon,
   CodeIcon,
+  CopyIcon,
   ForwardIcon,
   GitMergeIcon,
   ImageIcon,
@@ -512,6 +515,39 @@ export const TitleItem: Story = {
     ),
   },
   decorators: [withResizable(480)],
+};
+
+/**
+ * A `flex` title beside a search, as a viewer's title bar holds them: the
+ * search narrows to its `minWidth` before the title gets narrower than its
+ * `keepChars`, and the commands go into the ⋯ before either does.
+ */
+export const TitleBesideSearch: Story = {
+  args: {
+    "aria-label": "Document",
+    size: "sm",
+    children: (
+      <>
+        <ToolbarItem flex keepChars={TITLE_KEEP_CHARS} className="px-1">
+          <ToolbarItemText className="font-medium">
+            2026-11-27 retry rollout notes.md
+          </ToolbarItemText>
+        </ToolbarItem>
+        <ToolbarSearch label="Search the notes" placeholder="Search…" />
+        <ToolbarButton aria-label="Expand all">
+          <ChevronsUpDownIcon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Collapse all">
+          <ChevronsDownUpIcon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Copy">
+          <CopyIcon />
+        </ToolbarButton>
+      </>
+    ),
+  },
+  tags: ["edge", "!autodocs"],
+  decorators: [withResizable(560)],
 };
 
 /** At 320px: every part that may move is in the ⋯ menu, and nothing is cut in half. */

@@ -37,6 +37,15 @@ export interface SolverUnit {
   dropdownWidth?: number;
   /** A search's width as its icon, when it may collapse to one. */
   iconWidth?: number;
+  /** Flexible: `width` is the least it takes, and it grows into the room the others leave. */
+  flex?: boolean;
+  /**
+   * A flexible part's width when the bar is short even with every step
+   * taken: it gives up what it holds past this (a title cut past its
+   * `keepChars`, down to what is around its text) before the bar scrolls.
+   * 0 by default.
+   */
+  minWidth?: number;
   priority?: ToolbarPriority;
   /** Set away from its default: it leaves the bar last within its priority. */
   active?: boolean;
@@ -91,8 +100,19 @@ export interface SolverResult {
   activeCount: number;
   /** A pinned search that does not fit beside anything takes the whole bar. */
   takeover: boolean;
-  /** Pinned parts that do not fit even alone: the bar scrolls rather than clip them. */
+  /**
+   * Pinned parts that do not fit even alone, the flexible ones cut to their
+   * `minWidth`: the bar scrolls rather than clip them.
+   */
   scrollable: boolean;
+  /**
+   * The least width of each flexible part on the bar, which the row holds it
+   * to: the width it was counted at, less its share of what the bar is short
+   * once every step is taken. Laid out from a basis of nothing, it would be
+   * handed only the room the others leave, and a search keeps its widest
+   * while there is any. None while a search holds the bar.
+   */
+  floors: Record<string, number>;
 }
 
 const rank = (priority: ToolbarPriority | undefined) =>
@@ -131,6 +151,11 @@ function widthIn(unit: SolverUnit, view: UnitView): number {
  * The ⋯ widens to count the parts in it set away from their defaults, so its
  * width at a step follows the parts that step has moved into it; the table
  * of steps does not change.
+ *
+ * A flexible part is counted at its least width and held to it (`floors`),
+ * since the room CSS hands it is only what the others leave. Short of room
+ * with every step taken, it gives up what it holds past its `minWidth`
+ * before the bar scrolls.
  */
 export function solveToolbar(input: SolverInput): SolverResult {
   const units = input.units.filter((unit) => !unit.cssHidden);
@@ -255,14 +280,38 @@ export function solveToolbar(input: SolverInput): SolverResult {
 
   const finish = (
     current: Record<string, UnitView>,
-    extra: { takeover?: boolean; scrollable?: boolean } = {},
+    takeover = false,
   ): SolverResult => {
-    const { trigger, hidden } = lay(current);
+    const { trigger, hidden, total } = lay(current);
     for (const id of hidden) current[id] = "hidden";
     if (explicit && !trigger) current[explicit.id] = "hidden";
     const overflow: string[] = [];
     const breaks: string[] = [];
     let activeCount = 0;
+    // Short of room with every step taken, the flexible parts give up what
+    // they hold past their `minWidth`, each its share, before the bar scrolls.
+    const laidOut = input.availableWidth > 0 && !takeover;
+    const flexible = laidOut
+      ? units.filter((unit) => unit.flex && current[unit.id] === "bar")
+      : [];
+    const short = laidOut ? Math.max(0, total - input.availableWidth) : 0;
+    const least = (unit: SolverUnit) =>
+      Math.min(unit.minWidth ?? 0, unit.width);
+    const give = flexible.reduce(
+      (sum, unit) => sum + unit.width - least(unit),
+      0,
+    );
+    const floors: Record<string, number> = {};
+    for (const unit of flexible) {
+      const room = unit.width - least(unit);
+      const kept =
+        short === 0
+          ? room
+          : short >= give
+            ? 0
+            : Math.floor(room - (short * room) / give + 1e-6);
+      floors[unit.id] = least(unit) + kept;
+    }
     let previous = -1;
     for (let i = 0; i < units.length; i++) {
       const unit = units[i] as SolverUnit;
@@ -288,8 +337,9 @@ export function solveToolbar(input: SolverInput): SolverResult {
       breaks,
       trigger,
       activeCount,
-      takeover: extra.takeover ?? false,
-      scrollable: extra.scrollable ?? false,
+      takeover,
+      scrollable: short > give,
+      floors,
     };
   };
 
@@ -355,8 +405,11 @@ export function solveToolbar(input: SolverInput): SolverResult {
     current = held();
   }
   if (fits(current)) return finish(current);
-  if (units.some((unit) => unit.pinned)) {
-    return finish(current, { takeover: true });
-  }
-  return finish(current, { scrollable: true });
+  // An open search that does not fit takes the bar even where a flexible
+  // part could give it room: a title cut past what it keeps, beside a field
+  // at its narrowest, serves neither.
+  return finish(
+    current,
+    units.some((unit) => unit.pinned),
+  );
 }

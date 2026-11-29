@@ -310,6 +310,51 @@ describe("solveToolbar", () => {
     expect(tightest.scrollable).toBe(true);
   });
 
+  it("holds a flexible part to the width it was counted at", () => {
+    const units = [
+      unit("title", 100, { flex: true, overflowable: false, minWidth: 20 }),
+      unit("search", 160, { overflowable: false }),
+      unit("a", 40),
+    ];
+    expect(run(400, units).floors).toEqual({ title: 100 });
+    // The ⋯ takes a's room, and the title is still counted whole.
+    expect(run(299, units)).toMatchObject({
+      overflow: ["a"],
+      floors: { title: 100 },
+    });
+  });
+
+  it("cuts a flexible part down to its minWidth before the bar scrolls, each its share", () => {
+    const units = [
+      unit("title", 100, { flex: true, overflowable: false, minWidth: 20 }),
+      unit("note", 60, { flex: true, overflowable: false }),
+      unit("search", 160, { overflowable: false }),
+    ];
+    // 320 counted, 70 short: of the 140 they may give, 80 past the title's
+    // 20 and the note's 60, each gives half.
+    expect(run(250, units)).toMatchObject({
+      floors: { title: 60, note: 30 },
+      scrollable: false,
+    });
+    expect(run(180, units)).toMatchObject({
+      floors: { title: 20, note: 0 },
+      scrollable: false,
+    });
+    expect(run(179, units)).toMatchObject({
+      floors: { title: 20, note: 0 },
+      scrollable: true,
+    });
+  });
+
+  it("holds no flexible part while a search holds the bar", () => {
+    const result = run(170, [
+      unit("title", 100, { flex: true, overflowable: false }),
+      unit("search", 160, { iconWidth: 28, overflowable: false, pinned: true }),
+    ]);
+    expect(result.takeover).toBe(true);
+    expect(result.floors).toEqual({});
+  });
+
   it("counts a child the toolbar does not know at its width, and never moves it", () => {
     const result = run(110, [
       { id: "title", kind: "fixed", width: 50 },

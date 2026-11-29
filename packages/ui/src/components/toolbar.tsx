@@ -1233,9 +1233,10 @@ function ToolbarItem({
   /**
    * With `flex`: its `ToolbarItemText` keeps at least its first `keepChars`
    * characters (all of them when it has fewer), and the item never gets
-   * narrower than that, the commands going into the ⋯ menu first. Measured
-   * at each layout, in the text's own font; the larger of this and
-   * `minWidth` wins.
+   * narrower than that: a search beside it narrows and the commands go into
+   * the ⋯ menu first. Only a bar too narrow for what is pinned to it cuts it
+   * shorter. Measured at each layout, in the text's own font; the larger of
+   * this and `minWidth` wins.
    */
   keepChars?: number;
   /**
@@ -1293,13 +1294,17 @@ function wordsWidth(el: HTMLElement): number {
 }
 
 /**
- * The narrowest a `flex` item gets with its text cut to `chars` characters
- * and an ellipsis. Worked out from its content, not its own width: a `flex`
- * item takes the room the row has left, which says nothing of what it holds.
+ * How narrow a `flex` item gets: with its text cut to `chars` characters and
+ * an ellipsis (`keep`), and with its text cut away, what is around it left
+ * (`bare`). Worked out from its content, not its own width: a `flex` item
+ * takes the room the row has left, which says nothing of what it holds.
  */
-function keepWidth(el: HTMLElement, chars: number): number {
+function keepWidth(
+  el: HTMLElement,
+  chars: number,
+): { keep: number; bare: number } {
   const text = el.querySelector<HTMLElement>("[data-slot=toolbar-item-text]");
-  if (!text) return 0;
+  if (!text) return { keep: 0, bare: 0 };
   const style = getComputedStyle(el);
   // Laid out by its content: its children grow into nothing, so each is as
   // wide as it holds, the text's own box already cut to what it shows.
@@ -1339,7 +1344,10 @@ function keepWidth(el: HTMLElement, chars: number): number {
       ? whole
       : (fontTextWidth(text, `${letters.slice(0, chars).join("")}…`) ??
         (whole * (chars + 1)) / letters.length);
-  return content - shown + Math.min(whole, cut);
+  return {
+    keep: content - shown + Math.min(whole, cut),
+    bare: content - shown,
+  };
 }
 
 function BarItem({
@@ -1356,28 +1364,45 @@ function BarItem({
   ...props
 }: React.ComponentProps<typeof ToolbarItem>) {
   const internal = React.useContext(ToolbarInternalContext);
-  const close = internal?.store.closeOverflow;
+  const store = internal?.store;
+  const close = store?.closeOverflow;
   const unit = useToolbarUnit({
     meta: {
       priority: overflow === undefined ? "pin" : priority,
       active,
       overflowable: overflow !== undefined,
+      flex,
       renderOverflow: () =>
         typeof overflow === "function"
           ? overflow({ close: close ?? (() => {}) })
           : overflow,
     },
     measure: flex
-      ? (_view, el) => ({
-          width: Math.max(
-            minWidth ?? 0,
-            keepChars === undefined ? 0 : keepWidth(el, keepChars),
-          ),
-        })
+      ? (_view, el) => {
+          const { keep, bare } =
+            keepChars === undefined
+              ? { keep: 0, bare: 0 }
+              : keepWidth(el, keepChars);
+          // Cut past its keepChars when the bar is that short, it still
+          // holds what is around its text: a marker, its padding.
+          return {
+            width: Math.max(minWidth ?? 0, keep),
+            minWidth: Math.max(minWidth ?? 0, bare),
+          };
+        }
       : undefined,
   });
   const overflowed = unit.view === "overflow";
   const composed = useComposedRef(ref, unit.ref);
+  // Held to the width the bar counted it at: from a basis of nothing it is
+  // handed only what the others leave, and a search beside it keeps its
+  // widest while there is any room at all.
+  const floor = React.useSyncExternalStore(
+    store?.subscribe ?? noSubscribe,
+    () => store?.result.floors[unit.id],
+    () => undefined,
+  );
+  const least = flex ? (floor ?? minWidth) : undefined;
   return (
     <ToolbarItemContext.Provider value={unit.item}>
       <div
@@ -1391,7 +1416,7 @@ function BarItem({
           overflowed && OUT_OF_FLOW,
           className,
         )}
-        style={flex && minWidth !== undefined ? { minWidth, ...style } : style}
+        style={least !== undefined ? { minWidth: least, ...style } : style}
       >
         {children}
       </div>

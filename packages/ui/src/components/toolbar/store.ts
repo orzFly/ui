@@ -73,6 +73,8 @@ export interface UnitMeasure {
   labelWidth?: number;
   dropdownWidth?: number;
   iconWidth?: number;
+  /** What a `flex` part keeps when the bar is short even with every step taken: its `minWidth`, or what is around its text. */
+  minWidth?: number;
   /** The tallest it is drawn in any of its forms, the one on the bar or one held out of sight. */
   height?: number;
 }
@@ -87,6 +89,8 @@ export interface UnitMeta {
   held?: boolean;
   /** A `ToolbarOverflow` with items of its own. */
   permanent?: boolean;
+  /** A `flex` part: its measured width is the least it takes, and it grows into what the row leaves. */
+  flex?: boolean;
   renderOverflow?: () => React.ReactNode;
   /** A `ToolbarOverflow`'s menu class. */
   contentClassName?: string;
@@ -112,6 +116,7 @@ const EMPTY: SolverResult = {
   activeCount: 0,
   takeover: false,
   scrollable: false,
+  floors: {},
 };
 
 /**
@@ -324,7 +329,8 @@ export class ToolbarStore extends OverflowStore<
       was.group !== meta.group ||
       was.pinned !== meta.pinned ||
       was.held !== meta.held ||
-      was.permanent !== meta.permanent
+      was.permanent !== meta.permanent ||
+      was.flex !== meta.flex
     );
   }
 
@@ -409,6 +415,7 @@ export class ToolbarStore extends OverflowStore<
         overflowable: record.meta.overflowable,
         group: record.meta.group,
         pinned: record.meta.pinned,
+        flex: record.meta.flex,
       };
       if (record.meta.held) unit.held = this.viewOf(record.id);
       if (child.hidden) unit.cssHidden = true;
@@ -434,6 +441,8 @@ export class ToolbarStore extends OverflowStore<
           unit.dropdownWidth = Math.ceil(measured.dropdownWidth);
         if (measured.iconWidth !== undefined)
           unit.iconWidth = Math.ceil(measured.iconWidth);
+        if (measured.minWidth !== undefined)
+          unit.minWidth = Math.ceil(measured.minWidth);
       }
       units.push(unit);
     }

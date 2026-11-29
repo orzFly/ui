@@ -39,8 +39,9 @@ back in reverse, so a width always gets the same layout however it was reached.
    defaults before those set away from them (a filter in use, a toggle that is on); with a
    `ToolbarSpacer`, the cluster before it before the one after it; each from the end of its
    cluster.
-5. Commands with `priority="pin"` go last of all, and only those with a form in the menu. What is
-   still too wide scrolls rather than being cut off.
+5. Commands with `priority="pin"` go last of all, and only those with a form in the menu. Then a
+   title with `keepChars` gives up the characters it kept. What is still too wide scrolls rather
+   than being cut off.
 
 The `⋯` stands at the end of the first cluster that overflowed, so a command at the far end, the
 one a reader looks for there, keeps its place. Put it somewhere else with `ToolbarOverflow`.
@@ -121,7 +122,8 @@ A title that takes the room the commands leave is a `ToolbarItem` with `flex` an
 never text that grows or shrinks by itself: the bar cannot know how wide such text wants to be,
 so it moves the wrong parts, and warns in development. A title the reader names the thing by, a
 file's name, takes `keepChars` instead, its text in a `ToolbarItemText`: the item keeps that many
-of its first characters, all of a shorter title, and the commands go into the `⋯` first.
+of its first characters, all of a shorter title, while a search beside it narrows to its
+`minWidth` and the commands go into the `⋯`.
 
 A button or a link an item draws itself (a name that opens a file, a trigger of the item's own
 menu) is wrapped in `ToolbarFocusable`, so it shares the bar's one Tab stop and the arrow keys
