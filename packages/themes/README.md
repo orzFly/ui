@@ -69,6 +69,8 @@ import { github } from "@orz/themes/themes/github";
 | Theme | Import | Style | Light | Dark |
 |---|---|---|---|---|
 | Default | `defaultTheme` (`default`) | Default | ✓ | ✓ |
+| Enterprise Ai | `enterpriseAi` (`enterprise-ai`) | Default | ✓ | ✓ |
+| Warm Ink | `warmInk` (`warm-ink`) | Default | ✓ | ✓ |
 | Picotera | `picotera` | Default | Pico | Tera |
 | Solarized | `solarized` | Default | ✓ | ✓ |
 | Visual Studio | `vs` | Default | ✓ | ✓ |
@@ -180,7 +182,7 @@ syntax theme and its JSON round trip.
 |---|---|
 | `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
-| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `monokai`, `nord`, `one-dark`, `picotera`, `pro-citrus`, `pro-graphite`, `pro-lagoon`, `pro-lavender`, `pro-matcha`, `pro-nord`, `pro-sakura`, `pro-sand`, `solarized`, `tokyo-night`, `vs`, `windows-standard` |
+| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `enterprise-ai`, `github`, `gruvbox`, `monokai`, `nord`, `one-dark`, `picotera`, `pro-citrus`, `pro-graphite`, `pro-lagoon`, `pro-lavender`, `pro-matcha`, `pro-nord`, `pro-sakura`, `pro-sand`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
 
 ## Sources
 

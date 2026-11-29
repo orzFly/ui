@@ -38,6 +38,7 @@ export { afterglow } from "./themes/afterglow.ts";
 export { catppuccin } from "./themes/catppuccin.ts";
 export { defaultTheme } from "./themes/default.ts";
 export { dracula } from "./themes/dracula.ts";
+export { enterpriseAi } from "./themes/enterprise-ai.ts";
 export { github } from "./themes/github.ts";
 export { gruvbox } from "./themes/gruvbox.ts";
 export { monokai } from "./themes/monokai.ts";
@@ -55,6 +56,7 @@ export { proSand } from "./themes/pro-sand.ts";
 export { solarized } from "./themes/solarized.ts";
 export { tokyoNight } from "./themes/tokyo-night.ts";
 export { vs } from "./themes/vs.ts";
+export { warmInk } from "./themes/warm-ink.ts";
 export { windowsStandard } from "./themes/windows-standard.ts";
 export {
   DEFAULT_VARIANT,

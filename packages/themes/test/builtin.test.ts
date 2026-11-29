@@ -187,7 +187,7 @@ describe("the port from @orz/ui's styles.css", () => {
     );
 
   // Rebuilt after the port, Catppuccin from catppuccin/palette and Default as
-  // the module mosaic's palette; no ported value is meant to survive.
+  // a neutral palette; no ported value is meant to survive.
   const REBUILT = [
     "catppuccin-latte",
     "catppuccin-mocha",
