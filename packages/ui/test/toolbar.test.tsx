@@ -8,6 +8,7 @@ import {
   expect,
   it,
   type MockInstance,
+  onTestFinished,
   vi,
 } from "vitest";
 import {
@@ -2004,6 +2005,42 @@ describe("ToolbarItem keepChars", () => {
     expect(trigger()).toBeNull();
     await layout.resize(84 + 3 * 28 - 1);
     expect(overflowed("Expand")).toBe(true);
+  });
+
+  it("reads a name cut by under a pixel as wide as it is whole", async () => {
+    // 84.5px whole, which a Range over it reports cut or not. Cut to 83.8px,
+    // by less than a scroll width's whole pixel, its box holds nothing back.
+    const range = vi
+      .spyOn(Range.prototype, "getBoundingClientRect")
+      .mockReturnValue(DOMRect.fromRect({ width: 84.5 }));
+    onTestFinished(() => range.mockRestore());
+    function Cut({ shown }: { shown: number }) {
+      return (
+        <Toolbar aria-label="Header">
+          <ToolbarItem flex keepChars={20}>
+            <ToolbarItemText data-test-width={shown}>{SHORT}</ToolbarItemText>
+          </ToolbarItem>
+          <ToolbarButton aria-label="Raw">
+            <Icon />
+          </ToolbarButton>
+          <ToolbarButton aria-label="Download">
+            <Icon />
+          </ToolbarButton>
+          <ToolbarButton aria-label="Expand">
+            <Icon />
+          </ToolbarButton>
+        </Toolbar>
+      );
+    }
+    for (const shown of [84.5, 83.8]) {
+      const { unmount } = render(<Cut shown={shown} />);
+      await layout.resize(85 + 3 * 28);
+      expect(trigger()).toBeNull();
+      await layout.resize(85 + 3 * 28 - 1);
+      expect(overflowed("Expand")).toBe(true);
+      unmount();
+      await layout.resize(1000);
+    }
   });
 
   it("takes minWidth when it is the larger", async () => {

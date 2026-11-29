@@ -1285,6 +1285,13 @@ const TITLE_KEEP_CHARS = 20;
 
 const px = (value: string) => Number.parseFloat(value) || 0;
 
+/** How wide a Range over `el`'s contents is; 0 where nothing lays it out. */
+function wordsWidth(el: HTMLElement): number {
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  return range.getBoundingClientRect?.().width ?? 0;
+}
+
 /**
  * The narrowest a `flex` item gets with its text cut to `chars` characters
  * and an ellipsis. Worked out from its content, not its own width: a `flex`
@@ -1318,7 +1325,14 @@ function keepWidth(el: HTMLElement, chars: number): number {
   for (const inner of text.querySelectorAll("*")) {
     held = Math.max(held, inner.scrollWidth - inner.clientWidth);
   }
-  const whole = shown + held;
+  // Scroll widths are whole pixels and a cut under one shows in neither, so
+  // their sum with the box follows how far the row squeezes the text: one
+  // width laid out apart narrowing and widening. A Range sees the words
+  // whole, cut or not, to the layout's fraction. An engine whose Range sees
+  // only what shows comes short of what is held back, and keeps the sum.
+  const words = wordsWidth(text);
+  const whole =
+    words + 1 >= shown + held ? Math.max(shown, words) : shown + held;
   const letters = [...(text.textContent ?? "").trim()];
   const cut =
     letters.length <= chars
