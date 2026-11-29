@@ -47,6 +47,37 @@ export interface JsonNodeRow {
   mark: string | null;
   /** An alias's anchor's path, for Go to anchor. */
   anchorPath: string | null;
+  /** Siblings under the row's parent row, a container or a bucket, and the row's place among them. */
+  setSize: number;
+  posInSet: number;
+  /** The member's comments in one line, read out as the row's description. */
+  note: string | null;
+}
+
+/**
+ * A run of a large container's members, shown as one row in their place, as a browser's
+ * developer tools group a long array. It is the view's structure, not data: its key never enters
+ * a path, and the paths of the members it holds are their own.
+ */
+export interface JsonBucketRow {
+  kind: "bucket";
+  /** `<container path>#b<from>-<to>`: the row's identity and its key in the expanded set. */
+  path: string;
+  container: string;
+  /** The members' positions in the container, both ends included. */
+  from: number;
+  to: number;
+  /** The paths of its first and last member. */
+  first: string;
+  last: string;
+  /** In an object, its first and last member's keys, uncut. */
+  keys: [string, string] | null;
+  /** `[1000 … 1999]`, or the first and last keys, each cut short. */
+  label: string;
+  depth: number;
+  expanded: boolean;
+  setSize: number;
+  posInSet: number;
 }
 
 /** One source line of a comment, on a row of its own. */
@@ -58,9 +89,14 @@ export interface JsonCommentRow {
   member: string;
   depth: number;
   text: string;
+  /**
+   * Its member's row reads it out as its description. The hidden root has no row, so its
+   * comments stay rows a screen reader reaches.
+   */
+  described: boolean;
 }
 
-export type JsonRow = JsonNodeRow | JsonCommentRow;
+export type JsonRow = JsonNodeRow | JsonBucketRow | JsonCommentRow;
 
 type Facts = JsonDocument["facts"];
 
@@ -80,6 +116,216 @@ export const ROW_BUDGET = 20000;
 
 /** Nodes `searchPaths` will visit before giving up. */
 export const SEARCH_BUDGET = 300000;
+
+/**
+ * A container with more members than this shows them in buckets, and no level holds more
+ * buckets than this. Windowing makes a bucket of a thousand rows cost what one of a hundred does,
+ * so a hundred thousand items take one level of buckets rather than the developer tools' two.
+ */
+export const BUCKET_SIZE = 1000;
+
+/** Characters of a key an object's bucket label shows. */
+const BUCKET_KEY_LIMIT = 24;
+
+const KEYS = new WeakMap<object, string[]>();
+
+/**
+ * An object's keys, read once: a bucket names its first and last key and takes members by
+ * position, and a collapsed row's size is read on every walk.
+ */
+export function keysOf(record: object): string[] {
+  let keys = KEYS.get(record);
+  if (!keys) {
+    keys = Object.keys(record);
+    KEYS.set(record, keys);
+  }
+  return keys;
+}
+
+const POSITIONS = new WeakMap<object, Map<string, number>>();
+
+/** A member's place in its container, or -1. */
+export function positionOf(container: object, key: string | number): number {
+  if (Array.isArray(container)) {
+    return typeof key === "number" && key < container.length ? key : -1;
+  }
+  if (typeof key !== "string") return -1;
+  const keys = keysOf(container);
+  if (keys.length <= BUCKET_SIZE) return keys.indexOf(key);
+  // Only a bucketed object gets a table, built on the first look-up.
+  let table = POSITIONS.get(container);
+  if (!table) {
+    table = new Map();
+    for (let i = 0; i < keys.length; i++) table.set(keys[i] as string, i);
+    POSITIONS.set(container, table);
+  }
+  return table.get(key) ?? -1;
+}
+
+/** The members a bucket of `count` holds: the least power of 1000 that leaves at most 1000 buckets. */
+export function bucketSpan(count: number): number {
+  let span = BUCKET_SIZE;
+  while (Math.ceil(count / span) > BUCKET_SIZE) span *= BUCKET_SIZE;
+  return span;
+}
+
+/** The buckets a run of members splits into, `[from, to]` each; none when it is listed as it is. */
+export function bucketsOf(from: number, to: number): [number, number][] {
+  const count = to - from + 1;
+  if (count <= BUCKET_SIZE) return [];
+  const span = bucketSpan(count);
+  const out: [number, number][] = [];
+  for (let start = from; start <= to; start += span) {
+    out.push([start, Math.min(to, start + span - 1)]);
+  }
+  return out;
+}
+
+export const bucketKey = (container: string, from: number, to: number) =>
+  `${container}#b${from}-${to}`;
+
+// A path ends in an identifier, a `]` or `$`, so only a bucket's key ends this way.
+const BUCKET_KEY_RE = /#b(\d+)-(\d+)$/;
+
+export interface BucketRef {
+  container: string;
+  from: number;
+  to: number;
+}
+
+/** A bucket's container and range, read back from its key; `null` for any other key. */
+export function readBucketKey(key: string): BucketRef | null {
+  const match = BUCKET_KEY_RE.exec(key);
+  if (!match) return null;
+  return {
+    container: key.slice(0, match.index),
+    from: Number(match[1]),
+    to: Number(match[2]),
+  };
+}
+
+export const isBucketKey = (key: string) => BUCKET_KEY_RE.test(key);
+
+/** The bucket keys that open with a run of members: its first bucket, that one's first, and on to the members. */
+export function firstChain(
+  container: string,
+  from: number,
+  to: number,
+): string[] {
+  const out: string[] = [];
+  let buckets = bucketsOf(from, to);
+  while (buckets.length > 0) {
+    const [a, b] = buckets[0] as [number, number];
+    out.push(bucketKey(container, a, b));
+    buckets = bucketsOf(a, b);
+  }
+  return out;
+}
+
+/** The bucket keys, outermost first, that a member at `position` sits in. */
+export function chainAt(
+  container: string,
+  count: number,
+  position: number,
+): string[] {
+  const out: string[] = [];
+  let from = 0;
+  let to = count - 1;
+  while (to - from + 1 > BUCKET_SIZE) {
+    const span = bucketSpan(to - from + 1);
+    const start = from + Math.floor((position - from) / span) * span;
+    from = start;
+    to = Math.min(to, start + span - 1);
+    out.push(bucketKey(container, from, to));
+  }
+  return out;
+}
+
+/** What opening a container's row or a bucket's row adds to the expanded set. */
+export function keysToOpen(row: JsonNodeRow | JsonBucketRow): string[] {
+  if (row.kind === "bucket") {
+    return [row.path, ...firstChain(row.container, row.from, row.to)];
+  }
+  return [row.path, ...firstChain(row.path, 0, row.size - 1)];
+}
+
+/**
+ * The keys that put `path` on a row: each container on the way and, in a bucketed one, the
+ * buckets the next step sits in.
+ */
+export function revealKeys(value: unknown, path: string): string[] {
+  const segments = pathSegments(path);
+  if (!segments) return [];
+  const out: string[] = [];
+  let node = value;
+  let at = "$";
+  for (const segment of segments) {
+    if (node === null || typeof node !== "object") break;
+    out.push(at);
+    const size = Array.isArray(node) ? node.length : keysOf(node).length;
+    if (size > BUCKET_SIZE) {
+      const position = positionOf(node, segment);
+      if (position >= 0) out.push(...chainAt(at, size, position));
+    }
+    at =
+      typeof segment === "number"
+        ? childPath(at, String(segment), segment)
+        : childPath(at, segment, null);
+    node = (node as Record<string | number, unknown>)[segment];
+  }
+  return out;
+}
+
+/** Whether `path` lies strictly under `ancestor`, a node's path or a bucket's key. */
+export function isInside(path: string, ancestor: string): boolean {
+  if (path.length <= ancestor.length || !path.startsWith(ancestor)) {
+    return false;
+  }
+  const next = path[ancestor.length];
+  return next === "." || next === "[" || next === "#";
+}
+
+/**
+ * The place, in `holder` at `container`, of the member that `path` is or lies under; -1 when it
+ * lies under no member of it.
+ */
+export function memberPositionOf(
+  holder: object,
+  container: string,
+  path: string,
+): number {
+  if (!isInside(path, container) || path[container.length] === "#") return -1;
+  const chain = [...ancestorsOf(path), path];
+  const child = chain[chain.indexOf(container) + 1];
+  if (child === undefined) return -1;
+  const segment = pathSegments(child)?.at(-1);
+  return segment === undefined ? -1 : positionOf(holder, segment);
+}
+
+/**
+ * Whether an expanded key lies inside a bucket: a bucket within it, or a member it holds, or
+ * anything under one.
+ */
+export function isInBucket(
+  holder: object,
+  key: string,
+  bucket: BucketRef,
+): boolean {
+  const inner = readBucketKey(key);
+  if (inner && inner.container === bucket.container) {
+    return (
+      inner.from >= bucket.from &&
+      inner.to <= bucket.to &&
+      (inner.from !== bucket.from || inner.to !== bucket.to)
+    );
+  }
+  const position = memberPositionOf(
+    holder,
+    bucket.container,
+    inner ? inner.container : key,
+  );
+  return position >= bucket.from && position <= bucket.to;
+}
 
 export function kindOf(value: unknown): JsonKind {
   if (value === null || value === undefined) return "null";
@@ -120,7 +366,7 @@ export function childPath(
 /** Member count, computed without materialising children. */
 function sizeOf(value: unknown, kind: JsonKind): number {
   if (kind === "array") return (value as unknown[]).length;
-  if (kind === "object") return Object.keys(value as object).length;
+  if (kind === "object") return keysOf(value as object).length;
   if (kind === "string") return (value as string).length;
   return 0;
 }
@@ -225,7 +471,49 @@ function commentRowsOf(facts: NodeFacts | undefined): {
   return { leading, dangling };
 }
 
+/**
+ * What a row reads out besides its name: the member's leading and trailing comments and, on a
+ * container, the ones after its last child, run together, since its comment rows are hidden from
+ * a screen reader.
+ */
+function noteOf(facts: NodeFacts | undefined): string | null {
+  if (!facts) return null;
+  const lines: string[] = [];
+  const add = (text: string) => {
+    for (const line of commentLines(text)) if (line !== "") lines.push(line);
+  };
+  for (const comment of facts.leading ?? []) add(comment.text);
+  if (facts.trailing) add(facts.trailing.text);
+  for (const comment of facts.dangling ?? []) add(comment.text);
+  return lines.length > 0 ? lines.join(" ") : null;
+}
+
 const commentKey = (member: string, n: number) => `${member}#c${n}`;
+
+/** A key in a bucket's label, cut short. */
+const labelKey = (key: string) =>
+  key.length > BUCKET_KEY_LIMIT ? `${cutText(key, BUCKET_KEY_LIMIT)}…` : key;
+
+const memberPath = (
+  container: string,
+  keys: readonly string[] | null,
+  position: number,
+) =>
+  keys === null
+    ? `${container}[${position}]`
+    : childPath(container, keys[position] as string, null);
+
+/** The first index in a sorted list at or past `value`. */
+function lowerBound(list: readonly number[], value: number): number {
+  let lo = 0;
+  let hi = list.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if ((list[mid] as number) < value) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 
 const NO_ITEMS = (n: number) => `[${n} items]`;
 
@@ -242,6 +530,11 @@ export interface FlattenOptions {
    * match renders expanded regardless of `expanded`.
    */
   visible?: ReadonlySet<string> | null;
+  /**
+   * In search mode, `SearchResult.shown`: which members of each container are listed, so a
+   * bucketed container is never scanned member by member.
+   */
+  shown?: ReadonlyMap<string, readonly number[]> | null;
   /** Characters of a string shown before its preview is cut. */
   previewLimit?: number;
   facts?: Facts;
@@ -250,12 +543,16 @@ export interface FlattenOptions {
   items?: (n: number) => string;
 }
 
+const NONE: readonly number[] = [];
+
 /**
- * Walk the value depth-first, emitting a row per visible node and per line of each visible
- * comment.
+ * Walk the value depth-first, emitting a row per visible node, per bucket of a large container's
+ * members, and per line of each visible comment.
  *
  * Iterative rather than recursive: JSON nested a few thousand levels deep is a legal payload,
- * and a recursive walk would blow the call stack on it.
+ * and a recursive walk would blow the call stack on it. A container of more than `BUCKET_SIZE`
+ * members pushes its buckets, never its members, and only an open bucket pushes what it holds,
+ * so the walk costs what is open, however large the containers are.
  */
 export function flatten(
   value: unknown,
@@ -264,6 +561,7 @@ export function flatten(
   const {
     expanded,
     visible = null,
+    shown = null,
     previewLimit = PREVIEW_LIMIT,
     facts,
     summary,
@@ -274,18 +572,41 @@ export function flatten(
   const rows: JsonRow[] = [];
   let limited = false;
 
+  interface NodeFrame {
+    type: "node";
+    key: string | null;
+    index: number | null;
+    depth: number;
+    path: string;
+    value: unknown;
+    kind: JsonKind;
+    facts: NodeFacts | undefined;
+    setSize: number;
+    posInSet: number;
+  }
+  interface BucketFrame {
+    type: "bucket";
+    container: string;
+    holder: object;
+    keys: readonly string[] | null;
+    from: number;
+    to: number;
+    depth: number;
+    setSize: number;
+    posInSet: number;
+    /** In search mode, the positions listed in it; `null` lists them all. */
+    positions: readonly number[] | null;
+  }
   type Frame =
+    | NodeFrame
+    | BucketFrame
     | {
-        dangling?: undefined;
-        key: string | null;
-        index: number | null;
+        type: "dangling";
+        lines: string[];
+        from: number;
         depth: number;
         path: string;
-        value: unknown;
-        kind: JsonKind;
-        facts: NodeFacts | undefined;
-      }
-    | { dangling: string[]; from: number; depth: number; path: string };
+      };
 
   // A non-empty root container gets no row of its own: it is always open, so a row for it
   // would only add a blank first line and a level of indentation. Its members start at
@@ -294,6 +615,7 @@ export function flatten(
   const rootHidden = isContainer(rootKind) && sizeOf(value, rootKind) > 0;
   const stack: Frame[] = [
     {
+      type: "node",
       key: null,
       index: null,
       depth: rootHidden ? -1 : 0,
@@ -301,6 +623,8 @@ export function flatten(
       value,
       kind: rootKind,
       facts: facts?.(null, ROOT_KEY),
+      setSize: 1,
+      posInSet: 1,
     },
   ];
 
@@ -316,11 +640,19 @@ export function flatten(
     member: string,
     depth: number,
   ) => {
+    const described = member !== "$" || !rootHidden;
     for (let i = 0; i < lines.length; i++) {
       const path = commentKey(member, from + i);
       if (searchMode && !visible.has(path)) continue;
       if (
-        push({ kind: "comment", path, member, depth, text: lines[i] as string })
+        push({
+          kind: "comment",
+          path,
+          member,
+          depth,
+          text: lines[i] as string,
+          described,
+        })
       ) {
         return true;
       }
@@ -328,10 +660,154 @@ export function flatten(
     return false;
   };
 
+  const memberFrame = (
+    container: string,
+    holder: object,
+    keys: readonly string[] | null,
+    position: number,
+    depth: number,
+    setSize: number,
+    posInSet: number,
+  ): NodeFrame => {
+    const key = keys === null ? position : (keys[position] as string);
+    const item = (holder as Record<string | number, unknown>)[key];
+    return {
+      type: "node",
+      key: String(key),
+      index: keys === null ? position : null,
+      depth,
+      path: memberPath(container, keys, position),
+      value: item,
+      kind: kindOf(item),
+      facts: facts?.(holder, key),
+      setSize,
+      posInSet,
+    };
+  };
+
+  /**
+   * Pushes what a run of a container's members shows as, last first: its buckets when it has more
+   * than `BUCKET_SIZE`, otherwise the members. In search mode only buckets holding a listed
+   * member are pushed, and in them only the listed members; a run without `positions` is
+   * filtered as each frame pops.
+   */
+  const pushRun = (
+    container: string,
+    holder: object,
+    keys: readonly string[] | null,
+    from: number,
+    to: number,
+    depth: number,
+    positions: readonly number[] | null,
+  ) => {
+    const buckets = bucketsOf(from, to);
+    if (buckets.length > 0) {
+      for (let j = buckets.length - 1; j >= 0; j--) {
+        const [a, b] = buckets[j] as [number, number];
+        let inside: readonly number[] | null = null;
+        if (positions !== null) {
+          const lo = lowerBound(positions, a);
+          const hi = lowerBound(positions, b + 1);
+          if (lo === hi) continue;
+          inside = positions.slice(lo, hi);
+        }
+        stack.push({
+          type: "bucket",
+          container,
+          holder,
+          keys,
+          from: a,
+          to: b,
+          depth,
+          setSize: buckets.length,
+          posInSet: j + 1,
+          positions: inside,
+        });
+      }
+      return;
+    }
+    const setSize = to - from + 1;
+    if (positions !== null) {
+      for (let j = positions.length - 1; j >= 0; j--) {
+        const i = positions[j] as number;
+        stack.push(
+          memberFrame(container, holder, keys, i, depth, setSize, i - from + 1),
+        );
+      }
+      return;
+    }
+    for (let i = to; i >= from; i--) {
+      stack.push(
+        memberFrame(container, holder, keys, i, depth, setSize, i - from + 1),
+      );
+    }
+  };
+
+  /** In search mode, which members of a container are listed. */
+  const positionsIn = (
+    path: string,
+    keys: readonly string[] | null,
+    size: number,
+  ): readonly number[] | null => {
+    if (!searchMode) return null;
+    if (shown) return shown.get(path) ?? NONE;
+    // Without the table a small container is filtered as its frames pop; a bucketed one is
+    // scanned here once.
+    if (size <= BUCKET_SIZE) return null;
+    const out: number[] = [];
+    for (let i = 0; i < size; i++) {
+      if (visible.has(memberPath(path, keys, i))) out.push(i);
+    }
+    return out;
+  };
+
   while (stack.length > 0 && !limited) {
     const frame = stack.pop() as Frame;
-    if (frame.dangling) {
-      pushComments(frame.dangling, frame.from, frame.path, frame.depth);
+    if (frame.type === "dangling") {
+      pushComments(frame.lines, frame.from, frame.path, frame.depth);
+      continue;
+    }
+    if (frame.type === "bucket") {
+      const { container, keys, from, to } = frame;
+      const key = bucketKey(container, from, to);
+      const open = searchMode || expanded.has(key);
+      const first = memberPath(container, keys, from);
+      const last = memberPath(container, keys, to);
+      const ends: [string, string] | null =
+        keys === null ? null : [keys[from] as string, keys[to] as string];
+      if (
+        push({
+          kind: "bucket",
+          path: key,
+          container,
+          from,
+          to,
+          first,
+          last,
+          keys: ends,
+          label:
+            ends === null
+              ? `[${from} … ${to}]`
+              : `${labelKey(ends[0])} … ${labelKey(ends[1])}`,
+          depth: frame.depth,
+          expanded: open,
+          setSize: frame.setSize,
+          posInSet: frame.posInSet,
+        })
+      ) {
+        break;
+      }
+      if (open) {
+        pushRun(
+          container,
+          frame.holder,
+          keys,
+          from,
+          to,
+          frame.depth + 1,
+          frame.positions,
+        );
+      }
       continue;
     }
     if (searchMode && !visible.has(frame.path)) continue;
@@ -381,6 +857,9 @@ export function flatten(
         trailing: trailing ? oneLine(trailing.text) : null,
         mark: markOf(frame.facts),
         anchorPath: frame.facts?.alias?.path ?? null,
+        setSize: frame.setSize,
+        posInSet: frame.posInSet,
+        note: noteOf(frame.facts),
       });
       if (pushed) break;
     }
@@ -389,7 +868,8 @@ export function flatten(
     // it; the root's, which are also the comments after the root value, always show.
     if (comments.dangling.length > 0 && (expandedHere || frame.path === "$")) {
       stack.push({
-        dangling: comments.dangling,
+        type: "dangling",
+        lines: comments.dangling,
         from: comments.leading.length,
         depth:
           frame.path === "$" && !hidden && !expandedHere
@@ -401,40 +881,17 @@ export function flatten(
 
     if (!expandedHere) continue;
 
-    const depth = frame.depth + 1;
-    const parent = frame.path;
-    const container = frame.value as object;
-    if (kind === "array") {
-      const list = frame.value as unknown[];
-      for (let i = list.length - 1; i >= 0; i--) {
-        const item = list[i];
-        stack.push({
-          key: String(i),
-          index: i,
-          depth,
-          path: `${parent}[${i}]`,
-          value: item,
-          kind: kindOf(item),
-          facts: facts?.(container, i),
-        });
-      }
-    } else {
-      const record = frame.value as Record<string, unknown>;
-      const keys = Object.keys(record);
-      for (let i = keys.length - 1; i >= 0; i--) {
-        const k = keys[i] as string;
-        const item = record[k];
-        stack.push({
-          key: k,
-          index: null,
-          depth,
-          path: childPath(parent, k, null),
-          value: item,
-          kind: kindOf(item),
-          facts: facts?.(container, k),
-        });
-      }
-    }
+    const holder = frame.value as object;
+    const keys = kind === "array" ? null : keysOf(holder);
+    pushRun(
+      frame.path,
+      holder,
+      keys,
+      0,
+      size - 1,
+      frame.depth + 1,
+      positionsIn(frame.path, keys, size),
+    );
   }
 
   return { rows, limited };
@@ -536,6 +993,8 @@ export interface SearchResult {
   visible: Set<string>;
   /** Matched nodes and comment rows. */
   matched: Set<string>;
+  /** Each container's visible members, by their places in it, in order. */
+  shown: Map<string, number[]>;
   /** The scan stopped at `SEARCH_BUDGET` visited nodes; matches may be missing. */
   limited: boolean;
 }
@@ -546,7 +1005,8 @@ export interface SearchResult {
  * Unlike `flatten` this cannot stop early (a match may sit under a collapsed subtree), so it is
  * bounded by a visited-node budget instead. Visibility is decided on the way *out* of each node,
  * so a container survives exactly when it matched or something below it did, and a matched
- * container keeps its subtree.
+ * container keeps its subtree. A scan cut short by the budget still leaves every node it was
+ * inside, so the matches it found are reachable from the root.
  */
 export function searchPaths(
   value: unknown,
@@ -557,12 +1017,15 @@ export function searchPaths(
   const needle = query.trim().toLowerCase();
   const visible = new Set<string>();
   const matched = new Set<string>();
+  const shown = new Map<string, number[]>();
   let limited = false;
   let visited = 0;
 
   interface Node {
     key: string | null;
     index: number | null;
+    /** Its place in its container. */
+    position: number;
     path: string;
     value: unknown;
     kind: JsonKind;
@@ -577,6 +1040,7 @@ export function searchPaths(
   const root: Node = {
     key: null,
     index: null,
+    position: 0,
     path: "$",
     value,
     kind: kindOf(value),
@@ -609,6 +1073,20 @@ export function searchPaths(
     }
   };
 
+  // Visible when it matched, when it leads to a match, or when an ancestor matched. A container
+  // nobody under matched drops out with its children. Members leave in order, so each
+  // container's list of visible places comes out sorted.
+  const exit = (node: Node) => {
+    if (!node.selfMatch && !node.childHit && !node.underMatch) return;
+    visible.add(node.path);
+    const parent = node.parent;
+    if (!parent) return;
+    if (!parent.selfMatch) parent.childHit = true;
+    const list = shown.get(parent.path);
+    if (list) list.push(node.position);
+    else shown.set(parent.path, [node.position]);
+  };
+
   // Enter/exit markers give the post-order decision without recursion.
   type Step = { enter: boolean; node: Node };
   const stack: Step[] = [{ enter: true, node: root }];
@@ -618,17 +1096,18 @@ export function searchPaths(
     const node = step.node;
 
     if (!step.enter) {
-      // Visible when it matched, when it leads to a match, or when an ancestor matched. A
-      // container nobody under matched drops out with its children.
-      if (node.selfMatch || node.childHit || node.underMatch) {
-        visible.add(node.path);
-        if (node.parent && !node.parent.selfMatch) node.parent.childHit = true;
-      }
+      exit(node);
       continue;
     }
 
     if (visited++ >= budget) {
       limited = true;
+      // The nodes still open leave as they would have, innermost first, so the matches found
+      // so far keep the way to them, the root included.
+      for (let i = stack.length - 1; i >= 0; i--) {
+        const left = stack[i] as Step;
+        if (!left.enter) exit(left.node);
+      }
       break;
     }
 
@@ -673,11 +1152,13 @@ export function searchPaths(
     const make = (
       key: string | null,
       index: number | null,
+      position: number,
       path: string,
       child: unknown,
     ): Node => ({
       key,
       index,
+      position,
       path,
       value: child,
       kind: kindOf(child),
@@ -693,69 +1174,189 @@ export function searchPaths(
       for (let i = list.length - 1; i >= 0; i--) {
         stack.push({
           enter: true,
-          node: make(String(i), i, `${node.path}[${i}]`, list[i]),
+          node: make(String(i), i, i, `${node.path}[${i}]`, list[i]),
         });
       }
     } else {
       const record = node.value as Record<string, unknown>;
-      const keys = Object.keys(record);
+      const keys = keysOf(record);
       for (let i = keys.length - 1; i >= 0; i--) {
         const k = keys[i] as string;
         stack.push({
           enter: true,
-          node: make(k, null, childPath(node.path, k, null), record[k]),
+          node: make(k, null, i, childPath(node.path, k, null), record[k]),
         });
       }
     }
   }
 
-  return { visible, matched, limited };
+  return { visible, matched, shown, limited };
+}
+
+export interface ExpandLevelsOptions {
+  /** Where the levels start, the first of them: a node's path or a bucket's key. */
+  from: string;
+  /** How many levels open; under 1, and `NaN`, count as 1, and `Infinity` opens to the bottom. */
+  depth: number;
+  expanded: ReadonlySet<string>;
+  facts?: Facts;
+  /** Rows the view may come to hold. Default `ROW_BUDGET`. */
+  budget?: number;
+  /** Rows on show before anything here opens. */
+  baseRows: number;
 }
 
 /**
- * Every expandable path under `value`, for "expand subtree" and "expand all". With `facts`, a
- * recursive alias is left closed.
+ * The keys that open `depth` levels from `from`, breadth first, on top of `expanded`. Each level
+ * opens whole or not at all: one that would take the rows past the budget stays closed, with
+ * every level under it, rather than opening its first containers and leaving the rest, which
+ * would read as broken. A container opens with its first bucket, down to members, and buckets
+ * are no level: the next level is found among the members its open buckets show. Only node and
+ * bucket rows are counted; comment rows over the budget are `flatten`'s to cut.
  */
-export function collectExpandable(
+export function expandLevels(
   value: unknown,
-  fromPath: string,
-  limit: number,
-  facts?: Facts,
-): { paths: string[]; limited: boolean } {
-  const paths: string[] = [];
+  options: ExpandLevelsOptions,
+): { open: string[]; limited: boolean } {
+  const { from, expanded, facts, budget = ROW_BUDGET, baseRows } = options;
+  const levels =
+    Number.isNaN(options.depth) || options.depth < 1 ? 1 : options.depth;
+  const open: string[] = [];
+  const added = new Set<string>();
+  const isOpen = (key: string) => expanded.has(key) || added.has(key);
+
+  /** A run of members that opens: a container's, or a bucket's. */
+  interface Target {
+    key: string;
+    container: string;
+    holder: object;
+    keys: readonly string[] | null;
+    from: number;
+    to: number;
+    /** The hidden root, whose members, or buckets, are on show already. */
+    hiddenRoot: boolean;
+  }
+
+  const targetOf = (
+    key: string,
+    container: string,
+    holder: unknown,
+    range?: [number, number],
+  ): Target | null => {
+    const kind = kindOf(holder);
+    if (!isContainer(kind)) return null;
+    const size = sizeOf(holder, kind);
+    if (size === 0) return null;
+    return {
+      key,
+      container,
+      holder: holder as object,
+      keys: kind === "array" ? null : keysOf(holder as object),
+      from: range ? range[0] : 0,
+      to: range ? range[1] : size - 1,
+      hiddenRoot: key === "$",
+    };
+  };
+
+  const start = (() => {
+    const bucket = readBucketKey(from);
+    if (bucket) {
+      const found = resolvePath(value, bucket.container);
+      if (!found.found) return null;
+      return targetOf(from, bucket.container, found.value, [
+        bucket.from,
+        bucket.to,
+      ]);
+    }
+    const found = resolvePath(value, from);
+    return found.found ? targetOf(from, from, found.value) : null;
+  })();
+
+  /** Rows a run shows once open: its members, or its buckets and its first bucket's rows. */
+  const runRows = (a: number, b: number): number => {
+    const buckets = bucketsOf(a, b);
+    const first = buckets[0];
+    if (!first) return b - a + 1;
+    return buckets.length + runRows(first[0], first[1]);
+  };
+  const costOf = (target: Target) => {
+    const rows = runRows(target.from, target.to);
+    if (!target.hiddenRoot) return rows;
+    const top = bucketsOf(target.from, target.to).length;
+    return rows - (top > 0 ? top : target.to - target.from + 1);
+  };
+
+  /** The containers among the members an open run shows. */
+  const collect = (
+    container: string,
+    holder: object,
+    keys: readonly string[] | null,
+    a: number,
+    b: number,
+    out: Target[],
+  ) => {
+    const buckets = bucketsOf(a, b);
+    if (buckets.length > 0) {
+      for (const [c, d] of buckets) {
+        if (isOpen(bucketKey(container, c, d))) {
+          collect(container, holder, keys, c, d, out);
+        }
+      }
+      return;
+    }
+    for (let i = a; i <= b; i++) {
+      const key = keys === null ? i : (keys[i] as string);
+      if (isRecursive(facts?.(holder, key))) continue;
+      const path = memberPath(container, keys, i);
+      const target = targetOf(
+        path,
+        path,
+        (holder as Record<string | number, unknown>)[key],
+      );
+      if (target) out.push(target);
+    }
+  };
+
+  let level: Target[] = start ? [start] : [];
+  let rows = baseRows;
   let limited = false;
-
-  const stack: { value: unknown; path: string }[] = [{ value, path: fromPath }];
-
-  while (stack.length > 0) {
-    const frame = stack.pop() as { value: unknown; path: string };
-    const kind = kindOf(frame.value);
-    if (!isContainer(kind)) continue;
-    const size = sizeOf(frame.value, kind);
-    if (size === 0) continue;
-    if (paths.length >= limit) {
+  for (let n = 1; n <= levels && level.length > 0; n++) {
+    let cost = 0;
+    const keys: string[] = [];
+    for (const target of level) {
+      if (isOpen(target.key)) continue;
+      cost += costOf(target);
+      keys.push(
+        target.key,
+        ...firstChain(target.container, target.from, target.to),
+      );
+    }
+    // Reaching the budget is already over it: `flatten` cuts the list at its last row.
+    if (rows + cost >= budget) {
       limited = true;
       break;
     }
-    paths.push(frame.path);
-    const container = frame.value as object;
-    if (kind === "array") {
-      const list = frame.value as unknown[];
-      for (let i = list.length - 1; i >= 0; i--) {
-        if (isRecursive(facts?.(container, i))) continue;
-        stack.push({ value: list[i], path: `${frame.path}[${i}]` });
-      }
-    } else {
-      const record = frame.value as Record<string, unknown>;
-      const keys = Object.keys(record);
-      for (let i = keys.length - 1; i >= 0; i--) {
-        const k = keys[i] as string;
-        if (isRecursive(facts?.(container, k))) continue;
-        stack.push({ value: record[k], path: childPath(frame.path, k, null) });
-      }
+    rows += cost;
+    for (const key of keys) {
+      if (isOpen(key)) continue;
+      added.add(key);
+      open.push(key);
     }
+    if (n === levels) break;
+    const next: Target[] = [];
+    for (const target of level) {
+      collect(
+        target.container,
+        target.holder,
+        target.keys,
+        target.from,
+        target.to,
+        next,
+      );
+    }
+    level = next;
   }
-  return { paths, limited };
+  return { open, limited };
 }
 
 /**

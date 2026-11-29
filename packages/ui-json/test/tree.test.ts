@@ -2,15 +2,25 @@ import { describe, expect, it } from "vitest";
 import { parseJson } from "../src/parse.ts";
 import {
   ancestorsOf,
+  BUCKET_SIZE,
+  bucketKey,
+  bucketSpan,
+  bucketsOf,
+  chainAt,
   childPath,
-  collectExpandable,
+  expandLevels,
   flatten,
+  isInBucket,
+  type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
+  keysOf,
   PREVIEW_LIMIT,
   pathSegments,
   ROW_BUDGET,
+  readBucketKey,
   resolvePath,
+  revealKeys,
   SEARCH_BUDGET,
   searchPaths,
   WRAP_PREVIEW_LIMIT,
@@ -86,7 +96,10 @@ describe("flatten", () => {
 
   it("stops at the row budget and says so", () => {
     const value = Array.from({ length: ROW_BUDGET + 10 }, (_, i) => i);
-    const result = flatten(value, { expanded: none });
+    const every = new Set(
+      bucketsOf(0, value.length - 1).map(([a, b]) => bucketKey("$", a, b)),
+    );
+    const result = flatten(value, { expanded: every });
     expect(result.limited).toBe(true);
     expect(result.rows.length).toBe(ROW_BUDGET);
   });
@@ -167,8 +180,222 @@ describe("flatten", () => {
       });
       expect(paths(rows)).toEqual(["$#c0", "$.a#c0", "$.a", "$.b"]);
     });
+
+    it("gives each member its comments as a note, and keeps the hidden root's for a reader", () => {
+      const { rows } = flatten(document.value, {
+        expanded: new Set(["$.b"]),
+        facts: document.facts,
+      });
+      expect(node(rows, "$.a").note).toBe("// about a // trailing");
+      expect(node(rows, "$.b").note).toBe("// end of b");
+      expect(node(rows, "$.b.c").note).toBe("/* two lines */");
+      const described = (path: string) =>
+        rows.find((row) => row.path === path)?.kind === "comment" &&
+        (rows.find((row) => row.path === path) as { described: boolean })
+          .described;
+      expect(described("$#c0")).toBe(false);
+      expect(described("$.a#c0")).toBe(true);
+      expect(described("$.b#c0")).toBe(true);
+    });
+  });
+
+  it("counts each row's siblings and its place among them", () => {
+    const { rows } = flatten(
+      { a: 1, b: [10, 20, 30] },
+      { expanded: new Set(["$.b"]) },
+    );
+    expect(node(rows, "$.a")).toMatchObject({ setSize: 2, posInSet: 1 });
+    expect(node(rows, "$.b")).toMatchObject({ setSize: 2, posInSet: 2 });
+    expect(node(rows, "$.b[2]")).toMatchObject({ setSize: 3, posInSet: 3 });
+    expect(node(flatten(7, { expanded: none }).rows, "$")).toMatchObject({
+      setSize: 1,
+      posInSet: 1,
+    });
   });
 });
+
+const bucket = (rows: JsonRow[], path: string) =>
+  rows.find((row) => row.path === path) as JsonBucketRow;
+
+describe("buckets", () => {
+  it("splits a run over 1000 members into buckets of a power of 1000, no more than 1000 a level", () => {
+    expect(bucketsOf(0, 999)).toEqual([]);
+    expect(bucketsOf(0, 1000)).toEqual([
+      [0, 999],
+      [1000, 1000],
+    ]);
+    expect(bucketsOf(0, 99999)).toHaveLength(100);
+    expect(bucketsOf(0, 999999)).toHaveLength(1000);
+    expect(bucketSpan(1000000)).toBe(1000);
+    expect(bucketsOf(0, 1000000)).toEqual([
+      [0, 999999],
+      [1000000, 1000000],
+    ]);
+    expect(bucketsOf(0, 999999)[999]).toEqual([999000, 999999]);
+  });
+
+  it("reads a bucket's key back, and finds the buckets a position sits in", () => {
+    expect(readBucketKey('$["a#b"]#b1000-1999')).toEqual({
+      container: '$["a#b"]',
+      from: 1000,
+      to: 1999,
+    });
+    expect(readBucketKey("$.items[3]")).toBeNull();
+    expect(readBucketKey("$.items#c0")).toBeNull();
+    expect(chainAt("$", 1000001, 1500)).toEqual([
+      "$#b0-999999",
+      "$#b1000-1999",
+    ]);
+    expect(chainAt("$", 1000001, 1000000)).toEqual(["$#b1000000-1000000"]);
+    expect(chainAt("$", 500, 3)).toEqual([]);
+  });
+
+  it("reads an object's keys once", () => {
+    const record = { a: 1, b: 2 };
+    expect(keysOf(record)).toBe(keysOf(record));
+    expect(keysOf(record)).toEqual(["a", "b"]);
+  });
+
+  it("lists a million items as a thousand buckets, the open one's items under it", () => {
+    const value = Array.from({ length: 1000000 }, (_, i) => i);
+    const { rows, limited } = flatten(value, {
+      expanded: new Set(["$#b0-999"]),
+    });
+    expect(limited).toBe(false);
+    expect(rows).toHaveLength(2000);
+    expect(bucket(rows, "$#b0-999")).toMatchObject({
+      kind: "bucket",
+      label: "[0 … 999]",
+      container: "$",
+      first: "$[0]",
+      last: "$[999]",
+      keys: null,
+      depth: 0,
+      expanded: true,
+      setSize: 1000,
+      posInSet: 1,
+    });
+    expect(rows[1]).toMatchObject({ path: "$[0]", depth: 1 });
+    expect(node(rows, "$[999]")).toMatchObject({
+      setSize: 1000,
+      posInSet: 1000,
+    });
+    expect(rows[1001]).toMatchObject({
+      path: "$#b1000-1999",
+      expanded: false,
+      posInSet: 2,
+    });
+    expect(rows.at(-1)?.path).toBe("$#b999000-999999");
+  });
+
+  it("buckets the buckets of more than a million, each key its own", () => {
+    const value = Array.from({ length: 1000001 }, () => 0);
+    const { rows } = flatten(value, {
+      expanded: new Set(["$#b0-999999"]),
+    });
+    expect(rows).toHaveLength(1002);
+    expect(paths(rows).slice(0, 3)).toEqual([
+      "$#b0-999999",
+      "$#b0-999",
+      "$#b1000-1999",
+    ]);
+    expect(bucket(rows, "$#b0-999")).toMatchObject({
+      depth: 1,
+      setSize: 1000,
+    });
+    expect(rows.at(-1)).toMatchObject({
+      path: "$#b1000000-1000000",
+      label: "[1000000 … 1000000]",
+      setSize: 2,
+      posInSet: 2,
+    });
+    expect(new Set(paths(rows)).size).toBe(rows.length);
+  });
+
+  it("labels an object's buckets with their first and last keys, cut short", () => {
+    const value: Record<string, number> = {};
+    const long = `k${"x".repeat(40)}`;
+    value[long] = 0;
+    for (let i = 1; i < 1500; i++) value[`u${String(i).padStart(6, "0")}`] = i;
+    const { rows } = flatten(
+      { data: value },
+      { expanded: new Set(["$.data", "$.data#b0-999"]) },
+    );
+    const first = bucket(rows, "$.data#b0-999");
+    expect(first.label).toBe(`k${"x".repeat(23)}… … u000999`);
+    expect(first.keys).toEqual([long, "u000999"]);
+    expect(first.first).toBe(`$.data.${long}`);
+    expect(first.depth).toBe(1);
+    expect(node(rows, "$.data.u000001")).toMatchObject({
+      depth: 2,
+      setSize: 1000,
+      posInSet: 2,
+    });
+    expect(bucket(rows, "$.data#b1000-1499").label).toBe("u001000 … u001499");
+  });
+
+  it("keeps a container's trailing comments after its last bucket", () => {
+    const items = Array.from({ length: 1001 }, (_, i) => i).join(",");
+    const document = doc(`{"list": [${items}\n// the end\n]}`);
+    const { rows } = flatten(document.value, {
+      expanded: new Set(["$.list"]),
+      facts: document.facts,
+    });
+    expect(paths(rows)).toEqual([
+      "$.list",
+      "$.list#b0-999",
+      "$.list#b1000-1000",
+      "$.list#c0",
+    ]);
+    expect(rows[3]?.depth).toBe(1);
+  });
+
+  it("tells what lies in a bucket", () => {
+    const list = Array.from({ length: 3000 }, () => ({ x: [1] }));
+    const range = { container: "$.list", from: 1000, to: 1999 };
+    expect(isInBucket(list, "$.list[1500]", range)).toBe(true);
+    expect(isInBucket(list, "$.list[1500].x", range)).toBe(true);
+    expect(isInBucket(list, "$.list[2000]", range)).toBe(false);
+    expect(isInBucket(list, "$.list#b1000-1999", range)).toBe(false);
+    expect(isInBucket(list, "$.list[1500].x#b0-999", range)).toBe(true);
+    const nested = { container: "$", from: 0, to: 999999 };
+    expect(isInBucket(list, "$#b1000-1999", nested)).toBe(true);
+  });
+
+  it("opens the buckets on the way to a path", () => {
+    const value = { list: Array.from({ length: 2500 }, () => ({ k: 1 })) };
+    expect(revealKeys(value, "$.list[1200].k")).toEqual([
+      "$",
+      "$.list",
+      "$.list#b1000-1999",
+      "$.list[1200]",
+    ]);
+  });
+
+  it("walks a million items in a few milliseconds", () => {
+    const value = Array.from({ length: 1000000 }, (_, i) => ({
+      id: i,
+      ok: true,
+    }));
+    const expanded = new Set(["$#b0-999"]);
+    // Warms the walk up on other data, so its first compile is not what is timed.
+    flatten(
+      Array.from({ length: 5000 }, (_, i) => ({ id: i })),
+      { expanded },
+    );
+    const [result, elapsed] = cpuMs(() => flatten(value, { expanded }));
+    expect(result.rows).toHaveLength(2000);
+    expect(elapsed).toBeLessThan(50);
+  });
+});
+
+// This thread's CPU time, in ms: a loaded machine stretches the wall clock, not the work.
+function cpuMs<T>(work: () => T): [T, number] {
+  const start = process.threadCpuUsage();
+  const result = work();
+  const { user, system } = process.threadCpuUsage(start);
+  return [result, (user + system) / 1000];
+}
 
 describe("searchPaths", () => {
   const value = {
@@ -226,6 +453,70 @@ describe("searchPaths", () => {
     expect(searchPaths(big, "x").limited).toBe(false);
     expect(SEARCH_BUDGET).toBeGreaterThan(ROW_BUDGET);
   });
+
+  it("still lists what it found, and the way to it, when the budget stops it", () => {
+    const list = {
+      groups: [
+        { name: "a", items: ["retry", "ok", "retry", "ok", "ok", "ok"] },
+        { name: "b", items: ["retry"] },
+      ],
+    };
+    const result = searchPaths(list, "retry", { budget: 8 });
+    expect(result.limited).toBe(true);
+    expect([...result.matched]).toEqual([
+      "$.groups[0].items[0]",
+      "$.groups[0].items[2]",
+    ]);
+    for (const path of ["$", "$.groups", "$.groups[0]", "$.groups[0].items"]) {
+      expect(result.visible.has(path)).toBe(true);
+    }
+    const { rows } = flatten(list, {
+      expanded: none,
+      visible: result.visible,
+      shown: result.shown,
+    });
+    expect(paths(rows)).toEqual([
+      "$.groups",
+      "$.groups[0]",
+      "$.groups[0].items",
+      "$.groups[0].items[0]",
+      "$.groups[0].items[2]",
+    ]);
+  });
+
+  it("lists, in a bucketed container, only the buckets with something to show", () => {
+    const list = Array.from({ length: 5000 }, (_, i) =>
+      i === 1500 || i === 4100 || i === 4200 ? "needle" : "hay",
+    );
+    const result = searchPaths(list, "needle");
+    expect(result.shown.get("$")).toEqual([1500, 4100, 4200]);
+    const { rows } = flatten(list, {
+      expanded: none,
+      visible: result.visible,
+      shown: result.shown,
+    });
+    expect(paths(rows)).toEqual([
+      "$#b1000-1999",
+      "$[1500]",
+      "$#b4000-4999",
+      "$[4100]",
+      "$[4200]",
+    ]);
+    // A row's count is the data's, not the filter's.
+    expect(bucket(rows, "$#b4000-4999")).toMatchObject({
+      expanded: true,
+      setSize: 5,
+      posInSet: 5,
+    });
+    expect(node(rows, "$[4200]")).toMatchObject({
+      setSize: 1000,
+      posInSet: 201,
+    });
+    // The same rows come out without the table, the slow way.
+    expect(
+      paths(flatten(list, { expanded: none, visible: result.visible }).rows),
+    ).toEqual(paths(rows));
+  });
 });
 
 describe("paths", () => {
@@ -249,18 +540,97 @@ describe("paths", () => {
   });
 });
 
-describe("collectExpandable", () => {
-  it("collects every non-empty container, up to a limit", () => {
-    const value = { a: { b: { c: [] } }, d: [1, [2]] };
-    expect(collectExpandable(value, "$", 100).paths).toEqual([
+describe("expandLevels", () => {
+  const value = { a: { b: { c: [1] } }, d: [1, [2]], e: {} };
+  const levels = (depth: number, from = "$", expanded = none) =>
+    expandLevels(value, { from, depth, expanded, baseRows: 0 });
+
+  it("opens levels breadth first, the root the first", () => {
+    expect(levels(1)).toEqual({ open: ["$"], limited: false });
+    expect(levels(2).open).toEqual(["$", "$.a", "$.d"]);
+    expect(levels(3).open).toEqual(["$", "$.a", "$.d", "$.a.b", "$.d[1]"]);
+    expect(levels(Infinity).open).toEqual([
       "$",
       "$.a",
-      "$.a.b",
       "$.d",
+      "$.a.b",
       "$.d[1]",
+      "$.a.b.c",
     ]);
-    const cut = collectExpandable(value, "$", 2);
-    expect(cut).toEqual({ paths: ["$", "$.a"], limited: true });
+    expect(levels(0).open).toEqual(["$"]);
+    expect(levels(Number.NaN).open).toEqual(["$"]);
+    expect(levels(Infinity, "$.a").open).toEqual(["$.a", "$.a.b", "$.a.b.c"]);
+  });
+
+  it("leaves a level closed whole when it would pass the budget", () => {
+    const wide = {
+      list: Array.from({ length: 10 }, () => ({ x: 1, y: 2, z: 3 })),
+    };
+    const run = (budget: number) =>
+      expandLevels(wide, {
+        from: "$",
+        depth: Infinity,
+        expanded: none,
+        baseRows: 1,
+        budget,
+      });
+    // The root's one row, then 10 items, then 30 fields.
+    expect(run(100)).toEqual({
+      open: ["$", "$.list", ...wide.list.map((_, i) => `$.list[${i}]`)],
+      limited: false,
+    });
+    expect(run(30)).toEqual({ open: ["$", "$.list"], limited: true });
+  });
+
+  it("opens a container's first bucket with it, and counts no bucket as a level", () => {
+    const big = Array.from({ length: 100000 }, (_, i) => ({ id: i, tags: [] }));
+    const { open, limited } = expandLevels(big, {
+      from: "$",
+      depth: 2,
+      expanded: none,
+      baseRows: 100,
+    });
+    expect(limited).toBe(false);
+    expect(open.slice(0, 3)).toEqual(["$", "$#b0-999", "$[0]"]);
+    expect(open).toHaveLength(2 + BUCKET_SIZE);
+    expect(open.at(-1)).toBe("$[999]");
+  });
+
+  it("adds to what is open, into the buckets the user opened but no other", () => {
+    const big = {
+      list: Array.from({ length: 3000 }, (_, i) => ({ id: i })),
+    };
+    const expanded = new Set(["$", "$.list", "$.list#b2000-2999"]);
+    const { open } = expandLevels(big, {
+      from: "$",
+      depth: Infinity,
+      expanded,
+      baseRows: 1004,
+    });
+    expect(open).toHaveLength(1000);
+    expect(open[0]).toBe("$.list[2000]");
+    expect(open).not.toContain("$.list#b0-999");
+    expect(
+      expandLevels(big, {
+        from: "$.list#b1000-1999",
+        depth: Infinity,
+        expanded,
+        baseRows: 1004,
+      }).open.slice(0, 2),
+    ).toEqual(["$.list#b1000-1999", "$.list[1000]"]);
+  });
+
+  it("counts only the first bucket's rows for the hidden root, whose buckets show already", () => {
+    const big = Array.from({ length: 30000 }, () => 0);
+    expect(
+      expandLevels(big, {
+        from: "$",
+        depth: 1,
+        expanded: none,
+        baseRows: 30,
+        budget: 1031,
+      }),
+    ).toEqual({ open: ["$", "$#b0-999"], limited: false });
   });
 });
 
@@ -293,11 +663,15 @@ describe("YAML", () => {
     });
     expect(node(rows, "$.b").expandable).toBe(true);
 
-    expect(collectExpandable(value, "$", 100, facts).paths).toEqual([
-      "$",
-      "$.a",
-      "$.b",
-    ]);
+    expect(
+      expandLevels(value, {
+        from: "$",
+        depth: Infinity,
+        expanded: none,
+        facts,
+        baseRows: 0,
+      }).open,
+    ).toEqual(["$", "$.a", "$.b"]);
 
     const search = searchPaths(value, "1", { facts });
     expect(search.limited).toBe(false);

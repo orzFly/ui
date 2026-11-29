@@ -5,14 +5,26 @@
 import { ROOT_KEY } from "./parse.ts";
 import {
   ancestorsOf,
+  bucketsOf,
+  chainAt,
   childPath,
+  isInBucket,
+  isInside,
+  type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
+  keysOf,
+  memberPositionOf,
   parentPathOf,
+  pathSegments,
+  positionOf,
+  readBucketKey,
   resolvePath,
 } from "./tree.ts";
 import { onlyTrivia } from "./trivia.ts";
 import type { JsonDocument, JsonSelection, NodeFacts } from "./types.ts";
+
+export { isInside };
 
 /** The end a range started from; a key or value selection's own path. */
 export function anchorOf(selection: JsonSelection): string {
@@ -36,6 +48,22 @@ export function sameSelection(
   return anchorOf(a) === anchorOf(b);
 }
 
+/**
+ * A selection and the row the keyboard stands on, its focus: a node's path or a bucket's key. A
+ * bucket's row selects its members, so the selection alone cannot say whether the keyboard is on
+ * the bucket or on its last member.
+ */
+export interface Cursor {
+  selection: JsonSelection | null;
+  focus: string | null;
+}
+
+const members = (anchor: string, focus = anchor): JsonSelection => ({
+  type: "members",
+  anchor,
+  focus,
+});
+
 const chainOf = (path: string) => [...ancestorsOf(path), path];
 
 /**
@@ -51,23 +79,9 @@ export function liftMembers(anchor: string, focus: string): JsonSelection {
     shared++;
   }
   if (a.length > shared && f.length > shared) {
-    return {
-      type: "members",
-      anchor: a[shared] as string,
-      focus: f[shared] as string,
-    };
+    return members(a[shared] as string, f[shared] as string);
   }
-  const common = a[shared - 1] ?? "$";
-  return { type: "members", anchor: common, focus: common };
-}
-
-/** Whether `path` lies strictly under `ancestor`. */
-export function isInside(path: string, ancestor: string): boolean {
-  return (
-    path.length > ancestor.length &&
-    path.startsWith(ancestor) &&
-    (path[ancestor.length] === "." || path[ancestor.length] === "[")
-  );
+  return members(a[shared - 1] ?? "$");
 }
 
 /** A row that has a key of its own: an object's member, not an array item or the root. */
@@ -75,21 +89,92 @@ export const hasKey = (row: JsonNodeRow) =>
   row.key !== null && row.index === null;
 
 export const isNodeRow = (row: JsonRow | undefined): row is JsonNodeRow =>
+  row !== undefined && row.kind !== "comment" && row.kind !== "bucket";
+
+export const isBucketRow = (row: JsonRow | undefined): row is JsonBucketRow =>
+  row?.kind === "bucket";
+
+/** A row the keyboard can stand on: a node's or a bucket's, never a comment's. */
+export const isItemRow = (
+  row: JsonRow | undefined,
+): row is JsonNodeRow | JsonBucketRow =>
   row !== undefined && row.kind !== "comment";
 
-/** Each node row's index by path. */
-export function indexRows(rows: readonly JsonRow[]): Map<string, number> {
-  const out = new Map<string, number>();
+export interface RowIndex {
+  /** Each node or bucket row's index, by its path or key. */
+  at: Map<string, number>;
+  /** A collapsed bucket row's index, by its first member's path. */
+  firstIn: Map<string, number>;
+  /** A collapsed bucket row's index, by its last member's path. */
+  lastIn: Map<string, number>;
+}
+
+export function indexRows(rows: readonly JsonRow[]): RowIndex {
+  const at = new Map<string, number>();
+  const firstIn = new Map<string, number>();
+  const lastIn = new Map<string, number>();
   rows.forEach((row, i) => {
-    if (row.kind !== "comment") out.set(row.path, i);
+    if (row.kind === "comment") return;
+    at.set(row.path, i);
+    if (row.kind === "bucket" && !row.expanded) {
+      firstIn.set(row.first, i);
+      lastIn.set(row.last, i);
+    }
   });
-  return out;
+  return { at, firstIn, lastIn };
+}
+
+/** The row a path shows on: its own, or the collapsed bucket it opens or closes. */
+function rowOfPath(index: RowIndex, path: string): number | undefined {
+  return (
+    index.at.get(path) ?? index.firstIn.get(path) ?? index.lastIn.get(path)
+  );
+}
+
+/**
+ * The collapsed bucket row a path is hidden in, however deep in it: the innermost container on
+ * its way whose bucket holding it has a row.
+ */
+export function bucketHolding(
+  value: unknown,
+  rows: readonly JsonRow[],
+  index: RowIndex,
+  path: string,
+): string | null {
+  const chain = ancestorsOf(path);
+  for (let i = chain.length - 1; i >= 0; i--) {
+    const container = chain[i] as string;
+    const found = resolvePath(value, container);
+    if (!found.found || found.value === null || typeof found.value !== "object")
+      continue;
+    const holder = found.value;
+    const size = Array.isArray(holder) ? holder.length : keysOf(holder).length;
+    if (bucketsOf(0, size - 1).length === 0) continue;
+    const position = memberPositionOf(holder, container, path);
+    if (position < 0) continue;
+    for (const key of chainAt(container, size, position)) {
+      const at = index.at.get(key);
+      const row = at === undefined ? undefined : rows[at];
+      if (isBucketRow(row) && !row.expanded) return key;
+    }
+  }
+  return null;
+}
+
+/** The key of the row a selection's moving end shows on. */
+export function focusRowOf(
+  rows: readonly JsonRow[],
+  index: RowIndex,
+  selection: JsonSelection,
+): string | null {
+  const at = rowOfPath(index, focusOf(selection));
+  return at === undefined ? null : (rows[at] as JsonRow).path;
 }
 
 /** The last row of the subtree at `index`: its last visible descendant or dangling comment. */
 export function subtreeEnd(rows: readonly JsonRow[], index: number): number {
   const row = rows[index];
-  if (!isNodeRow(row) || !row.expanded) return index;
+  if (!isItemRow(row) || !row.expanded) return index;
   let end = index;
   while (
     end + 1 < rows.length &&
@@ -100,146 +185,441 @@ export function subtreeEnd(rows: readonly JsonRow[], index: number): number {
   return end;
 }
 
-type Column = "key" | "value" | "members";
-
-function columnOf(selection: JsonSelection): Column {
-  return selection.type;
-}
-
-function atColumn(row: JsonNodeRow, column: Column): JsonSelection {
-  if (column === "members") {
-    return { type: "members", anchor: row.path, focus: row.path };
-  }
-  if (column === "key" && hasKey(row)) return { type: "key", path: row.path };
-  return { type: "value", path: row.path };
-}
-
-function stepNode(
+/** The row an item row sits under, a node's or a bucket's; `undefined` at the top level. */
+export function parentRowOf(
   rows: readonly JsonRow[],
-  from: number,
-  delta: 1 | -1,
-): JsonNodeRow | undefined {
-  for (let i = from + delta; i >= 0 && i < rows.length; i += delta) {
+  index: number,
+): number | undefined {
+  const depth = (rows[index] as JsonRow).depth;
+  for (let i = index - 1; i >= 0; i--) {
     const row = rows[i];
-    if (isNodeRow(row)) return row;
+    if (isItemRow(row) && row.depth < depth) return i;
   }
   return undefined;
 }
 
-/** The first and last rows a members range's ends sit on. */
+type Column = "key" | "value" | "members";
+
+function columnOf(selection: JsonSelection | null): Column {
+  return selection ? selection.type : "value";
+}
+
+/** A bucket's members, as its row selects them. */
+export const bucketSelection = (row: JsonBucketRow): JsonSelection =>
+  members(row.first, row.last);
+
+/**
+ * The keyboard standing on a row, in a column: a key stays a key where the row has one and
+ * becomes the value where it does not; a bucket selects its members.
+ */
+function landOn(row: JsonNodeRow | JsonBucketRow, column: Column): Cursor {
+  if (row.kind === "bucket") {
+    return { selection: bucketSelection(row), focus: row.path };
+  }
+  const selection: JsonSelection =
+    column === "members"
+      ? members(row.path)
+      : column === "key" && hasKey(row)
+        ? { type: "key", path: row.path }
+        : { type: "value", path: row.path };
+  return { selection, focus: row.path };
+}
+
+function stepItem(
+  rows: readonly JsonRow[],
+  from: number,
+  delta: 1 | -1,
+): JsonNodeRow | JsonBucketRow | undefined {
+  for (let i = from + delta; i >= 0 && i < rows.length; i += delta) {
+    const row = rows[i];
+    if (isItemRow(row)) return row;
+  }
+  return undefined;
+}
+
+const firstItem = (rows: readonly JsonRow[]) => stepItem(rows, -1, 1);
+const lastItem = (rows: readonly JsonRow[]) => stepItem(rows, rows.length, -1);
+
+/**
+ * The first and last rows a members range's ends sit on: an end on a row of its own, or the
+ * earlier end first in a collapsed bucket and the later end last in one. `null` when an end lies
+ * inside a collapsed bucket or container.
+ */
 function rangeRows(
-  index: Map<string, number>,
+  index: RowIndex,
   selection: Extract<JsonSelection, { type: "members" }>,
 ): [number, number] | null {
-  const a = index.get(selection.anchor);
-  const f = index.get(selection.focus);
-  if (a === undefined || f === undefined) return null;
-  return a <= f ? [a, f] : [f, a];
+  const span = (early: string, late: string): [number, number] | null => {
+    const start = index.at.get(early) ?? index.firstIn.get(early);
+    const end = index.at.get(late) ?? index.lastIn.get(late);
+    return start !== undefined && end !== undefined && start <= end
+      ? [start, end]
+      : null;
+  };
+  return (
+    span(selection.anchor, selection.focus) ??
+    span(selection.focus, selection.anchor)
+  );
+}
+
+/** The row the keyboard stands on, if it is shown. */
+function focusIndex(index: RowIndex, cursor: Cursor): number | undefined {
+  if (cursor.focus !== null) {
+    const at = index.at.get(cursor.focus);
+    if (at !== undefined) return at;
+  }
+  return cursor.selection
+    ? rowOfPath(index, focusOf(cursor.selection))
+    : undefined;
 }
 
 /**
- * ↑ and ↓: the previous or next node row, skipping comment rows, in the same column. A key stays
- * a key where the row has one and becomes the value where it does not; a range becomes the one
- * member it lands on. ↓ steps over an open range's subtree, as it moves past the range.
+ * ↑ and ↓: the previous or next node or bucket row, skipping comment rows, in the same column. A
+ * key stays a key where the row has one and becomes the value where it does not; a range becomes
+ * the one member it lands on. ↓ steps over an open range's subtree, as it moves past the range;
+ * from a bucket's row it goes into the bucket, as from a container's value.
  */
 export function moveVertical(
   rows: readonly JsonRow[],
-  selection: JsonSelection | null,
+  cursor: Cursor,
   delta: 1 | -1,
-): JsonSelection | null {
+): Cursor {
   const index = indexRows(rows);
-  if (!selection) {
-    const first =
-      delta > 0 ? stepNode(rows, -1, 1) : stepNode(rows, rows.length, -1);
-    return first ? { type: "value", path: first.path } : null;
-  }
+  const { selection } = cursor;
   let from: number | undefined;
-  if (selection.type === "members") {
+  const focusAt =
+    cursor.focus === null ? undefined : index.at.get(cursor.focus);
+  if (isBucketRow(rows[focusAt ?? -1])) {
+    from = focusAt;
+  } else if (selection?.type === "members") {
     const range = rangeRows(index, selection);
     if (range) from = delta > 0 ? subtreeEnd(rows, range[1]) : range[0];
+  } else if (selection) {
+    from = index.at.get(selection.path);
   } else {
-    from = index.get(selection.path);
+    from = focusAt;
   }
   // The hidden root has no row of its own: its rows start below it.
   if (from === undefined) from = delta > 0 ? -1 : rows.length;
-  const next = stepNode(rows, from, delta);
-  return next ? atColumn(next, columnOf(selection)) : selection;
+  const next = stepItem(rows, from, delta);
+  if (next) return landOn(next, columnOf(selection));
+  const here = rows[from];
+  return !selection && isItemRow(here) ? landOn(here, "value") : cursor;
+}
+
+/**
+ * A range from `anchor` to a row: to the node on it, or, on a bucket's row, to its last member
+ * when it lies after the anchor and its first when before, so the whole bucket is in it; lifted to
+ * siblings. `after` says which, where the anchor shows on no row.
+ */
+function extendOnto(
+  rows: readonly JsonRow[],
+  index: RowIndex,
+  anchor: string,
+  target: JsonNodeRow | JsonBucketRow,
+  after: boolean,
+): Cursor {
+  let end = target.path;
+  if (target.kind === "bucket") {
+    const targetAt = index.at.get(target.path) as number;
+    const anchorAt = rowOfPath(index, anchor);
+    if (anchorAt === targetAt) {
+      end = anchor === target.first ? target.last : target.first;
+    } else {
+      const later = anchorAt === undefined ? after : targetAt > anchorAt;
+      end = later ? target.last : target.first;
+    }
+  }
+  const selection = liftMembers(anchor, end);
+  return {
+    selection,
+    focus: focusRowOf(rows, index, selection) ?? target.path,
+  };
 }
 
 /** Shift+↑ and Shift+↓: moves a range's focus by a row, re-lifted to siblings of the anchor. */
 export function extendVertical(
   rows: readonly JsonRow[],
-  selection: JsonSelection | null,
+  cursor: Cursor,
   delta: 1 | -1,
-): JsonSelection | null {
-  if (!selection) return moveVertical(rows, selection, delta);
+): Cursor {
+  const { selection } = cursor;
+  if (!selection) return moveVertical(rows, cursor, delta);
   const index = indexRows(rows);
-  const focus = focusOf(selection);
-  const at = index.get(focus);
-  if (at === undefined) return selection;
+  const at = focusIndex(index, cursor);
+  if (at === undefined) return cursor;
   // Down from an open container moves past its subtree, not into it.
-  const next = stepNode(rows, delta > 0 ? subtreeEnd(rows, at) : at, delta);
-  if (!next) return selection;
-  return liftMembers(anchorOf(selection), next.path);
+  const next = stepItem(rows, delta > 0 ? subtreeEnd(rows, at) : at, delta);
+  if (!next) return cursor;
+  return extendOnto(rows, index, anchorOf(selection), next, delta > 0);
 }
 
 /**
- * →: from a key to its value; from an open container's value to its first child, at its key
- * where it has one. Expanding a collapsed container is the view's, before this.
+ * →: from a key to its value; from an open container's value, or an open bucket's row, to its
+ * first child, at its key where it has one. Expanding a collapsed container or bucket is the
+ * view's, before this.
  */
-export function moveRight(
-  rows: readonly JsonRow[],
-  selection: JsonSelection,
-): JsonSelection {
-  if (selection.type === "key") return { type: "value", path: selection.path };
-  if (selection.type === "members") {
-    return { type: "value", path: selection.focus };
-  }
+export function moveRight(rows: readonly JsonRow[], cursor: Cursor): Cursor {
+  const { selection } = cursor;
+  if (!selection) return cursor;
   const index = indexRows(rows);
-  const at = index.get(selection.path);
+  const focusAt =
+    cursor.focus === null ? undefined : index.at.get(cursor.focus);
+  const focusRow = focusAt === undefined ? undefined : rows[focusAt];
+  if (isBucketRow(focusRow)) {
+    const child = stepItem(rows, focusAt as number, 1);
+    if (!focusRow.expanded || !child || child.depth <= focusRow.depth) {
+      return cursor;
+    }
+    return landOn(child, "key");
+  }
+  if (selection.type === "key") {
+    return {
+      selection: { type: "value", path: selection.path },
+      focus: selection.path,
+    };
+  }
+  if (selection.type === "members") {
+    return {
+      selection: { type: "value", path: selection.focus },
+      focus: selection.focus,
+    };
+  }
+  const at = index.at.get(selection.path);
   const row = at === undefined ? undefined : rows[at];
   const open =
     selection.path === "$" ? rows.length > 0 : isNodeRow(row) && row.expanded;
-  if (!open) return selection;
-  const child = stepNode(rows, at ?? -1, 1);
-  if (
-    !child ||
-    (at !== undefined && child.depth <= (row as JsonNodeRow).depth)
-  ) {
-    return selection;
+  if (!open) return cursor;
+  const child = stepItem(rows, at ?? -1, 1);
+  if (!child || (at !== undefined && child.depth <= (row as JsonRow).depth)) {
+    return cursor;
   }
-  return atColumn(child, "key");
+  return landOn(child, "key");
+}
+
+/** The keyboard on the row a row sits under: a bucket, or its container as a member. */
+function toParentRow(
+  rows: readonly JsonRow[],
+  at: number,
+  cursor: Cursor,
+): Cursor {
+  const parentAt = parentRowOf(rows, at);
+  const parent = parentAt === undefined ? undefined : rows[parentAt];
+  if (isBucketRow(parent)) return landOn(parent, "members");
+  if (isNodeRow(parent)) {
+    return { selection: members(parent.path), focus: parent.path };
+  }
+  // The top level's parent is the hidden root, which has no row.
+  return rows.length > 0 ? { selection: members("$"), focus: "$" } : cursor;
 }
 
 /**
- * ←: from a value that has a key to the key; otherwise to the parent, as a member. Collapsing an
- * open container is the view's, before this.
+ * ←: from a value that has a key to the key; otherwise to the row it sits under, as a member, or
+ * the bucket it is in. From a collapsed bucket's row, to the row it sits under. Collapsing an open
+ * container or bucket is the view's, before this.
  */
-export function moveLeft(
-  rows: readonly JsonRow[],
-  selection: JsonSelection,
-): JsonSelection {
-  const path = focusOf(selection);
-  if (selection.type === "value") {
-    const at = indexRows(rows).get(path);
-    const row = at === undefined ? undefined : rows[at];
-    if (isNodeRow(row) && hasKey(row)) return { type: "key", path };
+export function moveLeft(rows: readonly JsonRow[], cursor: Cursor): Cursor {
+  const { selection } = cursor;
+  if (!selection) return cursor;
+  const index = indexRows(rows);
+  const focusAt =
+    cursor.focus === null ? undefined : index.at.get(cursor.focus);
+  if (isBucketRow(rows[focusAt ?? -1])) {
+    return toParentRow(rows, focusAt as number, cursor);
   }
+  const path = focusOf(selection);
+  const at = index.at.get(path);
+  const row = at === undefined ? undefined : rows[at];
+  if (selection.type === "value" && isNodeRow(row) && hasKey(row)) {
+    return { selection: { type: "key", path }, focus: path };
+  }
+  if (at !== undefined) return toParentRow(rows, at, cursor);
   const parent = parentPathOf(path);
-  if (!parent) return selection;
-  return { type: "members", anchor: parent, focus: parent };
+  if (!parent) return cursor;
+  return { selection: members(parent), focus: parent };
 }
 
-/** Home and End: the first or last node row, in the same column. */
+/** Home and End: the first or last node or bucket row, in the same column. */
 export function moveToEnd(
   rows: readonly JsonRow[],
-  selection: JsonSelection | null,
+  cursor: Cursor,
   end: "first" | "last",
-): JsonSelection | null {
-  const row =
-    end === "first" ? stepNode(rows, -1, 1) : stepNode(rows, rows.length, -1);
-  if (!row) return selection;
-  return atColumn(row, selection ? columnOf(selection) : "value");
+): Cursor {
+  const row = end === "first" ? firstItem(rows) : lastItem(rows);
+  return row ? landOn(row, columnOf(cursor.selection)) : cursor;
+}
+
+/** The item row nearest `target`, going on in the direction of travel first, off a comment row. */
+function itemNear(
+  rows: readonly JsonRow[],
+  target: number,
+  delta: 1 | -1,
+): number | undefined {
+  if (isItemRow(rows[target])) return target;
+  for (const step of [delta, -delta]) {
+    for (let i = target + step; i >= 0 && i < rows.length; i += step) {
+      if (isItemRow(rows[i])) return i;
+    }
+  }
+  return undefined;
+}
+
+/** The row a page away from the keyboard's, held at the first and last row. */
+function pageTarget(
+  rows: readonly JsonRow[],
+  index: RowIndex,
+  cursor: Cursor,
+  delta: 1 | -1,
+  page: number,
+): number | undefined {
+  if (rows.length === 0) return undefined;
+  const from = focusIndex(index, cursor) ?? (delta > 0 ? -1 : rows.length);
+  const target = Math.min(rows.length - 1, Math.max(0, from + delta * page));
+  return itemNear(rows, target, delta);
+}
+
+/** PageUp and PageDown: a page of rows up or down, in the same column. */
+export function movePage(
+  rows: readonly JsonRow[],
+  cursor: Cursor,
+  delta: 1 | -1,
+  page: number,
+): Cursor {
+  const index = indexRows(rows);
+  const at = pageTarget(rows, index, cursor, delta, page);
+  const row = at === undefined ? undefined : rows[at];
+  return isItemRow(row) ? landOn(row, columnOf(cursor.selection)) : cursor;
+}
+
+/** Shift+PageUp and Shift+PageDown: moves a range's focus by a page. */
+export function extendPage(
+  rows: readonly JsonRow[],
+  cursor: Cursor,
+  delta: 1 | -1,
+  page: number,
+): Cursor {
+  const { selection } = cursor;
+  if (!selection) return movePage(rows, cursor, delta, page);
+  const index = indexRows(rows);
+  const at = pageTarget(rows, index, cursor, delta, page);
+  const row = at === undefined ? undefined : rows[at];
+  if (!isItemRow(row)) return cursor;
+  return extendOnto(rows, index, anchorOf(selection), row, delta > 0);
+}
+
+/** Shift+Home and Shift+End: moves a range's focus to the first or last row. */
+export function extendToEnd(
+  rows: readonly JsonRow[],
+  cursor: Cursor,
+  end: "first" | "last",
+): Cursor {
+  const { selection } = cursor;
+  if (!selection) return moveToEnd(rows, cursor, end);
+  const row = end === "first" ? firstItem(rows) : lastItem(rows);
+  if (!row) return cursor;
+  return extendOnto(
+    rows,
+    indexRows(rows),
+    anchorOf(selection),
+    row,
+    end === "last",
+  );
+}
+
+/** Shift+click, or a tap after Select members…: a range from `anchor` to the row at `target`. */
+export function rangeTo(
+  rows: readonly JsonRow[],
+  anchor: string,
+  target: number,
+): Cursor {
+  const row = rows[target];
+  const index = indexRows(rows);
+  if (!isItemRow(row)) {
+    const member = row?.kind === "comment" ? row.member : anchor;
+    const selection = liftMembers(anchor, member);
+    return { selection, focus: focusRowOf(rows, index, selection) };
+  }
+  return extendOnto(rows, index, anchor, row, true);
+}
+
+/** The keyboard on the row at `target`, in the same column, as type-ahead moves it. */
+export function moveToRow(
+  rows: readonly JsonRow[],
+  cursor: Cursor,
+  target: number,
+): Cursor {
+  const row = rows[target];
+  return isItemRow(row) ? landOn(row, columnOf(cursor.selection)) : cursor;
+}
+
+/** Where on a row a press or the pointer is. */
+export type Part = "key" | "value" | "gutter";
+
+export interface DragPoint {
+  /** The row's index. */
+  index: number;
+  part: Part;
+}
+
+/**
+ * The selection a drag makes, from the row and part it was pressed on to the row and part the
+ * pointer is over. On the pressed row it is what the press chose while the pointer stays on that
+ * part, and the member once it moves to another, as a text selection grows past a word; across
+ * rows, a range lifted to siblings. A bucket's row has no parts: on its own row it is the
+ * bucket, and a drag from it starts at its first member going down and its last going up, so the
+ * bucket stays in the range. A comment row stands for its member's indent. A Shift press passes
+ * the range's `anchor`, which the drag then extends from, on its own row too.
+ */
+export function dragSelection(
+  rows: readonly JsonRow[],
+  pressed: DragPoint,
+  over: DragPoint,
+  anchor?: string | null,
+): Cursor {
+  const index = indexRows(rows);
+  const read = (point: DragPoint) => {
+    const row = rows[point.index] as JsonRow;
+    if (row.kind === "comment") {
+      const at = index.at.get(row.member);
+      return {
+        row: at === undefined ? undefined : (rows[at] as JsonRow),
+        path: row.member,
+        part: "gutter" as Part,
+      };
+    }
+    return { row, path: row.path, part: point.part };
+  };
+  const from = read(pressed);
+  const to = read(over);
+  if (anchor == null && from.path === to.path) {
+    const row = from.row;
+    if (isBucketRow(row)) return landOn(row, "members");
+    if (!isNodeRow(row) || from.part !== to.part) {
+      return { selection: members(from.path), focus: from.path };
+    }
+    return landOn(
+      row,
+      from.part === "gutter"
+        ? "members"
+        : from.part === "key"
+          ? "key"
+          : "value",
+    );
+  }
+  const down = over.index > pressed.index;
+  const start =
+    anchor ??
+    (isBucketRow(from.row)
+      ? down
+        ? from.row.first
+        : from.row.last
+      : from.path);
+  const target = to.row;
+  if (!isItemRow(target)) {
+    const selection = liftMembers(start, to.path);
+    return { selection, focus: focusRowOf(rows, index, selection) };
+  }
+  return extendOnto(rows, index, start, target, down);
 }
 
 /** Ctrl+A: the root value. */
@@ -257,13 +637,16 @@ export interface SelectionGeometry {
   ownRow: boolean;
 }
 
-/** Where a selection is drawn, in rows; `null` when it is not on any row shown. */
+/**
+ * Where a selection is drawn, in rows; `null` when it is not on any row shown. A range whose
+ * ends are the first and last members of collapsed buckets is drawn on those buckets' rows.
+ */
 export function selectionRows(
   rows: readonly JsonRow[],
   selection: JsonSelection | null,
+  index: RowIndex = indexRows(rows),
 ): SelectionGeometry | null {
   if (!selection || rows.length === 0) return null;
-  const index = indexRows(rows);
   if (selection.type === "members") {
     const range = rangeRows(index, selection);
     if (!range) {
@@ -294,7 +677,7 @@ export function selectionRows(
       ownRow: false,
     };
   }
-  const at = index.get(selection.path);
+  const at = index.at.get(selection.path);
   if (at === undefined) {
     if (selection.path === "$" && selection.type === "value") {
       return {
@@ -320,22 +703,128 @@ export function selectionRows(
   };
 }
 
+/** The paths of a bucket's first and last members. */
+function bucketEnds(
+  holder: object,
+  container: string,
+  from: number,
+  to: number,
+): [string, string] {
+  const at = (position: number) =>
+    Array.isArray(holder)
+      ? `${container}[${position}]`
+      : childPath(container, keysOf(holder)[position] as string, null);
+  return [at(from), at(to)];
+}
+
 /**
- * After a container collapses, a selection inside it moves to the container's member, which is
- * still on a row.
+ * After a container or a bucket collapses, a selection inside it moves to what is still on a
+ * row: the container's member, or the bucket's members, the keyboard on its row. A focus left
+ * inside moves there too.
  */
 export function selectionAfterCollapse(
-  selection: JsonSelection | null,
+  value: unknown,
+  cursor: Cursor,
   collapsed: string,
-): JsonSelection | null {
-  if (!selection) return selection;
-  if (
-    isInside(anchorOf(selection), collapsed) ||
-    isInside(focusOf(selection), collapsed)
-  ) {
-    return { type: "members", anchor: collapsed, focus: collapsed };
+): Cursor {
+  const { selection, focus } = cursor;
+  const bucket = readBucketKey(collapsed);
+  let within: (path: string) => boolean;
+  let lifted: JsonSelection;
+  if (bucket) {
+    const found = resolvePath(value, bucket.container);
+    if (!found.found || found.value === null || typeof found.value !== "object")
+      return cursor;
+    const holder = found.value;
+    within = (path) => isInBucket(holder, path, bucket);
+    const [first, last] = bucketEnds(
+      holder,
+      bucket.container,
+      bucket.from,
+      bucket.to,
+    );
+    lifted = members(first, last);
+  } else {
+    within = (path) => isInside(path, collapsed);
+    lifted = members(collapsed);
   }
-  return selection;
+  if (
+    selection &&
+    (within(anchorOf(selection)) || within(focusOf(selection)))
+  ) {
+    return { selection: lifted, focus: collapsed };
+  }
+  if (focus !== null && within(focus)) return { selection, focus: collapsed };
+  return cursor;
+}
+
+/**
+ * After Collapse all only the top level is on rows: a selection below it moves to its top-level
+ * member, and, where the root is in buckets, to the buckets that member is in.
+ */
+export function selectionAfterCollapseAll(
+  value: unknown,
+  cursor: Cursor,
+): Cursor {
+  const top = (path: string) => ancestorsOf(path)[1] ?? path;
+  const size =
+    value !== null && typeof value === "object"
+      ? Array.isArray(value)
+        ? value.length
+        : keysOf(value).length
+      : 0;
+  const bucketed = bucketsOf(0, size - 1).length > 0;
+  // The top-level bucket a root member, or a root bucket, sits in: all of them collapse.
+  const rootBucket = (key: string) => {
+    if (!bucketed || key === "$") return null;
+    const own = readBucketKey(key);
+    let position: number;
+    if (own?.container === "$") {
+      position = own.from;
+    } else {
+      const segment = pathSegments(top(own ? own.container : key))?.[0];
+      position =
+        segment === undefined ? -1 : positionOf(value as object, segment);
+    }
+    const bucket = position < 0 ? undefined : chainAt("$", size, position)[0];
+    const range = bucket === undefined ? null : readBucketKey(bucket);
+    if (!range) return null;
+    return {
+      key: bucket as string,
+      position,
+      ends: bucketEnds(value as object, "$", range.from, range.to),
+    };
+  };
+
+  const current = cursor.selection;
+  if (!current) {
+    if (cursor.focus === null) return cursor;
+    const focus =
+      rootBucket(cursor.focus)?.key ??
+      top(readBucketKey(cursor.focus)?.container ?? cursor.focus);
+    return focus === cursor.focus ? cursor : { selection: null, focus };
+  }
+  let selection = current;
+  const anchor = top(anchorOf(current));
+  if (
+    anchor !== anchorOf(current) ||
+    top(focusOf(current)) !== focusOf(current)
+  ) {
+    selection = members(anchor);
+  }
+  let focus = focusOf(selection);
+  const a = rootBucket(anchorOf(selection));
+  const f = rootBucket(focusOf(selection));
+  if (a && f) {
+    selection =
+      a.position <= f.position
+        ? members(a.ends[0], f.ends[1])
+        : members(a.ends[1], f.ends[0]);
+    focus = f.key;
+  }
+  return sameSelection(selection, current) && focus === cursor.focus
+    ? cursor
+    : { selection, focus };
 }
 
 /** Whether a selection names something in `value`. */
@@ -379,6 +868,40 @@ export function asDocument(input: unknown): JsonDocument {
   return { value: input };
 }
 
+/** Where a range's members lie in their parent: its places, first to last. */
+function spanOf(
+  value: unknown,
+  selection: Extract<JsonSelection, { type: "members" }>,
+):
+  | { parent: null; anchor: unknown }
+  | { parent: object; parentPath: string; from: number; to: number }
+  | null {
+  const anchor = resolvePath(value, selection.anchor);
+  const focus = resolvePath(value, selection.focus);
+  if (!anchor.found || !focus.found) return null;
+  const parent = anchor.parent;
+  if (parent !== focus.parent) return null;
+  const parentPath = parentPathOf(selection.anchor);
+  if (parent === null || parentPath === null) {
+    return { parent: null, anchor: anchor.value };
+  }
+  const a = positionOf(parent, anchor.key);
+  const f = positionOf(parent, focus.key);
+  if (a < 0 || f < 0) return null;
+  return { parent, parentPath, from: Math.min(a, f), to: Math.max(a, f) };
+}
+
+/** How many members a selection covers, without listing them: a bucket may hold a million. */
+export function memberCountOf(
+  value: unknown,
+  selection: JsonSelection,
+): number {
+  if (selection.type !== "members") return 1;
+  const span = spanOf(value, selection);
+  if (!span) return 1;
+  return span.parent === null ? 1 : span.to - span.from + 1;
+}
+
 /** The members a range covers, in order: their paths and keys, under their parent. */
 export function membersOf(
   value: unknown,
@@ -388,37 +911,30 @@ export function membersOf(
   parentPath: string | null;
   members: { path: string; key: string | number; value: unknown }[];
 } | null {
-  const anchor = resolvePath(value, selection.anchor);
-  const focus = resolvePath(value, selection.focus);
-  if (!anchor.found || !focus.found) return null;
-  const parent = anchor.parent;
-  if (parent !== focus.parent) return null;
-  const parentPath = parentPathOf(selection.anchor);
-  if (parent === null || parentPath === null) {
+  const span = spanOf(value, selection);
+  if (!span) return null;
+  if (span.parent === null) {
     return {
       parent: null,
       parentPath: null,
-      members: [{ path: "$", key: ROOT_KEY, value: anchor.value }],
+      members: [{ path: "$", key: ROOT_KEY, value: span.anchor }],
     };
   }
-  const keys: (string | number)[] = Array.isArray(parent)
-    ? parent.map((_, i) => i)
-    : Object.keys(parent);
-  const a = keys.indexOf(anchor.key);
-  const f = keys.indexOf(focus.key);
-  const [from, to] = a <= f ? [a, f] : [f, a];
-  const members = keys.slice(from, to + 1).map((key) => {
-    const path =
-      typeof key === "number"
-        ? childPath(parentPath, String(key), key)
-        : childPath(parentPath, key, null);
-    return {
-      path,
+  const { parent, parentPath, from, to } = span;
+  const keys = Array.isArray(parent) ? null : keysOf(parent);
+  const out: { path: string; key: string | number; value: unknown }[] = [];
+  for (let i = from; i <= to; i++) {
+    const key = keys === null ? i : (keys[i] as string);
+    out.push({
+      path:
+        keys === null
+          ? childPath(parentPath, String(i), i)
+          : childPath(parentPath, key as string, null),
       key,
       value: (parent as Record<string | number, unknown>)[key],
-    };
-  });
-  return { parent, parentPath, members };
+    });
+  }
+  return { parent, parentPath, members: out };
 }
 
 function stringify(value: unknown, compact: boolean): string | null {

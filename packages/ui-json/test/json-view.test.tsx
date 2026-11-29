@@ -101,6 +101,7 @@ function renderControlled(initial: JsonSelection | null = null) {
   const result = render(
     <JsonView
       value={value}
+      defaultExpandDepth={1}
       defaultSelection={initial}
       onSelectionChange={(s) => changes.push(s)}
     />,
@@ -109,8 +110,8 @@ function renderControlled(initial: JsonSelection | null = null) {
 }
 
 describe("JsonView rows", () => {
-  it("lists the top level of a value, the root hidden", () => {
-    render(<JsonView value={value} />);
+  it("lists the top level of a value, the root hidden, with one level open", () => {
+    render(<JsonView value={value} defaultExpandDepth={1} />);
     expect(paths()).toEqual([
       "$.model",
       "$.stream",
@@ -134,7 +135,7 @@ describe("JsonView rows", () => {
   });
 
   it("opens a container with one click on its value", () => {
-    render(<JsonView value={value} />);
+    render(<JsonView value={value} defaultExpandDepth={1} />);
     pressOn(part("$.metadata", "value"));
     expect(paths()).toContain("$.metadata.user_id");
     pressOn(part("$.metadata", "value"));
@@ -363,7 +364,7 @@ loop: &loop [1, *loop]
     rowOf(path)?.querySelector("[data-mark]")?.textContent;
 
   it("draws anchors, tags and aliases before the value", () => {
-    render(<JsonView document={pipeline()} />);
+    render(<JsonView document={pipeline()} defaultExpandDepth={1} />);
     pressOn(part("$.build", "value"));
     expect(mark("$.defaults")).toBe("&defaults ");
     expect(part("$.defaults", "value").textContent).toBe("&defaults {…}");
@@ -380,7 +381,7 @@ loop: &loop [1, *loop]
   });
 
   it("draws a recursive alias as a leaf, with no Inspect", async () => {
-    render(<JsonView document={pipeline()} />);
+    render(<JsonView document={pipeline()} defaultExpandDepth={1} />);
     pressOn(part("$.loop", "value"));
     const row = rowOf("$.loop[1]");
     expect(row?.getAttribute("aria-expanded")).toBeNull();
@@ -398,6 +399,7 @@ loop: &loop [1, *loop]
     render(
       <JsonView
         document={pipeline()}
+        defaultExpandDepth={1}
         onSelectionChange={(s) => changes.push(s)}
       />,
     );
@@ -438,6 +440,7 @@ loop: &loop [1, *loop]
     render(
       <JsonView
         document={parsed.document}
+        defaultExpandDepth={1}
         defaultSelection={{ type: "value", path: "$.use" }}
       />,
     );
@@ -479,12 +482,12 @@ describe("JsonView props", () => {
     );
   });
 
-  it("starts over on a new value", () => {
+  it("starts over on a new value, its levels opened again", () => {
     const { rerender } = render(<JsonView value={value} />);
     pressOn(part("$.metadata", "value"));
-    expect(paths()).toContain("$.metadata.tier");
-    rerender(<JsonView value={{ ...value }} />);
     expect(paths()).not.toContain("$.metadata.tier");
+    rerender(<JsonView value={{ ...value }} />);
+    expect(paths()).toContain("$.metadata.tier");
   });
 
   it("drops a selection that names nothing", () => {
@@ -511,13 +514,26 @@ describe("JsonView props", () => {
   });
 
   it("warns over the row budget, until dismissed", () => {
-    render(
-      <JsonView value={Array.from({ length: ROW_BUDGET + 5 }, (_, i) => i)} />,
-    );
-    const status = screen.getByText(/Showing the first 20,000 rows/);
-    expect(status).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
-    expect(screen.queryByText(/Showing the first/)).toBeNull();
+    vi.useFakeTimers();
+    try {
+      // Buckets keep any one container to a thousand rows; a search that every member
+      // matches opens them all.
+      render(
+        <JsonView
+          value={Array.from({ length: ROW_BUDGET + 10000 }, () => "x")}
+        />,
+      );
+      fireEvent.change(screen.getByRole("searchbox"), {
+        target: { value: "x" },
+      });
+      act(() => vi.advanceTimersByTime(200));
+      const status = screen.getByText(/Showing the first 20,000 rows/);
+      expect(status).toBeTruthy();
+      fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+      expect(screen.queryByText(/Showing the first/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers the toolbar's Copy document in place", async () => {
@@ -668,5 +684,389 @@ describe("JsonView wrap", () => {
     const box = rowOf("$.system")?.parentElement as HTMLElement;
     expect(rowOf("$.system")?.getAttribute("aria-selected")).toBe("true");
     expect(box.style.getPropertyValue("--json-sel-right")).toBe("");
+  });
+});
+
+describe("JsonView levels", () => {
+  it("opens three levels by default, the root the first", () => {
+    render(<JsonView value={value} />);
+    expect(paths()).toEqual([
+      "$.model",
+      "$.stream",
+      "$.messages",
+      "$.messages[0]",
+      "$.messages[0].role",
+      "$.messages[0].content",
+      "$.messages[1]",
+      "$.messages[1].role",
+      "$.messages[1].content",
+      "$.metadata",
+      "$.metadata.user_id",
+      "$.metadata.tier",
+    ]);
+  });
+
+  it("opens as many levels as it is told", () => {
+    render(<JsonView value={value} defaultExpandDepth={2} />);
+    expect(paths()).toContain("$.messages[1]");
+    expect(paths()).not.toContain("$.messages[1].role");
+  });
+});
+
+/** A root array of `n` items, `n` over a thousand to be bucketed. */
+const items = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+describe("JsonView buckets", () => {
+  const B0 = "$#b0-999";
+  const B1 = "$#b1000-1499";
+  const chevron = (path: string) =>
+    rowOf(path)?.querySelector("[data-chevron]") as Element;
+  const label = (path: string) =>
+    rowOf(path)?.querySelector("[data-part=value]") as Element;
+
+  it("shows a large array in buckets, the first open, and opens one with a click on its label", () => {
+    const changes: (JsonSelection | null)[] = [];
+    render(
+      <JsonView
+        value={items(1500)}
+        onSelectionChange={(s) => changes.push(s)}
+      />,
+    );
+    expect(rowOf(B0)?.getAttribute("aria-expanded")).toBe("true");
+    expect(rowOf(B0)?.textContent).toBe("[0 … 999]");
+    expect(rowOf("$[0]")).not.toBeNull();
+    // The second bucket is a thousand rows down, past the window, until the first closes.
+    pressOn(chevron(B0));
+    expect(rowOf(B0)?.getAttribute("aria-expanded")).toBe("false");
+    expect(rowOf("$[0]")).toBeNull();
+    expect(rowOf(B1)?.getAttribute("aria-expanded")).toBe("false");
+    pressOn(label(B1));
+    expect(changes.at(-1)).toEqual({
+      type: "members",
+      anchor: "$[1000]",
+      focus: "$[1499]",
+    });
+    expect(rowOf(B1)?.getAttribute("aria-expanded")).toBe("true");
+    expect(rowOf("$[1000]")?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("moves a selection inside a bucket to the bucket when it closes", () => {
+    const changes: (JsonSelection | null)[] = [];
+    render(
+      <JsonView
+        value={items(1500)}
+        onSelectionChange={(s) => changes.push(s)}
+      />,
+    );
+    pressOn(part("$[10]", "value"));
+    pressOn(chevron(B0));
+    expect(changes.at(-1)).toEqual({
+      type: "members",
+      anchor: "$[0]",
+      focus: "$[999]",
+    });
+    expect(rowOf(B0)?.getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("offers a bucket's copies and its subtree, and nothing a node has", async () => {
+    render(<JsonView value={items(1500)} />);
+    pressOn(chevron(B0));
+    fireEvent.contextMenu(label(B1));
+    await screen.findByRole("menu");
+    const list = screen
+      .getAllByRole("menuitem")
+      .map((item) => item.textContent);
+    expect(list).toContain("Copy 500 membersCtrl+C");
+    expect(list).toContain("Expand subtree");
+    expect(list).not.toContain("Copy path");
+    expect(list).not.toContain("InspectEnter");
+    expect(screen.getByText("$ [1000 … 1499]")).toBeTruthy();
+  });
+
+  it("goes into a bucket with → and out with ←, Enter doing nothing there", () => {
+    const changes: (JsonSelection | null)[] = [];
+    render(
+      <JsonView
+        value={items(1500)}
+        defaultSelection={{
+          type: "members",
+          anchor: "$[1000]",
+          focus: "$[1499]",
+        }}
+        onSelectionChange={(s) => changes.push(s)}
+      />,
+    );
+    key("ArrowRight");
+    expect(rowOf(B1)?.getAttribute("aria-expanded")).toBe("true");
+    key("ArrowRight");
+    expect(changes.at(-1)).toEqual({ type: "value", path: "$[1000]" });
+    key("ArrowLeft");
+    expect(changes.at(-1)).toEqual({
+      type: "members",
+      anchor: "$[1000]",
+      focus: "$[1499]",
+    });
+    expect(tree().getAttribute("aria-activedescendant")).toBe(rowOf(B1)?.id);
+    key("Enter");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    key("ArrowLeft");
+    expect(rowOf(B1)?.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("names a bucket row for a screen reader, and counts it among its siblings", () => {
+    render(<JsonView value={items(1500)} />);
+    expect(rowOf("$[3]")?.getAttribute("aria-level")).toBe("2");
+    expect(rowOf("$[3]")?.getAttribute("aria-posinset")).toBe("4");
+    expect(rowOf("$[3]")?.getAttribute("aria-setsize")).toBe("1000");
+    pressOn(chevron(B0));
+    expect(rowOf(B1)?.getAttribute("aria-label")).toBe("Items 1000 to 1499");
+    expect(rowOf(B1)?.getAttribute("aria-setsize")).toBe("2");
+    expect(rowOf(B1)?.getAttribute("aria-posinset")).toBe("2");
+  });
+});
+
+describe("JsonView drag", () => {
+  const under = vi.fn<(x: number, y: number) => Element | null>();
+  beforeEach(() => {
+    Object.defineProperty(document, "elementFromPoint", {
+      configurable: true,
+      value: (x: number, y: number) => under(x, y),
+    });
+  });
+  afterEach(() => {
+    Reflect.deleteProperty(document, "elementFromPoint");
+    under.mockReset();
+  });
+
+  function drag(from: Element, moves: [number, Element][]) {
+    fireEvent.pointerDown(from, {
+      button: 0,
+      pointerType: "mouse",
+      pointerId: 1,
+      clientX: 200,
+      clientY: 50,
+    });
+    for (const [x, el] of moves) {
+      under.mockReturnValue(el);
+      fireEvent.pointerMove(tree(), {
+        pointerId: 1,
+        pointerType: "mouse",
+        clientX: x,
+        clientY: 50,
+      });
+    }
+    fireEvent.pointerUp(tree(), { pointerId: 1, pointerType: "mouse" });
+    fireEvent.click(tree());
+  }
+
+  it("takes the member when a drag from a value reaches its key, and gives the value back", () => {
+    const { last } = renderControlled();
+    const tier = () => part("$.metadata.tier", "value");
+    pressOn(part("$.metadata", "value"));
+    drag(tier(), [[40, part("$.metadata.tier", "key")]]);
+    expect(last()).toEqual({
+      type: "members",
+      anchor: "$.metadata.tier",
+      focus: "$.metadata.tier",
+    });
+    drag(tier(), [
+      [40, part("$.metadata.tier", "key")],
+      [200, tier()],
+    ]);
+    expect(last()).toEqual({ type: "value", path: "$.metadata.tier" });
+  });
+
+  it("still lifts a drag across rows to siblings", () => {
+    const { last } = renderControlled();
+    drag(part("$.model", "value"), [[200, part("$.messages", "value")]]);
+    expect(last()).toEqual({
+      type: "members",
+      anchor: "$.model",
+      focus: "$.messages",
+    });
+  });
+
+  it("opens a container once on a double click", () => {
+    render(<JsonView value={value} defaultExpandDepth={1} />);
+    const el = part("$.metadata", "value");
+    fireEvent.click(el, { detail: 1 });
+    fireEvent.click(el, { detail: 2 });
+    expect(rowOf("$.metadata")?.getAttribute("aria-expanded")).toBe("true");
+  });
+});
+
+describe("JsonView copy event", () => {
+  function fakeExecCommand(times = 1) {
+    const events: ClipboardEvent[] = [];
+    const exec = vi.fn(() => {
+      for (let i = 0; i < times; i++) {
+        const event = new ClipboardEvent("copy", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: new DataTransfer(),
+        });
+        // As WebKit does with nothing selected: the event lands, and the call says false.
+        (document.activeElement ?? document.body).dispatchEvent(event);
+        events.push(event);
+      }
+      return false;
+    });
+    Object.defineProperty(document, "execCommand", {
+      configurable: true,
+      value: exec,
+    });
+    return events;
+  }
+  afterEach(() => {
+    Reflect.deleteProperty(document, "execCommand");
+  });
+
+  it("writes Ctrl+C into the copy event, with no clipboard API", () => {
+    renderControlled({ type: "value", path: "$.metadata" });
+    tree().focus();
+    const events = fakeExecCommand();
+    key("c", { ctrlKey: true });
+    const [event] = events;
+    expect(event?.clipboardData?.getData("text/plain")).toBe(
+      JSON.stringify(value.metadata, null, 2),
+    );
+    expect(event?.defaultPrevented).toBe(true);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+    expect(toast.success).toHaveBeenCalledWith("Copied the value");
+    expect(writeText).not.toHaveBeenCalled();
+    key("C", { ctrlKey: true, shiftKey: true });
+    expect(events[1]?.clipboardData?.getData("text/plain")).toBe(
+      JSON.stringify(value.metadata),
+    );
+  });
+
+  it("says a copy the browser sent twice once", () => {
+    renderControlled({ type: "value", path: "$.model" });
+    tree().focus();
+    const events = fakeExecCommand(2);
+    key("c", { ctrlKey: true });
+    expect(events.map((e) => e.clipboardData?.getData("text/plain"))).toEqual([
+      "model-large",
+      "model-large",
+    ]);
+    expect(toast.success).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to the clipboard API where no copy event comes", async () => {
+    renderControlled({ type: "value", path: "$.model" });
+    tree().focus();
+    key("c", { ctrlKey: true });
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith("model-large"));
+  });
+
+  it("leaves a copy alone while the focus is elsewhere", () => {
+    renderControlled({ type: "value", path: "$.model" });
+    const event = new ClipboardEvent("copy", {
+      bubbles: true,
+      cancelable: true,
+      clipboardData: new DataTransfer(),
+    });
+    document.body.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(toast.success).not.toHaveBeenCalled();
+  });
+});
+
+describe("JsonView keys", () => {
+  it("moves a page with PageDown and extends to the end with Shift+End", () => {
+    const changes: (JsonSelection | null)[] = [];
+    render(
+      <JsonView
+        value={items(100)}
+        defaultSelection={{ type: "value", path: "$[0]" }}
+        onSelectionChange={(s) => changes.push(s)}
+      />,
+    );
+    key("PageDown");
+    expect(changes.at(-1)).toEqual({ type: "value", path: "$[26]" });
+    key("PageUp");
+    expect(changes.at(-1)).toEqual({ type: "value", path: "$[0]" });
+    key("End", { shiftKey: true });
+    expect(changes.at(-1)).toEqual({
+      type: "members",
+      anchor: "$[0]",
+      focus: "$[99]",
+    });
+  });
+
+  it("opens the keyboard row's siblings with *, that level only", () => {
+    renderControlled({ type: "value", path: "$.messages" });
+    key("*");
+    expect(paths()).toContain("$.messages[0]");
+    expect(paths()).toContain("$.metadata.tier");
+    expect(paths()).not.toContain("$.messages[0].role");
+  });
+
+  it("goes to the next row a typed key starts, and steps on with the same letter", () => {
+    const { last } = renderControlled({ type: "value", path: "$.model" });
+    key("m");
+    expect(last()).toEqual({ type: "value", path: "$.messages" });
+    key("m");
+    expect(last()).toEqual({ type: "value", path: "$.metadata" });
+    // Within the half second "mmo" is still a search: no key starts with it.
+    key("o");
+    expect(last()).toEqual({ type: "value", path: "$.metadata" });
+  });
+});
+
+describe("JsonView for a screen reader", () => {
+  it("counts each row among its siblings", () => {
+    render(<JsonView value={value} defaultExpandDepth={1} />);
+    expect(rowOf("$.messages")?.getAttribute("aria-setsize")).toBe("4");
+    expect(rowOf("$.messages")?.getAttribute("aria-posinset")).toBe("3");
+  });
+
+  it("says a key alone is selected", () => {
+    renderControlled({ type: "key", path: "$.model" });
+    const row = rowOf("$.model") as HTMLElement;
+    const note = document.getElementById(
+      row.getAttribute("aria-describedby") ?? "",
+    );
+    expect(note?.textContent).toBe("Key selected");
+    expect(rowOf("$.stream")?.hasAttribute("aria-describedby")).toBe(false);
+  });
+
+  it("reads a member's comments as its description, and hides their rows", () => {
+    const parsed = parseJson("// head\n{\n  // about n\n  n: 0x1F, // hex\n}", {
+      dialect: "json5",
+    });
+    if (!parsed.ok) throw new Error();
+    render(
+      <JsonView
+        document={parsed.document}
+        defaultSelection={{ type: "value", path: "$.n" }}
+      />,
+    );
+    const row = rowOf("$.n") as HTMLElement;
+    const note = document.getElementById(
+      row.getAttribute("aria-describedby") ?? "",
+    );
+    expect(note?.textContent).toBe("Value selected. // about n // hex");
+    expect(rowOf("$.n#c0")?.getAttribute("aria-hidden")).toBe("true");
+    expect(rowOf("$.n#c0")?.hasAttribute("role")).toBe(false);
+    // The hidden root has no row to read its comments.
+    expect(rowOf("$#c0")?.getAttribute("role")).toBe("treeitem");
+  });
+
+  it("keeps the keyboard's row mounted when it scrolls out of view", async () => {
+    render(
+      <JsonView
+        value={items(200)}
+        defaultSelection={{ type: "value", path: "$[0]" }}
+      />,
+    );
+    const first = rowOf("$[0]") as HTMLElement;
+    act(() => {
+      tree().scrollTop = 4000;
+      fireEvent.scroll(tree());
+    });
+    await waitFor(() => expect(rowOf("$[190]")).not.toBeNull());
+    expect(rowOf("$[0]")).not.toBeNull();
+    expect(tree().getAttribute("aria-activedescendant")).toBe(first.id);
   });
 });

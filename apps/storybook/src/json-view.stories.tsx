@@ -5,6 +5,7 @@ import {
   deepNesting,
   hugeString,
   largeArray,
+  largeObject,
 } from "@orz/fixtures/json/large.ts";
 import manifestsYaml from "@orz/fixtures/yaml/manifests.yaml?raw";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
@@ -87,6 +88,10 @@ const CHINESE = {
   items: (n: number) => `[${n} 项]`,
   chars: (n: string) => `${n} 字符`,
   rowActions: (path: string) => `${path} 的操作`,
+  itemRange: (from: number, to: number) => `第 ${from} 到 ${to} 项`,
+  keyRange: (first: string, last: string) => `键 ${first} 到 ${last}`,
+  keySelected: "已选中键名",
+  valueSelected: "已选中值",
   copy: "复制",
   copyAsJson: "复制为 JSON",
   copyCompact: "复制为紧凑 JSON",
@@ -126,6 +131,7 @@ const meta = {
   parameters: { guidelines: "/guidelines/patterns/code-blocks/" },
   args: {
     value: SAMPLE,
+    defaultExpandDepth: 3,
     maxHeight: 480,
     fill: false,
     inspectRoot: true,
@@ -145,6 +151,19 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
+
+/**
+ * `defaultExpandDepth` counts the root as the first level: `1` lists its members, all closed;
+ * `Infinity` opens every level, short of one that would pass the row budget.
+ */
+export const ExpandDepth: Story = {
+  render: (args) => (
+    <div className="grid gap-4 md:grid-cols-2">
+      <JsonView {...args} defaultExpandDepth={1} />
+      <JsonView {...args} defaultExpandDepth={Infinity} />
+    </div>
+  ),
+};
 
 /**
  * A JSON5 document through `parseJson`: its comments are rows of their own, before the member
@@ -225,15 +244,21 @@ export const Wrap: Story = {
 
 /**
  * `agentTraceSummary` reads a collapsed message or tool call in an LLM request: `user "List the
- * files…"`, `Bash(command="ls -la")`.
+ * files…"`, `Bash(command="ls -la")`. Two levels open, so each message stays collapsed and reads
+ * as its summary.
  */
 export const AgentTraceSummary: Story = {
-  args: { value: REQUEST, summary: agentTraceSummary },
+  args: { value: REQUEST, summary: agentTraceSummary, defaultExpandDepth: 2 },
 };
 
 /** Every string through `labels`: here picotera's Chinese. */
 export const Labels: Story = {
-  args: { value: REQUEST, summary: agentTraceSummary, labels: CHINESE },
+  args: {
+    value: REQUEST,
+    summary: agentTraceSummary,
+    labels: CHINESE,
+    defaultExpandDepth: 2,
+  },
 };
 
 /** With `fill` the view takes its parent's height. */
@@ -242,10 +267,19 @@ export const Fill: Story = {
   decorators: [withHeight(320)],
 };
 
-/** More rows than the row budget once expanded: Expand all stops, and says so. */
+/**
+ * A hundred thousand items at the root: they show in buckets of a thousand, the first open. A
+ * search for `retry` meets the search's budget before the end, and still lists what it found.
+ */
 export const LargeDocument: Story = {
   tags: ["edge", "!autodocs"],
-  args: { value: largeArray() },
+  args: { value: largeArray(100000) },
+};
+
+/** 5000 keys: an object's buckets are named by their first and last keys. */
+export const LargeObject: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { value: largeObject() },
 };
 
 /** 5000 levels deep: every walk runs on its own stack, so Expand all reaches the bottom. */

@@ -12,7 +12,7 @@ import { Pane } from "@orz/ui/components/pane";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { cn } from "@orz/ui/lib/utils";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import {
   BracesIcon,
   ChevronsDownUpIcon,
@@ -53,37 +53,56 @@ import {
 import { DEFAULT_LABELS, type JsonViewLabels } from "./labels.ts";
 import {
   anchorOf,
+  bucketHolding,
+  bucketSelection,
+  type Cursor,
+  type DragPoint,
+  dragSelection,
+  extendPage,
+  extendToEnd,
   extendVertical,
   focusOf,
+  focusRowOf,
   hasKey,
   indexRows,
+  isBucketRow,
   isInside,
+  isItemRow,
   isNodeRow,
   liftMembers,
-  membersOf,
+  memberCountOf,
   moveLeft,
+  movePage,
   moveRight,
   moveToEnd,
+  moveToRow,
   moveVertical,
+  type Part,
+  rangeTo,
   sameSelection,
   selectAll,
   selectionAfterCollapse,
+  selectionAfterCollapseAll,
   selectionExists,
   selectionRows,
   selectionSource,
   selectionTextOf,
 } from "./selection.ts";
 import {
-  ancestorsOf,
-  collectExpandable,
+  expandLevels,
   flatten,
+  isInBucket,
   isRecursive,
+  type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
+  keysToOpen,
   PREVIEW_LIMIT,
   prettyJsonOf,
   ROW_BUDGET,
+  readBucketKey,
   resolvePath,
+  revealKeys,
   searchPaths,
   WRAP_PREVIEW_LIMIT,
 } from "./tree.ts";
@@ -96,6 +115,13 @@ export type JsonViewProps = (
 ) & {
   /** A collapsed non-empty object's one-line summary. Default: none, the row reads `{…}`. */
   summary?: (record: Record<string, unknown>) => JsonSummary | null;
+
+  /**
+   * Levels open on first show and on a new value, the root counting as the first: 1 lists the
+   * root's members, all closed. A level that would pass the row budget stays closed whole.
+   * Default 3.
+   */
+  defaultExpandDepth?: number;
 
   /** The selection, controlled; `null` for none. */
   selection?: JsonSelection | null;
@@ -125,11 +151,19 @@ const SEARCH_DEBOUNCE_MS = 180;
 const EDGE_PX = 40;
 const EDGE_SPEED = 18;
 const ROW_BUDGET_TEXT = ROW_BUDGET.toLocaleString("en");
+/** How long typed characters add up to one search for a row, as `Tree`'s do. */
+const TYPEAHEAD_MS = 500;
+/**
+ * WebKitGTK sends a keypress's copy event twice when the focus is on an element that holds no
+ * text and nothing is selected; a second one this soon after is the same copy.
+ */
+const COPY_REPEAT_MS = 100;
 
 /**
  * A JSON value as a windowed tree: one row per visible node, so a collapsed container costs one
- * row however large it is. Keys, values and ranges of members are selected as tokens and copied
- * as JSON; a parsed `document` adds its comments and Copy source.
+ * row however large it is, and a container of thousands of members shows them in buckets.
+ * Keys, values and ranges of members are selected as tokens and copied as JSON; a parsed
+ * `document` adds its comments and Copy source.
  */
 export function JsonView(props: JsonViewProps) {
   const {
@@ -173,9 +207,6 @@ type BodyProps = Omit<JsonViewProps, "value" | "document" | "wrap"> & {
   setWrap: (wrap: boolean) => void;
 };
 
-/** Where on a row a press landed. */
-type Part = "key" | "value" | "gutter";
-
 function partOf(target: Element, row: HTMLElement): Part {
   const part = target.closest<HTMLElement>("[data-part]");
   if (!part || !row.contains(part)) return "value";
@@ -200,9 +231,21 @@ function useRowHeight(probe: React.RefObject<HTMLElement | null>): number {
   return height;
 }
 
+/** What type-ahead matches a row by: a member's key or index, a bucket's first member's. */
+function rowText(row: JsonRow): string | null {
+  if (row.kind === "comment") return null;
+  if (row.kind === "bucket") return row.keys ? row.keys[0] : String(row.from);
+  return row.key;
+}
+
+/** A row's name in its menu's title and its ⋯'s label: a bucket's is its container and range. */
+const rowName = (row: JsonRow | undefined, key: string) =>
+  row?.kind === "bucket" ? `${row.container} ${row.label}` : key;
+
 function JsonViewBody({
   document,
   summary,
+  defaultExpandDepth = 3,
   selection: selectionProp,
   defaultSelection,
   onSelectionChange,
@@ -224,8 +267,20 @@ function JsonViewBody({
   // --- state ------------------------------------------------------------------
 
   // A mutable set behind a version counter: the walk reads it once per row, and copying it on
-  // every toggle would cost a pass over every open path.
-  const expanded = useRef(new Set<string>());
+  // every toggle would cost a pass over every open path. Its first contents, the levels open on
+  // first show, are worked out once: the body starts over on a new value.
+  const [initialExpanded] = useState(() => {
+    const none = new Set<string>();
+    const { open } = expandLevels(value, {
+      from: "$",
+      depth: defaultExpandDepth,
+      expanded: none,
+      facts,
+      baseRows: flatten(value, { expanded: none, facts }).rows.length,
+    });
+    return new Set(open);
+  });
+  const expanded = useRef(initialExpanded);
   const [expandedVersion, setExpandedVersion] = useState(0);
   const bumpExpanded = () => setExpandedVersion((n) => n + 1);
   const [expandLimited, setExpandLimited] = useState(false);
@@ -237,17 +292,33 @@ function JsonViewBody({
     onSelectionChange,
     sameSelection,
   );
-  // The row the keyboard and the ⋯ button follow, kept when the selection is cleared.
-  const [restFocus, setRestFocus] = useState<string | null>(null);
-  const focusPath = selection ? focusOf(selection) : restFocus;
-  const setSelection = useCallback(
-    (next: JsonSelection | null) => {
-      const previous = selectionRef.current;
-      if (!next && previous) setRestFocus(focusOf(previous));
-      setSelectionRaw(next);
-    },
-    [setSelectionRaw, selectionRef],
-  );
+  // The row the keyboard and the ⋯ button follow: a node's path or a bucket's key, set with
+  // the selection the view makes. `null` follows the selection's moving end; with no
+  // selection it is where the keyboard rests, kept when the selection is cleared.
+  const [cursor, setCursorState] = useState<Cursor>(() => ({
+    selection: selectionProp ?? defaultSelection ?? null,
+    focus: null,
+  }));
+  const focusRef = useRef<string | null>(null);
+  const currentCursor = (): Cursor => ({
+    selection: selectionRef.current,
+    focus: focusRef.current,
+  });
+  const setCursor = (next: Cursor) => {
+    const focus =
+      next.focus !== null
+        ? next.focus
+        : next.selection
+          ? null
+          : focusRef.current;
+    setCursorState({ selection: next.selection, focus });
+    // Later calls in the same event see this one before the re-render.
+    focusRef.current =
+      focus ?? (next.selection ? focusOf(next.selection) : null);
+    setSelectionRaw(next.selection);
+  };
+  const setSelection = (next: JsonSelection | null) =>
+    setCursor({ selection: next, focus: null });
 
   // A selection that names nothing in the value is dropped.
   useEffect(() => {
@@ -283,6 +354,7 @@ function JsonViewBody({
       flatten(value, {
         expanded: expanded.current,
         visible: search ? search.visible : null,
+        shown: search ? search.shown : null,
         previewLimit: wrap ? WRAP_PREVIEW_LIMIT : PREVIEW_LIMIT,
         facts,
         summary,
@@ -293,9 +365,25 @@ function JsonViewBody({
   const rows = result.rows;
   const index = useMemo(() => indexRows(rows), [rows]);
   const geometry = useMemo(
-    () => selectionRows(rows, selection),
-    [rows, selection],
+    () => selectionRows(rows, selection, index),
+    [rows, selection, index],
   );
+  // A selection the view did not make, a controlled one changed from outside, puts the keyboard
+  // on the row its moving end shows on, or the collapsed bucket it is hidden in.
+  const followed = (s: JsonSelection | null) =>
+    s
+      ? (focusRowOf(rows, index, s) ??
+        bucketHolding(value, rows, index, focusOf(s)) ??
+        focusOf(s))
+      : null;
+  const focusKey = sameSelection(cursor.selection, selection)
+    ? (cursor.focus ?? followed(selection))
+    : selection
+      ? followed(selection)
+      : (cursor.focus ?? followed(cursor.selection));
+  focusRef.current = focusKey;
+  const focusIndex = focusKey === null ? undefined : index.at.get(focusKey);
+  const focusRow = focusIndex === undefined ? undefined : rows[focusIndex];
 
   // --- virtualization ---------------------------------------------------------
 
@@ -309,6 +397,19 @@ function JsonViewBody({
     estimateSize: () => rowHeight,
     overscan: 8,
     initialRect: { width: 0, height: fill ? 0 : maxHeight },
+    // The keyboard's row stays mounted when it scrolls out of view, so the tree's
+    // aria-activedescendant always names a row a screen reader can find.
+    rangeExtractor: (range) => {
+      const indexes = defaultRangeExtractor(range);
+      if (
+        focusIndex === undefined ||
+        focusIndex >= range.count ||
+        indexes.includes(focusIndex)
+      ) {
+        return indexes;
+      }
+      return [...indexes, focusIndex].sort((a, b) => a - b);
+    },
   });
   // Measurements taken in one mode, or at one row height, are wrong in the other.
   // biome-ignore lint/correctness/useExhaustiveDependencies: wrap and rowHeight are what invalidate them
@@ -331,7 +432,8 @@ function JsonViewBody({
   const scrollToPath = useCallback(
     (path: string | null) => {
       if (path === null) return;
-      const at = index.get(path);
+      const at =
+        index.at.get(path) ?? index.firstIn.get(path) ?? index.lastIn.get(path);
       if (at !== undefined) virtualizer.scrollToIndex(at, { align: "auto" });
     },
     [index, virtualizer],
@@ -341,7 +443,7 @@ function JsonViewBody({
   const reveal = useRef<string | null>(null);
   useEffect(() => {
     const path = reveal.current;
-    if (path === null || !index.has(path)) return;
+    if (path === null || !index.at.has(path)) return;
     reveal.current = null;
     scrollToPath(path);
   }, [index, scrollToPath]);
@@ -349,56 +451,95 @@ function JsonViewBody({
   // --- expansion --------------------------------------------------------------
 
   const goToAnchor = (path: string) => {
-    for (const p of ancestorsOf(path)) expanded.current.add(p);
+    for (const key of revealKeys(value, path)) expanded.current.add(key);
     if (search && !search.visible.has(path)) clearSearch();
     reveal.current = path;
-    setSelection({ type: "value", path });
+    setCursor({ selection: { type: "value", path }, focus: path });
     bumpExpanded();
   };
 
-  const collapse = (path: string) => {
+  /** Opens a container's row with its first bucket, or a bucket's with its first inner one. */
+  const open = (row: JsonNodeRow | JsonBucketRow) => {
+    for (const key of keysToOpen(row)) expanded.current.add(key);
+  };
+
+  /** Closes a row and everything open inside it, and lifts a selection inside it out. */
+  const collapse = (key: string) => {
     const set = expanded.current;
+    const bucket = readBucketKey(key);
+    const found = bucket ? resolvePath(value, bucket.container) : null;
+    const holder =
+      found?.found && found.value !== null && typeof found.value === "object"
+        ? found.value
+        : null;
     for (const p of set) {
-      if (p === path || isInside(p, path)) set.delete(p);
+      if (
+        p === key ||
+        (bucket
+          ? holder !== null && isInBucket(holder, p, bucket)
+          : isInside(p, key))
+      ) {
+        set.delete(p);
+      }
     }
-    setSelection(selectionAfterCollapse(selectionRef.current, path));
+    setCursor(selectionAfterCollapse(value, currentCursor(), key));
   };
 
-  const toggle = (row: JsonNodeRow) => {
-    if (!row.expandable) return;
-    if (expanded.current.has(row.path)) {
-      expanded.current.delete(row.path);
-      setSelection(selectionAfterCollapse(selectionRef.current, row.path));
+  const toggle = (row: JsonNodeRow | JsonBucketRow) => {
+    if (row.kind !== "bucket" && !row.expandable) return;
+    const set = expanded.current;
+    if (!set.has(row.path)) {
+      open(row);
+      // A bucket's selection ends on its last member, which now has a row of its own: the
+      // keyboard stays on the bucket it opened.
+      if (row.kind === "bucket" && focusRef.current === row.path) {
+        setCursor({ selection: selectionRef.current, focus: row.path });
+      }
+    } else if (row.kind === "bucket") {
+      collapse(row.path);
     } else {
-      expanded.current.add(row.path);
+      // A container keeps its members' own state for when it opens again, but not its
+      // buckets': it opens on its first one.
+      for (const p of set) {
+        if (p === row.path || readBucketKey(p)?.container === row.path) {
+          set.delete(p);
+        }
+      }
+      setCursor(selectionAfterCollapse(value, currentCursor(), row.path));
     }
     bumpExpanded();
   };
 
-  const setSubtree = (path: string, open: boolean) => {
-    const found = resolvePath(value, path);
-    if (!found.found) return;
-    if (open) {
-      const { paths, limited } = collectExpandable(
-        found.value,
-        path,
-        ROW_BUDGET,
-        facts,
-      );
-      for (const p of paths) expanded.current.add(p);
-      if (limited) {
+  /** Rows on show without the search, which the levels Expand opens are counted on. */
+  const rowsShown = () =>
+    flatten(value, { expanded: expanded.current, facts }).rows.length;
+
+  const expandFrom = (from: string) => {
+    const { open: keys, limited } = expandLevels(value, {
+      from,
+      depth: Infinity,
+      expanded: expanded.current,
+      facts,
+      baseRows: rowsShown(),
+    });
+    for (const key of keys) expanded.current.add(key);
+    return limited;
+  };
+
+  const setSubtree = (key: string, openIt: boolean) => {
+    if (openIt) {
+      if (expandFrom(key)) {
         setExpandLimited(true);
         setWarnDismissed(false);
       }
     } else {
-      collapse(path);
+      collapse(key);
     }
     bumpExpanded();
   };
 
   const expandAll = () => {
-    const { paths, limited } = collectExpandable(value, "$", ROW_BUDGET, facts);
-    expanded.current = new Set(paths);
+    const limited = expandFrom("$");
     setExpandLimited(limited);
     if (limited) setWarnDismissed(false);
     bumpExpanded();
@@ -406,18 +547,7 @@ function JsonViewBody({
 
   const collapseAll = () => {
     expanded.current = new Set();
-    const current = selectionRef.current;
-    if (current) {
-      // Only the top level is left on rows: a selection below it moves to its top-level member.
-      const top = (path: string) => ancestorsOf(path)[1] ?? path;
-      const anchor = top(anchorOf(current));
-      if (
-        anchor !== anchorOf(current) ||
-        top(focusOf(current)) !== focusOf(current)
-      ) {
-        setSelection({ type: "members", anchor, focus: anchor });
-      }
-    }
+    setCursor(selectionAfterCollapseAll(value, currentCursor()));
     bumpExpanded();
   };
 
@@ -429,9 +559,12 @@ function JsonViewBody({
     return s.anchor === s.focus ? s.anchor : null;
   };
 
-  const memberCount = (s: JsonSelection): number => {
-    if (s.type !== "members") return 1;
-    return membersOf(value, s)?.members.length ?? 1;
+  /** What a copy of a selection says it copied. */
+  const copiedLabel = (current: JsonSelection, compact: boolean) => {
+    if (compact && current.type !== "key") return labels.copiedJson;
+    if (current.type === "key") return labels.copiedKey;
+    const count = memberCountOf(value, current);
+    return count > 1 ? labels.copiedMembers(count) : labels.copiedValue;
   };
 
   const copySelection = async (compact: boolean) => {
@@ -442,16 +575,55 @@ function JsonViewBody({
       toast.error(labels.cannotSerialise);
       return;
     }
-    const count = memberCount(current);
-    const said =
-      compact && current.type !== "key"
-        ? labels.copiedJson
-        : current.type === "key"
-          ? labels.copiedKey
-          : count > 1
-            ? labels.copiedMembers(count)
-            : labels.copiedValue;
-    await copyToClipboard(text, said);
+    await copyToClipboard(text, copiedLabel(current, compact));
+  };
+
+  // Ctrl+C asks the browser for a copy event and writes the selection into it, which works on
+  // any address, where navigator.clipboard is there only on a secure one. The browser's own
+  // Copy command sends the same event.
+  const keyCopy = useRef<{ compact: boolean } | null>(null);
+  const lastCopy = useRef<{ at: number; compact: boolean } | null>(null);
+  useEffect(() => {
+    const doc = scroller.current?.ownerDocument;
+    if (!doc) return;
+    const onCopy = (event: ClipboardEvent) => {
+      const tree = scroller.current;
+      const active = doc.activeElement;
+      if (!tree || !active || !tree.contains(active)) return;
+      const current = selectionRef.current;
+      if (!current || !event.clipboardData) return;
+      const now = performance.now();
+      const fromKey = keyCopy.current;
+      keyCopy.current = null;
+      const previous = lastCopy.current;
+      const repeat =
+        fromKey === null &&
+        previous !== null &&
+        now - previous.at <= COPY_REPEAT_MS;
+      const compact = fromKey?.compact ?? (repeat ? previous.compact : false);
+      lastCopy.current = { at: now, compact };
+      const text = selectionTextOf(value, current, { compact });
+      if (text === null) {
+        if (!repeat) toast.error(labels.cannotSerialise);
+        return;
+      }
+      event.clipboardData.setData("text/plain", text);
+      event.preventDefault();
+      if (!repeat) toast.success(copiedLabel(current, compact));
+    };
+    doc.addEventListener("copy", onCopy);
+    return () => doc.removeEventListener("copy", onCopy);
+  });
+
+  const copyByKey = (compact: boolean) => {
+    const doc = scroller.current?.ownerDocument;
+    keyCopy.current = { compact };
+    // Whether the copy happened is whether the event came, not what execCommand returns:
+    // WebKit says false with no text selected, and copies all the same.
+    if (typeof doc?.execCommand === "function") doc.execCommand("copy");
+    if (keyCopy.current === null) return;
+    keyCopy.current = null;
+    void copySelection(compact);
   };
 
   const copyAsJson = async () => {
@@ -494,6 +666,7 @@ function JsonViewBody({
 
   // --- menu -------------------------------------------------------------------
 
+  // The row the menu is for: a node's path or a bucket's key.
   const [menuPath, setMenuPath] = useState<string | null>(null);
   // Where a right-click opened the menu; null while it is the row's ⋯ menu.
   const [menuPoint, setMenuPoint] = useState<{ x: number; y: number } | null>(
@@ -515,13 +688,19 @@ function JsonViewBody({
     rowIndex >= geometry.first &&
     rowIndex <= geometry.last;
 
+  const rowOfKey = (key: string | null) => {
+    const at = key === null ? undefined : index.at.get(key);
+    return at === undefined ? undefined : rows[at];
+  };
+
   const menuItems = (): ReactNode => {
     const current = selectionRef.current;
     if (!current) return null;
-    const single = singlePath(current);
-    const count = memberCount(current);
-    const at = single === null ? undefined : index.get(single);
-    const row = at === undefined ? undefined : rows[at];
+    const bucket = rowOfKey(menuPath);
+    const onBucket = isBucketRow(bucket);
+    const single = onBucket ? null : singlePath(current);
+    const count = memberCountOf(value, current);
+    const row = rowOfKey(single);
     const node = isNodeRow(row) ? row : undefined;
     const anchorPath = node?.anchorPath ?? null;
     const recursive = single !== null && isRecursive(factsAtPath(single));
@@ -529,11 +708,14 @@ function JsonViewBody({
       document.source !== undefined
         ? selectionSource(document, current)
         : undefined;
-    const headerPath = single ?? focusOf(current);
+    const header = onBucket
+      ? rowName(bucket, bucket.path)
+      : (single ?? focusOf(current));
+    const subtree = onBucket ? bucket : node?.expandable ? node : undefined;
     return (
       <>
         <DropdownMenuLabel className="truncate font-mono font-normal">
-          {headerPath}
+          {header}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void copySelection(false)}>
@@ -594,20 +776,20 @@ function JsonViewBody({
             <DropdownMenuShortcut>Enter</DropdownMenuShortcut>
           </DropdownMenuItem>
         )}
-        {node?.expandable && (
+        {subtree && (
           <>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onSelect={() => setSubtree(node.path, true)}>
+            <DropdownMenuItem onSelect={() => setSubtree(subtree.path, true)}>
               <ChevronsUpDownIcon />
               {labels.expandSubtree}
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => setSubtree(node.path, false)}>
+            <DropdownMenuItem onSelect={() => setSubtree(subtree.path, false)}>
               <ChevronsDownUpIcon />
               {labels.collapseSubtree}
             </DropdownMenuItem>
           </>
         )}
-        {coarse && (
+        {coarse && !onBucket && (
           <>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -644,15 +826,17 @@ function JsonViewBody({
     return () => query.removeEventListener("change", update);
   }, []);
 
-  const openMenuAt = (path: string) => {
+  const openMenuAt = (key: string) => {
     setMenuPoint(null);
-    setMenuPath(path);
-    scrollToPath(path);
+    setMenuPath(key);
+    scrollToPath(key);
   };
 
   // --- pointer ----------------------------------------------------------------
 
-  const press = (row: JsonRow, part: Part, shift: boolean) => {
+  const press = (at: number, part: Part, shift: boolean) => {
+    const row = rows[at];
+    if (!row) return;
     const current = selectionRef.current;
     if (row.kind === "comment") {
       const member = row.member;
@@ -664,14 +848,16 @@ function JsonViewBody({
       return;
     }
     if (touchAnchor !== null) {
-      setSelection(liftMembers(touchAnchor, row.path));
+      setCursor(rangeTo(rows, touchAnchor, at));
       return;
     }
     if (shift && current) {
-      setSelection(liftMembers(anchorOf(current), row.path));
+      setCursor(rangeTo(rows, anchorOf(current), at));
       return;
     }
-    if (part === "key" && hasKey(row)) {
+    if (row.kind === "bucket") {
+      setCursor({ selection: bucketSelection(row), focus: row.path });
+    } else if (part === "key" && hasKey(row)) {
       setSelection({ type: "key", path: row.path });
     } else if (part === "gutter") {
       setSelection({ type: "members", anchor: row.path, focus: row.path });
@@ -681,9 +867,12 @@ function JsonViewBody({
   };
 
   const drag = useRef<{
-    anchor: string;
-    last: string;
+    pressed: DragPoint;
+    /** A Shift press's range anchor, which the drag extends from. */
+    anchor: string | null;
+    last: DragPoint;
     pointerId: number;
+    x: number;
     y: number;
     moved: boolean;
     frame?: number;
@@ -696,8 +885,9 @@ function JsonViewBody({
     if (target.closest("[data-slot=json-row-menu]")) return null;
     const el = target.closest<HTMLElement>("[data-row]");
     if (!el) return null;
-    const row = rows[Number(el.dataset.index)];
-    return row ? { el, row } : null;
+    const at = Number(el.dataset.index);
+    const row = rows[at];
+    return row ? { el, row, at } : null;
   };
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -708,14 +898,20 @@ function JsonViewBody({
     if (!hit) return;
     // The rows are select-none, so a press makes a token selection, never a text selection;
     // the press itself focuses the tree, the nearest focusable element, as a mouse focuses one.
-    press(hit.row, partOf(event.target as Element, hit.el), event.shiftKey);
-    const anchor = selectionRef.current
-      ? anchorOf(selectionRef.current)
-      : hit.row.path;
+    const part = partOf(event.target as Element, hit.el);
+    const extending =
+      (event.shiftKey || touchAnchor !== null) && selectionRef.current !== null;
+    press(hit.at, part, event.shiftKey);
+    const pressed = { index: hit.at, part };
     drag.current = {
-      anchor,
-      last: hit.row.path,
+      pressed,
+      anchor:
+        extending && selectionRef.current
+          ? anchorOf(selectionRef.current)
+          : null,
+      last: pressed,
       pointerId: event.pointerId,
+      x: event.clientX,
       y: event.clientY,
       moved: false,
     };
@@ -740,39 +936,45 @@ function JsonViewBody({
             : 0;
       if (by === 0) return;
       el.scrollTop += by;
-      extendTo(now.y);
+      extendTo(now.x, now.y);
       now.frame = requestAnimationFrame(step);
     };
     session.frame = requestAnimationFrame(step);
   };
 
-  const extendTo = (y: number) => {
+  // The row and part under the pointer, held inside the rows' box: right of a row's content
+  // is its value, as a press there takes it.
+  const extendTo = (x: number, y: number) => {
     const session = drag.current;
     const el = scroller.current;
     if (!session || !el) return;
     const box = el.getBoundingClientRect();
-    const x = box.left + Math.min(box.width - 1, EDGE_PX);
+    const right = box.left + Math.max(1, el.clientWidth || box.width) - 1;
+    const clampedX = Math.min(right, Math.max(box.left + 1, x));
     const clampedY = Math.min(box.bottom - 1, Math.max(box.top + 1, y));
-    const under = el.ownerDocument.elementFromPoint?.(x, clampedY);
+    const under = el.ownerDocument.elementFromPoint?.(clampedX, clampedY);
     const hit = rowAt(under ?? null);
     if (!hit) return;
-    const path = hit.row.kind === "comment" ? hit.row.member : hit.row.path;
-    if (path === session.last) return;
-    session.last = path;
+    const over = { index: hit.at, part: partOf(under as Element, hit.el) };
+    if (over.index === session.last.index && over.part === session.last.part) {
+      return;
+    }
+    session.last = over;
     if (!session.moved) {
-      // Captured only once the drag leaves its row: a capture from the press would retarget
-      // its click to the tree, and a press on a value would no longer open it.
+      // Captured only once the drag leaves where it was pressed: a capture from the press
+      // would retarget its click to the tree, and a press on a value would no longer open it.
       scroller.current?.setPointerCapture?.(session.pointerId);
     }
     session.moved = true;
-    setSelection(liftMembers(session.anchor, path));
+    setCursor(dragSelection(rows, session.pressed, over, session.anchor));
   };
 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     const session = drag.current;
     if (!session || session.pointerId !== event.pointerId) return;
+    session.x = event.clientX;
     session.y = event.clientY;
-    extendTo(event.clientY);
+    extendTo(event.clientX, event.clientY);
     edgeScroll();
   };
 
@@ -795,17 +997,21 @@ function JsonViewBody({
     // A tap selects on release, so a swipe that scrolls selects nothing.
     if (lastPointer.current === "touch") {
       scroller.current?.focus({ preventScroll: true });
-      press(hit.row, part, false);
+      press(hit.at, part, false);
     }
-    if (hit.row.kind === "comment" || !hit.row.expandable) return;
+    const row = hit.row;
+    if (row.kind === "comment") return;
+    if (row.kind !== "bucket" && !row.expandable) return;
+    // The second click of a double click: the first already toggled the row.
+    if (event.detail > 1) return;
     const onChevron = (event.target as Element).closest("[data-chevron]");
     if (onChevron && (event.ctrlKey || event.metaKey)) {
-      setSubtree(hit.row.path, !hit.row.expanded);
+      setSubtree(row.path, !row.expanded);
       return;
     }
     // One click opens: a press on the value, or on the chevron, toggles the row.
     if (onChevron || (part === "value" && touchAnchor === null)) {
-      toggle(hit.row);
+      toggle(row);
     }
   };
 
@@ -813,26 +1019,88 @@ function JsonViewBody({
     const hit = rowAt(event.target);
     if (!hit) return;
     event.preventDefault();
-    const at = Number(hit.el.dataset.index);
-    if (!covered(at)) {
-      press(hit.row, partOf(event.target as Element, hit.el), false);
+    if (!covered(hit.at)) {
+      press(hit.at, partOf(event.target as Element, hit.el), false);
     }
-    const path = hit.row.kind === "comment" ? hit.row.member : hit.row.path;
-    if (!index.has(path)) return;
+    const key = hit.row.kind === "comment" ? hit.row.member : hit.row.path;
+    if (!index.at.has(key)) return;
     // A right-click opens the menu where it landed, as the system's own does; ⋯ and the
     // keyboard open it at the row's ⋯.
     setMenuPoint({ x: event.clientX, y: event.clientY });
-    setMenuPath(path);
+    setMenuPath(key);
   };
 
   // --- keyboard ---------------------------------------------------------------
 
   const searchInput = useRef<HTMLInputElement>(null);
+  const typed = useRef({ text: "", at: Number.NEGATIVE_INFINITY });
 
-  const moveTo = (next: JsonSelection | null) => {
-    if (!next) return;
-    setSelection(next);
-    scrollToPath(focusOf(next));
+  const moveTo = (next: Cursor) => {
+    setCursor(next);
+    scrollToPath(
+      next.focus ?? (next.selection ? focusOf(next.selection) : null),
+    );
+  };
+
+  /** Rows a page moves: the view's height in whole rows, less one kept in sight. */
+  const pageRows = () =>
+    Math.max(
+      1,
+      Math.floor((scroller.current?.clientHeight ?? 0) / rowHeight) - 1,
+    );
+
+  /** `*`: opens every closed container or bucket beside the keyboard's row, that level only. */
+  const openSiblings = (at: number) => {
+    const depth = (rows[at] as JsonRow).depth;
+    let changed = false;
+    const consider = (i: number) => {
+      const row = rows[i];
+      if (!isItemRow(row) || row.depth !== depth) return;
+      if (row.kind !== "bucket" && !row.expandable) return;
+      if (expanded.current.has(row.path)) return;
+      open(row);
+      changed = true;
+    };
+    for (let i = at; i >= 0 && (rows[i] as JsonRow).depth >= depth; i--) {
+      consider(i);
+    }
+    for (
+      let i = at + 1;
+      i < rows.length && (rows[i] as JsonRow).depth >= depth;
+      i++
+    ) {
+      consider(i);
+    }
+    if (changed) bumpExpanded();
+  };
+
+  /**
+   * Type-ahead, as `Tree` does it: characters typed within half a second add up, and the next
+   * row whose key starts with them takes the keyboard. One character, or one pressed again and
+   * again, looks past the keyboard's row, so it steps through the rows it starts.
+   */
+  const typeAhead = (event: KeyboardEvent<HTMLDivElement>) => {
+    const buffer = typed.current;
+    const now = event.timeStamp;
+    if (now - buffer.at > TYPEAHEAD_MS) buffer.text = "";
+    if (buffer.text === "" && event.key === " ") return false;
+    buffer.text += event.key.toLowerCase();
+    buffer.at = now;
+    const chars = [...buffer.text];
+    const text = chars.every((c) => c === chars[0])
+      ? (chars[0] as string)
+      : buffer.text;
+    const from = focusIndex ?? -1;
+    const start = text.length === 1 ? from + 1 : Math.max(0, from);
+    for (let i = 0; i < rows.length; i++) {
+      const at = (start + i) % rows.length;
+      const name = rowText(rows[at] as JsonRow);
+      if (name?.toLowerCase().startsWith(text)) {
+        moveTo(moveToRow(rows, currentCursor(), at));
+        break;
+      }
+    }
+    return true;
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -841,15 +1109,14 @@ function JsonViewBody({
     if (target !== event.currentTarget && !target.matches("[data-row]")) return;
     const mod = event.ctrlKey || event.metaKey;
     const current = selectionRef.current;
-    const focusAt = focusPath === null ? undefined : index.get(focusPath);
-    const focusRow = focusAt === undefined ? undefined : rows[focusAt];
+    const now = currentCursor();
     const key = event.key;
     const handled = () => event.preventDefault();
 
     if (mod && (key === "c" || key === "C")) {
       if (!current) return;
       handled();
-      void copySelection(event.shiftKey);
+      copyByKey(event.shiftKey);
       return;
     }
     if (mod && (key === "a" || key === "A")) {
@@ -864,10 +1131,16 @@ function JsonViewBody({
       return;
     }
     if ((key === "F10" && event.shiftKey) || key === "ContextMenu") {
-      if (focusPath === null || !index.has(focusPath)) return;
+      if (focusKey === null || !isItemRow(focusRow)) return;
       handled();
-      if (!current) setSelection({ type: "value", path: focusPath });
-      openMenuAt(focusPath);
+      if (!current) {
+        setCursor(
+          isBucketRow(focusRow)
+            ? { selection: bucketSelection(focusRow), focus: focusKey }
+            : { selection: { type: "value", path: focusKey }, focus: focusKey },
+        );
+      }
+      openMenuAt(focusKey);
       return;
     }
     switch (key) {
@@ -875,25 +1148,31 @@ function JsonViewBody({
       case "ArrowUp": {
         handled();
         const delta = key === "ArrowDown" ? 1 : -1;
-        const base =
-          current ??
-          (focusPath && index.has(focusPath)
-            ? ({ type: "value", path: focusPath } as JsonSelection)
-            : null);
         moveTo(
           event.shiftKey
-            ? extendVertical(rows, base, delta)
-            : current
-              ? moveVertical(rows, current, delta)
-              : base
-                ? moveVertical(rows, base, delta)
-                : moveVertical(rows, null, delta),
+            ? extendVertical(rows, now, delta)
+            : moveVertical(rows, now, delta),
+        );
+        return;
+      }
+      case "PageDown":
+      case "PageUp": {
+        handled();
+        const delta = key === "PageDown" ? 1 : -1;
+        moveTo(
+          event.shiftKey
+            ? extendPage(rows, now, delta, pageRows())
+            : movePage(rows, now, delta, pageRows()),
         );
         return;
       }
       case "ArrowRight": {
         if (!current) return;
         handled();
+        if (isBucketRow(focusRow) && !focusRow.expanded) {
+          toggle(focusRow);
+          return;
+        }
         if (
           current.type !== "key" &&
           isNodeRow(focusRow) &&
@@ -903,12 +1182,16 @@ function JsonViewBody({
           toggle(focusRow);
           return;
         }
-        moveTo(moveRight(rows, current));
+        moveTo(moveRight(rows, now));
         return;
       }
       case "ArrowLeft": {
         if (!current) return;
         handled();
+        if (isBucketRow(focusRow) && focusRow.expanded) {
+          toggle(focusRow);
+          return;
+        }
         if (
           current.type !== "key" &&
           isNodeRow(focusRow) &&
@@ -919,18 +1202,25 @@ function JsonViewBody({
           toggle(focusRow);
           return;
         }
-        moveTo(moveLeft(rows, current));
+        moveTo(moveLeft(rows, now));
         return;
       }
       case "Home":
-      case "End":
+      case "End": {
         handled();
-        moveTo(moveToEnd(rows, current, key === "Home" ? "first" : "last"));
+        const end = key === "Home" ? "first" : "last";
+        moveTo(
+          event.shiftKey
+            ? extendToEnd(rows, now, end)
+            : moveToEnd(rows, now, end),
+        );
         return;
+      }
       case "Enter":
-        if (focusPath === null) return;
+        // A bucket is no node: there is nothing to inspect.
+        if (focusKey === null || isBucketRow(focusRow)) return;
         handled();
-        openInspect(focusPath);
+        openInspect(focusKey);
         return;
       case "Escape":
         if (!current && touchAnchor === null) return;
@@ -938,7 +1228,14 @@ function JsonViewBody({
         setTouchAnchor(null);
         setSelection(null);
         return;
+      case "*":
+        if (focusIndex === undefined || mod || event.altKey) return;
+        handled();
+        openSiblings(focusIndex);
+        return;
     }
+    if (key.length !== 1 || mod || event.altKey) return;
+    if (typeAhead(event)) handled();
   };
 
   // --- drawing ----------------------------------------------------------------
@@ -980,7 +1277,6 @@ function JsonViewBody({
     const next = right === null ? null : Math.ceil(right);
     if (next !== selectionRight) setSelectionRight(next);
   });
-  const focusIndex = focusPath === null ? undefined : index.get(focusPath);
   const ownValue =
     geometry?.kind === "value" && geometry.ownRow ? geometry.first : -1;
   const keyRow = geometry?.kind === "key" ? geometry.first : -1;
@@ -990,9 +1286,9 @@ function JsonViewBody({
     const first = virtualizer.measurementsCache[geometry.first];
     const last = virtualizer.measurementsCache[geometry.last];
     if (!first || !last) return null;
-    const path = (selection && singlePath(selection)) ?? focusPath;
-    if (path === null) return null;
-    return { top: first.start, height: last.end - first.start, path };
+    const key = (selection && singlePath(selection)) ?? focusKey;
+    if (key === null) return null;
+    return { top: first.start, height: last.end - first.start, key };
   })();
 
   return (
@@ -1105,10 +1401,7 @@ function JsonViewBody({
         aria-label={labels.toolbar}
         aria-multiselectable
         aria-activedescendant={
-          focusIndex !== undefined &&
-          virtualItems.some((v) => v.index === focusIndex)
-            ? `${baseId}-${focusIndex}`
-            : undefined
+          focusIndex !== undefined ? `${baseId}-${focusIndex}` : undefined
         }
         data-slot="json-view-tree"
         className={cn(
@@ -1156,7 +1449,7 @@ function JsonViewBody({
             const inBlock = inSelection && at !== ownValue;
             const joinsNext = inSelection && at < geometry.last;
             const focused = at === focusIndex;
-            const path = row.path;
+            const key = row.path;
             return (
               <JsonRowView
                 key={item.key}
@@ -1178,14 +1471,24 @@ function JsonViewBody({
                   row.kind === "comment"
                     ? null
                     : {
-                        open: menuPath === path && menuPoint === null,
-                        onOpenChange: (open) => {
-                          if (open) {
+                        open: menuPath === key && menuPoint === null,
+                        onOpenChange: (openIt) => {
+                          if (openIt) {
                             if (!covered(at)) {
-                              setSelection({ type: "value", path });
+                              setCursor(
+                                row.kind === "bucket"
+                                  ? {
+                                      selection: bucketSelection(row),
+                                      focus: key,
+                                    }
+                                  : {
+                                      selection: { type: "value", path: key },
+                                      focus: key,
+                                    },
+                              );
                             }
                             setMenuPoint(null);
-                            setMenuPath(path);
+                            setMenuPath(key);
                           } else {
                             closeMenu();
                           }
@@ -1202,13 +1505,15 @@ function JsonViewBody({
               top={selectionBox.top}
               height={selectionBox.height}
               wrap={wrap}
-              label={labels.rowActions(selectionBox.path)}
+              label={labels.rowActions(
+                rowName(rowOfKey(selectionBox.key), selectionBox.key),
+              )}
               menu={{
                 open: menuPath !== null && menuPoint === null,
-                onOpenChange: (open) => {
-                  if (open) {
+                onOpenChange: (openIt) => {
+                  if (openIt) {
                     setMenuPoint(null);
-                    setMenuPath(selectionBox.path);
+                    setMenuPath(selectionBox.key);
                   } else {
                     closeMenu();
                   }
@@ -1224,7 +1529,7 @@ function JsonViewBody({
       {menuPath !== null && menuPoint !== null && (
         <PointMenu
           point={menuPoint}
-          label={labels.rowActions(menuPath)}
+          label={labels.rowActions(rowName(rowOfKey(menuPath), menuPath))}
           items={menuItems}
           onClose={closeMenu}
           onCloseAutoFocus={onMenuCloseAutoFocus}
@@ -1236,7 +1541,7 @@ function JsonViewBody({
         labels={labels}
         onClose={() => {
           setInspect(null);
-          scrollToPath(focusPath);
+          scrollToPath(focusKey);
         }}
         renderTree={(inner) => (
           <JsonView
@@ -1244,6 +1549,7 @@ function JsonViewBody({
             fill
             inspectRoot={false}
             summary={summary}
+            defaultExpandDepth={defaultExpandDepth}
             labels={labelsProp}
             wrap={wrap}
             onWrapChange={setWrap}

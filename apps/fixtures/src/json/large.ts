@@ -1,6 +1,7 @@
 /**
- * Payloads too large to keep as files, made on demand for the JSON view's edge stories: more rows
- * than its budget, nesting deeper than a recursive walk survives, and one very long string.
+ * Payloads too large to keep as files, made on demand for the JSON view's edge stories: more
+ * members than one level shows, nesting deeper than a recursive walk survives, and one very long
+ * string.
  */
 
 /** `count` small records, as an event log's rows. */
@@ -12,6 +13,18 @@ export function largeArray(count = 50000): unknown[] {
     ok: i % 7 !== 0,
     at: 1700000000 + i * 13,
   }));
+}
+
+/** An object of `count` small records under keys `u000001`, `u000002`, …, as a table keyed by id. */
+export function largeObject(count = 5000): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (let i = 1; i <= count; i++) {
+    out[`u${String(i).padStart(6, "0")}`] = {
+      name: `user ${i}`,
+      active: i % 5 !== 0,
+    };
+  }
+  return out;
 }
 
 /** An object nested `depth` levels down, `{ "level": 1, "next": { … } }`. */

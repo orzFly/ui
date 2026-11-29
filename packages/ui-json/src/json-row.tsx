@@ -409,15 +409,21 @@ function JsonRowViewImpl({
   const reachStyle = reach && !wrap ? REACH_SELECTION : undefined;
 
   if (row.kind === "comment") {
+    // A comment its member's row reads out is hidden here, so browse mode and the keyboard,
+    // which never stops on it, hear the same tree; the hidden root's stay rows of their own.
+    const reached = row.described
+      ? ({ "aria-hidden": true } as const)
+      : ({
+          role: "treeitem",
+          "aria-level": row.depth + 1,
+          "aria-disabled": true,
+          "aria-selected": false,
+        } as const);
     return (
-      // biome-ignore lint/a11y/useFocusableInteractive: reached through the tree's aria-activedescendant; a focusable row would take a press's focus from the tree
       <div
         ref={measureRef}
         id={id}
-        role="treeitem"
-        aria-level={row.depth + 1}
-        aria-disabled
-        aria-selected={false}
+        {...reached}
         data-row="comment"
         data-index={index}
         data-path={row.path}
@@ -456,8 +462,101 @@ function JsonRowViewImpl({
     );
   }
 
+  const rowClass = cn(
+    ROW_BASE,
+    layout,
+    !inBlock && "can-hover:hover:bg-muted/70 raymond:hover:bg-transparent",
+    focused && FOCUS_RING,
+  );
+  const blockClass = cn(
+    content,
+    inBlock && cn(BLOCK_PIECE, joinsNext && JOINS_NEXT),
+    SELECTED_TEXT,
+  );
+  const ownMenu = (name: string) =>
+    reach ? (
+      // The selection's own ⋯ stands in this room.
+      <span aria-hidden className={cn(SLOT, "w-control-xs")} />
+    ) : (
+      <MenuButton
+        label={labels.rowActions(name)}
+        menu={menu}
+        // After the row's content; held at the view's right edge when the row runs past it,
+        // on the ground so the text under it does not show.
+        className={cn(
+          SLOT,
+          HELD,
+          "bg-background invisible group-hover/row:visible can-hover:group-hover/row:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible raymond:can-hover:group-hover/row:bg-background",
+          wrap ? cn("self-end", ON_LAST_LINE) : "self-center",
+          showMenu && "visible",
+        )}
+      />
+    );
+
+  if (row.kind === "bucket") {
+    return (
+      // biome-ignore lint/a11y/useFocusableInteractive: reached through the tree's aria-activedescendant; a focusable row would take a press's focus from the tree
+      <div
+        ref={measureRef}
+        id={id}
+        role="treeitem"
+        // Its label shows the range the way the tree writes it; a screen reader hears words.
+        aria-label={
+          row.keys
+            ? labels.keyRange(row.keys[0], row.keys[1])
+            : labels.itemRange(row.from, row.to)
+        }
+        aria-level={row.depth + 1}
+        aria-expanded={row.expanded}
+        aria-selected={inBlock}
+        aria-setsize={row.setSize}
+        aria-posinset={row.posInSet}
+        data-row="bucket"
+        data-index={index}
+        data-path={row.path}
+        data-focused={focused || undefined}
+        className={rowClass}
+        style={rowStyle(start, wrap)}
+      >
+        <span
+          data-in-selection={inBlock || undefined}
+          className={blockClass}
+          style={reachStyle}
+        >
+          <Gutter depth={row.depth} expandable expanded={row.expanded} />
+          <span
+            className={cn(
+              "relative flex min-w-0 flex-1 self-stretch pr-1.5",
+              wrap ? cn("items-start", PIECE_BAND) : "items-center",
+            )}
+          >
+            {/* Structure, not data: an index's grey, no key colour, no search marks. */}
+            <span
+              data-part="value"
+              data-end
+              className={cn(
+                ABOVE,
+                "text-muted-foreground",
+                wrap && "min-w-0 flex-1 truncate",
+              )}
+            >
+              {row.label}
+            </span>
+          </span>
+        </span>
+        {ownMenu(`${row.container} ${row.label}`)}
+      </div>
+    );
+  }
+
   const container = isContainer(row.kind);
   const hasKey = row.key !== null && row.index === null;
+  const said = keySelected
+    ? labels.keySelected
+    : valueSelected
+      ? labels.valueSelected
+      : null;
+  const description = [said, row.note].filter(Boolean).join(". ") || null;
   return (
     // biome-ignore lint/a11y/useFocusableInteractive: reached through the tree's aria-activedescendant; a focusable row would take a press's focus from the tree
     <div
@@ -467,52 +566,31 @@ function JsonRowViewImpl({
       aria-level={row.depth + 1}
       aria-expanded={row.expandable ? row.expanded : undefined}
       aria-selected={inBlock || valueSelected || keySelected}
+      aria-setsize={row.setSize}
+      aria-posinset={row.posInSet}
+      aria-describedby={description === null ? undefined : `${id}-note`}
       data-row="node"
       data-index={index}
       data-path={row.path}
       data-focused={focused || undefined}
-      className={cn(
-        ROW_BASE,
-        layout,
-        !inBlock && "can-hover:hover:bg-muted/70 raymond:hover:bg-transparent",
-        focused && FOCUS_RING,
-      )}
+      className={rowClass}
       style={rowStyle(start, wrap)}
     >
+      {description !== null && (
+        <span id={`${id}-note`} hidden>
+          {description}
+        </span>
+      )}
       <span
         data-in-selection={inBlock || undefined}
-        className={cn(
-          content,
-          inBlock && cn(BLOCK_PIECE, joinsNext && JOINS_NEXT),
-          SELECTED_TEXT,
-        )}
+        className={blockClass}
         style={reachStyle}
       >
-        <span
-          data-part="gutter"
-          className="flex flex-none items-start justify-end self-stretch"
-          style={{ width: `calc(${indentOf(row.depth)} + 0.875rem)` }}
-        >
-          <span
-            data-chevron={row.expandable || undefined}
-            className={cn(
-              ABOVE,
-              // Under wrap the gutter is the row's height, and the touch row's height from its
-              // top is the first line's.
-              "inline-flex h-row-dense w-3.5 flex-none -translate-x-px translate-y-px items-center justify-center text-muted-foreground touch:h-touch",
-            )}
-          >
-            {row.expandable && (
-              <ChevronRightIcon
-                aria-hidden
-                className={cn(
-                  "size-3 transition-transform motion-reduce:transition-none",
-                  row.expanded && "rotate-90",
-                )}
-              />
-            )}
-          </span>
-        </span>
+        <Gutter
+          depth={row.depth}
+          expandable={row.expandable}
+          expanded={row.expanded}
+        />
         {hasKey ? (
           <>
             <span
@@ -611,25 +689,47 @@ function JsonRowViewImpl({
           )}
         </span>
       </span>
-      {reach ? (
-        // The selection's own ⋯ stands in this room.
-        <span aria-hidden className={cn(SLOT, "w-control-xs")} />
-      ) : (
-        <MenuButton
-          label={labels.rowActions(row.path)}
-          menu={menu}
-          // After the row's content; held at the view's right edge when the row runs past it,
-          // on the ground so the text under it does not show.
-          className={cn(
-            SLOT,
-            HELD,
-            "bg-background invisible group-hover/row:visible can-hover:group-hover/row:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible raymond:can-hover:group-hover/row:bg-background",
-            wrap ? cn("self-end", ON_LAST_LINE) : "self-center",
-            showMenu && "visible",
-          )}
-        />
-      )}
+      {ownMenu(row.path)}
     </div>
+  );
+}
+
+/** A row's indent, ending in its chevron's place: a node's or a bucket's. */
+function Gutter({
+  depth,
+  expandable,
+  expanded,
+}: {
+  depth: number;
+  expandable: boolean;
+  expanded: boolean;
+}) {
+  return (
+    <span
+      data-part="gutter"
+      className="flex flex-none items-start justify-end self-stretch"
+      style={{ width: `calc(${indentOf(depth)} + 0.875rem)` }}
+    >
+      <span
+        data-chevron={expandable || undefined}
+        className={cn(
+          ABOVE,
+          // Under wrap the gutter is the row's height, and the touch row's height from its
+          // top is the first line's.
+          "inline-flex h-row-dense w-3.5 flex-none -translate-x-px translate-y-px items-center justify-center text-muted-foreground touch:h-touch",
+        )}
+      >
+        {expandable && (
+          <ChevronRightIcon
+            aria-hidden
+            className={cn(
+              "size-3 transition-transform motion-reduce:transition-none",
+              expanded && "rotate-90",
+            )}
+          />
+        )}
+      </span>
+    </span>
   );
 }
 

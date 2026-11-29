@@ -17,6 +17,14 @@ export interface JsonViewLabels {
   chars: (n: string) => string;
   /** A row's ⋯ button: "Actions for $.tools". */
   rowActions: (path: string) => string;
+  /** A bucket row's accessible name in an array: "Items 1000 to 1999". */
+  itemRange: (from: number, to: number) => string;
+  /** A bucket row's accessible name in an object: "Keys u000001 to u001000". */
+  keyRange: (first: string, last: string) => string;
+  /** Described on a row whose key alone is selected. Default "Key selected". */
+  keySelected: string;
+  /** Described on a row whose value alone is selected. Default "Value selected". */
+  valueSelected: string;
   copy: string;
   copyAsJson: string;
   copyCompact: string;
@@ -66,6 +74,10 @@ export const DEFAULT_LABELS: JsonViewLabels = {
   items: (n) => (n === 1 ? "[1 item]" : `[${n} items]`),
   chars: (n) => `${n} chars`,
   rowActions: (path) => `Actions for ${path}`,
+  itemRange: (from, to) => `Items ${from} to ${to}`,
+  keyRange: (first, last) => `Keys ${first} to ${last}`,
+  keySelected: "Key selected",
+  valueSelected: "Value selected",
   copy: "Copy",
   copyAsJson: "Copy as JSON",
   copyCompact: "Copy compact JSON",

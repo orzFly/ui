@@ -9,6 +9,7 @@ export function JsonPayload() {
     <JsonView
       document={parsed.document}
       summary={agentTraceSummary}
+      defaultExpandDepth={2}
       maxHeight={360}
     />
   );

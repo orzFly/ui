@@ -88,7 +88,8 @@ selection as it was written, its indent taken off and comments included.
   neither weighs on a page that never reads YAML or TOML.
 - Give the view a `summary` when the data has a shape a collapsed row can name. An app showing
   agent traces passes `agentTraceSummary`, so a collapsed message reads as its speaker and its
-  text, and a tool call as the call.
+  text, and a tool call as the call. A view with a `summary` passes `defaultExpandDepth={2}`, so
+  each record stays collapsed and reads as its summary.
 - In a viewer, register `jsonContent` before the code renderer: a `.json`, `.jsonc` or `.json5`
   file opens as a tree, and one that does not parse shows as text under the error. Register
   `yamlContent` beside it, from `@orz/ui-json/yaml/content`, for `.yaml` and `.yml` files, and
