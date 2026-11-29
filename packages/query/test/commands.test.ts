@@ -10,6 +10,7 @@ import {
   summarizeCommands,
 } from "../src/commands.ts";
 import type { ValueProviders } from "../src/values.ts";
+import { VERBATIM_LINES, VERBATIM_TEXT } from "./fixtures/verbatim-lines.ts";
 
 type Compiled =
   | { type: "close" }
@@ -113,6 +114,28 @@ describe("createCommandRegistry", () => {
         },
       ]),
     ).toThrow(/not "a"/);
+  });
+
+  it("rejects a verbatim argument that does not take the rest of the line", () => {
+    expect(() =>
+      createCommandRegistry([
+        {
+          ...(COMMANDS[0] as CommandDef<Compiled>),
+          args: [{ name: "a", value: { kind: "free" }, verbatim: true }],
+        },
+      ]),
+    ).toThrow(/only a rest argument may be verbatim, not "a"/);
+  });
+
+  it("rejects a verbatim argument that is also multiple", () => {
+    expect(() =>
+      createCommandRegistry([
+        {
+          ...(COMMANDS[0] as CommandDef<Compiled>),
+          args: [{ ...VERBATIM_TEXT, multiple: true }],
+        },
+      ]),
+    ).toThrow(/verbatim argument "text" cannot be multiple/);
   });
 });
 
@@ -460,6 +483,71 @@ describe("a rest argument", () => {
     expect(words.map((w) => [w.start, w.end, w.raw])).toEqual([
       [8, 17, "Won't fix"],
     ]);
+  });
+});
+
+type Said = { type: "me"; text: string } | { type: "note"; who: string };
+
+const said = createCommandRegistry<Said>([
+  {
+    name: "me",
+    detail: "say what you are doing",
+    args: [VERBATIM_TEXT],
+    summarize: ([text]) => `me ${text}`,
+    compile: ([text]) => ({ type: "me", text: text as string }),
+  },
+  {
+    name: "note",
+    detail: "a note for someone",
+    args: [{ name: "who", value: { kind: "free" } }, VERBATIM_TEXT],
+    summarize: ([who]) => `note for ${who}`,
+    compile: ([who]) => ({ type: "note", who: who as string }),
+  },
+]);
+
+describe("a verbatim rest argument", () => {
+  it.each(VERBATIM_LINES)(
+    "reads %s as the text it was typed with",
+    (line, text) => {
+      const parsed = recognizeCommandLine(line, said);
+      expect(parsed?.args).toEqual([text]);
+      expect(parsed?.verdicts).toEqual(["valid"]);
+      expect(parsed?.compiled).toEqual({ type: "me", text });
+      expect(parseCommandLines(`Done.\n${line}`, said)).toEqual({
+        body: "Done.",
+        commands: [{ type: "me", text }],
+        invalid: [],
+        summaries: [`me ${text}`],
+      });
+    },
+  );
+
+  it("is one unquoted word over the remainder, for painting", () => {
+    const words = recognizeCommandLine('/me  "LGTM" from me ', said)?.words;
+    expect(words).toEqual([
+      {
+        start: 5,
+        end: 19,
+        raw: '"LGTM" from me',
+        value: '"LGTM" from me',
+        segments: [{ start: 5, end: 19, quoted: "none" }],
+      },
+    ]);
+  });
+
+  it("reads no escapes and expands no braces", () => {
+    expect(recognizeCommandLine("/me C:\\temp {a,b}", said)?.args).toEqual([
+      "C:\\temp {a,b}",
+    ]);
+  });
+
+  it("follows the arguments before it, which stay shell words", () => {
+    expect(
+      recognizeCommandLine(`/note 'bot one' "LGTM" from me`, said)?.args,
+    ).toEqual(["bot one", '"LGTM" from me']);
+    expect(recognizeCommandLine("/note 'bot one", said)?.reason).toBe(
+      "/note: unclosed quote",
+    );
   });
 });
 

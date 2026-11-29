@@ -90,7 +90,16 @@ const TAG_COMPLETION = `import { completionWith } from "@orz/ui-codemirror/exten
 // tagCompletionSource and snippetFieldKeys come with every completionWith.
 <MarkdownEditor extensions={completionWith([])} />`;
 
-const SLASH_COMMANDS = `const registry = createCommandRegistry<Command>([/* close, label, assign, move… */]);
+const SLASH_COMMANDS = `const registry = createCommandRegistry<Command>([
+  /* close, label, assign, move… */
+  {
+    name: "me",
+    detail: "say what you are doing",
+    args: [{ name: "text", value: { kind: "free" }, rest: true, verbatim: true }],
+    summarize: () => "me",
+    compile: ([text]) => ({ type: "me", text: String(text) }),
+  },
+]);
 
 // The options carry what the app draws them from: { value: "Done", tone: "success" },
 // { value: "bug", color: "red" }, { value: "alice", hint: "Maintainer", person }.
@@ -432,7 +441,8 @@ type DemoCommand =
   | { type: "label"; name: string }
   | { type: "hide_all"; force: boolean }
   | { type: "assign"; logins: readonly string[] }
-  | { type: "move"; status: string; assignee?: string };
+  | { type: "move"; status: string; assignee?: string }
+  | { type: "me"; text: string };
 
 // Each option carries what the app draws it from: a status its badge's tone,
 // a label its colour, a member who they are.
@@ -549,6 +559,15 @@ const registry = createCommandRegistry<DemoCommand>([
       ...(assignee === undefined ? {} : { assignee: String(assignee) }),
     }),
   },
+  {
+    name: "me",
+    detail: "say what you are doing",
+    args: [
+      { name: "text", value: { kind: "free" }, rest: true, verbatim: true },
+    ],
+    summarize: () => "me",
+    compile: ([text]) => ({ type: "me", text: String(text) }),
+  },
 ]);
 
 const getRegistry = () => registry;
@@ -579,6 +598,7 @@ const SLASH_DRAFT = [
   "/label nope",
   "/assign {alice,bot-one}",
   "/move 'In Progress' @me",
+  '/me "LGTM" from me',
   "",
 ].join("\n");
 
@@ -588,7 +608,8 @@ const SLASH_DRAFT = [
  * below is what a submit would see. Arguments are shell words, so
  * `'In Progress'` is one; `/assign {alice,bot-one}` expands to a list
  * because its argument is declared `multiple`, and `/label` takes the rest
- * of the line unquoted. `argumentOption` draws each argument row as the
+ * of the line unquoted. `/me` takes it `verbatim`, so its text keeps the
+ * quotes it opens with. `argumentOption` draws each argument row as the
  * value is drawn elsewhere: a status as its badge, a label as its chip, a
  * person with their avatar.
  */

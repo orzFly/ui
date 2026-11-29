@@ -77,15 +77,25 @@ const registry = createCommandRegistry([
     summarize: ([labels]) => `label ${[labels].flat().join(", ")}`,
     compile: ([labels]) => ({ type: "label", names: [labels].flat() }),
   },
+  {
+    name: "me",
+    detail: "say what you are doing",
+    args: [{ name: "text", value: { kind: "free" }, rest: true, verbatim: true }],
+    summarize: () => "me",
+    compile: ([text]) => ({ type: "me", text }),
+  },
 ]);
 
-parseCommandLines("Looks done.\n/label {kind:bug,area:web}\n/close", registry, providers);
-// body: "Looks done.", commands: [{ type: "label", … }, { type: "close" }]
+parseCommandLines('Looks done.\n/label {kind:bug,area:web}\n/me "LGTM" from me\n/close', registry, providers);
+// body: "Looks done.",
+// commands: [{ type: "label", … }, { type: "me", text: '"LGTM" from me' }, { type: "close" }]
 ```
 
 A command is a whole line starting with `/name`; anything else, including `/close the door`, is
-prose. Arguments are shell words, a `rest` argument takes the remainder of the line unquoted, and
-brace expansion applies only to arguments declared `multiple`, which `compile` receives as a list.
+prose. Arguments are shell words. A `rest` argument takes the remainder of the line unquoted, unless
+it starts with a quote, which makes it one word: `/label "Won't fix"`. One that is also `verbatim`
+takes the remainder as typed, quotes and all, for free text such as `/me "LGTM" from me`. Brace
+expansion applies only to arguments declared `multiple`, which `compile` receives as a list.
 A value with an `invalid` verdict, an unclosed quote or an expansion past 64 values breaks the line
 before `compile` runs; the reason lands in `invalid`.
 

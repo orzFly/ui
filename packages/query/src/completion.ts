@@ -5,7 +5,7 @@
  * slot.
  */
 
-import { type CommandRegistry, rawWord } from "./commands.ts";
+import { type CommandRegistry, foldRest, rawWord } from "./commands.ts";
 import {
   type CompiledQuerySchema,
   type QueryPart,
@@ -43,7 +43,10 @@ export type CompletionSlot =
       index: number;
       last: boolean;
       optional: boolean;
-      /** A rest argument's raw remainder, where a value goes in as typed. */
+      /**
+       * A rest argument's raw remainder, where a value goes in as typed: a
+       * verbatim one's always, any other's unless it starts with a quote.
+       */
       rest: boolean;
       inBraces: boolean;
     };
@@ -305,16 +308,7 @@ export function commandCompletionSlot<T>(
   }
 
   const last = command.args.length - 1;
-  let rest = false;
-  const restHead = words[last];
-  if (
-    command.args[last]?.rest &&
-    restHead !== undefined &&
-    !/^['"]/.test(restHead.raw)
-  ) {
-    words.splice(last, words.length - last, rawWord(line, restHead.start));
-    rest = true;
-  }
+  const rest = foldRest(command.args, words, line);
   const index = words.length - 1;
   const spec = command.args[index];
   if (spec === undefined) return null;

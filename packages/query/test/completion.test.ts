@@ -25,6 +25,7 @@ import {
   type ValueSpec,
 } from "../src/values.ts";
 import { todouQualifiers, todouSchema } from "./fixtures/todou-schema.ts";
+import { VERBATIM_LINES, VERBATIM_TEXT } from "./fixtures/verbatim-lines.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -485,6 +486,23 @@ const registry = createCommandRegistry([
     summarize: () => "",
     compile: () => 1,
   },
+  {
+    name: "me",
+    detail: "",
+    args: [VERBATIM_TEXT],
+    summarize: () => "",
+    compile: () => 1,
+  },
+  {
+    name: "note",
+    detail: "",
+    args: [
+      { name: "who", value: MEMBER },
+      { ...VERBATIM_TEXT, value: NAMED },
+    ],
+    summarize: () => "",
+    compile: () => 1,
+  },
 ]);
 
 const slotAt = (line: string) => commandCompletionSlot(registry, line);
@@ -592,6 +610,40 @@ describe("command slots", () => {
       typed: "{In,No",
       inBraces: false,
     });
+  });
+});
+
+describe("a verbatim rest argument's slot", () => {
+  it.each(VERBATIM_LINES)("is the raw remainder in %s", (line, text) => {
+    expect(argument(line)).toMatchObject({
+      from: 4,
+      to: line.length,
+      typed: text,
+      index: 0,
+      last: true,
+      rest: true,
+    });
+  });
+
+  it("is the raw remainder after the arguments before it", () => {
+    expect(argument("/note alice ")).toMatchObject({
+      index: 1,
+      from: 12,
+      typed: "",
+      rest: true,
+    });
+    expect(argument(`/note 'bot one' "In Pro`)).toMatchObject({
+      index: 1,
+      from: 16,
+      typed: '"In Pro',
+      rest: true,
+    });
+  });
+
+  it("takes a value in as it is, quotes and all", () => {
+    const slot = argument('/note alice "In');
+    expect(quoteArgument(slot, "Won't fix")).toBe("Won't fix");
+    expect(quoteArgument(slot, '"LGTM" from me')).toBe('"LGTM" from me');
   });
 });
 

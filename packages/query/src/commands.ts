@@ -31,8 +31,19 @@ export type ArgSpec = {
   value: ValueSpec;
   /** Only trailing arguments may be optional. */
   optional?: boolean;
-  /** The last argument may take the rest of the line. */
+  /**
+   * The last argument may take the rest of the line, read raw: `/label In
+   * Progress` needs no quotes. Text that starts with a quote is one shell
+   * word instead, so `/label "Won't fix"` is `Won't fix`.
+   */
   rest?: boolean;
+  /**
+   * With `rest`, the argument is the text as typed even when it starts with
+   * a quote: quotes, backslashes and braces are ordinary characters and no
+   * quote is ever left open, so free text such as `/me "LGTM" from me` keeps
+   * its quotes.
+   */
+  verbatim?: boolean;
   /** Brace expansion applies, and the argument is a list. */
   multiple?: boolean;
 };
@@ -69,7 +80,9 @@ const COMMAND_NAME = /^[a-z0-9-]+$/;
  * Throws on a name no line could ever spell and on a name given twice, which
  * would silently shadow the first: both are mistakes in the caller's list,
  * not in user input. So are a required argument after an optional one and a
- * rest argument that is not last, since no line could reach them.
+ * rest argument that is not last, since no line could reach them, and a
+ * verbatim argument that does not take the rest of the line, or is
+ * `multiple`, which would expand the braces it keeps.
  */
 export function createCommandRegistry<T>(
   commands: readonly CommandDef<T>[],
@@ -85,6 +98,16 @@ export function createCommandRegistry<T>(
       throw new Error(`slash command "${command.name}" is defined twice`);
     }
     for (const [i, arg] of command.args.entries()) {
+      if (arg.verbatim && !arg.rest) {
+        throw new Error(
+          `slash command "${command.name}": only a rest argument may be verbatim, not "${arg.name}"`,
+        );
+      }
+      if (arg.verbatim && arg.multiple) {
+        throw new Error(
+          `slash command "${command.name}": verbatim argument "${arg.name}" cannot be multiple`,
+        );
+      }
       const next = command.args[i + 1];
       if (next === undefined) continue;
       if (arg.optional && !next.optional) {
@@ -122,7 +145,8 @@ export type RecognizedLine<T> = {
   command: CommandDef<T>;
   /**
    * One word per argument typed, in the order of `args`, with offsets in the
-   * line. An unquoted rest argument is one word over the raw remainder.
+   * line. An unquoted or verbatim rest argument is one word over the raw
+   * remainder.
    */
   words: ShellWord[];
   args: ArgValue[];
@@ -152,6 +176,25 @@ export function rawWord(text: string, start: number): ShellWord {
 }
 
 /**
+ * Folds `words`, from the last argument's on, into one raw remainder of
+ * `text` when that argument reads it raw: a verbatim one always, any other
+ * rest argument unless its text starts with a quote. True when it folded.
+ */
+export function foldRest(
+  args: readonly ArgSpec[],
+  words: ShellWord[],
+  text: string,
+): boolean {
+  const last = args.length - 1;
+  const spec = args[last];
+  const head = words[last];
+  if (!spec?.rest || head === undefined) return false;
+  if (!spec.verbatim && /^['"]/.test(head.raw)) return false;
+  words.splice(last, words.length - last, rawWord(text, head.start));
+  return true;
+}
+
+/**
  * The words after the command name, one per argument, or null when there
  * are too few for the required arguments or too many for the command: then
  * the line is not that command and stays prose, so `/close the door` is a
@@ -160,7 +203,8 @@ export function rawWord(text: string, start: number): ShellWord {
  *
  * A rest argument whose text does not start with a quote is the raw
  * remainder, so `/label In Progress` and `/status Won't fix` need no quoting
- * and no escape is processed. A quoted one is a shell word like any other.
+ * and no escape is processed. A quoted one is a shell word like any other,
+ * unless the argument is verbatim: then it is the raw remainder too.
  */
 function argumentWords<T>(
   command: CommandDef<T>,
@@ -168,15 +212,7 @@ function argumentWords<T>(
   nameEnd: number,
 ): ShellWord[] | null {
   const words = shellWords(text.slice(nameEnd), nameEnd);
-  const last = command.args.length - 1;
-  const head = words[last];
-  if (
-    command.args[last]?.rest &&
-    head !== undefined &&
-    !/^['"]/.test(head.raw)
-  ) {
-    words.splice(last, words.length - last, rawWord(text, head.start));
-  }
+  foldRest(command.args, words, text);
   const required = command.args.filter((arg) => !arg.optional).length;
   const unclosed = words.at(-1)?.unclosed === true;
   if (
