@@ -18,6 +18,20 @@ const noSubscribe = () => () => {};
 
 const FIELD = 'input, textarea, [contenteditable="true"]';
 
+function selectText(field: HTMLElement | null | undefined) {
+  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
+    field.select();
+}
+
+/** What a `ToolbarSearch`'s `ref` reaches. */
+export interface ToolbarSearchHandle {
+  /**
+   * Focuses the field and selects its text, opening it first when it has given way to its icon:
+   * a view's Ctrl+F, when its search stands in a bar it does not own.
+   */
+  focus(): void;
+}
+
 export interface ToolbarSearchProps {
   value?: string;
   defaultValue?: string;
@@ -42,6 +56,7 @@ export interface ToolbarSearchProps {
    * Pass `value` too, so the search knows whether it is empty.
    */
   children?: React.ReactNode;
+  ref?: React.Ref<ToolbarSearchHandle>;
 }
 
 /**
@@ -68,6 +83,7 @@ export function ToolbarSearch({
   priority,
   className,
   children,
+  ref,
 }: ToolbarSearchProps) {
   const [own, setOwn] = React.useState(defaultValue ?? "");
   const text = value ?? own;
@@ -77,6 +93,8 @@ export function ToolbarSearch({
   const field = React.useRef<HTMLDivElement>(null);
   const icon = React.useRef<HTMLButtonElement>(null);
   const focusField = React.useRef(false);
+  /** The field's text is selected as it takes the focus. */
+  const selectField = React.useRef(false);
   const focusIcon = React.useRef(false);
   /** The clear button had the focus, and goes when the field empties. */
   const clearFocused = React.useRef(false);
@@ -124,9 +142,12 @@ export function ToolbarSearch({
     }
     if (focusField.current && !iconView) {
       focusField.current = false;
-      field.current
-        ?.querySelector<HTMLElement>(FIELD)
-        ?.focus({ preventScroll: true });
+      const target = field.current?.querySelector<HTMLElement>(FIELD);
+      target?.focus({ preventScroll: true });
+      if (selectField.current) {
+        selectField.current = false;
+        selectText(target);
+      }
     }
     if (focusIcon.current && iconView) {
       focusIcon.current = false;
@@ -138,6 +159,20 @@ export function ToolbarSearch({
     focusField.current = true;
     setPinned(true);
   };
+
+  React.useImperativeHandle(ref, () => ({
+    focus() {
+      if (iconView) {
+        // The field opens, and the effect focuses it.
+        selectField.current = true;
+        open();
+        return;
+      }
+      const target = field.current?.querySelector<HTMLElement>(FIELD);
+      target?.focus({ preventScroll: true });
+      selectText(target);
+    },
+  }));
   // An empty field goes back to its icon, which takes the focus; one with a
   // query stays, and keeps it.
   const close = () => {
