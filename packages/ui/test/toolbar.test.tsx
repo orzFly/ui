@@ -168,6 +168,41 @@ describe("Toolbar", () => {
     expect(tabStops(bar)).toEqual(["Snooze"]);
   });
 
+  it("gives the stop past a command its caller undisplays, and back once it shows", async () => {
+    render(
+      <Toolbar aria-label="Thread">
+        <ToolbarButton aria-label="Back" style={{ display: "none" }}>
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    const bar = screen.getByRole("toolbar", { name: "Thread" });
+    const back = bar.querySelector<HTMLElement>("[aria-label=Back]");
+    if (!back) throw new Error("no Back");
+    expect(back.tabIndex).toBe(-1);
+    expect(tabStops(bar)).toEqual(["Archive"]);
+    // A wider window shows it, and the bar lays itself out again.
+    back.style.display = "";
+    await layout.resize(900);
+    expect(tabStops(bar)).toEqual(["Back"]);
+  });
+
+  it("keeps its stop while it is hidden from outside", async () => {
+    render(
+      <div style={{ display: "none" }}>
+        <Commands />
+      </div>,
+    );
+    await settle();
+    expect(
+      document.querySelector<HTMLElement>("[aria-label=Archive]")?.tabIndex,
+    ).toBe(0);
+  });
+
   it("hides labels on a fine pointer, keeping the button, its name and a tooltip", async () => {
     render(
       <Toolbar aria-label="Message">

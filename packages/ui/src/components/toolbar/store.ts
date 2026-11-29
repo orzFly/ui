@@ -224,16 +224,19 @@ export class ToolbarStore extends OverflowStore<
   }
 
   /**
-   * For the bar's own reasons only: held in place for the ⋯ menu, disabled,
-   * or undisplayed while a search holds the bar. A bar made inert or hidden
-   * from outside keeps its stop for when it is back, which nothing here
-   * would hear.
+   * For the bar's own reasons: held in place for the ⋯ menu, disabled,
+   * undisplayed while a search holds the bar, or undisplayed inside it by
+   * the caller's class (a Back only a phone shows), which each layout looks
+   * at again. A bar made inert or hidden from outside keeps its stop for
+   * when it is back, which nothing here would hear.
    */
   private canTakeFocus(el: HTMLElement): boolean {
     const pane = this.pane;
     if (!pane?.contains(el) || el.matches(":disabled")) return false;
     const inert = el.closest("[inert]");
     if (inert && inert !== pane && pane.contains(inert)) return false;
+    for (let at: Element | null = el; at && at !== pane; at = at.parentElement)
+      if (getComputedStyle(at).display === "none") return false;
     return (
       !this.result.takeover || el.closest("[data-slot=toolbar-search]") !== null
     );
@@ -435,6 +438,9 @@ export class ToolbarStore extends OverflowStore<
       units.push(unit);
     }
     this.hold(tallest);
+    // A part the caller's class shows or hides at a width moves no other
+    // part, so the result, and the render that would ask, may stay the same.
+    this.scheduleStop();
     return solveToolbar({
       availableWidth: available,
       gap,
