@@ -14,6 +14,7 @@ import {
   SunIcon,
 } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Button } from "../src/components/button.tsx";
 import {
   ThemeMenu,
   type ThemeMenuProps,
@@ -23,6 +24,7 @@ import {
   ThemeProvider,
   type ThemeStore,
 } from "../src/theme/index.ts";
+import { drawnIconSize } from "./icon-size.ts";
 import {
   bothStyles,
   dusk,
@@ -144,6 +146,18 @@ function row(text: string) {
 }
 
 const settle = () => act(() => vi.advanceTimersByTime(80));
+
+/** The size a plain Button of this size draws an icon at. */
+function buttonIconSize(size: "icon-xs" | "icon-sm") {
+  const view = render(
+    <Button size={size} aria-label="Plain">
+      <SunIcon />
+    </Button>,
+  );
+  const drawn = drawnIconSize(view.getByRole("button", { name: "Plain" }));
+  view.unmount();
+  return drawn;
+}
 
 describe("ThemeMenu: filtering", () => {
   it("lists the themes in store order, unfiltered", () => {
@@ -738,6 +752,12 @@ describe("ThemeMenu: trigger", () => {
     expect(button.getAttribute("title")).toBe("Theme");
     expect(button.dataset.variant).toBe("ghost");
   });
+
+  it("draws the ghost button's icon as any button of its size does", () => {
+    setup();
+    const button = screen.getByRole("button", { name: "Theme" });
+    expect(drawnIconSize(button)).toBe(buttonIconSize("icon-sm"));
+  });
 });
 
 describe("ThemeMenu: onCustomize", () => {
@@ -764,6 +784,7 @@ describe("ThemeMenu: onCustomize", () => {
     const edit = screen.getByRole("button", { name: "Edit Sunrise" });
     // A Button, so it takes the style's xs size and a touch hit area.
     expect(edit.dataset.size).toBe("icon-xs");
+    expect(drawnIconSize(edit)).toBe(buttonIconSize("icon-xs"));
     fireEvent.click(edit);
     expect(onCustomize).toHaveBeenLastCalledWith("custom-sunrise", "ui");
     expect(screen.queryByRole("combobox")).toBeNull();

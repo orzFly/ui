@@ -517,7 +517,10 @@ export function ThemeMenu({
               onCustomize(theme.id, slot);
             }}
           >
-            <PencilIcon className="size-3.5" />
+            {/* The row gives an icon that sets no size its own 16px, in a
+                rule that comes after Button's, so the pencil carries
+                icon-xs's size itself. */}
+            <PencilIcon className="size-3" />
           </Button>
         )}
         <SchemeMarks theme={theme} />
@@ -648,7 +651,7 @@ export function ThemeMenu({
         trigger({ Icon, label })
       ) : (
         <Button variant="ghost" size="icon-sm" aria-label={label} title={label}>
-          <Icon className="size-4" />
+          <Icon />
         </Button>
       )}
     </FilterMenu>

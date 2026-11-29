@@ -13,17 +13,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
-
-const ICON_SIZE = "[&_svg:not([class*='size-'])]:size-";
-
-/** The size class a button gives an icon that sets none of its own. */
-const iconSize = (button: HTMLElement) => {
-  const sizes = button.className
-    .split(/\s+/)
-    .filter((each) => each.startsWith(ICON_SIZE));
-  expect(sizes).toHaveLength(1);
-  return sizes[0];
-};
+import { iconSize } from "./icon-size.ts";
 
 describe("Button icon sizes", () => {
   // A command whose words a toolbar hides turns from the text size to its
