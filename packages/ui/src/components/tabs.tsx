@@ -4,7 +4,7 @@ import { Tabs as TabsPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
-import { Frame, FrameBar } from "./frame.tsx";
+import { Frame } from "./frame.tsx";
 
 // A panel reads its own set's variant: a set nested in a framed one's panel
 // is not framed.
