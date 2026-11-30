@@ -4,6 +4,7 @@ import {
   ContentFallback,
   ContentLoading,
   type ContentProps,
+  type ContentRendererProps,
   type ContentSource,
   ContentTitleBarControls,
   ContentTitleBarCopy,
@@ -13,6 +14,7 @@ import {
   useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
+  useContentView,
   useSourceText,
 } from "@orz/ui-content";
 import {
@@ -21,6 +23,7 @@ import {
   ContentDownload,
   ContentFrame,
   ContentHeader,
+  ContentSourceToggle,
   useAttachmentViewer,
   useCanPreview,
   useContentCollapse,
@@ -41,17 +44,19 @@ const DOCUMENT_MAX_HEIGHT = "32rem";
 const FENCE_CUT_LINES = 30;
 
 /**
- * What a view lent a bar puts in it: its parts, then the one Copy. Its line count is what the
- * surface reports: in its status line where it has one (the viewer's footer), and otherwise in the
- * bar's meta, after a card's size.
+ * What a view lent a bar puts in it: its parts, in `tools` where they stand ahead of Source, then
+ * the one Copy. Its line count is what the surface reports: in its status line where it has one
+ * (the viewer's footer), and otherwise in the bar's meta, after a card's size.
  */
 function Lend({
   slot,
+  tools = slot,
   status,
   parts,
   lent,
 }: {
   slot: ContentTitleBarSlot;
+  tools?: ContentTitleBarSlot;
   status?: ContentTitleBarSlot;
   parts: ReactNode;
   lent: AnsiViewLent;
@@ -59,7 +64,7 @@ function Lend({
   const { copy, count } = lent;
   return (
     <>
-      <ContentTitleBarControls slot={slot}>{parts}</ContentTitleBarControls>
+      <ContentTitleBarControls slot={tools}>{parts}</ContentTitleBarControls>
       {count !== undefined &&
         (status === undefined ? (
           <ContentTitleBarMeta slot={slot}>{count}</ContentTitleBarMeta>
@@ -86,7 +91,7 @@ function TooLargeFile({
   );
 }
 
-interface FileProps extends ContentProps {
+interface FileProps extends ContentRendererProps {
   source: FileSource;
   levels: boolean;
 }
@@ -98,7 +103,7 @@ function OwnFile({
   className,
   levels,
   text,
-}: FileProps & { text: string }) {
+}: Omit<FileProps, "Next"> & { text: string }) {
   const viewer = useAttachmentViewer();
   const inViewer = useViewerImage() !== null;
   const canPreview = useCanPreview(source);
@@ -125,11 +130,10 @@ function OwnFile({
   );
 }
 
-function LoadedFile({ source, placement, className, levels }: FileProps) {
+function LoadedFile(props: FileProps) {
+  const { source, placement, className, levels } = props;
   const text = useSourceText(source);
   const titleBar = useContentTitleBar(source);
-  const status = useContentStatusBar(source);
-  const collapse = useContentCollapse();
   if (text.status === "loading") {
     return <ContentLoading className={className} />;
   }
@@ -168,6 +172,51 @@ function LoadedFile({ source, placement, className, levels }: FileProps) {
       />
     );
   }
+  return <LentFile {...props} text={shown} slot={titleBar} />;
+}
+
+/**
+ * A log file in the bar a surface lends (a card's header, the viewer's title bar): the log, or,
+ * with Source, its text as the renderers after this one draw it (`codeContent`).
+ */
+function LentFile({
+  source,
+  placement,
+  className,
+  levels,
+  Next,
+  text,
+  slot,
+}: FileProps & { text: string; slot: ContentTitleBarSlot }) {
+  const status = useContentStatusBar(source);
+  const collapse = useContentCollapse();
+  const { view, setView, switchable } = useContentView(source, {
+    initial: "rendered",
+    rendered: true,
+  });
+  // The log's own tools, lent here so that they stand ahead of Source in one
+  // place: lent to the bar itself, they would come back after Source each
+  // time the log does.
+  const tools = useContentTitleBarSlot();
+  const controls = (
+    <ContentTitleBarControls slot={slot}>
+      <ContentTitleBarOutlet slot={tools} />
+      {switchable && (
+        <ContentSourceToggle
+          on={view === "source"}
+          onToggle={() => setView(view === "source" ? "rendered" : "source")}
+        />
+      )}
+    </ContentTitleBarControls>
+  );
+  if (view === "source") {
+    return (
+      <>
+        {controls}
+        <Next source={source} placement={placement} className={className} />
+      </>
+    );
+  }
   // Lent a bar, the surface frames the log, names it and offers its download:
   // the view draws none of these, and fills the surface to its edges. Its own
   // row gone, a log at the document's cap no longer outgrows a card's cut, so
@@ -175,32 +224,41 @@ function LoadedFile({ source, placement, className, levels }: FileProps) {
   // laying out no more rows than that; shown whole, the document's cap again.
   const cut = collapse !== null && !collapse.expanded;
   return (
-    <div
-      data-content-flush=""
-      className={cn(
-        placement === "viewer" && "h-(--attachment-pane-height)",
-        className,
-      )}
-    >
-      <AnsiView
-        chrome="file"
-        levels={levels}
-        filename={source.name}
-        text={shown}
-        maxHeight={
-          placement === "viewer"
-            ? undefined
-            : cut
-              ? "100vh"
-              : DOCUMENT_MAX_HEIGHT
-        }
-        toolbar={(parts, lent) => (
-          <Lend slot={titleBar} status={status} parts={parts} lent={lent} />
+    <>
+      {controls}
+      <div
+        data-content-flush=""
+        className={cn(
+          placement === "viewer" && "h-(--attachment-pane-height)",
+          className,
         )}
-        frame={false}
-        className={cn(placement === "viewer" && "h-full")}
-      />
-    </div>
+      >
+        <AnsiView
+          chrome="file"
+          levels={levels}
+          filename={source.name}
+          text={text}
+          maxHeight={
+            placement === "viewer"
+              ? undefined
+              : cut
+                ? "100vh"
+                : DOCUMENT_MAX_HEIGHT
+          }
+          toolbar={(parts, lent) => (
+            <Lend
+              slot={slot}
+              tools={tools}
+              status={status}
+              parts={parts}
+              lent={lent}
+            />
+          )}
+          frame={false}
+          className={cn(placement === "viewer" && "h-full")}
+        />
+      </div>
+    </>
   );
 }
 
@@ -312,7 +370,8 @@ function Source({
   placement,
   className,
   levels,
-}: ContentProps & { levels: boolean }) {
+  Next,
+}: ContentRendererProps & { levels: boolean }) {
   if (source.kind === "file") {
     return (
       <AnsiFile
@@ -320,6 +379,7 @@ function Source({
         placement={placement}
         className={className}
         levels={levels}
+        Next={Next}
       />
     );
   }
@@ -333,10 +393,10 @@ function Source({
   );
 }
 
-export function Ansi(props: ContentProps) {
+export function Ansi(props: ContentRendererProps) {
   return <Source {...props} levels={false} />;
 }
 
-export function Log(props: ContentProps) {
+export function Log(props: ContentRendererProps) {
   return <Source {...props} levels />;
 }

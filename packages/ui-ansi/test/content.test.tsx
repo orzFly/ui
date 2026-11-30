@@ -1,10 +1,12 @@
 import {
   Content,
+  type ContentRenderer,
   ContentRenderers,
   type ContentSource,
   type Placement,
   preloadRenderers,
 } from "@orz/ui-content";
+import { attachmentCard } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -113,6 +115,46 @@ describe("loading the view", () => {
     );
     expect(await screen.findByTestId("ansi-view")).not.toBeNull();
     expect(container.querySelector("[data-slot=content-loading]")).toBeNull();
+  });
+});
+
+describe("a file's source", () => {
+  /** Stands in for `codeContent`: what draws the capture as written. */
+  const code: ContentRenderer = {
+    name: "code",
+    accepts: (source) => source.kind === "file",
+    Component: ({ source }) => (
+      <pre data-testid="code">{source.kind === "file" ? source.name : ""}</pre>
+    ),
+  };
+
+  it("is a press away in an embed card", async () => {
+    render(
+      <ContentRenderers renderers={[attachmentCard(), ansiContent, code]}>
+        <Content
+          source={file("build.ansi", {
+            mime: "text/x-ansi",
+            size: 5,
+            load: async () => "\x1b[31mred\x1b[0m",
+          })}
+          placement="document"
+        />
+      </ContentRenderers>,
+    );
+    await screen.findByTestId("ansi-view");
+    const header = document.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    const source = within(header).getByRole("button", { name: "Source" });
+    expect(source.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(source);
+    expect(screen.getByTestId("code").textContent).toBe("build.ansi");
+    expect(screen.queryByTestId("ansi-view")).toBeNull();
+  });
+
+  it("is not offered for a fence", () => {
+    draw(inline("\x1b[31mred\x1b[0m", "ansi"));
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });
 });
 

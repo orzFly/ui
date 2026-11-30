@@ -2,6 +2,7 @@ import { Toolbar } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import {
   Content,
+  type ContentRenderer,
   ContentRenderers,
   type ContentSource,
   ContentStatusBar,
@@ -16,8 +17,17 @@ import {
   attachmentCard,
   ContentCollapse,
   ContentCollapseBody,
+  type FileSource,
+  useAttachmentViewer,
 } from "@orz/ui-content/attachment";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, logContent } from "../src/content.tsx";
@@ -276,6 +286,98 @@ describe("file", () => {
     expect(load).not.toHaveBeenCalled();
     expect(screen.getByText(/Too large to preview/)).toBeTruthy();
     expect(screen.queryByTestId("ansi-view")).toBeNull();
+  });
+});
+
+describe("a file's source", () => {
+  /** Stands in for `codeContent`: what draws the log as written. */
+  const code: ContentRenderer = {
+    name: "code",
+    accepts: (source) => source.kind === "file",
+    Component: ({ source }) => (
+      <pre data-testid="code">{source.kind === "file" ? source.name : ""}</pre>
+    ),
+  };
+  const log = () =>
+    file("server.log", {
+      mime: "text/plain",
+      size: 11,
+      load: async () => "ERROR down\n",
+    }) as FileSource;
+
+  function Open({ target }: { target: FileSource }) {
+    const viewer = useAttachmentViewer();
+    return (
+      <button type="button" onClick={() => viewer?.show(target)}>
+        open
+      </button>
+    );
+  }
+
+  function drawCard(source: FileSource) {
+    return render(
+      <ContentRenderers renderers={[attachmentCard(), logContent, code]}>
+        <AttachmentViewerProvider>
+          <Content source={source} placement="document" />
+          <Open target={source} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+  }
+
+  const pressed = (root: HTMLElement) =>
+    within(root)
+      .getByRole("button", { name: "Source" })
+      .getAttribute("aria-pressed");
+
+  it("is a press away in an embed card, after the log's own tools", async () => {
+    drawCard(log());
+    await screen.findByTestId("ansi-view");
+    expect(pressed(header())).toBe("false");
+    const names = commands(header()).map(
+      (b) => b.getAttribute("aria-label") ?? b.textContent,
+    );
+    expect(names.indexOf("part")).toBeLessThan(names.indexOf("Source"));
+    fireEvent.click(within(header()).getByRole("button", { name: "Source" }));
+    expect(screen.getByTestId("code").textContent).toBe("server.log");
+    expect(screen.queryByTestId("ansi-view")).toBeNull();
+    expect(within(header()).queryByRole("button", { name: "part" })).toBeNull();
+    expect(pressed(header())).toBe("true");
+  });
+
+  it("is a press away in the viewer", async () => {
+    drawCard(log());
+    await screen.findByTestId("ansi-view");
+    fireEvent.click(screen.getByText("open"));
+    const dialog = screen.getByRole("dialog");
+    await within(dialog).findByTestId("ansi-view");
+    const bar = dialog.querySelector(
+      "[data-slot=dialog-title-bar]",
+    ) as HTMLElement;
+    expect(pressed(bar)).toBe("false");
+    fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
+    expect(within(dialog).getByTestId("code").textContent).toBe("server.log");
+  });
+
+  it("opens in the viewer when the card shows it", async () => {
+    drawCard(log());
+    await screen.findByTestId("ansi-view");
+    fireEvent.click(within(header()).getByRole("button", { name: "Source" }));
+    fireEvent.click(within(header()).getByLabelText("Open in the viewer"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("code").textContent).toBe("server.log"),
+    );
+    expect(
+      pressed(
+        dialog.querySelector("[data-slot=dialog-title-bar]") as HTMLElement,
+      ),
+    ).toBe("true");
+  });
+
+  it("is not offered for a fence, whose text is the document's own", () => {
+    draw(inline("ERROR down", "log"));
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });
 });
 
