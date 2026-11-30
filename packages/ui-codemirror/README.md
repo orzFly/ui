@@ -209,8 +209,11 @@ entry that renders a part with React, an `Avatar` say, and unmounts it once its 
 `completionRowClass.icon` for one whose part is an icon of the app's own (a task's status) in that
 place, or `completionRowClass.face` for one whose part (a pill, a chip) shows the label itself,
 after the type icon. An `Avatar` in a drawn row is sized to the row's line, whatever size it was
-given, so the row is as tall as the rest, and centred on the icon column, so its label starts where
-every row's does, as a face row's part does; the label is then set as words. An icon row is a
+given and however the app wrapped it, so the row is as tall as the rest, and centred on the icon
+column, so its label starts where every row's does, as a face row's part does; the label is then
+set as words. One wearing an `AvatarBadge`, an agent's bot say, stands a step larger, and its badge
+holds its icon in the avatar's corner, short of the label. Put a badge on the avatar as
+`AvatarBadge` rather than drawing one beside it: the row sizes the avatar, not what wraps it. An icon row is a
 plain row with its icon drawn: the icon is sized to the column and centred on the row's line, the
 label stays code, and a part after the detail (a status at the row's end) stands on the detail's
 baseline.

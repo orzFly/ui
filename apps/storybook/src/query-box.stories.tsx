@@ -6,7 +6,7 @@ import {
 } from "@orz/fixtures/query.ts";
 import { TASKS } from "@orz/fixtures/tasks.ts";
 import { type CompiledQuerySchema, defineQuerySchema } from "@orz/query";
-import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
+import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { QueryBox } from "@orz/ui/components/query-box";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@orz/ui/hooks/use-query-history";
 import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FolderIcon, SearchIcon, SquareDotIcon } from "lucide-react";
+import { BotIcon, FolderIcon, SearchIcon, SquareDotIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
@@ -105,12 +105,13 @@ const history = useQueryHistory({ storageKey: "app:search-history", scope: "issu
 
 // Written by hand: `renderValue`'s body is the story's point, and the
 // generated snippet prints a function as `() => {}`.
-const valueSource = `import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
+const valueSource = `import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { QueryBox } from "@orz/ui/components/query-box";
 
 // The options carry what the app draws them from; the member search answers
-// \`@me\` too, with who that is.
+// \`@me\` too, with who that is. An agent's avatar wears a badge.
+const agents = new Set(["bot-one", "claude-agent"]);
 const providers: ValueProviders = {
   label: { options: labels.map(({ name, color }) => ({ value: name, color })) },
   member: { search: (prefix, signal) => searchMembers(prefix, signal) },
@@ -134,6 +135,11 @@ const providers: ValueProviders = {
         leading: (
           <Avatar size="sm">
             <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
+            {agents.has(login) && (
+              <AvatarBadge>
+                <BotIcon />
+              </AvatarBadge>
+            )}
           </Avatar>
         ),
       };
@@ -415,11 +421,15 @@ export const StoredHistory: Story = {
   },
 };
 
+/** The members who are programs, whose avatar wears a bot. */
+const AGENTS = new Set(["bot-one", "claude-agent"]);
+
 /**
  * Values drawn as the app draws them elsewhere: type `label:` for each
- * label's chip, or `assignee:` for each member's avatar. The member search
- * restates `@me` with who that is, and when it answers, `@me` gains its
- * avatar in the place it already had rather than appearing twice.
+ * label's chip, or `assignee:` for each member's avatar, an agent's wearing
+ * an `AvatarBadge`. The member search restates `@me` with who that is, and
+ * when it answers, `@me` gains its avatar in the place it already had rather
+ * than appearing twice.
  */
 export const RenderValue: Story = {
   args: {
@@ -441,6 +451,11 @@ export const RenderValue: Story = {
           leading: (
             <Avatar size="sm">
               <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
+              {AGENTS.has(login) && (
+                <AvatarBadge>
+                  <BotIcon />
+                </AvatarBadge>
+              )}
             </Avatar>
           ),
         };

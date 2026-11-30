@@ -111,8 +111,10 @@ export const completionRowClass = {
    * A drawn part (an avatar) takes the type icon's place, centred on its
    * column; the label stays, set in the UI font rather than as code, and
    * the row centres its parts and grows to hold one taller than its line.
-   * An `Avatar` there is sized to the row's line, so the row keeps its
-   * height. Only the first part before the label is placed so.
+   * An `Avatar` there is sized to the row's line however deep the app
+   * wrapped it, so the row keeps its height; one wearing an `AvatarBadge`
+   * (an agent's) stands a step larger, its badge holding its icon in the
+   * avatar's corner. Only the first part before the label is placed so.
    */
   drawn: "cm-completion-drawn",
   /**
@@ -256,13 +258,24 @@ export const completionTheme = EditorView.theme({
     marginBlock: "min(0px, (1lh - 0.875rem) / 2)",
   },
   // An avatar in the icon's place is sized to the line of the row's words,
-  // whatever size the app drew, as a QueryBox value row's is: a person's row
-  // stands as tall as the rows around it, and a person is as big here as in
-  // a search box. Raymond's size is in styles.css.
-  [`.cm-completion-drawn .${PART} > [data-slot=avatar]`]: {
+  // whatever size the app drew and however deep it wrapped it, as a QueryBox
+  // value row's is: a person's row stands as tall as the rows around it, and
+  // a person is as big here as in a search box. Raymond's size is in
+  // styles.css.
+  [`.cm-completion-drawn .${PART} [data-slot=avatar]`]: {
     width: "1.125rem",
     height: "1.125rem",
   },
+  // One wearing an `AvatarBadge` (an agent's) stands a step larger, and its
+  // badge at the size that holds an icon rather than the dot the avatar's
+  // own `size` may make it. The badge stays in the avatar's corner, short of
+  // the label.
+  [`.cm-completion-drawn .${PART} [data-slot=avatar]:has(> [data-slot=avatar-badge])`]:
+    { width: "1.25rem", height: "1.25rem" },
+  [`.cm-completion-drawn .${PART} [data-slot=avatar] > [data-slot=avatar-badge]`]:
+    { width: "0.625rem", height: "0.625rem" },
+  [`.cm-completion-drawn .${PART} [data-slot=avatar] > [data-slot=avatar-badge] > svg`]:
+    { display: "block", width: "0.5rem", height: "0.5rem" },
   ".cm-completion-drawn .cm-completionIcon, .cm-completion-icon .cm-completionIcon, .cm-completion-face .cm-completionLabel":
     { display: "none" },
   // A face's part stands where the label would, and the icon ahead of it, as

@@ -155,7 +155,10 @@ function literals(source: string): Literal[] {
       i = source.indexOf("\n", i);
       if (i < 0) break;
     } else if (char === "/" && next === "*") {
-      i = source.indexOf("*/", i) + 2;
+      // A tag cut out of a source may end inside a comment; read to the end.
+      const close = source.indexOf("*/", i);
+      if (close < 0) break;
+      i = close + 2;
     } else if (char === '"' || char === "'" || char === "`") {
       readString(char);
     } else if (char === "{" && braces.length > 0) {

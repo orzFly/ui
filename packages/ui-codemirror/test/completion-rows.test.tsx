@@ -60,6 +60,67 @@ async function open(root: HTMLElement) {
   );
 }
 
+/**
+ * Avatars drawn in each of the ways an app may: bare, wrapped in a span of its
+ * own, wearing an `AvatarBadge` (as an agent's does), and both. The markup is
+ * @orz/ui's `Avatar` and `AvatarBadge`, by their slots.
+ */
+const DRAWN: Record<string, { wrapped: boolean; badge: boolean }> = {
+  alice: { wrapped: false, badge: false },
+  newcomer: { wrapped: true, badge: false },
+  "bot-one": { wrapped: false, badge: true },
+  "claude-agent": { wrapped: true, badge: true },
+};
+
+const logins = new WeakMap<Completion, string>();
+
+const everyone: CompletionSource = (context) => {
+  const match = context.matchBefore(/@[\w-]*$/);
+  if (match === null) return null;
+  const options = Object.keys(DRAWN).map((login) => {
+    const option: Completion = { label: `@${login}` };
+    logins.set(option, login);
+    return option;
+  });
+  return { from: match.from, options, validFor: /^@[\w-]*$/ };
+};
+
+const anyAvatar = reactOption(20, "cm-completionAvatar", (completion) => {
+  const login = logins.get(completion);
+  const how = login === undefined ? undefined : DRAWN[login];
+  if (login === undefined || how === undefined) return null;
+  const avatar = (
+    <span data-slot="avatar" data-size="sm" data-login={login}>
+      {login.slice(0, 1).toUpperCase()}
+      {how.badge && (
+        <span data-slot="avatar-badge">
+          <svg />
+        </span>
+      )}
+    </span>
+  );
+  return how.wrapped ? <span className="relative">{avatar}</span> : avatar;
+});
+
+function mountWrapped() {
+  return render(
+    <MarkdownEditor
+      ariaLabel="Body"
+      extensions={completionWith([everyone], {
+        optionClass: (c) => (logins.has(c) ? completionRowClass.drawn : ""),
+        addToOptions: [anyAvatar],
+      })}
+    />,
+  );
+}
+
+async function openWrapped(root: HTMLElement) {
+  act(() => cmType(root, "@"));
+  await waitFor(() =>
+    expect(root.querySelectorAll("[data-login]")).toHaveLength(4),
+  );
+}
+
 describe("completion rows drawn by React", () => {
   it("draws a part on the rows it knows, and tags them with the row class", async () => {
     const { container } = mount();
@@ -83,6 +144,35 @@ describe("completion rows drawn by React", () => {
     drawn.dataset.slot = "avatar";
     expect(getComputedStyle(drawn).width).toBe("18px");
     expect(getComputedStyle(drawn).height).toBe("18px");
+  });
+
+  it("sizes an avatar the app wrapped as one it did not, a badged one a step larger", async () => {
+    const { container } = mountWrapped();
+    await openWrapped(container);
+    const size = (login: string) => {
+      const avatar = container.querySelector(`[data-login=${login}]`);
+      if (avatar === null) throw new Error(`no avatar for ${login}`);
+      const style = getComputedStyle(avatar);
+      return [style.width, style.height];
+    };
+    // However deep the app put it, an avatar is the line's size: how the app
+    // wraps it is not what decides.
+    expect(size("alice")).toEqual(["18px", "18px"]);
+    expect(size("newcomer")).toEqual(["18px", "18px"]);
+    // One wearing an AvatarBadge is a step up, wrapped or not, and its badge
+    // holds its icon rather than shrinking to the dot a small avatar's is.
+    expect(size("bot-one")).toEqual(["20px", "20px"]);
+    expect(size("claude-agent")).toEqual(["20px", "20px"]);
+    for (const login of ["bot-one", "claude-agent"]) {
+      const badge = container.querySelector(
+        `[data-login=${login}] > [data-slot=avatar-badge]`,
+      );
+      const icon = badge?.querySelector("svg");
+      if (!badge || !icon) throw new Error(`no badge for ${login}`);
+      expect(getComputedStyle(badge).width).toBe("10px");
+      expect(getComputedStyle(icon).display).toBe("block");
+      expect(getComputedStyle(icon).width).toBe("8px");
+    }
   });
 
   it("stands a drawn part in the icon's column, so every row's text starts at one place", async () => {
@@ -372,6 +462,17 @@ describe("completion rows under raymond", () => {
       expect(raymondValue(icon, "content", "::before")).toBe('"\\200b"');
       expect(raymondValue(icon, "font-size", "::before")).toBe(size);
       expect(raymondValue(icon, "line-height", "::before")).toBe(line);
+    }
+  });
+
+  it("keeps every avatar at the style's small size, wrapped or badged", async () => {
+    const { container } = mountWrapped();
+    await openWrapped(container);
+    for (const avatar of container.querySelectorAll("[data-login]")) {
+      expect([
+        raymondValue(avatar, "width"),
+        raymondValue(avatar, "height"),
+      ]).toEqual(["1rem", "1rem"]);
     }
   });
 

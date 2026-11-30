@@ -189,12 +189,16 @@ const COMPLETION_ICON = {
  * the icon, so the text after it starts where every row's does. Anything
  * wider, an avatar, is centred on it and reaches past it evenly into the
  * padding and the gap, rather than pushing this one row's text along.
- * An avatar is sized here to the line of the value's text (under raymond its
- * own small size, let past the line by a pixel each way), so a person's row
- * stands as tall as any other value's.
+ * An avatar is sized here to the line of the value's text however deep the
+ * app wrapped it (under raymond its own small size, let past the line by a
+ * pixel each way), so a person's row stands as tall as any other value's.
+ * One wearing an `AvatarBadge` (an agent's) stands a step larger, let past
+ * the line by a pixel each way so its row is no taller, its badge at the
+ * size that holds an icon, as in a completion row; under raymond it keeps
+ * the small size, the badge inside it.
  */
 const VALUE_LEADING =
-  "flex w-3.5 shrink-0 justify-center *:data-[slot=avatar]:size-4.5 raymond:*:data-[slot=avatar]:size-4 raymond:*:data-[slot=avatar]:-my-px";
+  "flex w-3.5 shrink-0 justify-center **:data-[slot=avatar]:size-4.5 **:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px **:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5 **:data-[slot=avatar-badge]:size-2.5 **:data-[slot=avatar-badge]:[&>svg]:block! **:data-[slot=avatar-badge]:[&>svg]:size-2 raymond:**:data-[slot=avatar]:size-4 raymond:**:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-4 raymond:**:data-[slot=avatar]:-my-px";
 
 /**
  * A ghost icon button's look, but no button: a second action inside the

@@ -1010,6 +1010,33 @@ describe("QueryBox · value rows the app draws", () => {
     });
   });
 
+  it("sizes the app's avatar however deep it put it, a badged one a step up", () => {
+    const box = mount({
+      providers: MEMBERS,
+      renderValue: () => ({ leading: <span data-slot="avatar" /> }),
+    });
+    box.type("assignee:");
+    const lead = box
+      .options()[0]
+      ?.querySelector("[data-slot=query-value-leading]");
+    const classes = [...(lead?.classList ?? [])];
+    // happy-dom compiles no Tailwind, so this holds the variants that say
+    // which avatars the sizes reach: any inside, not only a direct child.
+    const sizes = (variant: string) =>
+      classes.filter((name) => name.startsWith(variant) && /size-/.test(name));
+    expect(sizes("*:data-[slot=avatar]")).toEqual([]);
+    expect(sizes("**:data-[slot=avatar]:size")).toEqual([
+      "**:data-[slot=avatar]:size-4.5",
+    ]);
+    expect(sizes("**:data-[slot=avatar]:has-data-[slot=avatar-badge]")).toEqual(
+      ["**:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5"],
+    );
+    // No taller row for it: it reaches past the line instead.
+    expect(classes).toContain(
+      "**:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px",
+    );
+  });
+
   it("offers a value its provider restates once, in the schema's place", () => {
     const box = mount({ providers: MEMBERS });
     box.type("assignee:");

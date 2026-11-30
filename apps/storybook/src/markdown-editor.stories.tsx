@@ -20,7 +20,7 @@ import {
   type ValueOption,
   type ValueProviders,
 } from "@orz/query";
-import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
+import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import {
@@ -51,6 +51,7 @@ import {
 } from "@orz/ui-codemirror/hooks/use-staged-files";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  BotIcon,
   CircleCheckIcon,
   CircleDotIcon,
   PaperclipIcon,
@@ -77,11 +78,17 @@ const mentions: CompletionSource = (context) => {
   return { from: match.from, options };
 };
 
+// An agent's avatar wears a badge, which the row stands a step larger.
 const avatar = reactOption(20, "cm-completionAvatar", (option) => {
   const person = people.get(option);
   return person === undefined ? null : (
     <Avatar size="sm" aria-hidden>
       <AvatarFallback>{person.name[0]}</AvatarFallback>
+      {person.agent && (
+        <AvatarBadge>
+          <BotIcon />
+        </AvatarBadge>
+      )}
     </Avatar>
   );
 });
@@ -437,6 +444,9 @@ export const ImagePairOffers: Story = {
 
 const people = new WeakMap<CompletionOption, TaskPerson>();
 
+/** The people who are programs, whose avatar wears a bot. */
+const AGENTS = new Set(["bot-one", "claude-agent"]);
+
 const mentions: CompletionSource = (context) => {
   const match = context.matchBefore(/@\w*$/);
   if (match === null) return null;
@@ -459,6 +469,11 @@ const avatar = reactOption(20, "cm-completionAvatar", (option) => {
   return (
     <Avatar size="sm" aria-hidden>
       <AvatarFallback>{person.name.slice(0, 1).toUpperCase()}</AvatarFallback>
+      {AGENTS.has(person.login) && (
+        <AvatarBadge>
+          <BotIcon />
+        </AvatarBadge>
+      )}
     </Avatar>
   );
 });
@@ -471,7 +486,9 @@ const completion = completionWith([mentions], {
 /**
  * Type `@` for the stub mention source. A person's row draws an avatar with
  * React (`reactOption`) where the type icon stands, sized to the row's line
- * (`completionRowClass.drawn`). An accepted mention leaves a space that punctuation typed next replaces.
+ * (`completionRowClass.drawn`); an agent's wears an `AvatarBadge`, which
+ * stands it a step larger. An accepted mention leaves a space that
+ * punctuation typed next replaces.
  */
 export const Completion: Story = {
   args: {

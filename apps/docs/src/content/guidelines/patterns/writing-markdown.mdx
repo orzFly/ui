@@ -68,7 +68,9 @@ before the login, and a row that names a status or a label shows its pill or chi
 `reactOption` and the row classes `completionWith` takes, so the row reads the way the same thing
 reads in a picker. The avatar is sized to the row's line and centred on the icon column, as in a
 search box's suggestions, so a person is as big in both, their row no taller than the rest, and
-their name, like a pill or a chip, starts where every row's text does. A row that names a task
+their name, like a pill or a chip, starts where every row's text does. An agent's avatar wears its
+bot as an `AvatarBadge`, which stands it a step larger in both, the badge in the avatar's corner
+rather than over the name. A row that names a task
 draws the task's status icon where the type icon stands and keeps its reference as code, with the
 status at the row's end on the title's line. A slash command's arguments are such rows too: `commandCompletionSource`'s
 `argumentOption` hands each one over with the value it offers, for the app to draw as it draws

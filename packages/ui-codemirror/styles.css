@@ -69,8 +69,9 @@
     }
   }
   /* An avatar at the style's own small size, as in a QueryBox, which fills
-     that tight row exactly. */
-  & > ul > li.cm-completion-drawn .cm-completionPart > [data-slot="avatar"] {
+     that tight row exactly: one wearing a badge too, the badge drawn inside
+     it as the period drew a shortcut's arrow inside its icon. */
+  & > ul > li.cm-completion-drawn .cm-completionPart [data-slot="avatar"] {
     @variant raymond {
       width: 1rem;
       height: 1rem;
