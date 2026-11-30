@@ -6,6 +6,7 @@ import {
   useContentTitleBarSlot,
 } from "../title-bar.tsx";
 import type { ContentSource } from "../types.ts";
+import type { ContentView } from "../view.ts";
 import { ContentCollapse, ContentCollapseBody } from "./content-collapse.tsx";
 import {
   ContentDownload,
@@ -43,8 +44,12 @@ export type DocumentCardProps = {
    */
   href?: string;
   downloadUrl?: string;
-  /** Opens the full document; without it the card draws no expand controls. */
-  onExpand?: () => void;
+  /**
+   * Opens the full document, in the view the card shows: the one its body reports
+   * (`useContentView`), undefined when it reports none. Without it the card draws no expand
+   * controls.
+   */
+  onExpand?: (options: { view?: ContentView }) => void;
   /**
    * Opens the document from a plain click on its name alone, for a card with nothing drawn to
    * show bigger (a file waiting to be asked for), so no ⤢ is added. `onExpand` wins when both are
@@ -91,14 +96,19 @@ export function DocumentCard({
     meta === undefined || meta === null
       ? notes
       : [["own", meta] as const, ...notes];
+  // Read at the click: what the body shows then is what opens.
+  const expand =
+    onExpand === undefined
+      ? undefined
+      : () => onExpand({ view: slot.viewSnapshot() });
 
   return (
     <ContentFrame className={className}>
-      <ContentCollapse collapse="measure" onOpen={onExpand} lines={lines}>
+      <ContentCollapse collapse="measure" onOpen={expand} lines={lines}>
         <ContentHeader
           icon={<Icon />}
           name={
-            <ContentName href={href} onOpen={onExpand ?? onOpenName}>
+            <ContentName href={href} onOpen={expand ?? onOpenName}>
               {name}
             </ContentName>
           }
@@ -118,7 +128,7 @@ export function DocumentCard({
           {downloadUrl !== undefined && (
             <ContentDownload name={name} href={downloadUrl} />
           )}
-          {onExpand && <ContentOpen href={href} onOpen={onExpand} />}
+          {expand && <ContentOpen href={href} onOpen={expand} />}
           {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
