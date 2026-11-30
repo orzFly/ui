@@ -2,16 +2,22 @@ import { cn } from "@orz/ui/lib/utils";
 import { useState } from "react";
 import { formatSize } from "../file-kind.ts";
 import { ContentLoading } from "../loading.tsx";
-import { useContentTitleBar } from "../title-bar.tsx";
+import {
+  ContentTitleBarControls,
+  type ContentTitleBarSlot,
+  useContentTitleBar,
+} from "../title-bar.tsx";
 import type {
   ContentProps,
   ContentRendererProps,
   Placement,
 } from "../types.ts";
+import { useContentView } from "../view.ts";
 import {
   ContentDownload,
   ContentName,
   ContentOpen,
+  ContentSourceToggle,
 } from "./content-commands.tsx";
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
@@ -21,6 +27,7 @@ import {
   fileOf,
   type HtmlContentOptions,
 } from "./media-source.ts";
+import { ContentTextGate } from "./text-gate.tsx";
 import {
   type FileSource,
   useAttachmentViewer,
@@ -40,30 +47,130 @@ function useFrameEdge(source: ContentProps["source"]) {
   };
 }
 
+/**
+ * The page in its frame: filling the viewer's pane, or as tall as a card's cut and loaded once
+ * scrolled near, since a reader scrolling past never asked for it.
+ */
+function HtmlFrame({
+  file,
+  options,
+  placement,
+  edge,
+  flush,
+  className,
+}: {
+  file: FileSource;
+  options: HtmlContentOptions;
+  placement: Placement;
+  edge: string;
+  flush: string | undefined;
+  className?: string;
+}) {
+  const viewHref = useViewHref(file);
+  return (
+    // allow-scripts alone keeps the document on an opaque origin: a file
+    // served from the app's own origin with allow-same-origin could run
+    // scripts that call the app's API with the reader's cookies. Only the
+    // app knows which files it serves from a site of its own, so only its
+    // `sandbox` adds that token, wherever the frame is drawn.
+    // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
+    // allow-scripts: mail never needs a script, and the page measures it.
+    <iframe
+      src={options.src?.(file) ?? viewHref}
+      sandbox={options.sandbox?.(file) ?? "allow-scripts"}
+      title={file.name}
+      loading={placement === "document" ? "lazy" : undefined}
+      data-content-flush={flush}
+      className={cn(
+        placement === "document"
+          ? "h-[min(416px,50vh)] w-full bg-white"
+          : "h-(--attachment-pane-height) w-full bg-white",
+        edge,
+        className,
+      )}
+    />
+  );
+}
+
+/** The page or its source, in the bar the surface lends: Source switches between them. */
+function HtmlViews({
+  source,
+  placement,
+  className,
+  Next,
+  slot,
+  options,
+}: ContentRendererProps & {
+  slot: ContentTitleBarSlot;
+  options: HtmlContentOptions;
+}) {
+  const file = fileOf(source);
+  const { view, setView, switchable } = useContentView(source, {
+    initial: "rendered",
+    rendered: true,
+  });
+  return (
+    <>
+      <ContentTitleBarControls slot={slot}>
+        {switchable && (
+          <ContentSourceToggle
+            on={view === "source"}
+            onToggle={() => setView(view === "source" ? "rendered" : "source")}
+          />
+        )}
+      </ContentTitleBarControls>
+      {view === "source" ? (
+        // The frame streams the page whatever its size; the text is read
+        // and highlighted, so it waits on the surface's limits as text does.
+        <ContentTextGate file={file} placement={placement}>
+          <Next source={source} placement={placement} className={className} />
+        </ContentTextGate>
+      ) : (
+        <HtmlFrame
+          file={file}
+          options={options}
+          placement={placement}
+          edge="block"
+          flush=""
+          className={className}
+        />
+      )}
+    </>
+  );
+}
+
 /** `htmlContent`'s component, for the options it was made with. */
 export function htmlFile(options: HtmlContentOptions) {
-  return function HtmlFile({ source, className }: ContentProps) {
+  return function HtmlFile(props: ContentRendererProps) {
+    const { source, placement, className, Next } = props;
     const file = fileOf(source);
-    const viewHref = useViewHref(file);
-    const { edge, ...flush } = useFrameEdge(source);
+    const slot = useContentTitleBar(source);
+    // Loading the address before the app has looked it up would follow a
+    // redirect for an alias, or show a deleted file's error page.
+    if (file.pending) return <ContentLoading className={className} />;
+    if (slot === undefined) {
+      // In a document with no card to frame the page, it reads as the text
+      // it is; drawn into a viewer of the app's own, the frame keeps an edge.
+      if (placement === "document") return <Next {...props} />;
+      return (
+        <HtmlFrame
+          file={file}
+          options={options}
+          placement={placement}
+          edge="rounded-item border"
+          flush={undefined}
+          className={className}
+        />
+      );
+    }
     return (
-      // allow-scripts alone keeps the document on an opaque origin: a file
-      // served from the app's own origin with allow-same-origin could run
-      // scripts that call the app's API with the reader's cookies. Only the
-      // app knows which files it serves from a site of its own, so only its
-      // `sandbox` adds that token.
-      // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
-      // allow-scripts: mail never needs a script, and the page measures it.
-      <iframe
-        src={options.src?.(file) ?? viewHref}
-        sandbox={options.sandbox?.(file) ?? "allow-scripts"}
-        title={file.name}
-        {...flush}
-        className={cn(
-          "h-(--attachment-pane-height) w-full bg-white",
-          edge,
-          className,
-        )}
+      <HtmlViews
+        source={source}
+        placement={placement}
+        className={className}
+        Next={Next}
+        slot={slot}
+        options={options}
       />
     );
   };

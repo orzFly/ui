@@ -660,12 +660,209 @@ describe("the frame renderers", () => {
     expect(frame?.classList).toContain("rounded-item");
   });
 
-  it.each([
-    ["HTML", htmlContent(), "demo.html"],
-    ["PDF", pdfContent(), "paper.pdf"],
-  ])("refuses %s in document placement", (_, renderer, name) => {
-    expect(renderer.accepts(file(name), "document")).toBe(false);
-    expect(renderer.accepts(file(name), "viewer")).toBe(true);
+  it("refuses PDF in document placement", () => {
+    expect(pdfContent().accepts(file("paper.pdf"), "document")).toBe(false);
+    expect(pdfContent().accepts(file("paper.pdf"), "viewer")).toBe(true);
+  });
+
+  it("takes HTML in either placement", () => {
+    expect(htmlContent().accepts(file("demo.html"), "document")).toBe(true);
+    expect(htmlContent().accepts(file("demo.html"), "viewer")).toBe(true);
+  });
+});
+
+describe("an HTML page in a document", () => {
+  const SOURCE = "<p>Hello</p>";
+  /** Stands in for the code renderer: draws the page's text, lending its Copy. */
+  const code: ContentRenderer = {
+    name: "code",
+    accepts: (source) => source.kind === "file" && /\.html$/.test(source.name),
+    Component: function Code({ source }) {
+      const slot = useContentTitleBar(source);
+      return (
+        <>
+          {slot !== undefined && (
+            <ContentTitleBarCopy slot={slot} text={SOURCE} />
+          )}
+          <span data-testid="code">
+            code:{source.kind === "file" ? source.name : ""}
+          </span>
+        </>
+      );
+    },
+  };
+  const PAGE = [attachmentCard(), htmlContent(), code];
+  beforeAll(() => preloadRenderers(PAGE));
+
+  function drawPage(
+    source: FileSource,
+    renderers: readonly ContentRenderer[] = PAGE,
+    provider: { viewHref?: (f: FileSource) => string } | null = {},
+  ) {
+    const content = <Content source={source} placement="document" />;
+    return render(
+      <ContentRenderers renderers={renderers}>
+        {provider === null ? (
+          content
+        ) : (
+          <AttachmentViewerProvider {...provider}>
+            {content}
+          </AttachmentViewerProvider>
+        )}
+      </ContentRenderers>,
+    );
+  }
+
+  const card = (container: HTMLElement) =>
+    container.querySelector(FRAME) as HTMLElement;
+  const sourceToggle = (within_: HTMLElement) =>
+    within(within_).getByRole("button", { name: "Source" });
+
+  it("draws the page in a card in a frame of its own, at the cut's height, as the viewer sandboxes it", () => {
+    const { container } = drawPage(file("demo.html", { size: 30 }), PAGE, {
+      viewHref: (f) => `https://app.example/view/${f.name}`,
+    });
+    const frame = card(container).querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe(
+      "https://app.example/view/demo.html",
+    );
+    expect(frame?.getAttribute("sandbox")).toBe("allow-scripts");
+    expect(frame?.getAttribute("loading")).toBe("lazy");
+    expect(frame?.getAttribute("title")).toBe("demo.html");
+    expect(frame?.hasAttribute("allow")).toBe(false);
+    expect(frame?.hasAttribute("allowfullscreen")).toBe(false);
+    expect(frame?.hasAttribute("data-content-flush")).toBe(true);
+    expect(frame?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["h-[min(416px,50vh)]", "w-full"]),
+    );
+    expect(screen.queryByTestId("code")).toBeNull();
+  });
+
+  it("gives the frame in a card the address and sandbox the app picks for the file", async () => {
+    const renderers = [
+      attachmentCard(),
+      htmlContent({
+        src: (f) => `https://files.example/${f.name}`,
+        sandbox: () => "allow-scripts allow-same-origin",
+      }),
+      code,
+    ];
+    await preloadRenderers(renderers);
+    const { container } = drawPage(file("own.html", { size: 30 }), renderers);
+    const frame = card(container).querySelector("iframe");
+    expect(frame?.getAttribute("src")).toBe("https://files.example/own.html");
+    expect(frame?.getAttribute("sandbox")).toBe(
+      "allow-scripts allow-same-origin",
+    );
+  });
+
+  it("draws the page whatever its size, with no bar under it", () => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(416);
+    const { container } = drawPage(file("demo.html"));
+    expect(card(container).querySelector("iframe")).not.toBeNull();
+    expect(screen.queryByText("Preview anyway")).toBeNull();
+    expect(
+      container.querySelector("[data-slot=content-collapse-bar]"),
+    ).toBeNull();
+  });
+
+  it("draws the wait for a page the app is still looking up, and no frame", () => {
+    const { container } = drawPage(file("demo.html", { pending: true }));
+    expect(container.querySelector("iframe")).toBeNull();
+    expect(
+      card(container).querySelector("[data-slot=content-loading]"),
+    ).not.toBeNull();
+  });
+
+  it("is text where no card frames it", async () => {
+    const { container } = drawPage(file("demo.html", { size: 30 }), [
+      htmlContent(),
+      code,
+    ]);
+    expect((await screen.findByTestId("code")).textContent).toBe(
+      "code:demo.html",
+    );
+    expect(container.querySelector("iframe")).toBeNull();
+  });
+
+  it("switches the card to the page's source, which lends the card its Copy", async () => {
+    const { container } = drawPage(file("demo.html", { size: 30 }));
+    const header = card(container).querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    // The frame loads the page itself: there is no text to copy.
+    expect(within(header).queryByRole("button", { name: "Copy" })).toBeNull();
+    const toggle = sourceToggle(header);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    await act(async () => {});
+    expect(screen.getByTestId("code").textContent).toBe("code:demo.html");
+    expect(card(container).querySelector("iframe")).toBeNull();
+    expect(sourceToggle(header).getAttribute("aria-pressed")).toBe("true");
+    expect(within(header).getByRole("button", { name: "Copy" })).toBeTruthy();
+  });
+
+  it("asks before the source of a page of unknown or large size", () => {
+    for (const size of [undefined, TEXT_PREVIEW_MAX_BYTES + 1]) {
+      const { container, unmount } = drawPage(file("demo.html", { size }));
+      fireEvent.click(sourceToggle(card(container)));
+      expect(screen.queryByTestId("code")).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Preview anyway" }));
+      expect(screen.getByTestId("code")).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("opens the viewer on the page, with Source", async () => {
+    const { container } = drawPage(file("demo.html", { size: 30 }));
+    fireEvent.click(
+      within(card(container)).getByLabelText("Open in the viewer"),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.querySelector("iframe")).not.toBeNull();
+    const toggle = sourceToggle(dialog);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
+    expect(within(dialog).getByTestId("code").textContent).toBe(
+      "code:demo.html",
+    );
+    expect(dialog.querySelector("iframe")).toBeNull();
+  });
+
+  it("opens the viewer on the source when the card shows it", () => {
+    const { container } = drawPage(file("demo.html", { size: 30 }));
+    fireEvent.click(sourceToggle(card(container)));
+    fireEvent.click(
+      within(card(container)).getByLabelText("Open in the viewer"),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("code")).toBeTruthy();
+    expect(sourceToggle(dialog).getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("carries the reader's word to preview to the viewer only from the source", () => {
+    const { container, unmount } = drawPage(file("demo.html"));
+    const expand = () =>
+      fireEvent.click(
+        within(card(container)).getByLabelText("Open in the viewer"),
+      );
+    // Asked in the card's source: the viewer's source does not ask again.
+    fireEvent.click(sourceToggle(card(container)));
+    fireEvent.click(screen.getByRole("button", { name: "Preview anyway" }));
+    expand();
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByTestId("code")).toBeTruthy();
+    expect(within(dialog).queryByText("Preview anyway")).toBeNull();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+    // Back on the page, the reader saw no text: the viewer's source asks.
+    fireEvent.click(sourceToggle(card(container)));
+    expand();
+    dialog = screen.getByRole("dialog");
+    fireEvent.click(sourceToggle(dialog));
+    expect(within(dialog).getByText("Preview anyway")).toBeTruthy();
+    expect(within(dialog).queryByTestId("code")).toBeNull();
+    unmount();
   });
 });
 

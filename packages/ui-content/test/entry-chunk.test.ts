@@ -10,7 +10,7 @@ const ENTRY = fileURLToPath(
 // What the descriptions cost as measured (with the file-kind checks their `accepts` use, and
 // the bundler's glue between the chunks), plus 1 KiB; a view slipping back in adds tens of KB.
 // imageContent and attachmentCard stay in the entry on purpose, and are not measured here.
-const BUDGET = 6_000;
+const BUDGET = 7_100;
 
 it("keeps the frames' and players' views out of an app's entry chunk", async () => {
   const { bytes, report } = await rendererCost(PACKAGE, {
