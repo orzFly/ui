@@ -1,4 +1,4 @@
-import { type RefObject, useLayoutEffect, useState } from "react";
+import { type RefObject, useLayoutEffect, useRef, useState } from "react";
 
 export interface CellMetrics {
   /** The height of one visual row, in px. */
@@ -32,6 +32,54 @@ function same(a: CellMetrics, b: CellMetrics) {
 }
 
 /**
+ * Measures `el` until the returned function is called: the probe's row and cell size, and the
+ * element's content size, again as it resizes or a font loads.
+ */
+function watch(el: HTMLElement, set: (next: CellMetrics) => void): () => void {
+  // A block, so its height is the line height rather than the glyph box.
+  const probe = document.createElement("div");
+  probe.setAttribute("aria-hidden", "true");
+  probe.style.cssText =
+    "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre;";
+  probe.textContent = PROBE_TEXT;
+  el.appendChild(probe);
+
+  const measure = () => {
+    const box = probe.getBoundingClientRect();
+    const style = getComputedStyle(el);
+    const padding =
+      (Number.parseFloat(style.paddingLeft) || 0) +
+      (Number.parseFloat(style.paddingRight) || 0);
+    set({
+      rowHeight: box.height || DEFAULTS.rowHeight,
+      cellWidth: box.width / PROBE_TEXT.length || DEFAULTS.cellWidth,
+      width: Math.max(0, el.clientWidth - padding),
+      viewportHeight: el.clientHeight,
+    });
+  };
+  measure();
+
+  let live = true;
+  const fonts = typeof document !== "undefined" ? document.fonts : undefined;
+  const onFonts = () => {
+    if (live) measure();
+  };
+  fonts?.ready.then(onFonts);
+  fonts?.addEventListener?.("loadingdone", onFonts);
+  const observer =
+    typeof ResizeObserver === "undefined"
+      ? undefined
+      : new ResizeObserver(measure);
+  observer?.observe(el);
+  return () => {
+    live = false;
+    fonts?.removeEventListener?.("loadingdone", onFonts);
+    observer?.disconnect();
+    probe.remove();
+  };
+}
+
+/**
  * The row and cell size of the font inside `ref`'s element, read from a hidden
  * probe row, and the element's content size.
  */
@@ -39,53 +87,34 @@ export function useCellMetrics(
   ref: RefObject<HTMLElement | null>,
 ): CellMetrics {
   const [metrics, setMetrics] = useState(DEFAULTS);
+  // The ref object outlives its element: a caller whose layout changes around
+  // the element (a view that gains or lends its header) mounts a new one
+  // under the same ref, and the probe and the observer have to move to it,
+  // or every metric stays stale. So the element is checked after every commit.
+  const watched = useRef<{ el: HTMLElement; stop: () => void } | null>(null);
 
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
-    // A block, so its height is the line height rather than the glyph box.
-    const probe = document.createElement("div");
-    probe.setAttribute("aria-hidden", "true");
-    probe.style.cssText =
-      "position:absolute;top:0;left:0;visibility:hidden;pointer-events:none;white-space:pre;";
-    probe.textContent = PROBE_TEXT;
-    el.appendChild(probe);
+    if (watched.current?.el === el) return;
+    watched.current?.stop();
+    watched.current =
+      el === null
+        ? null
+        : {
+            el,
+            stop: watch(el, (next) =>
+              setMetrics((prev) => (same(prev, next) ? prev : next)),
+            ),
+          };
+  });
 
-    const measure = () => {
-      const box = probe.getBoundingClientRect();
-      const style = getComputedStyle(el);
-      const padding =
-        (Number.parseFloat(style.paddingLeft) || 0) +
-        (Number.parseFloat(style.paddingRight) || 0);
-      const next: CellMetrics = {
-        rowHeight: box.height || DEFAULTS.rowHeight,
-        cellWidth: box.width / PROBE_TEXT.length || DEFAULTS.cellWidth,
-        width: Math.max(0, el.clientWidth - padding),
-        viewportHeight: el.clientHeight,
-      };
-      setMetrics((prev) => (same(prev, next) ? prev : next));
-    };
-    measure();
-
-    let live = true;
-    const fonts = typeof document !== "undefined" ? document.fonts : undefined;
-    const onFonts = () => {
-      if (live) measure();
-    };
-    fonts?.ready.then(onFonts);
-    fonts?.addEventListener?.("loadingdone", onFonts);
-    const observer =
-      typeof ResizeObserver === "undefined"
-        ? undefined
-        : new ResizeObserver(measure);
-    observer?.observe(el);
-    return () => {
-      live = false;
-      fonts?.removeEventListener?.("loadingdone", onFonts);
-      observer?.disconnect();
-      probe.remove();
-    };
-  }, [ref]);
+  useLayoutEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
 
   return metrics;
 }
