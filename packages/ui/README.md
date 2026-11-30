@@ -558,6 +558,23 @@ it. A click with a modifier, a middle click or a right click is the browser's (a
 the link's own menu), and the menu stays open for the next; a row can be dragged out, onto the
 bookmarks bar, as any link can. Submenu rows take links the same way.
 
+Rows that a server answers with arrive later than the query. Pass `loading` until they are in:
+after any rows already given, the list draws placeholder rows as tall as a row of text, which wait
+as a `DelayedSkeleton` does, so a quick answer shows none; the list is
+`aria-busy`, `empty` waits for the answer, and once typing rests a screen reader hears
+`loadingLabel` (`Loading…` by default) where it would hear the count.
+
+```tsx
+<FilterMenu
+  query={query}
+  onQueryChange={setQuery}
+  sections={[{ id: "issues", rows: issues.data ?? [] }]}
+  loading={issues.loading}
+  loadingLabel="Looking up issues…"
+  …
+/>
+```
+
 `onSelect(row, event)` closes the menu after it returns unless it calls `event.preventDefault()`:
 a pick whose result comes later, where the caller closes the menu through `open` once it has, or a
 row that only completes the query. The menu then keeps its focus, its query and its highlight,

@@ -129,6 +129,11 @@ A pick that should leave the menu open calls `event.preventDefault()` in `onSele
 result comes later, where the menu closes once it has, or a row that only completes the query, as
 a reference picker's `Europe…` writes `Europe: ` into the box and lists what is in it.
 
+Rows that come from a server arrive after the menu opens and after each query. Until they do, pass
+`loading`: the list draws placeholder rows where they will stand, which wait as any skeleton does
+([Loading, empty & error](/guidelines/patterns/loading-empty-and-error/)), and `empty` is kept
+for an answer with nothing in it, so "No matches" never shows for a question still being asked.
+
 <Example of={LabelsForSelected} />
 
 **Labels** edits the labels on the tasks ticked below. With `selection="multiple"` each row is
