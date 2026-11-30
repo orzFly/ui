@@ -1,6 +1,7 @@
 /*
- * The Prohibitorum themes' shared shape. Their colours are Prohibitorum's
- * colour schemes, https://github.com/TundraWork/Prohibitorum, from
+ * The Prohibitorum theme's shape: each of Prohibitorum's colour schemes
+ * (src/prohibitorum/) is one of its variants. Their colours come from
+ * https://github.com/TundraWork/Prohibitorum,
  * dashboard/src/styles/theme.css and schemes.css at commit 6d3bc42, which are
  * Apache-2.0; see this package's NOTICE. They are modified: each token is read
  * as a browser reads it (Tailwind CSS 4.3.3's palette, then Graphite's base,
@@ -25,6 +26,7 @@ import type {
   TerminalTokens,
   Theme,
   Tokens,
+  Variant,
 } from "./types.ts";
 
 /**
@@ -131,7 +133,7 @@ function series(p: Published, fill: string, text: string): string {
 }
 
 /**
- * The terminal has no Prohibitorum colours either. Each theme draws its six
+ * The terminal has no Prohibitorum colours either. Each scheme draws its six
  * hues for its own page, or takes them from the family its page comes from,
  * normal ones at 4.5:1 and bright ones at 3:1. Black and white pair the page's
  * neutrals as Picotera's do, so the bright one of each pair is the lighter;
@@ -173,7 +175,7 @@ function terminalOf(
 function paletteOf(
   p: Published,
   scheme: ColorScheme,
-  id: string,
+  slug: string,
   side: ProSide,
 ): Palette {
   // Status text is Prohibitorum's `*-foreground`, which is what clears AA on
@@ -223,14 +225,19 @@ function paletteOf(
   return {
     tokens,
     terminal: terminalOf(p, scheme, side.ansi),
-    syntax: textMateTheme(`orz-${id}-${scheme}`, scheme, side.syntax, tokens),
+    syntax: textMateTheme(
+      `orz-${ID}-${slug}-${scheme}`,
+      scheme,
+      side.syntax,
+      tokens,
+    ),
   };
 }
 
 /**
- * AMOLED as Catppuccin's: every dark sidebar here sits below its page, so it
- * goes to black with the page, and the sidebar's highlight and border keep
- * their contrast with the sidebar instead.
+ * AMOLED as Catppuccin's: the dark sidebar sits below its page, so it goes to
+ * black with the page, and the sidebar's highlight and border keep their
+ * contrast with the sidebar instead.
  */
 function amoledOf(palette: Palette): NonNullable<Palette["variants"]> {
   // amoled() derives from oklch() values only.
@@ -257,19 +264,43 @@ function amoledOf(palette: Palette): NonNullable<Palette["variants"]> {
   };
 }
 
-/** A Prohibitorum scheme as a theme, with each side's code and terminal colours. */
-export function prohibitorumTheme(
-  id: string,
-  label: string,
-  light: Published,
-  dark: Published,
-  colours: { light: ProSide; dark: ProSide },
-): Theme {
-  const darkPalette = paletteOf(dark, "dark", id, colours.dark);
+/** One of Prohibitorum's colour schemes, both sides, with each side's code and terminal colours. */
+export interface ProScheme {
+  /** The variant's id; the first scheme is the theme's own palette instead. */
+  id: string;
+  label: string;
+  light: Published;
+  dark: Published;
+  colours: { light: ProSide; dark: ProSide };
+}
+
+const ID = "prohibitorum";
+
+/**
+ * Prohibitorum as one theme: the first scheme is its own palette, which a
+ * picker calls by the scheme's name, and each other scheme a variant that
+ * repaints both sides whole. Only the first scheme's dark side has AMOLED, as
+ * only Catppuccin's Mocha does.
+ */
+export function prohibitorumTheme([
+  first,
+  ...rest
+]: readonly ProScheme[]): Theme {
+  const sideOf = (scheme: ProScheme, side: ColorScheme) =>
+    paletteOf(scheme[side], side, scheme.id, scheme.colours[side]);
+  const variants = (side: ColorScheme): Record<string, Variant> =>
+    Object.fromEntries(
+      rest.map((scheme) => {
+        const { tokens, terminal, syntax } = sideOf(scheme, side);
+        return [scheme.id, { label: scheme.label, tokens, terminal, syntax }];
+      }),
+    );
+  const dark = sideOf(first, "dark");
   return {
-    id,
-    label,
-    light: paletteOf(light, "light", id, colours.light),
-    dark: { ...darkPalette, variants: amoledOf(darkPalette) },
+    id: ID,
+    label: "Prohibitorum",
+    defaultVariantLabel: first.label,
+    light: { ...sideOf(first, "light"), variants: variants("light") },
+    dark: { ...dark, variants: { ...variants("dark"), ...amoledOf(dark) } },
   };
 }

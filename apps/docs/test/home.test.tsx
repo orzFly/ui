@@ -191,7 +191,7 @@ describe("YourTheme", () => {
   it("presses the store's style, theme and mode", () => {
     const { buttons } = draw();
     expect(pressed(buttons("Style"))).toEqual(["Default"]);
-    expect(pressed(buttons("Theme"))).toEqual(["Default"]);
+    expect(pressed(buttons("Theme"))).toEqual(["Tessera"]);
     expect(pressed(buttons("Mode"))).toEqual(["Auto"]);
   });
 

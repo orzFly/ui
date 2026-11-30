@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   builtinThemes,
-  proNord,
+  DEFAULT_VARIANT,
+  prohibitorum,
   resolvePalette,
   schemesOf,
   type TextMateTheme,
@@ -48,27 +49,44 @@ const SWATCHES = {
   ],
 } as const;
 
-const prohibitorum = builtinThemes.filter((t) => t.id.startsWith("pro-"));
+/** A scheme's variant id: the first scheme is the theme's own palette. */
+const variantOf = (slug: string) =>
+  slug === "graphite" ? DEFAULT_VARIANT : slug;
 
-describe("the Prohibitorum themes", () => {
-  it("lists the eight schemes in Prohibitorum's order, as Pro <Name>", () => {
-    expect(prohibitorum.map((t) => [t.id, t.label])).toEqual(
-      Object.keys(SWATCHES).map((slug) => [
-        `pro-${slug}`,
-        `Pro ${slug[0].toUpperCase()}${slug.slice(1)}`,
-      ]),
-    );
+describe("the Prohibitorum theme", () => {
+  it("is one built-in theme, its variants the eight schemes in Prohibitorum's order", () => {
+    expect(
+      builtinThemes.filter((t) => t.label.includes("Prohibitorum")),
+    ).toEqual([prohibitorum]);
+    expect(variantsOf(prohibitorum)).toEqual([
+      ...Object.keys(SWATCHES).map((slug) => ({
+        id: variantOf(slug),
+        label: `${slug[0].toUpperCase()}${slug.slice(1)}`,
+      })),
+      { id: "amoled", label: "AMOLED" },
+    ]);
+  });
+
+  it("gives every scheme both sides and AMOLED to Graphite's dark side alone", () => {
+    for (const scheme of ["light", "dark"] as const) {
+      expect(Object.keys(prohibitorum[scheme]?.variants ?? {})).toEqual([
+        ...Object.keys(SWATCHES).slice(1),
+        ...(scheme === "dark" ? ["amoled"] : []),
+      ]);
+    }
   });
 
   it("paints each scheme's page and primary as its swatch shows them", () => {
     for (const [slug, [light, dark]] of Object.entries(SWATCHES)) {
-      // biome-ignore lint/style/noNonNullAssertion: the order test covers the list
-      const theme = prohibitorum.find((t) => t.id === `pro-${slug}`)!;
       for (const [scheme, [surface, accent]] of [
         ["light", light],
         ["dark", dark],
       ] as const) {
-        const tokens = resolvePalette(theme, scheme)?.tokens;
+        const tokens = resolvePalette(
+          prohibitorum,
+          scheme,
+          variantOf(slug),
+        )?.tokens;
         expect(tokens?.primary, `${slug} ${scheme}`).toBe(accent);
         // Graphite's dark swatch approximates its page, neutral-950 mixed 4%
         // toward white, which paints #141414.
@@ -79,7 +97,7 @@ describe("the Prohibitorum themes", () => {
   });
 
   it("writes status text in Prohibitorum's *-foreground colours, a scheme's own included", () => {
-    const light = resolvePalette(proNord, "light")?.tokens;
+    const light = resolvePalette(prohibitorum, "light", "nord")?.tokens;
     // red-700, emerald-700, and Nord's own amber-800 for warning text.
     expect([light?.destructive, light?.success, light?.warning]).toEqual([
       "#c10007",
@@ -87,14 +105,20 @@ describe("the Prohibitorum themes", () => {
       "#973c00",
     ]);
     // Nord dark's own red-300 for error text.
-    expect(resolvePalette(proNord, "dark")?.tokens.destructive).toBe("#ffa2a2");
+    expect(
+      resolvePalette(prohibitorum, "dark", "nord")?.tokens.destructive,
+    ).toBe("#ffa2a2");
   });
 
   it("raises the field edge off the border, which Prohibitorum draws it with", () => {
-    for (const theme of prohibitorum) {
+    for (const slug of Object.keys(SWATCHES)) {
       for (const scheme of ["light", "dark"] as const) {
-        const tokens = resolvePalette(theme, scheme)?.tokens;
-        expect(tokens?.input, `${theme.id} ${scheme}`).not.toBe(tokens?.border);
+        const tokens = resolvePalette(
+          prohibitorum,
+          scheme,
+          variantOf(slug),
+        )?.tokens;
+        expect(tokens?.input, `${slug} ${scheme}`).not.toBe(tokens?.border);
       }
     }
   });
@@ -111,20 +135,23 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
     "property",
     "parameter",
   ] as const;
-  const sides = prohibitorum.flatMap((theme) =>
-    schemesOf(theme).flatMap((scheme) =>
-      variantsOf(theme).map(({ id: variant }) => {
-        // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-        const resolved = resolvePalette(theme, scheme, variant)!;
-        return {
-          name: `${theme.id} ${scheme} ${variant}`,
-          id: theme.id,
-          scheme,
-          ...resolved,
-          syntax: resolved.syntax as TextMateTheme,
-        };
-      }),
-    ),
+  const sides = schemesOf(prohibitorum).flatMap((scheme) =>
+    variantsOf(prohibitorum).map(({ id: variant }) => {
+      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+      const resolved = resolvePalette(prohibitorum, scheme, variant)!;
+      // AMOLED repaints Graphite's dark side; on the light side it is Graphite.
+      const slug =
+        variant === DEFAULT_VARIANT || variant === "amoled"
+          ? "graphite"
+          : variant;
+      return {
+        name: `${scheme} ${variant}`,
+        slug,
+        scheme,
+        ...resolved,
+        syntax: resolved.syntax as TextMateTheme,
+      };
+    }),
   );
   const below = (rows: [string, string, string][], floor: number) =>
     rows
@@ -135,10 +162,10 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
       .filter((r) => r.ratio < floor)
       .map((r) => `${r.name} ${r.ratio.toFixed(2)}:1`);
 
-  it("gives every side a syntax theme of its own, named for the theme and side", () => {
-    for (const { name, id, scheme, syntax } of sides) {
+  it("gives every side a syntax theme of its own, named for the theme, scheme and side", () => {
+    for (const { name, slug, scheme, syntax } of sides) {
       expect(typeof syntax, name).toBe("object");
-      expect(syntax.name, name).toBe(`orz-${id}-${scheme}`);
+      expect(syntax.name, name).toBe(`orz-prohibitorum-${slug}-${scheme}`);
       expect(syntax.type, name).toBe(scheme);
     }
   });
@@ -189,15 +216,15 @@ describe("the Prohibitorum themes' code and terminal colours", () => {
     );
     for (const {
       name,
-      id,
+      slug,
       scheme,
       variant,
       syntax,
       tokens,
       terminal,
     } of sides) {
-      if (variant !== "default") continue;
-      const want = approved[id.slice("pro-".length)][scheme];
+      if (variant === "amoled") continue;
+      const want = approved[slug][scheme];
       const colourOf = (scope: string) =>
         syntax.tokenColors.find((rule) => rule.scope[0] === scope)?.settings
           .foreground;

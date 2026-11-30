@@ -1,7 +1,7 @@
 import { contrast, painted, type Rgb, rgbOf } from "./rgb.ts";
 import type { Tokens } from "./types.ts";
 
-/** About the share of `primary` the Default palette's own square holds over its fill. */
+/** About the share of `primary` Tessera's own square holds over its fill. */
 const TINT = 0.12;
 /** The marker's icon is text-sized, so it is held to text's floor. */
 const ICON = 4.5;

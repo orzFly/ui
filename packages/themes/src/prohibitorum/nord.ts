@@ -1,9 +1,4 @@
-import {
-  type ProSide,
-  type Published,
-  prohibitorumTheme,
-} from "../prohibitorum.ts";
-import type { Theme } from "../types.ts";
+import type { ProScheme, ProSide, Published } from "../prohibitorum.ts";
 
 // Prohibitorum's Nord scheme, resolved to hex; see src/prohibitorum.ts.
 const light: Published = {
@@ -100,10 +95,10 @@ const darkColours: ProSide = {
   },
 };
 
-export const proNord: Theme = prohibitorumTheme(
-  "pro-nord",
-  "Pro Nord",
+export const nord: ProScheme = {
+  id: "nord",
+  label: "Nord",
   light,
   dark,
-  { light: lightColours, dark: darkColours },
-);
+  colours: { light: lightColours, dark: darkColours },
+};

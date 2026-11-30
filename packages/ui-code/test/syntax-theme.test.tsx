@@ -187,41 +187,48 @@ describe("a palette's own syntax theme", () => {
 
   it("is handed to pierre by name and registered once", async () => {
     stubOsDark(false);
-    createStore().setPref({ ui: { theme: "pro-sakura", mode: "system" } });
+    createStore().setPref({ ui: { theme: "prohibitorum", mode: "system" } });
     const { result, rerender } = renderHook(() => useSyntaxTheme(), {
       wrapper,
     });
     expect(result.current).toEqual({
-      light: "orz-pro-sakura-light",
-      dark: "orz-pro-sakura-dark",
+      light: "orz-prohibitorum-graphite-light",
+      dark: "orz-prohibitorum-graphite-dark",
     });
     // Picked before pierre loaded: queued, then registered by the loader.
     expect(names()).toEqual([]);
     await loadPierre();
-    expect(names()).toEqual(["orz-pro-sakura-light", "orz-pro-sakura-dark"]);
+    expect(names()).toEqual([
+      "orz-prohibitorum-graphite-light",
+      "orz-prohibitorum-graphite-dark",
+    ]);
     const [, load] = registerCustomTheme.mock.calls[0];
     await expect(load()).resolves.toMatchObject({
-      name: "orz-pro-sakura-light",
+      name: "orz-prohibitorum-graphite-light",
       type: "light",
     });
 
-    act(() => store.setPref({ ui: { theme: "pro-sakura", mode: "dark" } }));
+    act(() => store.setPref({ ui: { theme: "prohibitorum", mode: "dark" } }));
     rerender();
     act(() =>
       store.setPref({
-        ui: { theme: "pro-sakura", mode: "dark", variant: "amoled" },
+        ui: { theme: "prohibitorum", mode: "dark", variant: "amoled" },
       }),
     );
-    expect(result.current.dark).toBe("orz-pro-sakura-dark");
+    expect(result.current.dark).toBe("orz-prohibitorum-graphite-dark");
     expect(names()).toHaveLength(2);
 
     // Picked after pierre loaded: registered at once.
-    act(() => store.setPref({ ui: { theme: "pro-lagoon", mode: "light" } }));
-    expect(result.current.light).toBe("orz-pro-lagoon-light");
+    act(() =>
+      store.setPref({
+        ui: { theme: "prohibitorum", mode: "light", variant: "lagoon" },
+      }),
+    );
+    expect(result.current.light).toBe("orz-prohibitorum-lagoon-light");
     expect(names()).toEqual([
-      "orz-pro-sakura-light",
-      "orz-pro-sakura-dark",
-      "orz-pro-lagoon-light",
+      "orz-prohibitorum-graphite-light",
+      "orz-prohibitorum-graphite-dark",
+      "orz-prohibitorum-lagoon-light",
     ]);
   });
 

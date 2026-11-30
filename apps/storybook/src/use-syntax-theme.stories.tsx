@@ -89,7 +89,7 @@ export const Usage: Story = {
 /**
  * For a pierre component imported straight from `@pierre/diffs/react` rather than through
  * `LazyMultiFileDiff`: null until pierre has loaded and a palette's own syntax theme is registered
- * with it, as a Pro theme's is. `redrawOnRemount` redraws a container StrictMode or a Suspense
+ * with it, as Prohibitorum's are. `redrawOnRemount` redraws a container StrictMode or a Suspense
  * boundary hands to a second instance.
  */
 export const UsePierreSyntaxTheme: Story = {

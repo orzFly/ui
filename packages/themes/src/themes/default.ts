@@ -237,7 +237,7 @@ function accents(
 
 export const defaultTheme: Theme = {
   id: "default",
-  label: "Default",
+  label: "Tessera",
   defaultVariantLabel: "Graphite",
   light: { ...lightPalette, variants: accents(lightPalette, "light") },
   dark: {

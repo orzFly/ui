@@ -190,11 +190,11 @@ describe("ThemeMenu: filtering", () => {
     setup({ slot: "terminal" });
     open("terminal");
     type("s");
-    expect(highlighted()).not.toBe("Same as UI (Default)");
+    expect(highlighted()).not.toBe("Same as UI (Tessera)");
     type("same");
-    expect(highlighted()).toBe("Same as UI (Default)");
+    expect(highlighted()).toBe("Same as UI (Tessera)");
     type("follow");
-    expect(rows()).toEqual(["Same as UI (Default)"]);
+    expect(rows()).toEqual(["Same as UI (Tessera)"]);
   });
 
   it("matches light and dark against the palettes a theme has", () => {
@@ -224,7 +224,7 @@ describe("ThemeMenu: filtering", () => {
     setup();
     open();
     expect(groups()).toEqual(["Custom", "Themes"]);
-    expect(rows().slice(0, 2)).toEqual(["Sunrise", "Default"]);
+    expect(rows().slice(0, 2)).toEqual(["Sunrise", "Tessera"]);
   });
 
   it("matches terminal to the Terminal only group", () => {
@@ -287,8 +287,8 @@ describe("ThemeMenu: groups per slot", () => {
       options: { themes: undefined, terminalThemes: [ink, ...builtinThemes] },
     });
     open("terminal");
-    expect(rows()).not.toContain("Same as UI (Default)");
-    expect(rows()[0]).toBe("Default");
+    expect(rows()).not.toContain("Same as UI (Tessera)");
+    expect(rows()[0]).toBe("Tessera");
   });
 
   it("leaves Same as UI and Terminal only out of the UI picker", () => {
