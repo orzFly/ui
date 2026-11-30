@@ -43,6 +43,7 @@ import {
   PopoverTrigger,
 } from "./popover.tsx";
 import { ROW_ICONS } from "./row-icons.ts";
+import { DelayedSkeleton, Skeleton } from "./skeleton.tsx";
 import { RovingItem, RovingTaken } from "./toolbar/command.tsx";
 import { OverflowName, OverflowValue } from "./toolbar/overflow.tsx";
 import {
@@ -202,6 +203,16 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
    * in its list: `3 results`. With none left, `empty`'s words are spoken.
    */
   countLabel?: (count: number) => string;
+  /**
+   * Rows are still on their way, from a server say. After any rows already
+   * given, the list draws placeholder rows as tall as a row of text, which
+   * wait as a `DelayedSkeleton` does, so a quick answer shows none. The list
+   * is busy meanwhile, `empty` waits until it is over, and a screen reader
+   * hears `loadingLabel` where it would hear the count.
+   */
+  loading?: boolean;
+  /** Spoken while `loading`, as `countLabel`'s words are otherwise. */
+  loadingLabel?: string;
   align?: ComponentProps<typeof PopoverContent>["align"];
   side?: ComponentProps<typeof PopoverContent>["side"];
   sideOffset?: number;
@@ -394,6 +405,9 @@ const BOX_CLASS =
  */
 const MULTIPLE_CELL = "raymond:py-0.5";
 
+/** The placeholder rows `loading` draws, a bar each, of these widths. */
+const PLACEHOLDER_WIDTHS = ["w-3/5", "w-2/5", "w-1/2"];
+
 /**
  * A row's part in the selection; `null` for a row that is no choice: an
  * action, or under multiple selection a link.
@@ -448,7 +462,8 @@ function Mark({
  * in the box, so typing always filters, and the arrow keys walk a highlight
  * that `aria-activedescendant` follows. The caller filters; this component
  * owns the surface, the highlight and the keys. When typing in a box rests,
- * a screen reader hears how many rows are left, or the empty state.
+ * a screen reader hears how many rows are left, or the empty state, or
+ * while rows are still `loading` that they are on their way.
  *
  * Under `selection="multiple"` each row is on or off by itself, drawn with a
  * checkbox's look, a partly selected one with its dash; a pick leaves the
@@ -491,6 +506,8 @@ export function FilterMenu<R extends FilterMenuRow>({
   listLabel,
   empty = (q) => (q === "" ? "Nothing to pick" : `No matches for "${q}"`),
   countLabel = resultCount,
+  loading = false,
+  loadingLabel = "Loading…",
   align = "start",
   side,
   sideOffset,
@@ -1448,6 +1465,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             : undefined
         }
         aria-multiselectable={multiple || undefined}
+        aria-busy={loading || undefined}
         // Where the focus lands without a fine pointer. No ring: the
         // highlight shows where the keys act, as it does from the box.
         tabIndex={-1}
@@ -1484,7 +1502,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           if (highlight !== null) move(null);
         }}
       >
-        {rows.length === 0 && (
+        {rows.length === 0 && !loading && (
           <div
             ref={emptyRow}
             role="presentation"
@@ -1641,6 +1659,30 @@ export function FilterMenu<R extends FilterMenuRow>({
             </div>
           );
         })}
+        {loading && (
+          <div role="presentation" data-slot="filter-menu-loading">
+            {/* Read where the rows will be, as the empty state's words are. */}
+            <span className="sr-only">{loadingLabel}</span>
+            <DelayedSkeleton aria-hidden>
+              {PLACEHOLDER_WIDTHS.map((width) => (
+                <div
+                  key={width}
+                  className={cn(
+                    ROW_CLASS,
+                    CELL_CLASS,
+                    multiple ? ["pr-1.5", MULTIPLE_CELL] : "pr-8",
+                  )}
+                >
+                  {/* A line of the row's text, which sizes the row as a
+                      row of words is sized. */}
+                  <span className="flex h-lh min-w-0 flex-1 items-center">
+                    <Skeleton className={cn("h-3", width)} />
+                  </span>
+                </div>
+              ))}
+            </DelayedSkeleton>
+          </div>
+        )}
       </div>
       {/* Outside the listbox, which holds options and groups alone. */}
       <FilterStatus
@@ -1648,6 +1690,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         count={rows.length}
         empty={emptyRow}
         countLabel={countLabel}
+        loading={loading}
+        loadingLabel={loadingLabel}
       />
       {footer}
     </>

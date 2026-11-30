@@ -266,6 +266,11 @@ export function ms(text: string): number {
   throw new Error(`no duration in "${text}"`);
 }
 
+/** How long a part waits before it appears, from its `delay-*`, in ms. */
+export function delay(text: string): number {
+  return match(/(?:^|\s)delay-(\d+)(?:\s|$)/, text);
+}
+
 /** The utilities of `text` that match `pattern`, under whatever variants. */
 function utilities(text: string, pattern: RegExp): RegExpExecArray[] {
   return text.split(/\s+/).flatMap((token) => {

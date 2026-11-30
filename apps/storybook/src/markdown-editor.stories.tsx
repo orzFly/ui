@@ -8,7 +8,10 @@ import {
   TASK_LABEL_COLORS,
   TASK_LABELS,
   TASK_PEOPLE,
+  TASKS,
+  type Task,
   type TaskPerson,
+  type TaskStatus,
 } from "@orz/fixtures/tasks.ts";
 import {
   createCommandRegistry,
@@ -47,7 +50,12 @@ import {
   useStagedFiles,
 } from "@orz/ui-codemirror/hooks/use-staged-files";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { PaperclipIcon, XIcon } from "lucide-react";
+import {
+  CircleCheckIcon,
+  CircleDotIcon,
+  PaperclipIcon,
+  XIcon,
+} from "lucide-react";
 import { type ReactNode, useMemo, useRef, useState } from "react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
@@ -82,6 +90,43 @@ const avatar = reactOption(20, "cm-completionAvatar", (option) => {
   extensions={completionWith([mentions], {
     optionClass: (option) => (people.has(option) ? completionRowClass.drawn : ""),
     addToOptions: [avatar],
+  })}
+/>`;
+
+const COMPLETION_ICONS = `import { completionRowClass, completionWith, reactOption } from "@orz/ui-codemirror/extensions/completion";
+import { applyWithSpace } from "@orz/ui-codemirror/extensions/completion-space";
+
+// CodeMirror owns the Completion shape, so whose row it is lives beside it.
+const tasks = new WeakMap<Completion, Task>();
+
+const references: CompletionSource = (context) => {
+  const match = context.matchBefore(/#\\d*$/);
+  if (match === null) return null;
+  const options = recent.map((task) => {
+    const option = { label: \`#\${task.id}\`, detail: task.title, apply: applyWithSpace(\`#\${task.id}\`) };
+    tasks.set(option, task);
+    return option;
+  });
+  return { from: match.from, options };
+};
+
+// In the type icon's column, sized to it and centred on the row's line.
+const statusIcon = reactOption(20, "cm-completionStatus", (option) => {
+  const task = tasks.get(option);
+  if (task === undefined) return null;
+  return task.status === "closed" ? <CircleCheckIcon aria-hidden /> : <CircleDotIcon aria-hidden />;
+});
+
+// After the detail, at the row's end, on the detail's baseline.
+const statusPill = reactOption(90, "cm-completionPill", (option) => {
+  const task = tasks.get(option);
+  return task === undefined ? null : <StatusDot status={task.status} />;
+});
+
+<MarkdownEditor
+  extensions={completionWith([references], {
+    optionClass: (option) => (tasks.has(option) ? completionRowClass.icon : ""),
+    addToOptions: [statusIcon, statusPill],
   })}
 />`;
 
@@ -434,6 +479,72 @@ export const Completion: Story = {
     extensions: completion,
   },
   parameters: { docs: { source: { code: COMPLETION, language: "tsx" } } },
+};
+
+const tasks = new WeakMap<CompletionOption, Task>();
+
+const STATUS: Record<TaskStatus, { name: string; dot: string }> = {
+  todo: { name: "Todo", dot: "bg-muted-foreground" },
+  "in-progress": { name: "In Progress", dot: "bg-warning" },
+  review: { name: "Review", dot: "bg-primary" },
+  closed: { name: "Done", dot: "bg-success" },
+};
+
+const references: CompletionSource = (context) => {
+  const match = context.matchBefore(/#\d*$/);
+  if (match === null) return null;
+  const options = TASKS.slice(0, 12).map((task) => {
+    const option: CompletionOption = {
+      label: `#${task.id}`,
+      detail: task.title,
+      apply: applyWithSpace(`#${task.id}`),
+    };
+    tasks.set(option, task);
+    return option;
+  });
+  return { from: match.from, options, validFor: /^#\d*$/ };
+};
+
+const statusIcon = reactOption(20, "cm-completionStatus", (option) => {
+  const task = tasks.get(option);
+  if (task === undefined) return null;
+  return task.status === "closed" ? (
+    <CircleCheckIcon aria-hidden className="text-muted-foreground" />
+  ) : (
+    <CircleDotIcon aria-hidden />
+  );
+});
+
+const statusPill = reactOption(90, "cm-completionPill", (option) => {
+  const task = tasks.get(option);
+  if (task === undefined) return null;
+  const { name, dot } = STATUS[task.status];
+  return (
+    <span className="flex items-baseline gap-1.5 text-muted-foreground">
+      <span aria-hidden className={`size-2 self-center rounded-full ${dot}`} />
+      {name}
+    </span>
+  );
+});
+
+/**
+ * Type `#` for a task. Each row draws the task's status icon with React where
+ * the type icon stands, and its status at the end of the row; the reference
+ * stays code, and the row keeps the plain rows' height and baseline
+ * (`completionRowClass.icon`).
+ */
+export const CompletionWithIcons: Story = {
+  args: {
+    initialValue: "Same cause as ",
+    extensions: completionWith([references], {
+      optionClass: (option) =>
+        tasks.has(option) ? completionRowClass.icon : "",
+      addToOptions: [statusIcon, statusPill],
+    }),
+  },
+  parameters: {
+    docs: { source: { code: COMPLETION_ICONS, language: "tsx" } },
+  },
 };
 
 /**

@@ -117,6 +117,116 @@ describe("completion rows drawn by React", () => {
   });
 });
 
+const statuses = new WeakMap<Completion, string>();
+
+const references: CompletionSource = (context) => {
+  const match = context.matchBefore(/#\d*$/);
+  if (match === null) return null;
+  const options = ["812", "809"].map((id) => {
+    const option: Completion = { label: `#${id}`, detail: `Task ${id}` };
+    statuses.set(option, id === "812" ? "open" : "closed");
+    return option;
+  });
+  // A row nobody drew an icon for keeps the type's own.
+  options.push({ label: "#1", detail: "Task 1" });
+  return { from: match.from, options, validFor: /^#\d*$/ };
+};
+
+const statusIcon = reactOption(20, "cm-completionStatus", (completion) => {
+  const status = statuses.get(completion);
+  return status === undefined ? null : <svg data-status={status} />;
+});
+
+const statusPill = reactOption(90, "cm-completionPill", (completion) => {
+  const status = statuses.get(completion);
+  return status === undefined ? null : <span>{status}</span>;
+});
+
+function mountIcons() {
+  return render(
+    <MarkdownEditor
+      ariaLabel="Body"
+      extensions={completionWith([references], {
+        optionClass: (c) => (statuses.has(c) ? completionRowClass.icon : ""),
+        addToOptions: [statusIcon, statusPill],
+      })}
+    />,
+  );
+}
+
+async function openIcons(root: HTMLElement) {
+  act(() => cmType(root, "#"));
+  await waitFor(() =>
+    expect(root.querySelectorAll("[data-status]")).toHaveLength(2),
+  );
+  const rows = [
+    ...root.querySelectorAll<HTMLElement>(".cm-tooltip-autocomplete li"),
+  ];
+  // In the label's order, as CodeMirror sorts them.
+  expect(
+    rows.map((row) => row.classList.contains("cm-completion-icon")),
+  ).toEqual([false, true, true]);
+  return rows;
+}
+
+/** completionTheme's declarations for `selector`, as CodeMirror mounted them. */
+function themeRule(selector: string): string | undefined {
+  const theme = [...document.querySelectorAll("style")]
+    .map((style) => style.textContent)
+    .join("\n");
+  const at = theme.indexOf(`${selector} {`);
+  if (at < 0) return undefined;
+  return theme.slice(at, theme.indexOf("}", at));
+}
+
+describe("completion rows with an icon of the app's own", () => {
+  it("stands the icon in the type icon's column, sized to it and centred in it", async () => {
+    const { container } = mountIcons();
+    const [plain, task] = await openIcons(container);
+    const icon = plain?.querySelector(".cm-completionIcon");
+    const part = task?.querySelector<HTMLElement>(".cm-completionStatus");
+    const svg = part?.querySelector("svg");
+    if (!task || !icon || !part || !svg) throw new Error("rows not drawn");
+    expect(getComputedStyle(part).width).toBe(getComputedStyle(icon).width);
+    expect(getComputedStyle(part).justifyContent).toBe("center");
+    expect(getComputedStyle(part).flexShrink).toBe("0");
+    expect([getComputedStyle(svg).width, getComputedStyle(svg).height]).toEqual(
+      ["14px", "14px"],
+    );
+    const own = task.querySelector(".cm-completionIcon");
+    expect(own && getComputedStyle(own).display).toBe("none");
+    expect(getComputedStyle(task).gap).toBe(getComputedStyle(plain).gap);
+  });
+
+  it("keeps the label code and the row on the plain rows' baseline", async () => {
+    const { container } = mountIcons();
+    const [plain, task] = await openIcons(container);
+    const label = task?.querySelector(".cm-completionLabel");
+    const plainLabel = plain?.querySelector(".cm-completionLabel");
+    if (!task || !plain || !label || !plainLabel) throw new Error("no rows");
+    for (const property of ["fontFamily", "fontSize", "lineHeight"] as const) {
+      expect(getComputedStyle(label)[property]).toBe(
+        getComputedStyle(plainLabel)[property],
+      );
+    }
+    expect(getComputedStyle(task).alignItems).toBe("baseline");
+    expect(getComputedStyle(task).paddingTop).toBe(
+      getComputedStyle(plain).paddingTop,
+    );
+    // Not centred as a drawn row's part is: it stands on the row's line,
+    // which an empty character holds in the row's own face and size.
+    expect(
+      getComputedStyle(task.querySelector(".cm-completionStatus") as Element)
+        .alignSelf,
+    ).not.toBe("center");
+    const holder = themeRule(
+      ".cm-completion-icon > .cm-completionPart:first-of-type::before",
+    );
+    expect(holder).toMatch(/content: ?['"]\\200b['"]/);
+    expect(holder).not.toMatch(/font-size|line-height/);
+  });
+});
+
 interface StyleRule {
   selector: string;
   variants: string[];
@@ -203,22 +313,23 @@ describe("completion rows under raymond", () => {
   // sits a pixel off it, and the row grew by the pixel (19px against a drawn
   // row's 18px with fallback fonts, 20px with Tahoma's and Courier New's
   // metrics).
+  const raymond = flatten(
+    readFileSync(join(import.meta.dirname, "../styles.css"), "utf8"),
+  ).filter((rule) => rule.variants.includes("raymond"));
+  /** What the raymond rules for `el`, or for its `pseudo`, set `property` to. */
+  const raymondValue = (el: Element, property: string, pseudo = "") =>
+    raymond
+      .filter(({ selector }) =>
+        pseudo === ""
+          ? !selector.includes("::") && el.matches(selector)
+          : selector.endsWith(pseudo) &&
+            el.matches(selector.slice(0, -pseudo.length)),
+      )
+      .map((rule) => rule.declarations[property])
+      .filter((value) => value !== undefined)
+      .at(-1);
+
   it("gives a row's parts no line but the one its icon column holds in the row's face", async () => {
-    const raymond = flatten(
-      readFileSync(join(import.meta.dirname, "../styles.css"), "utf8"),
-    ).filter((rule) => rule.variants.includes("raymond"));
-    /** What the raymond rules for `el`, or for its `pseudo`, set `property` to. */
-    const raymondValue = (el: Element, property: string, pseudo = "") =>
-      raymond
-        .filter(({ selector }) =>
-          pseudo === ""
-            ? !selector.includes("::") && el.matches(selector)
-            : selector.endsWith(pseudo) &&
-              el.matches(selector.slice(0, -pseudo.length)),
-        )
-        .map((rule) => rule.declarations[property])
-        .filter((value) => value !== undefined)
-        .at(-1);
     const { container } = mount();
     await open(container);
     // The row's own size and line, as completionTheme sets them.
@@ -261,6 +372,29 @@ describe("completion rows under raymond", () => {
       expect(raymondValue(icon, "content", "::before")).toBe('"\\200b"');
       expect(raymondValue(icon, "font-size", "::before")).toBe(size);
       expect(raymondValue(icon, "line-height", "::before")).toBe(line);
+    }
+  });
+
+  it("gives an icon row's label no line, so the icon's column holds the row's", async () => {
+    const { container } = mountIcons();
+    const rows = await openIcons(container);
+    for (const row of rows.filter((each) =>
+      each.classList.contains(completionRowClass.icon),
+    )) {
+      const label = row.querySelector(".cm-completionLabel");
+      const part = row.querySelector(".cm-completionStatus");
+      if (!label || !part) throw new Error("row not drawn");
+      expect(raymondValue(label, "line-height")).toBe("0");
+      for (const matched of row.querySelectorAll(".cm-completionMatchedText")) {
+        expect(raymondValue(matched, "line-height")).toBe("0");
+      }
+      // The part and the character holding its line keep the row's face and
+      // line, which completionTheme gives them by inheritance.
+      for (const property of ["line-height", "font-size", "font-family"]) {
+        expect(raymondValue(part, property)).toBeUndefined();
+        expect(raymondValue(part, property, "::before")).toBeUndefined();
+      }
+      expect(raymondValue(row, "padding-block")).toBeUndefined();
     }
   });
 });

@@ -1,0 +1,214 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  DelayedSkeleton,
+  DelayedSkeletonProvider,
+  Skeleton,
+} from "../src/components/skeleton.tsx";
+
+const read = (path: string) =>
+  readFileSync(join(import.meta.dirname, "..", path), "utf8");
+
+const ANIMATE = read("node_modules/tw-animate-css/dist/tw-animate.css");
+const REDUCED = (() => {
+  const styles = read("styles.css");
+  return styles.slice(
+    styles.indexOf("@media (prefers-reduced-motion: reduce)"),
+  );
+})();
+
+function found(pattern: RegExp, text = ANIMATE): string {
+  const match = pattern.exec(text)?.[1];
+  if (match === undefined) throw new Error(`tw-animate-css: no ${pattern}`);
+  return match;
+}
+
+function ms(time: string): number {
+  const value = Number.parseFloat(time);
+  return time.trim().endsWith("ms") ? value : value * 1000;
+}
+
+/** Whether the reduced-motion block puts `variable` back to nothing. */
+const reducedResets = (variable: string) =>
+  new RegExp(`${variable}:\\s*initial`).test(REDUCED);
+
+/**
+ * How opaque tw-animate-css's classes on `el` draw it `t` ms after it mounted, as a browser plays
+ * them: `animate-in` runs `enter` from `--tw-enter-opacity` (`fade-in`'s) to 1 once its delay
+ * (`delay-*`, or a delay written on the element) has passed, and `fill-mode-backwards` holds the
+ * start until then. Linear in between, which is enough to tell before, during and after apart.
+ * Under reduced motion whatever @orz/ui's styles.css puts back to nothing is left out.
+ */
+function opacityAt(el: HTMLElement, t: number, reduced = false): number {
+  const classes = [...el.classList];
+  if (!classes.includes("animate-in")) return 1;
+  expect(found(/@keyframes enter\s*\{\s*from\s*\{\s*opacity:\s*([^;]+);/)).toBe(
+    "var(--tw-enter-opacity,1)",
+  );
+  const fades =
+    classes.includes("fade-in") &&
+    !(reduced && reducedResets("--tw-enter-opacity"));
+  const from = fades
+    ? Number(found(/@utility fade-in\{--tw-enter-opacity:\s*([\d.]+);/))
+    : 1;
+  const step = classes.find((name) => /^delay-\d+$/.test(name));
+  const delay =
+    reduced && reducedResets("--tw-animation-delay")
+      ? 0
+      : el.style.animationDelay !== ""
+        ? ms(el.style.animationDelay)
+        : step === undefined
+          ? 0
+          : ms(
+              found(
+                new RegExp(`--animation-delay-${step.slice(6)}:\\s*([^;]+);`),
+              ),
+            );
+  const duration = ms(
+    found(
+      /--animate-in: enter var\(--tw-animation-duration,var\(--tw-duration,([\d.]+m?s)\)\)/,
+    ),
+  );
+  const backwards =
+    classes.includes("fill-mode-backwards") &&
+    found(/--animation-fill-mode-backwards:\s*([^;]+);/) === "backwards";
+  if (t < delay) return backwards ? from : 1;
+  if (t >= delay + duration) return 1;
+  return from + ((1 - from) * (t - delay)) / duration;
+}
+
+const DURATION = ms(
+  found(
+    /--animate-in: enter var\(--tw-animation-duration,var\(--tw-duration,([\d.]+m?s)\)\)/,
+  ),
+);
+
+const drawn = (root: ParentNode, id: string) => {
+  const el = root.querySelector<HTMLElement>(`[data-testid=${id}]`);
+  if (el === null) throw new Error(`${id} not drawn`);
+  return el;
+};
+
+describe("DelayedSkeleton", () => {
+  it("draws nothing for half a second, then fades in", () => {
+    const { container } = render(
+      <DelayedSkeleton data-testid="wait">
+        <Skeleton className="h-4 w-40" />
+      </DelayedSkeleton>,
+    );
+    const wait = drawn(container, "wait");
+    expect(wait.dataset.slot).toBe("delayed-skeleton");
+    expect(wait.querySelectorAll("[data-slot=skeleton]")).toHaveLength(1);
+    for (const t of [0, 250, 499]) expect(opacityAt(wait, t)).toBe(0);
+    const fading = opacityAt(wait, 500 + DURATION / 2);
+    expect(fading).toBeGreaterThan(0);
+    expect(fading).toBeLessThan(1);
+    expect(opacityAt(wait, 500 + DURATION)).toBe(1);
+  });
+
+  it("waits and fades the same under reduced motion, as nothing in it moves", () => {
+    const { container } = render(<DelayedSkeleton data-testid="wait" />);
+    const wait = drawn(container, "wait");
+    for (const t of [0, 499, 500 + DURATION / 2, 500 + DURATION]) {
+      expect(opacityAt(wait, t, true)).toBe(opacityAt(wait, t));
+    }
+    expect(
+      [...wait.classList].filter((name) =>
+        /^(slide-in|zoom-in|spin-in|blur-in)/.test(name),
+      ),
+    ).toEqual([]);
+  });
+
+  it("takes the caller's element with asChild, and the caller's ref", () => {
+    // Typed as the div it draws without asChild, as every asChild part types it.
+    const ref = { current: null as HTMLDivElement | null };
+    const { container } = render(
+      <table>
+        <DelayedSkeleton asChild ref={ref} className="marked">
+          <tbody data-testid="rows" />
+        </DelayedSkeleton>
+      </table>,
+    );
+    const rows = drawn(container, "rows");
+    expect(rows.tagName).toBe("TBODY");
+    expect(rows.classList).toContain("marked");
+    expect(rows.classList).toContain("animate-in");
+    expect(ref.current).toBe(rows);
+  });
+
+  describe("in one DelayedSkeletonProvider", () => {
+    // The class's delay, which one that takes over reads from its element, as Tailwind compiles it.
+    let sheet: HTMLStyleElement;
+    let now = 0;
+    beforeEach(() => {
+      sheet = document.createElement("style");
+      sheet.textContent = `.delay-500 { animation-delay: ${found(/--animation-delay-500:\s*([^;]+);/)}; }`;
+      document.head.append(sheet);
+      now = 1000;
+      vi.spyOn(performance, "now").mockImplementation(() => now);
+    });
+    afterEach(() => {
+      sheet.remove();
+      vi.restoreAllMocks();
+    });
+
+    /** A place whose skeleton passes from the route to the page, then gives way to the page. */
+    function Place({ step }: { step: "route" | "page" | "done" }) {
+      return (
+        <DelayedSkeletonProvider>
+          {step === "done" ? (
+            <p>Loaded</p>
+          ) : (
+            <DelayedSkeleton key={step} data-testid={step}>
+              <Skeleton className="h-4" />
+            </DelayedSkeleton>
+          )}
+        </DelayedSkeletonProvider>
+      );
+    }
+
+    it("carries on the wait when another takes over in the same commit", () => {
+      const { container, rerender } = render(<Place step="route" />);
+      const route = drawn(container, "route");
+      expect(opacityAt(route, 499)).toBe(0);
+      now = 1300;
+      rerender(<Place step="page" />);
+      const page = drawn(container, "page");
+      expect(page).not.toBe(route);
+      // 300ms of the wait are gone already: 200ms to go, not 500ms.
+      expect(opacityAt(page, 199)).toBe(0);
+      expect(opacityAt(page, 200 + DURATION)).toBe(1);
+    });
+
+    it("shows a successor at once when the wait had shown, rather than blinking out", () => {
+      const { container, rerender } = render(<Place step="route" />);
+      now = 1800;
+      rerender(<Place step="page" />);
+      expect(opacityAt(drawn(container, "page"), 0)).toBe(1);
+    });
+
+    it("starts a new wait after something else was drawn in between", async () => {
+      const { container, rerender } = render(<Place step="route" />);
+      now = 1200;
+      await act(async () => rerender(<Place step="done" />));
+      now = 5000;
+      rerender(<Place step="page" />);
+      const page = drawn(container, "page");
+      expect(page.style.animationDelay).toBe("");
+      expect(opacityAt(page, 499)).toBe(0);
+    });
+
+    it("keeps one wait for each place outside a provider", () => {
+      const { container, rerender } = render(
+        <DelayedSkeleton key="route" data-testid="route" />,
+      );
+      now = 1300;
+      rerender(<DelayedSkeleton key="page" data-testid="page" />);
+      const page = drawn(container, "page");
+      expect(page.style.animationDelay).toBe("");
+      expect(opacityAt(page, 499)).toBe(0);
+    });
+  });
+});

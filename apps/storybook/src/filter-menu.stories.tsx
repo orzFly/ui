@@ -7,7 +7,7 @@ import {
 } from "@orz/ui/components/filter-menu";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 
@@ -429,6 +429,61 @@ export const StayingOpen: Story = {
             setQuery(`${row.region}: `);
             return;
           }
+          updateArgs({ selectedId: row.id });
+        }}
+      >
+        <Button variant="outline" className="w-48 justify-between">
+          {labelOf(args.selectedId ?? "")}
+          <ChevronDownIcon />
+        </Button>
+      </FilterMenu>
+    );
+  },
+};
+
+/**
+ * The cities come from a server, a second after each question: on opening,
+ * and once typing rests. Until they are in, the list is `loading`: its
+ * placeholder rows fade in after half a second, and a screen reader hears
+ * `loadingLabel` where it would hear the count.
+ */
+export const Loading: Story = {
+  args: {
+    sections: [{ id: "all", rows: CITIES }],
+    loadingLabel: "Looking up cities…",
+  },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    const [query, setQuery] = useState("");
+    // Each opening and each query asks again; `answered` is the last one in.
+    const [asked, setAsked] = useState(0);
+    const [answered, setAnswered] = useState(-1);
+    useEffect(() => {
+      const timer = setTimeout(() => setAnswered(asked), 1000);
+      return () => clearTimeout(timer);
+    }, [asked]);
+    const loading = answered !== asked;
+    const sections = useMemo(
+      () =>
+        args.sections.map((s) => ({
+          ...s,
+          rows: loading ? [] : s.rows.filter((r) => matchText(r.label, query)),
+        })),
+      [args.sections, query, loading],
+    );
+    return (
+      <FilterMenu
+        {...args}
+        query={query}
+        onQueryChange={(q) => {
+          setQuery(q);
+          setAsked((n) => n + 1);
+          args.onQueryChange(q);
+        }}
+        sections={sections}
+        loading={loading}
+        onSelect={(row, event) => {
+          args.onSelect?.(row, event);
           updateArgs({ selectedId: row.id });
         }}
       >

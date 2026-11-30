@@ -15,15 +15,16 @@ export const meta = {
 };
 
 import { BareEmptyState } from "../../../examples/loading-empty-and-error/bare-empty-state.tsx";
-import { DelayedSkeleton } from "../../../examples/loading-empty-and-error/delayed-skeleton.tsx";
 import { EmptyWithNextStep } from "../../../examples/loading-empty-and-error/empty-with-next-step.tsx";
 import { FileReferences } from "../../../examples/loading-empty-and-error/file-references.tsx";
 import { FilteredNotes } from "../../../examples/loading-empty-and-error/filtered-notes.tsx";
 import { InboxList } from "../../../examples/loading-empty-and-error/inbox-list.tsx";
 import { ListStates } from "../../../examples/loading-empty-and-error/list-states.tsx";
+import { OpeningNotes } from "../../../examples/loading-empty-and-error/opening-notes.tsx";
 import { PageSpinner } from "../../../examples/loading-empty-and-error/page-spinner.tsx";
 import { SettingsSections } from "../../../examples/loading-empty-and-error/settings-sections.tsx";
 import { SkeletonShapedLikeContent } from "../../../examples/loading-empty-and-error/skeleton-shaped-like-content.tsx";
+import { classes, delay } from "../../../sizes.ts";
 
 **Every surface that loads has four states, and each one looks like itself: a skeleton while it
 loads, a sentence and a next step when it is empty, the error and a retry when it failed, and
@@ -64,7 +65,7 @@ the read runs, and the notes arrive.
 | State | Show | Component |
 |---|---|---|
 | Loading, first time | Placeholders in the shape of the content | `Skeleton` |
-| Loading, short (under about half a second) | Nothing new; show the skeleton only after a short delay, so a fast load does not flash | `Skeleton` |
+| Loading, short (under about {delay(classes.delayedSkeleton)}ms) | Nothing new: the skeleton waits that long before it fades in, so a fast load does not flash | `DelayedSkeleton` |
 | Loaded, nothing there | What would be here, why it is empty, and the action that fills it | `EmptyState` |
 | Loaded, nothing matches a filter | That the filter hid everything, and a way to clear it | `EmptyState` |
 | Loaded, but not set up yet | What is missing, and the action that sets it up | `EmptyState` |
@@ -74,10 +75,17 @@ the read runs, and the notes arrive.
 | Refresh failed, older data still shown | That the data is stale, the server's own words in `detail`, and **Retry** | `RefreshFailure` |
 | Loading more of a list | A **Load more** button that turns into its own failure and retry | `LoadMoreFooter` with `usePagedAppend` |
 
-<Example of={DelayedSkeleton} />
+<Example of={OpeningNotes} />
 
-The first note answers in 0.2 s and replaces the one on screen with nothing in between. The second
-takes 2 s: the old note stays for half a second, then the skeleton holds its place.
+The first note answers in 0.2 s, before its skeleton would show: the pane is blank that long, then
+holds the note. The second takes 2 s: its skeleton fades in after {delay(classes.delayedSkeleton)}ms
+and holds the note's place until it arrives. The wait is `DelayedSkeleton`'s own: the `Skeleton`s
+inside it are laid out as the note will be, and nothing times them.
+
+When one skeleton gives way to another for the same wait, as a route's does to the page's own once
+the page has mounted, wrap the place in a `DelayedSkeletonProvider`. The page's skeleton then
+carries on the route's wait: it fades in once, and one already shown stays shown, rather than
+blinking out and waiting all over again.
 
 An empty state that comes from a filter is not the same as an empty list. "No notes yet" invites
 writing one; "No notes match" invites clearing the filter.

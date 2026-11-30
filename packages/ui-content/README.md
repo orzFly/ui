@@ -312,9 +312,12 @@ error. `retry()` runs the load again. A `pending` file is loading, and nothing i
 it is not.
 
 `<ContentLoading className?>` is what a renderer draws while the contents are on their way: three
-lines of `Skeleton`, hidden from assistive technology, that fade in only once the wait is long
-enough to notice, so a quick load shows nothing. Every renderer in these packages draws it, and a
-card's lookup and its text are one wait to the reader.
+lines of `Skeleton` in a `DelayedSkeleton` from `@orz/ui/components/skeleton`, hidden from
+assistive technology, that fade in only once the wait is long enough to notice, so a quick load
+shows nothing. Every renderer in these packages draws it, and each `<Content>` is a
+`DelayedSkeletonProvider`, so a card's lookup and its text are one wait to the reader. A renderer
+whose contents have a shape of their own draws its own `Skeleton`s in a `DelayedSkeleton` instead,
+and carries on the same wait.
 
 A file counts as changed when its `name` or `url` does, or, for a file with no `url`, when its `load`
 function does. Keep such a `load` stable. A `load` beside a `url` is read from the latest render, so
