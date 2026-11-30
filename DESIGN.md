@@ -274,7 +274,7 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 - Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.
 - Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.
 - A clear header ruled off by a faint line, the module's icon before its semibold title.
-- A box set in a region's flow, whether a block in a document, a comment, a reply box or a set of tabs with its panels, is one white plate (`Frame`) in a key's edge, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot.
+- A box set in a region's flow, whether a block in a document or a set of tabs with its panels, is one white plate (`Frame`) in a key's edge, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot.
 - One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.
 - The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.
 - 13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.

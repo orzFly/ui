@@ -1,9 +1,15 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Frame, FrameBar } from "@orz/ui/components/frame";
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@orz/ui/components/card";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { List, ListItem } from "@orz/ui/components/list";
-import { Pane } from "@orz/ui/components/pane";
 import {
   SelectionAction,
   SelectionActionProvider,
@@ -12,12 +18,6 @@ import {
 import { Separator } from "@orz/ui/components/separator";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import {
-  TITLE_KEEP_CHARS,
-  ToolbarFocusable,
-  ToolbarItem,
-  ToolbarItemText,
-} from "@orz/ui/components/toolbar";
 import {
   MarkdownEditor,
   type MarkdownEditorHandle,
@@ -59,30 +59,52 @@ function Comment({
   const headId = useId();
   return (
     <li className="grid grid-cols-[auto_1fr] gap-3">
-      <span className="mt-1">
+      <span className="mt-0.5">
         <UserAvatar login={author} size="default" />
       </span>
-      <Frame asChild>
-        <article aria-labelledby={headId} className="min-w-0">
-          <FrameBar aria-labelledby={headId}>
-            <ToolbarItem flex keepChars={TITLE_KEEP_CHARS}>
-              <ToolbarItemText id={headId}>
-                <span className="font-medium text-foreground">{author}</span>{" "}
-                {verb} <Timestamp value={at} />
-              </ToolbarItemText>
-            </ToolbarItem>
+      <div className="relative min-w-0">
+        <Card role="article" aria-labelledby={headId}>
+          <CardHeader className="min-h-9 gap-x-2">
+            <CardTitle
+              id={headId}
+              className="flex min-w-0 items-baseline gap-x-1.5 text-ui"
+            >
+              {author}
+              {verb !== "commented" && (
+                <span className="font-normal text-muted-foreground text-ui-sm">
+                  {verb}
+                </span>
+              )}
+            </CardTitle>
             {author === PULL_REQUEST.author && (
-              <ToolbarItem>
-                <Badge variant="outline">Author</Badge>
-              </ToolbarItem>
+              <Badge variant="outline">Author</Badge>
             )}
-          </FrameBar>
-          <Pane ref={region} purpose="document" className="min-w-0 p-3">
+            <CardAction className="text-muted-foreground text-ui-sm">
+              <Timestamp value={at} />
+            </CardAction>
+          </CardHeader>
+          <CardContent ref={region}>
             <Markdown className="text-ui">{body}</Markdown>
-          </Pane>
-        </article>
-      </Frame>
+          </CardContent>
+        </Card>
+        <SpeechNotch />
+      </div>
     </li>
+  );
+}
+
+/**
+ * The notch that points a comment's card at its author's avatar, at the
+ * middle of the card's header. A square of the card's colour turned a quarter
+ * edge-on, edged on the two sides that face out, laid over the card's own
+ * edge so that the two read as one outline; outside the card, which clips.
+ */
+function SpeechNotch() {
+  return (
+    <span
+      aria-hidden
+      className="pointer-events-none absolute top-[13px] -left-[5px] size-2.5 rotate-45 border-b border-l bg-card"
+    />
   );
 }
 
@@ -157,67 +179,68 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
     }, RERUN_MS);
   };
   return (
-    <Frame asChild>
-      <section aria-labelledby="merge-status" className="ml-11">
-        <header className="flex flex-wrap items-start gap-3 p-3">
-          <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
-          <div className="min-w-0 flex-1">
-            <h3 id="merge-status" className="font-semibold">
-              Some checks were not successful
-            </h3>
-            <p className="text-muted-foreground text-ui">
-              {failed} failing and {CI_RUN.jobs.length - failed} successful
-              checks
-            </p>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={rerunning}
-            onClick={rerun}
-          >
-            <RotateCwIcon className={rerunning ? "animate-spin" : undefined} />
-            {rerunning ? "Re-running…" : "Re-run failed jobs"}
-          </Button>
-        </header>
-        <Separator purpose="row" />
-        <List purpose="collection" asChild>
-          <ul>
-            {CI_RUN.jobs.map((job) => (
-              <ListItem key={job.id} asChild>
-                <li className="flex min-h-10 items-center gap-2 px-3 text-ui">
-                  <StatusIcon status={job.status} />
-                  <span className="flex-1">
-                    {CI_RUN.workflow} / {job.name}
-                  </span>
-                  <span className="text-muted-foreground text-ui-sm tabular-nums">
-                    {job.duration}s
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    aria-label={`Details for ${job.name}`}
-                    onClick={() => onJob(job.id)}
-                  >
-                    Details
-                  </Button>
-                </li>
-              </ListItem>
-            ))}
-          </ul>
-        </List>
-        <Separator purpose="row" />
-        <footer className="flex flex-wrap items-center gap-3 p-3">
-          <Button disabled>
-            <GitMergeIcon />
-            Merge pull request
-          </Button>
+    <Card
+      role="region"
+      aria-labelledby="merge-status"
+      className="ml-11 gap-0 py-0"
+    >
+      <header className="flex flex-wrap items-start gap-3 p-3">
+        <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
+        <div className="min-w-0 flex-1">
+          <h3 id="merge-status" className="font-semibold">
+            Some checks were not successful
+          </h3>
           <p className="text-muted-foreground text-ui">
-            Merging is blocked until every check passes.
+            {failed} failing and {CI_RUN.jobs.length - failed} successful checks
           </p>
-        </footer>
-      </section>
-    </Frame>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          disabled={rerunning}
+          onClick={rerun}
+        >
+          <RotateCwIcon className={rerunning ? "animate-spin" : undefined} />
+          {rerunning ? "Re-running…" : "Re-run failed jobs"}
+        </Button>
+      </header>
+      <Separator purpose="row" />
+      <List purpose="collection" asChild>
+        <ul>
+          {CI_RUN.jobs.map((job) => (
+            <ListItem key={job.id} asChild>
+              <li className="flex min-h-10 items-center gap-2 px-3 text-ui">
+                <StatusIcon status={job.status} />
+                <span className="flex-1">
+                  {CI_RUN.workflow} / {job.name}
+                </span>
+                <span className="text-muted-foreground text-ui-sm tabular-nums">
+                  {job.duration}s
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  aria-label={`Details for ${job.name}`}
+                  onClick={() => onJob(job.id)}
+                >
+                  Details
+                </Button>
+              </li>
+            </ListItem>
+          ))}
+        </ul>
+      </List>
+      <Separator purpose="row" />
+      <footer className="flex flex-wrap items-center gap-3 p-3">
+        <Button disabled>
+          <GitMergeIcon />
+          Merge pull request
+        </Button>
+        <p className="text-muted-foreground text-ui">
+          Merging is blocked until every check passes.
+        </p>
+      </footer>
+    </Card>
   );
 }
 
@@ -249,40 +272,37 @@ function CommentForm({
       }}
       className="grid grid-cols-[auto_1fr] gap-3"
     >
-      <span className="mt-1.5">
+      <span className="mt-0.5">
         <UserAvatar login={PULL_REQUEST_ME} size="default" />
       </span>
-      <Frame className="min-w-0">
-        <Pane purpose="panel" className="p-2">
-          {/* CodeMirror measures the page, which a prerender has none of. */}
-          <ClientOnly fallback={<Skeleton className="h-20 w-full" />}>
-            <MarkdownEditor
-              ref={editor}
-              ariaLabel="Comment"
-              placeholder="Leave a comment in markdown…"
-              onSubmit={post}
-              onChange={(value) => {
-                if (value.trim() !== "") setMissing(false);
-              }}
-              className="max-h-[40dvh] min-h-20"
-            />
-          </ClientOnly>
-        </Pane>
-        <FrameBar side="bottom" aria-label="Comment">
-          <ToolbarItem flex className="justify-end pe-2">
-            <ToolbarItemText role="status" className="text-destructive">
+      <div className="relative min-w-0">
+        <Card className="min-w-0 gap-0 py-0">
+          <CardContent className="p-2">
+            {/* CodeMirror measures the page, which a prerender has none of. */}
+            <ClientOnly fallback={<Skeleton className="h-20 w-full" />}>
+              <MarkdownEditor
+                ref={editor}
+                ariaLabel="Comment"
+                placeholder="Leave a comment in markdown…"
+                onSubmit={post}
+                onChange={(value) => {
+                  if (value.trim() !== "") setMissing(false);
+                }}
+                className="max-h-[40dvh] min-h-20"
+              />
+            </ClientOnly>
+          </CardContent>
+          <CardFooter className="justify-end gap-3">
+            <p role="status" className="text-destructive text-ui-sm">
               {missing && "Write a comment first."}
-            </ToolbarItemText>
-          </ToolbarItem>
-          <ToolbarItem>
-            <ToolbarFocusable>
-              <Button type="submit" size="sm">
-                Comment
-              </Button>
-            </ToolbarFocusable>
-          </ToolbarItem>
-        </FrameBar>
-      </Frame>
+            </p>
+            <Button type="submit" size="sm">
+              Comment
+            </Button>
+          </CardFooter>
+        </Card>
+        <SpeechNotch />
+      </div>
     </form>
   );
 }
