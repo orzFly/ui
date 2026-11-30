@@ -359,19 +359,14 @@
     --step-key-edge: 0;
     --step-key-held-edge: -0.22;
     --step-well: -0.11;
-    /* How much of the primary its tints hold, and how dark (on dark, how
-       light) a tint's words are held, to read on it in any palette. */
+    /* How much of the primary a tint holds, and how dark (on dark, how
+       light) its words are held, to read on it in any palette. */
     --share-tint: 14%;
-    --share-tint-hover: 20%;
-    --share-tint-held: 26%;
-    --share-fill: 45%;
     --tint-ink-least: 0;
     --tint-ink-most: 0.4;
-    /* The words on a primary with no hue, drawn solid; and how its face
-       moves under the pointer and held down. */
-    --solid-ink: 1;
-    --step-solid-hover: 0.05;
-    --step-solid-held: -0.05;
+    /* How the primary's face moves under the pointer and held down. */
+    --step-primary-hover: 0.05;
+    --step-primary-held: -0.05;
   }
   /* A dark page is close to black already, so its shadows need far more of
      it to show. */
@@ -408,9 +403,9 @@
     --color-scrim: color-mix(in oklab, #000 45%, transparent);
     /* On dark a key over the card catches the light: lighter at rest and
        under the pointer, and its well a step under the card. Held down or
-       on, a key sinks under the card, and a primary tint back toward it,
-       as anything pressed goes darker; its edge stays as it was, as a lit
-       line round a key held down would read as raised. */
+       on, a key sinks under the card, as anything pressed goes darker; its
+       edge stays as it was, as a lit line round a key held down would read
+       as raised. */
     --step-key: 0.07;
     --step-key-hover: 0.1;
     --step-key-held: -0.06;
@@ -418,14 +413,10 @@
     --step-key-held-edge: -0.14;
     --step-well: -0.06;
     --share-tint: 18%;
-    --share-tint-hover: 24%;
-    --share-tint-held: 10%;
-    --share-fill: 40%;
     --tint-ink-least: 0.86;
     --tint-ink-most: 1;
-    --solid-ink: 0.2;
-    --step-solid-hover: 0.04;
-    --step-solid-held: -0.06;
+    --step-primary-hover: 0.04;
+    --step-primary-held: -0.06;
   }
 }
 
@@ -555,66 +546,30 @@
   --color-key-held-edge: oklch(
     from var(--input) calc(l + var(--step-key-held-edge)) c h
   );
-  /* A track's well, which a key slides or flips in. */
+  /* A slider's well, the slot its cap slides in. */
   --color-well: oklch(from var(--card) calc(l + var(--step-well)) c h);
-  /* What the primary marks is tinted with it, never filled: a tint of the
-     primary, its words the primary, held to read on the tint. A fill, a
-     switch that is on or the run of a slider, takes more of it. */
+  /* The primary key, and what the primary marks as on: a switch, a box
+     ticked, a radio chosen, a slider's run. The primary itself, reversed,
+     its words and marks its foreground: a tint of a primary with no hue is
+     one more grey, and stood too close to off for on to read. Under the
+     pointer and held down it steps as a key does. */
+  --color-primary-hover: oklch(
+    from var(--primary) calc(l + var(--step-primary-hover)) c h
+  );
+  --color-primary-held: oklch(
+    from var(--primary) calc(l + var(--step-primary-held)) c h
+  );
+  /* A place the primary marks as current, which is read rather than
+     pressed, is tinted with it rather than filled: a tint of the primary,
+     its words the primary, held to read on the tint. */
   --color-tint: color-mix(
     in oklab,
     var(--primary) var(--share-tint),
     var(--card)
   );
-  --color-tint-hover: color-mix(
-    in oklab,
-    var(--primary) var(--share-tint-hover),
-    var(--card)
-  );
-  --color-tint-held: color-mix(
-    in oklab,
-    var(--primary) var(--share-tint-held),
-    var(--card)
-  );
-  --color-tint-edge: color-mix(in oklab, var(--primary) 45%, var(--card));
   --color-tint-ink: oklch(
     from color-mix(in oklab, var(--primary), var(--foreground) 35%)
       clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
-  );
-  --color-fill: color-mix(
-    in oklab,
-    var(--primary) var(--share-fill),
-    var(--card)
-  );
-  /* The primary key, which a primary with no hue has no tint to show: its
-     tint would be one more grey, beside a key held down. A primary under
-     0.02 of chroma is drawn solid instead, by a layer of it over the tint
-     (opaque under 0.02, gone over 0.03), its edge given up and its words
-     the solid's. */
-  --color-primary-solid: oklch(
-    from var(--primary) l c h /
-    clamp(0, (0.03 - c) * 100, 1)
-  );
-  --color-primary-solid-hover: oklch(
-    from var(--primary) calc(l + var(--step-solid-hover)) c h /
-    clamp(0, (0.03 - c) * 100, 1)
-  );
-  --color-primary-solid-held: oklch(
-    from var(--primary) calc(l + var(--step-solid-held)) c h /
-    clamp(0, (0.03 - c) * 100, 1)
-  );
-  --color-primary-key-edge: oklch(
-    from color-mix(in oklab, var(--primary) 45%, var(--card)) l c h /
-    calc(1 - clamp(0, (0.0135 - c) * 100, 1))
-  );
-  --color-primary-key-ink: oklch(
-    from color-mix(in oklab, var(--primary), var(--foreground) 35%)
-      calc(
-        clamp(var(--tint-ink-least), l, var(--tint-ink-most)) *
-        (1 - clamp(0, (0.02 - c) * 100, 1)) +
-        var(--solid-ink) *
-        clamp(0, (0.02 - c) * 100, 1)
-      )
-      calc(c * (1 - clamp(0, (0.02 - c) * 100, 1))) h
   );
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);

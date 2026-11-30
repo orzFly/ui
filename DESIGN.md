@@ -1,17 +1,13 @@
 ---
 name: "@orz/ui"
-description: "The default style, the module mosaic: white modules a gap apart on a grey page, each in its own 1px rule with a 2px corner and a light offset shadow; controls lit by one light, grey keys raised and value wells sunken; dense ink text; what the primary marks tinted, never reversed; colour left to status and tags."
+description: "The default style, the module mosaic: white modules a gap apart on a grey page, each in its own 1px rule with a 2px corner and a light offset shadow; controls lit by one light, grey keys raised and value wells sunken; dense ink text; the primary reversed for the main action and what is on, tinted for where you are; colour left to status and tags."
 colors:
   primary: "#3c3c39"
   primary-foreground: "#ffffff"
-  primary-solid-hover: "#494946"
-  primary-solid-held: "#2f2f2c"
+  primary-hover: "#494946"
+  primary-held: "#2f2f2c"
   tint: "#e1e1e1"
-  tint-hover: "#d4d4d4"
-  tint-held: "#c8c8c7"
-  tint-edge: "#a1a1a0"
   tint-ink: "#2e2e2c"
-  fill: "#a1a1a0"
   canvas: "#f4f4f2"
   surface: "#ffffff"
   ink: "#161615"
@@ -98,19 +94,9 @@ components:
     padding: "0 10px"
     height: "{spacing.control}"
   button-primary-hover:
-    backgroundColor: "{colors.primary-solid-hover}"
+    backgroundColor: "{colors.primary-hover}"
   button-primary-held:
-    backgroundColor: "{colors.primary-solid-held}"
-  button-primary-tinted:
-    backgroundColor: "{colors.tint}"
-    textColor: "{colors.tint-ink}"
-    rounded: "{rounded.control}"
-    padding: "0 10px"
-    height: "{spacing.control}"
-  button-primary-tinted-hover:
-    backgroundColor: "{colors.tint-hover}"
-  button-primary-tinted-held:
-    backgroundColor: "{colors.tint-held}"
+    backgroundColor: "{colors.primary-held}"
   button-outline:
     backgroundColor: "{colors.key}"
     textColor: "{colors.ink}"
@@ -149,12 +135,12 @@ components:
   segment-chosen:
     backgroundColor: "{colors.key-held}"
   switch:
-    backgroundColor: "{colors.well}"
+    backgroundColor: "{colors.surface}"
     rounded: "{rounded.control}"
     width: "36px"
     height: "20px"
   switch-on:
-    backgroundColor: "{colors.fill}"
+    backgroundColor: "{colors.primary}"
   switch-knob:
     backgroundColor: "{colors.key}"
     size: "16px"
@@ -162,13 +148,13 @@ components:
     backgroundColor: "{colors.well}"
     height: "6px"
   slider-run:
-    backgroundColor: "{colors.fill}"
+    backgroundColor: "{colors.primary}"
   checkbox:
     backgroundColor: "{colors.surface}"
     size: "16px"
   checkbox-checked:
-    backgroundColor: "{colors.tint}"
-    textColor: "{colors.tint-ink}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.primary-foreground}"
   input:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
@@ -242,9 +228,9 @@ components:
 
 The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.
 
-Controls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.
+Controls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.
 
-Colour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What the primary marks is tinted with it, never reversed: the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role, and the default palette offers accents that give the primary a hue: Enterprise Ai keeps a navy accent on a blue-grey page, Warm Ink puts the modules on warm paper with an ink-green primary.
+Colour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role, and the default palette offers accents that give the primary a hue: Enterprise Ai keeps a navy accent on a blue-grey page, Warm Ink puts the modules on warm paper with an ink-green primary.
 
 Density holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.
 
@@ -253,7 +239,7 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 - Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.
 - A clear header ruled off by a faint line, the module's icon before its semibold title.
 - One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.
-- What the primary marks is tinted, its words in the primary; only a hue-less primary's button and the default badge are solid.
+- The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.
 - 13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.
 - State cues in two channels: fill plus a 2px ink tick or a 2px primary top edge.
 
@@ -262,13 +248,10 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 A near-monochrome palette: ink on white modules over a warm grey page, a graphite primary, grey keys and wells stepped from the card, and colour only where it carries meaning. Dark mode keeps the roles in oklch at hue 286 with a trace of chroma, cards a step lighter than a near-black page; an AMOLED variant is derived from dark and offered on dark only.
 
 ### Primary
-- **Graphite** (primary): the hue-less primary button's solid face, a default badge, the focus ring, the current tab's top edge, link text, and a `marker` badge's count. Light enough for a raised key's highlight and shade to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the solid face 0.05 L (0.04 on dark), held drops it 0.05 (0.06).
+- **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, the current tab's top edge, link text, and a `marker` badge's count. Light enough for a raised key's highlight and shade to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the face 0.05 L (0.04 on dark), held drops it 0.05 (0.06).
 - **Accents**: the default theme's variants give the primary a hue (Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson; the hue-less default is labelled Graphite), on light dark enough for white words on it, on dark light enough for the ink's. Each moves the ring, the sidebar's primary and the marker tint with it.
-- **Primary Tint** (tint, tint-hover, tint-held): what the primary marks, a primary button with a hue, a ticked box, a chosen radio, a nav's current place, is the primary mixed into the card in OKLab at 14%, 20% under the pointer and 26% held. Dark: 18%, 24%, and 10% held, sinking back toward the card.
-- **Tint Edge** (tint-edge): 45% primary into the card, the edge of a ticked box and a chosen radio.
+- **Primary Tint** (tint): a nav's current place, the primary mixed into the card in OKLab at 14% (18% on dark).
 - **Tint Ink** (tint-ink): words on a tint, the primary with 35% foreground mixed in, its lightness held to at most 0.4 on light and at least 0.86 on dark, so it reads on the tint in every palette.
-- **Primary Fill** (fill): a run that must read from across the row, a switch that is on and a slider's track up to its thumb: 45% primary into the card (40% on dark).
-- **Primary Solid**: a primary under 0.02 of chroma has no tint to show, so its button is drawn solid: a layer of the primary over the tint, opaque under 0.02 of chroma and gone over 0.03, its edge given up and its words the solid's (white on light, near-black on dark).
 
 ### Neutral
 - **Warm Grey Canvas** (canvas): the page, a step under the modules so they read as laid on it. Dark: `oklch(0.17 0.004 286)`.
@@ -276,7 +259,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 - **Dense Ink** (ink): all body text, and the colour of the 2px state tick. Dark: `oklch(0.94 0.003 286)`.
 - **Key** (key, key-hover, key-held): a raised control's face, the card stepped in OKLCH lightness: -0.04 at rest, -0.07 under the pointer, -0.15 held or on. Dark: +0.07 and +0.10, so a key sits lighter than the card, and -0.06 held, under it.
 - **Key Edge** (field-edge, key-held-edge): a key's edge is the field edge at rest and steps -0.22 toward the words when held or on. Dark: both sit 0.14 under the field edge, softened, and a held key keeps its edge rather than gain a light rim.
-- **Well** (well): a track's sunken ground, a switch's or a slider's, the card stepped -0.11 (dark -0.06).
+- **Well** (well): a slider's sunken track, the card stepped -0.11 (dark -0.06).
 - **Quiet Fill** (quiet-fill): tab lists, table heads, a viewer's or a player's bar, hover fills and the secondary button. Never a card's header. Dark: `oklch(0.25 0.004 286)`.
 - **Quiet Ink** (quiet-ink): secondary text, inactive tabs, a module's icon and a media length after the time played; held to 4.5:1 on the page and on the quiet fill.
 - **State Fill** (state-fill): the highlighted or selected row's fill, always paired with the ink tick. A sidebar (sidebar), a shade lighter than the page, hands its rows **Sidebar State Fill** (sidebar-state-fill) as their accent.
@@ -294,7 +277,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 ### Named Rules
 **The Quiet Accent Rule.** Primary marks only where you are and what you can do: the primary action, focus, the current tab, the current place, a ticked box, links; and, on the marker tint, a `marker` badge for what the user has set that is in force, such as the count on a toolbar's ⋯ of the filters in use inside it. It never fills a module, a header or a decoration. The tag colours are not accents: they tell tags apart and mark neither a place nor an action.
 
-**The Tinted, Never Reversed Rule.** What the primary marks sits on the primary's tint with its words in the primary, never white words on a primary block. The one button exception is a primary with no hue, whose tint would be one more grey beside a held key: that button is drawn solid. A default badge stays solid primary.
+**The Reversed On, Tinted Here Rule.** What is pressed or on in the primary, the primary button, a ticked box, a chosen radio, a switch that is on and a slider's run, is the primary itself with its words and marks reversed out of it: a tint of a primary with no hue is one more grey, too close to off for on to read. Where you are, a nav's current place, is read rather than pressed, and sits on the primary's tint with its words in the primary.
 
 **The Grey Key Rule.** A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the view's primary action.
 
@@ -359,7 +342,7 @@ Gently squared. Controls, chips, cards, dialogs, menus, popovers and viewer fram
 
 ### Buttons
 - **Shape:** gently squared (2px), 28px high, 10px side padding, 13px medium text; the same under touch, with a 36px hit area, and at least 36px wide.
-- **Primary:** the primary's tint, its words in tint ink, edged at 45% primary, raised. A primary with no hue (the default Graphite) is drawn solid instead: the primary face with white words and no edge. Hover takes the tint's hover step (the solid lifts 0.05 L); held or open on its menu, it takes the held tint (the solid drops 0.05) and the pressed shade.
+- **Primary:** the primary face, its words in the primary's foreground, raised. Hover lifts it 0.05 L; held or open on its menu, it drops 0.05 and takes the pressed shade.
 - **Outline:** a grey key: the key fill in the field edge, raised; hover to the key's hover step; held to the held key and the pressed shade. One that stays down, open on its menu, also steps its edge toward the words; a press that lets go at once keeps its edge.
 - **Secondary / Ghost:** quiet fill, raised, or nothing until hover; ghost hovers to the quiet fill, casts no shadow at rest and sinks to the pressed shade while held or open.
 - **Destructive:** 10% destructive tint, text mixed 65% toward foreground, raised.
@@ -376,9 +359,9 @@ Gently squared. Controls, chips, cards, dialogs, menus, popovers and viewer fram
 - **Select trigger:** a raised grey key like an outline button, its chevron in quiet ink; 32px under touch to match a field.
 
 ### Switches, Sliders, Boxes to Tick
-- **Switch:** a 36 × 20px sunken well edged in the field edge, its 16px knob a raised key with a lift; on, the track takes the primary fill.
-- **Slider:** a 6px sunken well edged in the key edge; the run up to the thumb in the primary fill; the cap a 10 × 18px raised key with a 1px grip line in the field edge and a lift.
-- **Checkbox / Radio:** a 16px white sunken well in the field edge; checked, the primary's tint edged in the tint edge, its tick or dot in tint ink.
+- **Switch:** a 36 × 20px sunken field, white as an input is, edged in the field edge, its 16px knob a raised key with a lift; on, the track and its edge are the primary.
+- **Slider:** a 6px sunken well edged in the key edge; the run up to the thumb in the primary; the cap a 10 × 18px raised key with a 1px grip line in the field edge and a lift.
+- **Checkbox / Radio:** a 16px white sunken field in the field edge; checked, the primary edged in the primary, its tick or dot in the primary's foreground.
 
 ### Cards / Containers
 - **Corner Style:** gently squared (2px), the content clipped to it.
@@ -409,8 +392,8 @@ The module's icon at the head of a card header, a viewer's toolbar, and a dialog
 ### Do:
 - **Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.
 - **Do** lay modules out in a `ModuleGrid`, and an app's panes in a `Pane`, and keep figures that read as one inside one module.
-- **Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and tint colours, and let a press sink in place.
-- **Do** mark what the primary marks with its tint and its words in tint ink; draw it solid only for a hue-less primary's button.
+- **Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.
+- **Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.
 - **Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px primary top edge for the current tab.
 - **Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.
 - **Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.
@@ -418,7 +401,7 @@ The module's icon at the head of a card header, a viewer's toolbar, and a dialog
 
 ### Don't:
 - **Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.
-- **Don't** reverse a mark out of a primary block (white words on primary) where a tint will do; a hue-less primary's button and the default badge are the only solids.
+- **Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.
 - **Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.
 - **Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.
 - **Don't** round a row or a tab, or a part past `--radius`.

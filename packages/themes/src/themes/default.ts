@@ -163,9 +163,8 @@ const darkPalette: Palette = {
 };
 
 // Accents, as a desktop offers them: the primary given a hue, on light dark
-// enough for white words on it, on dark light enough for the ink's. The
-// palette's own graphite has none, so its primary button is drawn solid;
-// given a hue, the button is the primary's tint (theme.css, --color-tint).
+// enough for white words on it, on dark light enough for the ink's, as the
+// primary button and whatever is on are drawn in it, reversed.
 const ACCENTS: Record<string, { label: string; light: string; dark: string }> =
   {
     blue: {

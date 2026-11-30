@@ -52,7 +52,7 @@ function Slider({
         {trackChildren}
         <SliderPrimitive.Range
           data-slot="slider-range"
-          className="absolute bg-fill select-none data-horizontal:h-full data-vertical:w-full raymond:bg-transparent"
+          className="absolute bg-primary select-none data-horizontal:h-full data-vertical:w-full raymond:bg-transparent"
         />
       </SliderPrimitive.Track>
       {Array.from({ length: _values.length }, (_, index) => (
@@ -68,7 +68,7 @@ function Slider({
           // where a finger takes it. It stands on the slot rather than in a
           // row, so it casts a drop where the rest keep their depth inside
           // their box. The slot is a well, edged as a key is; the run up to
-          // the cap takes the primary's fill.
+          // the cap is the primary itself, as a switch that is on is.
           className="relative block h-4.5 w-2.5 shrink-0 rounded-control border border-key-edge bg-key bg-[linear-gradient(var(--input),var(--input))] bg-size-[1px_8px] bg-center bg-no-repeat shadow-raised [filter:drop-shadow(var(--lift))] transition-colors select-none after:absolute after:-inset-2 outline-none hover:bg-key-hover data-vertical:h-2.5 data-vertical:w-4.5 data-vertical:bg-size-[8px_1px] focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 touch:hit-area raymond:h-5 raymond:w-2.75 raymond:focus-visible:outline-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:ring-0 raymond:data-vertical:h-2.75 raymond:data-vertical:w-5"
         />
       ))}

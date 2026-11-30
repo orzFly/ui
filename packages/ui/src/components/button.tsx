@@ -31,11 +31,11 @@ const buttonVariants = cva(
         // Every style draws a button raised and sinks it while held or
         // open; the default style keeps both inside the button's box, so it
         // stands as tall as a field beside it. Its keys are never the white
-        // a field is typed into: the primary one is the primary's tint
-        // (theme.css, --color-tint), or solid where the primary has no hue
-        // to tint with. Held, every key goes darker, as anything pressed
-        // does: the tint deepens on light and sinks back toward the card on
-        // dark, and an outline key takes the held step. One that stays
+        // a field is typed into: the primary one is the primary itself,
+        // reversed (theme.css, --color-primary-hover), which a tint of it
+        // could not stand apart from the page in every palette. Held, every
+        // key goes darker, as anything pressed does, and an outline key
+        // takes the held step. One that stays
         // down, open on its menu, also steps its edge toward the words, so
         // it reads apart from the primary; a press that lets go at once
         // keeps its edge.
@@ -44,7 +44,7 @@ const buttonVariants = cva(
         // it wears the black frame of the window's default, which a
         // disabled one gives up; elsewhere it is a plain push button.
         default:
-          "border-primary-key-edge bg-tint bg-linear-to-b from-primary-solid to-primary-solid text-primary-key-ink shadow-raised hover:bg-tint-hover hover:from-primary-solid-hover hover:to-primary-solid-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:from-primary-solid-held active:to-primary-solid-held active:shadow-pressed aria-expanded:bg-tint-held aria-expanded:from-primary-solid-held aria-expanded:to-primary-solid-held aria-expanded:shadow-pressed raymond:shadow-raised raymond:active:shadow-pressed raymond:[--primary-foreground:var(--foreground)] raymond:[--primary:var(--3d-face)] raymond:in-[[role=dialog],[role=alertdialog]]:not-disabled:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
+          "bg-primary text-primary-foreground shadow-raised hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed raymond:shadow-raised raymond:active:shadow-pressed raymond:[--primary-foreground:var(--foreground)] raymond:[--primary:var(--3d-face)] raymond:in-[[role=dialog],[role=alertdialog]]:not-disabled:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
         // Under raymond an outline button is a plain push button: the face,
         // its bevel, no border, and the window text whatever colour the
         // line around it is set in.

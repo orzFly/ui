@@ -36,11 +36,11 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "primary-solid-hover": {
+      "primary-hover": {
         "role": "primary",
         "displayName": "Graphite Hover",
-        "canonical": "oklch(from var(--primary) calc(l + 0.05) c h / clamp(0, (0.03 - c) * 100, 1))",
-        "dark": "oklch(from var(--primary) calc(l + 0.04) c h / clamp(0, (0.03 - c) * 100, 1))",
+        "canonical": "oklch(from var(--primary) calc(l + 0.05) c h)",
+        "dark": "oklch(from var(--primary) calc(l + 0.04) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -52,11 +52,11 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "primary-solid-held": {
+      "primary-held": {
         "role": "primary",
         "displayName": "Graphite Held",
-        "canonical": "oklch(from var(--primary) calc(l - 0.05) c h / clamp(0, (0.03 - c) * 100, 1))",
-        "dark": "oklch(from var(--primary) calc(l - 0.06) c h / clamp(0, (0.03 - c) * 100, 1))",
+        "canonical": "oklch(from var(--primary) calc(l - 0.05) c h)",
+        "dark": "oklch(from var(--primary) calc(l - 0.06) c h)",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -84,75 +84,11 @@
           "oklch(0.95 0.002 100)"
         ]
       },
-      "tint-hover": {
-        "role": "primary",
-        "displayName": "Primary Tint Hover",
-        "canonical": "color-mix(in oklab, var(--primary) 20%, var(--card))",
-        "dark": "color-mix(in oklab, var(--primary) 24%, var(--card))",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "tint-held": {
-        "role": "primary",
-        "displayName": "Primary Tint Held",
-        "canonical": "color-mix(in oklab, var(--primary) 26%, var(--card))",
-        "dark": "color-mix(in oklab, var(--primary) 10%, var(--card))",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "tint-edge": {
-        "role": "primary",
-        "displayName": "Tint Edge",
-        "canonical": "color-mix(in oklab, var(--primary) 45%, var(--card))",
-        "dark": "color-mix(in oklab, var(--primary) 45%, var(--card))",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
       "tint-ink": {
         "role": "primary",
         "displayName": "Tint Ink",
         "canonical": "oklch(from color-mix(in oklab, var(--primary), var(--foreground) 35%) clamp(0, l, 0.4) c h)",
         "dark": "oklch(from color-mix(in oklab, var(--primary), var(--foreground) 35%) clamp(0.86, l, 1) c h)",
-        "tonalRamp": [
-          "oklch(0.15 0.002 100)",
-          "oklch(0.25 0.004 100)",
-          "oklch(0.35 0.004 100)",
-          "oklch(0.45 0.004 100)",
-          "oklch(0.58 0.004 100)",
-          "oklch(0.7 0.004 100)",
-          "oklch(0.82 0.004 100)",
-          "oklch(0.95 0.002 100)"
-        ]
-      },
-      "fill": {
-        "role": "primary",
-        "displayName": "Primary Fill",
-        "canonical": "color-mix(in oklab, var(--primary) 45%, var(--card))",
-        "dark": "color-mix(in oklab, var(--primary) 40%, var(--card))",
         "tonalRamp": [
           "oklch(0.15 0.002 100)",
           "oklch(0.25 0.004 100)",
@@ -634,17 +570,9 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one main action: the default Graphite primary has no hue, so it is drawn solid; raised, sinking in place when held.",
+      "description": "The one main action: the primary face, its words reversed out of it in the primary's foreground; raised, sinking in place when held.",
       "html": "<button class=\"ds-btn-primary\">Save</button>",
       "css": ".ds-btn-primary { background: var(--primary, #3c3c39); color: var(--primary-foreground, #fff); height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); transition: all 150ms; cursor: pointer; } .ds-btn-primary:hover { background: oklch(from var(--primary, #3c3c39) calc(l + 0.05) c h); } .ds-btn-primary:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; } .ds-btn-primary:active { background: oklch(from var(--primary, #3c3c39) calc(l - 0.05) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); }"
-    },
-    {
-      "name": "Primary Button (accent)",
-      "kind": "button",
-      "refersTo": "button-primary-tinted",
-      "description": "The main action under a primary with a hue (here Blue): the primary's tint, its words in tint ink, edged at 45% primary.",
-      "html": "<button class=\"ds-btn-tint\" style=\"--primary: oklch(0.46 0.15 262)\">Save</button>",
-      "css": ".ds-btn-tint { background: color-mix(in oklab, var(--primary) 14%, var(--card, #fff)); color: oklch(from color-mix(in oklab, var(--primary), var(--foreground, #161615) 35%) clamp(0, l, 0.4) c h); height: 28px; padding: 0 10px; border: 1px solid color-mix(in oklab, var(--primary) 45%, var(--card, #fff)); border-radius: 2px; font: 500 13px/20px 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); transition: all 150ms; cursor: pointer; } .ds-btn-tint:hover { background: color-mix(in oklab, var(--primary) 20%, var(--card, #fff)); } .ds-btn-tint:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; } .ds-btn-tint:active { background: color-mix(in oklab, var(--primary) 26%, var(--card, #fff)); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); }"
     },
     {
       "name": "Outline Button",
@@ -666,9 +594,9 @@
       "name": "Switch",
       "kind": "custom",
       "refersTo": "switch-on",
-      "description": "A sunken well edged in the field edge with a raised key knob; on, the track takes the primary fill.",
+      "description": "A sunken field, white as an input is, edged in the field edge, with a raised key knob; on, the track and its edge are the primary.",
       "html": "<button class=\"ds-switch\" role=\"switch\" aria-checked=\"true\"><span class=\"ds-switch-knob\"></span></button> <button class=\"ds-switch\" role=\"switch\" aria-checked=\"false\"><span class=\"ds-switch-knob\"></span></button>",
-      "css": ".ds-switch { position: relative; display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 0; border: 1px solid var(--input, #8a8a83); border-radius: 2px; background: oklch(from var(--card, #fff) calc(l - 0.11) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent); cursor: pointer; } .ds-switch[aria-checked=true] { background: color-mix(in oklab, var(--primary, #3c3c39) 45%, var(--card, #fff)); } .ds-switch-knob { display: block; width: 16px; height: 16px; border: 1px solid var(--input, #8a8a83); border-radius: 0; background: oklch(from var(--card, #fff) calc(l - 0.04) c h); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); filter: drop-shadow(0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent)); transform: translateX(1px); transition: transform 150ms; } .ds-switch[aria-checked=true] .ds-switch-knob { transform: translateX(calc(100% + 1px)); } .ds-switch:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-switch { position: relative; display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 0; border: 1px solid var(--input, #8a8a83); border-radius: 2px; background: var(--card, #fff); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent), 0 1px 0 color-mix(in oklab, #fff 85%, transparent); cursor: pointer; } .ds-switch[aria-checked=true] { border-color: var(--primary, #3c3c39); background: var(--primary, #3c3c39); } .ds-switch-knob { display: block; width: 16px; height: 16px; border: 1px solid var(--input, #8a8a83); border-radius: 0; background: oklch(from var(--card, #fff) calc(l - 0.04) c h); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); filter: drop-shadow(0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent)); transform: translateX(1px); transition: transform 150ms; } .ds-switch[aria-checked=true] .ds-switch-knob { transform: translateX(calc(100% + 1px)); } .ds-switch:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
     },
     {
       "name": "Input",
@@ -737,13 +665,13 @@
   ],
   "narrative": {
     "northStar": "The Module Mosaic",
-    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What the primary marks is tinted with it, never reversed: the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role, and the default palette offers accents that give the primary a hue: Enterprise Ai keeps a navy accent on a blue-grey page, Warm Ink puts the modules on warm paper with an ink-green primary.\n\nDensity holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
+    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role, and the default palette offers accents that give the primary a hue: Enterprise Ai keeps a navy accent on a blue-grey page, Warm Ink puts the modules on warm paper with an ink-green primary.\n\nDensity holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
       "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
       "A clear header ruled off by a faint line, the module's icon before its semibold title.",
       "One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
-      "What the primary marks is tinted, its words in the primary; only a hue-less primary's button and the default badge are solid.",
+      "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
       "13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.",
       "State cues in two channels: fill plus a 2px ink tick or a 2px primary top edge."
     ],
@@ -754,8 +682,8 @@
         "section": "colors"
       },
       {
-        "name": "The Tinted, Never Reversed Rule",
-        "body": "What the primary marks sits on the primary's tint with its words in the primary, never white words on a primary block. The one button exception is a primary with no hue, whose tint would be one more grey beside a held key: that button is drawn solid. A default badge stays solid primary.",
+        "name": "The Reversed On, Tinted Here Rule",
+        "body": "What is pressed or on in the primary, the primary button, a ticked box, a chosen radio, a switch that is on and a slider's run, is the primary itself with its words and marks reversed out of it: a tint of a primary with no hue is one more grey, too close to off for on to read. Where you are, a nav's current place, is read rather than pressed, and sits on the primary's tint with its words in the primary.",
         "section": "colors"
       },
       {
@@ -797,8 +725,8 @@
     "dos": [
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
       "**Do** lay modules out in a `ModuleGrid`, and an app's panes in a `Pane`, and keep figures that read as one inside one module.",
-      "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and tint colours, and let a press sink in place.",
-      "**Do** mark what the primary marks with its tint and its words in tint ink; draw it solid only for a hue-less primary's button.",
+      "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
+      "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px primary top edge for the current tab.",
       "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.",
       "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.",
@@ -806,7 +734,7 @@
     ],
     "donts": [
       "**Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.",
-      "**Don't** reverse a mark out of a primary block (white words on primary) where a tint will do; a hue-less primary's button and the default badge are the only solids.",
+      "**Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.",
       "**Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.",
       "**Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.",
       "**Don't** round a row or a tab, or a part past `--radius`.",
