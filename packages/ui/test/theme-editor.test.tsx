@@ -212,6 +212,25 @@ describe("ThemeEditor: opening", () => {
     expect(tab("Dark").getAttribute("aria-selected")).toBe("true");
   });
 
+  // Each side's palette is a panel: the strip stands on the frame's lid over
+  // it, the current tab cut out into it, for a theme and a terminal theme.
+  it.each(["ui", "terminal"] as const)(
+    "frames a %s theme's sides as tabs with their panels",
+    (kind) => {
+      setup(
+        kind === "ui"
+          ? { customs: [sunrise] }
+          : { customs: [sunrise], options: BOTH_SLOTS, kind },
+      );
+      const strip = screen.getByRole("tablist");
+      expect(
+        strip.closest("[data-slot=tabs]")?.getAttribute("data-variant"),
+      ).toBe("framed");
+      expect(strip.closest("[data-frame-bar]")).not.toBeNull();
+      expect(strip.dataset.variant).toBe("default");
+    },
+  );
+
   it("selects another theme when the id changes while open", () => {
     const { rerender } = setup({
       customs: [sunrise, inkwell],

@@ -35,20 +35,32 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** `variant="line"`, for tabs in a bar whose panel has a surface of its own below. */
+/**
+ * `variant="line"` underlines the current tab on a frame's lid too, where a strip otherwise cuts
+ * it out into the panel. Off a lid every strip is a line, as the Playground is.
+ */
 export const Line: Story = {
+  args: { variant: "framed" },
   render: (args) => (
     <Tabs {...args}>
-      <TabsList variant="line">
-        <TabsTrigger value="overview">Overview</TabsTrigger>
-        <TabsTrigger value="activity">Activity</TabsTrigger>
-        <TabsTrigger value="settings" disabled>
-          Settings
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="overview">The overview panel.</TabsContent>
-      <TabsContent value="activity">The activity panel.</TabsContent>
-      <TabsContent value="settings">The settings panel.</TabsContent>
+      <FrameBar>
+        <TabsList variant="line">
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="activity">Activity</TabsTrigger>
+          <TabsTrigger value="settings" disabled>
+            Settings
+          </TabsTrigger>
+        </TabsList>
+      </FrameBar>
+      <TabsContent value="overview" className="p-4">
+        The overview panel.
+      </TabsContent>
+      <TabsContent value="activity" className="p-4">
+        The activity panel.
+      </TabsContent>
+      <TabsContent value="settings" className="p-4">
+        The settings panel.
+      </TabsContent>
     </Tabs>
   ),
 };

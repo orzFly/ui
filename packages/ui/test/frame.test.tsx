@@ -155,26 +155,18 @@ describe("Tabs on a Frame", () => {
     );
   });
 
-  it("cuts the current tab out of the band into the panel's ground, in a key's edge", () => {
+  it("cuts the current tab out of the frame's bar into the panel's ground, in a key's edge", () => {
     render(
-      <Tabs defaultValue="a">
-        <TabsList>
-          <TabsTrigger value="a">Current</TabsTrigger>
-          <TabsTrigger value="b">Other</TabsTrigger>
-        </TabsList>
+      <Tabs variant="framed" defaultValue="a">
+        <FrameBar aria-label="Views">
+          <TabsList>
+            <TabsTrigger value="a">Current</TabsTrigger>
+            <TabsTrigger value="b">Other</TabsTrigger>
+          </TabsList>
+        </FrameBar>
       </Tabs>,
     );
-    const list = screen.getByRole("tablist");
-    expect(classes(list)).toEqual(
-      expect.arrayContaining([
-        "border",
-        "border-key-edge",
-        "bg-key",
-        "shadow-raised",
-        "rounded-t-surface",
-      ]),
-    );
-    expect(classes(list)).not.toContain("bg-muted");
+    expect(screen.getByRole("tablist").dataset.variant).toBe("default");
     const tab = screen.getByRole("tab", { name: "Current" });
     expect(classes(tab)).toEqual(
       expect.arrayContaining([
@@ -182,12 +174,31 @@ describe("Tabs on a Frame", () => {
         "border-transparent",
         "-mb-px",
         "data-[state=active]:border-key-edge",
-        "not-in-data-frame-bar:data-[state=active]:bg-card",
         "in-data-frame-bar:data-[state=active]:bg-background",
         "data-[state=active]:font-semibold",
       ]),
     );
-    expect(classes(tab)).not.toContain("data-[state=active]:tab-cue");
+    expect(classes(tab)).not.toContain("data-[state=active]:tab-line-cue");
+  });
+
+  // A band whose current tab is cut out into the page, with no panel under it, reads as a tab
+  // with nothing to show.
+  it("draws a strip off a frame's lid as a line, whatever it asks for", () => {
+    render(
+      <Tabs defaultValue="a">
+        <TabsList>
+          <TabsTrigger value="a">Current</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">panel</TabsContent>
+      </Tabs>,
+    );
+    const list = screen.getByRole("tablist");
+    expect(list.dataset.variant).toBe("line");
+    expect(classes(list)).toContain("border-b");
+    expect(classes(list)).not.toContain("bg-key");
+    const tab = screen.getByRole("tab");
+    expect(classes(tab)).toContain("data-[state=active]:tab-line-cue");
+    expect(classes(tab)).not.toContain("data-[state=active]:border-key-edge");
   });
 
   it("leaves a line's tabs underlined, with no band", () => {
@@ -201,8 +212,22 @@ describe("Tabs on a Frame", () => {
     expect(classes(screen.getByRole("tablist"))).not.toContain("bg-key");
     const tab = screen.getByRole("tab");
     expect(classes(tab)).toContain("data-[state=active]:tab-line-cue");
-    expect(classes(tab)).not.toContain(
-      "not-in-data-frame-bar:data-[state=active]:bg-card",
+    expect(classes(tab)).not.toContain("data-[state=active]:border-key-edge");
+  });
+
+  it("draws a line on a frame's bar when asked", () => {
+    render(
+      <Tabs variant="framed" defaultValue="a">
+        <FrameBar aria-label="Views">
+          <TabsList variant="line">
+            <TabsTrigger value="a">A</TabsTrigger>
+          </TabsList>
+        </FrameBar>
+      </Tabs>,
+    );
+    expect(screen.getByRole("tablist").dataset.variant).toBe("line");
+    expect(classes(screen.getByRole("tab"))).toContain(
+      "data-[state=active]:tab-line-cue",
     );
   });
 });

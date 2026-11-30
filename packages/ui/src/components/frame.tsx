@@ -2,6 +2,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import { FrameBarContext } from "./frame-bar-context.ts";
 import { Toolbar } from "./toolbar.tsx";
 
 /** Which edge of its frame a `FrameBar` runs along: its lid, or its foot. */
@@ -79,16 +80,18 @@ function FrameBar({
   side?: FrameBarSide;
 }) {
   return (
-    <Toolbar
-      data-slot="frame-bar"
-      // Kept where a caller names the slot after itself, as a block's header
-      // does: tabs standing on the bar find it by this.
-      data-frame-bar={side}
-      size={size}
-      pane={false}
-      className={cn(FRAME_BAR[side], "py-0.5 pr-1 pl-2", className)}
-      {...props}
-    />
+    <FrameBarContext.Provider value>
+      <Toolbar
+        data-slot="frame-bar"
+        // Kept where a caller names the slot after itself, as a block's header
+        // does: tabs standing on the bar find it by this.
+        data-frame-bar={side}
+        size={size}
+        pane={false}
+        className={cn(FRAME_BAR[side], "py-0.5 pr-1 pl-2", className)}
+        {...props}
+      />
+    </FrameBarContext.Provider>
   );
 }
 

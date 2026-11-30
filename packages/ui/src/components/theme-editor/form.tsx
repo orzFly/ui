@@ -17,6 +17,7 @@ import {
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
 import { cn } from "../../lib/utils.ts";
 import { Button } from "../button.tsx";
+import { FrameBar } from "../frame.tsx";
 import { InfoPopover } from "../info-popover.tsx";
 import { Input } from "../input.tsx";
 import { Label } from "../label.tsx";
@@ -362,31 +363,39 @@ export function ThemeForm(props: ThemeFormProps) {
   return (
     <div className="flex flex-col gap-4">
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
-      <Tabs value={tab} onValueChange={(v) => onTabChange(v as EditorTab)}>
-        <TabsList className="w-full">
-          {tabs.map((t) => (
-            <TabsTrigger
-              key={t.value}
-              value={t.value}
-              className="h-auto min-w-0 flex-1 flex-col gap-0"
-            >
-              {t.label}
-              <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">
-                {t.subtitle}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      {/* Each side's palette is a panel of its own, the set framed with its
+          strip, as any tabs and their panels are. */}
+      <Tabs
+        variant="framed"
+        value={tab}
+        onValueChange={(v) => onTabChange(v as EditorTab)}
+      >
+        <FrameBar aria-label="Palettes">
+          <TabsList className="w-full">
+            {tabs.map((t) => (
+              <TabsTrigger
+                key={t.value}
+                value={t.value}
+                className="h-auto min-w-0 flex-1 flex-col gap-0"
+              >
+                {t.label}
+                <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">
+                  {t.subtitle}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </FrameBar>
         {SCHEMES.map((scheme) => (
           <TabsContent
             key={scheme}
             value={scheme}
-            className="flex flex-col gap-3 pt-2"
+            className="flex flex-col gap-3 p-3"
           >
             <SideTab {...props} scheme={scheme} groups={groupProps(scheme)} />
           </TabsContent>
         ))}
-        <TabsContent value="terminal" className="flex flex-col gap-3 pt-2">
+        <TabsContent value="terminal" className="flex flex-col gap-3 p-3">
           <TerminalTab {...props} groupProps={groupProps} />
         </TabsContent>
       </Tabs>
@@ -977,26 +986,32 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
   return (
     <div className="flex flex-col gap-4">
       <NameField draft={draft} dispatch={dispatch} nameError={nameError} />
-      <Tabs value={tab} onValueChange={(v) => onTabChange(v as ColorScheme)}>
-        <TabsList className="w-full">
-          {SCHEMES.map((scheme) => (
-            <TabsTrigger
-              key={scheme}
-              value={scheme}
-              className="h-auto min-w-0 flex-1 flex-col gap-0"
-            >
-              {SCHEME_LABEL[scheme]}
-              <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">
-                {terminalSideSubtitle(draft, scheme, composeList)}
-              </span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
+      <Tabs
+        variant="framed"
+        value={tab}
+        onValueChange={(v) => onTabChange(v as ColorScheme)}
+      >
+        <FrameBar aria-label="Palettes">
+          <TabsList className="w-full">
+            {SCHEMES.map((scheme) => (
+              <TabsTrigger
+                key={scheme}
+                value={scheme}
+                className="h-auto min-w-0 flex-1 flex-col gap-0"
+              >
+                {SCHEME_LABEL[scheme]}
+                <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">
+                  {terminalSideSubtitle(draft, scheme, composeList)}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </FrameBar>
         {SCHEMES.map((scheme) => (
           <TabsContent
             key={scheme}
             value={scheme}
-            className="flex flex-col gap-3 pt-2"
+            className="flex flex-col gap-3 p-3"
           >
             <TerminalSideTab
               {...props}

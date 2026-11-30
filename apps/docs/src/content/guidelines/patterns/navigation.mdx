@@ -47,9 +47,8 @@ row's leading edge.
 | Go to one of more places than a header has room for, by name: the project, repository or workspace the app is in | `FilterMenu` behind a button naming the current one, each row a link through `rowLink` |
 | Point at one thing (a card, a file, a page) from inside a sentence, with its icon | `LinkChip`; `wrap` where it sits in running text and its label may be long |
 | Send the reader to another page from inside the prose, saying what is there | `LinkCard`, with a `LinkCardTitle` and a `LinkCardDescription`; `variant="row"` for a list of pages |
-| Show one of a few views of the same thing, in place | `Tabs` |
-| The same, in a bar over a pane that has a surface of its own | `Tabs` with `TabsList variant="line"` |
-| The same, framed with its panels as one module, other controls beside the tabs | `Tabs variant="framed"`, the strip on the frame's lid, a `FrameBar` |
+| Show one of a few views of the same thing, in place, framed with their panels as one module | `Tabs variant="framed"`, the strip on the frame's lid, a `FrameBar`, with any other controls beside the tabs |
+| The same, where the panels fill a region of their own: a bar over a pane that has a surface of its own | `Tabs`, its strip a line laid flush on the bar's bottom rule |
 
 A `LinkChip` with `wrap` is text in the line: its label breaks between words with the sentence
 around it, and a sentence copied across it pastes as the words on screen, with no line break
@@ -71,9 +70,10 @@ a folder, each is a link, drawn by `Button asChild` or `ListItem asChild` around
 
 <Example of={LineTabs} />
 
-The default tabs draw the current one as a box joined to its panel below. Where the panel does
-not lie right under the tabs, as in a bar over a demo with its own sidebar, the box would hang
-over something else: use the line variant, laid flush on the bar's bottom rule.
+On a frame's lid the current tab is cut out of the bar into the panel below it. Anywhere else a
+strip of tabs is a line, the current one underlined on its rule: there is no panel under it to cut
+the tab into, and a cut-out would hang over whatever lies there, as it would over a demo's own
+sidebar under the bar above. `TabsList variant="line"` asks for the line on a frame's lid too.
 
 ## When the sections do not fit
 
