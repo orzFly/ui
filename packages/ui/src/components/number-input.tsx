@@ -132,11 +132,13 @@ function NumberInput({
         onClick={(event) => {
           if (event.detail === 0) stepBy(direction * step);
         }}
+        // Bare until the pointer is over one; then it rises as a key and
+        // sinks while held, as a bare button does.
         // Under raymond each is a raised half of an up-down control, its
         // arrow a small black triangle that moves a pixel while held, and
         // embossed grey when it can go no further.
         className={cn(
-          "relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-muted enabled:hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch",
+          "relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch",
           "raymond:w-4 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:transition-none raymond:enabled:hover:bg-(--3d-face) raymond:enabled:active:shadow-[inset_0_0_0_1px_var(--3d-shadow)] raymond:enabled:active:[&_svg]:translate-px raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[&_svg]:drop-shadow-[1px_1px_0_var(--3d-highlight)] raymond:touch:w-touch",
         )}
       >
