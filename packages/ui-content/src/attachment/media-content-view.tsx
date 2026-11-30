@@ -12,7 +12,11 @@ import type {
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
 import { AudioPlayer, VideoPlayer } from "./media-player.tsx";
-import { type FrameContentOptions, fileOf } from "./media-source.ts";
+import {
+  type FrameContentOptions,
+  fileOf,
+  type HtmlContentOptions,
+} from "./media-source.ts";
 import { type FileSource, useViewHref } from "./viewer.tsx";
 
 /**
@@ -28,20 +32,22 @@ function useFrameEdge(source: ContentProps["source"]) {
 }
 
 /** `htmlContent`'s component, for the options it was made with. */
-export function htmlFile(options: FrameContentOptions) {
+export function htmlFile(options: HtmlContentOptions) {
   return function HtmlFile({ source, className }: ContentProps) {
     const file = fileOf(source);
     const viewHref = useViewHref(file);
     const { edge, ...flush } = useFrameEdge(source);
     return (
-      // Never add allow-same-origin: a file served from the app's own origin
-      // could then run scripts that call the app's API with the reader's
-      // cookies. allow-scripts alone keeps the document on an opaque origin.
+      // allow-scripts alone keeps the document on an opaque origin: a file
+      // served from the app's own origin with allow-same-origin could run
+      // scripts that call the app's API with the reader's cookies. Only the
+      // app knows which files it serves from a site of its own, so only its
+      // `sandbox` adds that token.
       // @orz/ui-mail's HTML body is the reverse, allow-same-origin without
       // allow-scripts: mail never needs a script, and the page measures it.
       <iframe
         src={options.src?.(file) ?? viewHref}
-        sandbox="allow-scripts"
+        sandbox={options.sandbox?.(file) ?? "allow-scripts"}
         title={file.name}
         {...flush}
         className={cn(

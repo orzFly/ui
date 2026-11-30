@@ -165,6 +165,7 @@ const maxDepth2: Decorator = (Story) => (
 
 const IMAGE = imageContent();
 const HTML = htmlContent();
+const HTML_NO_SCRIPTS = htmlContent({ sandbox: () => "" });
 const PDF = pdfContent();
 const VIDEO = videoContent();
 const AUDIO = audioContent();
@@ -503,6 +504,16 @@ export const Html: Story = {
   args: { source: file("demo.html"), placement: "viewer" },
   decorators: [paneHeight, withRenderers(HTML)],
   parameters: code(frameSnippet("htmlContent()")),
+};
+
+/**
+ * The frame's sandbox tokens, which `sandbox` gives per file: none here, so the page's script
+ * never runs. `allow-same-origin` belongs only on a file served from a site of its own.
+ */
+export const HtmlSandbox: Story = {
+  args: { source: file("demo.html"), placement: "viewer" },
+  decorators: [paneHeight, withRenderers(HTML_NO_SCRIPTS)],
+  parameters: code(frameSnippet('htmlContent({ sandbox: () => "" })')),
 };
 
 /** The browser's own PDF viewer in a frame. Viewer placement only. */

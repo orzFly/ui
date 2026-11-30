@@ -108,7 +108,8 @@ export function HtmlBody({
         {/* No allow-scripts, so the message runs nothing, and with that
             allow-same-origin only lets this page read the frame's height.
             @orz/ui-content's htmlContent is the reverse: its files run
-            scripts, so it can never be same-origin. */}
+            scripts, so they are same-origin only where the app serves
+            them from a site of its own. */}
         <iframe
           ref={frameRef}
           title="Message"

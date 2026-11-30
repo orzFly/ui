@@ -41,6 +41,7 @@ export {
 export {
   audioContent,
   type FrameContentOptions,
+  type HtmlContentOptions,
   htmlContent,
   imageContent,
   pdfContent,

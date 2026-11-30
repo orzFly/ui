@@ -384,7 +384,7 @@ The order matters, because the first renderer that accepts a source draws it:
 |---|---|---|---|
 | `attachmentCard({ maxBytes?, maxDepth? })` | text files that are not images | `document` | `DocumentCard` around `Next` |
 | `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty; in the viewer, a zoomable canvas |
-| `htmlContent({ src? })` | HTML with a `url` | `viewer` | `<iframe sandbox="allow-scripts">` |
+| `htmlContent({ src?, sandbox? })` | HTML with a `url` | `viewer` | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file |
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
 | `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
@@ -398,10 +398,28 @@ A file with no `url` is never accepted by the binary renderers, and falls throug
 registry's fallback. In a document an HTML file is text, so `attachmentCard` frames its source; a
 PDF embed is the fallback's download link.
 
-**Never add `allow-same-origin` to the HTML frame.** A file served from the app's own origin could
-then run scripts that call the app's API with the reader's cookies. `allow-scripts` alone keeps the
-document on an opaque origin. The PDF frame carries no sandbox because Chromium's PDF viewer refuses
-to run in a sandboxed frame, so serve PDFs from a URL that cannot be mistaken for the app.
+**Add `allow-same-origin` to the HTML frame only for a file served from a site of its own.**
+`allow-scripts` alone, the default, keeps the document on an opaque origin, with no cookies or
+storage. Served from the app's origin, or a subdomain of the app's site, a same-origin file could
+run scripts that call the app's API with the reader's cookies. An app that serves its files from a
+separate site, where a page needs its own origin for storage, cookies and the files beside it,
+gives the tokens per file, tied to the address the frame loads:
+
+```tsx
+// filesSiteUrl: the file's address on the separate site, or undefined where it has none.
+htmlContent({
+  src: (file) => filesSiteUrl(file) ?? file.url ?? "",
+  sandbox: (file) =>
+    filesSiteUrl(file) !== undefined
+      ? "allow-scripts allow-same-origin"
+      : "allow-scripts",
+});
+```
+
+`sandboxedPage`, the page "Open in new tab" can show for a file that is only an object URL so far,
+always frames it with `allow-scripts` alone: an object URL is on the app's own origin. The PDF frame
+carries no sandbox because Chromium's PDF viewer refuses to run in a sandboxed frame, so serve PDFs
+from a URL that cannot be mistaken for the app.
 
 A video or audio file the browser cannot play (an `.avi`, a `.wma`) falls through to the renderers
 after `videoContent`/`audioContent`, usually the download link, with "This browser can't play this

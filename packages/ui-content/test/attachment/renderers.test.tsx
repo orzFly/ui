@@ -395,6 +395,34 @@ describe("the frame renderers", () => {
     );
   });
 
+  it("gives each HTML file the sandbox the app picks for it", async () => {
+    const renderers = [
+      htmlContent({
+        src: (f) => `https://files.example/${f.name}`,
+        sandbox: (f) =>
+          f.name === "own.html"
+            ? "allow-scripts allow-same-origin"
+            : "allow-scripts allow-forms",
+      }),
+    ];
+    await preloadRenderers(renderers);
+    const { container } = render(
+      <ContentRenderers renderers={renderers}>
+        <Content source={file("own.html")} placement="viewer" />
+        <Content source={file("demo.html")} placement="viewer" />
+      </ContentRenderers>,
+    );
+    expect(
+      [...container.querySelectorAll("iframe")].map((f) => [
+        f.getAttribute("src"),
+        f.getAttribute("sandbox"),
+      ]),
+    ).toEqual([
+      ["https://files.example/own.html", "allow-scripts allow-same-origin"],
+      ["https://files.example/demo.html", "allow-scripts allow-forms"],
+    ]);
+  });
+
   it("gives the PDF frame no sandbox", () => {
     const { container } = draw(file("paper.pdf"), "viewer");
     const frame = container.querySelector("iframe");

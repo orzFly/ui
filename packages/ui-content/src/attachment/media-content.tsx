@@ -17,11 +17,18 @@ import type {
 } from "../types.ts";
 import { ImageCanvas } from "./image-canvas.tsx";
 import { PendingAttachmentMark } from "./marks.tsx";
-import { type FrameContentOptions, fileOf } from "./media-source.ts";
+import {
+  type FrameContentOptions,
+  fileOf,
+  type HtmlContentOptions,
+} from "./media-source.ts";
 import { useAttachmentViewer, useViewHref } from "./viewer.tsx";
 import { useViewerImage } from "./viewer-image.ts";
 
-export type { FrameContentOptions } from "./media-source.ts";
+export type {
+  FrameContentOptions,
+  HtmlContentOptions,
+} from "./media-source.ts";
 
 function acceptsFile(
   kind: (file: FileLike) => boolean,
@@ -127,12 +134,10 @@ export function imageContent(): ContentRenderer {
 }
 
 /**
- * HTML files, sandboxed, in the viewer. In a document they are text, and `attachmentCard`'s. The
- * frame is fetched the first time it draws.
+ * HTML files, sandboxed (to `allow-scripts` unless `sandbox` says otherwise), in the viewer. In a
+ * document they are text, and `attachmentCard`'s. The frame is fetched the first time it draws.
  */
-export function htmlContent(
-  options: FrameContentOptions = {},
-): ContentRenderer {
+export function htmlContent(options: HtmlContentOptions = {}): ContentRenderer {
   return {
     name: "html",
     accepts: acceptsFile(isHtmlFile, VIEWER),

@@ -5,6 +5,10 @@
  * object URL would run in the app's own origin, with its cookies and
  * storage, and an object URL has no response to carry a CSP sandbox; the
  * frame's opaque origin reaches neither. The caller revokes the URL it made.
+ *
+ * Unlike `htmlContent`, it takes no `sandbox`: an object URL is always on the
+ * app's own origin, where `allow-same-origin` is never safe. A file on a site
+ * of its own has an address there, which the new tab opens directly.
  */
 export function sandboxedPage(title: string, src: string): Blob {
   const entities = (text: string) =>

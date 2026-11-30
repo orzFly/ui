@@ -555,6 +555,43 @@ describe("AttachmentViewer edges", () => {
     }
   });
 
+  it("gives each HTML file it pages to the sandbox the app picks for it", async () => {
+    const renderers = [
+      htmlContent({
+        sandbox: (f) =>
+          f.name === "own.html"
+            ? "allow-scripts allow-same-origin"
+            : "allow-scripts",
+      }),
+    ];
+    await preloadRenderers(renderers);
+    const items = [
+      file("own.html", { mime: "text/html" }),
+      file("demo.html", { mime: "text/html" }),
+    ];
+    function Paging() {
+      const [index, setIndex] = useState(0);
+      return (
+        <ContentRenderers renderers={renderers}>
+          <AttachmentViewer
+            state={{ items, index }}
+            onNavigate={setIndex}
+            onClose={() => {}}
+          />
+        </ContentRenderers>
+      );
+    }
+    render(<Paging />);
+    const sandbox = () =>
+      screen
+        .getByRole("dialog")
+        .querySelector("iframe")
+        ?.getAttribute("sandbox");
+    expect(sandbox()).toBe("allow-scripts allow-same-origin");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "ArrowRight" });
+    expect(sandbox()).toBe("allow-scripts");
+  });
+
   it("shows the download pane for text no registered renderer draws", () => {
     render(
       <AttachmentViewer

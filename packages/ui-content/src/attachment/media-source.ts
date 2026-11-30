@@ -6,6 +6,20 @@ export type FrameContentOptions = {
   src?: (file: FileSource) => string;
 };
 
+export type HtmlContentOptions = FrameContentOptions & {
+  /**
+   * The frame's `sandbox` tokens for a file. Default: `allow-scripts`, which runs the file's
+   * scripts on an opaque origin, holding no cookies or storage and reaching nothing of the app's.
+   *
+   * Add `allow-same-origin` only for a file the frame loads from a site of its own, so that it
+   * keeps storage and cookies there and loads the files beside it. Loaded from the app's origin,
+   * or a subdomain of the app's site, the file's scripts would call the app's API with the
+   * reader's cookies, and on the app's very origin reach into the page around the frame and
+   * lift their own sandbox.
+   */
+  sandbox?: (file: FileSource) => string;
+};
+
 /** Every media renderer accepts only files, so its component only ever sees one. */
 export function fileOf(source: ContentSource): FileSource {
   if (source.kind !== "file") throw new Error("expected a file source");
