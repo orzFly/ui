@@ -1,7 +1,8 @@
-import { Button } from "@orz/ui/components/button";
 import {
   type ComponentType,
   useEffect,
+  useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
@@ -20,6 +21,7 @@ import { useContentTitleBar } from "../title-bar.tsx";
 import type { ContentProps, ContentRenderer } from "../types.ts";
 import { DocumentCard } from "./document-card.tsx";
 import { AttachmentLink } from "./link.tsx";
+import { TextGatePanel, TextGateScopeProvider } from "./text-gate.tsx";
 import {
   type FileSource,
   useAttachmentViewer,
@@ -31,6 +33,8 @@ export type AttachmentCardOptions = {
   /**
    * Text files above this wait for "Preview anyway", and the renderer then draws them plain.
    * Default 1 MiB. A text file of unknown size waits too, since nothing says it is under this.
+   * An HTML page and a mail message are the renderer's to weigh, and wait only for their source
+   * view (`ContentTextGate`), by this and `hardMaxBytes`.
    */
   maxBytes?: number;
   /** Text files above this draw a note instead of their contents. Default 10 MiB. */
@@ -80,8 +84,17 @@ function LentLines({
 }
 
 /**
- * Frames a text file embedded in a document: a `DocumentCard` whose body is drawn by the
- * renderers after this one. Register it first, so a text embed is framed before anything draws it.
+ * Whether the card weighs the file before drawing it, as text: an HTML page shows in its frame
+ * whatever its size, and a message has a limit of its own, so their renderers weigh them.
+ */
+function weighed(file: FileSource): boolean {
+  return !isHtmlFile(file) && !isMailFile(file);
+}
+
+/**
+ * Frames a text file or a mail message embedded in a document: a `DocumentCard` whose body is
+ * drawn by the renderers after this one. Register it first, so an embed is framed before anything
+ * draws it.
  *
  * Returns a new renderer on every call, so call it once, where the renderer list is built.
  */
@@ -102,6 +115,19 @@ export function attachmentCard(
     const href = useViewHref(source as FileSource);
     const [asked, setAsked] = useState(false);
     const [lines, setLines] = useState<number>();
+    // Whether the reader asked for the text in a gate the renderer drew (a
+    // page's source), for ⤢ to carry to the viewer. Read at the click.
+    const agreed = useRef(false);
+    const scope = useMemo(
+      () => ({
+        max: limits.max,
+        hardMax: limits.hardMax,
+        onAgreed: (yes: boolean) => {
+          agreed.current = yes;
+        },
+      }),
+      [],
+    );
     if (source.kind !== "file") return null;
     const maxDepth = options.maxDepth ?? providerMaxDepth ?? 1;
     // A document inside a document card shows its own documents as links,
@@ -126,8 +152,10 @@ export function attachmentCard(
     }
     const meta =
       source.size === undefined ? undefined : formatSize(source.size);
-    const gate =
-      source.size === undefined
+    const own = weighed(source);
+    const gate = !own
+      ? "auto"
+      : source.size === undefined
         ? "unknown"
         : textPreviewGate({ ...source, size: source.size }, limits);
     if (gate === "refuse" || (gate !== "auto" && !asked)) {
@@ -146,26 +174,11 @@ export function attachmentCard(
           }
           className={className}
         >
-          {gate === "refuse" ? (
-            <p className="text-ui text-muted-foreground">
-              This file is too large to preview.
-            </p>
-          ) : (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground">
-              <span>
-                {gate === "unknown"
-                  ? "Files of unknown size aren't previewed automatically."
-                  : "Large files aren't previewed automatically."}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setAsked(true)}
-              >
-                Preview anyway
-              </Button>
-            </div>
-          )}
+          <TextGatePanel
+            gate={gate}
+            placement="document"
+            onPreview={() => setAsked(true)}
+          />
         </DocumentCard>
       );
     }
@@ -180,14 +193,22 @@ export function attachmentCard(
         // would open on the download pane.
         onExpand={
           viewer !== null && canPreview
-            ? // The reader is looking at the text already, asked for or not.
-              () => viewer.show(source, { previewAnyway: true })
+            ? ({ view }) =>
+                viewer.show(source, {
+                  // The reader is looking at the text already, asked for or
+                  // not. A page or a message is past the gate only where its
+                  // source showed through one.
+                  previewAnyway: own || (view === "source" && agreed.current),
+                  view,
+                })
             : undefined
         }
         lines={lines}
         className={className}
       >
-        <Next source={source} placement="document" />
+        <TextGateScopeProvider value={scope}>
+          <Next source={source} placement="document" />
+        </TextGateScopeProvider>
         {linePerLine(source) && (
           <LentLines source={source} onLines={setLines} />
         )}
@@ -198,7 +219,9 @@ export function attachmentCard(
   return {
     name: "attachment-card",
     accepts: (source, placement) =>
-      source.kind === "file" && placement === "document" && isTextEmbed(source),
+      source.kind === "file" &&
+      placement === "document" &&
+      (isTextEmbed(source) || isMailFile(source)),
     display: "block",
     Component: AttachmentCard,
   };

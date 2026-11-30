@@ -358,6 +358,76 @@ describe("attachmentCard", () => {
     expect(within(dialog).queryByTestId("stub")).toBeNull();
   });
 
+  describe("pages and messages", () => {
+    /** Stands in for `htmlContent` and `emlContent` in a document: the card hands them the file. */
+    const page: ContentRenderer = {
+      name: "page",
+      accepts: (source, placement) =>
+        source.kind === "file" &&
+        placement === "document" &&
+        /\.(html|eml)$/.test(source.name),
+      Component: ({ source }) => (
+        <span data-testid="page">
+          page:{source.kind === "file" ? source.name : ""}
+        </span>
+      ),
+    };
+    /** Embeds `inner.html` and `inner.eml`, one level further down. */
+    const holder: ContentRenderer = {
+      name: "holder",
+      accepts: (source) => source.kind === "file" && source.name === "host.md",
+      Component: () => (
+        <div data-testid="holder">
+          <Content source={file("inner.html")} placement="document" />
+          <Content source={file("inner.eml")} placement="document" />
+        </div>
+      ),
+    };
+    const drawPage = (source: FileSource) =>
+      render(
+        <ContentRenderers
+          renderers={[attachmentCard(), page, holder, stubText]}
+        >
+          <Content source={source} placement="document" />
+        </ContentRenderers>,
+      );
+
+    it("hands an HTML file of unknown or large size to its renderer at once", () => {
+      for (const size of [undefined, TEXT_PREVIEW_MAX_BYTES * 20]) {
+        const { container, unmount } = drawPage(
+          file("demo.html", { mime: "text/html", size }),
+        );
+        expect(container.querySelector(FRAME)).not.toBeNull();
+        expect(screen.getByTestId("page").textContent).toBe("page:demo.html");
+        expect(screen.queryByText("Preview anyway")).toBeNull();
+        expect(screen.queryByText(/too large/)).toBeNull();
+        unmount();
+      }
+    });
+
+    it("frames a mail message as it frames text, leaving its size to its renderer", () => {
+      for (const size of [undefined, TEXT_PREVIEW_MAX_BYTES * 20]) {
+        const { container, unmount } = drawPage(file("hello.eml", { size }));
+        const frame = container.querySelector(FRAME);
+        expect(frame?.textContent).toContain("hello.eml");
+        expect(screen.getByTestId("page").textContent).toBe("page:hello.eml");
+        expect(screen.queryByText("Preview anyway")).toBeNull();
+        unmount();
+      }
+    });
+
+    it("draws an HTML file and a message past maxDepth as links", () => {
+      const { container } = drawPage(file("host.md", { size: 5 }));
+      const holderEl = screen.getByTestId("holder");
+      expect(container.querySelectorAll(FRAME)).toHaveLength(1);
+      expect(holderEl.querySelector(FRAME)).toBeNull();
+      expect(
+        [...holderEl.querySelectorAll("a")].map((a) => a.textContent),
+      ).toEqual(["inner.html", "inner.eml"]);
+      expect(screen.queryByTestId("page")).toBeNull();
+    });
+  });
+
   it("puts className on the frame", () => {
     const { container } = draw(file("notes.txt", { size: 5 }), "document", {
       className: "marked",

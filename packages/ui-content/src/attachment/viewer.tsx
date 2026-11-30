@@ -54,7 +54,6 @@ import {
   isTextFile,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
-  textPreviewGate,
 } from "../file-kind.ts";
 import { Content, useContentDisplay } from "../registry.tsx";
 import {
@@ -77,6 +76,7 @@ import { CompareSet } from "./compare-set.tsx";
 import { ContentDownload } from "./content-commands.tsx";
 import { iconFor } from "./icon.ts";
 import { DEFAULT_IMAGE_LOOK, type ImageLook } from "./image-look.ts";
+import { ContentTextGate, TextGateScopeProvider } from "./text-gate.tsx";
 import { releaseWidth, restingWidth, type Widening } from "./use-zoom-pan.ts";
 import { ViewerImageContext } from "./viewer-image.ts";
 
@@ -189,7 +189,8 @@ export type AttachmentViewerProviderProps = {
   group?: (file: FileSource) => { items: FileSource[]; index: number } | null;
   /**
    * Text files above this wait for "Preview anyway" and then draw plain. Default 1 MiB. A text
-   * file of unknown size stays a link until its size is known.
+   * file of unknown size stays a link until its size is known. A renderer's own `ContentTextGate`
+   * (a page's or a message's source) weighs by this and the hard limit too.
    */
   textPreviewMaxBytes?: number;
   /** Text files above this never preview; the viewer says so. Default 10 MiB. */
@@ -358,59 +359,6 @@ export function useCanPreview(file: FileSource): boolean {
   return true;
 }
 
-function useGate(file: FileSource): "auto" | "ask" | "refuse" {
-  const viewer = useContext(AttachmentViewerContext);
-  if (!isTextFile(file) || isHtmlFile(file) || file.size === undefined) {
-    return "auto";
-  }
-  return textPreviewGate(
-    { ...file, size: file.size },
-    {
-      max: viewer?.textPreviewMaxBytes,
-      hardMax: viewer?.textPreviewHardMaxBytes,
-    },
-  );
-}
-
-/**
- * A text file past the auto-preview size waits to be asked, and is then
- * drawn: the code renderer draws text that large plain. Past the hard limit
- * it never previews.
- */
-function LargeTextPane({
-  gate,
-  onPreview,
-}: {
-  gate: "ask" | "refuse";
-  onPreview(): void;
-}) {
-  const viewer = useContext(AttachmentViewerContext);
-  const hardMax =
-    viewer?.textPreviewHardMaxBytes ?? TEXT_PREVIEW_HARD_MAX_BYTES;
-  return (
-    <div className="flex flex-col items-center gap-3 py-16 text-ui text-muted-foreground">
-      <FileIcon className="size-8" />
-      {gate === "refuse" ? (
-        <>
-          <span className="font-medium text-foreground">
-            This file is too large to preview.
-          </span>
-          <span>Previews stop at {formatSize(hardMax)}.</span>
-        </>
-      ) : (
-        <>
-          <span className="font-medium text-foreground">
-            Large files aren't previewed automatically.
-          </span>
-          <Button variant="outline" size="sm" onClick={onPreview}>
-            Preview anyway
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
-
 /**
  * Paging can land on types that only download — say so instead of a blank pane. Download is the
  * title bar's, where it stands for every file.
@@ -456,22 +404,41 @@ function ViewerBody({
   status,
 }: { file: FileSource; maximized: boolean } & Lent) {
   const canPreview = useCanPreview(file);
-  const gate = useGate(file);
+  const viewer = useContext(AttachmentViewerContext);
   // For this opening only: the body is keyed by file.
   const opening = useOpening(previewKey(file));
-  const [asked, setAsked] = useState(opening?.previewAnyway === true);
+  const agreed = opening?.previewAnyway === true;
+  const max = viewer?.textPreviewMaxBytes;
+  const hardMax = viewer?.textPreviewHardMaxBytes;
+  const scope = useMemo(
+    () => ({ max, hardMax, agreed }),
+    [max, hardMax, agreed],
+  );
+  const drawn = (
+    <ContentTitleBar source={file} slot={slot} view={opening?.view}>
+      <ContentStatusBar source={file} slot={status}>
+        <Content source={file} placement="viewer" />
+      </ContentStatusBar>
+    </ContentTitleBar>
+  );
   return (
     <ViewerPane maximized={maximized}>
       {!canPreview ? (
         <DownloadOnlyPane file={file} />
-      ) : gate === "refuse" || (gate === "ask" && !asked) ? (
-        <LargeTextPane gate={gate} onPreview={() => setAsked(true)} />
       ) : (
-        <ContentTitleBar source={file} slot={slot} view={opening?.view}>
-          <ContentStatusBar source={file} slot={status}>
-            <Content source={file} placement="viewer" />
-          </ContentStatusBar>
-        </ContentTitleBar>
+        // A text file is weighed whole: the code renderer draws text past
+        // the auto-preview size plain, once asked. HTML has no cap; a
+        // renderer that shows text of its own weighs it in a gate of its
+        // own, by the same limits.
+        <TextGateScopeProvider value={scope}>
+          {isTextFile(file) && !isHtmlFile(file) ? (
+            <ContentTextGate file={file} placement="viewer">
+              {drawn}
+            </ContentTextGate>
+          ) : (
+            drawn
+          )}
+        </TextGateScopeProvider>
       )}
     </ViewerPane>
   );
