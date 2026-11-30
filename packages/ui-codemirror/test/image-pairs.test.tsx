@@ -1,15 +1,22 @@
 import { undo } from "@codemirror/commands";
 import { act, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
+import {
+  MarkdownEditor,
+  type MarkdownEditorProps,
+} from "../src/components/markdown-editor.tsx";
+import type { PastedImage } from "../src/extensions/image-pairs.ts";
 import { cmPressKey, cmView } from "./cm.ts";
 import { IMAGE_PAIR_CASES } from "./image-pair-cases.ts";
+import { dropFiles, mountStaging, pasteFiles } from "./staging.tsx";
 
 const A = "![a](/a.png)";
 const B = "![b](/b.png)";
 
-function editor(doc: string) {
-  const view = render(<MarkdownEditor initialValue={doc} />);
+function editor(doc: string, offers?: MarkdownEditorProps["imagePairOffers"]) {
+  const view = render(
+    <MarkdownEditor initialValue={doc} imagePairOffers={offers} />,
+  );
   return { root: view.container, cm: () => cmView(view.container) };
 }
 
@@ -181,5 +188,90 @@ describe("the offer to compare", () => {
     });
     expect(document.activeElement).toBe(cm().contentDOM);
     expect(cm().state.selection.main.head).toBe(end);
+  });
+});
+
+describe("which images just put in count", () => {
+  const png = (name: string) =>
+    new File(["bytes"], name, { type: "image/png" });
+  const REMOTE = "![b](https://example.com/b.png)";
+
+  function staged(offers?: MarkdownEditorProps["imagePairOffers"]) {
+    const mounted = mountStaging({
+      initialValue: `${A}\n\n`,
+      imagePairOffers: offers,
+    });
+    act(() => {
+      mounted.cm().dispatch({
+        selection: { anchor: mounted.cm().state.doc.length },
+      });
+    });
+    return mounted;
+  }
+
+  it("counts every image when left out, a staged file's among them", () => {
+    const mounted = staged();
+    pasteFiles(mounted, png("shot.png"));
+    expect(offer(mounted.root)?.textContent).toBe(
+      "Compare with the image above",
+    );
+    const typed = staged();
+    insert(typed.root, typed.cm().state.doc.length, REMOTE);
+    expect(offer(typed.root)?.textContent).toBe("Compare with the image above");
+  });
+
+  it('counts only a file the editor staged under "staged"', () => {
+    const pasted = staged("staged");
+    pasteFiles(pasted, png("shot.png"));
+    expect(offer(pasted.root)?.textContent).toBe(
+      "Compare with the image above",
+    );
+    act(() => offer(pasted.root)?.click());
+    // The placeholder keeps the space on each side of it that it went in with.
+    expect(pasted.text()).toMatch(
+      /^!\[a\]\(\/a\.png\) → {2}!\[shot\.png\]\(staged:\d+-[a-z0-9]+\) $/,
+    );
+    expect(arrows(pasted.root)).toEqual(["→"]);
+
+    const dropped = mountStaging({ imagePairOffers: "staged" });
+    dropFiles(dropped, png("before.png"), png("after.png"));
+    expect(offer(dropped.root)?.textContent).toBe("Compare");
+  });
+
+  it('offers nothing under "staged" for an image pasted as text', () => {
+    for (const text of [REMOTE, "![b](staged:9-nobody)"]) {
+      const mounted = staged("staged");
+      insert(mounted.root, mounted.cm().state.doc.length, text);
+      expect(offer(mounted.root), text).toBeNull();
+    }
+    // An editor without staging has no staged files to count.
+    const { root, cm } = editor(`${A}\n\n`, "staged");
+    insert(root, cm().state.doc.length, "![b](staged:1-abcd)");
+    expect(offer(root)).toBeNull();
+  });
+
+  it("asks a function about each image, with its address", () => {
+    const seen: PastedImage[] = [];
+    const ours = (image: PastedImage) => {
+      seen.push(image);
+      return image.url.startsWith("https://files.example/");
+    };
+    const kept = editor(`${A}\n\n`, ours);
+    const at = kept.cm().state.doc.length;
+    const text = '![b](https://files.example/b.png "B")';
+    insert(kept.root, at, text);
+    expect(seen).toEqual([
+      { from: at, to: at + text.length, url: "https://files.example/b.png" },
+    ]);
+    expect(offer(kept.root)?.textContent).toBe("Compare with the image above");
+
+    const refused = editor(`${A}\n\n`, ours);
+    insert(refused.root, refused.cm().state.doc.length, REMOTE);
+    expect(offer(refused.root)).toBeNull();
+  });
+
+  it("still marks every pair's arrow, whatever counts", () => {
+    const { root } = editor(`${A} → ${REMOTE}\n`, "staged");
+    expect(arrows(root)).toEqual(["→"]);
   });
 });

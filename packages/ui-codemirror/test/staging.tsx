@@ -1,6 +1,9 @@
 import { render } from "@testing-library/react";
 import { vi } from "vitest";
-import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
+import {
+  MarkdownEditor,
+  type MarkdownEditorProps,
+} from "../src/components/markdown-editor.tsx";
 import {
   type StagedFiles,
   type StagedUpload,
@@ -19,6 +22,7 @@ export function mountStaging(
     initialValue?: string;
     autoFocus?: boolean;
     plain?: boolean;
+    imagePairOffers?: MarkdownEditorProps["imagePairOffers"];
     upload?: (file: File) => Promise<StagedUpload>;
   } = {},
 ) {
@@ -38,6 +42,7 @@ export function mountStaging(
           initialValue={options.initialValue}
           autoFocus={options.autoFocus}
           plain={options.plain}
+          imagePairOffers={options.imagePairOffers}
           staging={staging.editor}
         />
         <ul>

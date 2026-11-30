@@ -3,6 +3,7 @@ import { ensureSyntaxTree, syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
   type Extension,
+  Facet,
   Prec,
   type Range,
   StateEffect,
@@ -19,6 +20,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
+import { stagedKeys } from "../lib/staged-keys.ts";
 import {
   createToolbarDom,
   toolbarButton,
@@ -26,6 +28,7 @@ import {
   wireToolbar,
 } from "./editor-toolbar.ts";
 import { pasteOptionsShown } from "./paste-as.ts";
+import { stagedTokenRanges } from "./staged-tokens.ts";
 
 /**
  * An author's image pair as the editor sees it: two images and an arrow,
@@ -210,6 +213,61 @@ function joinParagraphs(
   return { from: a.to, to: b.from, label, end: b.to };
 }
 
+/** An image a paste or a drop just put in, as `offers` is asked about it. */
+export type PastedImage = {
+  /** Where its Markdown, `![alt](url)`, starts and ends in the document. */
+  from: number;
+  to: number;
+  /**
+   * Its address, without the angle brackets it may be written in:
+   * `staged:<key>` for a staged file's placeholder, and empty for an image
+   * that names a link reference (`![alt][label]`).
+   */
+  url: string;
+};
+
+/**
+ * Which of the images a paste or a drop just put in can be offered as one
+ * side of a pair: `"staged"` for the placeholders of files the editor staged
+ * (those `stagedTokenAtoms` knows; an editor without it has none), or a
+ * function that says for each image.
+ */
+export type ImagePairOffers =
+  | "staged"
+  | ((image: PastedImage, state: EditorState) => boolean);
+
+const offersFacet = Facet.define<ImagePairOffers, ImagePairOffers | undefined>({
+  combine: (values) => values[0],
+});
+
+/** The address of an image node, as `PastedImage` gives it. */
+function urlOf(state: EditorState, image: SyntaxNode): string {
+  // Past the link text: GFM also finds an address in alt text that reads
+  // like one.
+  const close = image.getChildren("LinkMark")[1];
+  const url = image
+    .getChildren("URL")
+    .find((child) => close !== undefined && child.from >= close.to);
+  if (url === undefined) return "";
+  const text = state.sliceDoc(url.from, url.to);
+  return text.startsWith("<") && text.endsWith(">") ? text.slice(1, -1) : text;
+}
+
+/** Whether `image` is one an offer may be made for, by the editor's `offers`. */
+function counts(state: EditorState, image: SyntaxNode): boolean {
+  const offers = state.facet(offersFacet);
+  if (offers === undefined) return true;
+  if (offers === "staged") {
+    const text = state.sliceDoc(image.from, image.to);
+    const [token] = stagedTokenRanges(text, state.facet(stagedKeys));
+    return token !== undefined && token.from === 0 && token.to === text.length;
+  }
+  return offers(
+    { from: image.from, to: image.to, url: urlOf(state, image) },
+    state,
+  );
+}
+
 /** The images wholly inside `from`–`to`. */
 function imagesIn(tree: Tree, from: number, to: number): SyntaxNode[] {
   const found: SyntaxNode[] = [];
@@ -232,7 +290,9 @@ function offerFor(
 ): Offer | null {
   const end = ranges.reduce((max, r) => Math.max(max, r.to), 0);
   const tree = ensureSyntaxTree(state, end, 50) ?? syntaxTree(state);
-  const images = ranges.flatMap((r) => imagesIn(tree, r.from, r.to));
+  const images = ranges
+    .flatMap((r) => imagesIn(tree, r.from, r.to))
+    .filter((image) => counts(state, image));
   if (images.length === 1) {
     const paragraph = images[0]?.parent ?? null;
     if (paragraph === null) return null;
@@ -370,9 +430,16 @@ const pairTheme = EditorView.theme({
  * paragraph (or two images at once), a toolbar under the caret offers to
  * join them with an arrow. Mod-. reaches it, Escape dismisses it, and the
  * next edit or caret move takes it away. `MarkdownEditor` carries it.
+ *
+ * `offers` narrows which of the images just put in count, every one when it
+ * is left out; the image beside them may be any image. The arrow marks every
+ * pair whichever images count.
  */
-export function imagePairs(): Extension {
+export function imagePairs(
+  options: { offers?: ImagePairOffers } = {},
+): Extension {
   return [
+    options.offers === undefined ? [] : offersFacet.of(options.offers),
     offerField,
     arrowPlugin,
     toolbarTheme,

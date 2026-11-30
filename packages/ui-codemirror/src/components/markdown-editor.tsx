@@ -19,7 +19,7 @@ import { tags } from "@lezer/highlight";
 import { parser as commonmarkParser, GFM } from "@lezer/markdown";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { imagePairs } from "../extensions/image-pairs.ts";
+import { type ImagePairOffers, imagePairs } from "../extensions/image-pairs.ts";
 import {
   handlePaste,
   pasteAs,
@@ -177,6 +177,13 @@ export type MarkdownEditorProps = {
    * before `onPaste` and `onDrop` do.
    */
   staging?: EditorFileStaging;
+  /**
+   * Which images a paste or a drop just put in may be offered to join the
+   * image beside them as a pair, as `imagePairs` takes it: every image when
+   * left out, `"staged"` for only the files `staging` took. The green arrow
+   * marks every pair either way.
+   */
+  imagePairOffers?: ImagePairOffers;
   /** Extra CodeMirror extensions, appended last so they can override. */
   extensions?: Extension;
   /**
@@ -288,6 +295,7 @@ function CodeMirrorMarkdownEditor({
   onDrop,
   onDragOver,
   staging,
+  imagePairOffers,
   extensions,
   onView,
   purpose,
@@ -389,7 +397,7 @@ function CodeMirrorMarkdownEditor({
       }}
       extensions={[
         pasteAs(),
-        imagePairs(),
+        imagePairs({ offers: imagePairOffers }),
         dropCursorExtension,
         tokenExtension,
         EditorView.domEventHandlers({

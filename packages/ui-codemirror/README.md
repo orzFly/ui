@@ -111,9 +111,12 @@ own subtree, so a box that folds when focus leaves it stays open while the list 
 Two images with `→` or `->` between them, alone in a paragraph, are an image pair, which a
 renderer that knows the convention shows as one comparison; the editor colours the arrow green.
 After a paste or a drop that lands one image beside another lone image, a toolbar under it offers
-to join them with an arrow (Mod-. reaches it). `imagePairs()` from `extensions/image-pairs` is
-that, for an editor of your own; its toolbar wears `extensions/editor-toolbar`, as the paste
-toolbar does.
+to join them with an arrow (Mod-. reaches it). `imagePairOffers` narrows which of the images just
+put in count, every one by default: `"staged"` for only the files `staging` took, or a function
+that is handed each image's position and address. The arrow marks every pair whichever count.
+`imagePairs({ offers })` from `extensions/image-pairs` is all of that, for an editor of your own;
+its `"staged"` counts the keys `stagedTokenAtoms` knows, and its toolbar wears
+`extensions/editor-toolbar`, as the paste toolbar does.
 
 For an editor of your own, `pasteAs()` from `extensions/paste-as` is the toolbar and keys;
 call its `handlePaste(view, event)` from your paste handler, and `prefetchPasteConverter()` once

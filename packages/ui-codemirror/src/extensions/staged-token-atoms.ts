@@ -16,6 +16,7 @@ import {
   type ViewUpdate,
 } from "@codemirror/view";
 
+import { stagedKeys } from "../lib/staged-keys.ts";
 import {
   type StagedTokenRange,
   stagedTokenRanges,
@@ -224,7 +225,8 @@ function wholeTokenFilter(knows: (key: string) => boolean): Extension {
  * and a filter for the edits that skip nothing. The caret therefore never
  * rests against a chip, where the browser would compose IME text inside its
  * span and paint the pending text with the chip. `knows` says which keys the
- * editor staged; anything else is text.
+ * editor staged; anything else is text. The editor's other extensions go by
+ * it too: `imagePairs({ offers: "staged" })` counts only these placeholders.
  */
 export function stagedTokenAtoms(knows: (key: string) => boolean): Extension {
   const decorate = (state: EditorState): Sets => {
@@ -261,5 +263,5 @@ export function stagedTokenAtoms(knows: (key: string) => boolean): Extension {
     },
   );
 
-  return [chips, chipTheme, wholeTokenFilter(knows)];
+  return [chips, chipTheme, wholeTokenFilter(knows), stagedKeys.of(knows)];
 }

@@ -183,7 +183,14 @@ const meta = {
     onSubmit: fn(),
     onCancel: fn(),
   },
-  argTypes: { extensions: { control: false }, staging: { control: false } },
+  argTypes: {
+    extensions: { control: false },
+    staging: { control: false },
+    imagePairOffers: {
+      control: "inline-radio",
+      options: [undefined, "staged"],
+    },
+  },
   parameters: { guidelines: "/guidelines/patterns/writing-markdown/" },
 } satisfies Meta<typeof MarkdownEditor>;
 
@@ -347,6 +354,39 @@ export const ImagePairs: Story = {
   args: {
     initialValue:
       "![before](/before.png) → ![after](/after.png)\n\nNot a pair: see ![a](/a.png) -> ![b](/b.png) here.\n\n![before](/before.png)\n\n",
+  },
+};
+
+const IMAGE_PAIR_OFFERS = `import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
+import { useStagedFiles } from "@orz/ui-codemirror/hooks/use-staged-files";
+
+const staging = useStagedFiles({ upload: (file) => uploadFile(file) });
+
+// Or a function of each image just put in: (image) => image.url.startsWith("https://files.example/")
+<MarkdownEditor staging={staging.editor} imagePairOffers="staged" />`;
+
+/**
+ * `imagePairOffers="staged"` offers to join only a file the editor staged. Paste or drop a
+ * screenshot on the empty last line and the toolbar offers to compare it with the image above;
+ * paste `![after](/after.png)` there as text and nothing is offered. The first line's arrow stays
+ * green: every pair is marked, whichever images count.
+ */
+export const ImagePairOffers: Story = {
+  args: {
+    imagePairOffers: "staged",
+    initialValue:
+      "![before](/before.png) → ![after](/after.png)\n\n![before](/before.png)\n\n",
+  },
+  parameters: {
+    docs: { source: { code: IMAGE_PAIR_OFFERS, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const staging = useStagedFiles({
+      upload: async (file) => ({
+        url: `https://files.example/${encodeURIComponent(file.name)}`,
+      }),
+    });
+    return <MarkdownEditor {...args} staging={staging.editor} />;
   },
 };
 
