@@ -1,4 +1,8 @@
-import { Timestamp, TimestampProvider } from "@orz/ui/components/timestamp";
+import {
+  Timestamp,
+  TimestampProvider,
+  TimestampRange,
+} from "@orz/ui/components/timestamp";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
 const MINUTE = 60_000;
@@ -12,8 +16,18 @@ const lastYear = () => {
   date.setFullYear(date.getFullYear() - 1);
   return date.toISOString();
 };
+// The page's last whole hour, a midnight and a Monday, in the reader's zone.
+const thisHour = () => new Date(new Date().setMinutes(0, 0, 0));
+const midnight = (days = 0) => {
+  const date = new Date(new Date().setHours(0, 0, 0, 0));
+  date.setDate(date.getDate() + days);
+  return date;
+};
+const monday = (weeks = 0) =>
+  midnight(7 * weeks - ((new Date().getDay() + 6) % 7));
+const before = (date: Date, ms: number) => new Date(date.getTime() - ms);
 
-const FORMATS = ["datetime", "date", "relative"] as const;
+const FORMATS = ["datetime", "date", "time", "relative"] as const;
 
 const meta = {
   title: "ui/Primitives/Timestamp",
@@ -31,7 +45,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** The three formats of one instant; each one's `title` is the instant in full. */
+/** The four formats of one instant; each one's `title` is the instant in full. */
 export const Formats: Story = {
   render: (args) => (
     <div className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-ui">
@@ -68,6 +82,21 @@ export const Relative: Story = {
       ].map((ms) => (
         <Timestamp key={ms} {...args} value={ago(ms)} />
       ))}
+    </div>
+  ),
+};
+
+/**
+ * A span in a `TimestampRange`, what both ends share written once: an hour, six hours past
+ * midnight, and a week as `date`. Its `end` lies outside the span, so the week that ends at next
+ * Monday's midnight is written as ending on Sunday.
+ */
+export const Range: Story = {
+  render: () => (
+    <div className="flex flex-col gap-1 text-ui">
+      <TimestampRange start={before(thisHour(), HOUR)} end={thisHour()} />
+      <TimestampRange start={before(midnight(), 6 * HOUR)} end={midnight()} />
+      <TimestampRange start={monday()} end={monday(1)} format="date" />
     </div>
   ),
 };

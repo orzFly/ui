@@ -1,13 +1,22 @@
 "use client";
 
 import * as React from "react";
+import { cn } from "../lib/utils.ts";
 
 /**
  * How a `Timestamp` writes its instant. `datetime`: the date and the time to the minute.
  * `date`: the date alone. Both leave the year out within the reader's current year.
+ * `time`: the time alone, for where the day is written beside it.
  * `relative`: how long ago or how far ahead ("4m ago", "in 2h"), and the date past a week.
  */
-export type TimestampFormat = "datetime" | "date" | "relative";
+export type TimestampFormat = "datetime" | "date" | "time" | "relative";
+
+/**
+ * How a `TimestampRange` writes its span. `datetime`: from one date and time to another.
+ * `date`: the days it covers. What both ends share is written once ("Nov 27, 6:00 – 7:00 PM",
+ * "Nov 24 – 30"), and the year is left out when both ends are in the reader's current year.
+ */
+export type TimestampRangeFormat = "datetime" | "date";
 
 /** An instant: a `Date`, milliseconds since the epoch, or an ISO 8601 string with its offset. */
 export type TimestampValue = Date | number | string;
@@ -44,16 +53,31 @@ const relatives = new Map<string, Intl.RelativeTimeFormat>();
 function dateFormat(
   locale: string | undefined,
   timeZone: string | undefined,
-  shape: string,
-  options: Intl.DateTimeFormatOptions,
+  shape: Shape,
 ): Intl.DateTimeFormat {
   const key = `${locale ?? ""}|${timeZone ?? ""}|${shape}`;
   let format = formatters.get(key);
   if (format === undefined) {
-    format = new Intl.DateTimeFormat(locale, { ...options, timeZone });
+    const options: Intl.DateTimeFormatOptions = SHAPES[shape];
+    format = new Intl.DateTimeFormat(locale, {
+      ...options,
+      ...(options.hour !== undefined && { hour: hourWidth(locale) }),
+      timeZone,
+    });
     formatters.set(key, format);
   }
   return format;
+}
+
+/**
+ * The hour as the locale writes a short time: "6:05 AM" in en-US, "06:05" in en-GB. Asked for
+ * a numeric hour, Intl writes "6:05" in en-GB, where its ranges and the title write "06:05".
+ */
+function hourWidth(locale: string | undefined): "numeric" | "2-digit" {
+  const hour = dateFormat(locale, "UTC", "short")
+    .formatToParts(Date.UTC(2000, 0, 1, 6, 5))
+    .find((part) => part.type === "hour");
+  return hour?.value.length === 2 ? "2-digit" : "numeric";
 }
 
 function relativeFormat(
@@ -69,7 +93,7 @@ function relativeFormat(
   return format;
 }
 
-const SHAPES: Record<string, Intl.DateTimeFormatOptions> = {
+const SHAPES = {
   datetime: {
     month: "short",
     day: "numeric",
@@ -93,24 +117,34 @@ const SHAPES: Record<string, Intl.DateTimeFormatOptions> = {
   },
   date: { month: "short", day: "numeric" },
   dateYear: { year: "numeric", month: "short", day: "numeric" },
+  time: { hour: "numeric", minute: "2-digit" },
+  timeZone: { hour: "numeric", minute: "2-digit", timeZoneName: "short" },
   full: { dateStyle: "medium", timeStyle: "long" },
+  short: { timeStyle: "short" },
   // Digits whatever the locale, to compare two years.
   year: { year: "numeric" },
-};
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+type Shape = keyof typeof SHAPES;
 
 function format(
-  shape: keyof typeof SHAPES,
+  shape: Shape,
   time: number,
   locale: string | undefined,
   timeZone: string | undefined,
 ): string {
-  const options = SHAPES[shape] ?? {};
-  return dateFormat(
-    shape === "year" ? "en" : locale,
-    timeZone,
-    shape,
-    options,
-  ).format(time);
+  return dateFormat(shape === "year" ? "en" : locale, timeZone, shape).format(
+    time,
+  );
+}
+
+function sameYear(
+  times: number[],
+  { locale, timeZone, now }: TimestampOptions,
+): boolean {
+  if (now === undefined) return false;
+  const year = format("year", toTime(now), locale, timeZone);
+  return times.every((time) => format("year", time, locale, timeZone) === year);
 }
 
 function toTime(value: TimestampValue): number {
@@ -124,13 +158,14 @@ function toTime(value: TimestampValue): number {
 function absolute(
   kind: "datetime" | "date",
   time: number,
-  { locale, timeZone, now }: TimestampOptions,
+  options: TimestampOptions,
 ): string {
-  const sameYear =
-    now !== undefined &&
-    format("year", time, locale, timeZone) ===
-      format("year", toTime(now), locale, timeZone);
-  return format(sameYear ? kind : `${kind}Year`, time, locale, timeZone);
+  return format(
+    sameYear([time], options) ? kind : `${kind}Year`,
+    time,
+    options.locale,
+    options.timeZone,
+  );
 }
 
 /** The text a `Timestamp` shows, for a place that takes a string. */
@@ -141,6 +176,9 @@ export function formatTimestamp(
 ): string {
   const time = toTime(value);
   if (Number.isNaN(time)) return String(value);
+  if (kind === "time") {
+    return format("time", time, options.locale, options.timeZone);
+  }
   const now = toTime(options.now ?? Date.now());
   if (kind !== "relative") {
     return absolute(kind, time, { ...options, now });
@@ -158,6 +196,46 @@ export function formatTimestamp(
   return relativeFormat(options.locale, "always").format(
     age >= 0 ? -count : count,
     unit,
+  );
+}
+
+/**
+ * The instant a range's text ends on. `end` lies outside the span, so a span of days ends on
+ * the day of the instant before it: midnight closes the day before.
+ */
+function lastOf(kind: TimestampRangeFormat, start: number, end: number) {
+  if (kind !== "date") return end;
+  return end - 1 < start ? start : end - 1;
+}
+
+function rangeShape(
+  kind: TimestampRangeFormat,
+  start: number,
+  last: number,
+  options: TimestampOptions,
+): Shape {
+  return sameYear([start, last], options) ? kind : `${kind}Year`;
+}
+
+/** The text a `TimestampRange` shows, for a place that takes a string. */
+export function formatTimestampRange(
+  start: TimestampValue,
+  end: TimestampValue,
+  kind: TimestampRangeFormat = "datetime",
+  options: TimestampOptions = {},
+): string {
+  const from = toTime(start);
+  const last = lastOf(kind, from, toTime(end));
+  if (Number.isNaN(from) || Number.isNaN(last)) {
+    return [Number.isNaN(from) ? start : from, Number.isNaN(last) ? end : last]
+      .map((value) => formatTimestamp(value, kind, options))
+      .join(" – ");
+  }
+  const now = toTime(options.now ?? Date.now());
+  const shape = rangeShape(kind, from, last, { ...options, now });
+  return dateFormat(options.locale, options.timeZone, shape).formatRange(
+    from,
+    last,
   );
 }
 
@@ -187,9 +265,9 @@ function untilChange(time: number, now: number): number | null {
 const TimestampContext = React.createContext<TimestampOptions>({});
 
 /**
- * Sets the locale, the zone or "now" for the timestamps inside: an app's own setting for
- * either of the first two, and a fixed "now" for a test or a screenshot, which stops relative
- * times from ticking.
+ * Sets the locale, the zone or "now" for the timestamps and ranges inside: an app's own
+ * setting for either of the first two, and a fixed "now" for a test or a screenshot, which stops
+ * relative times from ticking.
  */
 function TimestampProvider({
   locale,
@@ -237,8 +315,8 @@ function showAll() {
 
 /**
  * One instant in a `<time>`, in the reader's locale and zone: the date and the time, the date,
- * or how long ago. Its `title` is the instant in full, to the second and with its zone. A
- * relative time keeps itself current while it is on screen.
+ * the time, or how long ago. Its `title` is the instant in full, to the second and with its
+ * zone. A relative time keeps itself current while it is on screen.
  *
  * On the server and through hydration it writes the instant with its year, in UTC unless a
  * `TimestampProvider` names the zone and in English unless it names the locale, then the
@@ -283,20 +361,13 @@ function Timestamp({
     options = { ...context, now: context.now ?? Date.now() };
     text = formatTimestamp(time, kind, options);
   } else {
-    options = {
-      locale: context.locale ?? "en",
-      timeZone: context.timeZone ?? "UTC",
-    };
-    // Without a now, so with its year; a zone the reader did not pick is named.
-    text =
-      kind === "date"
-        ? format("dateYear", time, options.locale, options.timeZone)
-        : format(
-            context.timeZone === undefined ? "datetimeZone" : "datetimeYear",
-            time,
-            options.locale,
-            options.timeZone,
-          );
+    options = serverOptions(context);
+    text = format(
+      serverShape(kind, context),
+      time,
+      options.locale,
+      options.timeZone,
+    );
   }
   return (
     <time
@@ -310,4 +381,129 @@ function Timestamp({
   );
 }
 
-export { Timestamp, TimestampProvider };
+function serverOptions(context: TimestampOptions): TimestampOptions {
+  return {
+    locale: context.locale ?? "en",
+    timeZone: context.timeZone ?? "UTC",
+  };
+}
+
+/** Without a now, so with its year; a zone the reader did not pick is named. */
+function serverShape(kind: TimestampFormat, context: TimestampOptions): Shape {
+  const named = context.timeZone !== undefined;
+  if (kind === "date") return "dateYear";
+  if (kind === "time") return named ? "time" : "timeZone";
+  return named ? "datetimeYear" : "datetimeZone";
+}
+
+type RangeRun = {
+  source: Intl.DateTimeRangeFormatPart["source"];
+  text: string;
+};
+
+/**
+ * Splits a range's parts into runs from its start, its end, and both: what both ends write,
+ * such as a shared date, is written once, outside either end's `<time>`.
+ */
+function rangeRuns(parts: Intl.DateTimeRangeFormatPart[]): RangeRun[] {
+  const runs: RangeRun[] = [];
+  for (const part of parts) {
+    const run = runs.at(-1);
+    if (run?.source === part.source) run.text += part.value;
+    else runs.push({ source: part.source, text: part.value });
+  }
+  // Both ends wrote the same, as one day does: one `<time>`, at the start.
+  if (runs.every((run) => run.source === "shared")) {
+    return [
+      { source: "startRange", text: runs.map((run) => run.text).join("") },
+    ];
+  }
+  return runs;
+}
+
+/**
+ * A span from one instant to another in the reader's locale and zone, what both ends share
+ * written once: "Nov 27, 6:00 – 7:00 PM", or the days it covers, "Nov 24 – 30". Each end's own
+ * part is a `<time>` with its instant, as a `datetime` cannot hold a span, and the `title` is
+ * both instants in full.
+ *
+ * On the server and through hydration it writes both ends with their year, as `Timestamp` does.
+ */
+function TimestampRange({
+  start,
+  end,
+  format: kind = "datetime",
+  className,
+  ...props
+}: Omit<React.ComponentProps<"span">, "children"> & {
+  start: TimestampValue;
+  /**
+   * The instant the span ends, itself outside it: an hour from 6:00 ends at 7:00, and a week
+   * of days from Monday ends at the next Monday's midnight, which `date` writes as Sunday.
+   */
+  end: TimestampValue;
+  /** Default `datetime`. */
+  format?: TimestampRangeFormat;
+}) {
+  const context = React.useContext(TimestampContext);
+  const hydrated = useHydrated();
+  const from = toTime(start);
+  const to = toTime(end);
+  const last = lastOf(kind, from, to);
+  // A <time> draws its digits tabular in the base layer; the shared parts sit outside one.
+  const classes = cn("tabular-nums", className);
+  if (Number.isNaN(from) || Number.isNaN(last)) {
+    return (
+      <span data-slot="timestamp-range" {...props} className={classes}>
+        <Timestamp value={Number.isNaN(from) ? start : from} format={kind} />
+        {" – "}
+        <Timestamp value={Number.isNaN(last) ? end : last} format={kind} />
+      </span>
+    );
+  }
+  let options: TimestampOptions;
+  let shape: Shape;
+  if (hydrated) {
+    options = { ...context, now: context.now ?? Date.now() };
+    shape = rangeShape(kind, from, last, options);
+  } else {
+    options = serverOptions(context);
+    shape = serverShape(kind, context);
+  }
+  const title = dateFormat(
+    options.locale,
+    options.timeZone,
+    "full",
+  ).formatRange(from, to);
+  return (
+    <span
+      data-slot="timestamp-range"
+      {...props}
+      className={classes}
+      title={title}
+    >
+      {rangeRuns(
+        dateFormat(options.locale, options.timeZone, shape).formatRangeToParts(
+          from,
+          last,
+        ),
+      ).map((run, index) =>
+        run.source === "shared" ? (
+          run.text
+        ) : (
+          <time
+            // biome-ignore lint/suspicious/noArrayIndexKey: the runs are rebuilt whole on each render
+            key={index}
+            dateTime={new Date(
+              run.source === "startRange" ? from : last,
+            ).toISOString()}
+          >
+            {run.text}
+          </time>
+        ),
+      )}
+    </span>
+  );
+}
+
+export { Timestamp, TimestampProvider, TimestampRange };

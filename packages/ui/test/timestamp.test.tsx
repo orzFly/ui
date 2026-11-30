@@ -5,8 +5,10 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatTimestamp,
+  formatTimestampRange,
   Timestamp,
   TimestampProvider,
+  TimestampRange,
 } from "../src/components/timestamp.tsx";
 
 const NOW = Date.parse("2026-11-27T19:30:00Z");
@@ -16,6 +18,14 @@ const DAY = 24 * HOUR;
 const at = (ms: number) => new Date(NOW + ms).toISOString();
 
 const US = { locale: "en-US", timeZone: "UTC" };
+const GB = { locale: "en-GB", timeZone: "UTC" };
+const CN = { locale: "zh-CN", timeZone: "UTC" };
+const DE = { locale: "de-DE", timeZone: "UTC" };
+
+// Intl spaces a range's dash with thin spaces and a day period with a narrow no-break space,
+// which differ between ICU versions; the words and digits are what these tests hold.
+const plain = (text: string | null | undefined) =>
+  text?.replace(/[\u2009\u202f\u00a0]/g, " ");
 
 function inUs(children: ReactNode) {
   return (
@@ -88,6 +98,149 @@ describe("formatTimestamp", () => {
   it("gives back what it cannot read", () => {
     expect(formatTimestamp("soon", "datetime", US)).toBe("soon");
   });
+
+  it("writes the hour as the locale writes a short time", () => {
+    const early = "2026-11-27T06:05:00Z";
+    expect(plain(formatTimestamp(early, "datetime", US))).toBe(
+      "Nov 27, 6:05 AM",
+    );
+    expect(formatTimestamp(early, "datetime", GB)).toBe("27 Nov, 06:05");
+    expect(formatTimestamp(early, "datetime", CN)).toBe("11月27日 06:05");
+    expect(formatTimestamp(early, "datetime", DE)).toBe("27. Nov., 06:05");
+    expect(
+      formatTimestamp(early, "datetime", { locale: "ja-JP", timeZone: "UTC" }),
+    ).toBe("11月27日 6:05");
+  });
+});
+
+describe("formatTimestamp, the time alone", () => {
+  it("writes the time with no date, for where the day is already given", () => {
+    // A chart's axis over the last 24 hours.
+    expect(plain(formatTimestamp("2026-11-27T18:42:00Z", "time", US))).toBe(
+      "6:42 PM",
+    );
+    expect(plain(formatTimestamp("2026-11-28T00:42:00Z", "time", US))).toBe(
+      "12:42 AM",
+    );
+    expect(formatTimestamp("2026-11-27T18:42:00Z", "time", GB)).toBe("18:42");
+    expect(formatTimestamp("2026-11-28T00:42:00Z", "time", GB)).toBe("00:42");
+    expect(formatTimestamp("2026-11-28T00:42:00Z", "time", CN)).toBe("00:42");
+    expect(formatTimestamp("2026-11-28T00:42:00Z", "time", DE)).toBe("00:42");
+  });
+
+  it("writes no year, whatever the year", () => {
+    expect(plain(formatTimestamp("2025-11-27T18:42:00Z", "time", US))).toBe(
+      "6:42 PM",
+    );
+  });
+
+  it("takes the time in the zone it writes in", () => {
+    expect(
+      formatTimestamp("2026-11-27T18:42:00Z", "time", {
+        locale: "en-GB",
+        timeZone: "Asia/Tokyo",
+      }),
+    ).toBe("03:42");
+  });
+});
+
+describe("formatTimestampRange", () => {
+  const range = (
+    start: string,
+    end: string,
+    kind?: "datetime" | "date",
+    options = US,
+  ) => plain(formatTimestampRange(start, end, kind, options));
+  const hour = ["2026-11-27T18:00:00Z", "2026-11-27T19:00:00Z"] as const;
+  const pastMidnight = [
+    "2026-11-14T18:00:00Z",
+    "2026-11-15T00:00:00Z",
+  ] as const;
+  // A week the server sends as [Nov 29 00:00, Dec 6 00:00).
+  const intoDecember = [
+    "2026-11-29T00:00:00Z",
+    "2026-12-06T00:00:00Z",
+  ] as const;
+
+  it("writes what both ends share once", () => {
+    // An hour's bucket in a chart's readout.
+    expect(range(...hour)).toBe("Nov 27, 6:00 – 7:00 PM");
+    // Six hours, past midnight.
+    expect(range(...pastMidnight)).toBe("Nov 14, 6:00 PM – Nov 15, 12:00 AM");
+  });
+
+  it("writes the days a span covers, its end not among them", () => {
+    // A week the server sends as [Nov 24 00:00, Dec 1 00:00).
+    expect(range("2026-11-24T00:00:00Z", "2026-12-01T00:00:00Z", "date")).toBe(
+      "Nov 24 – 30",
+    );
+    expect(range(...intoDecember, "date")).toBe("Nov 29 – Dec 5");
+    // Written as instants, its end is the instant it is.
+    expect(range("2026-11-24T00:00:00Z", "2026-12-01T00:00:00Z")).toBe(
+      "Nov 24, 12:00 AM – Dec 1, 12:00 AM",
+    );
+    expect(range("2026-11-24T00:00:00Z", "2026-11-25T00:00:00Z", "date")).toBe(
+      "Nov 24",
+    );
+    expect(range("2026-11-24T00:00:00Z", "2026-11-30T15:00:00Z", "date")).toBe(
+      "Nov 24 – 30",
+    );
+  });
+
+  it("speaks the reader's language", () => {
+    expect(range(...hour, "datetime", GB)).toBe("27 Nov, 18:00–19:00");
+    expect(range(...pastMidnight, "datetime", GB)).toBe(
+      "14 Nov, 18:00 – 15 Nov, 00:00",
+    );
+    expect(range(...intoDecember, "date", GB)).toBe("29 Nov – 5 Dec");
+
+    expect(range(...hour, "datetime", CN)).toBe("11/27 18:00–19:00");
+    expect(range(...pastMidnight, "datetime", CN)).toBe(
+      "11/14 18:00 – 11/15 00:00",
+    );
+    expect(range(...intoDecember, "date", CN)).toBe("11/29 – 12/5");
+
+    expect(range(...hour, "datetime", DE)).toBe("27. Nov., 18:00–19:00 Uhr");
+    expect(range(...pastMidnight, "datetime", DE)).toBe(
+      "14. Nov., 18:00 – 15. Nov., 00:00",
+    );
+    expect(range(...intoDecember, "date", DE)).toBe("29. Nov. – 5. Dez.");
+  });
+
+  it("leaves the year out when both ends are this year, and writes it otherwise", () => {
+    expect(range("2025-11-24T00:00:00Z", "2025-12-01T00:00:00Z", "date")).toBe(
+      "Nov 24 – 30, 2025",
+    );
+    expect(range("2025-12-29T00:00:00Z", "2026-01-05T00:00:00Z", "date")).toBe(
+      "Dec 29, 2025 – Jan 4, 2026",
+    );
+    expect(
+      range("2025-12-29T00:00:00Z", "2026-01-05T00:00:00Z", "date", GB),
+    ).toBe("29 Dec 2025 – 4 Jan 2026");
+    expect(range("2025-12-31T22:00:00Z", "2026-01-01T02:00:00Z")).toBe(
+      "Dec 31, 2025, 10:00 PM – Jan 1, 2026, 2:00 AM",
+    );
+    // Its last day is still this year: the span ends as next year begins.
+    expect(range("2026-12-25T00:00:00Z", "2027-01-01T00:00:00Z", "date")).toBe(
+      "Dec 25 – 31",
+    );
+  });
+
+  it("takes the days in the zone it writes in", () => {
+    // Midnight to midnight in UTC is nine to nine in Tokyo.
+    expect(
+      range("2026-11-24T00:00:00Z", "2026-12-01T00:00:00Z", "date", {
+        locale: "en-US",
+        timeZone: "Asia/Tokyo",
+      }),
+    ).toBe("Nov 24 – Dec 1");
+  });
+
+  it("writes an end it cannot read as it came", () => {
+    expect(range("2026-11-27T18:00:00Z", "soon")).toBe(
+      "Nov 27, 6:00 PM – soon",
+    );
+  });
 });
 
 describe("Timestamp", () => {
@@ -98,6 +251,13 @@ describe("Timestamp", () => {
     expect(time?.getAttribute("datetime")).toBe("2026-11-27T17:30:00.000Z");
     expect(time?.getAttribute("title")).toBe("Nov 27, 2026, 5:30:00 PM UTC");
     expect(time?.className).toBe("text-ui-sm");
+  });
+
+  it("writes the time alone, and still titles the instant in full", () => {
+    render(inUs(<Timestamp value={at(-2 * HOUR)} format="time" />));
+    expect(plain(shown()?.textContent)).toBe("5:30 PM");
+    expect(shown()?.getAttribute("datetime")).toBe("2026-11-27T17:30:00.000Z");
+    expect(shown()?.getAttribute("title")).toBe("Nov 27, 2026, 5:30:00 PM UTC");
   });
 
   it("titles every format in full", () => {
@@ -168,8 +328,9 @@ describe("Timestamp", () => {
         )}
       </TimestampProvider>,
     );
-    // The two shapes (this year, another year), their title, and the year they compare.
-    expect(made.mock.calls.length).toBeLessThanOrEqual(4);
+    // The two shapes (this year, another year), their title, the year they compare, and the
+    // short time that gives the locale's hour.
+    expect(made.mock.calls.length).toBeLessThanOrEqual(5);
     made.mockRestore();
   });
 
@@ -180,7 +341,125 @@ describe("Timestamp", () => {
   });
 });
 
+describe("TimestampRange", () => {
+  const range = () => document.querySelector("[data-slot=timestamp-range]");
+  const ends = () => [
+    ...document.querySelectorAll("[data-slot=timestamp-range] time"),
+  ];
+
+  it("puts each end's own part in a <time> with its instant, and both in full as its title", () => {
+    render(
+      inUs(
+        <TimestampRange
+          start="2026-11-27T18:00:00Z"
+          end="2026-11-27T19:00:00Z"
+          className="text-ui-sm"
+        />,
+      ),
+    );
+    expect(plain(range()?.textContent)).toBe("Nov 27, 6:00 – 7:00 PM");
+    expect(
+      ends().map((time) => [time.textContent, time.getAttribute("datetime")]),
+    ).toEqual([
+      ["6:00", "2026-11-27T18:00:00.000Z"],
+      ["7:00", "2026-11-27T19:00:00.000Z"],
+    ]);
+    expect(plain(range()?.getAttribute("title"))).toBe(
+      "Nov 27, 2026, 6:00:00 PM UTC – 7:00:00 PM UTC",
+    );
+    expect(range()?.className).toBe("tabular-nums text-ui-sm");
+  });
+
+  it("ends a span of days on its last instant", () => {
+    render(
+      inUs(
+        <TimestampRange
+          start="2026-11-24T00:00:00Z"
+          end="2026-12-01T00:00:00Z"
+          format="date"
+        />,
+      ),
+    );
+    expect(plain(range()?.textContent)).toBe("Nov 24 – 30");
+    expect(ends().map((time) => time.getAttribute("datetime"))).toEqual([
+      "2026-11-24T00:00:00.000Z",
+      "2026-11-30T23:59:59.999Z",
+    ]);
+  });
+
+  it("is one <time> where both ends write the same", () => {
+    render(
+      inUs(
+        <TimestampRange
+          start="2026-11-24T00:00:00Z"
+          end="2026-11-25T00:00:00Z"
+          format="date"
+        />,
+      ),
+    );
+    expect(range()?.textContent).toBe("Nov 24");
+    expect(ends().map((time) => time.getAttribute("datetime"))).toEqual([
+      "2026-11-24T00:00:00.000Z",
+    ]);
+  });
+
+  it("writes an end it cannot read as it came", () => {
+    render(inUs(<TimestampRange start="2026-11-27T18:00:00Z" end="soon" />));
+    expect(plain(range()?.textContent)).toBe("Nov 27, 6:00 PM – soon");
+  });
+});
+
 describe("Timestamp rendered on the server", () => {
+  it("writes the time alone with UTC named, until hydrated", () => {
+    const html = renderToString(
+      <TimestampProvider locale="en-US">
+        <Timestamp value={at(-2 * HOUR)} format="time" />
+      </TimestampProvider>,
+    );
+    expect(plain(html)).toContain(">5:30 PM UTC<");
+  });
+
+  it("writes a range with its year, then the reader's once hydrated, with no mismatch", async () => {
+    const tree = (
+      <TimestampProvider locale="en-US" timeZone="UTC">
+        <TimestampRange start="2025-11-24T00:00:00Z" end={at(0)} />
+        <TimestampRange start={at(-HOUR)} end={at(0)} />
+      </TimestampProvider>
+    );
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(tree);
+    document.body.append(root);
+    const texts = () =>
+      [...root.querySelectorAll("[data-slot=timestamp-range]")].map((range) =>
+        plain(range.textContent),
+      );
+    expect(texts()).toEqual([
+      "Nov 24, 2025, 12:00 AM – Nov 27, 2026, 7:30 PM",
+      "Nov 27, 2026, 6:30 – 7:30 PM",
+    ]);
+    const recoverable = vi.fn();
+    await act(async () => {
+      hydrateRoot(root, tree, { onRecoverableError: recoverable });
+    });
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(texts()).toEqual([
+      "Nov 24, 2025, 12:00 AM – Nov 27, 2026, 7:30 PM",
+      "Nov 27, 6:30 – 7:30 PM",
+    ]);
+    root.remove();
+  });
+
+  it("names UTC in a range whose zone the app did not name", () => {
+    const html = renderToString(
+      <TimestampProvider locale="en-US">
+        <TimestampRange start={at(-HOUR)} end={at(0)} />
+      </TimestampProvider>,
+    );
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    expect(plain(root.textContent)).toBe("Nov 27, 2026, 6:30 – 7:30 PM UTC");
+  });
+
   it("writes the year and UTC, then the reader's once hydrated, with no mismatch", async () => {
     const tree = (
       <TimestampProvider locale="en-US">

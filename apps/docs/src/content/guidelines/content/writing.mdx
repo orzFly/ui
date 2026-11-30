@@ -179,7 +179,8 @@ when the reader can do something about it, what that is.
   than writing "conversation(s)".
 - **The right character, where it has a job**: `…` for an ellipsis, `–` for a range ("10–20"),
   `×` for dimensions ("44 × 44"), `—` between two halves of a sentence.
-- **Dates and times** with `Timestamp`, in the reader's language and time zone; see below.
+- **Dates and times** with `Timestamp` and `TimestampRange`, in the reader's language and time
+  zone; see below.
 
 ## Dates and times
 
@@ -195,17 +196,29 @@ to the second and with the zone, in its `title`.
 - `datetime`, the default, for when something happened: a comment's header, an event on a
   timeline, a task's **Updated** field.
 - `date` where the day is all that counts: when someone joined, when a file went to the trash.
+- `time` where the day is already written beside it: a chart's axis over the last day, the rows
+  under a day's heading. The same day again on every row only makes the rows longer.
 - `relative` where how fresh something is matters more than when: a list sorted by activity, the
   last refresh or sync. It keeps itself current while it is on screen, and past a week it writes
   the date.
-- Both of the other two leave the year out within the reader's current year and write it for any
+- `datetime` and `date` leave the year out within the reader's current year and write it for any
   other, so this year's dates stay short and an old one cannot pass for this year's.
 - One kind of time takes one format on every screen of an app: a comment's time is not
   `datetime` in the timeline and `relative` in the inbox.
 - A relative time never stands alone where the exact time matters. Its `title` holds the time,
   and a title shows on hover, never under a finger.
-- Do not format a date by hand, with `toLocaleString()` or a format string of your own: each one
-  writes a different shape, in a different zone.
+
+`TimestampRange` writes a span from one instant to another, as `datetime` or `date`, and writes
+what both ends share once: an hour on one day reads "Nov 27, 6:00 – 7:00 PM", where two
+`Timestamp`s with a dash between them write the day twice. It leaves the year out when both ends
+are in the reader's current year. Its `end` is the instant the span stops, outside it, as a server
+sends a chart's bucket: a week from Monday ends at the next Monday's midnight, and `date` writes
+it as ending on Sunday. Pass the span as it came, whichever format writes it.
+
+Do not format a date or a span by hand, with `toLocaleString()` or a format string of your own:
+each one writes a different shape, in a different zone. A place that takes a string, such as a
+chart's labels drawn in SVG or an `aria-label`, takes the same text from `formatTimestamp` and
+`formatTimestampRange`.
 
 ## On each platform
 

@@ -10,6 +10,7 @@ import {
 } from "@orz/themes";
 import { autoTagColor, TAG_COLORS } from "@orz/ui/components/badge";
 import { Toaster } from "@orz/ui/components/sonner";
+import { formatTimestampRange } from "@orz/ui/components/timestamp";
 import { createThemeStore, ThemeProvider, useStyle } from "@orz/ui/theme";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
@@ -302,5 +303,23 @@ describe("blocks", () => {
         /, each with its icon,/,
       ),
     ).toEqual(parts.sort());
+  });
+});
+
+describe("dates and times", () => {
+  it("quotes an hour's range as TimestampRange writes it", () => {
+    const text = read("apps/docs/src/content/guidelines/content/writing.mdx");
+    const quoted = text
+      .replace(/\s+/g, " ")
+      .match(/an hour on one day reads "([^"]+)"/)?.[1];
+    expect(quoted).toBeDefined();
+    const written = formatTimestampRange(
+      "2026-11-27T18:00:00Z",
+      "2026-11-27T19:00:00Z",
+      "datetime",
+      { locale: "en-US", timeZone: "UTC", now: "2026-11-27T12:00:00Z" },
+    );
+    // Intl's thin and narrow spaces, which the page writes as plain ones.
+    expect(written.replace(/\s/g, " ")).toBe(quoted);
   });
 });
