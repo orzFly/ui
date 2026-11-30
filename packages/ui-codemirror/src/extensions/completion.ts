@@ -103,21 +103,31 @@ export function reactOption(
 
 /**
  * Row classes `completionTheme` draws, for `CompletionRows.optionClass` to
- * return. Both centre a drawn part in the row, which grows to hold it, and
- * set their text in the UI font rather than as code. Either way the row's
- * text starts where every other row's does.
+ * return. Whichever a row takes, its text starts where every other row's
+ * does.
  */
 export const completionRowClass = {
   /**
    * A drawn part (an avatar) takes the type icon's place, centred on its
-   * column; the label stays. An `Avatar` there is sized to the row's line,
-   * so the row keeps its height. Only the first part before the label is
-   * placed so.
+   * column; the label stays, set in the UI font rather than as code, and
+   * the row centres its parts and grows to hold one taller than its line.
+   * An `Avatar` there is sized to the row's line, so the row keeps its
+   * height. Only the first part before the label is placed so.
    */
   drawn: "cm-completion-drawn",
   /**
+   * A drawn icon (a status) takes the type icon's place, centred in its
+   * column and on the row's line; an `svg` there is sized to the column.
+   * The rest is a plain row's: the label stays code, and the row keeps its
+   * height and its baseline, which a part after the detail (a status pill)
+   * stands on with the detail. Only the first part before the label is
+   * placed so.
+   */
+  icon: "cm-completion-icon",
+  /**
    * The drawn part (a pill, a chip) shows the label itself, so the label
    * text is not printed; the type icon stays ahead of it, as in any row.
+   * The row centres its parts and grows to hold one, as a drawn row does.
    */
   face: "cm-completion-face",
 } as const;
@@ -222,10 +232,28 @@ export const completionTheme = EditorView.theme({
   // wider (an avatar) is centred on it, reaching past it evenly into the
   // padding and the gap rather than pushing this one row's text along. It is
   // the row's first span: the icon is a div, and the label a later span.
-  [`.cm-completion-drawn > .${PART}:first-of-type`]: {
+  [`.cm-completion-drawn > .${PART}:first-of-type, .cm-completion-icon > .${PART}:first-of-type`]:
+    {
+      flex: "none",
+      width: "0.875rem",
+      justifyContent: "center",
+    },
+  // An icon row keeps the plain row's baseline, so its part stands on it
+  // rather than being centred in the row: an empty character holds the
+  // row's line, in its face, and the icon is centred on that line. Under
+  // raymond that line is also what keeps the row one line high, as the
+  // icon's column does in a plain row there.
+  [`.cm-completion-icon > .${PART}:first-of-type::before`]: {
+    content: "'\\200b'",
+  },
+  // An icon is as wide as the column, whatever size the app drew. A line
+  // shorter than that (raymond's) is not stretched by it: the icon reaches
+  // past the line evenly, into the row's padding.
+  [`.cm-completion-icon > .${PART}:first-of-type > svg`]: {
     flex: "none",
     width: "0.875rem",
-    justifyContent: "center",
+    height: "0.875rem",
+    marginBlock: "min(0px, (1lh - 0.875rem) / 2)",
   },
   // An avatar in the icon's place is sized to the line of the row's words,
   // whatever size the app drew, as a QueryBox value row's is: a person's row
@@ -235,7 +263,7 @@ export const completionTheme = EditorView.theme({
     width: "1.125rem",
     height: "1.125rem",
   },
-  ".cm-completion-drawn .cm-completionIcon, .cm-completion-face .cm-completionLabel":
+  ".cm-completion-drawn .cm-completionIcon, .cm-completion-icon .cm-completionIcon, .cm-completion-face .cm-completionLabel":
     { display: "none" },
   // A face's part stands where the label would, and the icon ahead of it, as
   // a QueryBox value row draws its type's icon before a chip. CodeMirror puts

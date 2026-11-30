@@ -43,7 +43,9 @@
      and line, which a row with no detail needs as much as one with. Every row
      is then that line high, whatever fonts the system has. CodeMirror and
      callers draw an icon in its ::after, which leaves ::before free. A drawn
-     row sets its label in the row's face, and hides the icon. */
+     row sets its label in the row's face, and hides the icon. An icon row
+     hides it too, and the app's icon in its place holds the same line, by
+     completionTheme's rule under every style. */
   & > ul > li > .cm-completionIcon {
     @variant raymond {
       line-height: 0;

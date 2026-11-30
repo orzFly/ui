@@ -205,11 +205,15 @@ space after an accepted row out of the way of punctuation typed next.
 A row can draw more than a label: `completionWith`'s second argument takes CodeMirror's
 `optionClass` and `addToOptions`. `reactOption(position, className, draw)` is an `addToOptions`
 entry that renders a part with React, an `Avatar` say, and unmounts it once its row is gone. Return
-`completionRowClass.drawn` from `optionClass` for a row whose part takes the type icon's place, or
-`completionRowClass.face` for one whose part (a pill, a chip) shows the label itself, after the type
-icon. An `Avatar` in a drawn row is sized to the row's line, whatever size it was given, so the row
-is as tall as the rest, and centred on the icon column, so its label starts where every row's does,
-as a face row's part does.
+`completionRowClass.drawn` from `optionClass` for a row whose part takes the type icon's place,
+`completionRowClass.icon` for one whose part is an icon of the app's own (a task's status) in that
+place, or `completionRowClass.face` for one whose part (a pill, a chip) shows the label itself,
+after the type icon. An `Avatar` in a drawn row is sized to the row's line, whatever size it was
+given, so the row is as tall as the rest, and centred on the icon column, so its label starts where
+every row's does, as a face row's part does; the label is then set as words. An icon row is a
+plain row with its icon drawn: the icon is sized to the column and centred on the row's line, the
+label stays code, and a part after the detail (a status at the row's end) stands on the detail's
+baseline.
 
 ### Slash commands
 
