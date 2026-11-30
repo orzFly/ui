@@ -14,6 +14,7 @@ import {
   type ContentCopyProps,
 } from "./attachment/content-commands.tsx";
 import type { ContentSource } from "./types.ts";
+import type { ContentView } from "./view.ts";
 
 type Entries = readonly (readonly [string, ReactNode])[];
 
@@ -27,9 +28,11 @@ export class ContentTitleBarSlot {
   private nodes = new Map<string, ReactNode>();
   private copies = new Map<string, CopyText | undefined>();
   private notes = new Map<string, ReactNode>();
+  private views = new Map<string, ContentView | undefined>();
   private listeners = new Set<() => void>();
   private entries: Entries = [];
   private copy: CopyText | undefined = undefined;
+  private view: ContentView | undefined = undefined;
   private noteEntries: Entries = [];
 
   subscribe = (listener: () => void) => {
@@ -46,6 +49,12 @@ export class ContentTitleBarSlot {
 
   /** The notes lent for the surface's meta, in the order they were put. */
   metaSnapshot = (): Entries => this.noteEntries;
+
+  /**
+   * The view the renderer reports it shows (`useContentView`): the one reported by whatever was
+   * mounted last and reports one. Read when the surface opens the source elsewhere.
+   */
+  viewSnapshot = (): ContentView | undefined => this.view;
 
   /** Its place is kept when `id` is already in: only what it draws changes. */
   put(id: string, node: ReactNode) {
@@ -84,6 +93,28 @@ export class ContentTitleBarSlot {
   removeMeta(id: string) {
     if (!this.notes.delete(id)) return;
     this.noteEntries = [...this.notes];
+    this.changed();
+  }
+
+  /** As `putCopy`, for the view shown; `undefined` holds the place and reports nothing. */
+  putView(id: string, view: ContentView | undefined) {
+    if (this.views.has(id) && this.views.get(id) === view) return;
+    this.views.set(id, view);
+    this.viewChanged();
+  }
+
+  removeView(id: string) {
+    if (!this.views.delete(id)) return;
+    this.viewChanged();
+  }
+
+  private viewChanged() {
+    let latest: ContentView | undefined;
+    for (const view of this.views.values()) {
+      if (view !== undefined) latest = view;
+    }
+    if (latest === this.view) return;
+    this.view = latest;
     this.changed();
   }
 
@@ -172,7 +203,9 @@ function CopyOutlet({
 
 type Lent = { source: ContentSource; slot: ContentTitleBarSlot };
 
-const TitleBarContext = createContext<Lent | null>(null);
+type LentTitleBar = Lent & { view: ContentView | undefined };
+
+const TitleBarContext = createContext<LentTitleBar | null>(null);
 
 /**
  * Lends `slot`, a spot in a surface's title bar, to the renderer that draws `source` below, for
@@ -184,20 +217,33 @@ const TitleBarContext = createContext<Lent | null>(null);
  *
  * The controls render at the `ContentTitleBarOutlet`, so they read the context around the title
  * bar (its `Toolbar`), not the renderer's: what the renderer gives them it passes as props.
+ *
+ * `view` is lent the same way: the view the renderer drawing `source` starts in, when it has more
+ * than one (`useContentView`), such as the one a card showed when it opened the viewer. What that
+ * renderer shows is reported back to `slot` (`viewSnapshot`).
  */
 export function ContentTitleBar({
   source,
   slot,
+  view,
   children,
 }: {
   source: ContentSource;
   slot: ContentTitleBarSlot;
+  /** The view the renderer drawing `source` starts in. */
+  view?: ContentView;
   children?: ReactNode;
 }) {
-  const lent = useMemo(() => ({ source, slot }), [source, slot]);
+  const lent = useMemo(() => ({ source, slot, view }), [source, slot, view]);
   return (
     <TitleBarContext.Provider value={lent}>{children}</TitleBarContext.Provider>
   );
+}
+
+/** What was lent with the title bar for this very source object, or null. */
+export function useLentTitleBar(source: ContentSource): LentTitleBar | null {
+  const lent = useContext(TitleBarContext);
+  return lent !== null && lent.source === source ? lent : null;
 }
 
 /**
@@ -208,8 +254,7 @@ export function ContentTitleBar({
 export function useContentTitleBar(
   source: ContentSource,
 ): ContentTitleBarSlot | undefined {
-  const lent = useContext(TitleBarContext);
-  return lent !== null && lent.source === source ? lent.slot : undefined;
+  return useLentTitleBar(source)?.slot;
 }
 
 const StatusBarContext = createContext<Lent | null>(null);
