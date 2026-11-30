@@ -1,5 +1,6 @@
 import {
   builtinThemes,
+  catppuccin,
   dracula,
   github,
   nord,
@@ -103,11 +104,11 @@ describe("normalizePref", () => {
   it("keeps a defined variant and drops an undefined or default one", () => {
     expect(
       normalizePref(
-        { ui: { theme: "solarized", mode: "system", variant: "amoled" } },
+        { ui: { theme: "catppuccin", mode: "system", variant: "frappe" } },
         slots,
       ),
     ).toEqual({
-      ui: { theme: "solarized", mode: "system", variant: "amoled" },
+      ui: { theme: "catppuccin", mode: "system", variant: "frappe" },
     });
     expect(
       normalizePref(
@@ -121,6 +122,45 @@ describe("normalizePref", () => {
         slots,
       ),
     ).toEqual({ ui: { theme: "solarized", mode: "light" } });
+  });
+
+  it("keeps amoled only when true, and only on a theme with a dark side", () => {
+    expect(
+      normalizePref(
+        { ui: { theme: "github", mode: "system", amoled: true } },
+        slots,
+      ),
+    ).toEqual({ ui: { theme: "github", mode: "system", amoled: true } });
+    expect(
+      normalizePref(
+        { ui: { theme: "github", mode: "light", amoled: false } },
+        slots,
+      ),
+    ).toEqual({ ui: { theme: "github", mode: "light" } });
+    expect(
+      normalizePref(
+        {
+          ui: { theme: "windows-standard", mode: "light", amoled: true },
+          style: "raymond",
+        },
+        { themes: builtinThemes, styles: ["default", "raymond"] },
+      ).ui,
+    ).toEqual({ theme: "windows-standard", mode: "light" });
+  });
+
+  it("reads the AMOLED variant stored before as amoled: true", () => {
+    expect(
+      normalizePref(
+        {
+          ui: { theme: "github", mode: "system", variant: "amoled" },
+          terminal: { theme: "dracula", mode: "dark", variant: "amoled" },
+        },
+        { themes: builtinThemes, terminalThemes: builtinThemes },
+      ),
+    ).toEqual({
+      ui: { theme: "github", mode: "system", amoled: true },
+      terminal: { theme: "dracula", mode: "dark", amoled: true },
+    });
   });
 
   it("drops a terminal pick that names no theme, so the terminal follows", () => {
@@ -165,8 +205,8 @@ describe("parseStoredPref", () => {
 
   it("reads the current JSON shape", () => {
     const pref = {
-      ui: { theme: "github", mode: "light" },
-      terminal: { theme: "dracula", mode: "dark", variant: "amoled" },
+      ui: { theme: "catppuccin", mode: "light", variant: "frappe" },
+      terminal: { theme: "dracula", mode: "dark", amoled: true },
     };
     expect(
       parseStoredPref(JSON.stringify(pref), {
@@ -185,6 +225,28 @@ describe("parseStoredPref", () => {
     ["monokai", { theme: "monokai", mode: "dark" }],
   ])("reads the legacy slug %s", (slug, ui) => {
     expect(parseStoredPref(slug, slots)).toEqual({ ui });
+  });
+
+  it("reads a stored AMOLED variant as amoled: true, the remembered picks' too", () => {
+    const raw = JSON.stringify({
+      ui: { theme: "github", mode: "dark", variant: "amoled" },
+      style: "raymond",
+      uiByStyle: {
+        default: { theme: "solarized", mode: "system", variant: "amoled" },
+      },
+    });
+    expect(
+      parseStoredPref(raw, {
+        themes: builtinThemes,
+        styles: ["default", "raymond"],
+      }),
+    ).toEqual({
+      ui: { theme: "windows-standard", mode: "light" },
+      style: "raymond",
+      uiByStyle: {
+        default: { theme: "solarized", mode: "system", amoled: true },
+      },
+    });
   });
 
   it("reads a legacy JSON object with a top-level theme", () => {
@@ -227,6 +289,7 @@ describe("createThemeStore", () => {
       colorScheme: "dark",
       style: "default",
       variant: "default",
+      amoled: false,
       pick: { theme: "dracula", mode: "dark" },
     });
     expect(html.dataset.theme).toBe("dracula");
@@ -262,12 +325,28 @@ describe("createThemeStore", () => {
     });
     expect(stored()).toEqual({ ui: { theme: "github", mode: "light" } });
     themes.setPref({
-      ui: { theme: "github", mode: "light" },
-      terminal: { theme: "dracula", mode: "system", variant: "amoled" },
+      ui: { theme: "github", mode: "light", amoled: false },
+      terminal: { theme: "dracula", mode: "system", amoled: true },
     });
     expect(stored()).toEqual({
       ui: { theme: "github", mode: "light" },
-      terminal: { theme: "dracula", mode: "dark", variant: "amoled" },
+      terminal: { theme: "dracula", mode: "dark", amoled: true },
+    });
+  });
+
+  it("rewrites a stored AMOLED variant as amoled on the next write", () => {
+    stubDarkQuery(true);
+    localStorage.setItem(
+      "app-theme",
+      JSON.stringify({
+        ui: { theme: "github", mode: "dark", variant: "amoled" },
+      }),
+    );
+    const themes = store();
+    expect(styleText()).toContain("--background: oklch(0 0 0);");
+    themes.setPref(themes.getPref());
+    expect(stored()).toEqual({
+      ui: { theme: "github", mode: "dark", amoled: true },
     });
   });
 
@@ -301,18 +380,60 @@ describe("createThemeStore", () => {
     const os = stubDarkQuery(false);
     const themes = store();
     themes.setPref({
-      ui: { theme: "github", mode: "system", variant: "amoled" },
+      ui: { theme: "catppuccin", mode: "system", variant: "frappe" },
     });
     expect(themes.getResolved()?.variant).toBe("default");
-    expect(html.dataset.variant).toBe("amoled");
+    expect(html.dataset.variant).toBe("frappe");
+    expect(styleText()).toContain(
+      `--background: ${catppuccin.light?.tokens.background};`,
+    );
+
+    os.set(true);
+    expect(themes.getResolved()?.variant).toBe("frappe");
+    expect(styleText()).toContain(
+      `--background: ${resolvePalette(catppuccin, "dark", "frappe")?.tokens.background};`,
+    );
+  });
+
+  it("shows AMOLED wherever the pick shows dark: at night under system", () => {
+    const os = stubDarkQuery(false);
+    const themes = store();
+    themes.setPref({ ui: { theme: "github", mode: "system", amoled: true } });
+    expect(themes.getResolved()?.amoled).toBe(false);
+    expect(themes.getResolved()?.pick).toEqual({
+      theme: "github",
+      mode: "system",
+      amoled: true,
+    });
     expect(styleText()).toContain(
       `--background: ${github.light?.tokens.background};`,
     );
 
     os.set(true);
-    expect(themes.getResolved()?.variant).toBe("amoled");
+    expect(themes.getResolved()?.amoled).toBe(true);
+    expect(themes.getResolved()?.variant).toBe("default");
+    expect(html.dataset.variant).toBeUndefined();
     expect(styleText()).toContain("--background: oklch(0 0 0);");
     expect(styleText()).toContain("--terminal-background: #000000;");
+  });
+
+  it("shows AMOLED over any variant", () => {
+    stubDarkQuery(true);
+    const themes = store();
+    themes.setPref({
+      ui: {
+        theme: "catppuccin",
+        mode: "dark",
+        variant: "frappe",
+        amoled: true,
+      },
+    });
+    expect(themes.getResolved()).toMatchObject({
+      variant: "frappe",
+      amoled: true,
+    });
+    expect(html.dataset.variant).toBe("frappe");
+    expect(styleText()).toContain("--background: oklch(0 0 0);");
   });
 
   it("keeps the same objects until something changes", () => {
@@ -341,6 +462,7 @@ describe("createThemeStore", () => {
         theme: nord,
         colorScheme: "dark",
         variant: "default",
+        amoled: false,
         tokens: nord.dark?.terminal,
       });
       expect(themes.getTerminalThemes()).toEqual([]);
@@ -350,16 +472,41 @@ describe("createThemeStore", () => {
       expect(html.dataset.terminalTheme).toBeUndefined();
     });
 
-    it("lets the terminal follow the UI pick, variant included", () => {
+    it("lets the terminal follow the UI pick, variant and AMOLED included", () => {
       stubDarkQuery(false);
       const themes = store({ terminalThemes: builtinThemes });
       themes.setPref({
-        ui: { theme: "dracula", mode: "dark", variant: "amoled" },
+        ui: { theme: "catppuccin", mode: "dark", variant: "frappe" },
+      });
+      expect(themes.getTerminal()).toMatchObject({
+        following: true,
+        variant: "frappe",
+        amoled: false,
+      });
+      themes.setPref({
+        ui: { theme: "dracula", mode: "dark", amoled: true },
       });
       const terminal = themes.getTerminal();
       expect(terminal.following).toBe(true);
-      expect(terminal.variant).toBe("amoled");
+      expect(terminal.amoled).toBe(true);
       expect(terminal.tokens["terminal-background"]).toBe("#000000");
+    });
+
+    it("blacks out a terminal pick's background in AMOLED", () => {
+      stubDarkQuery(false);
+      const themes = store({ terminalThemes: [...builtinThemes, ink] });
+      themes.setPref({
+        ui: { theme: "github", mode: "light" },
+        terminal: { theme: "ink", mode: "dark", amoled: true },
+      });
+      expect(themes.getTerminal()).toMatchObject({
+        following: false,
+        amoled: true,
+      });
+      expect(themes.getTerminal().tokens["terminal-background"]).toBe(
+        "#000000",
+      );
+      expect(themes.getResolved()?.amoled).toBe(false);
     });
 
     it("gives a terminal pick its own theme and mode under system", () => {
@@ -654,16 +801,18 @@ describe("createThemeStore", () => {
     stubDarkQuery(false);
     const themes = store({ terminalThemes: builtinThemes });
     themes.setPref({
-      ui: { theme: "github", mode: "system", variant: "amoled" },
+      ui: { theme: "github", mode: "system", amoled: true },
       terminal: { theme: "dracula", mode: "dark" },
     });
     const cache = stored("app-theme-paint");
     expect(Object.keys(cache.ui).sort()).toEqual(
-      ["dark", "light", "style", "theme", "variant"].sort(),
+      ["amoled", "dark", "light", "style", "theme"].sort(),
     );
     expect(cache.ui.style).toBe("default");
-    expect(cache.ui.variant).toBe("amoled");
+    expect(cache.ui.amoled).toBe(true);
     expect(cache.ui.dark).toContain("--background: oklch(0 0 0);");
+    expect(cache.ui.dark).toContain("--terminal-background: #000000;");
+    expect(cache.ui.light).not.toContain("--background: oklch(0 0 0);");
     expect(cache.ui.light).toContain("--ansi-red: ");
     expect(Object.keys(cache.terminal).sort()).toEqual(["dark", "theme"]);
     expect(cache.terminal.dark).toMatch(/^--terminal-background: /);

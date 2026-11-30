@@ -51,6 +51,7 @@ const FALLBACK_RESOLVED: ResolvedTheme = {
   colorScheme: "light",
   style: DEFAULT_STYLE,
   variant: "default",
+  amoled: false,
   pick: FALLBACK_PICK,
 };
 const FALLBACK_STYLES: readonly Style[] = [defaultStyle];
@@ -61,6 +62,7 @@ const FALLBACK_TERMINAL: ResolvedTerminalTheme = {
   theme: defaultTheme,
   colorScheme: "light",
   variant: "default",
+  amoled: false,
   tokens: (defaultTheme.light as { terminal: TerminalTokens }).terminal,
 };
 const fallbackPref = () => FALLBACK_PREF;
@@ -106,6 +108,8 @@ export function useTheme(): {
   theme: Theme;
   colorScheme: ColorScheme;
   variant: string;
+  /** True when the side on screen is drawn in AMOLED. */
+  amoled: boolean;
   /** The pick on screen: `pref.ui`, or a preview's. */
   pick: ThemePick;
   setPref: (next: ThemePref) => void;
@@ -131,6 +135,7 @@ export function useTheme(): {
     theme: resolved.theme,
     colorScheme: resolved.colorScheme,
     variant: resolved.variant,
+    amoled: resolved.amoled,
     pick: resolved.pick,
     setPref: store?.setPref ?? noop,
   };

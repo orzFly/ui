@@ -17,11 +17,9 @@ export interface ThemeRow {
 
 export interface ThemeTable {
   rows: ThemeRow[];
-  /** Every dark palette has an `amoled` variant, so the rows leave it out. */
+  /** Every theme's dark side, where it has one, can be shown in AMOLED. */
   amoledEverywhere: boolean;
 }
-
-const AMOLED = "amoled";
 
 /** Every style @orz/themes exports, by id. */
 const STYLES = new Map(
@@ -66,9 +64,13 @@ export function themeTable(
   builtin: readonly Theme[] = themes.builtinThemes,
 ): ThemeTable {
   const amoledEverywhere = builtin.every(
-    (theme) => !theme.dark || theme.dark.variants?.[AMOLED] !== undefined,
+    (theme) =>
+      !theme.dark ||
+      themes.resolvePalette(theme, "dark", undefined, { amoled: true })
+        ?.amoled === true,
   );
-  const skip = amoledEverywhere ? [AMOLED] : [];
+  // A side's own AMOLED form is how it shows in AMOLED, not a variant to pick.
+  const skip = [themes.AMOLED_VARIANT];
   return {
     amoledEverywhere,
     rows: builtin.map((theme) => ({
@@ -93,7 +95,7 @@ export function themeMarkdown({ rows, amoledEverywhere }: ThemeTable): string {
     }),
   ];
   if (amoledEverywhere) {
-    lines.push("", "Every dark palette also has an `amoled` variant.");
+    lines.push("", "Every dark side can be shown in AMOLED.");
   }
   return lines.join("\n");
 }

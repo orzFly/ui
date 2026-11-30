@@ -107,15 +107,15 @@ describe("setStyle", () => {
     stubDarkQuery(false);
     const themes = styled();
     themes.setPref({
-      ui: { theme: "solarized", mode: "dark", variant: "amoled" },
+      ui: { theme: "solarized", mode: "dark", amoled: true },
     });
     themes.setStyle("bevel");
     // Bevel was never visited: its first theme, in the current mode.
     expect(themes.getPref()).toEqual({
       style: "bevel",
-      ui: { theme: "bevel-day", mode: "dark" },
+      ui: { theme: "bevel-day", mode: "dark", amoled: true },
       uiByStyle: {
-        default: { theme: "solarized", mode: "dark", variant: "amoled" },
+        default: { theme: "solarized", mode: "dark", amoled: true },
       },
     });
     expect(html.dataset.style).toBe("bevel");
@@ -125,7 +125,7 @@ describe("setStyle", () => {
     });
     themes.setStyle("default");
     expect(themes.getPref()).toEqual({
-      ui: { theme: "solarized", mode: "dark", variant: "amoled" },
+      ui: { theme: "solarized", mode: "dark", amoled: true },
       uiByStyle: { bevel: { theme: "bevel-night", mode: "dark" } },
     });
     expect(html.dataset.style).toBe("default");

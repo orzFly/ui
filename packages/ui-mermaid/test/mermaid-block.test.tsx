@@ -186,10 +186,10 @@ describe("mermaid sources (T-523)", () => {
     await waitFor(() => {
       expect(renderDiagram.mock.calls.length).toBe(calls + 1);
     });
-    // Same theme and scheme, other variant: the surfaces still change.
+    // Same theme, scheme and variant, in AMOLED: the surfaces still change.
     await act(async () => {
       store.setPref({
-        ui: { theme: "solarized", mode: "dark", variant: "amoled" },
+        ui: { theme: "solarized", mode: "dark", amoled: true },
       });
     });
     await waitFor(() => {

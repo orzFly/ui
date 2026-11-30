@@ -26,8 +26,12 @@ export const INITIAL_GLOBALS = {
 const STYLE = /^[A-Za-z0-9_-]+$/;
 
 // `_`, not `:`: Storybook drops a URL global holding anything outside
-// [a-zA-Z0-9 _-], so a reload would lose the pick.
-const PICK = /^(.+)_(light|dark|system)(?:_([A-Za-z0-9-]+))?$/;
+// [a-zA-Z0-9 _-], so a reload would lose the pick. AMOLED comes last, after
+// the variant: `<theme>_<mode>[_<variant>][_amoled]`.
+const PICK = /^(.+)_(light|dark|system)(?:_([A-Za-z0-9-]+?))?(_amoled)?$/;
+// Before AMOLED was part of the pick it was a variant, and
+// `dracula_dark_amoled` still reads as AMOLED.
+const AMOLED = "amoled";
 
 /** A slot's pick as its global's string. Pass the store's normalized pick, so the string is canonical. */
 export function encodePick(
@@ -40,12 +44,14 @@ export function encodePick(
     slot === "ui" &&
     pick.theme === defaultThemeId &&
     pick.mode === "system" &&
-    pick.variant === undefined
+    pick.variant === undefined &&
+    !pick.amoled
   ) {
     return INITIAL_GLOBALS.theme;
   }
   const head = `${pick.theme}_${pick.mode}`;
-  return pick.variant === undefined ? head : `${head}_${pick.variant}`;
+  const variant = pick.variant === undefined ? head : `${head}_${pick.variant}`;
+  return pick.amoled ? `${variant}_${AMOLED}` : variant;
 }
 
 /** undefined for "follow" and for a string that is no pick; the store then falls back. */
@@ -60,9 +66,11 @@ export function decodePick(
   }
   const match = PICK.exec(value);
   if (match === null) return undefined;
-  const [, theme, mode, variant] = match;
+  const [, theme, mode, variant, amoled] = match;
   const pick: ThemePick = { theme, mode: mode as ThemePick["mode"] };
-  if (variant !== undefined) pick.variant = variant;
+  if (variant === AMOLED && amoled === undefined) pick.amoled = true;
+  else if (variant !== undefined) pick.variant = variant;
+  if (amoled !== undefined) pick.amoled = true;
   return pick;
 }
 

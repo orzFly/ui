@@ -145,7 +145,33 @@ function row(text: string) {
   return found;
 }
 
+/** What the keys, or a pointer already previewing, wait before repainting. */
 const settle = () => act(() => vi.advanceTimersByTime(80));
+/** What a pointer waits on one place before the first preview. */
+const dwell = () => act(() => vi.advanceTimersByTime(500));
+
+/** A row's ☀ or ☾ mark. */
+function markOf(el: HTMLElement, side: "light" | "dark") {
+  const found = el.querySelector<HTMLElement>(
+    `[data-slot="scheme-mark"][data-side="${side}"]`,
+  );
+  if (!found) throw new Error(`no ${side} mark`);
+  return found;
+}
+
+/** A submenu row, by visible text. */
+function subRow(theme: string, text: string) {
+  const found = within(
+    screen.getByRole("listbox", { name: `${theme} variants` }),
+  )
+    .getAllByRole("option")
+    .find((el) => el.textContent === text);
+  if (!found) throw new Error(`no variant ${text}`);
+  return found;
+}
+
+const chevronOf = (el: HTMLElement) =>
+  el.querySelector<HTMLElement>('[data-slot="submenu-trigger"]');
 
 /** The size a plain Button of this size draws an icon at. */
 function buttonIconSize(size: "icon-xs" | "icon-sm" | "icon") {
@@ -238,11 +264,20 @@ describe("ThemeMenu: filtering", () => {
   it("shows a variant hit as a flat row when its theme did not match", () => {
     setup();
     open();
-    type("amoled");
-    expect(rows()).toContain("Catppuccin › AMOLED (dark only)");
-    expect(rows()).toContain("Dracula › AMOLED");
+    type("frap");
+    expect(rows()).toEqual([
+      "Catppuccin › Frappé",
+      "Catppuccin › Frappé (Gray)",
+    ]);
     // The best hit is highlighted, so Enter takes it.
     expect(highlighted()).toBe(rows()[0]);
+  });
+
+  it("finds no AMOLED variant, which is part of the pick", () => {
+    setup();
+    open();
+    type("amoled");
+    expect(rows()).toEqual([]);
   });
 
   it("folds diacritics", () => {
@@ -308,7 +343,44 @@ describe("ThemeMenu: groups per slot", () => {
 });
 
 describe("ThemeMenu: preview", () => {
-  it("previews the highlighted row once it rests for 80 ms", () => {
+  it("previews a row once the pointer has rested on it for 500 ms", () => {
+    const themes = setup({ pref: { ui: { theme: "vs", mode: "dark" } } });
+    open();
+    fireEvent.pointerMove(row("Nord"));
+    act(() => vi.advanceTimersByTime(499));
+    expect(themes.getPreview()).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(themes.getPreview()).toEqual({
+      ui: { theme: "nord", mode: "dark" },
+    });
+    expect(themes.getPref().ui?.theme).toBe("vs");
+  });
+
+  it("repaints nothing for a pointer passing through", () => {
+    const themes = setup();
+    open();
+    fireEvent.pointerMove(row("Nord"));
+    act(() => vi.advanceTimersByTime(300));
+    fireEvent.pointerMove(row("One Dark"));
+    act(() => vi.advanceTimersByTime(300));
+    expect(themes.getPreview()).toBeNull();
+    act(() => vi.advanceTimersByTime(200));
+    expect(themes.getPreview()?.ui?.theme).toBe("one-dark");
+  });
+
+  it("once previewing, follows the pointer after 80 ms", () => {
+    const themes = setup();
+    open();
+    fireEvent.pointerMove(row("Nord"));
+    dwell();
+    fireEvent.pointerMove(row("Monokai"));
+    act(() => vi.advanceTimersByTime(79));
+    expect(themes.getPreview()?.ui?.theme).toBe("nord");
+    act(() => vi.advanceTimersByTime(1));
+    expect(themes.getPreview()?.ui?.theme).toBe("monokai");
+  });
+
+  it("follows the keys after 80 ms, with no dwell", () => {
     const themes = setup({ pref: { ui: { theme: "vs", mode: "dark" } } });
     open();
     expect(themes.getPreview()).toBeNull();
@@ -319,7 +391,6 @@ describe("ThemeMenu: preview", () => {
     expect(themes.getPreview()).toEqual({
       ui: { theme: "github", mode: "dark" },
     });
-    expect(themes.getPref().ui?.theme).toBe("vs");
   });
 
   it("repaints once across a sweep", () => {
@@ -334,25 +405,44 @@ describe("ThemeMenu: preview", () => {
     expect(preview).toHaveBeenCalledTimes(1);
   });
 
-  it("reverts 80 ms after the pointer leaves the list", () => {
+  it("reverts 300 ms after the pointer leaves, and waits its dwell again", () => {
     const themes = setup();
     open();
     fireEvent.pointerMove(row("Nord"));
-    settle();
+    dwell();
     expect(themes.getResolved()?.theme.id).toBe("nord");
     fireEvent.pointerLeave(list(), { relatedTarget: document.body });
-    act(() => vi.advanceTimersByTime(79));
+    act(() => vi.advanceTimersByTime(299));
     expect(themes.getResolved()?.theme.id).toBe("nord");
     act(() => vi.advanceTimersByTime(1));
     expect(themes.getPreview()).toBeNull();
     expect(themes.getResolved()?.theme.id).toBe("default");
+    fireEvent.pointerMove(row("Monokai"));
+    settle();
+    expect(themes.getPreview()).toBeNull();
+    act(() => vi.advanceTimersByTime(420));
+    expect(themes.getPreview()?.ui?.theme).toBe("monokai");
+  });
+
+  it("keeps previewing for a pointer back within 300 ms", () => {
+    const themes = setup();
+    open();
+    fireEvent.pointerMove(row("Nord"));
+    dwell();
+    fireEvent.pointerLeave(list(), { relatedTarget: document.body });
+    act(() => vi.advanceTimersByTime(200));
+    fireEvent.pointerMove(row("Monokai"));
+    settle();
+    expect(themes.getPreview()?.ui?.theme).toBe("monokai");
+    act(() => vi.advanceTimersByTime(300));
+    expect(themes.getPreview()?.ui?.theme).toBe("monokai");
   });
 
   it("reverts at once on Escape, and focuses the trigger", () => {
     const themes = setup();
     open();
     fireEvent.pointerMove(row("Nord"));
-    settle();
+    dwell();
     key("Escape");
     expect(themes.getPreview()).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
@@ -362,7 +452,7 @@ describe("ThemeMenu: preview", () => {
     const themes = setup();
     open();
     fireEvent.pointerMove(row("Monokai"));
-    settle();
+    dwell();
     const outside = screen.getByRole("button", { name: "outside" });
     // Radix waits for the click that follows a primary-button pointerdown.
     fireEvent.pointerDown(outside);
@@ -373,28 +463,28 @@ describe("ThemeMenu: preview", () => {
 
   it("pins a variant's preview to a palette that has it under system", () => {
     const themes = setup({
-      pref: { ui: { theme: "gruvbox", mode: "system" } },
+      pref: { ui: { theme: "catppuccin", mode: "system" } },
     });
     open();
-    expect(highlighted()).toBe("Gruvbox");
+    expect(highlighted()).toBe("Catppuccin");
     key("ArrowRight");
-    expect(highlighted()).toBe("Default");
+    expect(highlighted()).toBe("Mocha");
     key("ArrowDown");
-    expect(highlighted()).toBe("AMOLED (dark only)");
+    expect(highlighted()).toBe("Frappé");
     settle();
     expect(themes.getPreview()).toEqual({
-      ui: { theme: "gruvbox", mode: "dark", variant: "amoled" },
+      ui: { theme: "catppuccin", mode: "dark", variant: "frappe" },
     });
     expect(themes.getResolved()).toMatchObject({
       colorScheme: "dark",
-      variant: "amoled",
+      variant: "frappe",
     });
   });
 
   it("does not pin by night", () => {
     const themes = setup({
       dark: true,
-      pref: { ui: { theme: "gruvbox", mode: "system" } },
+      pref: { ui: { theme: "catppuccin", mode: "system" } },
     });
     open();
     key("ArrowRight");
@@ -408,7 +498,7 @@ describe("ThemeMenu: preview", () => {
     const resolved = themes.getResolved();
     open("terminal");
     fireEvent.pointerMove(row("Ink"));
-    settle();
+    dwell();
     expect(themes.getPreview()).toEqual({
       terminal: { theme: "ink", mode: "system" },
     });
@@ -420,7 +510,7 @@ describe("ThemeMenu: preview", () => {
     const themes = setup();
     open();
     fireEvent.pointerMove(row("Nord"));
-    settle();
+    dwell();
     expect(themes.getTerminal()).toMatchObject({
       following: true,
       theme: { id: "nord" },
@@ -437,7 +527,7 @@ describe("ThemeMenu: preview", () => {
     });
     open("terminal");
     fireEvent.pointerMove(row("Same as UI (Visual Studio)"));
-    settle();
+    dwell();
     expect(themes.getPreview()).toEqual({ terminal: "follow" });
     expect(themes.getTerminal().following).toBe(true);
   });
@@ -447,7 +537,7 @@ describe("ThemeMenu: preview", () => {
     const committed = styleText();
     open();
     fireEvent.pointerMove(row("Monokai"));
-    settle();
+    dwell();
     expect(styleText()).not.toBe(committed);
     unmount();
     expect(themes.getPreview()).toBeNull();
@@ -456,13 +546,24 @@ describe("ThemeMenu: preview", () => {
 });
 
 describe("ThemeMenu: what a pick commits", () => {
-  it("keeps the mode as stored for a theme row, with no variant", () => {
+  it("keeps the mode and AMOLED as stored for a theme row, with no variant", () => {
     const themes = setup({
-      pref: { ui: { theme: "catppuccin", mode: "light", variant: "amoled" } },
+      pref: {
+        ui: {
+          theme: "catppuccin",
+          mode: "light",
+          variant: "frappe",
+          amoled: true,
+        },
+      },
     });
     open();
     fireEvent.click(row("Solarized"));
-    expect(themes.getPref().ui).toEqual({ theme: "solarized", mode: "light" });
+    expect(themes.getPref().ui).toEqual({
+      theme: "solarized",
+      mode: "light",
+      amoled: true,
+    });
     expect(themes.getPreview()).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
   });
@@ -478,38 +579,43 @@ describe("ThemeMenu: what a pick commits", () => {
   });
 
   it("keeps system for a variant one palette has, by Enter", () => {
-    const themes = setup({ pref: { ui: { theme: "github", mode: "system" } } });
+    const themes = setup({
+      pref: { ui: { theme: "catppuccin", mode: "system" } },
+    });
     open();
     key("ArrowRight");
     key("ArrowDown");
     key("Enter");
     expect(themes.getPref().ui).toEqual({
-      theme: "github",
+      theme: "catppuccin",
       mode: "system",
-      variant: "amoled",
+      variant: "frappe",
     });
   });
 
   it("moves a pinned mode to the variant's palette", () => {
-    const themes = setup({ pref: { ui: { theme: "github", mode: "light" } } });
+    const themes = setup({
+      pref: { ui: { theme: "catppuccin", mode: "light" } },
+    });
     open();
-    type("amoled");
-    fireEvent.click(row("GitHub › AMOLED (dark only)"));
+    type("frap");
+    fireEvent.click(row("Catppuccin › Frappé"));
     expect(themes.getPref().ui).toEqual({
-      theme: "github",
+      theme: "catppuccin",
       mode: "dark",
-      variant: "amoled",
+      variant: "frappe",
     });
   });
 
-  it("drops the variant for Default in the submenu", () => {
+  it("drops the variant for the default in the submenu", () => {
     const themes = setup({
-      pref: { ui: { theme: "github", mode: "dark", variant: "amoled" } },
+      pref: { ui: { theme: "catppuccin", mode: "dark", variant: "frappe" } },
     });
     open();
     key("ArrowRight");
+    expect(highlighted()).toBe("Mocha");
     key("Enter");
-    expect(themes.getPref().ui).toEqual({ theme: "github", mode: "dark" });
+    expect(themes.getPref().ui).toEqual({ theme: "catppuccin", mode: "dark" });
   });
 
   it("clears the terminal pick with Same as UI", () => {
@@ -540,7 +646,10 @@ describe("ThemeMenu: what a pick commits", () => {
 });
 
 describe("ThemeMenu: mode switch", () => {
-  const mode = (name: string) => screen.getByRole("button", { name });
+  const mode = (name: string) =>
+    within(screen.getByRole("group", { name: "Mode" })).getByRole("button", {
+      name,
+    });
 
   it("disables the segments a one-palette theme cannot use, saying why", () => {
     setup({ pref: { ui: { theme: "dracula", mode: "dark" } } });
@@ -548,14 +657,31 @@ describe("ThemeMenu: mode switch", () => {
     expect(mode("Auto")).toHaveProperty("disabled", true);
     expect(mode("Light")).toHaveProperty("disabled", true);
     expect(mode("Dark")).toHaveProperty("disabled", false);
+    expect(mode("Mode options")).toHaveProperty("disabled", false);
     expect(mode("Light").title).toBe("Dracula has no light palette");
     expect(mode("Dark").getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("disables all three while the terminal follows", () => {
+  it("disables Auto, Dark and the ▾ for a theme with no dark side", () => {
+    setup({
+      slot: "terminal",
+      pref: {
+        ui: { theme: "vs", mode: "light" },
+        terminal: { theme: "paper", mode: "light" },
+      },
+    });
+    open("terminal");
+    for (const name of ["Auto", "Dark", "Mode options"]) {
+      expect(mode(name)).toHaveProperty("disabled", true);
+    }
+    expect(mode("Light")).toHaveProperty("disabled", false);
+    expect(mode("Mode options").title).toBe("Paper has no dark palette");
+  });
+
+  it("disables all three and the ▾ while the terminal follows", () => {
     setup({ slot: "terminal" });
     open("terminal");
-    for (const name of ["Auto", "Light", "Dark"]) {
+    for (const name of ["Auto", "Light", "Dark", "Mode options"]) {
       expect(mode(name)).toHaveProperty("disabled", true);
       expect(mode(name).title).toBe("Follows the UI theme");
     }
@@ -589,6 +715,188 @@ describe("ThemeMenu: mode switch", () => {
       mode: "light",
     });
     expect(themes.getPref().ui).toEqual({ theme: "vs", mode: "light" });
+  });
+});
+
+describe("ThemeMenu: Use AMOLED", () => {
+  const group = () => screen.getByRole("group", { name: "Mode" });
+  const segment = (name: string) =>
+    within(group()).getByRole("button", { name });
+
+  /** Opens the ▾ as Enter does; the open menu hides the rest from a reader. */
+  function openOptions() {
+    const options = segment("Mode options");
+    fireEvent.keyDown(options, { key: "Enter" });
+    return screen.getByRole("menuitemcheckbox", { name: "Use AMOLED" });
+  }
+
+  it("waits behind the ▾ at the end of the mode row, unchecked", () => {
+    setup();
+    open();
+    const options = segment("Mode options");
+    expect(group().lastElementChild).toBe(options);
+    expect(options.getAttribute("aria-haspopup")).toBe("menu");
+    expect(openOptions().getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("commits at once, turning Dark into AMOLED, and leaves no preview pending", () => {
+    const themes = setup({ pref: { ui: { theme: "vs", mode: "light" } } });
+    const preview = vi.spyOn(themes, "preview");
+    open();
+    key("ArrowDown");
+    fireEvent.click(openOptions());
+    expect(themes.getPref().ui).toEqual({
+      theme: "vs",
+      mode: "light",
+      amoled: true,
+    });
+    expect(screen.queryByRole("menuitemcheckbox")).toBeNull();
+    expect(segment("AMOLED").getAttribute("aria-pressed")).toBe("false");
+    expect(
+      segment("AMOLED").querySelector("svg")?.getAttribute("class"),
+    ).toMatch(/fill-current/);
+    expect(highlighted()).toBe("Visual Studio");
+    settle();
+    expect(preview).not.toHaveBeenCalled();
+    expect(screen.getByRole("combobox")).toBeTruthy();
+
+    const off = openOptions();
+    expect(off.getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(off);
+    expect(themes.getPref().ui).toEqual({ theme: "vs", mode: "light" });
+    expect(segment("Dark")).toBeTruthy();
+  });
+
+  it("shows AMOLED wherever the pick shows dark", () => {
+    const themes = setup({
+      dark: true,
+      pref: { ui: { theme: "github", mode: "system" } },
+    });
+    open();
+    fireEvent.click(openOptions());
+    expect(themes.getResolved()?.amoled).toBe(true);
+    expect(styleText()).toContain("--background: oklch(0 0 0);");
+  });
+
+  it("sets the terminal's own AMOLED", () => {
+    const themes = setup({
+      slot: "terminal",
+      pref: {
+        ui: { theme: "vs", mode: "light" },
+        terminal: { theme: "solarized", mode: "dark" },
+      },
+    });
+    open("terminal");
+    fireEvent.click(openOptions());
+    expect(themes.getPref()).toEqual({
+      ui: { theme: "vs", mode: "light" },
+      terminal: { theme: "solarized", mode: "dark", amoled: true },
+    });
+    expect(themes.getTerminal().tokens["terminal-background"]).toBe("#000000");
+  });
+});
+
+describe("ThemeMenu: marks", () => {
+  it("marks each side a row has, faded where it has none, with no words", () => {
+    setup();
+    open();
+    expect(markOf(row("GitHub"), "light").className).not.toMatch(/opacity-25/);
+    expect(markOf(row("GitHub"), "dark").className).not.toMatch(/opacity-25/);
+    expect(markOf(row("Dracula"), "light").className).toMatch(/opacity-25/);
+    expect(markOf(row("Dracula"), "dark").getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
+    const frappe = subRow("Catppuccin", "Frappé");
+    expect(markOf(frappe, "light").className).toMatch(/opacity-25/);
+    expect(markOf(frappe, "dark").className).not.toMatch(/opacity-25/);
+    expect(document.body.textContent).not.toMatch(/only\)/);
+  });
+
+  it("fills the moon under Use AMOLED", () => {
+    setup({ pref: { ui: { theme: "github", mode: "light", amoled: true } } });
+    open();
+    const moon = markOf(row("Nord"), "dark").querySelector("svg");
+    expect(moon?.getAttribute("class")).toMatch(/fill-current/);
+    expect(markOf(row("Nord"), "dark").title).toBe("AMOLED");
+  });
+
+  it("previews the side a mark stands for, on the same dwell", () => {
+    const themes = setup({ pref: { ui: { theme: "vs", mode: "system" } } });
+    open();
+    const solarized = row("Solarized");
+    fireEvent.pointerEnter(markOf(solarized, "dark"));
+    fireEvent.pointerMove(markOf(solarized, "dark"));
+    act(() => vi.advanceTimersByTime(499));
+    expect(themes.getPreview()).toBeNull();
+    act(() => vi.advanceTimersByTime(1));
+    expect(themes.getPreview()).toEqual({
+      ui: { theme: "solarized", mode: "dark" },
+    });
+    // From one mark to the other, and back onto the row, inside the list.
+    const sun = markOf(solarized, "light");
+    const moon = markOf(solarized, "dark");
+    fireEvent.pointerLeave(moon, { relatedTarget: sun });
+    fireEvent.pointerEnter(sun, { relatedTarget: moon });
+    settle();
+    expect(themes.getPreview()).toEqual({
+      ui: { theme: "solarized", mode: "light" },
+    });
+    fireEvent.pointerLeave(sun, { relatedTarget: solarized });
+    settle();
+    expect(themes.getPreview()).toEqual({
+      ui: { theme: "solarized", mode: "system" },
+    });
+  });
+
+  it("previews the moon's side in AMOLED under Use AMOLED", () => {
+    const themes = setup({
+      pref: { ui: { theme: "vs", mode: "light", amoled: true } },
+    });
+    open();
+    fireEvent.pointerEnter(markOf(row("Nord"), "dark"));
+    fireEvent.pointerMove(row("Nord"));
+    dwell();
+    expect(themes.getPreview()).toEqual({
+      ui: { theme: "nord", mode: "dark", amoled: true },
+    });
+    expect(themes.getResolved()?.amoled).toBe(true);
+  });
+
+  it("picks the row from a mark, keeping the mode", () => {
+    const themes = setup({ pref: { ui: { theme: "vs", mode: "light" } } });
+    open();
+    fireEvent.click(markOf(row("Solarized"), "dark"));
+    expect(themes.getPref().ui).toEqual({ theme: "solarized", mode: "light" });
+  });
+});
+
+describe("ThemeMenu: variants", () => {
+  it("opens a theme's variants from its chevron only", () => {
+    setup();
+    open();
+    fireEvent.pointerMove(row("Catppuccin"));
+    dwell();
+    expect(
+      screen.queryByRole("listbox", { name: "Catppuccin variants" }),
+    ).toBeNull();
+    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
+    const variants = within(
+      screen.getByRole("listbox", { name: "Catppuccin variants" }),
+    )
+      .getAllByRole("option")
+      .map((el) => el.textContent);
+    expect(variants[0]).toBe("Mocha");
+    expect(variants).toContain("Frappé");
+    expect(variants).not.toContain("AMOLED");
+  });
+
+  it("gives no chevron to a theme whose only other variant is AMOLED", () => {
+    setup();
+    open();
+    expect(chevronOf(row("GitHub"))).toBeNull();
+    expect(row("GitHub").hasAttribute("aria-haspopup")).toBe(false);
+    expect(chevronOf(row("Tessera"))).not.toBeNull();
   });
 });
 
@@ -638,51 +946,18 @@ describe("ThemeMenu: style switch", () => {
     expect(rows()).toEqual(["Bevel Day", "Bevel Night"]);
   });
 
-  it("previews a hovered style after 80 ms, and the highlighted row again on leaving it", () => {
-    const themes = setup({ options: styled });
-    open();
-    fireEvent.pointerMove(row("Nord"));
-    settle();
-    fireEvent.pointerMove(segment("Bevel"), { clientX: 10, clientY: 10 });
-    settle();
-    expect(themes.getPreview()).toEqual({ style: "bevel" });
-    expect(themes.getResolved()).toMatchObject({
-      style: "bevel",
-      theme: { id: "bevel-day" },
-    });
-    expect(segment("Default").getAttribute("aria-pressed")).toBe("true");
-    // Hovering leaves the list on the committed style's themes.
-    expect(rows()).toContain("Nord");
-    fireEvent.pointerLeave(segment("Bevel"), { clientX: 10, clientY: 40 });
-    settle();
-    expect(themes.getPreview()).toEqual({
-      ui: { theme: "nord", mode: "system" },
-    });
-  });
-
-  it("keeps a hovered style's preview when its new sizes move the button from under a still pointer", () => {
+  it("previews no style on hover or focus", () => {
     const themes = setup({ options: styled });
     open();
     fireEvent.pointerMove(segment("Bevel"), { clientX: 10, clientY: 10 });
-    settle();
-    // The preview redraws the menu, and the button leaves the pointer.
-    fireEvent.pointerLeave(segment("Bevel"), { clientX: 10, clientY: 10 });
-    fireEvent.pointerMove(segment("Default"), { clientX: 10, clientY: 10 });
-    settle();
-    expect(themes.getPreview()).toEqual({ style: "bevel" });
-  });
-
-  it("is reachable from the keyboard, previewing on focus", () => {
-    const themes = setup({ options: styled });
-    open();
+    dwell();
+    expect(themes.getPreview()).toBeNull();
     const bevel = segment("Bevel");
     expect(bevel.tabIndex).toBe(0);
     act(() => bevel.focus());
-    settle();
-    expect(themes.getResolved()?.style).toBe("bevel");
-    act(() => bevel.blur());
-    settle();
+    dwell();
     expect(themes.getPreview()).toBeNull();
+    expect(themes.getResolved()?.style).toBe("default");
   });
 
   it("commits a pick at once, remembering the theme of the style it leaves", () => {
@@ -734,6 +1009,19 @@ describe("ThemeMenu: trigger", () => {
   ] as const)("hands it the %s mode's icon", (mode, Icon) => {
     setup({ trigger: custom, pref: { ui: { theme: "github", mode } } });
     expect(lastInfo()).toEqual({ Icon, label: "Theme" });
+  });
+
+  it("hands it a filled moon for dark in AMOLED", () => {
+    setup({
+      trigger: custom,
+      pref: { ui: { theme: "github", mode: "dark", amoled: true } },
+    });
+    const Icon = lastInfo()?.Icon as LucideIcon;
+    expect(Icon).not.toBe(MoonIcon);
+    const view = render(<Icon data-testid="moon" />);
+    expect(view.getByTestId("moon").getAttribute("class")).toMatch(
+      /fill-current/,
+    );
   });
 
   it("hands the terminal slot its own icon and name", () => {

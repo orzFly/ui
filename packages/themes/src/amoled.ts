@@ -1,4 +1,10 @@
+import { oklchOf } from "./color.ts";
 import type { TerminalTokens, TokenName, Tokens, Variant } from "./types.ts";
+
+/** What AMOLED changes in a terminal: its background, to black. */
+export const AMOLED_TERMINAL: Readonly<Partial<TerminalTokens>> = {
+  "terminal-background": "#000000",
+};
 
 const PANELS: readonly TokenName[] = [
   "background",
@@ -7,21 +13,23 @@ const PANELS: readonly TokenName[] = [
   "sidebar",
 ];
 
-const LIFTED: readonly TokenName[] = [
-  "secondary",
-  "muted",
-  "accent",
-  "sidebar-accent",
-  "border",
-  "input",
-  "marker",
-  "selection",
-  "sidebar-border",
+/** Each lifted token and the panel it is read against. */
+const LIFTED: readonly [TokenName, TokenName][] = [
+  ["secondary", "background"],
+  ["muted", "background"],
+  ["accent", "background"],
+  ["sidebar-accent", "sidebar"],
+  ["border", "background"],
+  ["input", "background"],
+  ["marker", "background"],
+  ["selection", "background"],
+  ["sidebar-border", "sidebar"],
 ];
 
-/** `oklch(L C H)` with no alpha; anything else (hex, alpha, var()) is null. */
+/** `oklch(L C H)` or `#rrggbb`, no alpha; anything else (alpha, var()) is null. */
 function parse(value: string): [number, string, string] | null {
-  const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
+  const oklch = /^#[0-9a-f]{6}$/i.test(value) ? oklchOf(value) : value;
+  const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(oklch);
   return m ? [Number(m[1]), m[2], m[3]] : null;
 }
 
@@ -58,11 +66,15 @@ function lightnessFor(target: number, chroma: number, hue: number): number {
  * The AMOLED variant for a dark palette. The panels (background, card,
  * popover, sidebar) drop by the background's lightness, so the background
  * lands on pure black and the rest stay near it. Highlights, fills and opaque
- * borders instead keep their WCAG contrast with the background: luminance
- * goes roughly as L³, so the same lightness step that reads on the dark
- * background all but vanishes at black. Hue and chroma are kept throughout. A
- * value it cannot parse is left out, so the palette's own shows through; one
- * carrying alpha already composites over whatever is beneath it.
+ * borders instead keep their WCAG contrast with the background, and the
+ * sidebar's own with the sidebar as well: luminance goes roughly as L³, so the
+ * same lightness step that reads on the dark background all but vanishes at
+ * black. A sidebar darker than the page goes to black with it, and its
+ * highlight keeps the larger contrast it had there. Hue and chroma are kept
+ * throughout. It reads `oklch()` and `#rrggbb`, and
+ * writes `oklch()`. A value it cannot parse is left out, so the palette's own
+ * shows through; one carrying alpha already composites over whatever is
+ * beneath it.
  */
 export function amoled(palette: {
   tokens: Tokens;
@@ -71,37 +83,48 @@ export function amoled(palette: {
   const tokens: Partial<Tokens> = {};
   const background = parse(palette.tokens.background);
   if (background !== null) {
-    const [bl, bc, bh] = background;
+    const [bl] = background;
+    // Each panel's luminance before and after.
+    const panels = new Map<TokenName, [number, number]>();
     for (const name of PANELS) {
       const surface = parse(palette.tokens[name]);
       if (surface === null) continue;
+      const [l, c, h] = surface;
       // Rounded so float error never prints 0.10000000000000003.
-      const lightness = Math.round((surface[0] - bl) * 1e4) / 1e4;
+      const lightness = Math.round((l - bl) * 1e4) / 1e4;
       // Chroma means nothing at zero lightness; say black plainly.
       tokens[name] =
-        lightness <= 0
-          ? "oklch(0 0 0)"
-          : `oklch(${lightness} ${surface[1]} ${surface[2]})`;
+        lightness <= 0 ? "oklch(0 0 0)" : `oklch(${lightness} ${c} ${h})`;
+      panels.set(name, [
+        luminance(l, Number(c), Number(h)),
+        lightness <= 0 ? 0 : luminance(lightness, Number(c), Number(h)),
+      ]);
     }
-    const base = luminance(bl, Number(bc), Number(bh)) + 0.05;
-    for (const name of LIFTED) {
+    for (const [name, on] of LIFTED) {
       const surface = parse(palette.tokens[name]);
       if (surface === null) continue;
       const [l, c, h] = surface;
-      const ratio = (luminance(l, Number(c), Number(h)) + 0.05) / base;
-      // Black's luminance is 0, so this ratio against it needs 0.05·(ratio − 1);
-      // rounded up so the contrast never lands under it.
-      const lightness =
-        Math.ceil(
-          lightnessFor(0.05 * (ratio - 1), Number(c), Number(h)) * 1e3,
-        ) / 1e3;
+      const own = luminance(l, Number(c), Number(h)) + 0.05;
+      // The same ratio against each panel as it is now; over black, whose
+      // luminance is 0, that is 0.05·(ratio − 1). Rounded up below so the
+      // contrast never lands under it.
+      const target = Math.max(
+        ...[...new Set<TokenName>(["background", on])].flatMap((panel) => {
+          const luminances = panels.get(panel);
+          if (luminances === undefined) return [];
+          const [before, after] = luminances;
+          return [(own / (before + 0.05)) * (after + 0.05) - 0.05];
+        }),
+      );
       tokens[name] =
-        ratio <= 1 ? "oklch(0 0 0)" : `oklch(${lightness} ${c} ${h})`;
+        target <= 0
+          ? "oklch(0 0 0)"
+          : `oklch(${Math.ceil(lightnessFor(target, Number(c), Number(h)) * 1e3) / 1e3} ${c} ${h})`;
     }
   }
   return {
     label: "AMOLED",
     tokens,
-    terminal: { "terminal-background": "#000000" },
+    terminal: { ...AMOLED_TERMINAL },
   };
 }

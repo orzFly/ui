@@ -1,9 +1,11 @@
-import { DEFAULT_VARIANT } from "./tokens.ts";
+import { AMOLED_TERMINAL, amoled as deriveAmoled } from "./amoled.ts";
+import { AMOLED_VARIANT, DEFAULT_VARIANT } from "./tokens.ts";
 import type {
   ColorScheme,
   Palette,
   ResolvedPalette,
   ResolvedTerminal,
+  ResolveOptions,
   TerminalPalette,
   TerminalTheme,
   Theme,
@@ -66,21 +68,46 @@ export function isUiTheme(theme: TerminalTheme): theme is Theme {
   );
 }
 
+/**
+ * The side's own AMOLED form, which its author tuned, where the default
+ * variant shows in AMOLED; any other variant derives one with `amoled()`.
+ */
+function tunedAmoled<V>(
+  scheme: ColorScheme,
+  options: ResolveOptions,
+  variants: Record<string, V> | undefined,
+  picked: V | undefined,
+): V | undefined {
+  if (scheme !== "dark" || !options.amoled || picked !== undefined) {
+    return undefined;
+  }
+  return variantOf(variants, AMOLED_VARIANT);
+}
+
 /** null when the theme has no palette for `scheme`. An unknown variant resolves to default. */
 export function resolvePalette(
   theme: Theme,
   scheme: ColorScheme,
   variant?: string,
+  options: ResolveOptions = {},
 ): ResolvedPalette | null {
   const palette: Palette | undefined = theme[scheme];
   if (palette === undefined) return null;
   const picked = variantOf(palette.variants, variant);
+  const tuned = tunedAmoled(scheme, options, palette.variants, picked);
+  const over = tuned ?? picked;
+  const tokens = { ...palette.tokens, ...over?.tokens };
+  const terminal = { ...palette.terminal, ...over?.terminal };
+  const amoled = scheme === "dark" && options.amoled === true;
+  const derived =
+    amoled && tuned === undefined ? deriveAmoled({ tokens, terminal }) : null;
   const resolved: ResolvedPalette = {
-    tokens: { ...palette.tokens, ...picked?.tokens },
-    terminal: { ...palette.terminal, ...picked?.terminal },
+    tokens: { ...tokens, ...derived?.tokens },
+    terminal: { ...terminal, ...derived?.terminal },
     variant: picked === undefined ? DEFAULT_VARIANT : (variant as string),
+    amoled,
   };
-  const syntax = picked?.syntax ?? palette.syntax;
+  const syntax = over?.syntax ?? palette.syntax;
   if (syntax !== undefined) resolved.syntax = syntax;
   if (palette.styleTokens !== undefined) {
     resolved.styleTokens = { ...palette.styleTokens };
@@ -88,16 +115,25 @@ export function resolvePalette(
   return resolved;
 }
 
+/** In AMOLED, the terminal's background goes black, unless the side tuned its own form. */
 export function resolveTerminal(
   theme: TerminalTheme,
   scheme: ColorScheme,
   variant?: string,
+  options: ResolveOptions = {},
 ): ResolvedTerminal | null {
   const palette: TerminalPalette | undefined = theme[scheme];
   if (palette === undefined) return null;
   const picked = variantOf(palette.variants, variant);
+  const tuned = tunedAmoled(scheme, options, palette.variants, picked);
+  const amoled = scheme === "dark" && options.amoled === true;
   return {
-    terminal: { ...palette.terminal, ...picked?.terminal },
+    terminal: {
+      ...palette.terminal,
+      ...(tuned ?? picked)?.terminal,
+      ...(amoled && tuned === undefined && AMOLED_TERMINAL),
+    },
     variant: picked === undefined ? DEFAULT_VARIANT : (variant as string),
+    amoled,
   };
 }

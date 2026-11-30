@@ -1,4 +1,5 @@
 import {
+  AMOLED_VARIANT,
   builtinThemes,
   DEFAULT_VARIANT,
   resolvePalette,
@@ -31,18 +32,30 @@ interface Shortfall {
 
 /**
  * Every built-in palette's pairs under the floors `@orz/themes` holds its themes to, a
- * token's surfaces on one row. Variants that paint a side alike share a row, named
- * together.
+ * token's surfaces on one row, and each dark side again in AMOLED. Variants that paint a
+ * side alike share a row, named together.
  */
 function shortfalls(): Shortfall[] {
   return builtinThemes.flatMap((theme) =>
     schemesOf(theme).flatMap((scheme) => {
       // The palette itself is named by its side; a variant by its label.
       const painted = new Map<string, { tokens: Tokens; names: string[] }>();
-      for (const variant of variantsOf(theme)) {
-        const tokens = resolvePalette(theme, scheme, variant.id)?.tokens;
-        if (!tokens) continue;
-        const name = variant.id === DEFAULT_VARIANT ? "" : variant.label;
+      const shown = (amoled: boolean) =>
+        variantsOf(theme).flatMap((variant) => {
+          if (variant.id === AMOLED_VARIANT) return [];
+          const tokens = resolvePalette(theme, scheme, variant.id, {
+            amoled,
+          })?.tokens;
+          const own = variant.id === DEFAULT_VARIANT ? "" : variant.label;
+          const name = amoled
+            ? [own, "AMOLED"].filter(Boolean).join(" · ")
+            : own;
+          return tokens ? [{ tokens, name }] : [];
+        });
+      for (const { tokens, name } of [
+        ...shown(false),
+        ...(scheme === "dark" ? shown(true) : []),
+      ]) {
         const key = JSON.stringify(tokens);
         const same = painted.get(key);
         if (same) same.names.push(name);

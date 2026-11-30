@@ -37,27 +37,54 @@ describe("amoled", () => {
     expect(variant.tokens?.sidebar).toBe("oklch(0 0 0)");
   });
 
-  it("lifts fills, highlights and opaque borders to keep their contrast with the background", () => {
+  it("lifts fills, highlights and opaque borders to keep their contrast with the panel they sit on", () => {
     const original = palette.tokens;
     const black = rgbOf("oklch(0 0 0)");
-    for (const name of [
-      "secondary",
-      "muted",
-      "accent",
-      "sidebar-accent",
-      "sidebar-border",
-      "selection",
+    // The sidebar sits below the page, so it went to black with it.
+    for (const [name, on] of [
+      ["secondary", "background"],
+      ["muted", "background"],
+      ["accent", "background"],
+      ["sidebar-accent", "sidebar"],
+      ["sidebar-border", "sidebar"],
+      ["selection", "background"],
     ] as const) {
       const lifted = variant.tokens?.[name] ?? "";
       expect(lifted.split(" ").slice(1), name).toEqual(
         original[name].split(" ").slice(1),
       );
       expect(contrast(rgbOf(lifted), black), name).toBeCloseTo(
-        contrast(rgbOf(original[name]), rgbOf(original.background)),
+        contrast(rgbOf(original[name]), rgbOf(original[on])),
         1,
       );
     }
     expect(variant.tokens?.accent).toBe("oklch(0.312 0.09 262)");
+  });
+
+  it("keeps a sidebar's highlight at least as clear as it was on the page", () => {
+    // A sidebar above the page stays above black, so its own contrast alone
+    // would dim its highlight.
+    const lighter = amoled({
+      ...palette,
+      tokens: { ...palette.tokens, sidebar: "oklch(0.24 0.02 260)" },
+    }).tokens;
+    const lifted = rgbOf(lighter?.["sidebar-accent"] ?? "");
+    expect(lighter?.sidebar).toBe("oklch(0.04 0.02 260)");
+    expect(contrast(lifted, rgbOf("oklch(0 0 0)"))).toBeCloseTo(
+      contrast(
+        rgbOf(palette.tokens["sidebar-accent"]),
+        rgbOf(palette.tokens.background),
+      ),
+      1,
+    );
+    expect(
+      contrast(lifted, rgbOf(lighter?.sidebar ?? "")),
+    ).toBeGreaterThanOrEqual(
+      contrast(
+        rgbOf(palette.tokens["sidebar-accent"]),
+        rgbOf("oklch(0.24 0.02 260)"),
+      ),
+    );
   });
 
   it("leaves text, accents, alpha values and ANSI colours alone", () => {
@@ -78,12 +105,39 @@ describe("amoled", () => {
     );
   });
 
-  it("skips the UI side when the background is not a plain oklch()", () => {
-    const hex = amoled({
+  it("skips the UI side when the background is neither oklch() nor #rrggbb", () => {
+    for (const background of ["var(--page)", "#10101080", "#111"]) {
+      const skipped = amoled({
+        ...palette,
+        tokens: { ...palette.tokens, background },
+      });
+      expect(skipped.tokens, background).toEqual({});
+      expect(skipped.terminal).toEqual({ "terminal-background": "#000000" });
+    }
+  });
+
+  it("derives from #rrggbb values as from oklch()", () => {
+    const hex = {
+      background: "#1e1e2e",
+      card: "#313244",
+      sidebar: "#181825",
+      secondary: "#45475a",
+      accent: "#585b70",
+    };
+    const derived = amoled({
       ...palette,
-      tokens: { ...palette.tokens, background: "#101010" },
-    });
-    expect(hex.tokens).toEqual({});
-    expect(hex.terminal).toEqual({ "terminal-background": "#000000" });
+      tokens: { ...palette.tokens, ...hex, popover: hex.card },
+    }).tokens;
+    expect(derived?.background).toBe("oklch(0 0 0)");
+    // Below the page, so it reaches black with it.
+    expect(derived?.sidebar).toBe("oklch(0 0 0)");
+    expect(derived?.card).toMatch(/^oklch\(0\.0\d+ [\d.]+ [\d.]+\)$/);
+    const black = rgbOf("oklch(0 0 0)");
+    for (const name of ["secondary", "accent"] as const) {
+      expect(contrast(rgbOf(derived?.[name] ?? ""), black), name).toBeCloseTo(
+        contrast(rgbOf(hex[name]), rgbOf(hex.background)),
+        1,
+      );
+    }
   });
 });

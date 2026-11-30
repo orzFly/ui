@@ -42,11 +42,13 @@ function Harness({
   selectedSubmenuId,
   onHighlight,
   onSelect = () => {},
+  openSubmenuOn,
 }: {
   selectedId?: string;
   selectedSubmenuId?: string;
   onHighlight?: (row: Row | null) => void;
   onSelect?: (row: Row) => void;
+  openSubmenuOn?: "highlight" | "click";
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo<FilterMenuSection<Row>[]>(
@@ -72,6 +74,7 @@ function Harness({
       renderRow={(row) => row.label}
       inputLabel="Filter fruit"
       listLabel="Fruit"
+      openSubmenuOn={openSubmenuOn}
     >
       <button type="button">Pick</button>
     </FilterMenu>
@@ -641,5 +644,79 @@ describe("FilterMenu submenus", () => {
     act(() => vi.advanceTimersByTime(300));
     expect(highlighted()).toBeUndefined();
     expect(ids(onHighlight)).toEqual(["apple", null]);
+  });
+});
+
+describe('FilterMenu submenus, openSubmenuOn="click"', () => {
+  const chevron = (name: string) =>
+    screen
+      .getByRole("option", { name })
+      .querySelector('[data-slot="submenu-trigger"]') as HTMLElement;
+  const submenu = (name: string) =>
+    screen.queryByRole("listbox", { name: `${name} varieties` });
+
+  it("opens none for a highlight, by pointer or keys", () => {
+    render(<Harness openSubmenuOn="click" />);
+    const box = open();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Apple" }));
+    expect(highlighted()).toBe("Apple");
+    expect(submenu("Apple")).toBeNull();
+    key(box, "ArrowDown");
+    key(box, "ArrowUp");
+    expect(highlighted()).toBe("Apple");
+    expect(submenu("Apple")).toBeNull();
+    expect(
+      screen
+        .getByRole("option", { name: "Apple" })
+        .getAttribute("aria-expanded"),
+    ).toBe("false");
+  });
+
+  it("opens one from its chevron, and closes it once the highlight moves to another row", () => {
+    const onSelect = vi.fn();
+    render(<Harness openSubmenuOn="click" onSelect={onSelect} />);
+    open();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Apple" }));
+    fireEvent.click(chevron("Apple"));
+    expect(submenu("Apple")).not.toBeNull();
+    expect(onSelect).not.toHaveBeenCalled();
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Pear" }));
+    expect(submenu("Apple")).toBeNull();
+    // Back on the row, its chevron opens it again; a highlight alone does not.
+    fireEvent.pointerMove(screen.getByRole("option", { name: "Apple" }));
+    expect(submenu("Apple")).toBeNull();
+    fireEvent.click(chevron("Apple"));
+    expect(submenu("Apple")).not.toBeNull();
+  });
+
+  it("opens one with → at the end of the query, and closes it with ←", () => {
+    render(<Harness openSubmenuOn="click" />);
+    const box = open();
+    key(box, "ArrowUp");
+    expect(highlighted()).toBe("Apple");
+    key(box, "ArrowRight");
+    expect(highlighted()).toBe("Gala");
+    expect(submenu("Apple")).not.toBeNull();
+    key(box, "ArrowLeft");
+    expect(highlighted()).toBe("Apple");
+    expect(submenu("Apple")).toBeNull();
+  });
+
+  it("picks the row from the rest of it", () => {
+    const onSelect = vi.fn();
+    render(<Harness openSubmenuOn="click" onSelect={onSelect} />);
+    open();
+    fireEvent.click(screen.getByRole("option", { name: "Apple" }));
+    expect(onSelect).toHaveBeenCalledWith(ROWS[0], PICKED);
+  });
+
+  it("gives the chevron a hover look of its own, which the default leaves alone", () => {
+    const { unmount } = render(<Harness openSubmenuOn="click" />);
+    open();
+    expect(chevron("Apple").className).toMatch(/hover:bg-key-hover/);
+    unmount();
+    render(<Harness />);
+    open();
+    expect(chevron("Apple").className).not.toMatch(/hover:bg-key-hover/);
   });
 });

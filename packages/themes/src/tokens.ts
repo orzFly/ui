@@ -86,3 +86,6 @@ export const TERMINAL_TOKEN_NAMES: readonly TerminalTokenName[] = [
 ];
 
 export const DEFAULT_VARIANT = "default";
+
+/** The id under which a dark palette may declare its own, tuned AMOLED form. */
+export const AMOLED_VARIANT = "amoled";

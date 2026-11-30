@@ -117,7 +117,19 @@ describe("themePaintGuardScript", () => {
   it.each([
     ["system", { ui: { theme: "solarized", mode: "system" } }],
     ["light", { ui: { theme: "github", mode: "light" } }],
-    ["dark", { ui: { theme: "github", mode: "dark", variant: "amoled" } }],
+    ["dark", { ui: { theme: "catppuccin", mode: "dark", variant: "frappe" } }],
+    ["AMOLED", { ui: { theme: "github", mode: "system", amoled: true } }],
+    [
+      "AMOLED over a variant",
+      {
+        ui: {
+          theme: "catppuccin",
+          mode: "dark",
+          variant: "frappe",
+          amoled: true,
+        },
+      },
+    ],
     ["one-palette", { ui: { theme: "dracula", mode: "dark" } }],
   ] as const)("paints a UI pick under %s the way the store does", (_, pref) => {
     for (const os of [false, true]) {
@@ -139,7 +151,7 @@ describe("themePaintGuardScript", () => {
       "pinned",
       {
         ui: { theme: "solarized", mode: "system" },
-        terminal: { theme: "dracula", mode: "dark", variant: "amoled" },
+        terminal: { theme: "dracula", mode: "dark", amoled: true },
       },
     ],
   ] as const)("paints a terminal pick %s the way the store does", (_, pref) => {

@@ -114,8 +114,8 @@ export interface FilterMenuSubmenuFilter {
 export interface FilterMenuHandle {
   /**
    * The highlight back on `selectedId`, or on no row under multiple
-   * selection, firing `onHighlight(null)`; for a control in `header` that
-   * commits at once.
+   * selection, firing `onHighlight(null, { by: "reset" })`; for a control in
+   * `header` that commits at once.
    */
   resetHighlight(): void;
 }
@@ -162,8 +162,11 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
    * The row the user moved the highlight to, by key, pointer or typing.
    * `null` means "show the committed state": the highlight rests on
    * `selectedId` untouched, the pointer left the list, or the menu closed.
+   * `by` says what moved it: `"pointer"` (a row under the pointer, or the
+   * pointer leaving the list), `"keys"` (arrows, typing), or `"reset"`
+   * (opening or closing, the query clearing, `resetHighlight()`).
    */
-  onHighlight?: (row: R | null) => void;
+  onHighlight?: (row: R | null, info: { by: HighlightBy }) => void;
   /**
    * A row was picked, by a click or Enter. Under single selection the menu
    * closes after it unless `event.preventDefault()` is called; under multiple
@@ -192,6 +195,13 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   submenuFilter?: (row: R) => FilterMenuSubmenuFilter | undefined;
   /** Accessible name of a row's submenu listbox. */
   submenuLabel?: (row: R) => string;
+  /**
+   * What opens a row's submenu. `"highlight"` (the default): highlighting the
+   * row, by pointer or keys. `"click"`: its chevron, or → from the box; a
+   * highlight only highlights, and moving it to another row closes the
+   * submenu.
+   */
+  openSubmenuOn?: "highlight" | "click";
   header?: ReactNode;
   footer?: ReactNode;
   placeholder?: string;
@@ -230,6 +240,9 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   /** What it is set to, after its name in the ⋯ menu (`Open`, `Alice`). */
   toolbarValue?: ReactNode;
 }
+
+/** What moved a highlight `onHighlight` reports. */
+type HighlightBy = "pointer" | "keys" | "reset";
 
 /** Case-folded, with diacritics dropped, so `frappe` finds `Frappé`. */
 function fold(text: string): string {
@@ -389,6 +402,15 @@ const ACTION_CLASS = cn(
 );
 
 /**
+ * The chevron where only a click opens the submenu: a ghost icon button with
+ * its own hover, apart from the row's highlight, held while its submenu is
+ * open; under raymond a flat toolbar button, raised a pixel under the pointer
+ * and sunk while held.
+ */
+const SUBMENU_KEY =
+  "my-0.5 me-0.5 w-6 justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground group-aria-expanded/option:bg-key-held group-aria-expanded/option:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-aria-expanded/option:bg-transparent raymond:group-aria-expanded/option:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+
+/**
  * A row's box under multiple selection. Under raymond the box is 13px, and
  * 3px of margin give it an icon's 16px, so an action row's icon stands in its
  * column and the names line up. On the highlight's fill the empty box's
@@ -499,6 +521,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   submenuFilter,
   selectedSubmenuId,
   submenuLabel,
+  openSubmenuOn = "highlight",
   header,
   footer,
   placeholder = "Filter…",
@@ -525,6 +548,10 @@ export function FilterMenu<R extends FilterMenuRow>({
   // A submenu opens for a highlight the user moved, not for one resting on
   // the committed row or the query's first hit.
   const [moved, setMoved] = useState(false);
+  // Under openSubmenuOn="click", the row whose submenu its chevron or →
+  // opened; another row taking the highlight closes it.
+  const [expanded, setExpanded] = useState<string | null>(null);
+  const byClick = openSubmenuOn === "click";
   // Kept by parent, so passing back over the parent row on the way into its
   // submenu does not wipe what was typed there.
   const [subQuery, setSubQuery] = useState<{
@@ -703,27 +730,29 @@ export function FilterMenu<R extends FilterMenuRow>({
 
   const onHighlightRef = useRef(onHighlight);
   onHighlightRef.current = onHighlight;
-  const report = useCallback((row: R | null) => {
+  const report = useCallback((row: R | null, by: HighlightBy) => {
     const id = row?.id ?? null;
     if (reported.current === id) return;
     reported.current = id;
-    onHighlightRef.current?.(row);
+    onHighlightRef.current?.(row, { by });
   }, []);
 
-  // Moving the highlight in the list always leaves the submenu.
+  // Moving the highlight in the list always leaves the submenu, and closes
+  // one a click opened unless it is that row's.
   const setHighlightState = useCallback((id: string | null, byUser = false) => {
     setHighlightId(id);
     setSubHighlight(null);
     setSubKeys(false);
     subMode.current = "user";
     setMoved(byUser);
+    setExpanded((was) => (was === id ? was : null));
   }, []);
 
   /** A highlight the user moved, reported as such. */
-  const move = (row: R | null) => {
+  const move = (row: R | null, by: HighlightBy) => {
     mode.current = "user";
     setHighlightState(row?.id ?? null, true);
-    report(row);
+    report(row, by);
   };
 
   const multiple = selection === "multiple";
@@ -771,7 +800,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   const rest = useCallback(() => {
     mode.current = "rest";
     setHighlightState(committed);
-    report(null);
+    report(null, "reset");
   }, [committed, report, setHighlightState]);
 
   useImperativeHandle(ref, () => ({ resetHighlight: rest }), [rest]);
@@ -796,7 +825,8 @@ export function FilterMenu<R extends FilterMenuRow>({
     wasOpen.current = open;
     setEdits(0);
     setSheetHeight(null);
-    if (!open) report(null);
+    setExpanded(null);
+    if (!open) report(null, "reset");
     else {
       setSubQuery(null);
       if (query !== "") onQueryChangeRef.current("");
@@ -817,7 +847,10 @@ export function FilterMenu<R extends FilterMenuRow>({
     [parent, getSubmenu, subText],
   );
   const submenuOpen =
-    open && moved && parent !== undefined && hasSubmenu(parent);
+    open &&
+    parent !== undefined &&
+    hasSubmenu(parent) &&
+    (byClick ? expanded === parent.id : moved);
   const subBox = submenuOpen && subFilter !== undefined;
   const inSubBox = subBox && subKeys;
   const subIndex =
@@ -870,24 +903,24 @@ export function FilterMenu<R extends FilterMenuRow>({
     }
     if (mode.current === "rest") {
       setHighlightState(committed);
-      report(null);
+      report(null, "reset");
     } else if (mode.current === "hit") {
       const first = rows.find((row) => !row.disabled) ?? null;
       setHighlightState(first?.id ?? null);
-      report(first);
+      report(first, "keys");
     } else if (highlight !== null && !indexOf.has(highlight)) {
       setHighlightState(null);
-      report(null);
+      report(null, "keys");
     } else if (inSubBox && subMode.current === "hit") {
       const first = step(subRows, -1, 1) ?? null;
       if ((first?.id ?? null) !== subHighlight) {
         setSubHighlight(first?.id ?? null);
-        report(first ?? parent ?? null);
+        report(first ?? parent ?? null, "keys");
       }
     } else if (subHighlight !== null && subIndex < 0) {
       // The submenu row is gone; the parent row still stands.
       setSubHighlight(null);
-      report(parent ?? null);
+      report(parent ?? null, "keys");
     }
   }, [
     open,
@@ -1032,7 +1065,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     if (graceTimer.current !== null) clearTimeout(graceTimer.current);
     graceTimer.current = setTimeout(() => {
       graceTimer.current = null;
-      if (pointerIn.current === null) move(null);
+      if (pointerIn.current === null) move(null, "pointer");
     }, ms);
   };
 
@@ -1076,25 +1109,26 @@ export function FilterMenu<R extends FilterMenuRow>({
         mode.current = "user";
         subMode.current = "user";
         setSubHighlight(null);
-        report(parent ?? null);
+        report(parent ?? null, "pointer");
       } else {
         mode.current = "rest";
         setHighlightState(committed);
-        report(null);
+        report(null, "pointer");
       }
       return;
     }
     mode.current = "user";
+    const moving = by === "key" ? "keys" : "pointer";
     if (inSubmenu) {
       subMode.current = "user";
       if (subHighlight !== row.id) {
         setSubHighlight(row.id);
-        report(row);
+        report(row, moving);
       }
     } else if (highlight !== row.id) {
       // A tap, which moved no highlight: picking a parent opens no submenu.
       setHighlightState(row.id);
-      report(row);
+      report(row, moving);
     }
   };
 
@@ -1195,13 +1229,14 @@ export function FilterMenu<R extends FilterMenuRow>({
     pressedWith.current = event.pointerType;
   };
 
-  const moveIntoSubmenu = (row: R) => {
+  const moveIntoSubmenu = (row: R, by: HighlightBy) => {
     mode.current = "user";
     subMode.current = "user";
     clearGrace();
     setMoved(true);
+    if (parent) setExpanded(parent.id);
     setSubHighlight(row.id);
-    report(row);
+    report(row, by);
   };
 
   /** The submenu's filter box takes the keys; its highlight stays put. */
@@ -1209,14 +1244,24 @@ export function FilterMenu<R extends FilterMenuRow>({
     mode.current = "user";
     clearGrace();
     setMoved(true);
+    if (parent) setExpanded(parent.id);
     setSubKeys(true);
   };
 
-  const backToParent = () => {
+  const backToParent = (by: HighlightBy) => {
     setSubHighlight(null);
     setSubKeys(false);
     subMode.current = "user";
-    report(parent ?? null);
+    report(parent ?? null, by);
+  };
+
+  /**
+   * ← or Escape out of the submenu: back to its row, where a highlight
+   * opened it, and closed where a click did, which only a click reopens.
+   */
+  const backByKey = () => {
+    backToParent("keys");
+    if (byClick) setExpanded(null);
   };
 
   /**
@@ -1224,9 +1269,10 @@ export function FilterMenu<R extends FilterMenuRow>({
    * open beside the menu, and the highlight stays on the row it opened from.
    */
   const leaveSubmenu = () => {
-    backToParent();
+    backToParent("pointer");
     mode.current = "user";
     setMoved(false);
+    setExpanded(null);
   };
 
   /** A sheet opened from the ⋯ menu's goes back to that menu's sheet. */
@@ -1274,7 +1320,8 @@ export function FilterMenu<R extends FilterMenuRow>({
         if (!first && !subFilter) return;
         event.preventDefault();
         if (subFilter) enterSubBox();
-        if (first) moveIntoSubmenu(first);
+        if (first) moveIntoSubmenu(first, "keys");
+        else setExpanded(parent.id);
         return;
       }
       case "ArrowLeft":
@@ -1289,7 +1336,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         }
         event.preventDefault();
         if (sheet) leaveSubmenu();
-        else backToParent();
+        else backByKey();
         return;
       case "Enter": {
         event.preventDefault();
@@ -1309,8 +1356,8 @@ export function FilterMenu<R extends FilterMenuRow>({
     }
     event.preventDefault();
     if (!next) return;
-    if (inSubmenu) moveIntoSubmenu(next);
-    else move(next);
+    if (inSubmenu) moveIntoSubmenu(next, "keys");
+    else move(next, "keys");
   };
 
   /**
@@ -1450,10 +1497,16 @@ export function FilterMenu<R extends FilterMenuRow>({
         onKeyDown={(event) => onKeyDown(event, "menu", event.currentTarget)}
         // Pressed back into while the submenu's box had the keys.
         onFocus={() => {
-          if (subKeys) backToParent();
+          if (subKeys) backToParent("pointer");
         }}
       />
-      {header}
+      {header !== undefined && (
+        // Short of room, the list scrolls; the controls above it keep their
+        // height.
+        <div data-slot="filter-menu-header" className="flex shrink-0 flex-col">
+          {header}
+        </div>
+      )}
       <div
         ref={listRef}
         id={listId}
@@ -1499,7 +1552,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             closeUnlessBack((grace.current?.until ?? 0) - Date.now());
             return;
           }
-          if (highlight !== null) move(null);
+          if (highlight !== null) move(null, "pointer");
         }}
       >
         {rows.length === 0 && !loading && (
@@ -1566,7 +1619,10 @@ export function FilterMenu<R extends FilterMenuRow>({
                   <span
                     aria-hidden
                     data-slot="submenu-trigger"
-                    className="relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground"
+                    className={cn(
+                      "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground",
+                      byClick && SUBMENU_KEY,
+                    )}
                     // A split button's other half: it opens the submenu,
                     // where the rest of the row picks the row. A touch
                     // has no hover to open it any other way. In a link
@@ -1576,7 +1632,8 @@ export function FilterMenu<R extends FilterMenuRow>({
                       event.preventDefault();
                       if (row.disabled || (highlighted && submenuOpen)) return;
                       clearGrace();
-                      move(row);
+                      move(row, "pointer");
+                      setExpanded(row.id);
                     }}
                   >
                     <span
@@ -1634,7 +1691,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                   }
                   if (inGrace(event)) return;
                   clearGrace();
-                  move(row);
+                  move(row, "pointer");
                 }}
                 onPointerLeave={
                   highlighted && split && !sheet ? onParentLeave : undefined
@@ -1804,7 +1861,9 @@ export function FilterMenu<R extends FilterMenuRow>({
               )}
               onPointerMove={(event) => {
                 if (sheet && event.pointerType !== "mouse") return;
-                if (!row.disabled && !highlighted) moveIntoSubmenu(row);
+                if (!row.disabled && !highlighted) {
+                  moveIntoSubmenu(row, "pointer");
+                }
               }}
               onClick={(event: MouseEvent<HTMLElement>) =>
                 onRowClick(event, row, true)
@@ -2007,7 +2066,9 @@ export function FilterMenu<R extends FilterMenuRow>({
                   if (event.defaultPrevented) return;
                   event.preventDefault();
                   if (isComposing(event)) return;
-                  if (subIndex >= 0 || inSubBox) backToParent();
+                  if (subIndex >= 0 || inSubBox) backByKey();
+                  // A submenu a click opened closes first.
+                  else if (byClick) setExpanded(null);
                   else setOpen(false);
                 }}
                 onPointerDown={onSurfacePointerDown}
@@ -2027,7 +2088,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                   const to = event.relatedTarget;
                   if (to instanceof Node && list.current?.contains(to)) return;
                   if (onSeam(event)) closeUnlessBack(GRACE_MS);
-                  else move(null);
+                  else move(null, "pointer");
                 }}
               >
                 {submenuParts}

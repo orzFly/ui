@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { CONTRAST_CHECKS, contrastRows } from "../src/contrast.ts";
-import { builtinThemes, DEFAULT_STYLE, resolvePalette } from "../src/index.ts";
+import {
+  AMOLED_VARIANT,
+  builtinThemes,
+  DEFAULT_STYLE,
+  resolvePalette,
+  variantsOf,
+} from "../src/index.ts";
 import { contrast, distance, painted, rgbOf } from "../src/rgb.ts";
 import { SELECTION_APART, SELECTION_SURFACES } from "../src/selection.ts";
 import {
@@ -49,22 +55,28 @@ const STATES = [
 
 describe("AMOLED state contrast", () => {
   it("shows every highlight, fill and opaque border at least as clearly as the dark palette", () => {
-    const rows = builtinThemes.flatMap((theme) => {
-      const dark = resolvePalette(theme, "dark")?.tokens;
-      const black = resolvePalette(theme, "dark", "amoled")?.tokens;
-      if (!dark || !black) return [];
-      return STATES.flatMap(([state, surface]) => {
-        // An alpha value composites over the surface, which rgbOf cannot do.
-        if (dark[state].includes("/")) return [];
-        return [
-          {
-            name: `${theme.id} ${state}/${surface}`,
-            before: contrast(rgbOf(dark[state]), rgbOf(dark[surface])),
-            after: contrast(rgbOf(black[state]), rgbOf(black[surface])),
-          },
-        ];
-      });
-    });
+    const rows = builtinThemes.flatMap((theme) =>
+      variantsOf(theme)
+        .filter(({ id }) => id !== AMOLED_VARIANT)
+        .flatMap(({ id }) => {
+          const dark = resolvePalette(theme, "dark", id)?.tokens;
+          const black = resolvePalette(theme, "dark", id, {
+            amoled: true,
+          })?.tokens;
+          if (!dark || !black) return [];
+          return STATES.flatMap(([state, surface]) => {
+            // An alpha value composites over the surface, which rgbOf cannot do.
+            if (dark[state].includes("/")) return [];
+            return [
+              {
+                name: `${theme.id} ${id} ${state}/${surface}`,
+                before: contrast(rgbOf(dark[state]), rgbOf(dark[surface])),
+                after: contrast(rgbOf(black[state]), rgbOf(black[surface])),
+              },
+            ];
+          });
+        }),
+    );
     expect(rows.length).toBeGreaterThan(60);
     expect(
       rows

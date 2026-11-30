@@ -97,7 +97,11 @@ export function YourTheme({ className }: { className?: string }) {
 
   const commitTheme = (id: string) => {
     previewing.current = false;
-    setPref({ ...pref, ui: { theme: id, mode } });
+    // AMOLED stays, as the mode does.
+    setPref({
+      ...pref,
+      ui: { theme: id, mode, ...(pick?.amoled && { amoled: true }) },
+    });
   };
   const commitStyle = (id: string) => {
     previewing.current = false;

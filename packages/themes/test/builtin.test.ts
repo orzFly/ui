@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  AMOLED_VARIANT,
   builtinThemes,
   type ColorScheme,
   resolvePalette,
@@ -85,13 +86,40 @@ describe("builtinThemes", () => {
     }
   });
 
-  it("gives every dark palette an AMOLED variant whose terminal is black", () => {
+  it("gives every dark palette its own AMOLED form", () => {
     for (const { theme, scheme } of palettes) {
       if (scheme !== "dark") continue;
-      const resolved = resolvePalette(theme, "dark", "amoled");
-      expect(resolved?.variant, theme.id).toBe("amoled");
+      const resolved = resolvePalette(theme, "dark", AMOLED_VARIANT);
+      expect(resolved?.variant, theme.id).toBe(AMOLED_VARIANT);
       expect(resolved?.tokens.background).toBe("oklch(0 0 0)");
       expect(resolved?.terminal["terminal-background"]).toBe("#000000");
+    }
+  });
+
+  it("shows every variant's dark side in AMOLED, black on screen and in the terminal", () => {
+    for (const { theme, scheme } of palettes) {
+      if (scheme !== "dark") continue;
+      for (const { id } of variantsOf(theme)) {
+        if (id === AMOLED_VARIANT) continue;
+        const where = `${theme.id} ${id}`;
+        const shown = resolvePalette(theme, "dark", id, { amoled: true });
+        expect(shown?.amoled, where).toBe(true);
+        expect(shown?.tokens.background, where).toBe("oklch(0 0 0)");
+        expect(shown?.terminal["terminal-background"], where).toBe("#000000");
+      }
+    }
+  });
+
+  it("shows the default variant in AMOLED as the palette's own AMOLED form", () => {
+    for (const { theme, scheme } of palettes) {
+      if (scheme !== "dark") continue;
+      const shown = resolvePalette(theme, "dark", undefined, { amoled: true });
+      const declared = resolvePalette(theme, "dark", AMOLED_VARIANT);
+      expect(shown, theme.id).toEqual({
+        ...declared,
+        variant: "default",
+        amoled: true,
+      });
     }
   });
 

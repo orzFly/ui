@@ -25,6 +25,12 @@ describe("the pairs below the contrast floors", () => {
     expect(table.length).toBeGreaterThan(0);
   });
 
+  it("lists a dark side shown in AMOLED as its own palette", () => {
+    const names = table.map(({ name }) => name);
+    expect(names).toContain("Visual Studio dark · AMOLED destructive");
+    expect(names).toContain("Catppuccin Mocha · Frappé · AMOLED input");
+  });
+
   // primary on the page is held as text and as a state's edge: one pair, two checks.
   it("names each surface once in a row", () => {
     expect(

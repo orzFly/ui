@@ -201,8 +201,20 @@ export interface ResolvedPalette {
   syntax?: string | TextMateTheme;
   /** The variant actually applied on this side: the requested id, or "default". */
   variant: string;
+  /** True when this side is drawn in AMOLED. */
+  amoled: boolean;
 }
 export interface ResolvedTerminal {
   terminal: TerminalTokens;
   variant: string;
+  /** True when this side's terminal is drawn in AMOLED. */
+  amoled: boolean;
+}
+
+export interface ResolveOptions {
+  /**
+   * Show the dark side in AMOLED: the palette's own `variants.amoled` for its default variant,
+   * otherwise `amoled()` over the variant resolved. Ignored on the light side.
+   */
+  amoled?: boolean;
 }

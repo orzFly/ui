@@ -13,10 +13,10 @@ type Token = TokenName | TerminalTokenName;
  */
 function useTokenValues(): Partial<Record<Token, string>> | null {
   const hydrated = useHydrated();
-  const { theme, colorScheme, variant } = useTheme();
+  const { theme, colorScheme, variant, amoled } = useTheme();
   const terminal = useTerminalTheme();
   if (!hydrated) return null;
-  const palette = resolvePalette(theme, colorScheme, variant);
+  const palette = resolvePalette(theme, colorScheme, variant, { amoled });
   return { ...palette?.tokens, ...terminal.tokens };
 }
 

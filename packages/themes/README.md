@@ -39,10 +39,14 @@ const theme: Theme = {
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
   `syntax`, code uses pierre's own colours.
-- A variant is a partial override of one palette's tokens, and it is chosen for the whole theme.
-  Picking AMOLED applies it to every palette that defines it, and a palette without it shows its
-  default. An id means the same on both sides of a theme, so both palettes give it the same label.
-  A picker lists `default` first, under the theme's `defaultVariantLabel` or "Default".
+- A variant is a partial override of one palette's tokens, and it is chosen for the whole theme:
+  a palette without it shows its default. An id means the same on both sides of a theme, so both
+  palettes give it the same label. A picker lists `default` first, under the theme's
+  `defaultVariantLabel` or "Default".
+- AMOLED is part of the pick rather than a variant, and every dark side can be shown in it, under
+  any variant: `amoled()` derives it from the variant shown. A dark palette may declare its own,
+  tuned form under `variants.amoled` (`AMOLED_VARIANT`), as above, which its default variant then
+  shows instead.
 - A **terminal-only theme** (`TerminalTheme`) has terminal tokens and no UI tokens. It can be
   picked for a terminal, and it can be used before a UI mapping for it exists. Every `Theme` is
   also a `TerminalTheme`, so a terminal can follow any UI theme.
@@ -86,7 +90,7 @@ import { github } from "@orz/themes/themes/github";
 | Afterglow | `afterglow` | Default |  | ✓ |
 | Windows Standard | `windowsStandard` (`windows-standard`) | Raymond | ✓ |  |
 
-Every dark palette also has an `amoled` variant.
+Every dark side can be shown in AMOLED.
 <!-- /generated -->
 
 Catppuccin has one light flavour and three dark ones, so its light side is always Latte and its
@@ -97,8 +101,8 @@ the contrast floors the tests hold every other theme to; `test/palettes.ts` list
 
 Prohibitorum's variants are the colour schemes of [Prohibitorum](https://github.com/TundraWork/Prohibitorum)'s
 console, in its order: Graphite (the default), Nord, Sand and Matcha, then Sakura, Lavender, Lagoon
-and Citrus, each repainting both sides; as with Catppuccin's Mocha, only Graphite's dark side has
-AMOLED. They paint its colours as the browser resolves them, so Citrus's yellow primary is a fill
+and Citrus, each repainting both sides; as with Catppuccin's Mocha, only Graphite's dark side
+declares its AMOLED form. They paint its colours as the browser resolves them, so Citrus's yellow primary is a fill
 too light to read as text and Graphite keeps a light sidebar ring; the tests list both. The one
 value adjusted is the sidebar's accent, which Prohibitorum draws at 1.0–1.1:1 against the sidebar:
 it moves in lightness only, deeper on a light side and lighter on a dark one, until a current place
@@ -120,9 +124,13 @@ syntax theme and its JSON round trip.
 
 ## Functions
 
-- `resolvePalette(theme, scheme, variant?)` returns the palette with the variant applied, or null
-  when the theme has no palette for that scheme. An unknown variant resolves to `default`.
-  `resolveTerminal` does the same for terminal tokens and accepts terminal-only themes.
+- `resolvePalette(theme, scheme, variant?, { amoled? })` returns the palette with the variant
+  applied, or null when the theme has no palette for that scheme. An unknown variant resolves to
+  `default`. With `amoled: true` a dark side is shown in AMOLED: its own `variants.amoled` under the
+  default variant, otherwise `amoled()` over the variant; the light side ignores it. The result's
+  `amoled` says whether it was. `resolveTerminal` does the same for terminal tokens and accepts
+  terminal-only themes; in AMOLED only its background goes black, unless the side declares its own
+  form.
 - `schemesOf(theme)`, `variantsOf(theme)`, `stylesOf(theme)` and `isUiTheme(theme)` describe a
   theme for a picker; `themesForStyle(themes, styleId)` keeps the themes of one style.
 - `renderDeclarations(tokens, scheme, styleTokens?)` and `renderTerminalDeclarations(terminal)`
@@ -132,14 +140,16 @@ syntax theme and its JSON round trip.
   palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
   or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
   card's own.
-- `amoled(palette)` derives the AMOLED variant of a dark palette. The panels (`background`, `card`,
-  `popover`, `sidebar`) drop by the background's lightness, so the background becomes pure black
-  and the rest stay near it. Highlights, fills and opaque borders (`accent`, `muted`, `secondary`,
-  `border`, `marker`, …) keep their contrast with the background instead, so a hovered row or a menu
-  highlight reads as clearly on black as on the dark palette. Every token keeps its hue and
-  chroma. Text, primary, chart, tag, diff and ring tokens, and values carrying
-  alpha, stay as they are, and the terminal background becomes `#000000`. A theme opts in with
-  `variants: { amoled: amoled(palette) }`, and can spread over the result to retune a token.
+- `amoled(palette)` derives the AMOLED form of a dark palette, from `oklch()` and `#rrggbb` values.
+  The panels (`background`, `card`, `popover`, `sidebar`) drop by the background's lightness, so the
+  background becomes pure black and the rest stay near it. Highlights, fills and opaque borders
+  (`accent`, `muted`, `secondary`, `border`, `marker`, …) keep their contrast with the background
+  instead, and the sidebar's with the sidebar as well, so a hovered row or a menu highlight reads as
+  clearly on black as on the dark palette. Every token keeps its hue and chroma. Text, primary,
+  chart, tag, diff and ring tokens, and values carrying alpha, stay as they are, and the terminal
+  background becomes `#000000`. `resolvePalette` calls it for a side that declares no form of its
+  own; a theme declares one with `variants: { amoled: amoled(palette) }`, spreading over the result
+  to retune a token.
 - `composeTheme(custom, themes)` turns a `CustomTheme` into a `Theme` against the current list.
   Each side either bases on a theme (`{ base: { theme, variant? }, tokens? }`) and overrides some
   tokens, or is detached (`{ tokens, terminal }`) and owns all of them. A side's terminal can base

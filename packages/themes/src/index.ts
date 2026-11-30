@@ -53,6 +53,7 @@ export { vs } from "./themes/vs.ts";
 export { warmInk } from "./themes/warm-ink.ts";
 export { windowsStandard } from "./themes/windows-standard.ts";
 export {
+  AMOLED_VARIANT,
   DEFAULT_VARIANT,
   LATE_TOKEN_NAMES,
   TERMINAL_TOKEN_NAMES,
@@ -68,6 +69,7 @@ export type {
   Palette,
   ResolvedPalette,
   ResolvedTerminal,
+  ResolveOptions,
   Style,
   SyntaxRoles,
   TerminalPalette,

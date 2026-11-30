@@ -17,7 +17,8 @@ fixes one, or quietly bends one, takes that away.
 <Example of={AppearanceSettings} clientOnly />
 
 The Settings demo's Appearance rows, on the site's own theme store. A pick in **Theme** repaints the
-whole page, this text included, and its submenus hold the mode and the variant. **Terminal theme**
+whole page, this text included; its mode row sets Auto, Light or Dark, and a theme's › opens its
+variants. **Terminal theme**
 repaints only the test output under it, from the pull request demo's failing run, unless it is left
 to follow. **Edit…**, or **Custom themes…** in either menu, opens the `ThemeEditor`, which repaints
 the page with the draft as you edit it.
@@ -28,8 +29,8 @@ the page with the draft as you edit it.
 |---|---|---|
 | Style | The [styles](/guidelines/foundations/styles/) the app offers; there is no choice when it offers one | `ThemeMenu`'s Style row |
 | Theme | The themes the app passes the store, such as [`@orz/themes`' built-ins](#the-built-in-themes) | `ThemeMenu` |
-| Mode | Auto (follows the system), Light, Dark; one-palette themes have one | `ThemeMenu` |
-| Variant | Per theme, such as Tessera's accents, a dark palette's AMOLED, or [Catppuccin's flavours](#the-built-in-themes) | A theme's submenu in `ThemeMenu` |
+| Mode | Auto (follows the system), Light, Dark; one-palette themes have one. Use AMOLED draws the dark side in true black, wherever the mode shows it, Auto's nights included | `ThemeMenu`'s mode row, Use AMOLED behind its ▾ |
+| Variant | Per theme, such as Tessera's accents or [Catppuccin's flavours](#the-built-in-themes) | The submenu a theme row's › opens in `ThemeMenu` |
 | Terminal theme | Any theme, a terminal-only one, or following the UI | `ThemeMenu slot="terminal"` |
 | Custom themes | A theme based on another with overrides, or made from scratch | `ThemeEditor` |
 
@@ -100,5 +101,5 @@ never repaint each other.
 
 - **Pointer.** The menu sits in the top bar, at the trailing edge, as on this site.
 - **Touch.** Auto is the default mode, so a phone that switches to dark at sunset takes the app with
-  it. AMOLED variants make the background true black, which an OLED phone shows by turning those
+  it. Use AMOLED makes the dark background true black, which an OLED phone shows by turning those
   pixels off.

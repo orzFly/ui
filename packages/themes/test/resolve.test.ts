@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  AMOLED_VARIANT,
   isUiTheme,
   type Palette,
   resolvePalette,
   resolveTerminal,
   schemesOf,
+  type TerminalTheme,
   type Theme,
   variantsOf,
 } from "../src/index.ts";
@@ -77,6 +79,7 @@ describe("resolvePalette", () => {
       terminal: terminal("#eeeeee"),
       syntax: "duo-light",
       variant: "default",
+      amoled: false,
     });
   });
 
@@ -112,16 +115,112 @@ describe("resolvePalette", () => {
   });
 });
 
+describe("resolvePalette in AMOLED", () => {
+  // A dark side that declares its own, tuned AMOLED form.
+  const tuned: Theme = {
+    ...duo,
+    dark: {
+      ...(duo.dark as Palette),
+      variants: {
+        ...duo.dark?.variants,
+        [AMOLED_VARIANT]: {
+          label: "AMOLED",
+          tokens: { background: "oklch(0 0 0)", card: "oklch(0.07 0 0)" },
+          terminal: { "terminal-background": "#000000" },
+        },
+      },
+    },
+  };
+
+  it("ignores amoled on the light side", () => {
+    expect(resolvePalette(duo, "light", undefined, { amoled: true })).toEqual(
+      resolvePalette(duo, "light"),
+    );
+    expect(resolvePalette(duo, "light", "soft", { amoled: true })?.amoled).toBe(
+      false,
+    );
+  });
+
+  it("takes the side's own AMOLED form for its default variant", () => {
+    const shown = resolvePalette(tuned, "dark", undefined, { amoled: true });
+    const declared = resolvePalette(tuned, "dark", AMOLED_VARIANT);
+    expect(shown).toEqual({ ...declared, variant: "default", amoled: true });
+    expect(shown?.tokens.card).toBe("oklch(0.07 0 0)");
+  });
+
+  it("derives AMOLED over any other variant, keeping what the variant set", () => {
+    const soft = resolvePalette(tuned, "dark", "soft", { amoled: true });
+    expect(soft?.variant).toBe("soft");
+    expect(soft?.amoled).toBe(true);
+    expect(soft?.tokens.background).toBe("oklch(0 0 0)");
+    expect(soft?.terminal["terminal-background"]).toBe("#000000");
+    const dim = resolvePalette(duo, "dark", "dim", { amoled: true });
+    expect(dim?.tokens.foreground).toBe("oklch(0.6 0 0)");
+    expect(dim?.terminal["ansi-red"]).toBe("#880000");
+    expect(dim?.syntax).toBe("duo-dark");
+  });
+
+  it("derives AMOLED for a side that declares none", () => {
+    const shown = resolvePalette(night, "dark", undefined, { amoled: true });
+    expect(shown?.variant).toBe("default");
+    expect(shown?.amoled).toBe(true);
+    expect(shown?.tokens.background).toBe("oklch(0 0 0)");
+    expect(shown?.terminal["terminal-background"]).toBe("#000000");
+  });
+
+  it("still resolves the declared form as a variant", () => {
+    const variant = resolvePalette(tuned, "dark", AMOLED_VARIANT);
+    expect(variant?.variant).toBe(AMOLED_VARIANT);
+    expect(variant?.amoled).toBe(false);
+  });
+});
+
 describe("resolveTerminal", () => {
   it("resolves terminal-only and UI themes alike", () => {
     expect(resolveTerminal(term, "dark", "hc")).toEqual({
       terminal: terminal("#0a0a0a", { "ansi-red": "#ff0000" }),
       variant: "hc",
+      amoled: false,
     });
     expect(resolveTerminal(term, "light", "hc")?.variant).toBe("default");
     expect(resolveTerminal(duo, "dark", "dim")?.terminal["ansi-red"]).toBe(
       "#880000",
     );
     expect(resolveTerminal(ink, "light")).toBeNull();
+  });
+
+  it("in AMOLED takes the terminal background to black, and only that", () => {
+    expect(resolveTerminal(term, "dark", "hc", { amoled: true })).toEqual({
+      terminal: terminal("#0a0a0a", {
+        "ansi-red": "#ff0000",
+        "terminal-background": "#000000",
+      }),
+      variant: "hc",
+      amoled: true,
+    });
+    expect(resolveTerminal(term, "light", "hc", { amoled: true })?.amoled).toBe(
+      false,
+    );
+  });
+
+  it("in AMOLED takes a side's own AMOLED terminal for its default variant", () => {
+    const tuned: TerminalTheme = {
+      ...ink,
+      dark: {
+        terminal: terminal("#050505"),
+        variants: {
+          [AMOLED_VARIANT]: {
+            label: "AMOLED",
+            terminal: {
+              "terminal-background": "#000000",
+              "ansi-black": "#101010",
+            },
+          },
+        },
+      },
+    };
+    const shown = resolveTerminal(tuned, "dark", undefined, { amoled: true });
+    expect(shown?.terminal["ansi-black"]).toBe("#101010");
+    expect(shown?.terminal["terminal-background"]).toBe("#000000");
   });
 });

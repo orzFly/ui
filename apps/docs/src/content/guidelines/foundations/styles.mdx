@@ -86,9 +86,8 @@ the user picks a style and then one of its themes.
   turns on every part's raymond look, in every package; an app that leaves it out carries none of
   raymond's CSS. Imported before `@orz/ui/styles.css`, only its colours and sizes apply, and no
   part is drawn in raymond.
-- **Let the user switch.** With more than one style, `ThemeMenu` shows a Style row above the modes
-  and previews a style while it is hovered; from code, `setStyle` on the store or from `useStyle()`
-  switches it. Either way the user lands on the theme they last picked under that style, or on its
+- **Let the user switch.** With more than one style, `ThemeMenu` shows a Style row above the modes,
+  which switches on a click; from code, `setStyle` on the store or from `useStyle()` switches it. Either way the user lands on the theme they last picked under that style, or on its
   first theme.
 - **Hold the user to one style** by offering that one alone. A terminal theme is not tied to a
   style: terminal output is content, and its own pick shows under any.

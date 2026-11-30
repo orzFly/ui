@@ -234,36 +234,6 @@ function paletteOf(
   };
 }
 
-/**
- * AMOLED as Catppuccin's: the dark sidebar sits below its page, so it goes to
- * black with the page, and the sidebar's highlight and border keep their
- * contrast with the sidebar instead.
- */
-function amoledOf(palette: Palette): NonNullable<Palette["variants"]> {
-  // amoled() derives from oklch() values only.
-  const tokens = Object.fromEntries(
-    Object.entries(palette.tokens).map(([name, value]) => [
-      name,
-      value.startsWith("#") ? oklchOf(value) : value,
-    ]),
-  ) as Tokens;
-  const black = amoled({ ...palette, tokens });
-  const onSidebar = amoled({
-    ...palette,
-    tokens: { ...tokens, background: tokens.sidebar },
-  }).tokens;
-  return {
-    amoled: {
-      ...black,
-      tokens: {
-        ...black.tokens,
-        "sidebar-accent": onSidebar?.["sidebar-accent"],
-        "sidebar-border": onSidebar?.["sidebar-border"],
-      },
-    },
-  };
-}
-
 /** One of Prohibitorum's colour schemes, both sides, with each side's code and terminal colours. */
 export interface ProScheme {
   /** The variant's id; the first scheme is the theme's own palette instead. */
@@ -279,8 +249,9 @@ const ID = "prohibitorum";
 /**
  * Prohibitorum as one theme: the first scheme is its own palette, which a
  * picker calls by the scheme's name, and each other scheme a variant that
- * repaints both sides whole. Only the first scheme's dark side has AMOLED, as
- * only Catppuccin's Mocha does.
+ * repaints both sides whole. Only the first scheme's dark side declares its
+ * AMOLED form, as only Catppuccin's Mocha does; the others derive theirs when
+ * shown in AMOLED.
  */
 export function prohibitorumTheme([
   first,
@@ -301,6 +272,6 @@ export function prohibitorumTheme([
     label: "Prohibitorum",
     defaultVariantLabel: first.label,
     light: { ...sideOf(first, "light"), variants: variants("light") },
-    dark: { ...dark, variants: { ...variants("dark"), ...amoledOf(dark) } },
+    dark: { ...dark, variants: { ...variants("dark"), amoled: amoled(dark) } },
   };
 }

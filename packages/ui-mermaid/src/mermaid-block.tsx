@@ -19,9 +19,9 @@ import { useDiagram } from "./use-diagram.ts";
  * diagram in the viewer, where `mermaidContent` zooms it.
  *
  * The colors are the theme tokens in effect on this element. The diagram is
- * drawn again whenever `useTheme()` reports a new theme, color scheme or
- * variant; outside a ThemeProvider it keeps the colors present when it was
- * drawn.
+ * drawn again whenever `useTheme()` reports a new theme, color scheme,
+ * variant or AMOLED; outside a ThemeProvider it keeps the colors present when
+ * it was drawn.
  */
 export function MermaidBlock({
   source,

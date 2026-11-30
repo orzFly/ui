@@ -52,6 +52,15 @@ describe("paintCookie", () => {
     );
   });
 
+  it("holds black for an AMOLED dark side", () => {
+    stubDarkQuery(false);
+    const themes = store({ paintCookie: "app-bg" });
+    themes.setPref({ ui: { theme: "github", mode: "system", amoled: true } });
+    const value = JSON.parse(decodeURIComponent(cookie("app-bg") ?? ""));
+    expect(value.dark).toBe("oklch(0 0 0)");
+    expect(value.light).not.toBe("oklch(0 0 0)");
+  });
+
   it("is not written by a preview", () => {
     stubDarkQuery(false);
     const themes = store({ paintCookie: "app-bg" });

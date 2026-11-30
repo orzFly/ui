@@ -1,9 +1,19 @@
+import { DropdownMenuCheckboxItem } from "@orz/ui/components/dropdown-menu";
 import {
   SegmentedControl,
   SegmentedControlItem,
+  SegmentedControlMenu,
 } from "@orz/ui/components/segmented-control";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CheckIcon, RotateCcwIcon, XIcon } from "lucide-react";
+import {
+  CheckIcon,
+  MonitorIcon,
+  MoonIcon,
+  RotateCcwIcon,
+  SunIcon,
+  XIcon,
+} from "lucide-react";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 
@@ -94,4 +104,45 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
+};
+
+/**
+ * A setting that changes one of the choices rather than being one sits in a
+ * `SegmentedControlMenu` at the end of the run: Use AMOLED turns Dark into
+ * AMOLED. Its key is held while its menu is open.
+ */
+export const WithMenu: Story = {
+  args: { "aria-label": "Mode", value: "system" },
+  render: function Render(args, context) {
+    const update = argsUpdater(context);
+    const [amoled, setAmoled] = useState(false);
+    return (
+      <SegmentedControl
+        {...args}
+        onValueChange={(value) => {
+          args.onValueChange?.(value);
+          update({ value });
+        }}
+      >
+        <SegmentedControlItem value="system">
+          <MonitorIcon /> Auto
+        </SegmentedControlItem>
+        <SegmentedControlItem value="light">
+          <SunIcon /> Light
+        </SegmentedControlItem>
+        <SegmentedControlItem value="dark">
+          <MoonIcon className={amoled ? "fill-current" : undefined} />
+          {amoled ? "AMOLED" : "Dark"}
+        </SegmentedControlItem>
+        <SegmentedControlMenu aria-label="Mode options">
+          <DropdownMenuCheckboxItem
+            checked={amoled}
+            onCheckedChange={setAmoled}
+          >
+            Use AMOLED
+          </DropdownMenuCheckboxItem>
+        </SegmentedControlMenu>
+      </SegmentedControl>
+    );
+  },
 };

@@ -282,7 +282,7 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 
 ## Colors
 
-A near-monochrome palette: ink on white modules over a warm grey page, a graphite primary, grey keys and wells stepped from the card, and colour only where it carries meaning. Dark mode keeps the roles in oklch at hue 286 with a trace of chroma, cards a step lighter than a near-black page; an AMOLED variant is derived from dark and offered on dark only.
+A near-monochrome palette: ink on white modules over a warm grey page, a graphite primary, grey keys and wells stepped from the card, and colour only where it carries meaning. Dark mode keeps the roles in oklch at hue 286 with a trace of chroma, cards a step lighter than a near-black page; Use AMOLED, part of the pick rather than a variant, draws the dark side in true black under any accent.
 
 ### Primary
 - **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, link text, and a `marker` badge's count. Light enough for a raised key's highlight and shade to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the face 0.05 L (0.04 on dark), held drops it 0.05 (0.06).

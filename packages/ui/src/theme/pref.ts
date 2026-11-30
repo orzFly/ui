@@ -1,4 +1,5 @@
 import {
+  AMOLED_VARIANT,
   type ColorScheme,
   DEFAULT_STYLE,
   DEFAULT_VARIANT,
@@ -13,6 +14,8 @@ export interface ThemePick {
   mode: ThemeMode;
   /** One id for the whole theme; absent = "default". */
   variant?: string;
+  /** The dark side in AMOLED, wherever the pick shows dark. Stored only when true. */
+  amoled?: boolean;
 }
 export interface ThemePref {
   /** Present exactly when the store has a UI slot. Always a theme of `style`. */
@@ -81,16 +84,21 @@ export const LEGACY_THEME_PREFS: Readonly<Record<string, ThemePick>> = {
 
 const MODES: readonly unknown[] = ["system", "light", "dark"];
 
-/** A pick from untrusted JSON, or undefined when it names no theme. */
+/**
+ * A pick from untrusted JSON, or undefined when it names no theme. AMOLED was
+ * a variant before it was part of the pick, and reads as such.
+ */
 function pickOf(value: unknown): ThemePick | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { theme, mode, variant } = value as Record<string, unknown>;
+  const { theme, mode, variant, amoled } = value as Record<string, unknown>;
   if (typeof theme !== "string") return undefined;
   const pick: ThemePick = {
     theme,
     mode: MODES.includes(mode) ? (mode as ThemeMode) : "system",
   };
-  if (typeof variant === "string") pick.variant = variant;
+  if (variant === AMOLED_VARIANT) pick.amoled = true;
+  else if (typeof variant === "string") pick.variant = variant;
+  if (amoled === true) pick.amoled = true;
   return pick;
 }
 
@@ -101,7 +109,10 @@ function definesVariant(theme: TerminalTheme, id: string): boolean {
   );
 }
 
-/** The pick made valid for one theme: a possible mode, a defined variant. */
+/**
+ * The pick made valid for one theme: a possible mode, a defined variant, and
+ * AMOLED only where there is a dark side to show in it.
+ */
 export function fitPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
   const mode =
     theme.light && theme.dark ? pick.mode : theme.light ? "light" : "dark";
@@ -113,6 +124,7 @@ export function fitPick(pick: ThemePick, theme: TerminalTheme): ThemePick {
   ) {
     out.variant = pick.variant;
   }
+  if (pick.amoled === true && theme.dark) out.amoled = true;
   return out;
 }
 

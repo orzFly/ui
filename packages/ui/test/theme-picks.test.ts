@@ -43,7 +43,7 @@ describe("schemesDefining", () => {
 
 describe("pickForTheme", () => {
   it("keeps the mode as stored, with no variant", () => {
-    expect(pickForTheme({ ...dark, variant: "amoled" }, catppuccin)).toEqual({
+    expect(pickForTheme({ ...dark, variant: "frappe" }, catppuccin)).toEqual({
       theme: "catppuccin",
       mode: "dark",
     });
@@ -51,6 +51,12 @@ describe("pickForTheme", () => {
       theme: "dracula",
       mode: "system",
     });
+  });
+
+  it("keeps AMOLED, as it keeps the mode", () => {
+    expect(
+      pickForTheme({ ...system, variant: "frappe", amoled: true }, catppuccin),
+    ).toEqual({ theme: "catppuccin", mode: "system", amoled: true });
   });
 
   it("takes the UI's mode for a first terminal pick, its current being the UI's", () => {
@@ -94,23 +100,33 @@ describe("pickForVariant", () => {
   });
 
   it("leaves a one-palette theme's mode for the store to fit", () => {
-    expect(pickForVariant(system, dracula, "amoled")).toEqual({
+    expect(pickForVariant(system, dracula, "default")).toEqual({
       theme: "dracula",
       mode: "system",
-      variant: "amoled",
     });
-    expect(pickForVariant(light, dracula, "amoled").mode).toBe("dark");
+    expect(pickForVariant(light, dracula, "default").mode).toBe("dark");
+  });
+
+  it("keeps AMOLED, as it keeps the mode", () => {
+    expect(
+      pickForVariant({ ...system, amoled: true }, githubPlus, "dimmed"),
+    ).toEqual({
+      theme: "github-plus",
+      mode: "system",
+      variant: "dimmed",
+      amoled: true,
+    });
   });
 });
 
 describe("previewForVariant", () => {
-  it("pins AMOLED to dark under system by day, and not by night", () => {
-    expect(previewForVariant(system, catppuccin, "amoled", "light")).toEqual({
-      theme: "catppuccin",
+  it("pins a dark-only variant to dark under system by day, and not by night", () => {
+    expect(previewForVariant(system, githubPlus, "dimmed", "light")).toEqual({
+      theme: "github-plus",
       mode: "dark",
-      variant: "amoled",
+      variant: "dimmed",
     });
-    expect(previewForVariant(system, catppuccin, "amoled", "dark").mode).toBe(
+    expect(previewForVariant(system, githubPlus, "dimmed", "dark").mode).toBe(
       "system",
     );
   });

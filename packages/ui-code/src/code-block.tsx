@@ -274,18 +274,28 @@ export type SyntaxTheme = { light: string; dark: string };
 // object identity across renders (props-stability guidance below).
 const SYNTAX_THEMES = new Map<string, SyntaxTheme>();
 
+/** The id a dark side declares its own AMOLED form under (`@orz/themes`' `AMOLED_VARIANT`). */
+const AMOLED_FORM = "amoled";
+
+/** The syntax `resolvePalette` would give the side, read without resolving its tokens. */
 function syntaxOf(
   theme: Theme,
   scheme: ColorScheme,
   variant: string | undefined,
+  amoled: boolean,
 ): string | TextMateTheme | undefined {
   const palette = theme[scheme];
   const variants = palette?.variants;
-  const picked =
-    variant !== undefined && variants && Object.hasOwn(variants, variant)
-      ? variants[variant]
+  const own = (id: string | undefined) =>
+    id !== undefined && variants && Object.hasOwn(variants, id)
+      ? variants[id]
       : undefined;
-  return picked?.syntax ?? palette?.syntax;
+  // In AMOLED the default variant shows the side's own AMOLED form, which
+  // may carry a syntax of its own.
+  const shown =
+    own(variant) ??
+    (amoled && scheme === "dark" ? own(AMOLED_FORM) : undefined);
+  return shown?.syntax ?? palette?.syntax;
 }
 
 /**
@@ -303,7 +313,7 @@ export function useSyntaxTheme(): SyntaxTheme {
   const variant = pick.variant;
   const both = pick.mode === "system" && theme.light && theme.dark;
   const nameOf = (scheme: ColorScheme) => {
-    const syntax = syntaxOf(theme, scheme, variant);
+    const syntax = syntaxOf(theme, scheme, variant, pick.amoled === true);
     return typeof syntax === "object" ? ensureSyntaxTheme(syntax) : syntax;
   };
   const light = nameOf(both ? "light" : colorScheme) ?? PIERRE_THEME.light;

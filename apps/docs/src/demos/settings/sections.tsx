@@ -391,7 +391,7 @@ type Editing = { id: string | undefined; slot: "ui" | "terminal" } | null;
 
 /** The theme rows, which read the site's theme store and so render in the browser only. */
 function ThemeRows() {
-  const { theme, colorScheme, variant } = useTheme();
+  const { theme, colorScheme, variant, amoled } = useTheme();
   const terminal = useTerminalTheme();
   const [editing, setEditing] = useState<Editing>(null);
   const customize = (id: string | undefined, slot: "ui" | "terminal") =>
@@ -417,6 +417,7 @@ function ThemeRows() {
                 <span className="truncate">
                   {theme.label}
                   {variant !== "default" && `, ${variant}`}
+                  {amoled && ", AMOLED"}
                 </span>
                 <span className="sr-only">, {colorScheme}</span>
               </Button>

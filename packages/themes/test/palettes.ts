@@ -1,4 +1,5 @@
 import {
+  AMOLED_VARIANT,
   builtinThemes,
   type ColorScheme,
   resolvePalette,
@@ -9,10 +10,11 @@ import {
 } from "../src/index.ts";
 
 /**
- * Every palette under every variant the theme offers; a variant a side lacks
- * resolves to that side's default, which is what the page shows. A variant
- * that paints a side exactly as an earlier one does is listed once, under the
- * earlier name, so an exemption names each painted palette once.
+ * Every palette under every variant the theme offers, and each dark one again
+ * in AMOLED (`<variant> amoled`); a variant a side lacks resolves to that
+ * side's default, which is what the page shows. A variant that paints a side
+ * exactly as an earlier one does is listed once, under the earlier name, so an
+ * exemption names each painted palette once.
  */
 export const resolvedPalettes: {
   name: string;
@@ -22,9 +24,16 @@ export const resolvedPalettes: {
 }[] = builtinThemes.flatMap((theme) =>
   schemesOf(theme).flatMap((scheme) => {
     const seen = new Set<string>();
-    return variantsOf(theme).flatMap(({ id }) => {
-      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-      const { tokens } = resolvePalette(theme, scheme, id)!;
+    const shown = variantsOf(theme)
+      .filter(({ id }) => id !== AMOLED_VARIANT)
+      .flatMap(({ id }) =>
+        (scheme === "dark" ? [false, true] : [false]).map((amoled) => ({
+          id: amoled ? `${id} amoled` : id,
+          // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+          tokens: resolvePalette(theme, scheme, id, { amoled })!.tokens,
+        })),
+      );
+    return shown.flatMap(({ id, tokens }) => {
       const key = JSON.stringify(tokens);
       if (seen.has(key)) return [];
       seen.add(key);
@@ -89,8 +98,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "vs light default muted-foreground/sidebar-accent": 4.48,
     "vs dark default destructive/accent": 3.45,
     "vs dark default destructive/sidebar-accent": 3.45,
-    "vs dark amoled destructive/accent": 4.27,
-    "vs dark amoled destructive/sidebar-accent": 4.27,
+    "vs dark default amoled destructive/accent": 4.27,
+    "vs dark default amoled destructive/sidebar-accent": 4.27,
     "github light default destructive/sidebar-accent": 4.27,
     "github light default success/accent": 4.4,
     "github light default success/sidebar-accent": 4.01,
@@ -98,8 +107,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "github light default warning/sidebar-accent": 3.85,
     "github dark default destructive/accent": 3.74,
     "github dark default destructive/sidebar-accent": 3.74,
-    "github dark amoled destructive/accent": 4.1,
-    "github dark amoled destructive/sidebar-accent": 4.1,
+    "github dark default amoled destructive/accent": 4.1,
+    "github dark default amoled destructive/sidebar-accent": 4.1,
     "catppuccin light default destructive/accent": 3.51,
     "catppuccin light default destructive/sidebar": 4.46,
     "catppuccin light default destructive/sidebar-accent": 3.51,
@@ -146,10 +155,10 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "gruvbox dark default warning/sidebar-accent": 4.13,
     "gruvbox dark default muted-foreground/accent": 4.14,
     "gruvbox dark default muted-foreground/sidebar-accent": 4.14,
-    "gruvbox dark amoled destructive/accent": 4.23,
-    "gruvbox dark amoled destructive/sidebar-accent": 4.23,
-    "gruvbox dark amoled success/accent": 4.32,
-    "gruvbox dark amoled success/sidebar-accent": 4.32,
+    "gruvbox dark default amoled destructive/accent": 4.23,
+    "gruvbox dark default amoled destructive/sidebar-accent": 4.23,
+    "gruvbox dark default amoled success/accent": 4.32,
+    "gruvbox dark default amoled success/sidebar-accent": 4.32,
     "prohibitorum light default success/sidebar-accent": 4.21,
     "prohibitorum light default warning/sidebar-accent": 3.95,
     "prohibitorum light default muted-foreground/sidebar-accent": 4.38,
@@ -217,8 +226,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "monokai dark default success/sidebar-accent": 4.22,
     "monokai dark default muted-foreground/accent": 4.47,
     "monokai dark default muted-foreground/sidebar-accent": 4.47,
-    "monokai dark amoled destructive/accent": 4.02,
-    "monokai dark amoled destructive/sidebar-accent": 4.02,
+    "monokai dark default amoled destructive/accent": 4.02,
+    "monokai dark default amoled destructive/sidebar-accent": 4.02,
     "afterglow dark default destructive/accent": 3.85,
     "afterglow dark default destructive/sidebar-accent": 3.85,
     "afterglow dark default muted-foreground/accent": 4.43,
@@ -237,6 +246,12 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin dark frappe-gray input/background": 2.85,
     "catppuccin dark frappe-gray input/card": 2.85,
     "catppuccin dark frappe-gray input/popover": 2.85,
+    "catppuccin dark frappe amoled input/background": 2.87,
+    "catppuccin dark frappe amoled input/card": 2.87,
+    "catppuccin dark frappe amoled input/popover": 2.87,
+    "catppuccin dark frappe-gray amoled input/background": 2.86,
+    "catppuccin dark frappe-gray amoled input/card": 2.86,
+    "catppuccin dark frappe-gray amoled input/popover": 2.86,
   },
   focus: {
     "catppuccin light default ring/background": 2.8,

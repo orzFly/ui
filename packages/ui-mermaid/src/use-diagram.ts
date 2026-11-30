@@ -54,20 +54,20 @@ function readPalette(el: Element): DiagramPalette {
 
 /**
  * `source` drawn in the theme tokens and font in effect on `probe`, again
- * whenever `useTheme()` reports a new theme, color scheme or variant; null
- * until the first render is back.
+ * whenever `useTheme()` reports a new theme, color scheme, variant or AMOLED;
+ * null until the first render is back.
  */
 export function useDiagram(
   probe: RefObject<HTMLElement | null>,
   source: string,
 ): DiagramResult | null {
-  const { theme, colorScheme, variant } = useTheme();
+  const { theme, colorScheme, variant, amoled } = useTheme();
   const [result, setResult] = useState<DiagramResult | null>(null);
 
   useEffect(() => {
     // Read only as a trigger: the colors come off the computed style below,
     // which the store has already switched by the time it notifies.
-    void [theme, colorScheme, variant];
+    void [theme, colorScheme, variant, amoled];
     const el = probe.current;
     if (el === null) return;
     let live = true;
@@ -81,7 +81,7 @@ export function useDiagram(
     return () => {
       live = false;
     };
-  }, [probe, source, theme, colorScheme, variant]);
+  }, [probe, source, theme, colorScheme, variant, amoled]);
 
   return result;
 }

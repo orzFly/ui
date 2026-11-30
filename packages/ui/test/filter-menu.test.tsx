@@ -45,13 +45,18 @@ function Harness({
   nuts = NUTS,
   handle,
   countLabel,
+  header,
 }: {
   selectedId?: string;
-  onHighlight?: (row: Fruit | null) => void;
+  onHighlight?: (
+    row: Fruit | null,
+    info: { by: "pointer" | "keys" | "reset" },
+  ) => void;
   onSelect?: (row: Fruit) => void;
   nuts?: Fruit[];
   handle?: React.Ref<FilterMenuHandle>;
   countLabel?: (count: number) => string;
+  header?: React.ReactNode;
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo<FilterMenuSection<Fruit>[]>(() => {
@@ -77,6 +82,7 @@ function Harness({
         inputLabel="Filter fruit"
         listLabel="Fruit"
         countLabel={countLabel}
+        header={header}
       >
         <button type="button">Pick</button>
       </FilterMenu>
@@ -301,6 +307,47 @@ describe("FilterMenu", () => {
     fireEvent.click(pear);
     expect(onSelect).toHaveBeenCalledWith(FRUIT[1], PICKED);
     expect(document.activeElement).not.toBe(box);
+  });
+
+  it("says what moved the highlight: the pointer, the keys, or a reset", () => {
+    const onHighlight = vi.fn();
+    const handle = createRef<FilterMenuHandle>();
+    render(
+      <Harness selectedId="pear" onHighlight={onHighlight} handle={handle} />,
+    );
+    const box = open();
+    const apple = () => screen.getByRole("option", { name: "Apple" });
+    fireEvent.pointerMove(apple());
+    key(box, "ArrowDown");
+    fireEvent.change(box, { target: { value: "alm" } });
+    fireEvent.change(box, { target: { value: "" } });
+    fireEvent.pointerMove(apple());
+    fireEvent.pointerLeave(screen.getByRole("listbox"));
+    fireEvent.pointerMove(apple());
+    act(() => handle.current?.resetHighlight());
+    expect(
+      onHighlight.mock.calls.map(([row, info]) => [row?.id ?? null, info.by]),
+    ).toEqual([
+      ["apple", "pointer"],
+      ["pear", "keys"],
+      ["almond", "keys"],
+      [null, "reset"],
+      ["apple", "pointer"],
+      [null, "pointer"],
+      ["apple", "pointer"],
+      [null, "reset"],
+    ]);
+  });
+
+  it("keeps the header out of the squeeze, so only the list scrolls", () => {
+    render(<Harness header={<button type="button">Mode</button>} />);
+    open();
+    const header = screen
+      .getByRole("button", { name: "Mode" })
+      .closest('[data-slot="filter-menu-header"]');
+    expect(header).not.toBeNull();
+    expect(header?.className).toMatch(/\bshrink-0\b/);
+    expect(screen.getByRole("listbox").className).toMatch(/\bmin-h-0\b/);
   });
 
   it("closes on Escape, focusing the trigger", async () => {

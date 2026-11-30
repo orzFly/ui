@@ -1,9 +1,12 @@
-import { act, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../src/components/button.tsx";
+import { DropdownMenuCheckboxItem } from "../src/components/dropdown-menu.tsx";
 import {
   SegmentedControl,
   SegmentedControlItem,
+  SegmentedControlMenu,
 } from "../src/components/segmented-control.tsx";
 import {
   Toolbar,
@@ -155,4 +158,124 @@ describe("SegmentedControl's size", () => {
       expect(box(held, "default").height).toBe(box(command, "default").height);
     },
   );
+});
+
+describe("SegmentedControlMenu", () => {
+  function Mode({
+    onAmoled = () => {},
+    inBar = false,
+  }: {
+    onAmoled?: (on: boolean) => void;
+    inBar?: boolean;
+  }) {
+    const [amoled, setAmoled] = useState(false);
+    const control = (
+      <SegmentedControl aria-label="Mode" defaultValue="system">
+        <SegmentedControlItem value="system">Auto</SegmentedControlItem>
+        <SegmentedControlItem value="light">Light</SegmentedControlItem>
+        <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
+        <SegmentedControlMenu aria-label="Mode options">
+          <DropdownMenuCheckboxItem
+            checked={amoled}
+            onCheckedChange={(on) => {
+              setAmoled(on);
+              onAmoled(on);
+            }}
+          >
+            Use AMOLED
+          </DropdownMenuCheckboxItem>
+        </SegmentedControlMenu>
+      </SegmentedControl>
+    );
+    return inBar ? <Toolbar aria-label="View">{control}</Toolbar> : control;
+  }
+
+  const key = () => screen.getByRole("button", { name: "Mode options" });
+
+  /** Opens a menu as Enter does, and returns its items' text, separators as "—". */
+  async function open(trigger: HTMLElement) {
+    fireEvent.keyDown(trigger, { key: "Enter" });
+    await settle();
+    return [
+      ...document.querySelectorAll(
+        "[role=menu] [role^=menuitem], [role=menu] [role=separator]",
+      ),
+    ].map((item) =>
+      item.getAttribute("role") === "separator" ? "—" : item.textContent,
+    );
+  }
+
+  it("ends the run with a key joined to the segments, which is no choice", () => {
+    render(<Mode />);
+    const track = document.querySelector("[data-slot=segmented-control]");
+    expect(track?.lastElementChild).toBe(key());
+    expect(key().getAttribute("aria-haspopup")).toBe("menu");
+    expect(key().hasAttribute("aria-pressed")).toBe(false);
+    // Joined edge over edge, the run's end rounded on it.
+    expect(key().className).toContain("not-first:-ms-px");
+    expect(key().className).toContain("last:rounded-e-control");
+  });
+
+  it("stays as narrow as its chevron where the run stretches", () => {
+    render(<Mode />);
+    const track = document.querySelector<HTMLElement>(
+      "[data-slot=segmented-control]",
+    );
+    // The segments, as auto tracks, share the room; a min-content one does not.
+    expect(track?.className).toContain(
+      "grid-cols-[repeat(var(--segments),auto)_min-content]",
+    );
+    expect(track?.style.getPropertyValue("--segments")).toBe("3");
+  });
+
+  it("opens its menu, held while it is open, and its items act", async () => {
+    const onAmoled = vi.fn();
+    render(<Mode onAmoled={onAmoled} />);
+    // The open menu hides the page from a screen reader, the key with it.
+    const trigger = key();
+    expect(await open(trigger)).toEqual(["Use AMOLED"]);
+    expect(trigger.getAttribute("data-state")).toBe("open");
+    expect(trigger.className).toContain("data-[state=open]:bg-key-held");
+    fireEvent.click(
+      screen.getByRole("menuitemcheckbox", { name: "Use AMOLED" }),
+    );
+    await settle();
+    expect(onAmoled).toHaveBeenCalledWith(true);
+    expect(trigger.getAttribute("data-state")).toBe("closed");
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("in a Toolbar's dropdown, follows the choices after a separator", async () => {
+    render(<Mode inBar />);
+    await settle();
+    // Segments 28 + 35 + 28 and the key's 16 are 107; the dropdown,
+    // 20 + 28 + 6 + 16, is 70.
+    await layout.resize(80);
+    expect(
+      document
+        .querySelector("[data-slot=segmented-control]")
+        ?.hasAttribute("data-collapsed"),
+    ).toBe(true);
+    expect(
+      await open(screen.getByRole("button", { name: "Mode: Auto" })),
+    ).toEqual(["Auto", "Light", "Dark", "—", "Use AMOLED"]);
+  });
+
+  it("in the ⋯ menu, follows the choices after a separator", async () => {
+    render(<Mode inBar />);
+    await settle();
+    await layout.resize(40);
+    const more = document.querySelector<HTMLElement>(
+      "[data-slot=toolbar-overflow-trigger]",
+    );
+    if (!more) throw new Error("no ⋯");
+    const items = await open(more);
+    expect(items.slice(items.indexOf("Auto"))).toEqual([
+      "Auto",
+      "Light",
+      "Dark",
+      "—",
+      "Use AMOLED",
+    ]);
+  });
 });

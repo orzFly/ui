@@ -29,7 +29,7 @@ const TEST_LOG: [string, string?][][] = [
 type Editing = { id: string | undefined; slot: "ui" | "terminal" } | null;
 
 export function AppearanceSettings() {
-  const { theme, colorScheme, variant } = useTheme();
+  const { theme, colorScheme, variant, amoled } = useTheme();
   const terminal = useTerminalTheme();
   const [editing, setEditing] = useState<Editing>(null);
   const customize = (id: string | undefined, slot: "ui" | "terminal") =>
@@ -57,6 +57,7 @@ export function AppearanceSettings() {
               <span className="truncate">
                 {theme.label}
                 {variant !== "default" && `, ${variant}`}
+                {amoled && ", AMOLED"}
               </span>
               <span className="sr-only">, {colorScheme}</span>
             </Button>

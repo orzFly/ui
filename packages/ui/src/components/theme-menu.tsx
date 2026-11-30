@@ -1,4 +1,5 @@
 import {
+  AMOLED_VARIANT,
   type ColorScheme,
   isUiTheme,
   resolvePalette,
@@ -10,6 +11,7 @@ import {
 } from "@orz/themes";
 import {
   type LucideIcon,
+  type LucideProps,
   MonitorIcon,
   MoonIcon,
   PaletteIcon,
@@ -18,6 +20,7 @@ import {
   SunIcon,
 } from "lucide-react";
 import {
+  forwardRef,
   type ReactElement,
   type ReactNode,
   useEffect,
@@ -44,6 +47,7 @@ import {
 } from "../theme/picks.ts";
 import { themesShownFor } from "../theme/pref.ts";
 import { Button } from "./button.tsx";
+import { DropdownMenuCheckboxItem } from "./dropdown-menu.tsx";
 import {
   FilterMenu,
   type FilterMenuHandle,
@@ -54,6 +58,7 @@ import {
 import {
   SegmentedControl,
   SegmentedControlItem,
+  SegmentedControlMenu,
 } from "./segmented-control.tsx";
 
 export interface ThemeMenuProps {
@@ -87,17 +92,48 @@ interface Row {
   flat?: boolean;
 }
 
+/** What the pointer rests on: a row, or one of its marks, which shows that side. */
+interface Target {
+  row: Row;
+  side?: ColorScheme;
+}
+
 // A highlight rests this long before the page repaints, so sweeping across
 // rows, or crossing to a submenu, repaints once.
 const SETTLE_MS = 80;
+// The first preview waits for the pointer to rest on one place this long, so
+// passing over the menu on the way to a pick repaints nothing.
+const DWELL_MS = 500;
+// Off the list and its submenu this long, the page shows the commit again;
+// crossing the menu's own header and back keeps the preview.
+const LEAVE_MS = 300;
 const DARK_QUERY = "(prefers-color-scheme: dark)";
-const MODES: { mode: ThemeMode; label: string; Icon: typeof SunIcon }[] = [
-  { mode: "system", label: "Auto", Icon: MonitorIcon },
-  { mode: "light", label: "Light", Icon: SunIcon },
-  { mode: "dark", label: "Dark", Icon: MoonIcon },
-];
 const FOLLOW_LABEL = "Same as UI";
 const CUSTOMIZE_LABEL = "Custom themes…";
+const AMOLED_LABEL = "Use AMOLED";
+
+/** The moon filled, as a mode drawn in AMOLED shows it. */
+const FilledMoonIcon = forwardRef<SVGSVGElement, LucideProps>(
+  function FilledMoonIcon({ className, ...props }, ref) {
+    return (
+      <MoonIcon
+        ref={ref}
+        className={cn("fill-current", className)}
+        {...props}
+      />
+    );
+  },
+);
+
+const modesOf = (
+  amoled: boolean,
+): { mode: ThemeMode; label: string; Icon: LucideIcon }[] => [
+  { mode: "system", label: "Auto", Icon: MonitorIcon },
+  { mode: "light", label: "Light", Icon: SunIcon },
+  amoled
+    ? { mode: "dark", label: "AMOLED", Icon: FilledMoonIcon }
+    : { mode: "dark", label: "Dark", Icon: MoonIcon },
+];
 
 /** True when `query` starts `keyword`, so `dar` finds the dark palettes. */
 const keyword = (word: string, query: string) =>
@@ -111,6 +147,10 @@ function paletteHit(theme: TerminalTheme, query: string): string | undefined {
     .map((scheme) => theme[scheme]?.label)
     .find((label) => label !== undefined && matchText(label, query));
 }
+
+/** The variants a menu offers: AMOLED is part of the pick, under the modes. */
+const menuVariantsOf = (theme: TerminalTheme) =>
+  variantsOf(theme).filter((v) => v.id !== AMOLED_VARIANT);
 
 function UiSwatch({ theme, variant }: { theme: Theme; variant?: string }) {
   return (
@@ -168,38 +208,60 @@ function TerminalSwatch({
   );
 }
 
-function SchemeMarks({ theme }: { theme: TerminalTheme }) {
-  const schemes = schemesOf(theme);
+/**
+ * ☀ and ☾ for the sides a row has, a missing one faded, the moon filled under
+ * Use AMOLED. Pointing at a side's mark previews that side; the row is the
+ * option, so they are neither read out nor a stop of their own.
+ */
+function SchemeMarks({
+  schemes,
+  amoled,
+  onSide,
+}: {
+  schemes: readonly ColorScheme[];
+  amoled: boolean;
+  /** The pointer came onto a side's mark (`undefined`: it left it). */
+  onSide: (side: ColorScheme | undefined, pointerType: string) => void;
+}) {
+  const mark = (side: ColorScheme) => {
+    const has = schemes.includes(side);
+    const Icon =
+      side === "light" ? SunIcon : amoled ? FilledMoonIcon : MoonIcon;
+    const name = side === "light" ? "Light" : amoled ? "AMOLED" : "Dark";
+    return (
+      <span
+        aria-hidden
+        data-slot="scheme-mark"
+        data-side={side}
+        title={has ? name : `No ${side} palette`}
+        className={cn("flex", !has && "opacity-25")}
+        onPointerEnter={
+          has ? (event) => onSide(side, event.pointerType) : undefined
+        }
+        onPointerLeave={
+          has ? (event) => onSide(undefined, event.pointerType) : undefined
+        }
+      >
+        <Icon aria-hidden className="size-3" />
+      </span>
+    );
+  };
   return (
-    <span
-      className="flex shrink-0 gap-0.5 text-muted-foreground"
-      title={schemes.map((s) => (s === "light" ? "Light" : "Dark")).join(" + ")}
-    >
-      <SunIcon
-        aria-hidden
-        className={cn("size-3", !schemes.includes("light") && "opacity-25")}
-      />
-      <MoonIcon
-        aria-hidden
-        className={cn("size-3", !schemes.includes("dark") && "opacity-25")}
-      />
+    <span className="flex shrink-0 gap-0.5 text-muted-foreground">
+      {mark("light")}
+      {mark("dark")}
     </span>
   );
 }
 
-/** "(dark only)" for a variant only some of the theme's palettes define. */
-function onlyOn(theme: TerminalTheme, variant: Variant): string | null {
-  const defining = schemesDefining(theme, variant.id);
-  if (defining.length >= schemesOf(theme).length) return null;
-  return defining.length === 1 ? `(${defining[0]} only)` : null;
-}
-
 const subId = (theme: string, variant: string) => `sub:${theme}:${variant}`;
+const keyOf = ({ row, side }: Target) => `${row.id}:${side ?? ""}`;
 
 /**
  * Theme picker for one slot of the provider's store: a filter box, Auto /
- * Light / Dark, and the themes with their variants in submenus. Whatever is
- * highlighted previews on the page; a pick commits it.
+ * Light / Dark with Use AMOLED behind the ▾, and the themes with their
+ * variants in submenus their chevron opens. What the pointer rests on, a row
+ * or one of its ☀ ☾ marks, previews on the page; a pick commits it.
  */
 export function ThemeMenu({
   slot = "ui",
@@ -213,14 +275,22 @@ export function ThemeMenu({
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const menu = useRef<FilterMenuHandle>(null);
+  // The next preview, after a dwell or a settle; one at a time.
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const leaving = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Idle until the pointer has rested once; previewing, a move repaints
+  // after SETTLE_MS rather than DWELL_MS.
+  const phase = useRef<"idle" | "waiting" | "previewing">("idle");
+  // What the preview follows: the highlighted row, or a mark on it.
+  const target = useRef<Target | null>(null);
+  const mark = useRef<Target | null>(null);
   // Whether this menu has a preview showing, so closing or unmounting one
   // menu never clears another's.
   const previewing = useRef(false);
 
   const { pref, setPref, preview } = ui;
   const style = useStyle();
-  // The committed style's, so hovering another style leaves the list alone.
+  // The committed style's, so a preview of another style leaves the list alone.
   const uiThemes = useMemo(
     () => themesShownFor(ui.themes, style.committed),
     [ui.themes, style.committed],
@@ -244,14 +314,17 @@ export function ThemeMenu({
   // A first terminal pick starts from the UI's mode.
   const current: ThemePick = committed ??
     pref.ui ?? { theme: "", mode: "system" };
+  const amoled = current.amoled === true;
   const committedTheme = following
     ? undefined
     : themes.find((t) => t.id === current.theme);
   const showFollow = slot === "terminal" && slots.ui;
 
-  const cancelSettle = () => {
+  const cancelTimers = () => {
     if (timer.current !== null) clearTimeout(timer.current);
+    if (leaving.current !== null) clearTimeout(leaving.current);
     timer.current = null;
+    leaving.current = null;
   };
   const show = (next: ThemePreview | null) => {
     if (next === null && !previewing.current) return;
@@ -263,12 +336,14 @@ export function ThemeMenu({
   useEffect(
     () => () => {
       if (timer.current !== null) clearTimeout(timer.current);
+      if (leaving.current !== null) clearTimeout(leaving.current);
       showRef.current(null);
     },
     [],
   );
 
-  const previewOf = (row: Row | null): ThemePreview | null => {
+  const previewOf = (next: Target | null): ThemePreview | null => {
+    const row = next?.row ?? null;
     if (row === null || row.kind === "customize") return null;
     if (row.kind === "follow") return { terminal: "follow" };
     const theme = row.theme as TerminalTheme;
@@ -281,55 +356,120 @@ export function ThemeMenu({
             (row.variant as Variant).id,
             systemDark ? "dark" : "light",
           );
-    return { [slot]: pick };
+    return { [slot]: next?.side ? { ...pick, mode: next.side } : pick };
   };
 
-  const settle = (next: ThemePreview | null) => {
-    cancelSettle();
+  /** Back to the commit with no preview pending, so the next waits its dwell again. */
+  const goIdle = () => {
+    cancelTimers();
+    phase.current = "idle";
+    target.current = null;
+  };
+
+  /** Shows `next` after `ms`, unless something else comes first. */
+  const later = (ms: number, next: () => void) => {
+    if (timer.current !== null) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       timer.current = null;
-      show(next);
-    }, SETTLE_MS);
+      next();
+    }, ms);
   };
 
-  // What leaving a style button shows again: the highlighted row's preview.
-  const highlighted = useRef<Row | null>(null);
-  // The style button the pointer last moved over, and where it was then.
-  const styleHovered = useRef<string | null>(null);
-  const stylePointer = useRef<{ x: number; y: number } | null>(null);
-  const onHighlight = (row: Row | null) => {
-    highlighted.current = row;
-    styleHovered.current = null;
-    cancelSettle();
-    if (!open) return;
-    settle(previewOf(row));
+  /** The pointer rests on `next`: a dwell first, then a settle per move. */
+  const pointAt = (next: Target) => {
+    if (leaving.current !== null) clearTimeout(leaving.current);
+    leaving.current = null;
+    if (target.current && keyOf(target.current) === keyOf(next)) return;
+    target.current = next;
+    if (phase.current === "previewing") {
+      later(SETTLE_MS, () => show(previewOf(next)));
+      return;
+    }
+    phase.current = "waiting";
+    later(DWELL_MS, () => {
+      phase.current = "previewing";
+      show(previewOf(next));
+    });
+  };
+
+  const onHighlight = (
+    row: Row | null,
+    { by }: { by: "pointer" | "keys" | "reset" },
+  ) => {
+    if (!open || by === "reset") {
+      goIdle();
+      show(null);
+      return;
+    }
+    if (by === "keys") {
+      if (leaving.current !== null) clearTimeout(leaving.current);
+      leaving.current = null;
+      phase.current = "previewing";
+      const next = row && { row };
+      target.current = next;
+      later(SETTLE_MS, () => show(previewOf(next)));
+      return;
+    }
+    if (row !== null) {
+      // The pointer may have come straight onto one of the row's marks.
+      pointAt(mark.current?.row.id === row.id ? mark.current : { row });
+      return;
+    }
+    // Off the list and the submenu: nothing waits any more, and what shows
+    // goes once the pointer has stayed away.
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    target.current = null;
+    if (phase.current !== "previewing") {
+      phase.current = "idle";
+      return;
+    }
+    if (leaving.current !== null) clearTimeout(leaving.current);
+    leaving.current = setTimeout(() => {
+      leaving.current = null;
+      phase.current = "idle";
+      show(null);
+    }, LEAVE_MS);
+  };
+
+  /** The pointer onto a side's mark of `row`, or off it back onto the row. */
+  const onSide = (
+    row: Row,
+    side: ColorScheme | undefined,
+    pointerType: string,
+  ) => {
+    // A touch has no hover to preview with.
+    if (pointerType === "touch") return;
+    mark.current = side === undefined ? null : { row, side };
+    // A row not yet highlighted takes the pointer through FilterMenu next.
+    if (target.current?.row.id !== row.id) return;
+    pointAt({ row, side });
   };
 
   const pickStyle = (id: string) => {
-    cancelSettle();
+    goIdle();
     previewing.current = false;
     style.setStyle(id);
+    // Reports null, and setPref already showed the commit.
     menu.current?.resetHighlight();
-    // resetHighlight reports null, and setPref already showed the commit.
-    cancelSettle();
   };
 
   const onOpenChange = (next: boolean) => {
     setOpen(next);
     if (!next) {
-      cancelSettle();
+      goIdle();
       show(null);
     }
   };
 
   const commit = (pick: ThemePick | undefined) => {
-    cancelSettle();
+    goIdle();
     previewing.current = false;
     setPref({ ...pref, [slot]: pick });
   };
 
   const onSelect = (row: Row) => {
-    cancelSettle();
+    goIdle();
     if (row.kind === "customize") {
       show(null);
       onCustomize?.(undefined, slot);
@@ -344,18 +484,30 @@ export function ThemeMenu({
     );
   };
 
+  /** A change in the header commits at once, the highlight back on the commit. */
+  const commitHere = (pick: ThemePick) => {
+    commit(pick);
+    // Reports null, and setPref already showed the commit.
+    menu.current?.resetHighlight();
+  };
+
   const setMode = (mode: ThemeMode) => {
     if (committed === undefined) return;
-    commit({ ...committed, mode });
-    menu.current?.resetHighlight();
-    // resetHighlight reports null, and setPref already showed the commit.
-    cancelSettle();
+    commitHere({ ...committed, mode });
+  };
+
+  const setAmoled = (on: boolean) => {
+    if (committed === undefined) return;
+    const next: ThemePick = { ...committed };
+    if (on) next.amoled = true;
+    else delete next.amoled;
+    commitHere(next);
   };
 
   const submenus = useMemo(() => {
     const out = new Map<string, Row[]>();
     for (const theme of themes) {
-      const variants = variantsOf(theme);
+      const variants = menuVariantsOf(theme);
       if (variants.length < 2) continue;
       out.set(
         theme.id,
@@ -385,7 +537,7 @@ export function ThemeMenu({
         ) {
           return [row];
         }
-        return variantsOf(theme)
+        return menuVariantsOf(theme)
           .filter((v) => v.id !== "default" && matchText(v.label, q))
           .map((variant) => ({
             id: `variant:${theme.id}:${variant.id}`,
@@ -444,9 +596,17 @@ export function ThemeMenu({
 
   const close = () => {
     setOpen(false);
-    cancelSettle();
+    goIdle();
     show(null);
   };
+
+  const marksOf = (row: Row, schemes: readonly ColorScheme[]) => (
+    <SchemeMarks
+      schemes={schemes}
+      amoled={amoled}
+      onSide={(side, pointerType) => onSide(row, side, pointerType)}
+    />
+  );
 
   const renderRow = (row: Row, state: { highlighted: boolean }): ReactNode => {
     const Swatch = slot === "ui" ? UiSwatch : TerminalSwatch;
@@ -472,7 +632,6 @@ export function ThemeMenu({
     const theme = row.theme as TerminalTheme;
     if (row.kind === "variant") {
       const variant = row.variant as Variant;
-      const only = onlyOn(theme, variant);
       return (
         <>
           <Swatch theme={theme as Theme} variant={variant.id} />
@@ -481,8 +640,8 @@ export function ThemeMenu({
               <span className="text-muted-foreground">{theme.label} › </span>
             )}
             <MatchedText text={variant.label} query={query.trim()} />
-            {only && <span className="text-muted-foreground"> {only}</span>}
           </span>
+          {marksOf(row, schemesDefining(theme, variant.id))}
         </>
       );
     }
@@ -520,7 +679,7 @@ export function ThemeMenu({
             <PencilIcon />
           </Button>
         )}
-        <SchemeMarks theme={theme} />
+        {marksOf(row, schemesOf(theme))}
       </>
     );
   };
@@ -536,28 +695,8 @@ export function ThemeMenu({
         <SegmentedControlItem
           key={id}
           value={id}
+          // Keeps focus, and so the keys, in the filter box.
           onMouseDown={(event) => event.preventDefault()}
-          onPointerMove={(event) => {
-            // A move where the pointer already was is the layout's too.
-            const at = stylePointer.current;
-            if (at && at.x === event.clientX && at.y === event.clientY) return;
-            stylePointer.current = { x: event.clientX, y: event.clientY };
-            if (styleHovered.current === id) return;
-            styleHovered.current = id;
-            settle({ style: id });
-          }}
-          onPointerLeave={(event) => {
-            // The preview redraws the menu in the hovered style's sizes,
-            // which moves this button out from under a pointer that never
-            // moved; that leave is the layout's, and taking it would flip
-            // the preview back and forth for as long as the pointer rests.
-            const at = stylePointer.current;
-            if (at && at.x === event.clientX && at.y === event.clientY) return;
-            styleHovered.current = null;
-            settle(previewOf(highlighted.current));
-          }}
-          onFocus={() => settle({ style: id })}
-          onBlur={() => settle(previewOf(highlighted.current))}
         >
           {label}
         </SegmentedControlItem>
@@ -565,15 +704,19 @@ export function ThemeMenu({
     </SegmentedControl>
   );
 
+  const schemes = committedTheme ? schemesOf(committedTheme) : [];
+  const noSide = (side: ColorScheme) =>
+    `${committedTheme?.label ?? "This theme"} has no ${side} palette`;
+  const darkUsable = !following && schemes.includes("dark");
   const modes = (
     <SegmentedControl
       aria-label="Mode"
       value={following ? undefined : committed?.mode}
       onValueChange={(mode) => setMode(mode as ThemeMode)}
-      className="mx-2 mt-2 mb-1 auto-cols-fr"
+      // Three equal choices, then the ▾ as narrow as its chevron.
+      className="mx-2 mt-2 mb-1 grid-cols-[1fr_1fr_1fr_auto]"
     >
-      {MODES.map(({ mode, label, Icon }) => {
-        const schemes = committedTheme ? schemesOf(committedTheme) : [];
+      {modesOf(amoled).map(({ mode, label, Icon }) => {
         const usable =
           !following &&
           (mode === "system" ? schemes.length === 2 : schemes.includes(mode));
@@ -582,7 +725,7 @@ export function ThemeMenu({
           ? "Follows the UI theme"
           : usable
             ? undefined
-            : `${committedTheme?.label ?? "This theme"} has no ${missing} palette`;
+            : noSide(missing);
         return (
           <SegmentedControlItem
             key={mode}
@@ -596,6 +739,22 @@ export function ThemeMenu({
           </SegmentedControlItem>
         );
       })}
+      <SegmentedControlMenu
+        aria-label="Mode options"
+        disabled={!darkUsable}
+        onMouseDown={(event) => event.preventDefault()}
+        title={
+          following
+            ? "Follows the UI theme"
+            : darkUsable
+              ? undefined
+              : noSide("dark")
+        }
+      >
+        <DropdownMenuCheckboxItem checked={amoled} onCheckedChange={setAmoled}>
+          {AMOLED_LABEL}
+        </DropdownMenuCheckboxItem>
+      </SegmentedControlMenu>
     </SegmentedControl>
   );
   const header = (
@@ -611,7 +770,9 @@ export function ThemeMenu({
       : current.mode === "system"
         ? MonitorIcon
         : current.mode === "dark"
-          ? MoonIcon
+          ? amoled
+            ? FilledMoonIcon
+            : MoonIcon
           : SunIcon;
   const label = slot === "ui" ? "Theme" : "Terminal theme";
 
@@ -632,6 +793,7 @@ export function ThemeMenu({
           ? submenus.get(row.theme.id)
           : undefined
       }
+      openSubmenuOn="click"
       selectedSubmenuId={
         following ? undefined : subId(current.theme, committedVariant)
       }

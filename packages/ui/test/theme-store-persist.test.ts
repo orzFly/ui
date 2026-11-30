@@ -63,13 +63,24 @@ describe("persistPref: false", () => {
   it.each([
     ["system", { ui: { theme: "solarized", mode: "system" } }],
     ["light", { ui: { theme: "github", mode: "light" } }],
-    ["a variant", { ui: { theme: "github", mode: "dark", variant: "amoled" } }],
+    [
+      "a variant",
+      { ui: { theme: "catppuccin", mode: "dark", variant: "frappe" } },
+    ],
+    ["AMOLED", { ui: { theme: "github", mode: "system", amoled: true } }],
     ["one palette", { ui: { theme: "dracula", mode: "dark" } }],
     [
       "a terminal pick",
       {
         ui: { theme: "solarized", mode: "system" },
         terminal: { theme: "nord", mode: "dark" },
+      },
+    ],
+    [
+      "an AMOLED terminal pick",
+      {
+        ui: { theme: "solarized", mode: "system" },
+        terminal: { theme: "nord", mode: "dark", amoled: true },
       },
     ],
   ] as const)("boots on the painted pick under %s", (_, pref) => {

@@ -273,8 +273,8 @@ function BuiltinThemes() {
       </ProseTable>
       {themeTable.amoledEverywhere && (
         <p className="my-4 leading-prose">
-          Every dark palette also has an AMOLED variant, which makes the
-          background true black.
+          Every dark side can be shown in AMOLED, which makes the background
+          true black.
         </p>
       )}
     </>

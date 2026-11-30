@@ -105,12 +105,33 @@ describe("useSyntaxTheme", () => {
       dark: {
         ...(dracula.dark as NonNullable<Theme["dark"]>),
         variants: {
+          soft: { label: "Soft", syntax: "dracula-soft" },
+        },
+      },
+    };
+    createStore([tinted]).setPref({
+      ui: { theme: "tinted", mode: "dark", variant: "soft" },
+    });
+    const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
+    expect(result.current).toEqual({
+      light: "dracula-soft",
+      dark: "dracula-soft",
+    });
+  });
+
+  it("takes the syntax of a dark side's own AMOLED form in AMOLED", () => {
+    const tinted: Theme = {
+      id: "tinted",
+      label: "Tinted",
+      dark: {
+        ...(dracula.dark as NonNullable<Theme["dark"]>),
+        variants: {
           amoled: { label: "AMOLED", syntax: "dracula-soft" },
         },
       },
     };
     createStore([tinted]).setPref({
-      ui: { theme: "tinted", mode: "dark", variant: "amoled" },
+      ui: { theme: "tinted", mode: "dark", amoled: true },
     });
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
     expect(result.current).toEqual({
@@ -166,7 +187,7 @@ describe("useSyntaxTheme", () => {
     // AMOLED Dracula has no syntax of its own, so it is the same pair.
     act(() =>
       store.setPref({
-        ui: { theme: "dracula", mode: "dark", variant: "amoled" },
+        ui: { theme: "dracula", mode: "dark", amoled: true },
       }),
     );
     expect(first.result.current).toBe(second.result.current);
@@ -212,7 +233,7 @@ describe("a palette's own syntax theme", () => {
     rerender();
     act(() =>
       store.setPref({
-        ui: { theme: "prohibitorum", mode: "dark", variant: "amoled" },
+        ui: { theme: "prohibitorum", mode: "dark", amoled: true },
       }),
     );
     expect(result.current.dark).toBe("orz-prohibitorum-graphite-dark");

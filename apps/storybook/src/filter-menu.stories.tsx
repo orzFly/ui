@@ -325,6 +325,15 @@ export const WithSubmenus: Story = {
 };
 
 /**
+ * With `openSubmenuOn="click"` a highlight only highlights: a city's
+ * districts open from its chevron, or on →, and close once the highlight
+ * moves to another city, ← or Escape.
+ */
+export const SubmenusOnClick: Story = {
+  args: { ...WithSubmenus.args, openSubmenuOn: "click" },
+};
+
+/**
  * A region picks the whole region; its submenu lists the stops in it, with a
  * filter box of its own. The box takes the keys once the pointer enters the
  * submenu, or on → from the menu's box; ← at its start or Escape hand them

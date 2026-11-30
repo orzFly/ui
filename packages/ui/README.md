@@ -109,20 +109,22 @@ A store with only a UI slot still writes the UI pick's terminal tokens, so an AN
 anywhere on the page works without a slot of its own. A store with only a terminal slot writes the
 terminal tokens alone and leaves `color-scheme`, `.dark` and `data-theme` to the page.
 
-The pick is one theme, a mode and an optional variant per slot:
+The pick is one theme, a mode, an optional variant and AMOLED per slot:
 
 ```ts
 store.setPref({
-  ui: { theme: "github", mode: "light" },
-  terminal: { theme: "dracula", mode: "dark", variant: "amoled" },
+  ui: { theme: "catppuccin", mode: "system", variant: "frappe" },
+  terminal: { theme: "dracula", mode: "dark", amoled: true },
 });
 ```
 
 - `mode` is `"system"`, `"light"` or `"dark"`. On a theme with one palette it is always that
   palette's side.
 - `variant` names one variant for the whole theme. A palette that does not define it shows its
-  default, so AMOLED Solarized under `system` is default Solarized Light by day and AMOLED Solarized
-  Dark at night.
+  default, so Catppuccin Frappé under `system` is Latte by day and Frappé at night.
+- `amoled: true` draws the dark side in true black wherever the pick shows it: always under
+  `"dark"`, at night under `"system"`, over any variant. A theme with no dark side drops it, and
+  picking another theme or variant keeps it, as the mode is kept.
 - Every read and write normalizes the pref against the current lists: an unknown theme falls back
   to the first theme of the list the app passed, under `system`, or to following for a terminal
   pick.
@@ -166,12 +168,13 @@ and scopes the rule to it, so stores on different roots never repaint each other
 plain `:root` specificity, so a stylesheet loaded later, or a `:root:root` selector, can still
 retune a token for every theme.
 
-- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, pick, setPref }`: the UI
-  slot's normalized pref and list, the resolved theme object, the color scheme on screen, the
-  variant that side shows, and the pick on screen (`pref.ui`, or a preview's, fitted to its theme).
-  Outside a provider it reports the default theme, light, and ignores `setPref`.
-- `useTerminalTheme()` returns `{ following, themes, theme, colorScheme, variant, tokens }` for the
-  terminal slot.
+- `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, amoled, pick, setPref }`: the
+  UI slot's normalized pref and list, the resolved theme object, the color scheme on screen, the
+  variant that side shows, whether it is drawn in AMOLED, and the pick on screen (`pref.ui`, or a
+  preview's, fitted to its theme). Outside a provider it reports the default theme, light, and
+  ignores `setPref`.
+- `useTerminalTheme()` returns `{ following, themes, theme, colorScheme, variant, amoled, tokens }`
+  for the terminal slot.
 - Both also return `preview`, `customThemes` and `setCustomThemes` (below). Outside a provider the
   list is empty and the two calls are ignored.
 - `useThemeSlots()` returns `{ ui, terminal }`: which slots the store has. The two hooks fall back
@@ -183,8 +186,12 @@ retune a token for every theme.
 ### Theme menu
 
 `<ThemeMenu />` from `@orz/ui/components/theme-menu` is a ready-made picker: an icon button opening
-a filter box, an Auto / Light / Dark switch, and the themes, each with its variants in a submenu.
-Whatever is highlighted previews on the whole page after resting 80 ms, and a pick commits it.
+a filter box, an Auto / Light / Dark switch with Use AMOLED behind its ▾, and the themes, each with
+its variants in a submenu its › opens. ☀ and ☾ after a row mark the sides it has, the moon filled
+under Use AMOLED. What the pointer rests on, a row or one of its marks (which shows that side),
+previews on the whole page after 500 ms; once a preview shows, the next follows after 80 ms, and
+the arrow keys preview after 80 ms from the start. The pointer away from the list for 300 ms shows
+the commit again. A pick commits it, as the mode row and Use AMOLED do at once.
 
 ```tsx
 <ThemeMenu />                                  // the UI pick
@@ -194,8 +201,8 @@ Whatever is highlighted previews on the whole page after resting 80 ms, and a pi
 
 - `slot` is `"ui"` (default) or `"terminal"`. A picker whose slot the store lacks renders nothing.
   The terminal picker adds a "Same as UI" row and a Terminal only group.
-- With more than one style offered, the UI picker adds a Style row above the modes, previewing a
-  style while it is hovered or focused, and lists only the picked style's themes.
+- With more than one style offered, the UI picker adds a Style row above the modes, switching on
+  a click, and lists only the picked style's themes.
 - `onCustomize` adds a "Custom themes…" row, which calls it with no id, and an edit button on each
   custom theme's row, which calls it with that theme's id. The second argument is the menu's slot,
   so a new theme opened from the terminal menu is a terminal theme; a callback that takes only the
@@ -343,13 +350,14 @@ useEffect(() => {
 ### Storage
 
 `storageKey` holds the pref as JSON:
-`{"ui":{"theme":"github","mode":"light"},"terminal":{"theme":"dracula","mode":"dark"}}`. A default
-variant and a following terminal are left out.
+`{"ui":{"theme":"github","mode":"system","amoled":true},"terminal":{"theme":"dracula","mode":"dark"}}`.
+A default variant, `amoled` when it is off, and a following terminal are left out.
 
 Prefs stored by earlier versions of `@orz/ui` are read and rewritten in this shape on the next
 write. A plain slug such as `solarized-dark` becomes `{ theme: "solarized", mode: "dark" }`, and
-`system`, `light` and `dark` map onto the `default` theme. An app that keeps its old `storageKey`
-keeps its users' themes.
+`system`, `light` and `dark` map onto the `default` theme. A pick whose variant was `amoled`,
+remembered ones in `uiByStyle` included, becomes `amoled: true` with no variant. An app that keeps
+its old `storageKey` keeps its users' themes.
 
 When the app keeps the pick on its server, keep `persistPref` on and hand the server's answer to
 `setPref` when it arrives. Until then the store shows the copy in `storageKey`, so a reload paints
@@ -528,8 +536,11 @@ const rows = FRUIT.filter((fruit) => matchText(fruit.label, query));
 On opening, the query is cleared and the highlight rests on `selectedId`. `onHighlight(row)` reports
 each highlight the user moves to, and `onHighlight(null)` a return to the committed state (the
 highlight resting on `selectedId`, the pointer leaving the list, the menu closing), which is what a
-live preview needs. A control in `header` that commits at once puts the highlight back through the
-`ref`'s `resetHighlight()`.
+live preview needs. Its second argument, `{ by }`, says what moved it: `"pointer"`, `"keys"`
+(arrows and typing), or `"reset"` (opening and closing, the query clearing, `resetHighlight()`), so
+a preview can wait for the pointer to rest and follow the keys at once. A control in `header` that
+commits at once puts the highlight back through the `ref`'s `resetHighlight()`. Short of room, only
+the list scrolls: `header` keeps its height.
 
 Rows can carry a submenu: `getSubmenu(row)` returns its rows (ids unique across the whole menu), and
 `selectedSubmenuId` checks one of them. The submenu opens beside a row the user highlights, by
@@ -538,7 +549,9 @@ with the caret at the end of the query enters it, ← and Escape come back, and 
 `onSelect` receive its rows like any other. The pointer can cut across other rows on its way to the
 submenu without moving the highlight. A row with a submenu is a split button: clicking the row picks
 it, and clicking its chevron, past the divider, opens the submenu instead. `submenuLabel(row)` names
-the submenu's listbox.
+the submenu's listbox. `openSubmenuOn="click"` opens a submenu only from its chevron or →: a
+highlight then only highlights, the chevron takes a hover of its own, and moving the highlight to
+another row, ← or Escape close the submenu again. The default, `"highlight"`, is the behaviour above.
 
 A row that is a place (a project in a switcher, a page) goes by a link. `rowLink(row)` returns its
 `href`, and the row is drawn as an `a` to it; or a router's link with no children, and the row is

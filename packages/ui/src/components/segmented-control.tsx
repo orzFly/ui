@@ -8,6 +8,7 @@ import {
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
@@ -59,6 +60,31 @@ const INTENT = {
 const INTENT_LOOK =
   "not-aria-pressed:[&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink";
 
+// Each mode is a key, as a button is, the keys joined edge over edge so one
+// line parts two; the chosen one is held down, as a toggle that is on is, its
+// edge drawn over its neighbours'. Grey: the primary's tint would read as the
+// secondary button, an action. On touch at least the touch spacing wide: the
+// segments join, so room beside one would part them, and one holding only an
+// icon would share a tap. Under raymond flat until the pointer raises it by a
+// pixel, and the held one sunk by a pixel over the face dithered with its
+// highlight, as a latched toolbar button is; all in the window text.
+const KEY =
+  "relative inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch raymond:border-0 raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
+/** A segment, held while it is the value. */
+const PRESSED_KEY =
+  "enabled:not-aria-pressed:hover:bg-key-hover aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+/** The menu's key, held while its menu is open. */
+const OPEN_KEY =
+  "enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:z-1 data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed raymond:enabled:not-data-[state=open]:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:data-[state=open]:bg-(--3d-highlight) raymond:data-[state=open]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=open]:bg-size-[2px_2px] raymond:data-[state=open]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+
+// A run with a menu: the segments share the room as ever, and the menu's key
+// stays as narrow as its chevron.
+const WITH_MENU = "grid-cols-[repeat(var(--segments),auto)_min-content]";
+
+/** Off a toolbar, small type; on one, the bar's type. */
+const keyType = (inToolbar: boolean, size: ToolbarSize) =>
+  inToolbar ? [textType(size), ICON[size]] : OFF_BAR_TYPE[size];
+
 interface Segment {
   label: React.ReactNode;
   disabled: boolean;
@@ -78,6 +104,12 @@ const SegmentedControlContext = React.createContext<{
   /** Writes a segment in, or its latest label and state. */
   register: (value: string, segment: Segment) => void;
   unregister: (value: string) => void;
+  /**
+   * Tells the run it ends in a menu, `null` once the menu is gone. On a
+   * toolbar it hands over the menu's items, for the dropdown and the ⋯ menu
+   * the run may collapse to; off one, `true`.
+   */
+  setMenu: (items: React.ReactNode) => void;
 }>({
   value: undefined,
   onPress: () => {},
@@ -86,12 +118,16 @@ const SegmentedControlContext = React.createContext<{
   size: "default",
   register: () => {},
   unregister: () => {},
+  setMenu: () => {},
 });
 
 /**
  * One of two or three modes of a tool, side by side, the pressed one marked: a hex editor's
  * typing mode, a light or dark switch. It acts the moment one is pressed. Name it with
  * `aria-label`; `value` with `onValueChange` controls it, `defaultValue` leaves it to itself.
+ *
+ * A setting that changes one of the choices, rather than being one, goes in a
+ * `SegmentedControlMenu` at the end of the run.
  *
  * In a `Toolbar` it takes the bar's `size`, as tall as its commands and in their type. Short
  * of room there it becomes a dropdown of its value (`collapse="dropdown"`),
@@ -154,6 +190,7 @@ function SegmentedControl({
   const unregister = React.useCallback((key: string) => {
     if (segments.current.delete(key)) setVersion((v) => v + 1);
   }, []);
+  const [menu, setMenu] = React.useState<React.ReactNode>(null);
 
   const item = React.useContext(ToolbarItemContext);
   const name = props["aria-label"];
@@ -163,6 +200,15 @@ function SegmentedControl({
         {segment.label}
       </DropdownMenuRadioItem>
     ));
+  // The run's menu follows its choices, wherever the run has collapsed to.
+  const menuItems = () =>
+    menu !== null &&
+    menu !== true && (
+      <>
+        <DropdownMenuSeparator />
+        {menu}
+      </>
+    );
   const probe = React.useRef<HTMLButtonElement>(null);
   const items = React.useRef<HTMLDivElement>(null);
   const unit = useToolbarUnit({
@@ -182,6 +228,7 @@ function SegmentedControl({
           >
             {choices()}
           </DropdownMenuRadioGroup>
+          {menuItems()}
         </>
       ),
     },
@@ -213,6 +260,7 @@ function SegmentedControl({
       size,
       register,
       unregister,
+      setMenu,
     }),
     [value, onPress, inToolbar, dropdown, size, register, unregister],
   );
@@ -228,10 +276,19 @@ function SegmentedControl({
           ref={composed}
           data-slot="segmented-control"
           data-collapsed={dropdown ? "" : undefined}
+          style={
+            menu === null
+              ? props.style
+              : ({
+                  "--segments": segments.current.size,
+                  ...props.style,
+                } as React.CSSProperties)
+          }
           // Under raymond a run of toolbar buttons only one of which latches,
           // as WordPad's alignment: on the face, with no track of its own.
           className={cn(
             "grid grid-flow-col",
+            menu !== null && WITH_MENU,
             !dropdown && TRACK[size],
             // As a dropdown, the button alone, on no track.
             dropdown && "relative",
@@ -283,6 +340,7 @@ function SegmentedControl({
                 >
                   {choices()}
                 </DropdownMenuRadioGroup>
+                {menuItems()}
               </DropdownMenuContent>
             </DropdownMenu>
           )}
@@ -352,23 +410,11 @@ function SegmentedControlItem({
         onClick?.(event);
         if (!event.defaultPrevented) context.onPress(value);
       }}
-      // Under raymond flat until the pointer raises it by a pixel, and the
-      // pressed one sunk by a pixel over the face dithered with its
-      // highlight, as a latched toolbar button is; all in the window text.
-      // Each mode is a key, as a button is, the keys joined edge over edge
-      // so one line parts two; the chosen one is held down, as a toggle
-      // that is on is, its edge drawn over its neighbours'. Grey: the
-      // primary's tint would read as the secondary button, an action; a
-      // segment with an intent is a verdict, and held in its colour's tint.
-      // On touch at least the touch spacing wide: the segments join, so room
-      // beside one would part them, and one holding only an icon would share
-      // a tap.
+      // A segment with an intent is a verdict, and held in its colour's tint.
       className={cn(
-        "relative inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-pressed:hover:bg-key-hover focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed touch:hit-area touch:min-w-touch raymond:border-0",
-        context.inToolbar
-          ? [textType(context.size), ICON[context.size]]
-          : OFF_BAR_TYPE[context.size],
-        "raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        KEY,
+        PRESSED_KEY,
+        keyType(context.inToolbar, context.size),
         intent && [INTENT[intent], INTENT_LOOK],
         className,
       )}
@@ -380,4 +426,54 @@ function SegmentedControlItem({
   return <RovingItem disabled={disabled}>{button}</RovingItem>;
 }
 
-export { SegmentedControl, SegmentedControlItem };
+/**
+ * A menu at the end of a SegmentedControl's run: a key joined to the segments, holding a setting
+ * that changes one of the choices rather than being one (Use AMOLED beside Auto / Light / Dark).
+ * It is no choice itself; its key is held while its menu is open. Name it with `aria-label`; its
+ * children are DropdownMenu items. In a Toolbar, collapsed to a dropdown or in the ⋯, its items
+ * follow the choices after a separator.
+ */
+function SegmentedControlMenu({
+  className,
+  disabled,
+  children,
+  ref,
+  ...props
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  "aria-label": string;
+  /** The menu's items. */
+  children: React.ReactNode;
+}) {
+  const context = React.useContext(SegmentedControlContext);
+  const { setMenu, inToolbar } = context;
+  React.useLayoutEffect(() => {
+    setMenu(inToolbar ? children : true);
+  });
+  React.useLayoutEffect(() => () => setMenu(null), [setMenu]);
+  const menu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild disabled={disabled}>
+        <button
+          {...props}
+          ref={ref}
+          type="button"
+          data-slot="segmented-control-menu"
+          className={cn(
+            KEY,
+            OPEN_KEY,
+            keyType(inToolbar, context.size),
+            "px-1.5",
+            className,
+          )}
+        >
+          <ChevronDownIcon aria-hidden />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+    </DropdownMenu>
+  );
+  if (!context.roving) return menu;
+  return <RovingItem disabled={disabled}>{menu}</RovingItem>;
+}
+
+export { SegmentedControl, SegmentedControlItem, SegmentedControlMenu };

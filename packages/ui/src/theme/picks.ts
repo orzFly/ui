@@ -8,6 +8,10 @@ import {
 } from "@orz/themes";
 import type { ThemePick, ThemePref } from "./pref.ts";
 
+/** The current pick's AMOLED, which every pick keeps as it keeps the mode. */
+const amoledOf = (current: ThemePick): Pick<ThemePick, "amoled"> =>
+  current.amoled ? { amoled: true } : {};
+
 /**
  * Switching the UI from style `from` to `to`: the UI pick is remembered under
  * `from`, and the one remembered under `to` comes back, or, when its theme is
@@ -32,7 +36,11 @@ export function prefForStyle(
   if (remembered && own.some((t) => t.id === remembered.theme)) {
     next.ui = remembered;
   } else if (first) {
-    next.ui = { theme: first.id, mode: pref.ui?.mode ?? "system" };
+    next.ui = {
+      theme: first.id,
+      mode: pref.ui?.mode ?? "system",
+      ...(pref.ui && amoledOf(pref.ui)),
+    };
   } else if (remembered) {
     // A style with no themes of its own shows every theme.
     next.ui = remembered;
@@ -53,14 +61,14 @@ export function schemesDefining(
 }
 
 /**
- * Picking a theme row: its default variant, the current mode kept as stored.
- * The store fits the mode to a one-palette theme.
+ * Picking a theme row: its default variant, the current mode and AMOLED kept
+ * as stored. The store fits them to a one-palette theme.
  */
 export function pickForTheme(
   current: ThemePick,
   theme: TerminalTheme,
 ): ThemePick {
-  return { theme: theme.id, mode: current.mode };
+  return { theme: theme.id, mode: current.mode, ...amoledOf(current) };
 }
 
 /**
@@ -80,13 +88,13 @@ export function pickForVariant(
       : current.mode;
   const pick: ThemePick = { theme: theme.id, mode };
   if (variantId !== DEFAULT_VARIANT) pick.variant = variantId;
-  return pick;
+  return { ...pick, ...amoledOf(current) };
 }
 
 /**
  * What hovering a variant shows: the pick it would commit, with the mode
  * pinned to a palette that has the variant when the one `system` shows now
- * does not, so hovering AMOLED by day still shows AMOLED.
+ * does not, so hovering a dark-only variant by day still shows it.
  */
 export function previewForVariant(
   current: ThemePick,

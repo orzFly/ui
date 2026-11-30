@@ -46,6 +46,8 @@ export interface ResolvedTheme {
   style: string;
   /** The variant the active side shows ("default" when the picked one is not defined there). */
   variant: string;
+  /** True when the side on screen is drawn in AMOLED. */
+  amoled: boolean;
   /** The pick shown, fitted to `theme`: the committed one, or a preview's. */
   pick: ThemePick;
 }
@@ -56,13 +58,20 @@ export interface ResolvedTerminalTheme {
   theme: TerminalTheme;
   colorScheme: ColorScheme;
   variant: string;
+  /** True when the terminal on screen is drawn in AMOLED. */
+  amoled: boolean;
   tokens: TerminalTokens;
 }
 
 /** A pick by id, or an unsaved theme carried as an object (the editor's draft). */
 export type PreviewPick =
   | ThemePick
-  | { theme: TerminalTheme; mode: ThemeMode; variant?: string };
+  | {
+      theme: TerminalTheme;
+      mode: ThemeMode;
+      variant?: string;
+      amoled?: boolean;
+    };
 
 export interface ThemePreview {
   /**
@@ -164,6 +173,8 @@ export interface ThemeStore {
 interface PaintSide {
   theme: string;
   variant?: string;
+  /** Read back by a store that does not persist its pref; the paint guard reads only the sides. */
+  amoled?: true;
   /** The UI side's style. */
   style?: string;
   light?: string;
@@ -189,6 +200,9 @@ function schemesFor(pick: ThemePick): ColorScheme[] {
   return pick.mode === "system" ? ["light", "dark"] : [pick.mode];
 }
 
+/** How the pick shows a side, for `resolvePalette` and `resolveTerminal`. */
+const optionsOf = (pick: ThemePick) => ({ amoled: pick.amoled === true });
+
 /** A pick and the theme it names (or carries), fitted to each other. */
 interface Shown<T extends TerminalTheme> {
   theme: T;
@@ -206,6 +220,7 @@ function find<T extends TerminalTheme>(
   if (theme === undefined) return null;
   const fitted: ThemePick = { theme: theme.id, mode: pick.mode };
   if (pick.variant !== undefined) fitted.variant = pick.variant;
+  if (pick.amoled === true) fitted.amoled = true;
   return { theme, pick: fitPick(fitted, theme) };
 }
 
@@ -363,6 +378,7 @@ export function createThemeStore({
         side.light && side.dark ? "system" : side.light ? "light" : "dark";
       const pick: ThemePick = { theme: side.theme, mode };
       if (typeof side.variant === "string") pick.variant = side.variant;
+      if (side.amoled === true) pick.amoled = true;
       return pick;
     };
     try {
@@ -432,13 +448,19 @@ export function createThemeStore({
     if (shownUi) {
       const { theme, pick: ui } = shownUi;
       const colorScheme = schemeOf(ui.mode);
-      const palette = resolvePalette(theme, colorScheme, ui.variant);
+      const palette = resolvePalette(
+        theme,
+        colorScheme,
+        ui.variant,
+        optionsOf(ui),
+      );
       if (palette !== null) {
         nextResolved = {
           theme,
           colorScheme,
           style,
           variant: palette.variant,
+          amoled: palette.amoled,
           pick: ui,
         };
         uiTerminal = palette.terminal;
@@ -449,12 +471,18 @@ export function createThemeStore({
     if (shownTerminal) {
       const { theme, pick } = shownTerminal;
       const colorScheme = schemeOf(pick.mode);
-      const own = resolveTerminal(theme, colorScheme, pick.variant);
+      const own = resolveTerminal(
+        theme,
+        colorScheme,
+        pick.variant,
+        optionsOf(pick),
+      );
       nextTerminal = {
         following: false,
         theme,
         colorScheme,
         variant: own?.variant ?? "default",
+        amoled: own?.amoled ?? false,
         tokens: own?.terminal ?? (uiTerminal as TerminalTokens),
       };
     } else {
@@ -464,6 +492,7 @@ export function createThemeStore({
         theme: ui.theme,
         colorScheme: ui.colorScheme,
         variant: ui.variant,
+        amoled: ui.amoled,
         tokens: uiTerminal as TerminalTokens,
       };
     }
@@ -480,8 +509,14 @@ export function createThemeStore({
       const theme = themes.find((t) => t.id === ui.theme) as Theme;
       const side: PaintSide = { theme: ui.theme, style: committedStyle() };
       if (ui.variant) side.variant = ui.variant;
+      if (ui.amoled) side.amoled = true;
       for (const scheme of schemesFor(ui)) {
-        const palette = resolvePalette(theme, scheme, ui.variant);
+        const palette = resolvePalette(
+          theme,
+          scheme,
+          ui.variant,
+          optionsOf(ui),
+        );
         if (palette === null) continue;
         side[scheme] =
           `${renderDeclarations(palette.tokens, scheme, palette.styleTokens)} ${renderTerminalDeclarations(palette.terminal)}`;
@@ -495,8 +530,14 @@ export function createThemeStore({
       ) as TerminalTheme;
       const side: PaintSide = { theme: pick.theme };
       if (pick.variant) side.variant = pick.variant;
+      if (pick.amoled) side.amoled = true;
       for (const scheme of schemesFor(pick)) {
-        const own = resolveTerminal(theme, scheme, pick.variant);
+        const own = resolveTerminal(
+          theme,
+          scheme,
+          pick.variant,
+          optionsOf(pick),
+        );
         if (own !== null)
           side[scheme] = renderTerminalDeclarations(own.terminal);
       }
@@ -579,7 +620,7 @@ export function createThemeStore({
     if (!ui || !theme) return;
     const value: PaintCookie = { style: committedStyle() };
     for (const scheme of schemesFor(ui)) {
-      const palette = resolvePalette(theme, scheme, ui.variant);
+      const palette = resolvePalette(theme, scheme, ui.variant, optionsOf(ui));
       if (palette !== null) value[scheme] = palette.tokens.background;
     }
     // biome-ignore lint/suspicious/noDocumentCookie: synchronous like the localStorage cache beside it, and the Cookie Store API is missing from older Firefox and Safari
@@ -759,9 +800,11 @@ function sameResolved(a: ResolvedTheme | null, b: ResolvedTheme | null) {
       a.colorScheme === b.colorScheme &&
       a.style === b.style &&
       a.variant === b.variant &&
+      a.amoled === b.amoled &&
       a.pick.theme === b.pick.theme &&
       a.pick.mode === b.pick.mode &&
-      a.pick.variant === b.pick.variant)
+      a.pick.variant === b.pick.variant &&
+      a.pick.amoled === b.pick.amoled)
   );
 }
 
@@ -775,6 +818,7 @@ function sameTerminal(
     a.theme === b.theme &&
     a.colorScheme === b.colorScheme &&
     a.variant === b.variant &&
+    a.amoled === b.amoled &&
     same(a.tokens, b.tokens)
   );
 }

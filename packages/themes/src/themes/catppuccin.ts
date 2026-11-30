@@ -1,5 +1,5 @@
 import { amoled } from "../amoled.ts";
-import { grayOf, oklchOf } from "../color.ts";
+import { grayOf } from "../color.ts";
 import { markerOf } from "../marker.ts";
 import { selectionOf } from "../selection.ts";
 import { tagColorsOf } from "../tag.ts";
@@ -386,31 +386,7 @@ for (const [id, name, flavor] of DARK) {
     paletteOf(flavor, name, `catppuccin-${id}`, true, "dark"),
   );
 }
-// amoled() derives from oklch() values only.
-const mochaOklch = {
-  ...darkPalette,
-  tokens: Object.fromEntries(
-    Object.entries(darkPalette.tokens).map(([name, value]) => [
-      name,
-      value.startsWith("#") ? oklchOf(value) : value,
-    ]),
-  ) as Tokens,
-};
-// Mantle sits below Base, so AMOLED takes the sidebar to black with the page;
-// the sidebar's highlight and border keep their contrast with Mantle instead.
-const black = amoled(mochaOklch);
-const onSidebar = amoled({
-  ...mochaOklch,
-  tokens: { ...mochaOklch.tokens, background: mochaOklch.tokens.sidebar },
-}).tokens;
-darkVariants.amoled = {
-  ...black,
-  tokens: {
-    ...black.tokens,
-    "sidebar-accent": onSidebar?.["sidebar-accent"],
-    "sidebar-border": onSidebar?.["sidebar-border"],
-  },
-};
+darkVariants.amoled = amoled(darkPalette);
 
 export const catppuccin: Theme = {
   id: "catppuccin",

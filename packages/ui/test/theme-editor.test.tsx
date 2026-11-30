@@ -168,7 +168,7 @@ describe("ThemeEditor: opening", () => {
   it("starts a new theme from the page's pick without an id", () => {
     const { themes } = setup({
       customs: [sunrise],
-      pref: { ui: { theme: "dracula", mode: "dark", variant: "amoled" } },
+      pref: { ui: { theme: "dracula", mode: "dark" } },
     });
     expect((nameField() as HTMLInputElement).value).toBe("Custom theme");
     expect(tab("Light").textContent).toContain("None");
@@ -178,9 +178,28 @@ describe("ThemeEditor: opening", () => {
     expect(saved?.id).toMatch(/^custom-[0-9a-z]{8}$/);
     expect(saved).toMatchObject({
       label: "Custom theme",
-      dark: { base: { theme: "dracula", variant: "amoled" } },
+      dark: { base: { theme: "dracula" } },
     });
     expect(saved?.light).toBeUndefined();
+  });
+
+  it("starts a new theme on the pick's variant, AMOLED staying part of the pick", () => {
+    const { themes } = setup({
+      customs: [sunrise],
+      pref: {
+        ui: {
+          theme: "catppuccin",
+          mode: "dark",
+          variant: "frappe",
+          amoled: true,
+        },
+      },
+    });
+    fireEvent.click(button("Save"));
+    const saved = themes.getCustomThemes()[1];
+    expect(saved?.dark).toEqual({
+      base: { theme: "catppuccin", variant: "frappe" },
+    });
   });
 
   it("starts a new theme for an id the store does not hold", () => {

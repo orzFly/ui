@@ -24,8 +24,10 @@ const PAIRS: { fg: TokenName; bg: TokenName; min: number; use: string }[] = [
 ];
 
 export function ContrastPairs() {
-  const { theme, colorScheme, variant } = useTheme();
-  const tokens = resolvePalette(theme, colorScheme, variant)?.tokens;
+  const { theme, colorScheme, variant, amoled } = useTheme();
+  const tokens = resolvePalette(theme, colorScheme, variant, {
+    amoled,
+  })?.tokens;
   // The pick lives in the browser, so the server-rendered page cannot show it.
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);

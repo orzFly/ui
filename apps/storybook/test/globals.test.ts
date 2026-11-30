@@ -1,4 +1,9 @@
-import { builtinThemes, schemesOf, variantsOf } from "@orz/themes";
+import {
+  AMOLED_VARIANT,
+  builtinThemes,
+  schemesOf,
+  variantsOf,
+} from "@orz/themes";
 import {
   normalizePref,
   type ThemeMode,
@@ -23,6 +28,10 @@ const normalized = (pref: ThemePref) => normalizePref(pref, slots);
 
 const pick = (theme: string, mode: ThemeMode, variant?: string): ThemePick =>
   variant === undefined ? { theme, mode } : { theme, mode, variant };
+const amoled = (theme: string, mode: ThemeMode, variant?: string) => ({
+  ...pick(theme, mode, variant),
+  amoled: true,
+});
 
 // What the toolbar dropdowns offered before the real ThemeMenu, and the pick
 // preview.tsx's prefOf made of each. Written out by hand: preview.tsx paints on
@@ -48,18 +57,18 @@ const LEGACY_THEME: [string, ThemePick][] = [
   ["tokyo-night_dark", pick("tokyo-night", "dark")],
   ["one-dark_dark", pick("one-dark", "dark")],
   ["monokai_dark", pick("monokai", "dark")],
-  ["default_dark_amoled", pick("default", "dark", "amoled")],
-  ["picotera_dark_amoled", pick("picotera", "dark", "amoled")],
-  ["solarized_dark_amoled", pick("solarized", "dark", "amoled")],
-  ["vs_dark_amoled", pick("vs", "dark", "amoled")],
-  ["github_dark_amoled", pick("github", "dark", "amoled")],
-  ["catppuccin_dark_amoled", pick("catppuccin", "dark", "amoled")],
-  ["gruvbox_dark_amoled", pick("gruvbox", "dark", "amoled")],
-  ["dracula_dark_amoled", pick("dracula", "dark", "amoled")],
-  ["nord_dark_amoled", pick("nord", "dark", "amoled")],
-  ["tokyo-night_dark_amoled", pick("tokyo-night", "dark", "amoled")],
-  ["one-dark_dark_amoled", pick("one-dark", "dark", "amoled")],
-  ["monokai_dark_amoled", pick("monokai", "dark", "amoled")],
+  ["default_dark_amoled", amoled("default", "dark")],
+  ["picotera_dark_amoled", amoled("picotera", "dark")],
+  ["solarized_dark_amoled", amoled("solarized", "dark")],
+  ["vs_dark_amoled", amoled("vs", "dark")],
+  ["github_dark_amoled", amoled("github", "dark")],
+  ["catppuccin_dark_amoled", amoled("catppuccin", "dark")],
+  ["gruvbox_dark_amoled", amoled("gruvbox", "dark")],
+  ["dracula_dark_amoled", amoled("dracula", "dark")],
+  ["nord_dark_amoled", amoled("nord", "dark")],
+  ["tokyo-night_dark_amoled", amoled("tokyo-night", "dark")],
+  ["one-dark_dark_amoled", amoled("one-dark", "dark")],
+  ["monokai_dark_amoled", amoled("monokai", "dark")],
 ];
 // The terminal dropdown had "follow" and the plain palettes, no AMOLED.
 const LEGACY_TERMINAL: [string, ThemePick | undefined][] = [
@@ -78,9 +87,15 @@ function everyPick(): ThemePick[] {
       schemes.length === 2 ? [...schemes, "system"] : schemes;
     for (const mode of modes) {
       for (const { id } of variantsOf(theme)) {
-        const ui = normalized({ ui: pick(theme.id, mode, id) }).ui;
-        if (ui && !out.some((p) => JSON.stringify(p) === JSON.stringify(ui)))
-          out.push(ui);
+        if (id === AMOLED_VARIANT) continue;
+        for (const each of [
+          pick(theme.id, mode, id),
+          amoled(theme.id, mode, id),
+        ]) {
+          const ui = normalized({ ui: each }).ui;
+          if (ui && !out.some((p) => JSON.stringify(p) === JSON.stringify(ui)))
+            out.push(ui);
+        }
       }
     }
   }
@@ -119,10 +134,12 @@ describe("legacy globals", () => {
 describe("round trip", () => {
   const picks = everyPick();
 
-  it("covers the system mode and the variants", () => {
+  it("covers the system mode, the variants and AMOLED", () => {
     expect(picks).toContainEqual(pick("github", "system"));
-    expect(picks).toContainEqual(pick("github", "system", "amoled"));
-    expect(picks).toContainEqual(pick("nord", "dark", "amoled"));
+    expect(picks).toContainEqual(amoled("github", "system"));
+    expect(picks).toContainEqual(amoled("nord", "dark"));
+    expect(picks).toContainEqual(pick("catppuccin", "system", "frappe"));
+    expect(picks).toContainEqual(amoled("catppuccin", "system", "frappe"));
     expect(picks.some((p) => p.theme === "nord" && p.mode === "system")).toBe(
       false,
     );
@@ -142,17 +159,33 @@ describe("round trip", () => {
     expect(encodePick(pick("github", "system"), "ui", DEFAULT)).toBe(
       "github_system",
     );
-    expect(encodePick(pick("github", "system", "amoled"), "ui", DEFAULT)).toBe(
+    expect(encodePick(amoled("github", "system"), "ui", DEFAULT)).toBe(
       "github_system_amoled",
+    );
+    expect(
+      encodePick(amoled("catppuccin", "dark", "frappe"), "ui", DEFAULT),
+    ).toBe("catppuccin_dark_frappe_amoled");
+    expect(encodePick(amoled(DEFAULT, "system"), "ui", DEFAULT)).toBe(
+      `${DEFAULT}_system_amoled`,
     );
     expect(encodePick(pick(DEFAULT, "system"), "terminal", DEFAULT)).toBe(
       `${DEFAULT}_system`,
     );
   });
 
+  it("reads a variant and AMOLED together", () => {
+    expect(decodePick("catppuccin_dark_frappe_amoled", "ui", DEFAULT)).toEqual(
+      amoled("catppuccin", "dark", "frappe"),
+    );
+    expect(decodePick("catppuccin_dark_frappe", "ui", DEFAULT)).toEqual(
+      pick("catppuccin", "dark", "frappe"),
+    );
+  });
+
   it.each([
     pick("custom-ab12cd34", "dark"),
-    pick("custom-ab12cd34", "system", "amoled"),
+    amoled("custom-ab12cd34", "system"),
+    amoled("custom-ab12cd34", "dark", "dim"),
     pick("custom-z9", "light"),
   ])("carries custom id $theme", (p) => {
     for (const slot of ["ui", "terminal"] as Slot[]) {
