@@ -4,10 +4,21 @@ import {
   ContentFallback,
   ContentLoading,
   type ContentProps,
+  type ContentRendererProps,
   type ContentSource,
+  ContentTitleBarControls,
+  ContentTitleBarCopy,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
   useContentTitleBar,
+  useContentTitleBarSlot,
+  useContentView,
 } from "@orz/ui-content";
-import { useEffect, useRef, useState } from "react";
+import {
+  ContentSourceToggle,
+  ContentTextGate,
+} from "@orz/ui-content/attachment";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { loadPostalMime } from "./load-postal-mime.ts";
 import {
   MailError,
@@ -26,6 +37,16 @@ type Raw =
   | { status: "ready"; raw: MailRaw }
   | { status: "too-large" }
   | { status: "error"; error: Error };
+
+/** How long the message is: its bytes, or a string's UTF-16 units, as the limit counts them. */
+function sizeOf(raw: MailRaw): number {
+  return typeof raw === "string" ? raw.length : raw.byteLength;
+}
+
+/** The message as sent, read as UTF-8, a byte that is none read as U+FFFD. */
+function textOf(raw: MailRaw): string {
+  return typeof raw === "string" ? raw : new TextDecoder().decode(raw);
+}
 
 /**
  * The file's bytes from its `url`, which keep an 8bit body in its own charset; else the text
@@ -59,10 +80,8 @@ function useMailRaw(source: FileSource, attempt: number): Raw {
           );
     fetched
       .then((value) => {
-        const size =
-          typeof value === "string" ? value.length : value.byteLength;
         settle(
-          size > MAIL_PREVIEW_MAX_BYTES
+          sizeOf(value) > MAIL_PREVIEW_MAX_BYTES
             ? { status: "too-large" }
             : { status: "ready", raw: value },
         );
@@ -88,17 +107,35 @@ function TooLarge({ source, placement, className }: ContentProps) {
   );
 }
 
+/**
+ * Past the limit: in a card, the note a card draws for text too large; in the viewer, the
+ * download beside why.
+ */
+function TooLargeMail({
+  source,
+  placement,
+  className,
+}: ContentProps & { source: FileSource }) {
+  if (placement === "document") {
+    return <ContentTextGate file={source} placement={placement} refuse />;
+  }
+  return (
+    <TooLarge source={source} placement={placement} className={className} />
+  );
+}
+
 function ParsedMail({
   source,
   raw,
   placement,
+  controlsTarget,
 }: {
   source: FileSource;
   raw: MailRaw;
   placement: ContentProps["placement"];
+  controlsTarget: ContentTitleBarSlot | undefined;
 }) {
   const parsed = useParsedMail(raw);
-  const controlsTarget = useContentTitleBar(source);
   if (parsed.status === "reading") return <MailReading />;
   if (parsed.status === "unavailable") {
     // Alone in the pane, so centred in it. Without a url the fallback is only
@@ -122,24 +159,34 @@ function ParsedMail({
   return <MailView mail={parsed.mail} controlsTarget={controlsTarget} />;
 }
 
-function LoadedMail({
+/**
+ * The message as read: the wait, why the read failed with Retry, or the message. In the viewer it
+ * is as tall as the pane and scrolls inside it, like the other viewer renderers; in a card it is
+ * as tall as it is, and the card cuts it as it cuts a document.
+ */
+function MailBody({
   source,
   placement,
   className,
-}: ContentProps & { source: FileSource }) {
-  const [attempt, setAttempt] = useState(0);
-  const raw = useMailRaw(source, attempt);
-  // Fetched beside the message rather than after it. A failure here is
-  // reported by the parse, which asks again.
-  useEffect(() => {
-    loadPostalMime().catch(() => {});
-  }, []);
+  raw,
+  onRetry,
+  controlsTarget,
+}: ContentProps & {
+  source: FileSource;
+  raw: Raw;
+  onRetry(): void;
+  controlsTarget: ContentTitleBarSlot | undefined;
+}) {
   if (raw.status === "loading") {
     return <ContentLoading className={className} />;
   }
   if (raw.status === "too-large") {
     return (
-      <TooLarge source={source} placement={placement} className={className} />
+      <TooLargeMail
+        source={source}
+        placement={placement}
+        className={className}
+      />
     );
   }
   if (raw.status === "error") {
@@ -147,37 +194,154 @@ function LoadedMail({
       <div className={className}>
         <ContentFallback source={source} placement={placement} />{" "}
         <span>{raw.error.message}</span>{" "}
-        <Button
-          size="xs"
-          variant="outline"
-          onClick={() => setAttempt((n) => n + 1)}
-        >
+        <Button size="xs" variant="outline" onClick={onRetry}>
           Retry
         </Button>
       </div>
     );
   }
-  // As tall as the viewer's pane, scrolling inside it, like the other
-  // viewer renderers. Inline, as the pane's height is the viewer's variable.
+  const parsed = (
+    <ParsedMail
+      source={source}
+      raw={raw.raw}
+      placement={placement}
+      controlsTarget={controlsTarget}
+    />
+  );
+  if (placement === "document") {
+    return <div className={className}>{parsed}</div>;
+  }
+  // Inline, as the pane's height is the viewer's variable.
   return (
     <div
       className={cn("overflow-y-auto", className)}
       style={{ height: "var(--attachment-pane-height)" }}
     >
-      <ParsedMail source={source} raw={raw.raw} placement={placement} />
+      {parsed}
     </div>
   );
 }
 
-export function Eml(props: ContentProps) {
-  const { source, placement, className } = props;
+/** Reads the message, and postal-mime beside it rather than after it. */
+function useMail(source: FileSource) {
+  const [attempt, setAttempt] = useState(0);
+  const raw = useMailRaw(source, attempt);
+  // A failure here is reported by the parse, which asks again.
+  useEffect(() => {
+    loadPostalMime().catch(() => {});
+  }, []);
+  return { raw, retry: () => setAttempt((n) => n + 1) };
+}
+
+/** The message drawn by a surface that lends it no bar: the format switch sits above it. */
+function LoadedMail(props: ContentProps & { source: FileSource }) {
+  const { raw, retry } = useMail(props.source);
+  return (
+    <MailBody {...props} raw={raw} onRetry={retry} controlsTarget={undefined} />
+  );
+}
+
+/**
+ * The message or the text it was sent as, in the bar the surface lends (a card's header, the
+ * viewer's title bar): the message's format switch, then Source, which shows the text as the
+ * renderers after this one draw it (`codeContent`), weighed first as text is
+ * (`ContentTextGate`). Either view copies the text as sent.
+ */
+function MailViews({
+  source,
+  placement,
+  className,
+  Next,
+  slot,
+}: ContentRendererProps & { source: FileSource; slot: ContentTitleBarSlot }) {
+  const { raw, retry } = useMail(source);
+  const tooLarge = raw.status === "too-large";
+  const { view, setView, switchable } = useContentView(source, {
+    initial: "rendered",
+    rendered: !tooLarge,
+  });
+  // The view's own tools, lent here so that they stand ahead of Source in
+  // one place: lent to the bar itself, the format switch would come back
+  // after Source each time the message does.
+  const tools = useContentTitleBarSlot();
+  const ready = raw.status === "ready" ? raw.raw : undefined;
+  // Read at the press: decoding a large message on every read would cost
+  // what the copy may never need.
+  const copy = useMemo(
+    () => (ready === undefined ? undefined : () => textOf(ready)),
+    [ready],
+  );
+  if (tooLarge) {
+    return (
+      <TooLargeMail
+        source={source}
+        placement={placement}
+        className={className}
+      />
+    );
+  }
+  let shown: ReactNode;
+  if (view === "rendered") {
+    shown = (
+      <MailBody
+        source={source}
+        placement={placement}
+        className={className}
+        raw={raw}
+        onRetry={retry}
+        controlsTarget={tools}
+      />
+    );
+  } else if (raw.status === "loading") {
+    shown = <ContentLoading className={className} />;
+  } else {
+    shown = (
+      <ContentTextGate
+        file={source}
+        size={ready === undefined ? undefined : sizeOf(ready)}
+        placement={placement}
+      >
+        <Next source={source} placement={placement} className={className} />
+      </ContentTextGate>
+    );
+  }
+  return (
+    <>
+      <ContentTitleBarControls slot={slot}>
+        <ContentTitleBarOutlet slot={tools} />
+        {switchable && (
+          <ContentSourceToggle
+            on={view === "source"}
+            onToggle={() => setView(view === "source" ? "rendered" : "source")}
+          />
+        )}
+      </ContentTitleBarControls>
+      <ContentTitleBarCopy slot={slot} text={copy} />
+      {shown}
+    </>
+  );
+}
+
+export function Eml(props: ContentRendererProps) {
+  const { source, placement, className, Next } = props;
+  const slot = useContentTitleBar(source);
   if (source.kind !== "file") return null;
+  // With no card to frame it, a message in a document is the text it was
+  // sent as.
+  if (placement === "document" && slot === undefined) {
+    return <Next source={source} placement={placement} className={className} />;
+  }
   // The message is read apart from useSourceText, which knows to wait.
   if (source.pending) return <ContentLoading className={className} />;
   if (source.size !== undefined && source.size > MAIL_PREVIEW_MAX_BYTES) {
     return (
-      <TooLarge source={source} placement={placement} className={className} />
+      <TooLargeMail
+        source={source}
+        placement={placement}
+        className={className}
+      />
     );
   }
-  return <LoadedMail {...props} source={source} />;
+  if (slot === undefined) return <LoadedMail {...props} source={source} />;
+  return <MailViews {...props} source={source} slot={slot} />;
 }

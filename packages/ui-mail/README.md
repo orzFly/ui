@@ -3,8 +3,8 @@
 Mail messages (`.eml`) drawn in the browser: the subject, sender, date and recipients, the body as
 plain text or HTML, and the attachments, each of which opens in the attachment viewer with the
 renderers the app registered, so a `.patch` from `git send-email` is drawn as a diff. The package
-contributes a renderer to `@orz/ui-content`'s registry, so an `.eml` in a viewer is drawn without
-importing this package from the viewer's caller.
+contributes a renderer to `@orz/ui-content`'s registry, so an `.eml` in a viewer or an embed card
+is drawn without importing this package from its caller.
 
 ## Install
 
@@ -35,26 +35,41 @@ package's classes are generated without an `@source` in the app.
 
 ```tsx
 import { ContentRenderers } from "@orz/ui-content";
-import { imageContent } from "@orz/ui-content/attachment";
-import { patchContent } from "@orz/ui-code";
+import { attachmentCard, imageContent } from "@orz/ui-content/attachment";
+import { codeContent, patchContent } from "@orz/ui-code";
 import { hexContent } from "@orz/ui-hex/content";
 import { emlContent } from "@orz/ui-mail";
 
-<ContentRenderers renderers={[imageContent(), patchContent, emlContent, hexContent]}>
+<ContentRenderers
+  renderers={[
+    attachmentCard(),
+    imageContent(),
+    patchContent,
+    emlContent,
+    codeContent,
+    hexContent,
+  ]}
+>
   …
 </ContentRenderers>;
 ```
 
-It takes a file in the viewer that is `message/rfc822`, or a `.eml` under a generic type, and has a
-`url` or a `load`. Register it before `hexContent`, which takes every file that is not text. In a
-document it takes nothing: an `.eml` there stays a link that opens the viewer.
+It takes a file that is `message/rfc822`, or a `.eml` under a generic type, and has a `url` or a
+`load`. Register it before `codeContent`, which draws the message as it was sent and takes every
+message, and before `hexContent`, which takes every file that is not text. In a document,
+`attachmentCard` frames the message as it frames text, and the card cuts a long one as it cuts a
+document; with no card around, the message is the text it was sent as.
 
 - **`url`** is fetched as bytes, so each part decodes in its own charset.
 - **`load`** is used when there is no `url`. Its text has already been decoded once, so a body sent
   as 8bit in a charset other than UTF-8 may come out garbled; give a `url` where you can.
 
-The plain/HTML switch sits in the viewer's title bar. A message over `MAIL_PREVIEW_MAX_BYTES`
-offers its download instead, and a file that is not a message says it could not be read.
+The plain/HTML switch sits in the bar the surface lends, the viewer's title bar or the card's
+header, and Source beside it shows the message as it was sent, headers and encoded parts as they
+are, drawn by the renderers after this one. That text waits on the surface's text limits, as a text
+file does; Copy copies it in either view. A message over `MAIL_PREVIEW_MAX_BYTES` offers its
+download instead in the viewer, and in a card says it is too large to preview; a file that is not a
+message says it could not be read.
 
 ## `MailMessage`
 
