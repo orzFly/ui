@@ -1,13 +1,15 @@
 import { cn } from "@orz/ui/lib/utils";
 import {
+  type ContentSource,
   ContentTitleBarControls,
   ContentTitleBarCopy,
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
   useContentTitleBarSlot,
+  useContentView,
 } from "@orz/ui-content";
 import { ContentSourceToggle, ZoomCanvas } from "@orz/ui-content/attachment";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useRef } from "react";
 import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
 import { useDiagram } from "./use-diagram.ts";
 
@@ -19,11 +21,14 @@ import { useDiagram } from "./use-diagram.ts";
  * complaint instead, with no Source.
  */
 export function MermaidCanvas({
+  lent,
   source,
   toolbar,
   sourceView,
   className,
 }: {
+  /** The source the viewer lent its title bar for, which the view starts in and is reported for. */
+  lent: ContentSource;
   source: string;
   /** The title-bar slot the viewer lends. */
   toolbar: ContentTitleBarSlot;
@@ -33,13 +38,18 @@ export function MermaidCanvas({
 }) {
   const probe = useRef<HTMLDivElement>(null);
   const result = useDiagram(probe, source);
-  const [showSource, setShowSource] = useState(false);
+  const drawn = result?.ok === true;
+  const { view, setView, switchable } = useContentView(lent, {
+    initial: "rendered",
+    rendered: drawn,
+  });
+  const showSource = view === "source";
   // The zoom is lent here and drawn ahead of Source in one place on the bar.
   // Lent to the bar itself, it would come back after Source each time the
   // drawing does, and move Source from under the pointer.
   const zoom = useContentTitleBarSlot();
-  const drawn = result?.ok === true;
-  const flush = result !== null && (!result.ok || showSource);
+  // Until the first render lands the canvas waits, empty.
+  const flush = result !== null && showSource;
   return (
     // `contents`, so the canvas still fills the viewer's pane; the palette
     // is read off it all the same, custom properties being inherited.
@@ -50,10 +60,10 @@ export function MermaidCanvas({
     >
       <ContentTitleBarControls slot={toolbar}>
         <ContentTitleBarOutlet slot={zoom} />
-        {drawn && (
+        {switchable && (
           <ContentSourceToggle
             on={showSource}
-            onToggle={() => setShowSource((shown) => !shown)}
+            onToggle={() => setView(showSource ? "rendered" : "source")}
           />
         )}
       </ContentTitleBarControls>
