@@ -90,6 +90,15 @@ describe("accepts", () => {
     ],
     ["a code file with no type", file("main.go")],
     ["a mail message", file("hello.eml")],
+    ["JSON5 by its type", file("request.json5", { mime: "application/json5" })],
+    ["a +json type", file("api", { mime: "application/vnd.api+json" })],
+    ["a +xml type", file("feed", { mime: "application/atom+xml" })],
+    [
+      "a +yaml type",
+      file("openapi", { mime: "application/vnd.oai.openapi+yaml" }),
+    ],
+    ["a TOML type", file("config", { mime: "application/x-toml" })],
+    ["a lock file named in TOML", file("Pipfile")],
     ["a declared mail message", file("hello", { mime: "message/rfc822" })],
   ])("takes %s", (_, source) => {
     expect(codeContent.accepts(source, "document")).toBe(true);
@@ -192,6 +201,29 @@ describe("files", () => {
     expect(block.dataset.filename).toBe("hello.eml");
     expect(block.dataset.lineNumbers).toBe("true");
     expect(block.textContent).toBe(raw);
+  });
+
+  it.each([
+    ["payload", "application/json", "payload.json"],
+    ["api", "application/vnd.api+json", "api.json"],
+    ["request", "application/json5", "request.json5"],
+    ["request.json5", "application/json5", "request.json5"],
+    ["tsconfig.jsonc", "application/json", "tsconfig.jsonc"],
+    ["events.ndjson", "application/x-ndjson", "events.ndjson.jsonl"],
+    ["pipeline", "application/x-yaml", "pipeline.yaml"],
+    ["ci.yml", "application/yaml", "ci.yml"],
+    ["Cargo.lock", "application/toml", "Cargo.lock.toml"],
+    ["Pipfile", "", "Pipfile.toml"],
+    ["feed", "application/atom+xml", "feed.xml"],
+    ["page", "application/xhtml+xml", "page.html"],
+    ["notes", "text/markdown", "notes.md"],
+    ["fix", "text/x-patch", "fix.diff"],
+    ["main.rs", "application/octet-stream", "main.rs"],
+    ["notes.txt", "text/plain", "notes.txt"],
+  ])("highlights %s, declared %s, as %s", async (name, mime, highlighted) => {
+    draw(file(name, { mime, load: async () => "x" }));
+    const block = await screen.findByTestId("code-block");
+    expect(block.dataset.filename).toBe(highlighted);
   });
 
   it("drops one final newline, and only one", async () => {

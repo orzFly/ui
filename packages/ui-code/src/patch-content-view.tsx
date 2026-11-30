@@ -1,6 +1,7 @@
 import { type ContentProps, useContentTitleBar } from "@orz/ui-content";
 import { fenceFilename } from "./code-block.tsx";
 import { FileText } from "./file-text.tsx";
+import { highlightName } from "./highlight-name.ts";
 import { PatchViewOf } from "./patch-view.tsx";
 
 export function Patch({ source, placement, className }: ContentProps) {
@@ -30,7 +31,7 @@ export function Patch({ source, placement, className }: ContentProps) {
     <FileText source={source} placement={placement} className={className}>
       {(text) => (
         <PatchViewOf
-          filename={source.name}
+          filename={highlightName(source)}
           text={text}
           lineNumbers
           invalidNote

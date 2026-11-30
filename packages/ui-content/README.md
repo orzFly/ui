@@ -350,6 +350,9 @@ import { isImageFile, isTextFile, isMarkdownFile, formatSize } from "@orz/ui-con
 isImageFile(f)    isTextFile(f)   isHtmlFile(f)   isPdfFile(f)
 isArchiveFile(f)  isAudioFile(f)  isVideoFile(f)
 isMarkdownFile(f) // text/markdown, or .md / .markdown under a generic type or text/plain
+isJsonFile(f)   // application/json, application/json5, JSON Lines, a +json type, or a JSON name
+isYamlFile(f)   // application/yaml and its aliases, a +yaml type, or .yaml / .yml
+isTomlFile(f)   // application/toml and its aliases, or .toml, Cargo.lock, poetry.lock, uv.lock, Pipfile
 isPatchFile(f)  // text/x-patch, text/x-diff, or .patch / .diff under a generic type
 isMailFile(f)   // message/rfc822, or .eml under a generic type; neither text nor an image
 isTextEmbed(f)  // a text file that is not also an image (.svg is both)
@@ -365,7 +368,10 @@ previews. A patch skips the asking, since its view is drawn per file.
 
 Each predicate takes `{ name, mime? }`, so a file `ContentSource` passes straight in. A declared
 type outranks the filename: the extension only counts when `mime` is missing, empty or
-`application/octet-stream`. A `.png` declared `text/plain` is text, and a `.ts` uploaded as
+`application/octet-stream` (or, for the kinds a plain text file is often declared as, such as
+JSON, YAML and TOML, `text/plain`). `isTextFile` counts every type a text kind takes, data written
+as text under a structured suffix (`application/geo+json`, `application/atom+xml`,
+`application/xhtml+xml`) included, so a card frames whatever a kind draws. A `.png` declared `text/plain` is text, and a `.ts` uploaded as
 octet-stream is TypeScript, never an MPEG transport stream. `mime` is read without its parameters
 or case, so `Text/HTML; charset=utf-8` is `text/html`.
 

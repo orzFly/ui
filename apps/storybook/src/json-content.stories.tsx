@@ -17,13 +17,6 @@ const REQUEST = textFile("request.json5", "application/json5", requestJson5);
 const PIPELINE = textFile("pipeline.yaml", "application/yaml", pipelineYaml);
 const SERVICE = textFile("service.toml", "application/toml", serviceToml);
 const CARD = attachmentCard();
-// Uploaded under a generic type, as the CLI sends one: its name makes it text, which a card frames.
-const REQUEST_UPLOAD = textFile(
-  "request.json5",
-  "application/octet-stream",
-  requestJson5,
-);
-
 /** How the three are drawn in an embed card, as a document draws them. */
 const IN_CARD = {
   render: ({ source }: { source: FileSource }) => (
@@ -158,7 +151,7 @@ export const Toml: Story = {
  */
 export const JsonFileCard: Story = {
   tags: ["edge", "!autodocs"],
-  args: { source: REQUEST_UPLOAD },
+  args: { source: REQUEST },
   ...IN_CARD,
   parameters: cardCode("jsonContent", "@orz/ui-json/content"),
 };

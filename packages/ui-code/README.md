@@ -159,7 +159,8 @@ parts as they are.
   `FenceFrame` (above) that carries its language or `title`, and cuts it past
   `FENCE_COLLAPSE_LINES` unless the source's `collapse` is false.
 - A file is loaded through `useSourceText` and drawn as a `CodeBlock` under its own name, with
-  line numbers and without its final newline, tokenized off the main thread when a
+  line numbers and without its final newline, highlighted in the language its name, its declared
+  type or its kind says (`payload` declared `application/json` is JSON, a `Pipfile` TOML), tokenized off the main thread when a
   `CodeWorkerProvider` is mounted. It is capped to the viewer's pane; in a card, to one screen
   while the card is cut, a long line still scrolling sideways, and to 70vh once the card shows it
   all, with Copy in the card's header. While it loads, it is `ContentLoading`. A failed load shows

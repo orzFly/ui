@@ -1,21 +1,9 @@
-import type { ContentRenderer, ContentSource } from "@orz/ui-content";
-
-/** Lock and manifest files written in TOML without the extension; other `.lock` files are not. */
-const TOML_NAMES = new Set(["cargo.lock", "poetry.lock", "uv.lock", "pipfile"]);
-
-function isToml(source: ContentSource): boolean {
-  if (source.kind !== "file") return false;
-  const name = source.name.toLowerCase();
-  if (name.endsWith(".toml")) return true;
-  if (TOML_NAMES.has(name.slice(name.lastIndexOf("/") + 1))) return true;
-  return (
-    source.mime?.toLowerCase().split(";")[0]?.trim() === "application/toml"
-  );
-}
+import { type ContentRenderer, isTomlFile } from "@orz/ui-content";
 
 /**
- * The registry entry for TOML files: a file named `.toml`, `Cargo.lock`, `poetry.lock`,
- * `uv.lock` or `Pipfile` (in any case), or typed `application/toml`, drawn as a `JsonView` tree up
+ * The registry entry for TOML files (`isTomlFile`): typed `application/toml`,
+ * `application/x-toml` or `text/x-toml`, or named `.toml`, `Cargo.lock`, `poetry.lock`, `uv.lock`
+ * or `Pipfile` (in any case) under a generic or plain text type, drawn as a `JsonView` tree up
  * to 8 MB, or as its text, which the renderers after it draw, so list it before the code renderer.
  * Source switches between them as it does for `jsonContent`: a tree in the viewer, the text in an
  * `attachmentCard`. Text that does not parse stays text, under the parse error. The view is
@@ -26,7 +14,7 @@ function isToml(source: ContentSource): boolean {
 export const tomlContent: ContentRenderer = {
   name: "toml",
   accepts: (source) =>
-    source.kind === "file" && !source.deleted && isToml(source),
+    source.kind === "file" && !source.deleted && isTomlFile(source),
   display: "block",
   loadComponent: () =>
     import("./toml-content-view.tsx").then((view) => view.Toml),

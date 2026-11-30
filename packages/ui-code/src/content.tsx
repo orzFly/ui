@@ -17,6 +17,7 @@ import {
   useInFenceFrame,
 } from "./fence-frame.tsx";
 import { type FileSource, FileText } from "./file-text.tsx";
+import { highlightName } from "./highlight-name.ts";
 
 function accepts(source: ContentSource): boolean {
   return source.kind === "inline" || isTextFile(source) || isMailFile(source);
@@ -58,7 +59,7 @@ function CodeFile({
     <>
       {headed && <ContentTitleBarCopy slot={titleBar} text={text} />}
       <CappedCodeBlock
-        filename={source.name}
+        filename={highlightName(source)}
         contents={text}
         lineNumbers
         offThread
@@ -152,8 +153,10 @@ function InlineCode({
  * message is drawn as it was sent, headers and encoded parts as they are: the source view
  * `emlContent` switches to, and what an app that registers no mail renderer shows of one.
  *
- * It highlights at most `TEXT_PREVIEW_MAX_BYTES`, and draws text found larger plain. A file
- * declared over `TEXT_PREVIEW_HARD_MAX_BYTES` is not loaded. Both tokenize in the worker a
+ * It highlights a file in the language its name, its declared type or its kind says (`payload`
+ * declared `application/json` is JSON, a `Pipfile` TOML), at most `TEXT_PREVIEW_MAX_BYTES`, and
+ * draws text found larger plain. A file declared over `TEXT_PREVIEW_HARD_MAX_BYTES` is not
+ * loaded. Both tokenize in the worker a
  * `CodeWorkerProvider` lends, a file inside a height cap.
  *
  * An inline source sits in a `FenceFrame`: Copy, its language or the `title` it names, and past

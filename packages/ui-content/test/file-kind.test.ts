@@ -15,7 +15,9 @@ import {
   isProseFile,
   isTextEmbed,
   isTextFile,
+  isTomlFile,
   isVideoFile,
+  isYamlFile,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
   textPreviewGate,
@@ -253,6 +255,126 @@ describe("isJsonFile", () => {
       expect(isJsonFile(file(name, ""))).toBe(true);
     expect(isJsonFile(file("a.json", "text/plain"))).toBe(true);
     expect(isJsonFile(file("a.json", "application/pdf"))).toBe(false);
+  });
+});
+
+describe("isJsonFile and its dialects", () => {
+  it("trusts JSON5's declared type", () => {
+    expect(isJsonFile(file("request", "application/json5"))).toBe(true);
+  });
+});
+
+describe("isYamlFile", () => {
+  it("trusts YAML's declared types, a +yaml one included", () => {
+    for (const mime of [
+      "application/yaml",
+      "application/x-yaml",
+      "text/yaml",
+      "text/x-yaml",
+      "application/vnd.oai.openapi+yaml",
+    ])
+      expect(isYamlFile(file("spec", mime))).toBe(true);
+  });
+
+  it("reads the name when the type is generic or plain text", () => {
+    for (const name of ["ci.yaml", "CI.YML"])
+      expect(isYamlFile(file(name, ""))).toBe(true);
+    expect(isYamlFile(file("ci.yml", "text/plain"))).toBe(true);
+    expect(isYamlFile(file("ci.yaml", "application/pdf"))).toBe(false);
+    expect(isYamlFile(file("ci.yamlx", ""))).toBe(false);
+  });
+});
+
+describe("isTomlFile", () => {
+  it("trusts TOML's declared types", () => {
+    for (const mime of [
+      "application/toml",
+      "application/x-toml",
+      "text/x-toml",
+    ])
+      expect(isTomlFile(file("config", mime))).toBe(true);
+  });
+
+  it("reads the name, and the lock files written in TOML, when the type is generic or plain text", () => {
+    for (const name of [
+      "a.toml",
+      "B.TOML",
+      "Cargo.lock",
+      "crates/x/Cargo.lock",
+      "poetry.lock",
+      "uv.lock",
+      "Pipfile",
+    ])
+      expect(isTomlFile(file(name, ""))).toBe(true);
+    expect(isTomlFile(file("Cargo.lock", "text/plain"))).toBe(true);
+    for (const name of ["yarn.lock", "Pipfile.lock", "a.tomlx"])
+      expect(isTomlFile(file(name, ""))).toBe(false);
+    expect(isTomlFile(file("a.toml", "application/pdf"))).toBe(false);
+  });
+});
+
+describe("structured text", () => {
+  // What uploaders and servers declare for data written as text.
+  const TYPES = [
+    "application/json",
+    "application/json5",
+    "application/jsonl",
+    "application/x-ndjson",
+    "application/ld+json",
+    "application/vnd.api+json",
+    "application/geo+json",
+    "application/manifest+json",
+    "application/yaml",
+    "application/x-yaml",
+    "text/yaml",
+    "application/vnd.oai.openapi+yaml",
+    "application/toml",
+    "application/x-toml",
+    "text/x-toml",
+    "application/xml",
+    "text/xml",
+    "application/atom+xml",
+    "application/rss+xml",
+    "application/xhtml+xml",
+    "text/html",
+    "text/markdown",
+    "text/x-patch",
+    "text/x-log",
+  ];
+
+  it.each(TYPES)("is text when declared %s", (mime) => {
+    expect(isTextFile(file("payload", mime))).toBe(true);
+    expect(isTextEmbed(file("payload", mime))).toBe(true);
+  });
+
+  it("is text wherever a kind takes the type, so no kind is drawn that a card or the code view refuses", () => {
+    const kinds = {
+      isJsonFile,
+      isYamlFile,
+      isTomlFile,
+      isHtmlFile,
+      isMarkdownFile,
+      isPatchFile,
+      isLogFile,
+    };
+    const strays = TYPES.flatMap((mime) =>
+      Object.entries(kinds)
+        .filter(([, is]) => is(file("", mime)) && !isTextFile(file("", mime)))
+        .map(([name]) => `${name} ${mime}`),
+    );
+    expect(strays).toEqual([]);
+  });
+
+  it("is text for a lock file named in TOML with no type", () => {
+    expect(isTextFile(file("Pipfile", ""))).toBe(true);
+    expect(isTextFile(file("Makefile.bin", ""))).toBe(false);
+  });
+
+  it("leaves a +xml image an image, and suffixes outside application/ alone", () => {
+    expect(isImageFile(file("logo", "image/svg+xml"))).toBe(true);
+    expect(isTextEmbed(file("logo", "image/svg+xml"))).toBe(false);
+    expect(isTextFile(file("logo", "image/svg+xml"))).toBe(false);
+    expect(isTextFile(file("book", "application/epub+zip"))).toBe(false);
   });
 });
 

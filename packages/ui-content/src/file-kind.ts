@@ -12,18 +12,27 @@ const IMAGE_EXTENSION = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
 // Text formats the CLI/browser labels with an application/* type.
 const TEXT_APPLICATION_TYPES = new Set([
   "application/json",
-  "application/ld+json",
+  "application/json5",
+  "application/jsonl",
   "application/x-ndjson",
   "application/xml",
   "application/yaml",
   "application/x-yaml",
   "application/toml",
+  "application/x-toml",
   "application/javascript",
   "application/x-javascript",
   "application/typescript",
   "application/sql",
   "application/x-sh",
 ]);
+
+/**
+ * A structured syntax suffix (RFC 6839, RFC 9512) on an application type: `application/geo+json`,
+ * `application/atom+xml`, `application/xhtml+xml`, `application/vnd.oai.openapi+yaml` are JSON, XML
+ * and YAML written as text. Only under application/: `image/svg+xml` stays an image.
+ */
+const TEXT_SUFFIX = /^application\/[^/]+\+(json|xml|yaml)$/;
 
 // The CLI's extension→mime table only covers a handful of formats, so code
 // files usually upload as application/octet-stream and only the filename
@@ -48,12 +57,19 @@ export function isImageFile(file: FileLike): boolean {
   return hasGenericType(type) && IMAGE_EXTENSION.test(file.name);
 }
 
-/** Text by declared type, or by filename when the type is generic. */
+/**
+ * Text by declared type, a structured one (`+json`, `+xml`, `+yaml`) included, or by filename when
+ * the type is generic: an extension the table knows, or a lock file named in TOML (`Pipfile`).
+ * Every text kind below is text here too, so a card frames whatever a kind draws.
+ */
 export function isTextFile(file: FileLike): boolean {
   const type = mimeOf(file);
   if (type.startsWith("text/")) return true;
-  if (TEXT_APPLICATION_TYPES.has(type)) return true;
-  return hasGenericType(type) && TEXT_EXTENSION.test(file.name);
+  if (TEXT_APPLICATION_TYPES.has(type) || TEXT_SUFFIX.test(type)) return true;
+  return (
+    hasGenericType(type) &&
+    (TEXT_EXTENSION.test(file.name) || isTomlName(file.name))
+  );
 }
 
 /**
@@ -125,12 +141,59 @@ export function isJsonFile(file: FileLike): boolean {
   const type = mimeOf(file);
   if (
     type === "application/json" ||
+    type === "application/json5" ||
     type === "application/x-ndjson" ||
     type === "application/jsonl" ||
     type.endsWith("+json")
   )
     return true;
   return namedBy(type) && /\.(json|jsonc|json5|jsonl|ndjson)$/i.test(file.name);
+}
+
+const YAML_TYPES = new Set([
+  "application/yaml",
+  "application/x-yaml",
+  "text/yaml",
+  "text/x-yaml",
+]);
+
+/**
+ * YAML by declared type, a `+yaml` one included, or by filename (`.yaml`, `.yml`) when the type is
+ * generic or plain text.
+ */
+export function isYamlFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (YAML_TYPES.has(type) || type.endsWith("+yaml")) return true;
+  return namedBy(type) && /\.ya?ml$/i.test(file.name);
+}
+
+const TOML_TYPES = new Set([
+  "application/toml",
+  "application/x-toml",
+  "text/x-toml",
+]);
+
+// Lock and manifest files written in TOML without the extension; other
+// `.lock` files are not.
+const TOML_NAMES = new Set(["cargo.lock", "poetry.lock", "uv.lock", "pipfile"]);
+
+/** A `.toml` file, or a lock or manifest file written in TOML, in any case, in any directory. */
+function isTomlName(name: string): boolean {
+  const lower = name.toLowerCase();
+  return (
+    lower.endsWith(".toml") ||
+    TOML_NAMES.has(lower.slice(lower.lastIndexOf("/") + 1))
+  );
+}
+
+/**
+ * TOML by declared type, or by filename when the type is generic or plain text: a `.toml` file, or
+ * `Cargo.lock`, `poetry.lock`, `uv.lock` or `Pipfile`, which are TOML under names of their own.
+ */
+export function isTomlFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (TOML_TYPES.has(type)) return true;
+  return namedBy(type) && isTomlName(file.name);
 }
 
 const PROSE_TYPES = new Set([

@@ -144,6 +144,25 @@ describe("jsonContent", () => {
       );
     }
     expect(jsonContent.accepts(file("a.json", ""), "document")).toBe(true);
+    for (const mime of ["application/json5", "application/vnd.api+json"]) {
+      expect(jsonContent.accepts(file("payload", "", { mime }), "viewer")).toBe(
+        true,
+      );
+    }
+    // A declared type outranks the name.
+    expect(
+      jsonContent.accepts(
+        file("a.json", "", { mime: "application/pdf" }),
+        "viewer",
+      ),
+    ).toBe(false);
+    // JSON Lines is one document a line, not a tree.
+    expect(
+      jsonContent.accepts(
+        file("events.json", "", { mime: "application/x-ndjson" }),
+        "viewer",
+      ),
+    ).toBe(false);
     expect(jsonContent.accepts(file("a.txt", ""), "viewer")).toBe(false);
     expect(
       jsonContent.accepts(file("a.json", "", { deleted: true }), "viewer"),
@@ -166,6 +185,11 @@ describe("jsonContent", () => {
     expect(
       container.querySelector("[data-slot=content-loading]"),
     ).not.toBeNull();
+    expect((await screen.findByTestId("tree")).textContent).toBe('{"a":1}');
+  });
+
+  it("draws a file declared JSON5 in that dialect, whatever its name", async () => {
+    mount(file("request", "{a: 1, // one\n}", { mime: "application/json5" }));
     expect((await screen.findByTestId("tree")).textContent).toBe('{"a":1}');
   });
 
@@ -467,6 +491,18 @@ describe("yamlContent", () => {
       );
     }
     expect(yamlContent.accepts(file("a.yaml", ""), "document")).toBe(true);
+    expect(
+      yamlContent.accepts(
+        file("openapi", "", { mime: "application/vnd.oai.openapi+yaml" }),
+        "viewer",
+      ),
+    ).toBe(true);
+    expect(
+      yamlContent.accepts(
+        file("a.yaml", "", { mime: "application/pdf" }),
+        "viewer",
+      ),
+    ).toBe(false);
     expect(yamlContent.accepts(file("a.json", ""), "viewer")).toBe(false);
     expect(yamlContent.accepts(file("a.yamlx", ""), "viewer")).toBe(false);
     expect(
@@ -584,6 +620,17 @@ describe("tomlContent", () => {
       expect(tomlContent.accepts(file(name, ""), "viewer")).toBe(false);
     }
     expect(tomlContent.accepts(file("a.toml", ""), "document")).toBe(true);
+    for (const mime of ["application/x-toml", "text/x-toml"]) {
+      expect(tomlContent.accepts(file("config", "", { mime }), "viewer")).toBe(
+        true,
+      );
+    }
+    expect(
+      tomlContent.accepts(
+        file("a.toml", "", { mime: "application/pdf" }),
+        "viewer",
+      ),
+    ).toBe(false);
     expect(
       tomlContent.accepts(file("a.toml", "", { deleted: true }), "viewer"),
     ).toBe(false);

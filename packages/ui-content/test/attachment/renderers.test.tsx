@@ -428,6 +428,31 @@ describe("attachmentCard", () => {
     });
   });
 
+  it.each([
+    ["request.json5", "application/json5"],
+    ["api-response", "application/vnd.api+json"],
+    ["feed", "application/atom+xml"],
+    ["openapi", "application/vnd.oai.openapi+yaml"],
+    ["config", "application/x-toml"],
+  ])("frames %s, declared %s, as text", (name, mime) => {
+    const probe: ContentRenderer = {
+      name: "probe",
+      accepts: (source) => source.kind === "file",
+      Component: ({ source }) => (
+        <span data-testid="probe">
+          {source.kind === "file" ? source.name : ""}
+        </span>
+      ),
+    };
+    const { container } = render(
+      <ContentRenderers renderers={[attachmentCard(), probe]}>
+        <Content source={file(name, { mime, size: 5 })} placement="document" />
+      </ContentRenderers>,
+    );
+    expect(container.querySelector(FRAME)?.textContent).toContain(name);
+    expect(screen.getByTestId("probe").textContent).toBe(name);
+  });
+
   it("puts className on the frame", () => {
     const { container } = draw(file("notes.txt", { size: 5 }), "document", {
       className: "marked",
