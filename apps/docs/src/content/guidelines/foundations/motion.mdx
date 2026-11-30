@@ -18,7 +18,7 @@ import { ArrivingJobs } from "../../../examples/motion/arriving-jobs.tsx";
 import { OverlayMotion } from "../../../examples/motion/overlay-motion.tsx";
 import { SlidingHeight } from "../../../examples/motion/sliding-height.tsx";
 import { TurningChevron } from "../../../examples/motion/turning-chevron.tsx";
-import { classes, css, entrance, ms, same } from "../../../sizes.ts";
+import { classes, css, delay, entrance, ms, same } from "../../../sizes.ts";
 
 **Animate only to show where something came from or went, keep it to 200ms at most, and leave it
 out for anyone who asked the system for less motion.** In a tool used all day, motion that does not
@@ -45,6 +45,7 @@ moves them; another [style](/guidelines/foundations/styles/) may move a part its
 | An auto-hiding header, once scrolling stops | Settles fully in or out | {css.headerSettle}ms |
 | A block a link jumps to (`revealBlock`) | A tint that fades out | {css.anchorFlash}s |
 | A `Skeleton` | Pulses until the content arrives | until then |
+| A `DelayedSkeleton` | Fades in once the wait has lasted {delay(classes.delayedSkeleton)}ms; a quicker load shows nothing | {ms(classes.delayedSkeleton)}ms |
 
 <Example of={OverlayMotion} />
 

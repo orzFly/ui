@@ -1,4 +1,6 @@
-import { cn } from "../lib/utils.ts";
+import { Slot } from "radix-ui";
+import * as React from "react";
+import { cn, mergeRefs } from "../lib/utils.ts";
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
@@ -13,4 +15,106 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export { Skeleton };
+/**
+ * One wait as a reader sees it, across the `DelayedSkeleton`s one provider draws in turn. Mutable,
+ * and touched only in layout effects, so a render never reads it.
+ */
+type WaitClock = {
+  /** The `DelayedSkeleton`s showing now. */
+  showing: number;
+  /** When the wait the showing ones belong to began, by `performance.now()`. */
+  startedAt: number;
+  /**
+   * The last one just went, in a commit that may yet mount its successor: React runs a commit's
+   * unmount cleanups before its new layout effects, all before a microtask can run.
+   */
+  handingOver: boolean;
+};
+
+const WaitClockContext = React.createContext<WaitClock | null>(null);
+
+/**
+ * Makes the `DelayedSkeleton`s inside one wait between them, for a place whose placeholder passes
+ * from one owner to the next: a route's skeleton that the page's own replaces once the page has
+ * mounted, or a file's card whose renderer arrives before its text. One mounting while another
+ * inside shows, or in the same commit that unmounted the last, carries on that wait, so the
+ * skeleton fades in once and never blinks out and back. One mounting after the place showed
+ * something else starts a new wait.
+ */
+function DelayedSkeletonProvider({ children }: { children: React.ReactNode }) {
+  const [clock] = React.useState<WaitClock>(() => ({
+    showing: 0,
+    startedAt: 0,
+    handingOver: false,
+  }));
+  return (
+    <WaitClockContext.Provider value={clock}>
+      {children}
+    </WaitClockContext.Provider>
+  );
+}
+
+function milliseconds(time: string): number {
+  const first = time.split(",")[0]?.trim() ?? "";
+  const value = Number.parseFloat(first);
+  if (Number.isNaN(value)) return 0;
+  return first.endsWith("ms") ? value : value * 1000;
+}
+
+/**
+ * Skeletons that wait to be seen: a wait that ends within half a second shows nothing, and a
+ * longer one fades them in. Lay out the `Skeleton`s it holds in the shape of what is coming, as
+ * its children; the box holds their place from the start, so nothing moves when they appear.
+ * With `asChild` the child is the box, a list's or a table body's own element.
+ *
+ * The wait is an animation delay rather than a timer: a load that settles within it unmounts this
+ * before it was ever seen, nothing has to be cleared, and a page rendered on the server waits the
+ * same before any script runs. Only the opacity moves, so reduced motion keeps the wait and the
+ * fade. Inside a `DelayedSkeletonProvider`, one that takes over from another carries on its wait.
+ */
+function DelayedSkeleton({
+  className,
+  asChild = false,
+  ref,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const clock = React.useContext(WaitClockContext);
+  const own = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    if (clock === null) return;
+    const now = performance.now();
+    const element = own.current;
+    if (clock.showing === 0 && !clock.handingOver) {
+      clock.startedAt = now;
+    } else if (element !== null) {
+      // Read from the element rather than repeated here: its class is the one place the delay
+      // is written.
+      const delay = milliseconds(getComputedStyle(element).animationDelay);
+      element.style.animationDelay = `${delay - (now - clock.startedAt)}ms`;
+    }
+    clock.showing += 1;
+    return () => {
+      clock.showing -= 1;
+      if (clock.showing > 0) return;
+      clock.handingOver = true;
+      queueMicrotask(() => {
+        clock.handingOver = false;
+      });
+    };
+  }, [clock]);
+  const merged = React.useMemo(() => mergeRefs(own, ref), [ref]);
+  const Comp = asChild ? Slot.Root : "div";
+  return (
+    <Comp
+      ref={merged}
+      data-slot="delayed-skeleton"
+      className={cn(
+        "animate-in fill-mode-backwards delay-500 fade-in",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+export { DelayedSkeleton, DelayedSkeletonProvider, Skeleton };

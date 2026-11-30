@@ -2,10 +2,8 @@ import { NOTES, type Note } from "@orz/fixtures/notes.ts";
 import { Button } from "@orz/ui/components/button";
 import { Frame } from "@orz/ui/components/frame";
 import { Pane } from "@orz/ui/components/pane";
-import { Skeleton } from "@orz/ui/components/skeleton";
+import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
 import { useEffect, useRef, useState } from "react";
-
-const SKELETON_AFTER_MS = 500;
 
 const titleOf = (note: Note) => /^# (.+)$/m.exec(note.body)?.[1] ?? "Untitled";
 const openingOf = (note: Note) =>
@@ -19,22 +17,20 @@ const OPENS = [
   return note ? [{ note, takes }] : [];
 });
 
-export function DelayedSkeleton() {
+export function OpeningNotes() {
   const [shown, setShown] = useState(OPENS[0]?.note);
-  const [skeleton, setSkeleton] = useState(false);
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
+  const [loading, setLoading] = useState(false);
+  // Stands in for the request: the note arrives `takes` ms after it was asked for.
+  const request = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(request.current), []);
 
   const open = (note: Note, takes: number) => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [
-      window.setTimeout(() => setSkeleton(true), SKELETON_AFTER_MS),
-      window.setTimeout(() => {
-        timers.current.forEach(clearTimeout);
-        setSkeleton(false);
-        setShown(note);
-      }, takes),
-    ];
+    window.clearTimeout(request.current);
+    setLoading(true);
+    request.current = window.setTimeout(() => {
+      setLoading(false);
+      setShown(note);
+    }, takes);
   };
 
   return (
@@ -56,13 +52,13 @@ export function DelayedSkeleton() {
           asChild
           className="grid min-h-32 content-start gap-2 p-4"
         >
-          <article aria-busy={skeleton}>
-            {skeleton ? (
-              <>
+          <article aria-busy={loading}>
+            {loading ? (
+              <DelayedSkeleton className="grid gap-2">
                 <Skeleton className="h-7 w-40" />
                 <Skeleton className="h-4 w-full" />
                 <Skeleton className="h-4 w-5/6" />
-              </>
+              </DelayedSkeleton>
             ) : (
               shown && (
                 <>

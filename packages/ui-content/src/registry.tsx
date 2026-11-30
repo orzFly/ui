@@ -1,3 +1,4 @@
+import { DelayedSkeletonProvider } from "@orz/ui/components/skeleton";
 import {
   type ComponentType,
   createContext,
@@ -8,7 +9,6 @@ import {
 } from "react";
 import { ContentFallback } from "./fallback.tsx";
 import { LazyStep } from "./lazy.tsx";
-import { WaitClockProvider } from "./loading.tsx";
 import type {
   ContentDisplay,
   ContentProps,
@@ -129,17 +129,17 @@ export function Content(props: ContentProps) {
     firstAccepting(renderers, props.source, props.placement) !== undefined;
   if (!drawn) {
     return (
-      <WaitClockProvider>
+      <DelayedSkeletonProvider>
         <First {...props} />
-      </WaitClockProvider>
+      </DelayedSkeletonProvider>
     );
   }
   return (
-    <WaitClockProvider>
+    <DelayedSkeletonProvider>
       <DepthContext.Provider value={depth + 1}>
         <First {...props} />
       </DepthContext.Provider>
-    </WaitClockProvider>
+    </DelayedSkeletonProvider>
   );
 }
 
