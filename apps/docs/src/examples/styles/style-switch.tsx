@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "@orz/ui/components/card";
 import { Checkbox } from "@orz/ui/components/checkbox";
+import { FrameBar } from "@orz/ui/components/frame";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import {
@@ -42,16 +43,18 @@ export function StyleSwitch() {
           <CardTitle>New filter</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <Tabs defaultValue="match">
-            <TabsList>
-              <TabsTrigger value="match">Match</TabsTrigger>
-              <TabsTrigger value="action">Action</TabsTrigger>
-            </TabsList>
-            <TabsContent value="match" className="grid gap-2">
+          <Tabs variant="framed" defaultValue="match">
+            <FrameBar>
+              <TabsList>
+                <TabsTrigger value="match">Match</TabsTrigger>
+                <TabsTrigger value="action">Action</TabsTrigger>
+              </TabsList>
+            </FrameBar>
+            <TabsContent value="match" className="grid gap-2 p-3">
               <Label htmlFor="style-switch-from">From</Label>
               <Input id="style-switch-from" defaultValue="bot-one" />
             </TabsContent>
-            <TabsContent value="action" className="flex items-center gap-2">
+            <TabsContent value="action" className="flex items-center gap-2 p-3">
               <Checkbox id="style-switch-archive" defaultChecked />
               <Label htmlFor="style-switch-archive">Skip the Inbox</Label>
             </TabsContent>

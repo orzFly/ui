@@ -95,7 +95,7 @@ describe("demos", () => {
     // its module's page, and a peer by the page of the module named after it.
     expect(apis["pull-request"]).toEqual(
       expect.arrayContaining([
-        "ui/Primitives/Tabs",
+        "ui/Primitives/TabNav",
         "ui-ansi/Content",
         "ui-hex/Content",
         "ui/Primitives/Toaster",

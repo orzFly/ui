@@ -179,19 +179,24 @@ describe("pull-request", () => {
     [...root.querySelectorAll<HTMLElement>("a")].find(
       (each) => each.textContent === name,
     );
-  const selectedTab = (container: HTMLElement) =>
-    container.querySelector("[role=tab][aria-selected=true]")?.textContent;
+  const currentPage = (container: HTMLElement) =>
+    container.querySelector(
+      "nav[aria-label='Pull request'] [aria-current=page]",
+    )?.textContent;
   afterEach(() => history.replaceState(null, "", "/demos/pull-request/"));
 
   it("opens on the conversation, and a check's Details opens its log", async () => {
     const container = await draw(PullRequest, WIDTHS.desktop);
-    expect(selectedTab(container)).toContain("Conversation");
+    expect(currentPage(container)).toContain("Conversation");
     expect(container.textContent).toContain("Some checks were not successful");
-    await click(
-      container.querySelector<HTMLElement>("[aria-label='Details for Build']"),
+    const details = container.querySelector<HTMLElement>(
+      "[aria-label='Details for Build']",
     );
+    expect(details?.getAttribute("href")).toBe("#pulls/checks");
+    await click(details);
     await wait();
-    expect(selectedTab(container)).toContain("Checks");
+    expect(location.hash).toBe("#pulls/checks");
+    expect(currentPage(container)).toContain("Checks");
     expect(
       container.querySelector("ul[aria-label=Jobs] [aria-current]")
         ?.textContent,
@@ -255,7 +260,30 @@ describe("pull-request", () => {
     expect(container.textContent).toContain("Issues is not part of this demo");
     await click(link(container, "Open pull request #12"));
     await wait();
-    expect(selectedTab(container)).toContain("Conversation");
+    expect(currentPage(container)).toContain("Conversation");
+  });
+
+  // Each is a page of the pull request, as on a code host: a link to a place of its own, which
+  // a reader can open in a new tab or send to someone, and Back leaves.
+  it("goes to each of its pages by a link to its own place", async () => {
+    const container = await draw(PullRequest, WIDTHS.desktop);
+    const nav = container.querySelector("nav[aria-label='Pull request']");
+    if (!nav) throw new Error("no pull request nav");
+    expect(container.querySelector("[role=tablist]")).toBeNull();
+    const pages = [...nav.querySelectorAll<HTMLAnchorElement>("a[href]")];
+    expect(pages.map((each) => each.getAttribute("href"))).toEqual([
+      "#pulls",
+      "#pulls/commits",
+      "#pulls/checks",
+      "#pulls/files",
+    ]);
+    for (const page of [...pages].reverse()) {
+      await click(page);
+      await wait();
+      expect(location.hash).toBe(page.getAttribute("href"));
+      expect(currentPage(container)).toBe(page.textContent);
+    }
+    expect(container.textContent).toContain("Some checks were not successful");
   });
 });
 

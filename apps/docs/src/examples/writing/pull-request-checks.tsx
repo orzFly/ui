@@ -1,5 +1,6 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { Button } from "@orz/ui/components/button";
+import { FrameBar } from "@orz/ui/components/frame";
 import {
   GroupDescription,
   GroupHeading,
@@ -25,12 +26,14 @@ import { useState } from "react";
 export function PullRequestChecks() {
   const [comment, setComment] = useState("");
   return (
-    <Tabs defaultValue="checks" className="gap-4">
-      <TabsList>
-        <TabsTrigger value="conversation">Conversation</TabsTrigger>
-        <TabsTrigger value="checks">Checks</TabsTrigger>
-      </TabsList>
-      <TabsContent value="conversation">
+    <Tabs variant="framed" defaultValue="checks">
+      <FrameBar>
+        <TabsList>
+          <TabsTrigger value="conversation">Conversation</TabsTrigger>
+          <TabsTrigger value="checks">Checks</TabsTrigger>
+        </TabsList>
+      </FrameBar>
+      <TabsContent value="conversation" className="p-3">
         <form
           className="grid gap-2"
           onSubmit={(event) => {
@@ -54,7 +57,7 @@ export function PullRequestChecks() {
           </Button>
         </form>
       </TabsContent>
-      <TabsContent value="checks" className="grid gap-3">
+      <TabsContent value="checks" className="grid gap-3 p-3">
         <div>
           <GroupHeading asChild>
             <h3>Some checks were not successful</h3>

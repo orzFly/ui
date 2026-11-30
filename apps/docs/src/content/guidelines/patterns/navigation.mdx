@@ -38,6 +38,7 @@ row's leading edge.
 | You need to | Use |
 |---|---|
 | Go between an app's few top-level sections, from its header | `TabNav`, with a `TabNavLink` for each |
+| Go between the few pages of one item, each with its own address: a pull request's conversation, commits, checks and files | `TabNav`, on a rule under the item's own header |
 | Go between many places: folders, settings sections, files, a document's parts | `NavList`, a `NavListLink` for each, `NavListHeading` over each group |
 | Let the reader close a group of places they seldom need | `NavListGroup`, headed by a `NavListHeading` holding a `NavListGroupToggle`, or by a `NavListGroupRow` when the group has a page of its own |
 | Go between places in a hierarchy the reader opens and closes: folders, machines, a file's parts | `Tree`, a `TreeItem` for each place |

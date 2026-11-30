@@ -33,7 +33,7 @@ import {
 import { type RefObject, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "../../hydrated.tsx";
-import { StatusIcon, UserAvatar } from "./parts.tsx";
+import { inPlace, pageHref, StatusIcon, UserAvatar } from "./parts.tsx";
 import {
   CI_RUN,
   COMMITS,
@@ -143,13 +143,10 @@ function Event({
       <span>
         {CI_RUN.workflow} #{event.run} {event.status}
       </span>
-      <Button
-        variant="link"
-        size="sm"
-        className="h-auto px-0"
-        onClick={onChecks}
-      >
-        Details
+      <Button variant="link" size="sm" className="h-auto px-0" asChild>
+        <a href={pageHref("checks")} onClick={inPlace(onChecks)}>
+          Details
+        </a>
       </Button>
       <span className="ml-auto text-ui-sm">
         <Timestamp value={event.at} />
@@ -158,7 +155,7 @@ function Event({
   );
 }
 
-/** How long a re-run takes: long enough to switch to another tab meanwhile. */
+/** How long a re-run takes: long enough to go to another page meanwhile. */
 const RERUN_MS = 5000;
 
 /** Why the pull request cannot merge yet: each check, and a way into its log. */
@@ -217,13 +214,14 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
                 <span className="text-muted-foreground text-ui-sm tabular-nums">
                   {job.duration}s
                 </span>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  aria-label={`Details for ${job.name}`}
-                  onClick={() => onJob(job.id)}
-                >
-                  Details
+                <Button variant="ghost" size="sm" asChild>
+                  <a
+                    href={pageHref("checks")}
+                    aria-label={`Details for ${job.name}`}
+                    onClick={inPlace(() => onJob(job.id))}
+                  >
+                    Details
+                  </a>
                 </Button>
               </li>
             </ListItem>
@@ -365,7 +363,7 @@ export function Conversation({
 }: {
   timeline: PullRequestEvent[];
   onPost(body: string): void;
-  /** Opens a job's log on the Checks tab. */
+  /** Opens a job's log on the Checks page. */
   onJob(id: string): void;
 }) {
   const failed =

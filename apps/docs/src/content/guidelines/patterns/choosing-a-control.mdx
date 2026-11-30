@@ -160,15 +160,17 @@ one's own. Pass
 
 <Example of={PullRequestTabs} />
 
-The pull request demo's tabs show its conversation, commits and checks in turn. Nothing is saved by
-picking one. Tabs are for switching panels: each tab has one, and the current tab is cut out of the
-strip into it. Draw the strip and the panels as one `Frame` with `Tabs variant="framed"`, the strip
-on the frame's lid, its `FrameBar`, beside whatever else names or acts on the set. Only where the
-panels fill a region of their own, as the demo's fill its page, does the strip stand alone over
-them. A switch with no panel under it, one that redraws what is already on screen, is a
-`SegmentedControl`. A block's text as written is not one of its views in this sense: the drawing
-and the text are one thing read two ways, so the block's header holds **Source**, a toggle held
-down while the text shows, rather than a pair of tabs.
+The tabs above show a pull request's conversation, commits and checks in turn, in a box on a page
+about something else. Nothing is saved by picking one. Tabs are for switching panels: each tab has
+one, and the current tab is cut out of the strip into it. Draw the strip and the panels as one
+`Frame` with `Tabs variant="framed"`, the strip on the frame's lid, its `FrameBar`, beside
+whatever else names or acts on the set. Where each would be a page of its own, with an address a
+reader sends to someone and Back leaves, as the same parts of a pull request are in the
+[Pull request demo](/demos/pull-request/), they are places: a `TabNav` of links
+([Navigation](/guidelines/patterns/navigation/)). A switch with no panel under it, one that
+redraws what is already on screen, is a `SegmentedControl`. A block's text as written is not one
+of its views in this sense: the drawing and the text are one thing read two ways, so the block's
+header holds **Source**, a toggle held down while the text shows, rather than a pair of tabs.
 
 ## On each platform
 

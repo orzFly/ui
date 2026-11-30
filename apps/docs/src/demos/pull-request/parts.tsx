@@ -1,9 +1,27 @@
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Skeleton } from "@orz/ui/components/skeleton";
+import { isPlainClick } from "@orz/ui/lib/link";
 import { CircleCheckIcon, CircleXIcon } from "lucide-react";
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties, MouseEvent, ReactNode } from "react";
 import { ClientOnly } from "../../hydrated.tsx";
 import type { CiJob } from "./run.ts";
+
+/** A page of the pull request: each is a place of its own, as on a code host. */
+export type PullRequestPage = "conversation" | "commits" | "checks" | "files";
+
+/** `#pulls` is the pull request's conversation, `#pulls/<page>` each of its other pages. */
+export const pageHref = (page: PullRequestPage) =>
+  page === "conversation" ? "#pulls" : `#pulls/${page}`;
+
+/**
+ * A link's click that `open` takes over: a plain one, which it handles in place; any other
+ * click opens the link where the reader asked.
+ */
+export const inPlace = (open: () => void) => (event: MouseEvent) => {
+  if (!isPlainClick(event)) return;
+  event.preventDefault();
+  open();
+};
 
 export function UserAvatar({
   login,

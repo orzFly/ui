@@ -1,6 +1,7 @@
 import { PROFILE, TIME_ZONES } from "@orz/fixtures/account.ts";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
+import { FrameBar } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
@@ -29,14 +30,16 @@ const NOTIFY = [
 
 export function AccountSettings() {
   return (
-    <Tabs defaultValue="profile" className="max-w-md">
-      <TabsList>
-        <TabsTrigger value="profile">Profile</TabsTrigger>
-        <TabsTrigger value="notifications">Notifications</TabsTrigger>
-      </TabsList>
-      <TabsContent value="profile">
+    <Tabs variant="framed" defaultValue="profile" className="max-w-md">
+      <FrameBar>
+        <TabsList>
+          <TabsTrigger value="profile">Profile</TabsTrigger>
+          <TabsTrigger value="notifications">Notifications</TabsTrigger>
+        </TabsList>
+      </FrameBar>
+      <TabsContent value="profile" className="p-4">
         <form
-          className="grid gap-4 pt-2"
+          className="grid gap-4"
           onSubmit={(event) => {
             event.preventDefault();
             toast.success("Profile saved");
@@ -80,7 +83,7 @@ export function AccountSettings() {
           </Button>
         </form>
       </TabsContent>
-      <TabsContent value="notifications" className="grid gap-4 pt-2">
+      <TabsContent value="notifications" className="grid gap-4 p-4">
         <div className="grid gap-2">
           <GroupHeading id="touch-notify">Notify me about</GroupHeading>
           <RadioGroup aria-labelledby="touch-notify" defaultValue="mentions">

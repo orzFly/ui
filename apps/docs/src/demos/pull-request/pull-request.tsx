@@ -2,12 +2,6 @@ import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@orz/ui/components/tabs";
 import { logContent } from "@orz/ui-ansi";
 import { asciinemaContent } from "@orz/ui-asciinema";
 import { codeContent, patchContent } from "@orz/ui-code";
@@ -23,13 +17,19 @@ import {
   PlayIcon,
   SettingsIcon,
 } from "lucide-react";
-import { useState } from "react";
-import { useHash } from "../demo-state.ts";
+import { type ReactNode, useState } from "react";
+import { setHash, useHash } from "../demo-state.ts";
 import { useViewerHistory } from "../viewer-history.ts";
 import { Commits, FilesChanged } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
 import { Conversation } from "./conversation.tsx";
-import { PANE, StatusIcon, UserAvatar } from "./parts.tsx";
+import {
+  PANE,
+  type PullRequestPage,
+  pageHref,
+  StatusIcon,
+  UserAvatar,
+} from "./parts.tsx";
 import {
   CI_RUN,
   COMMITS,
@@ -179,15 +179,65 @@ function Count({ children }: { children: number }) {
   );
 }
 
+/** The pull request's pages, each a link to its own `#pulls/…` place, and its size beside them. */
+function PullRequestNav({
+  current,
+  comments,
+}: {
+  current: PullRequestPage;
+  comments: number;
+}) {
+  const pages: { id: PullRequestPage; label: string; mark: ReactNode }[] = [
+    {
+      id: "conversation",
+      label: "Conversation",
+      mark: <Count>{comments}</Count>,
+    },
+    { id: "commits", label: "Commits", mark: <Count>{COMMITS.length}</Count> },
+    {
+      id: "checks",
+      label: "Checks",
+      mark: <StatusIcon status={CI_RUN.status} />,
+    },
+    { id: "files", label: "Files changed", mark: <Count>{STATS.files}</Count> },
+  ];
+  return (
+    <div className="flex min-w-0 items-end gap-x-4 border-b">
+      <TabNav aria-label="Pull request">
+        {pages.map(({ id, label, mark }) => (
+          <TabNavLink key={id} asChild current={id === current}>
+            <a href={pageHref(id)}>
+              {label}
+              {mark}
+            </a>
+          </TabNavLink>
+        ))}
+      </TabNav>
+      <p className="ml-auto self-center font-mono text-ui-sm tabular-nums max-sm:hidden">
+        <span className="diff-addition-text">+{STATS.plus}</span>{" "}
+        <span className="diff-deletion-text">−{STATS.minus}</span>
+      </p>
+    </div>
+  );
+}
+
+const PAGES: readonly PullRequestPage[] = [
+  "conversation",
+  "commits",
+  "checks",
+  "files",
+];
+
 /**
  * A pull request in a code-hosting app, as one screen of it: the conversation, the commits, the
- * CI run with its logs, recording and artifacts, and the changed files. Every file is a
- * `ContentSource`, and `Content` picks the package that draws it.
+ * CI run with its logs, recording and artifacts, and the changed files, each a page of its own.
+ * Every file is a `ContentSource`, and `Content` picks the package that draws it.
  */
 export function PullRequest() {
   const hash = useHash();
-  const section = SECTIONS.find((each) => each.id === hash)?.id ?? "pulls";
-  const [tab, setTab] = useState("conversation");
+  const [head, sub] = hash.split("/");
+  const section = SECTIONS.find((each) => each.id === head)?.id ?? "pulls";
+  const page = PAGES.find((each) => each === sub) ?? "conversation";
   // The failed job first: it is why anyone opens a run.
   const [job, setJob] = useState(
     () => CI_RUN.jobs.find((each) => each.status === "failed")?.id ?? "",
@@ -198,7 +248,7 @@ export function PullRequest() {
   const comments = timeline.filter((event) => event.kind === "comment").length;
   const openJob = (id: string) => {
     setJob(id);
-    setTab("checks");
+    setHash(pageHref("checks").slice(1), { push: true });
   };
   const other = SECTIONS.find((each) => each.id === section);
   const viewer = useViewerHistory(findArtifact);
@@ -214,65 +264,35 @@ export function PullRequest() {
           {section !== "pulls" && other ? (
             <NotInDemo section={other} />
           ) : (
-            <div className="mx-auto grid w-full min-w-0 max-w-7xl flex-1 content-start gap-4 p-3 md:p-6">
+            <div
+              style={PANE}
+              className="mx-auto grid w-full min-w-0 max-w-7xl flex-1 content-start gap-4 p-3 md:p-6"
+            >
               <PullRequestHeader />
-              <Tabs
-                value={tab}
-                onValueChange={setTab}
-                style={PANE}
-                className="min-w-0 gap-4"
-              >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b pb-2">
-                  {/* The scroller is around the strip, not the strip: the current tab
-                      covers the strip's rule, which a scrolling strip would clip. */}
-                  <div className="flex max-w-full overflow-x-auto touch:py-hit">
-                    <TabsList>
-                      <TabsTrigger value="conversation">
-                        Conversation <Count>{comments}</Count>
-                      </TabsTrigger>
-                      <TabsTrigger value="commits">
-                        Commits <Count>{COMMITS.length}</Count>
-                      </TabsTrigger>
-                      <TabsTrigger value="checks">
-                        Checks <StatusIcon status={CI_RUN.status} />
-                      </TabsTrigger>
-                      <TabsTrigger value="files">
-                        Files changed <Count>{STATS.files}</Count>
-                      </TabsTrigger>
-                    </TabsList>
-                  </div>
-                  <p className="ml-auto font-mono text-ui-sm tabular-nums max-sm:hidden">
-                    <span className="diff-addition-text">+{STATS.plus}</span>{" "}
-                    <span className="diff-deletion-text">−{STATS.minus}</span>
-                  </p>
-                </div>
-                <TabsContent value="conversation" className="min-w-0">
-                  <Conversation
-                    timeline={timeline}
-                    onJob={openJob}
-                    onPost={(body) =>
-                      setTimeline((events) => [
-                        ...events,
-                        {
-                          kind: "comment",
-                          author: PULL_REQUEST_ME,
-                          at: new Date().toISOString(),
-                          body,
-                        },
-                      ])
-                    }
-                  />
-                </TabsContent>
-                <TabsContent value="commits" className="min-w-0">
-                  <Commits />
-                </TabsContent>
-                <TabsContent value="checks" className="min-w-0">
-                  <Checks job={job} onJob={setJob} />
-                </TabsContent>
-                <TabsContent value="files" className="min-w-0">
-                  <FilesChanged />
-                </TabsContent>
-              </Tabs>
+              <PullRequestNav current={page} comments={comments} />
+              {page === "conversation" ? (
+                <Conversation
+                  timeline={timeline}
+                  onJob={openJob}
+                  onPost={(body) =>
+                    setTimeline((events) => [
+                      ...events,
+                      {
+                        kind: "comment",
+                        author: PULL_REQUEST_ME,
+                        at: new Date().toISOString(),
+                        body,
+                      },
+                    ])
+                  }
+                />
+              ) : page === "commits" ? (
+                <Commits />
+              ) : page === "checks" ? (
+                <Checks job={job} onJob={setJob} />
+              ) : (
+                <FilesChanged />
+              )}
             </div>
           )}
         </div>
