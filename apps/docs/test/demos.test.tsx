@@ -202,7 +202,8 @@ describe("pull-request", () => {
   it("adds a posted comment to the timeline", async () => {
     const container = await draw(PullRequest, WIDTHS.desktop);
     const comments = () =>
-      container.querySelectorAll("ol[aria-label=Timeline] article").length;
+      container.querySelectorAll("ol[aria-label=Timeline] [role=article]")
+        .length;
     const before = comments();
     const form = container.querySelector<HTMLFormElement>(
       "form[aria-label=Comment]",
@@ -223,7 +224,7 @@ describe("pull-request", () => {
   it("quotes text selected in a comment into the reply", async () => {
     const container = await draw(PullRequest, WIDTHS.desktop);
     const body = container.querySelector(
-      "ol[aria-label=Timeline] article p",
+      "ol[aria-label=Timeline] [role=article] p",
     )?.firstChild;
     if (!body?.textContent) throw new Error("no comment text");
     const words = body.textContent.slice(0, 12);

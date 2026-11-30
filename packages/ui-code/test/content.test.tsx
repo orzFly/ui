@@ -454,7 +454,7 @@ describe("a file in an embed card", () => {
     expect(block.className).toBe(
       "max-h-screen overflow-y-hidden overflow-x-auto",
     );
-    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
     expect(block.className).toBe("max-h-[70vh] overflow-auto");
   });
 

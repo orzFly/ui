@@ -68,7 +68,7 @@ describe("styles", () => {
     const text = renderDeclarations(tokens(0.8), "light", palette?.styleTokens);
     expect(
       text.endsWith(
-        "--sidebar-ring: oklch(0.8 0 0); --3d-face: #d4d0c8; --3d-shadow: #808080;",
+        "--sidebar-ring: oklch(0.8 0 0); --ground-c: initial; --ground-h: initial; --3d-face: #d4d0c8; --3d-shadow: #808080;",
       ),
     ).toBe(true);
     expect(resolvePalette(duo, "light")).not.toHaveProperty("styleTokens");

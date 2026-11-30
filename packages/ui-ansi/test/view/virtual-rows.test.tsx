@@ -400,7 +400,12 @@ describe("wrap geometry", () => {
 
   it("keeps the reader on the same line when wrap is toggled", () => {
     const { container } = render(
-      <AnsiView chrome="pane" maxHeight="400px" text={text} />,
+      <AnsiView
+        chrome="pane"
+        maxHeight="400px"
+        text={text}
+        toolbar={(parts) => parts}
+      />,
     );
     const scroller = screen.getByRole("region");
     scrollTo(scroller, 3000 * 20);
@@ -500,7 +505,9 @@ describe("VIRTUALIZE_ABOVE boundary", () => {
   it("crosses the threshold by toggling wrap", () => {
     // 2000 lines of 250 cells: 2000 rows unwrapped, 6000 wrapped at 100.
     const text = lines(2000, () => "w".repeat(250));
-    const { container } = render(<AnsiView chrome="pane" text={text} />);
+    const { container } = render(
+      <AnsiView chrome="pane" text={text} toolbar={(parts) => parts} />,
+    );
     expect(mounted(container)).toHaveLength(2000);
     fireEvent.click(screen.getByRole("button", { name: "Wrap lines" }));
     expect(mounted(container).length).toBeLessThanOrEqual(60);

@@ -148,7 +148,7 @@ function row(text: string) {
 const settle = () => act(() => vi.advanceTimersByTime(80));
 
 /** The size a plain Button of this size draws an icon at. */
-function buttonIconSize(size: "icon-xs" | "icon-sm") {
+function buttonIconSize(size: "icon-xs" | "icon-sm" | "icon") {
   const view = render(
     <Button size={size} aria-label="Plain">
       <SunIcon />
@@ -756,7 +756,7 @@ describe("ThemeMenu: trigger", () => {
   it("draws the ghost button's icon as any button of its size does", () => {
     setup();
     const button = screen.getByRole("button", { name: "Theme" });
-    expect(drawnIconSize(button)).toBe(buttonIconSize("icon-sm"));
+    expect(drawnIconSize(button)).toBe(buttonIconSize("icon"));
   });
 });
 
