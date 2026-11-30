@@ -53,6 +53,12 @@ job's **Log** in the panel above, and **Archive** at every icon size.
 default, so a field and its button line up on one row. `Select`'s trigger also comes in `sm` for a
 toolbar.
 
+Controls side by side in one row take one size, so their tops and bottoms line up in every style:
+a `SegmentedControl` takes `size` as a `Button` does, and beside `sm` buttons is `sm` too; next
+to a field, which has only the default size, a button keeps the default. A `Toolbar` gives every
+part in it the bar's `size`, so a row of commands, with a segmented control among them, is one
+`Toolbar` rather than parts sized one by one, as the bar over each demo is.
+
 <DoDont>
   <Do>
     Keep the default size and let a coarse pointer add the room around it. One layout serves the

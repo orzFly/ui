@@ -2,8 +2,6 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
-import { Toolbar } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
   ContentCollapse,
@@ -172,15 +170,20 @@ export function Example({
   );
 }
 
-/** Auto, Pointer and Touch, as a toolbar part: short of room, a dropdown of its value. */
-function PointerSegments({
+/**
+ * Which pointer's sizes a preview takes: Auto, the device's own, or Pointer's or Touch's forced.
+ * A toolbar part: short of room, a dropdown of its value.
+ */
+export function PointerSegments({
   pointer,
   onChange,
   priority,
+  className,
 }: {
   pointer: Pointer | undefined;
   onChange: (pointer: Pointer | undefined) => void;
   priority?: number;
+  className?: string;
 }) {
   return (
     <SegmentedControl
@@ -190,36 +193,11 @@ function PointerSegments({
       onValueChange={(value) =>
         onChange(value === "auto" ? undefined : (value as Pointer))
       }
+      className={className}
     >
       <SegmentedControlItem value="auto">Auto</SegmentedControlItem>
       <SegmentedControlItem value="fine">Pointer</SegmentedControlItem>
       <SegmentedControlItem value="coarse">Touch</SegmentedControlItem>
     </SegmentedControl>
-  );
-}
-
-/**
- * Which pointer's sizes the preview takes: Auto, the device's own, or Pointer's or Touch's forced.
- * On a toolbar of its own, so short of room it folds into a dropdown of its value.
- */
-export function PointerControl({
-  pointer,
-  onChange,
-  className,
-}: {
-  pointer: Pointer | undefined;
-  onChange: (pointer: Pointer | undefined) => void;
-  className?: string;
-}) {
-  return (
-    <Toolbar
-      fit
-      pane={false}
-      size="xs"
-      aria-label="Preview"
-      className={cn("ml-auto", className)}
-    >
-      <PointerSegments pointer={pointer} onChange={onChange} />
-    </Toolbar>
   );
 }

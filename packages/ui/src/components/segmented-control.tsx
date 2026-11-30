@@ -24,18 +24,26 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-// On a toolbar the keys are as tall as the bar's commands, and take their
-// type and their icons' size, so the box drawn at rest is no taller than the
-// box a hover draws beside it.
+// The keys are as tall as a button of the same size in every style, so a
+// run of them lines up with the buttons and fields beside it; on a toolbar
+// they also take the commands' type and their icons' size, so the box drawn
+// at rest is no taller than the box a hover draws beside it. A column short
+// of room (a menu's header over its list) would otherwise squeeze the keys to
+// their words' height, which no button beside them is.
 const TRACK: Record<ToolbarSize, string> = {
-  xs: "h-control-xs raymond:p-0",
-  sm: "h-control-sm raymond:p-0",
-  default: "h-control raymond:p-0",
+  xs: "h-control-xs min-h-control-xs raymond:p-0",
+  sm: "h-control-sm min-h-control-sm raymond:p-0",
+  default: "h-control min-h-control raymond:p-0",
 };
 const ICON: Record<ToolbarSize, string> = {
   xs: "[&_svg]:size-3",
   sm: "[&_svg]:size-3.5",
   default: "[&_svg]:size-4",
+};
+const OFF_BAR_TYPE: Record<ToolbarSize, string> = {
+  xs: "text-ui-sm [&_svg]:size-3",
+  sm: "text-ui-sm [&_svg]:size-3.5",
+  default: "text-ui-sm [&_svg]:size-3.5",
 };
 
 // A segment's intent stands a status colour in for the primary, as a
@@ -64,8 +72,9 @@ const SegmentedControlContext = React.createContext<{
   onPress: (value: string) => void;
   /** On a toolbar's bar: each segment is one of its arrow-key stops. */
   roving: boolean;
-  /** The bar's size on a toolbar; off one, none. */
-  size: ToolbarSize | undefined;
+  /** On a toolbar: a segment takes the bar's type. */
+  inToolbar: boolean;
+  size: ToolbarSize;
   /** Writes a segment in, or its latest label and state. */
   register: (value: string, segment: Segment) => void;
   unregister: (value: string) => void;
@@ -73,7 +82,8 @@ const SegmentedControlContext = React.createContext<{
   value: undefined,
   onPress: () => {},
   roving: false,
-  size: undefined,
+  inToolbar: false,
+  size: "default",
   register: () => {},
   unregister: () => {},
 });
@@ -92,6 +102,7 @@ function SegmentedControl({
   value: controlled,
   defaultValue,
   onValueChange,
+  size: given,
   collapse = "dropdown",
   priority,
   toolbarActive = false,
@@ -103,6 +114,12 @@ function SegmentedControl({
   value?: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
+  /**
+   * Its height, one of a `Button`'s text sizes (`xs`, `sm`, `default`), in
+   * every style: give it the size of the buttons and fields in its row. In a
+   * `Toolbar` it defaults to the bar's size, and to `default` elsewhere.
+   */
+  size?: ToolbarSize;
   /** In a `Toolbar`, how it gives up room. Outside one it is ignored. */
   collapse?: "dropdown" | "overflow" | "never";
   /** In a `Toolbar`, how soon it gives up room. */
@@ -186,13 +203,14 @@ function SegmentedControl({
   const inToolbar = unit.registered;
   const dropdown = inToolbar && unit.view === "dropdown";
   const overflowed = unit.view === "overflow";
-  const size = unit.internal?.size ?? "default";
+  const size = given ?? unit.internal?.size ?? "default";
   const context = React.useMemo(
     () => ({
       value,
       onPress,
       roving: inToolbar && !dropdown,
-      size: inToolbar ? size : undefined,
+      inToolbar,
+      size,
       register,
       unregister,
     }),
@@ -214,7 +232,7 @@ function SegmentedControl({
           // as WordPad's alignment: on the face, with no track of its own.
           className={cn(
             "grid grid-flow-col",
-            inToolbar ? !dropdown && TRACK[size] : "h-control raymond:h-auto",
+            !dropdown && TRACK[size],
             // As a dropdown, the button alone, on no track.
             dropdown && "relative",
             overflowed && OUT_OF_FLOW,
@@ -347,11 +365,9 @@ function SegmentedControlItem({
       // a tap.
       className={cn(
         "relative inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-pressed:hover:bg-key-hover focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed touch:hit-area touch:min-w-touch raymond:border-0",
-        // Off a toolbar, a control's height and small type; on one, the
-        // track's height and the bar's type.
-        context.size === undefined
-          ? "text-ui-sm [&_svg]:size-3.5 raymond:py-1"
-          : [textType(context.size), ICON[context.size]],
+        context.inToolbar
+          ? [textType(context.size), ICON[context.size]]
+          : OFF_BAR_TYPE[context.size],
         "raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         intent && [INTENT[intent], INTENT_LOOK],
         className,

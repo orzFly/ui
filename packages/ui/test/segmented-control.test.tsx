@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { Button } from "../src/components/button.tsx";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -11,70 +10,8 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { box, needs, token } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
-
-// happy-dom draws nothing, so a height here is worked out from the classes
-// that draw it and the tokens each style's stylesheet gives them: the track's
-// own height, its padding, and what a segment needs inside it (its type's line
-// and its own padding), which, past the room the track leaves, would make the
-// track taller than its height.
-
-const read = (file: string) =>
-  readFileSync(join(import.meta.dirname, file), "utf8");
-const SHEETS = {
-  default: [read("../theme.css")],
-  raymond: [read("../styles/raymond.css"), read("../theme.css")],
-};
-type Style = keyof typeof SHEETS;
-
-/** A token in px, as the style sets it, or theme.css where it sets none. */
-function token(style: Style, name: string): number {
-  for (const sheet of SHEETS[style]) {
-    const found = new RegExp(`--${name}:\\s*([\\d.]+)rem;`).exec(sheet);
-    if (found) return Number(found[1]) * 16;
-  }
-  throw new Error(`no --${name}`);
-}
-
-/** The utilities that apply under the style, at rest, a style's own last. */
-function utilities(el: Element, style: Style): string[] {
-  const plain: string[] = [];
-  const styled: string[] = [];
-  for (const name of el.className.split(/\s+/)) {
-    const [variant, utility] = name.split(":");
-    if (utility === undefined) plain.push(name);
-    else if (variant === style && !utility.includes(":")) styled.push(utility);
-  }
-  return [...plain, ...styled];
-}
-
-const SPACING: Record<string, number> = { "0": 0, "0.5": 2, "1": 4 };
-
-function box(el: Element, style: Style) {
-  let height: number | undefined;
-  let padding = 0;
-  let line: number | undefined;
-  let type: string | undefined;
-  for (const utility of utilities(el, style)) {
-    const [, kind, value = ""] = /^(h|p|py|text)-(.+)$/.exec(utility) ?? [];
-    if (kind === "h" && value.startsWith("control"))
-      height = token(style, `spacing-${value}`);
-    else if ((kind === "p" || kind === "py") && value in SPACING)
-      padding = SPACING[value] ?? 0;
-    else if (kind === "text" && value.startsWith("ui")) {
-      type = utility;
-      line = token(style, `text-${value}--line-height`);
-    }
-  }
-  return { height, padding, line, type };
-}
-
-/** The height a segment's words and its own padding take. */
-function needs(segment: Element, style: Style): number {
-  const { line, padding } = box(segment, style);
-  if (line === undefined) throw new Error("a segment with no type");
-  return line + 2 * padding;
-}
 
 let layout: ReturnType<typeof stubToolbarLayout>;
 beforeEach(() => {
@@ -129,29 +66,73 @@ describe("SegmentedControl's size", () => {
       },
     );
 
-    it("off a toolbar stands a control's height, a segment's words inside it", () => {
+    it.each(["xs", "sm", "default"] as const)(
+      "off a toolbar at %s is as tall as a button of that size beside it, a segment's words inside it",
+      (size) => {
+        render(
+          <div>
+            <SegmentedControl
+              aria-label="State"
+              defaultValue="open"
+              size={size}
+            >
+              <SegmentedControlItem value="open">Open</SegmentedControlItem>
+            </SegmentedControl>
+            <Button size={size}>New</Button>
+          </div>,
+        );
+        const own = box(track(), style);
+        const segment = screen.getByRole("button", { name: "Open" });
+        expect(own.height).toBe(
+          box(screen.getByRole("button", { name: "New" }), style).height,
+        );
+        // No track: each segment is a key of its own, edge and all.
+        expect(own.padding).toBe(0);
+        expect(box(segment, style).type).toBe("text-ui-sm");
+        expect(needs(segment, style)).toBeLessThanOrEqual(
+          (own.height ?? 0) - (style === "default" ? 2 : 0),
+        );
+      },
+    );
+
+    // A menu's header over a list that runs out of room is such a column.
+    it.each(["xs", "sm", "default"] as const)(
+      "at %s keeps its height where a column runs short of room",
+      (size) => {
+        render(
+          <SegmentedControl aria-label="State" defaultValue="open" size={size}>
+            <SegmentedControlItem value="open">Open</SegmentedControlItem>
+          </SegmentedControl>,
+        );
+        const height = track()
+          .className.split(/\s+/)
+          .find((name) => /^h-control/.test(name));
+        expect(height).toBeDefined();
+        expect(track().className.split(/\s+/)).toContain(`min-${height}`);
+      },
+    );
+
+    it("off a toolbar with no size is a control's height", () => {
       render(
         <SegmentedControl aria-label="State" defaultValue="open">
           <SegmentedControlItem value="open">Open</SegmentedControlItem>
         </SegmentedControl>,
       );
-      const own = box(track(), style);
-      const segment = screen.getByRole("button", { name: "Open" });
-      // No track: each segment is a key of its own, edge and all.
-      expect(own.padding).toBe(0);
-      expect(box(segment, style).type).toBe("text-ui-sm");
-      if (style === "default") {
-        // As tall as a button or a field beside it, its edge inside that.
-        expect(own.height).toBe(token(style, "spacing-control"));
-        expect(needs(segment, style)).toBeLessThanOrEqual(
-          (own.height ?? 0) - 2,
-        );
-      } else {
-        // raymond's run takes its height from its segments' words.
-        expect(needs(segment, style)).toBe(
-          token(style, "text-ui-sm--line-height") + 8,
-        );
-      }
+      expect(box(track(), style).height).toBe(token(style, "spacing-control"));
+    });
+
+    it("in a toolbar takes the size it is given over the bar's", async () => {
+      render(
+        <Toolbar aria-label="Issues" size="xs">
+          <SegmentedControl aria-label="State" defaultValue="open" size="sm">
+            <SegmentedControlItem value="open">Open</SegmentedControlItem>
+          </SegmentedControl>
+        </Toolbar>,
+      );
+      await settle();
+      expect(box(track(), style).height).toBe(
+        token(style, "spacing-control-sm"),
+      );
     });
   });
 

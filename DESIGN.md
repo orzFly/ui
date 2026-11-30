@@ -395,7 +395,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 
 ### Toggles, Segments and Selects
 - **Toggle:** a 22px grey key with a 2px corner and 12px text; on, it is the held key with the held edge and the pressed shade, in ink.
-- **Segmented control:** joined keys with no track, sharing their 1px edges, the outer corners rounded; the chosen one is held down, its own edge stepped and drawn over its neighbours', and takes no hover.
+- **Segmented control:** joined keys with no track, sharing their 1px edges, the outer corners rounded; the chosen one is held down, its own edge stepped and drawn over its neighbours', and takes no hover. It comes in a button's sizes and stands as tall as a button of its size in every style, a toolbar's when it is on one.
 - **Select trigger:** a raised grey key like an outline button, its chevron in quiet ink; 32px under touch to match a field.
 
 ### Switches, Sliders, Boxes to Tick

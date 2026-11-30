@@ -1,6 +1,5 @@
 import demoApis from "virtual:orz-demo-api";
 import { Badge } from "@orz/ui/components/badge";
-import { Button } from "@orz/ui/components/button";
 import { ModuleMarker } from "@orz/ui/components/card";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -9,7 +8,6 @@ import {
   SheetDescription,
   SheetHeader,
   SheetTitle,
-  SheetTrigger,
 } from "@orz/ui/components/sheet";
 import {
   Tabs,
@@ -17,7 +15,12 @@ import {
   TabsList,
   TabsTrigger,
 } from "@orz/ui/components/tabs";
-import { Toggle } from "@orz/ui/components/toggle";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarLabel,
+  ToolbarSpacer,
+} from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ArrowUpRightIcon,
@@ -28,7 +31,7 @@ import {
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   type Pointer,
-  PointerControl,
+  PointerSegments,
   useOverlaysFollow,
 } from "../example.tsx";
 import type { PageMeta } from "../page.ts";
@@ -74,6 +77,8 @@ export function DemoPage({ children }: { children: ReactNode }) {
   const preview = useRef<HTMLDivElement>(null);
   useOverlaysFollow(preview, pointer);
   const fullScreen = useFullScreen();
+  const [aboutSheet, setAboutSheet] = useState(false);
+  const aboutSheetButton = useRef<HTMLButtonElement>(null);
   const about = <About meta={meta} api={apiOf(route)} />;
   return (
     <Tabs
@@ -115,60 +120,71 @@ export function DemoPage({ children }: { children: ReactNode }) {
           <TabsTrigger value="preview">Preview</TabsTrigger>
           <TabsTrigger value="code">Code</TabsTrigger>
         </TabsList>
-        <div
+        {/* One bar, so its parts are one size and fold into its ⋯ together. */}
+        <Toolbar
+          pane={false}
+          size="sm"
+          aria-label="Demo"
           data-pagefind-ignore
-          className="flex items-center justify-end gap-1 sm:ml-auto md:min-w-0 md:flex-1"
+          className="px-0 sm:ml-auto md:min-w-0 md:flex-1"
         >
+          <ToolbarSpacer />
           {source === null && (
-            // The rest of the bar's width, so the control knows how much room it has to fold up in.
-            <div className="hidden min-w-0 flex-1 md:flex">
-              <PointerControl pointer={pointer} onChange={setPointer} />
-            </div>
+            <PointerSegments
+              pointer={pointer}
+              onChange={setPointer}
+              priority={-1}
+              className="max-md:hidden"
+            />
           )}
-          <Toggle
-            pressed={aboutOpen}
-            onPressedChange={setAboutOpen}
-            className="hidden lg:inline-flex"
+          <ToolbarButton
+            aria-pressed={aboutOpen}
+            onClick={() => setAboutOpen(!aboutOpen)}
+            className="max-lg:hidden"
           >
             <InfoIcon />
-            About
-          </Toggle>
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label="About this demo"
-                className="lg:hidden"
-              >
-                <InfoIcon />
-              </Button>
-            </SheetTrigger>
-            <SheetContent
-              side="bottom"
-              className="max-h-[85dvh] gap-0 overflow-y-auto"
-            >
-              <SheetHeader className="pb-0">
-                <SheetTitle>{meta?.title}</SheetTitle>
-                <SheetDescription className="sr-only">
-                  What the demo shows, and the guidelines it puts into practice
-                </SheetDescription>
-              </SheetHeader>
-              {about}
-            </SheetContent>
-          </Sheet>
+            <ToolbarLabel>About</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton
+            ref={aboutSheetButton}
+            aria-label="About this demo"
+            className="lg:hidden"
+            onClick={() => setAboutSheet(true)}
+          >
+            <InfoIcon />
+          </ToolbarButton>
           {fullScreen.available && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="hidden md:inline-flex"
+            <ToolbarButton
+              className="max-md:hidden"
               onClick={fullScreen.toggle}
             >
               {fullScreen.on ? <MinimizeIcon /> : <MaximizeIcon />}
-              {fullScreen.on ? "Exit full screen" : "Full screen"}
-            </Button>
+              <ToolbarLabel>
+                {fullScreen.on ? "Exit full screen" : "Full screen"}
+              </ToolbarLabel>
+            </ToolbarButton>
           )}
-        </div>
+        </Toolbar>
+        <Sheet open={aboutSheet} onOpenChange={setAboutSheet}>
+          <SheetContent
+            side="bottom"
+            className="max-h-[85dvh] gap-0 overflow-y-auto"
+            // Opened from a bar's command rather than a trigger of its own, it hands the focus
+            // back to that command itself.
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              aboutSheetButton.current?.focus();
+            }}
+          >
+            <SheetHeader className="pb-0">
+              <SheetTitle>{meta?.title}</SheetTitle>
+              <SheetDescription className="sr-only">
+                What the demo shows, and the guidelines it puts into practice
+              </SheetDescription>
+            </SheetHeader>
+            {about}
+          </SheetContent>
+        </Sheet>
       </div>
       <div className="flex min-h-0 flex-1">
         {/* Mounted while hidden, so the demo keeps its state across a look at the code. */}
@@ -280,16 +296,16 @@ function useFullScreen() {
   const [on, setOn] = useState(false);
   useEffect(() => {
     setAvailable(document.fullscreenEnabled);
-    const onChange = () => setOn(document.fullscreenElement !== null);
+    const onChange = () => setOn(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onChange);
     return () => {
       document.removeEventListener("fullscreenchange", onChange);
       // A page without the frame would be left full screen with nothing to leave it by.
-      if (document.fullscreenElement !== null) void document.exitFullscreen();
+      if (document.fullscreenElement) void document.exitFullscreen();
     };
   }, []);
   const toggle = () => {
-    if (document.fullscreenElement !== null) void document.exitFullscreen();
+    if (document.fullscreenElement) void document.exitFullscreen();
     else void document.documentElement.requestFullscreen();
   };
   return { available, on, toggle };

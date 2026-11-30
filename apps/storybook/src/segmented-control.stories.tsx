@@ -79,3 +79,19 @@ export const Intents: Story = {
     );
   },
 };
+
+/** `size` takes a `Button`'s text sizes: each is as tall as a button of that size. */
+export const Sizes: Story = {
+  render: (args) => (
+    <div className="flex flex-col items-start gap-3">
+      {(["xs", "sm", "default"] as const).map((size) => (
+        <SegmentedControl {...args} key={size} size={size}>
+          <SegmentedControlItem value="overwrite">
+            Overwrite
+          </SegmentedControlItem>
+          <SegmentedControlItem value="insert">Insert</SegmentedControlItem>
+        </SegmentedControl>
+      ))}
+    </div>
+  ),
+};
