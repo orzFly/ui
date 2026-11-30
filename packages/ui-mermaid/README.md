@@ -61,7 +61,8 @@ and Copy in the card's header and draws the diagram bare in the card's body, the
 one frame; its source view fills the card edge to edge.
 
 Within an `AttachmentViewerProvider`, the block's header also has **Open in the viewer**, which
-opens its source in the viewer as an inline source named by its `title`, else its tag. There this
+opens its source in the viewer as an inline source named by its `title`, else its tag, showing the
+drawing or the source as the block does; a card's ⤢ does the same for a file. There this
 renderer draws the diagram alone in `ZoomCanvas`, zoomed and panned as an image is and redrawn as
 vectors at every zoom, with the zoom, Source and Copy in the viewer's title bar; Source swaps the
 drawing for its source, edge to edge, and the zoom goes with it. A diagram file opened in the

@@ -81,13 +81,21 @@ leaves it out. Ctrl+F in the tree focuses that search.
 ```
 
 `jsonContent`, `yamlContent` and `tomlContent` draw the tree this way whenever the surface lends
-them its title bar (`@orz/ui-content`'s "Title bar"), and lend it the file's text to copy.
+them its title bar (`@orz/ui-content`'s "Title bar"), and lend it the file's text to copy. They
+draw a file as a tree or as its text, through the renderers after them (`codeContent`), and put
+**Source** in that bar, after the tree's commands, to switch between the two: in the attachment
+viewer a file opens as a tree, in an `attachmentCard` as its text, Source held down. A tree in a
+card grows with its rows to the card's cut and scrolls there (`maxHeight` takes a CSS length for
+it), so the card never cuts it. A tree that cannot be drawn, its text not parsing, its parser not
+arriving or the text too long for one, leaves the text under the reason, with no Source. In a
+document with no card around, a file is its text.
 
 ## Loading
 
-The renderers' own components, the tree and what loads it, are fetched the first time each draws,
-like the parsers below: registering `jsonContent`, `yamlContent` and `tomlContent` puts only their
-descriptions in an app's entry chunk. Until a component arrives the viewer holds `ContentLoading`;
+The renderers' own components are fetched the first time each draws, and the tree with its parser
+the first time a tree shows, so a card that only shows a file's text fetches neither: registering
+`jsonContent`, `yamlContent` and `tomlContent` puts only their descriptions in an app's entry
+chunk. Until a component arrives the viewer holds `ContentLoading`;
 when it does not arrive, the viewer says so with a Retry (`@orz/ui-content`'s "Loading a renderer's
 component").
 
@@ -98,8 +106,8 @@ that registers `yamlContent` and `tomlContent` at its root carries neither parse
 opens. Text that does not parse resolves to the error; the promise rejects only when the chunk
 does not arrive, and the next call fetches it again.
 
-The renderers fetch the parser beside the file's text and show `ContentLoading` until both have
-arrived. When the parser does not arrive, the text shows as the renderers after them draw it, under
+The renderers fetch the parser beside the file's text once the tree shows, and show
+`ContentLoading` until both have arrived. When the parser does not arrive, the text shows as the renderers after them draw it, under
 the reason and a Retry that fetches it again.
 
 ## Entry points

@@ -12,6 +12,7 @@ import {
   useContentDepth,
   useContentMaxDepth,
   useContentTitleBar,
+  useContentView,
   useSourceText,
 } from "@orz/ui-content";
 import {
@@ -19,12 +20,7 @@ import {
   DocumentCard,
   fileIcon,
 } from "@orz/ui-content/attachment";
-import {
-  type ComponentType,
-  type CSSProperties,
-  useContext,
-  useState,
-} from "react";
+import { type ComponentType, type CSSProperties, useContext } from "react";
 import { Markdown, MarkdownPluginsContext } from "./markdown.tsx";
 import type { MarkdownPlugin } from "./plugin.ts";
 
@@ -81,16 +77,20 @@ const REST_OF_PANE = {
 
 /**
  * Rendered, or the markdown as written, drawn by the renderers after this one (`codeContent`). A
- * large one opens as written. Source and Copy go into the title bar the surface lends (a viewer,
- * an embed card); a large document with none is framed as a card of its own, which lends them
- * its header.
+ * large one opens as written, unless the surface opened it rendered. Source and Copy go into the
+ * title bar the surface lends (a viewer, an embed card); a large document with none is framed as a
+ * card of its own, which lends them its header.
  */
 function MarkdownDocument(props: DocumentProps) {
   const { source, text, className } = props;
   const titleBar = useContentTitleBar(source);
   const large = text.length > MARKDOWN_RENDER_MAX_CHARS;
-  const [showSource, setShowSource] = useState(large);
-  const onToggle = () => setShowSource((shown) => !shown);
+  const { view, setView } = useContentView(source, {
+    initial: large ? "source" : "rendered",
+    rendered: true,
+  });
+  const showSource = view === "source";
+  const onToggle = () => setView(showSource ? "rendered" : "source");
   // A document drawn in another one's flow, with no surface of its own,
   // needs no bar, unless it opens as written: then it is framed as a card of
   // its own, for the toggle back.

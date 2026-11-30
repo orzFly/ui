@@ -64,7 +64,9 @@ the first renderer that accepts wins.
   `toolbar` and `frame={false}`: its search and Wrap lines in that bar, its Copy through the bar's
   copy channel, its line count in the surface's status line (the viewer's footer) or else in the
   bar's meta after the card's size (`ContentTitleBarMeta`), its name and Download left to the
-  surface, and the view out to the surface's edges.
+  surface, and the view out to the surface's edges. **Source** follows its commands in that bar,
+  and shows the file's text as the renderers after this one draw it (`codeContent`); a fence has
+  none, its text being the document's own.
 - A file declared or loaded over `ANSI_PREVIEW_MAX_BYTES` (64 MiB) is not drawn: it shows the
   download link and "Too large to preview — download to view."
 - The view, for `ansiContent` and `logContent` alike, is fetched the first time it draws, so

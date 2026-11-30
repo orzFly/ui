@@ -89,6 +89,8 @@ describe("accepts", () => {
       file("main.rs", { mime: "application/octet-stream" }),
     ],
     ["a code file with no type", file("main.go")],
+    ["a mail message", file("hello.eml")],
+    ["a declared mail message", file("hello", { mime: "message/rfc822" })],
   ])("takes %s", (_, source) => {
     expect(codeContent.accepts(source, "document")).toBe(true);
     expect(codeContent.accepts(source, "viewer")).toBe(true);
@@ -174,6 +176,22 @@ describe("files", () => {
     expect(block.dataset.filename).toBe("main.py");
     expect(block.dataset.lineNumbers).toBe("true");
     expect(block.textContent).toBe("print(1)");
+  });
+
+  it("draws a mail message as its text as sent, numbered, its encoded parts as they are", async () => {
+    const raw = [
+      "From: alice <noreply@example.com>",
+      "Subject: =?UTF-8?B?w6l0w6k=?=",
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: base64",
+      "",
+      "aGVsbG8=",
+    ].join("\r\n");
+    draw(file("hello.eml", { load: async () => raw }));
+    const block = await screen.findByTestId("code-block");
+    expect(block.dataset.filename).toBe("hello.eml");
+    expect(block.dataset.lineNumbers).toBe("true");
+    expect(block.textContent).toBe(raw);
   });
 
   it("drops one final newline, and only one", async () => {

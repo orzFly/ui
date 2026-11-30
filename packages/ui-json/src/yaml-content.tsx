@@ -17,19 +17,18 @@ function isYaml(source: ContentSource): boolean {
 
 /**
  * The registry entry for YAML files: a file named `.yaml` or `.yml`, or typed
- * `application/yaml`, `application/x-yaml`, `text/yaml` or `text/x-yaml`, up to 2 MB, drawn as
- * a `JsonView` in the viewer only. Text that does not parse goes to the renderers after it,
- * under the parse error, so list it before the code renderer. The view is fetched the first time
- * a YAML file opens, then the `yaml` package beside the file's text; when the package's fetch
- * fails the text goes to the renderers after it too, under the reason and a Retry.
+ * `application/yaml`, `application/x-yaml`, `text/yaml` or `text/x-yaml`, drawn as a `JsonView`
+ * tree up to 2 MB, or as its text, which the renderers after it draw, so list it before the code
+ * renderer. Source switches between them as it does for `jsonContent`: a tree in the viewer, the
+ * text in an `attachmentCard`. Text that does not parse stays text, under the parse error. The
+ * view is fetched the first time a YAML file draws, then the tree and the `yaml` package the first
+ * time the tree shows, beside the file's text; when the package's fetch fails the text stays,
+ * under the reason and a Retry.
  */
 export const yamlContent: ContentRenderer = {
   name: "yaml",
-  accepts: (source, placement) =>
-    placement === "viewer" &&
-    source.kind === "file" &&
-    !source.deleted &&
-    isYaml(source),
+  accepts: (source) =>
+    source.kind === "file" && !source.deleted && isYaml(source),
   display: "block",
   loadComponent: () =>
     import("./yaml-content-view.tsx").then((view) => view.Yaml),

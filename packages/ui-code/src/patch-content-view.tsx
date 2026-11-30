@@ -1,7 +1,7 @@
 import { type ContentProps, useContentTitleBar } from "@orz/ui-content";
 import { fenceFilename } from "./code-block.tsx";
 import { FileText } from "./file-text.tsx";
-import { PatchView } from "./patch-view.tsx";
+import { PatchViewOf } from "./patch-view.tsx";
 
 export function Patch({ source, placement, className }: ContentProps) {
   const titleBar = useContentTitleBar(source);
@@ -13,7 +13,7 @@ export function Patch({ source, placement, className }: ContentProps) {
         data-content-flush={titleBar !== undefined ? "" : undefined}
         className={className}
       >
-        <PatchView
+        <PatchViewOf
           filename={fenceFilename(source.lang)}
           text={source.text}
           collapsible={source.collapse !== false}
@@ -21,6 +21,7 @@ export function Patch({ source, placement, className }: ContentProps) {
           titleBar={titleBar}
           title={source.title}
           lang={source.lang}
+          of={source}
         />
       </div>
     );
@@ -28,7 +29,7 @@ export function Patch({ source, placement, className }: ContentProps) {
   return (
     <FileText source={source} placement={placement} className={className}>
       {(text) => (
-        <PatchView
+        <PatchViewOf
           filename={source.name}
           text={text}
           lineNumbers
@@ -37,6 +38,7 @@ export function Patch({ source, placement, className }: ContentProps) {
           fit={placement === "viewer" ? "pane" : undefined}
           titleBar={titleBar}
           file={source}
+          of={source}
         />
       )}
     </FileText>

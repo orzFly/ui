@@ -59,7 +59,7 @@ says "Copied" to a screen reader. It shows no toast: the eyes are already on the
 header's `⋯`, where no button is left to turn, it toasts, and so does a failure, since the button
 cannot say why; see [Feedback](/guidelines/patterns/feedback/).
 
-## Diagrams and patches
+## Drawings and the text they are drawn from
 
 A mermaid diagram and a patch sit in the same frame, and always under a header, since each holds
 more than Copy. **Source** switches either between its drawing and the text as written, held down
@@ -67,8 +67,17 @@ while the text shows; its name stays the same both ways, and Copy copies the tex
 joins once there is a drawing to switch from: not while a diagram renders or a patch parses, and
 never on a diagram that failed to parse. A patch of several files adds its files menu left of
 Source, a command of the drawn view that goes while the text shows. Under an attachment viewer, ⤢
-opens either there. Inside a card or the viewer, which lend their own title bar, a patch puts its
-controls there and draws no frame.
+opens either there, on what the block shows. Inside a card or the viewer, which lend their own
+title bar, a patch puts its controls there and draws no frame.
+
+Every file drawn as something other than its text has the same Source, in the card's header and
+the viewer's title bar: rendered Markdown, a diagram, a patch, an HTML page, a mail message (its
+text as sent, encoded parts and all), a tree, a log. A file with one view, code, has none. A
+drawing that cannot be drawn leaves the text, with the reason above it, and no Source. Two ways
+of drawing the same view, a message's plain text or HTML, are that view's own command, left of
+Source and gone while the text shows; Source only ever switches between the drawing and the text.
+A code block in a document, a log's or a terminal capture's, has no Source: its text is the
+document's own.
 
 ## Data as a tree
 
@@ -76,6 +85,11 @@ A block of code is read as written. A payload is browsed: someone folds it open,
 copies one part of it, a request dump, a config, an event's body. Show a payload as a `JsonView`
 and a snippet as a fence or a `CodeBlock`. A short sample that illustrates the prose stays code,
 even when it is JSON; a payload the reader came to inspect is a tree.
+
+A JSON, YAML or TOML file follows the same line by where it is. Embedded in a document, it is read
+in passing, so its card opens on the text, Source held down, and a press turns it into a tree that
+grows to the card's cut and scrolls there. Opened in the viewer, the reader came to inspect it, so
+it opens as a tree.
 
 <Example of={JsonPayload} />
 
@@ -100,11 +114,12 @@ selection as it was written, its indent taken off and comments included.
   agent traces passes `agentTraceSummary`, so a collapsed message reads as its speaker and its
   text, and a tool call as the call. A view with a `summary` passes `defaultExpandDepth={2}`, so
   each record stays collapsed and reads as its summary.
-- In a viewer, register `jsonContent` before the code renderer: a `.json`, `.jsonc` or `.json5`
-  file opens as a tree, and one that does not parse shows as text under the error. Register
-  `yamlContent` beside it, from `@orz/ui-json/yaml/content`, for `.yaml` and `.yml` files, and
-  `tomlContent`, from `@orz/ui-json/toml/content`, for `.toml` files and the lock files written
-  in TOML. Register them at the app's root: each fetches its parser only when a file opens.
+- Register `jsonContent` before the code renderer: a `.json`, `.jsonc` or `.json5` file opens as
+  a tree in the viewer and as text in an embed card, and one that does not parse shows as text
+  under the error. Register `yamlContent` beside it, from `@orz/ui-json/yaml/content`, for
+  `.yaml` and `.yml` files, and `tomlContent`, from `@orz/ui-json/toml/content`, for `.toml`
+  files and the lock files written in TOML. Register them at the app's root: each fetches its
+  tree and its parser only when a tree first shows.
 
 
 ## On each platform

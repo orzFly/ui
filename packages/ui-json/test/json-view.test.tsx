@@ -155,6 +155,16 @@ describe("JsonView rows", () => {
   });
 });
 
+describe("JsonView height", () => {
+  it("caps the tree at maxHeight, in pixels or as a CSS length", () => {
+    const { unmount } = render(<JsonView value={value} maxHeight={300} />);
+    expect(tree().style.maxHeight).toBe("300px");
+    unmount();
+    render(<JsonView value={value} maxHeight="min(416px, 50vh)" />);
+    expect(tree().style.maxHeight).toBe("min(416px, 50vh)");
+  });
+});
+
 describe("JsonView selection by pointer", () => {
   it("selects the key, the value or the member by where the press lands", () => {
     const { last } = renderControlled();

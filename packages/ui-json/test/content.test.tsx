@@ -9,7 +9,20 @@ import {
   preloadRenderers,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  AttachmentViewerProvider,
+  attachmentCard,
+  type FileSource,
+  useAttachmentViewer,
+} from "@orz/ui-content/attachment";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { jsonContent } from "../src/content.tsx";
@@ -25,15 +38,21 @@ vi.mock("../src/json-view.tsx", () => ({
     name,
     toolbar,
     frame,
+    fill,
+    maxHeight,
   }: {
     document: JsonDocument;
     name?: ReactNode;
     toolbar?: (parts: ReactNode, copy: ReactNode) => ReactNode;
     frame?: boolean;
+    fill?: boolean;
+    maxHeight?: number | string;
   }) => (
     <div
       data-testid="tree"
       data-frame={String(frame ?? true)}
+      data-fill={String(fill ?? false)}
+      data-max-height={maxHeight === undefined ? undefined : String(maxHeight)}
       data-name={typeof name === "string" ? name : undefined}
     >
       {JSON.stringify(document.value)}
@@ -49,12 +68,15 @@ vi.mock("../src/json-view.tsx", () => ({
 const yamlChunk = vi.hoisted(() => ({
   state: "arrives" as "arrives" | "fails" | "waits",
   release: () => {},
+  /** How many times the reader was asked for. */
+  asked: 0,
 }));
 
 vi.mock("../src/load-yaml.ts", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/load-yaml.ts")>();
   return {
     loadYamlReader: () => {
+      yamlChunk.asked++;
       if (yamlChunk.state === "fails") {
         return Promise.reject(
           new Error("Failed to fetch dynamically imported module"),
@@ -74,6 +96,8 @@ beforeAll(() => preloadRenderers([jsonContent, yamlContent, tomlContent]));
 
 afterEach(() => {
   yamlChunk.state = "arrives";
+  yamlChunk.asked = 0;
+  vi.restoreAllMocks();
 });
 
 /** What the renderers after this one draw: the text, as a code renderer would. */
@@ -107,7 +131,7 @@ function mount(source: ContentSource) {
 }
 
 describe("jsonContent", () => {
-  it("accepts JSON, JSONC and JSON5 by name, and JSON by type, in the viewer only", () => {
+  it("accepts JSON, JSONC and JSON5 by name, and JSON by type, in either placement", () => {
     for (const name of ["a.json", "B.JSONC", "c.json5"]) {
       expect(jsonContent.accepts(file(name, ""), "viewer")).toBe(true);
     }
@@ -119,7 +143,7 @@ describe("jsonContent", () => {
         true,
       );
     }
-    expect(jsonContent.accepts(file("a.json", ""), "document")).toBe(false);
+    expect(jsonContent.accepts(file("a.json", ""), "document")).toBe(true);
     expect(jsonContent.accepts(file("a.txt", ""), "viewer")).toBe(false);
     expect(
       jsonContent.accepts(file("a.json", "", { deleted: true }), "viewer"),
@@ -235,6 +259,190 @@ describe("jsonContent lent a title bar", () => {
   });
 });
 
+describe("a document in a card", () => {
+  const sized = (name: string, text: string) =>
+    file(name, text, { size: text.length }) as FileSource;
+  const RENDERERS = [
+    attachmentCard(),
+    jsonContent,
+    yamlContent,
+    tomlContent,
+    codeContent,
+  ];
+
+  function Open({ target }: { target: FileSource }) {
+    const viewer = useAttachmentViewer();
+    return (
+      <button type="button" onClick={() => viewer?.show(target)}>
+        open
+      </button>
+    );
+  }
+
+  function drawCard(source: FileSource) {
+    const view = render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content source={source} placement="document" />
+          <Open target={source} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const head = () =>
+      view.container.querySelector(
+        "[data-slot=content-frame] [data-slot=content-header]",
+      ) as HTMLElement;
+    return { ...view, head };
+  }
+
+  const pressed = (root: HTMLElement) =>
+    within(root)
+      .getByRole("button", { name: "Source" })
+      .getAttribute("aria-pressed");
+
+  it("is its text in a card, Source held down, and a tree one press away", async () => {
+    const { head } = drawCard(sized("config.json", '{"a": 1}'));
+    expect((await screen.findByTestId("code")).textContent).toBe("config.json");
+    expect(pressed(head())).toBe("true");
+    expect(screen.queryByTestId("tree")).toBeNull();
+    fireEvent.click(within(head()).getByRole("button", { name: "Source" }));
+    const tree = await screen.findByTestId("tree");
+    expect(tree.textContent).toContain('{"a":1}');
+    expect(screen.queryByTestId("code")).toBeNull();
+    expect(pressed(head())).toBe("false");
+    // The tree's tools stand in the card's header, ahead of Source.
+    const names = [...head().querySelectorAll("button")].map(
+      (b) => b.getAttribute("aria-label") ?? b.textContent,
+    );
+    expect(names.indexOf("part")).toBeGreaterThan(-1);
+    expect(names.indexOf("part")).toBeLessThan(names.indexOf("Source"));
+  });
+
+  it("asks for the YAML reader only once the tree is", async () => {
+    const { head } = drawCard(sized("ci.yml", "a: 1\n"));
+    await screen.findByTestId("code");
+    await act(async () => {});
+    expect(yamlChunk.asked).toBe(0);
+    fireEvent.click(within(head()).getByRole("button", { name: "Source" }));
+    expect((await screen.findByTestId("tree")).textContent).toContain(
+      '{"a":1}',
+    );
+    expect(yamlChunk.asked).toBe(1);
+  });
+
+  it("goes back to the text when it does not parse, saying why, with no Source", async () => {
+    const { head } = drawCard(sized("config.json", '{"a": 1,}'));
+    await screen.findByTestId("code");
+    fireEvent.click(within(head()).getByRole("button", { name: "Source" }));
+    expect((await screen.findByRole("status")).textContent).toBe(
+      "Not valid JSON: Trailing commas are not allowed in JSON at line 1, column 8",
+    );
+    expect(screen.getByTestId("code").textContent).toBe("config.json");
+    expect(within(head()).queryByRole("button", { name: "Source" })).toBeNull();
+  });
+
+  it("grows the tree to the cut and scrolls it there, with no bar under it", async () => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(416);
+    const { head, container } = drawCard(sized("config.json", '{"a": 1}'));
+    await screen.findByTestId("code");
+    fireEvent.click(within(head()).getByRole("button", { name: "Source" }));
+    const tree = await screen.findByTestId("tree");
+    expect(tree.dataset.maxHeight).toBe("min(416px, 50vh)");
+    expect(tree.dataset.fill).toBe("false");
+    expect(tree.dataset.frame).toBe("false");
+    expect(tree.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    expect(
+      container.querySelector("[data-slot=content-collapse-bar]"),
+    ).toBeNull();
+  });
+
+  it("is a tree in the viewer, with Source", async () => {
+    drawCard(sized("config.json", '{"a": 1}'));
+    await screen.findByTestId("code");
+    fireEvent.click(screen.getByText("open"));
+    const dialog = screen.getByRole("dialog");
+    const tree = await within(dialog).findByTestId("tree");
+    expect(tree.dataset.fill).toBe("true");
+    const bar = dialog.querySelector(
+      "[data-slot=dialog-title-bar]",
+    ) as HTMLElement;
+    expect(pressed(bar)).toBe("false");
+    fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
+    expect(within(dialog).getByTestId("code").textContent).toBe("config.json");
+    expect(within(dialog).queryByTestId("tree")).toBeNull();
+  });
+
+  it.each([
+    ["text", false],
+    ["tree", true],
+  ])("opens the viewer on the %s the card shows", async (_, toTree) => {
+    const { head } = drawCard(sized("config.json", '{"a": 1}'));
+    await screen.findByTestId("code");
+    if (toTree) {
+      fireEvent.click(within(head()).getByRole("button", { name: "Source" }));
+      await screen.findByTestId("tree");
+    }
+    fireEvent.click(within(head()).getByLabelText("Open in the viewer"));
+    const dialog = screen.getByRole("dialog");
+    const bar = dialog.querySelector(
+      "[data-slot=dialog-title-bar]",
+    ) as HTMLElement;
+    await waitFor(() => expect(pressed(bar)).toBe(toTree ? "false" : "true"));
+    if (toTree) {
+      expect(await within(dialog).findByTestId("tree")).toBeTruthy();
+    } else {
+      expect(within(dialog).getByTestId("code")).toBeTruthy();
+    }
+  });
+
+  it("is only its text in a document with no card around", async () => {
+    render(
+      <ContentRenderers renderers={[jsonContent, codeContent]}>
+        <Content
+          source={file("config.json", '{"a": 1}')}
+          placement="document"
+        />
+      </ContentRenderers>,
+    );
+    expect((await screen.findByTestId("code")).textContent).toBe("config.json");
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
+  });
+});
+
+describe("a document whose text proves too large for a tree", () => {
+  it("shows its text, saying why, with no Source", async () => {
+    const source = file("big.yaml", `a: "${"x".repeat(2 * 1024 * 1024)}"\n`);
+    function Surface() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <>
+          <div data-testid="bar">
+            <ContentTitleBarOutlet slot={slot} />
+          </div>
+          <ContentTitleBar source={source} slot={slot}>
+            <Content source={source} placement="viewer" />
+          </ContentTitleBar>
+        </>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[yamlContent, codeContent]}>
+        <Surface />
+      </ContentRenderers>,
+    );
+    expect((await screen.findByTestId("code")).textContent).toBe("big.yaml");
+    expect(screen.getByRole("status").textContent).toBe(
+      "Too large to show as a tree.",
+    );
+    expect(
+      within(screen.getByTestId("bar")).queryByRole("button", {
+        name: "Source",
+      }),
+    ).toBeNull();
+  });
+});
+
 function mountYaml(source: ContentSource) {
   return render(
     <ContentRenderers renderers={[jsonContent, yamlContent, codeContent]}>
@@ -244,7 +452,7 @@ function mountYaml(source: ContentSource) {
 }
 
 describe("yamlContent", () => {
-  it("accepts YAML by name and by type, in the viewer only", () => {
+  it("accepts YAML by name and by type, in either placement", () => {
     for (const name of ["a.yaml", "B.YML", "ci.yml"]) {
       expect(yamlContent.accepts(file(name, ""), "viewer")).toBe(true);
     }
@@ -258,7 +466,7 @@ describe("yamlContent", () => {
         true,
       );
     }
-    expect(yamlContent.accepts(file("a.yaml", ""), "document")).toBe(false);
+    expect(yamlContent.accepts(file("a.yaml", ""), "document")).toBe(true);
     expect(yamlContent.accepts(file("a.json", ""), "viewer")).toBe(false);
     expect(yamlContent.accepts(file("a.yamlx", ""), "viewer")).toBe(false);
     expect(
@@ -348,7 +556,7 @@ function mountToml(source: ContentSource) {
 }
 
 describe("tomlContent", () => {
-  it("accepts TOML by name and by type, in the viewer only", () => {
+  it("accepts TOML by name and by type, in either placement", () => {
     for (const name of [
       "a.toml",
       "B.TOML",
@@ -375,7 +583,7 @@ describe("tomlContent", () => {
     ]) {
       expect(tomlContent.accepts(file(name, ""), "viewer")).toBe(false);
     }
-    expect(tomlContent.accepts(file("a.toml", ""), "document")).toBe(false);
+    expect(tomlContent.accepts(file("a.toml", ""), "document")).toBe(true);
     expect(
       tomlContent.accepts(file("a.toml", "", { deleted: true }), "viewer"),
     ).toBe(false);

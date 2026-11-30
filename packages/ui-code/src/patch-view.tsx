@@ -3,10 +3,13 @@ import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
 import { CommandTooltip, ToolbarMenu } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
+  type ContentSource,
   ContentTitleBarControls,
   ContentTitleBarCopy,
   type ContentTitleBarSlot,
+  type ContentView,
   formatSize,
+  useContentView,
 } from "@orz/ui-content";
 import {
   ContentSourceToggle,
@@ -478,12 +481,21 @@ function PendingPatch({ text, fit }: { text: string; fit: Fit }) {
  * message above its files. The files menu, Source and Copy are commands of the
  * surface around it: a card or viewer lends a spot in its title bar, and a
  * fence, which has none, gets a frame with a header of its own, and, under an
- * attachment viewer, a way to open the patch there. The header is there from
- * the first frame, while the text is parsed, and its commands join it as they
- * can act. Text that does not parse cleanly stays that text: see `parsePatch`
- * for why a half-parsed patch is never drawn.
+ * attachment viewer, a way to open the patch there, showing the diffs or the
+ * text as the frame does. The header is there from the first frame, while the
+ * text is parsed, and its commands join it as they can act. Text that does not
+ * parse cleanly stays that text: see `parsePatch` for why a half-parsed patch
+ * is never drawn.
  */
-export function PatchView({
+export function PatchView(props: PatchViewProps) {
+  return <PatchViewOf {...props} />;
+}
+
+/**
+ * `PatchView` for the source a surface lent `titleBar` for (`of`), whose view the patch starts in
+ * and reports there: what `patchContent` draws.
+ */
+export function PatchViewOf({
   filename,
   text,
   lineNumbers = false,
@@ -494,9 +506,9 @@ export function PatchView({
   title,
   lang,
   file,
-}: PatchViewProps) {
+  of,
+}: PatchViewProps & { of?: ContentSource }) {
   const [parsed, setParsed] = useState<Parsed>({ kind: "pending" });
-  const [raw, setRaw] = useState(false);
   // What the reader set by hand, by file position; the rest follow `large`.
   const [folded, setFolded] = useState<ReadonlyMap<number, boolean>>(
     () => new Map(),
@@ -559,6 +571,17 @@ export function PatchView({
       setFolded((was) => new Map(was).set(index, shut)),
     [],
   );
+  // With no source lent a bar, the view is only held here; this object is
+  // never lent one.
+  const own = useMemo<ContentSource>(
+    () => ({ kind: "inline", text, lang: lang ?? "patch" }),
+    [text, lang],
+  );
+  const { view: shown, setView } = useContentView(of ?? own, {
+    initial: "rendered",
+    rendered: drawn !== null,
+  });
+  const raw = shown === "source";
 
   const framed = titleBar === undefined;
   const code = (
@@ -595,7 +618,7 @@ export function PatchView({
       drawn={drawn}
       fit={fit}
       raw={raw}
-      onRaw={() => setRaw((shown) => !shown)}
+      onRaw={() => setView(raw ? "rendered" : "source")}
       onJump={(index) => {
         if (collapsed.has(index)) fold(index, false);
         setJump({ index });
@@ -623,7 +646,7 @@ export function PatchView({
     );
   }
   const one = drawn?.files.length === 1 ? drawn.stats[0] : undefined;
-  const frame: PatchFrameProps = {
+  const frame: Omit<PatchFrameProps, "view"> = {
     text,
     icon: <FileDiffIcon />,
     meta:
@@ -640,9 +663,14 @@ export function PatchView({
     <>
       {note}
       {file === undefined ? (
-        <TextPatchFrame {...frame} title={title} lang={lang ?? "patch"} />
+        <TextPatchFrame
+          {...frame}
+          title={title}
+          lang={lang ?? "patch"}
+          view={shown}
+        />
       ) : (
-        <FilePatchFrame {...frame} file={file} />
+        <FilePatchFrame {...frame} file={file} view={shown} />
       )}
     </>
   );
@@ -652,12 +680,17 @@ export function PatchView({
 type PatchFrameProps = Omit<
   FenceFrameProps,
   "title" | "lang" | "href" | "downloadUrl" | "onOpen" | "openOnCut"
-> & { text: string };
+> & {
+  text: string;
+  /** What the frame shows, which the viewer opens on. */
+  view: ContentView;
+};
 
 /** The frame of a patch written into a document, which the viewer opens as that text. */
 function TextPatchFrame({
   title,
   lang,
+  view,
   ...frame
 }: PatchFrameProps & { title?: string; lang: string }) {
   const viewer = useAttachmentViewer();
@@ -666,7 +699,9 @@ function TextPatchFrame({
   const open =
     viewer !== null && !inViewer
       ? () =>
-          viewer.open([{ kind: "inline", text: frame.text, lang, title }], 0)
+          viewer.open([{ kind: "inline", text: frame.text, lang, title }], 0, {
+            view,
+          })
       : undefined;
   return (
     <FenceFrame
@@ -686,6 +721,7 @@ function TextPatchFrame({
 function FilePatchFrame({
   file,
   meta,
+  view,
   ...frame
 }: PatchFrameProps & { file: FileSource }) {
   const viewer = useAttachmentViewer();
@@ -694,7 +730,7 @@ function FilePatchFrame({
   const inViewer = useViewerImage() !== null;
   const open =
     viewer !== null && canPreview && !inViewer
-      ? () => viewer.show(file)
+      ? () => viewer.show(file, { view })
       : undefined;
   const size = file.size === undefined ? undefined : formatSize(file.size);
   return (

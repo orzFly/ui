@@ -1,228 +1,68 @@
-import { Button } from "@orz/ui/components/button";
-import { cn } from "@orz/ui/lib/utils";
 import {
-  ContentLoading,
   type ContentProps,
-  type ContentSource,
   ContentTitleBarControls,
   ContentTitleBarCopy,
-  useContentTitleBar,
-  useSourceText,
+  type ContentTitleBarSlot,
 } from "@orz/ui-content";
-import {
-  type ComponentType,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import type { FileSource } from "./document-shell.tsx";
 import { JsonView } from "./json-view.tsx";
-import type { ParseJsonResult } from "./parse.ts";
-import { WarningStrip } from "./warning-strip.tsx";
+import type { JsonDocument } from "./types.ts";
 
-export type FileSource = Extract<ContentSource, { kind: "file" }>;
-
-export type DocumentParse = (text: string) => ParseJsonResult;
-
-export type DocumentContentProps = ContentProps & {
+export type TreeDocumentProps = ContentProps & {
   source: FileSource;
-  Next: ComponentType<ContentProps>;
-  /**
-   * Resolves to the parser, asked for as the text starts loading. Kept by reference: a new
-   * function loads again, and a new parser parses again.
-   */
-  load: () => Promise<DocumentParse>;
-  /** The format's name in the parse error: "Not valid YAML: …". */
-  format: string;
-  /** Past this a file goes to `Next`, by its size or, unknown, by its text's length. */
-  maxBytes: number;
+  document: JsonDocument;
+  /** The file's text, which a lent bar copies. */
+  text: string;
+  /** The bar a surface lent; without one the view draws its own frame and header. */
+  slot: ContentTitleBarSlot | undefined;
+  /** Where in that bar the view's commands go, ahead of Source. */
+  tools: ContentTitleBarSlot | undefined;
 };
 
-/** A file's text, parsed and drawn as a `JsonView`, for the content renderers. */
-export function DocumentContent(props: DocumentContentProps) {
-  const { source, placement, className, Next, maxBytes } = props;
-  // Before the text is read: the text is held and parsed whole before the tree is drawn.
-  if (source.size !== undefined && source.size > maxBytes) {
-    return <Next source={source} placement={placement} className={className} />;
-  }
-  return <LoadedDocument {...props} />;
-}
-
-type Parser =
-  | { status: "loading" }
-  | { status: "ready"; parse: DocumentParse }
-  | { status: "error"; error: Error; retrying: boolean };
-
-function useParser(load: () => Promise<DocumentParse>) {
-  const [attempt, setAttempt] = useState(0);
-  const [settled, setSettled] = useState<{
-    load: () => Promise<DocumentParse>;
-    attempt: number;
-    parser: Parser;
-  }>();
-  useEffect(() => {
-    let live = true;
-    load().then(
-      (parse) => {
-        if (live) {
-          setSettled({ load, attempt, parser: { status: "ready", parse } });
-        }
-      },
-      (error: unknown) => {
-        if (!live) return;
-        setSettled({
-          load,
-          attempt,
-          parser: {
-            status: "error",
-            error: error instanceof Error ? error : new Error(String(error)),
-            retrying: false,
-          },
-        });
-      },
-    );
-    return () => {
-      live = false;
-    };
-  }, [load, attempt]);
-  const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  let parser: Parser = { status: "loading" };
-  if (settled?.load === load) {
-    if (settled.attempt === attempt) parser = settled.parser;
-    // The failure stays, its Retry disabled, until the next attempt settles.
-    else if (settled.parser.status === "error") {
-      parser = { ...settled.parser, retrying: true };
-    }
-  }
-  return { parser, retry };
-}
-
-function LoadedDocument({
+/**
+ * A parsed file drawn as a `JsonView`, for the content renderers: in the viewer it fills the
+ * pane; in a card it grows with its rows up to the card's cut and scrolls there, so the card never
+ * cuts it, as a `JsonView` alone in a document grows to its `maxHeight`.
+ */
+export function TreeDocument({
   source,
   placement,
   className,
-  Next,
-  load,
-  format,
-  maxBytes,
-}: DocumentContentProps) {
-  const text = useSourceText(source);
-  const titleBar = useContentTitleBar(source);
-  const { parser, retry } = useParser(load);
-  const tooLarge = text.status === "ready" && text.text.length > maxBytes;
-  const parse = parser.status === "ready" ? parser.parse : undefined;
-  const parsed = useMemo(
-    () =>
-      text.status === "ready" && !tooLarge && parse
-        ? parse(text.text)
-        : undefined,
-    [text.status, text.text, tooLarge, parse],
-  );
-  if (
-    text.status === "loading" ||
-    (text.status === "ready" && !tooLarge && parser.status === "loading")
-  ) {
-    return <ContentLoading className={className} />;
-  }
-  // A load that failed is the code renderer's to report, with its retry.
-  if (text.status === "error" || tooLarge) {
-    return <Next source={source} placement={placement} className={className} />;
-  }
-  // Lent a bar, the surface frames the tree and holds its commands: the view
-  // draws neither, and fills the surface to its edges. So does the text drawn
-  // as code below a reason it is not a tree; in the viewer that one takes the
-  // pane's height whole, the code scrolling in what the reason leaves.
-  const flush = titleBar !== undefined ? "" : undefined;
-  const shared = flush !== undefined && placement === "viewer";
-  if (parser.status === "error") {
-    // The text still shows, as code, below the reason it is not a tree.
-    return (
-      <div
-        data-content-flush={flush}
-        className={cn(shared && SHARED_PANE, className)}
-      >
-        <WarningStrip
-          className="border-b-0"
-          action={
-            <Button
-              size="xs"
-              variant="outline"
-              disabled={parser.retrying}
-              onClick={retry}
-            >
-              Retry
-            </Button>
-          }
-        >
-          Couldn't load the {format} reader: {parser.error.message}
-        </WarningStrip>
-        <Next
-          source={source}
-          placement={placement}
-          className={shared ? REST_OF_PANE : undefined}
-        />
-      </div>
-    );
-  }
-  if (!parsed) {
-    return <Next source={source} placement={placement} className={className} />;
-  }
-  if (!parsed.ok) {
-    const { message, line, column } = parsed.error;
-    // Reading again would fail the same way, so there is no retry: the text still shows, as
-    // code, below what was wrong with it.
-    return (
-      <div
-        data-content-flush={flush}
-        className={cn(shared && SHARED_PANE, className)}
-      >
-        <WarningStrip className="border-b-0">
-          Not valid {format}: {message} at line {line}, column {column}
-        </WarningStrip>
-        <Next
-          source={source}
-          placement={placement}
-          className={shared ? REST_OF_PANE : undefined}
-        />
-      </div>
-    );
-  }
-  // The view fills its parent; the viewer sets the pane's height. A lent bar
-  // copies the file's text itself, at the end of its own commands, so the
-  // view's Copy is left out of what it lends.
+  document,
+  text,
+  slot,
+  tools,
+}: TreeDocumentProps) {
+  const lent = slot !== undefined;
+  const card = placement === "document";
+  // A lent bar copies the file's text itself, at the end of its own
+  // commands, so the view's Copy is left out of what it lends.
   return (
     <div
-      data-content-flush={flush}
+      data-content-flush={lent ? "" : undefined}
       className={className}
-      style={{ height: "var(--attachment-pane-height)" }}
+      style={card ? undefined : { height: "var(--attachment-pane-height)" }}
     >
-      {titleBar !== undefined && (
-        <ContentTitleBarCopy slot={titleBar} text={text.text} />
-      )}
+      {lent && <ContentTitleBarCopy slot={slot} text={text} />}
       <JsonView
-        document={parsed.document}
+        document={document}
         name={source.name}
-        fill
+        fill={!card}
+        maxHeight={card ? CARD_CUT : undefined}
         toolbar={
-          titleBar === undefined
+          tools === undefined
             ? undefined
             : (parts) => (
-                <ContentTitleBarControls slot={titleBar}>
+                <ContentTitleBarControls slot={tools}>
                   {parts}
                 </ContentTitleBarControls>
               )
         }
-        frame={titleBar === undefined}
+        frame={!lent}
       />
     </div>
   );
 }
 
-/** The pane's height, shared by a reason the text is no tree and the code below it. */
-const SHARED_PANE = "flex h-(--attachment-pane-height) flex-col";
-/**
- * The code's part of it: what the reason leaves, handed down as the pane's height. A container's
- * height, since the code's cap is a percentage of nothing through the wrappers between.
- */
-const REST_OF_PANE =
-  "min-h-0 flex-1 [container-type:size] [--attachment-pane-height:100cqh]";
+/** A card's cut (`ContentCollapseBody`), which a tree in one grows to and scrolls past. */
+const CARD_CUT = "min(416px, 50vh)";

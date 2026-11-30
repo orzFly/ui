@@ -68,8 +68,13 @@ export {
 } from "./media-player.tsx";
 export { sandboxedPage } from "./sandboxed-page.ts";
 export {
+  ContentTextGate,
+  type ContentTextGateProps,
+} from "./text-gate.tsx";
+export {
   AttachmentViewer,
   type AttachmentViewerControls,
+  type AttachmentViewerOpenOptions,
   type AttachmentViewerProps,
   AttachmentViewerProvider,
   type AttachmentViewerProviderProps,

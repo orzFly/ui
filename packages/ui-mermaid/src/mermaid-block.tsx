@@ -1,11 +1,12 @@
 import { FenceFrame } from "@orz/ui-code";
+import { type ContentSource, useContentView } from "@orz/ui-content";
 import {
   ContentSourceToggle,
   useAttachmentViewer,
   useViewerImage,
 } from "@orz/ui-content/attachment";
 import { WorkflowIcon } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useMemo, useRef } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
 import { useDiagram } from "./use-diagram.ts";
@@ -16,7 +17,8 @@ import { useDiagram } from "./use-diagram.ts";
  * lands, the renderer being a lazy chunk; once drawn, Source switches to it and back. A diagram
  * that does not parse keeps its source on screen with the parser's complaint under it, and has
  * no drawing to switch from. Within an `AttachmentViewerProvider` the header also opens the
- * diagram in the viewer, where `mermaidContent` zooms it.
+ * diagram in the viewer, where `mermaidContent` zooms it, showing the drawing or the source as the
+ * block does.
  *
  * The colors are the theme tokens in effect on this element. The diagram is
  * drawn again whenever `useTheme()` reports a new theme, color scheme,
@@ -45,12 +47,21 @@ export function MermaidBlock({
 }) {
   const probe = useRef<HTMLDivElement>(null);
   const result = useDiagram(probe, source);
-  const [showSource, setShowSource] = useState(false);
   const viewer = useAttachmentViewer();
   // Already in the viewer, the block is what it would open.
   const inViewer = useViewerImage() !== null;
-
   const diagram = result?.ok === true ? result : null;
+  // No surface lends this block a bar, so the view is only held here; the
+  // object is never lent one.
+  const own = useMemo<ContentSource>(
+    () => ({ kind: "inline", text: source, lang: "mermaid" }),
+    [source],
+  );
+  const { view, setView, switchable } = useContentView(own, {
+    initial: "rendered",
+    rendered: diagram !== null,
+  });
+  const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   const sourceShown = sourceView ?? (
     <pre className="m-0 overflow-x-auto rounded-none bg-transparent p-3 raymond:shadow-none">
@@ -81,15 +92,16 @@ export function MermaidBlock({
                   },
                 ],
                 0,
+                { view },
               )
       }
       actions={
-        diagram === null ? undefined : (
+        switchable ? (
           <ContentSourceToggle
             on={showSource}
-            onToggle={() => setShowSource((shown) => !shown)}
+            onToggle={() => setView(showSource ? "rendered" : "source")}
           />
-        )
+        ) : undefined
       }
       className={className}
     >

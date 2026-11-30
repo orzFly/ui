@@ -1,8 +1,9 @@
-import { Toolbar } from "@orz/ui/components/toolbar";
+import { Toolbar, ToolbarButton } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
   ContentCopy,
   ContentDownload,
@@ -154,6 +155,50 @@ describe("ContentSourceToggle", () => {
     expect(toggle.querySelector("[data-slot=toolbar-label]")?.textContent).toBe(
       "Source",
     );
+  });
+});
+
+describe("the commands' order into the ⋯", () => {
+  it("sets a view's tools, Download and ⤢ away before Source, and Copy last", async () => {
+    const layout = stubToolbarLayout(1000);
+    try {
+      render(
+        <Toolbar size="xs" pane={false} aria-label="bar">
+          <ToolbarButton aria-label="Wrap lines">
+            <FileIcon />
+          </ToolbarButton>
+          <ContentSourceToggle on={false} onToggle={() => {}} />
+          <ContentDownload href={HREF} name="ci.yaml" />
+          <ContentOpen href={HREF} onOpen={() => {}} />
+          <ContentCopy text="a: 1" />
+        </Toolbar>,
+      );
+      await act(async () => {});
+      const parts = [
+        ...document.querySelectorAll<HTMLElement>(
+          "[data-slot=toolbar-row] > [data-slot=toolbar-button]",
+        ),
+      ];
+      const name = (el: HTMLElement) =>
+        el.getAttribute("aria-label") ?? el.textContent;
+      // Each part, by the widest bar it no longer stands in.
+      const gone = new Map<string, number>();
+      for (let width = 400; width >= 0; width -= 4) {
+        await layout.resize(width);
+        for (const part of parts) {
+          if (part.hasAttribute("data-overflowed") && !gone.has(name(part)))
+            gone.set(name(part), width);
+        }
+      }
+      const order = [...gone].sort((a, b) => b[1] - a[1]).map(([n]) => n);
+      expect(order[0]).toBe("Download");
+      expect(order.slice(1, 3).sort()).toEqual(
+        ["Open in the viewer", "Wrap lines"].sort(),
+      );
+      expect(order.slice(3)).toEqual(["Source", "Copy"]);
+    } finally {
+      layout.restore();
+    }
   });
 });
 

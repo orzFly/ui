@@ -147,8 +147,8 @@ export type JsonViewProps = (
 
   /** Take the parent's height. Without it the view grows to its rows, up to `maxHeight`. */
   fill?: boolean;
-  /** px; default 480. Ignored with `fill`. */
-  maxHeight?: number;
+  /** px, or a CSS length; default 480. Ignored with `fill`. */
+  maxHeight?: number | string;
   /** The header's Inspect document button. Default true; the dialog's nested view sets false. */
   inspectRoot?: boolean;
   /**
@@ -462,7 +462,11 @@ function JsonViewBody({
     getItemKey: (i) => rows[i]?.path ?? i,
     estimateSize: () => rowHeight,
     overscan: 8,
-    initialRect: { width: 0, height: fill ? 0 : maxHeight },
+    // A length the view cannot resolve before layout starts it at a card's cut.
+    initialRect: {
+      width: 0,
+      height: fill ? 0 : typeof maxHeight === "number" ? maxHeight : 416,
+    },
     // The keyboard's row stays mounted when it scrolls out of view, so the tree's
     // aria-activedescendant always names a row a screen reader can find.
     rangeExtractor: (range) => {

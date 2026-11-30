@@ -1,10 +1,10 @@
 import type { ContentRendererProps } from "@orz/ui-content";
+import { DocumentContent, type DocumentParse } from "./document-shell.tsx";
 import { loadYamlReader } from "./load-yaml.ts";
-import { DocumentContent, type DocumentParse } from "./loaded-document.tsx";
 
 /**
- * Past this a file goes to the renderers after this one: `yaml` reads about a megabyte in a
- * second and a half, on the main thread.
+ * Past this a file has no tree, only its text: `yaml` reads about a megabyte in a second and a
+ * half, on the main thread.
  */
 const YAML_PREVIEW_MAX_BYTES = 2 * 1024 * 1024;
 

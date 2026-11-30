@@ -80,6 +80,9 @@ importers:
       '@orz/ui-json':
         specifier: workspace:*
         version: link:../../packages/ui-json
+      '@orz/ui-mail':
+        specifier: workspace:*
+        version: link:../../packages/ui-mail
       '@orz/ui-markdown':
         specifier: workspace:*
         version: link:../../packages/ui-markdown
@@ -201,6 +204,9 @@ importers:
       '@orz/ui-json':
         specifier: workspace:*
         version: link:../../packages/ui-json
+      '@orz/ui-mail':
+        specifier: workspace:*
+        version: link:../../packages/ui-mail
       '@orz/ui-markdown':
         specifier: workspace:*
         version: link:../../packages/ui-markdown

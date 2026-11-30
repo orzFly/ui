@@ -573,6 +573,43 @@ describe("a diagram in the viewer", () => {
     expect(flushPane(dialog)).toBeNull();
   });
 
+  it("opens the viewer on the source when the block shows it", async () => {
+    const container = mountInViewer(INLINE);
+    await drawn(container);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    fireEvent.click(within(head).getByRole("button", OPEN));
+    const dialog = await screen.findByRole("dialog");
+    // Drawn first, so that the source shows as chosen rather than as the
+    // only thing there is to show.
+    await waitFor(() => {
+      expect(
+        within(titleBar(dialog))
+          .getByRole("button", { name: "Source" })
+          .getAttribute("aria-pressed"),
+      ).toBe("true");
+    });
+    expect(within(dialog).getByTestId("probe").textContent).toBe(DIAGRAM);
+    expect(within(dialog).queryByTestId("diagram-canvas")).toBeNull();
+  });
+
+  it("opens the viewer on the drawing when the block shows it", async () => {
+    const container = mountInViewer(INLINE);
+    await drawn(container);
+    fireEvent.click(screen.getByRole("button", OPEN));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByTestId("diagram-canvas")).toBeTruthy();
+    await waitFor(() => {
+      expect(
+        within(titleBar(dialog))
+          .getByRole("button", { name: "Source" })
+          .getAttribute("aria-pressed"),
+      ).toBe("false");
+    });
+  });
+
   it("shows the source and the error when the viewer's render fails", async () => {
     const container = mountInViewer(INLINE);
     await drawn(container);
@@ -677,6 +714,58 @@ describe("a mermaid file", () => {
     } finally {
       vi.restoreAllMocks();
     }
+  });
+});
+
+describe("a mermaid file in a card, opened in the viewer", () => {
+  const file = (name: string): FileSource => ({
+    kind: "file",
+    name,
+    size: 120,
+    load: async () => `${DIAGRAM}\n`,
+  });
+  const FILES = [file("a.mmd"), file("b.mmd")];
+
+  beforeEach(() => {
+    result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("opens on the source the card shows, and pages to the drawings", async () => {
+    // The viewer draws through the renderers too, so it sits inside them.
+    const { container } = render(
+      <ContentRenderers renderers={[attachmentCard(), mermaidContent, probe]}>
+        <AttachmentViewerProvider
+          group={(f) => ({ items: FILES, index: FILES.indexOf(f) })}
+        >
+          <Content source={FILES[0] as FileSource} placement="document" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await drawn(container);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    fireEvent.click(within(head).getByLabelText("Open in the viewer"));
+    const dialog = await screen.findByRole("dialog");
+    const source = () =>
+      within(titleBar(dialog)).getByRole("button", { name: "Source" });
+    await waitFor(() => {
+      expect(source().getAttribute("aria-pressed")).toBe("true");
+    });
+    expect(within(dialog).getByTestId("probe").textContent).toBe(DIAGRAM);
+    fireEvent.click(within(dialog).getByLabelText("Next attachment"));
+    expect(await within(dialog).findByTestId("diagram-canvas")).toBeTruthy();
+    fireEvent.click(within(dialog).getByLabelText("Previous attachment"));
+    expect(await within(dialog).findByTestId("diagram-canvas")).toBeTruthy();
+    await waitFor(() => {
+      expect(source().getAttribute("aria-pressed")).toBe("false");
+    });
   });
 });
 

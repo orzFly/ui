@@ -1,10 +1,21 @@
+import { textFile } from "@orz/fixtures/files.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { codeContent } from "@orz/ui-code";
+import { Content } from "@orz/ui-content";
 import { DocumentCard } from "@orz/ui-content/attachment";
+import { markdownContent } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { NotebookTextIcon, StarIcon } from "lucide-react";
 import { fn } from "storybook/test";
-import { withWidth } from "./decorators.tsx";
+import { withRenderers, withWidth } from "./decorators.tsx";
+
+const NOTES = textFile(
+  "notes.md",
+  "text/markdown",
+  "# Notes\n\nThe fetch task now retries once before it gives up.\n",
+);
+const MARKDOWN = markdownContent();
 
 const LINES = Array.from({ length: 60 }, (_, i) => (
   // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list that never reorders
@@ -93,6 +104,19 @@ export const OnOpenName: Story = {
 /** `lines` names the count on a bar that shows the rest in place, for a body drawn line for line. */
 export const Lines: Story = {
   args: { onExpand: undefined, lines: 60, children: <>{LINES}</> },
+};
+
+/**
+ * `titleBarFor` lends the header to the renderer that draws that source: markdown puts Source and
+ * Copy there. ⤢, the bar and the name hand `onExpand` the view the body shows, `{ view: "source" }`
+ * while Source is down, for the viewer to open on.
+ */
+export const TitleBarFor: Story = {
+  args: {
+    titleBarFor: NOTES,
+    children: <Content source={NOTES} placement="document" />,
+  },
+  decorators: [withRenderers(MARKDOWN, codeContent)],
 };
 
 /** By default the icon follows the file name; `icon` overrides it. */

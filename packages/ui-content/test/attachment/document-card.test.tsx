@@ -7,7 +7,9 @@ import {
   ContentTitleBarControls,
   ContentTitleBarCopy,
   ContentTitleBarMeta,
+  type ContentView,
   useContentTitleBar,
+  useContentView,
 } from "../../src/index.ts";
 
 afterEach(() => {
@@ -324,5 +326,50 @@ describe("DocumentCard", () => {
     );
     expect(screen.getByText("1.0 KB")).toBeTruthy();
     expect(screen.queryByText(/12 lines/)).toBeNull();
+  });
+
+  describe("opening the document in the view it shows", () => {
+    /** Draws `SOURCE` in `initial`, reporting its view to the header it is lent. */
+    function Viewed({ initial }: { initial: ContentView }) {
+      const { view } = useContentView(SOURCE, { initial, rendered: true });
+      return <span>{view}</span>;
+    }
+
+    it("hands onExpand the view from ⤢, the bar and the name", async () => {
+      measure(1000);
+      const onExpand = vi.fn();
+      render(
+        <DocumentCard
+          name="spec.md"
+          titleBarFor={SOURCE}
+          href={HREF}
+          onExpand={onExpand}
+        >
+          <Viewed initial="source" />
+        </DocumentCard>,
+      );
+      await act(async () => {});
+      fireEvent.click(screen.getByRole("link", { name: "Open in the viewer" }));
+      fireEvent.click(
+        screen.getByRole("button", { name: "Show all in the viewer" }),
+      );
+      fireEvent.click(screen.getByRole("link", { name: "spec.md" }));
+      expect(onExpand.mock.calls).toEqual([
+        [{ view: "source" }],
+        [{ view: "source" }],
+        [{ view: "source" }],
+      ]);
+    });
+
+    it("hands onExpand no view when the body reports none", () => {
+      const onExpand = vi.fn();
+      render(
+        <DocumentCard name="spec.md" titleBarFor={SOURCE} onExpand={onExpand}>
+          <Tool />
+        </DocumentCard>,
+      );
+      fireEvent.click(screen.getByLabelText("Open in the viewer"));
+      expect(onExpand).toHaveBeenCalledWith({ view: undefined });
+    });
   });
 });

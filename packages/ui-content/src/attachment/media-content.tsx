@@ -134,13 +134,18 @@ export function imageContent(): ContentRenderer {
 }
 
 /**
- * HTML files, sandboxed (to `allow-scripts` unless `sandbox` says otherwise), in the viewer. In a
- * document they are text, and `attachmentCard`'s. The frame is fetched the first time it draws.
+ * HTML files, as the page in a frame sandboxed to `allow-scripts` unless `sandbox` says otherwise,
+ * or as their source, drawn by the renderers after this one (`codeContent`) and switched to with
+ * Source in the bar the surface lends. In the viewer the frame fills the pane. In an
+ * `attachmentCard` it is as tall as the card's cut, so the card draws no bar under it, and loads
+ * once scrolled near; the page shows whatever its size, and only its source waits on the card's
+ * limits (`ContentTextGate`). In a document with no card around, the file is its source. The frame
+ * is fetched the first time it draws.
  */
 export function htmlContent(options: HtmlContentOptions = {}): ContentRenderer {
   return {
     name: "html",
-    accepts: acceptsFile(isHtmlFile, VIEWER),
+    accepts: acceptsFile(isHtmlFile, BOTH),
     display: "block",
     loadComponent: () =>
       import("./media-content-view.tsx").then((view) => view.htmlFile(options)),

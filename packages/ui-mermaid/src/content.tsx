@@ -11,19 +11,14 @@ import {
   ContentTitleBarCopy,
   type ContentTitleBarSlot,
   useContentTitleBar,
+  useContentView,
   useSourceText,
 } from "@orz/ui-content";
 import {
   ContentSourceToggle,
   useViewerImage,
 } from "@orz/ui-content/attachment";
-import {
-  type ComponentType,
-  type ReactNode,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { type ComponentType, type ReactNode, useMemo, useRef } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { MermaidBlock } from "./mermaid-block.tsx";
 import { MermaidCanvas } from "./mermaid-canvas.tsx";
@@ -52,11 +47,14 @@ function cutsSource(source: InlineSource): boolean {
  * the same header, fills the card edge to edge.
  */
 function MermaidCardBody({
+  lent,
   source,
   slot,
   sourceView,
   className,
 }: {
+  /** The source the card lent its header for, which its view is reported for. */
+  lent: ContentSource;
   source: string;
   slot: ContentTitleBarSlot;
   sourceView: ReactNode;
@@ -64,8 +62,12 @@ function MermaidCardBody({
 }) {
   const probe = useRef<HTMLDivElement>(null);
   const result = useDiagram(probe, source);
-  const [showSource, setShowSource] = useState(false);
   const diagram = result?.ok === true ? result : null;
+  const { view, setView, switchable } = useContentView(lent, {
+    initial: "rendered",
+    rendered: diagram !== null,
+  });
+  const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   return (
     // The palette is read in here, off the colours the card paints.
@@ -75,10 +77,10 @@ function MermaidCardBody({
       className={className}
     >
       <ContentTitleBarControls slot={slot}>
-        {diagram !== null && (
+        {switchable && (
           <ContentSourceToggle
             on={showSource}
-            onToggle={() => setShowSource((shown) => !shown)}
+            onToggle={() => setView(showSource ? "rendered" : "source")}
           />
         )}
       </ContentTitleBarControls>
@@ -154,6 +156,7 @@ function MermaidFile({
   if (placement === "viewer" && viewer !== null) {
     return (
       <MermaidCanvas
+        lent={source}
         source={inline.text}
         toolbar={titleBar}
         sourceView={sourceView}
@@ -163,6 +166,7 @@ function MermaidFile({
   }
   return (
     <MermaidCardBody
+      lent={source}
       source={inline.text}
       slot={titleBar}
       sourceView={sourceView}
@@ -180,6 +184,7 @@ function Mermaid(props: MermaidProps) {
   if (placement === "viewer" && viewer !== null && titleBar !== undefined) {
     return (
       <MermaidCanvas
+        lent={source}
         source={source.text}
         toolbar={titleBar}
         sourceView={<Next source={source} placement={placement} />}
@@ -206,6 +211,8 @@ function Mermaid(props: MermaidProps) {
  * In the attachment viewer, a fence a block opened there and a diagram file alike are the diagram
  * alone in a `ZoomCanvas`, with the zoom, Source and Copy in the viewer's title bar. A file in an
  * embed card puts Source and Copy in the card's header and draws the diagram bare in its body.
+ * Opened from a block or a card, the viewer shows what the block or the card showed, the diagram
+ * or its source.
  */
 export const mermaidContent: ContentRenderer = {
   name: "mermaid",

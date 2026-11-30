@@ -14,6 +14,7 @@ import {
   useAttachmentViewer,
   useCanPreview,
   useViewHref,
+  type ViewerSource,
   videoContent,
 } from "../../src/attachment/index.ts";
 import {
@@ -25,6 +26,7 @@ import {
   TEXT_PREVIEW_HARD_MAX_BYTES,
   useContentStatusBar,
   useContentTitleBar,
+  useContentView,
 } from "../../src/index.ts";
 import { file, stubText } from "./fixtures.tsx";
 
@@ -483,6 +485,124 @@ describe("AttachmentViewerProvider", () => {
       within(dialog).getByText("This file is too large to preview."),
     ).toBeTruthy();
     expect(within(dialog).getByText("Previews stop at 99 B.")).toBeTruthy();
+  });
+});
+
+describe("AttachmentViewerProvider, opening in a view", () => {
+  /** Draws `.v` files and `v` text in the view it starts in, rendered by default. */
+  const viewed: ContentRenderer = {
+    name: "viewed",
+    accepts: (source) =>
+      source.kind === "inline"
+        ? source.lang === "v"
+        : source.name.endsWith(".v"),
+    Component: function Viewed({ source }) {
+      const { view } = useContentView(source, {
+        initial: "rendered",
+        rendered: true,
+      });
+      return <span data-testid="view">{view}</span>;
+    },
+  };
+  const FILES = [file("a.v", { size: 10 }), file("b.v", { size: 10 })];
+  const TEXTS: ViewerSource[] = [
+    { kind: "inline", text: "a", lang: "v" },
+    { kind: "inline", text: "b", lang: "v" },
+  ];
+  const shown = () => screen.getByTestId("view").textContent;
+
+  function Opening({
+    how,
+  }: {
+    how: (viewer: ReturnType<typeof useAttachmentViewer>) => void;
+  }) {
+    const viewer = useAttachmentViewer();
+    return (
+      <button type="button" onClick={() => how(viewer)}>
+        open
+      </button>
+    );
+  }
+
+  function draw(
+    how: (viewer: ReturnType<typeof useAttachmentViewer>) => void,
+    props: Omit<AttachmentViewerProviderProps, "children"> = {},
+  ) {
+    return render(
+      <ContentRenderers renderers={[viewed]}>
+        <AttachmentViewerProvider
+          group={() => ({ items: FILES, index: 0 })}
+          {...props}
+        >
+          <Opening how={how} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+  }
+
+  it("shows a file in the view it was opened in, and the next and the one paged back to in their own", () => {
+    draw((viewer) => viewer?.show(FILES[0] as FileSource, { view: "source" }));
+    fireEvent.click(screen.getByText("open"));
+    expect(shown()).toBe("source");
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    expect(shown()).toBe("rendered");
+    fireEvent.click(screen.getByLabelText("Previous attachment"));
+    expect(shown()).toBe("rendered");
+  });
+
+  it("starts the next opening over, in the renderer's own view", () => {
+    let view: "source" | undefined = "source";
+    draw((viewer) => viewer?.show(FILES[0] as FileSource, { view }));
+    fireEvent.click(screen.getByText("open"));
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    view = undefined;
+    fireEvent.click(screen.getByText("open"));
+    expect(shown()).toBe("rendered");
+  });
+
+  it("opens text at an index in the view it was opened in, until it pages away", () => {
+    draw((viewer) => viewer?.open(TEXTS, 1, { view: "source" }));
+    fireEvent.click(screen.getByText("open"));
+    expect(shown()).toBe("source");
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    expect(shown()).toBe("rendered");
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    expect(shown()).toBe("rendered");
+  });
+
+  it("opens a file at an index in the view it was opened in", () => {
+    draw((viewer) => viewer?.open(FILES, 1, { view: "source" }));
+    fireEvent.click(screen.getByText("open"));
+    expect(title()).toBe("b.v");
+    expect(shown()).toBe("source");
+  });
+
+  it("carries the view through an app that holds the state", () => {
+    function App() {
+      const [state, setState] = useState<AttachmentViewerState | null>(null);
+      return (
+        <ContentRenderers renderers={[viewed]}>
+          <AttachmentViewerProvider
+            group={() => ({ items: FILES, index: 0 })}
+            // A copy, as an app that keeps the state in its router hands back.
+            state={state === null ? null : { ...state }}
+            onStateChange={setState}
+          >
+            <Opening
+              how={(viewer) =>
+                viewer?.show(FILES[0] as FileSource, { view: "source" })
+              }
+            />
+          </AttachmentViewerProvider>
+        </ContentRenderers>
+      );
+    }
+    render(<App />);
+    fireEvent.click(screen.getByText("open"));
+    expect(shown()).toBe("source");
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    fireEvent.click(screen.getByLabelText("Previous attachment"));
+    expect(shown()).toBe("rendered");
   });
 });
 

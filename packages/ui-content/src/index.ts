@@ -54,3 +54,4 @@ export type {
   ContentSource,
   Placement,
 } from "./types.ts";
+export { type ContentView, useContentView } from "./view.ts";

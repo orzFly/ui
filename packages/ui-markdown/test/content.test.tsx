@@ -8,7 +8,12 @@ import {
   ContentTitleBarOutlet,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  AttachmentViewerProvider,
+  attachmentCard,
+  type FileSource,
+} from "@orz/ui-content/attachment";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MARKDOWN_RENDER_MAX_CHARS, markdownContent } from "../src/index.ts";
 
@@ -181,5 +186,69 @@ describe("markdownContent's source toggle", () => {
         .getByTestId("source")
         .parentElement?.hasAttribute("data-content-flush"),
     ).toBe(true);
+  });
+});
+
+describe("markdownContent in the view it was opened in", () => {
+  const file = (name: string): FileSource => ({
+    kind: "file",
+    name,
+    size: 7,
+    load: async () => "# Notes",
+  });
+  const FILES = [file("a.md"), file("b.md")];
+
+  function Page() {
+    return (
+      <ContentRenderers renderers={[attachmentCard(), ...RENDERERS]}>
+        <AttachmentViewerProvider
+          group={(f) => ({ items: FILES, index: FILES.indexOf(f) })}
+        >
+          <Content source={FILES[0] as FileSource} placement="document" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>
+    );
+  }
+
+  it("opens the viewer on the source when the card shows it, and pages to the next rendered", async () => {
+    const { container } = render(<Page />);
+    await settle();
+    const card = container.querySelector(
+      "[data-slot=content-frame]",
+    ) as HTMLElement;
+    fireEvent.click(within(card).getByRole("button", { name: "Source" }));
+    fireEvent.click(within(card).getByLabelText("Open in the viewer"));
+    await settle();
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog)
+        .getByRole("button", { name: "Source" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(within(dialog).getByTestId("source").textContent).toBe("a.md");
+    fireEvent.click(within(dialog).getByLabelText("Next attachment"));
+    await settle();
+    expect(within(dialog).queryByTestId("source")).toBeNull();
+    expect(within(dialog).getByRole("heading", { name: "Notes" })).toBeTruthy();
+    fireEvent.click(within(dialog).getByLabelText("Previous attachment"));
+    await settle();
+    expect(within(dialog).queryByTestId("source")).toBeNull();
+  });
+
+  it("opens the viewer rendered when the card shows the document rendered", async () => {
+    const { container } = render(<Page />);
+    await settle();
+    const card = container.querySelector(
+      "[data-slot=content-frame]",
+    ) as HTMLElement;
+    fireEvent.click(within(card).getByLabelText("Open in the viewer"));
+    await settle();
+    const dialog = screen.getByRole("dialog");
+    expect(
+      within(dialog)
+        .getByRole("button", { name: "Source" })
+        .getAttribute("aria-pressed"),
+    ).toBe("false");
+    expect(within(dialog).queryByTestId("source")).toBeNull();
   });
 });

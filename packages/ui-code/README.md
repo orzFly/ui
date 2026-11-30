@@ -150,8 +150,10 @@ import { CodeBlock, FenceFrame } from "@orz/ui-code";
 ### `codeContent`
 
 The renderer this package contributes to `@orz/ui-content`'s registry. It
-accepts every inline source, whatever its `lang`, and every file `isTextFile` calls text, in either
-placement:
+accepts every inline source, whatever its `lang`, every file `isTextFile` calls text and every mail
+message, in either placement. It is the source view the renderers before it switch to (markdown, a
+diagram, a page, a message, a tree, a log): a message is drawn as it was sent, headers and encoded
+parts as they are.
 
 - An inline source, such as a markdown fence, is a `CodeBlock` named `fenceFilename(lang)`, in a
   `FenceFrame` (above) that carries its language or `title`, and cuts it past
@@ -210,7 +212,8 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
   parts of its toolbar, Copy lent through `ContentTitleBarCopy` so the bar draws one, last. Short
   of room their words hide first, then they go into the bar's `⋯`, where Source is a check item
   and the files menu a submenu. The menu and Source join once the text is parsed, and the files
-  menu leaves while Source is held.
+  menu leaves while Source is held. The surface's ⤢ opens the viewer on what the card shows, the
+  diffs or the text, and so do a fence's ⤢ and the bar that shows it all there.
 - With no bar lent, the patch draws a `FenceFrame` of its own, so a fence inside a markdown card
   never takes over the card's bar. A fence is named by its `title`, with a Download of its text,
   else by its tag. A file is named by its name, never a tag: the name is a link to the file, its

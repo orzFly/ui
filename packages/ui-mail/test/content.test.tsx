@@ -1,10 +1,33 @@
-import type { ContentSource } from "@orz/ui-content";
-import { Content, ContentRenderers, preloadRenderers } from "@orz/ui-content";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { writeClipboard } from "@orz/ui/lib/clipboard";
+import type { ContentRenderer, ContentSource } from "@orz/ui-content";
+import {
+  Content,
+  ContentRenderers,
+  ContentTitleBarCopy,
+  preloadRenderers,
+  useContentTitleBar,
+  useSourceText,
+} from "@orz/ui-content";
+import {
+  AttachmentViewerProvider,
+  attachmentCard,
+} from "@orz/ui-content/attachment";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { emlContent, MAIL_PREVIEW_MAX_BYTES } from "../src/index.ts";
 
 beforeAll(() => preloadRenderers([emlContent]));
+
+vi.mock("@orz/ui/lib/clipboard", () => ({
+  writeClipboard: vi.fn(async () => true),
+}));
 
 /** Whether postal-mime's chunk fails to arrive. */
 const chunk = vi.hoisted(() => ({ fails: false }));
@@ -66,7 +89,7 @@ describe("emlContent.accepts", () => {
       "viewer",
       true,
     ],
-    ["a .eml in a document", eml(), "document", false],
+    ["a .eml in a document", eml(), "document", true],
     ["a deleted .eml", eml({ deleted: true }), "viewer", false],
     [
       "a .eml with neither url nor load",
@@ -186,5 +209,194 @@ describe("emlContent", () => {
     expect(
       screen.getByRole("link", { name: "hello.eml" }).getAttribute("download"),
     ).toBe("hello.eml");
+  });
+});
+
+describe("emlContent in a card", () => {
+  // Its plain part base64, as a mail client sends it, and an HTML part beside it.
+  const MULTI = [
+    "From: alice <noreply@example.com>",
+    "Subject: Hello",
+    "MIME-Version: 1.0",
+    'Content-Type: multipart/alternative; boundary="b"',
+    "",
+    "--b",
+    "Content-Type: text/plain; charset=utf-8",
+    "Content-Transfer-Encoding: base64",
+    "",
+    "Qm9keSB0ZXh0",
+    "--b",
+    "Content-Type: text/html; charset=utf-8",
+    "",
+    "<p>Body <b>text</b></p>",
+    "--b--",
+  ].join("\r\n");
+
+  /** Stands in for `codeContent`: the message's text as read, lending its Copy. */
+  const code: ContentRenderer = {
+    name: "code",
+    accepts: (source) => source.kind === "file",
+    Component: function Code({ source }) {
+      const text = useSourceText(source);
+      const slot = useContentTitleBar(source);
+      return (
+        <>
+          {slot !== undefined && (
+            <ContentTitleBarCopy slot={slot} text={text.text} />
+          )}
+          <pre data-testid="code">{text.text}</pre>
+        </>
+      );
+    },
+  };
+
+  function drawCard(source: ContentSource) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(MULTI)),
+    );
+    return render(
+      <ContentRenderers renderers={[attachmentCard(), emlContent, code]}>
+        <AttachmentViewerProvider>
+          <Content source={source} placement="document" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+  }
+
+  const header = (container: HTMLElement) =>
+    container.querySelector(
+      "[data-slot=content-frame] [data-slot=content-header]",
+    ) as HTMLElement;
+  const named = (root: HTMLElement) =>
+    [...root.querySelectorAll("button, a")]
+      // Not what the bar holds out of sight to measure.
+      .filter((el) => !el.closest("[data-toolbar-internal], [inert]"))
+      .map((el) => el.getAttribute("aria-label") ?? el.textContent);
+
+  it("is drawn in a card as the message, its format switch and Source in the header", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    expect((await screen.findByRole("heading")).textContent).toBe("Hello");
+    const head = header(container);
+    expect(head.textContent).toContain("hello.eml");
+    const source = within(head).getByRole("button", { name: "Source" });
+    expect(source.getAttribute("aria-pressed")).toBe("false");
+    // The view's own tools, Source, then the card's.
+    expect(named(head).slice(1)).toEqual([
+      "Plain text",
+      "HTML",
+      "Source",
+      "Download",
+      "Open in the viewer",
+      "Copy",
+    ]);
+    // Not drawn to the pane's height: the card cuts it, as it cuts a document.
+    const body = screen.getByRole("heading").closest("article")
+      ?.parentElement as HTMLElement;
+    expect(body.style.height).toBe("");
+  });
+
+  it("switches to the message as sent, encoded parts and all, without its format switch", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    await screen.findByRole("heading");
+    const head = header(container);
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    const code = await screen.findByTestId("code");
+    await waitFor(() => expect(code.textContent).toBe(MULTI));
+    expect(code.textContent).toContain("Qm9keSB0ZXh0");
+    expect(screen.queryByRole("heading")).toBeNull();
+    expect(within(head).queryByText("Plain text")).toBeNull();
+    expect(
+      within(head)
+        .getByRole("button", { name: "Source" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("copies the message as sent from either view", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    await screen.findByRole("heading");
+    const head = header(container);
+    vi.mocked(writeClipboard).mockClear();
+    await act(async () => {
+      fireEvent.click(within(head).getByRole("button", { name: "Copy" }));
+    });
+    expect(writeClipboard).toHaveBeenLastCalledWith(MULTI);
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("code").textContent).toBe(MULTI),
+    );
+    await act(async () => {
+      fireEvent.click(within(head).getByRole("button", { name: "Copy" }));
+    });
+    expect(writeClipboard).toHaveBeenLastCalledWith(MULTI);
+  });
+
+  it("says a message past the size limit is too large, with nothing to switch to", () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
+    const { container } = render(
+      <ContentRenderers renderers={[attachmentCard(), emlContent, code]}>
+        <Content
+          source={eml({ size: MAIL_PREVIEW_MAX_BYTES + 1 })}
+          placement="document"
+        />
+      </ContentRenderers>,
+    );
+    expect(screen.getByText("This file is too large to preview.")).toBeTruthy();
+    expect(
+      within(header(container)).queryByRole("button", { name: "Source" }),
+    ).toBeNull();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("offers Source in the viewer too", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    await screen.findByRole("heading");
+    fireEvent.click(
+      within(header(container)).getByLabelText("Open in the viewer"),
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      await within(dialog).findByRole("heading", { name: "Hello" }),
+    ).toBeTruthy();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Source" }));
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("code").textContent).toBe(MULTI),
+    );
+  });
+
+  it("opens the viewer on the message as sent when the card shows it", async () => {
+    const { container } = drawCard(eml({ size: MULTI.length }));
+    await screen.findByRole("heading");
+    const head = header(container);
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    await screen.findByTestId("code");
+    fireEvent.click(within(head).getByLabelText("Open in the viewer"));
+    const dialog = screen.getByRole("dialog");
+    await waitFor(() =>
+      expect(within(dialog).getByTestId("code").textContent).toBe(MULTI),
+    );
+    expect(
+      within(dialog)
+        .getByRole("button", { name: "Source" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("is the message as sent where no card frames it", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(MULTI)),
+    );
+    render(
+      <ContentRenderers renderers={[emlContent, code]}>
+        <Content source={eml()} placement="document" />
+      </ContentRenderers>,
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId("code").textContent).toBe(MULTI),
+    );
+    expect(screen.queryByRole("heading")).toBeNull();
   });
 });

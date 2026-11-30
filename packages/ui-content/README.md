@@ -224,6 +224,23 @@ the context around the bar (its `Toolbar`, the card's `ContentCollapse`), not th
 the renderer gives them, it passes as props. Several in one slot line up in the order they mounted,
 those of one commit in tree order.
 
+A renderer that draws its source two ways, rendered and as written, holds which it shows with
+`useContentView`, and puts `ContentSourceToggle` in the slot while both can be shown:
+
+```tsx
+import { useContentView } from "@orz/ui-content";
+
+const { view, setView, switchable } = useContentView(source, {
+  initial: "rendered", // the view it opens in here: a card may open a tree as its text
+  rendered: drawn, // false while the drawing cannot be shown: the source shows, with no switch
+});
+```
+
+It starts in the view the surface lent with the bar (`ContentTitleBar`'s `view`, what a card
+showed when it opened the viewer), else in `initial`, and reports what it shows back to the slot,
+which the surface reads (`slot.viewSnapshot()`) when it opens the source elsewhere. A source no
+surface lends a bar holds its view in the renderer alone.
+
 A renderer lent a bar draws no frame and no bar of its own, and leaves out what the surface already
 shows (the file's name, its download): the surface frames it, and its root carries
 `data-content-flush` so the surface draws it to its edges. A strip of its own that stays on the view
@@ -407,17 +424,18 @@ const RENDERERS = [
 
 The order matters, because the first renderer that accepts a source draws it:
 
-- **`attachmentCard` first**, so a text file embedded in a document is framed before anything draws
-  it. It hands the file on through `Next`, and the renderers after it draw the frame's body.
+- **`attachmentCard` first**, so a text file or a mail message embedded in a document is framed
+  before anything draws it. It hands the file on through `Next`, and the renderers after it draw
+  the frame's body.
 - **Images before text**, because an `.svg` is both, and it should be drawn as an image.
 - **Markdown and diagrams before a renderer that takes every text file**, or that renderer would
   draw them as source.
 
 | Renderer | Accepts | Placement | Draws |
 |---|---|---|---|
-| `attachmentCard({ maxBytes?, maxDepth? })` | text files that are not images | `document` | `DocumentCard` around `Next` |
+| `attachmentCard({ maxBytes?, hardMaxBytes?, maxDepth? })` | text files that are not images, and mail messages | `document` | `DocumentCard` around `Next` |
 | `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty; in the viewer, a zoomable canvas |
-| `htmlContent({ src?, sandbox? })` | HTML with a `url` | `viewer` | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file |
+| `htmlContent({ src?, sandbox? })` | HTML with a `url` | both | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file: filling the viewer's pane, or in an `attachmentCard` as tall as its cut and loaded lazily; Source shows the page's text through `Next`. In a document with no card around, `Next` |
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
 | `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
 | `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
@@ -428,15 +446,18 @@ first time they draw (see [Loading a renderer's component](#loading-a-renderers-
 for nothing.
 
 A file with no `url` is never accepted by the binary renderers, and falls through to the
-registry's fallback. In a document an HTML file is text, so `attachmentCard` frames its source; a
-PDF embed is the fallback's download link.
+registry's fallback. In an `attachmentCard` an HTML file is the page, whatever its size: the
+browser streams it into the frame, which loads once it is scrolled near, and the card draws no bar
+under it. Its text, behind Source, waits on the card's limits as text does (`ContentTextGate`).
+With no card around, an HTML file in a document is its text; a PDF embed is the fallback's
+download link.
 
 **Add `allow-same-origin` to the HTML frame only for a file served from a site of its own.**
 `allow-scripts` alone, the default, keeps the document on an opaque origin, with no cookies or
 storage. Served from the app's origin, or a subdomain of the app's site, a same-origin file could
 run scripts that call the app's API with the reader's cookies. An app that serves its files from a
 separate site, where a page needs its own origin for storage, cookies and the files beside it,
-gives the tokens per file, tied to the address the frame loads:
+gives the tokens per file, tied to the address the frame loads, in the viewer and in a card alike:
 
 ```tsx
 // filesSiteUrl: the file's address on the separate site, or undefined where it has none.
@@ -492,6 +513,9 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
 - past the depth limit (`maxDepth`, else the provider's `maxDepth`, else 1, counted as
   `markdownContent` counts it) it draws an `AttachmentLink` chip instead of a frame, so a document
   inside a card shows its own documents as links;
+- an HTML page or a mail message it hands to the renderer whatever its size: the page shows in its
+  frame, a message has its renderer's limit, and only the text their Source shows waits, in a
+  `ContentTextGate` by this card's `maxBytes` and `hardMaxBytes`;
 - over `maxBytes` (default `TEXT_PREVIEW_MAX_BYTES`, 1 MiB) it draws the frame with "Large files
   aren't previewed automatically." and a Preview anyway button, then the body once asked (a patch
   is not asked about); over `hardMaxBytes` (default `TEXT_PREVIEW_HARD_MAX_BYTES`, 10 MiB) it draws
@@ -502,7 +526,9 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
   size or expand button, around the renderer `Next` reaches, which draws the wait;
 - otherwise it draws the frame with the size, a download button and, inside a provider, an expand
   button that opens the viewer on the text without asking again, whatever the viewer's
-  `textPreviewMaxBytes` (its `textPreviewHardMaxBytes` still refuses). Loading and load errors are
+  `textPreviewMaxBytes` (its `textPreviewHardMaxBytes` still refuses), and in the view the body
+  shows. A page's or a message's text is passed on unasked only when the card showed it, through a
+  gate the reader answered. Loading and load errors are
   drawn by the renderer `Next` reaches, which may also put controls in the frame's title bar
   (`useContentTitleBar`) and lend it the text to copy (`ContentTitleBarCopy`); Copy is then the
   header's last command. A file the renderer draws line for line names its line count on the bar
@@ -561,8 +587,11 @@ the outer one, so a surface can page through its own set.
 - **`useCanPreview`** is true when some registered renderer accepts the file in `"viewer"`
   placement and, for a text file, its size is known. A text file over `textPreviewMaxBytes` opens
   on "Large files aren't previewed automatically." with Preview anyway, which holds until the
-  viewer pages away. `show(file, { previewAnyway: true })` says the reader has agreed already, as
-  a card's expand does, and opens on the text, again until the viewer pages away. One over
+  viewer pages away. `show` and `open` take `AttachmentViewerOpenOptions` for the item they open
+  on, held until the viewer pages away: `previewAnyway: true` says the reader has agreed already,
+  as a card's expand does, and opens on the text, a renderer's own `ContentTextGate` passing too;
+  `view` starts the item's renderer in that view, rendered or as written, as a card's or a block's
+  ⤢ opens on what it shows. An app that holds `state` gets them as well. One over
   `textPreviewHardMaxBytes` opens on "This file is too large to
   preview.", with the title bar's Download. A patch is not asked about. HTML is not capped: the
   browser streams it into the frame rather than this tab drawing it as text. HTML that no frame
@@ -667,7 +696,9 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   Download, ⤢ ("Open in the viewer") and Copy, in that order, around a body cut as every long
   block is. With `href` the name is a link to it, and ⤢ the same link; a plain click on either
   calls `onExpand`, and any other click is the browser's. Without `href` the name is plain text.
-  The cut's bar reads **Show all in the viewer** and calls `onExpand`; without it the card draws
+  The cut's bar reads **Show all in the viewer** and calls `onExpand`, as ⤢ and the name do, with
+  `{ view }`, the view the body reports (`useContentView`), for the viewer to open on; without it
+  the card draws
   no ⤢, and the bar shows the rest in place, naming the body's `lines` when it is given them.
   `onOpenName` opens from the name alone, for a card with nothing drawn to show bigger.
   `headerActions` are toolbar parts themselves (`ToolbarButton`, `ToolbarItem`), wrapped in
@@ -699,10 +730,17 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   block picks which it carries and nothing else. `ContentName href? onOpen?` is a link whose plain
   click calls `onOpen` where the block has an address, else plain text; `ContentSourceToggle on
   onToggle` switches between what the text draws and the text as written,
-  held down while the text shows; `ContentDownload name href|text` saves the file, or text written
+  held down while the text shows, and goes into the `⋯` after the view's own commands, Download
+  and ⤢, and before Copy; `ContentDownload name href|text` saves the file, or text written
   into the document as one; `ContentOpen href? onOpen` opens the block in the viewer; `ContentCopy
   text` copies the text as written, and is the last to leave the bar. `useTextFileUrl(text)` is
   the address `ContentDownload` saves text from.
+- **`<ContentTextGate file size? placement refuse?>`** holds back text past the auto-preview size
+  until the reader asks for it, and past the hard limit for good, as a card and the viewer hold
+  back a text file, for a renderer whose source view shows text the surface did not weigh: a
+  page's, a message's. `size` is the bytes when they are known better than `file.size`, `refuse`
+  draws the "too large" note whatever the size. In a card it is a line of the body, in the viewer
+  a pane; the limits are the surface's (`attachmentCard`'s, the provider's).
 - **`fileIcon(file)`** is the lucide icon for a file's kind: image, HTML, patch, diagram, log,
   JSON, prose, code, archive, audio, video, mail, else a generic file. **`iconForLang(lang)`** is
   the same table read by a fence's tag, untagged text being plain text, and **`iconFor({ file,
@@ -725,7 +763,7 @@ comparison below it together.
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
+| `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useContentView`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
 | `@orz/ui-content/attachment` | the attachment renderers, viewer, links, cards and icons, the parts a block in a document is built from, and `ZoomCanvas` for a renderer that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

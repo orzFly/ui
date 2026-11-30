@@ -848,6 +848,96 @@ describe("patchContent", () => {
   });
 });
 
+describe("a patch opened in the viewer from where it shows its text", () => {
+  const pressed = (root: HTMLElement) =>
+    within(root)
+      .getByRole("button", { name: "Source" })
+      .getAttribute("aria-pressed");
+  const titleBarOf = (dialog: HTMLElement) =>
+    dialog.querySelector("[data-slot=dialog-title-bar]") as HTMLElement;
+
+  it("opens on the text a card shows, and pages to the next patch's diffs", async () => {
+    const FILES = [
+      patchFile("x.patch", TWO_FILES),
+      patchFile("y.patch", TWO_FILES),
+    ];
+    render(
+      <ContentRenderers renderers={[attachmentCard(), ...RENDERERS]}>
+        <AttachmentViewerProvider
+          group={(f) => ({ items: FILES, index: FILES.indexOf(f) })}
+        >
+          <Content source={FILES[0] as ContentSource} placement="document" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    const card = cardHeader();
+    fireEvent.click(within(card).getByRole("button", { name: "Source" }));
+    fireEvent.click(within(card).getByLabelText("Open in the viewer"));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(pressed(titleBarOf(dialog))).toBe("true"));
+    expect(dialog.querySelector("[data-diff]")).toBeNull();
+    expect(dialog.querySelector("[data-file]")?.textContent).toBe(
+      TWO_FILES.trimEnd(),
+    );
+    fireEvent.click(within(dialog).getByLabelText("Next attachment"));
+    await waitFor(() =>
+      expect(dialog.querySelectorAll("[data-diff]")).toHaveLength(2),
+    );
+    fireEvent.click(within(dialog).getByLabelText("Previous attachment"));
+    await waitFor(() =>
+      expect(dialog.querySelectorAll("[data-diff]")).toHaveLength(2),
+    );
+    expect(pressed(titleBarOf(dialog))).toBe("false");
+  });
+
+  it.each([
+    ["⤢", () => screen.getByRole("button", { name: "Open in the viewer" })],
+    [
+      "the bar that shows it all there",
+      () => screen.getByRole("button", { name: "Show all in the viewer" }),
+    ],
+  ])("opens on the text a fence shows, from %s", async (_, control) => {
+    measure(1000);
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content
+            source={{ kind: "inline", text: TWO_FILES, lang: "diff" }}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    fireEvent.click(control());
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() => expect(pressed(titleBarOf(dialog))).toBe("true"));
+    expect(dialog.querySelector("[data-diff]")).toBeNull();
+  });
+
+  it("opens on the diffs a fence shows", async () => {
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content
+            source={{ kind: "inline", text: TWO_FILES, lang: "diff" }}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    fireEvent.click(screen.getByRole("button", { name: "Open in the viewer" }));
+    const dialog = await screen.findByRole("dialog");
+    await waitFor(() =>
+      expect(dialog.querySelectorAll("[data-diff]")).toHaveLength(2),
+    );
+    expect(pressed(titleBarOf(dialog))).toBe("false");
+  });
+});
+
 describe("PatchView large files", () => {
   it("holds back a file past the line limit until asked", async () => {
     render(

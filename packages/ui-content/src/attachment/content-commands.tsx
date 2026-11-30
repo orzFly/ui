@@ -178,7 +178,8 @@ export type ContentSourceToggleProps = {
 /**
  * Source: switches a block between what its text draws and the text as written, held down while
  * the text shows. Its name stays the same either way; on a fine pointer short of room its word
- * hides and its tooltip says it.
+ * hides and its tooltip says it. In a bar it goes into the ⋯ after a view's own tools, Download
+ * and ⤢, and before Copy: it is how the reader gets at the text Copy copies.
  */
 export function ContentSourceToggle({
   on,
@@ -191,6 +192,7 @@ export function ContentSourceToggle({
       size={inBar ? undefined : "xs"}
       aria-pressed={on}
       onClick={onToggle}
+      priority={0.5}
     >
       <CodeIcon />
       <ToolbarLabel>Source</ToolbarLabel>
