@@ -4,6 +4,7 @@ import {
   file,
   group,
   MIXED,
+  PLAIN_DIFF,
   SETTINGS_PAIR,
   textFile,
 } from "@orz/fixtures/files.ts";
@@ -21,6 +22,7 @@ import {
   AttachmentViewer as AttachmentViewerView,
   type CompareItem,
   type ComparePair,
+  type InlineSource,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
   useAttachmentViewer,
@@ -88,6 +90,17 @@ const FLUSH = [
   file("fetch-task.ts"),
 ];
 const FLUSH_RENDERERS = [logContent, ...ATTACHMENT_RENDERERS, hexContent];
+
+/** Text written into a document, drawn as a file is: a titled fence and an untitled one. */
+const INLINE: InlineSource[] = [
+  {
+    kind: "inline",
+    text: "export const PAUSE_MS = 500;\nexport const ATTEMPTS = 2;",
+    lang: "ts",
+    title: "retry.ts",
+  },
+  { kind: "inline", text: PLAIN_DIFF, lang: "diff" },
+];
 
 const SCREENSHOT: AttachmentItem[] = [
   { ...SETTINGS_PAIR.after.file, key: "settings-after.svg" },
@@ -484,6 +497,39 @@ export const AttachmentViewer: StoryObj<typeof AttachmentViewerView> = {
             onClick={() => updateArgs({ state: { items: MIXED, index } })}
           >
             {f.name}
+          </Button>
+        ))}
+        <AttachmentViewerView
+          state={args.state ?? null}
+          onNavigate={(index) =>
+            args.state && updateArgs({ state: { ...args.state, index } })
+          }
+          onClose={() => updateArgs({ state: null })}
+        />
+      </div>
+    );
+  },
+};
+
+/**
+ * Text drawn as a file is, named as its block's header names it, by its title or else its tag, and
+ * copied from the title bar: by what its renderer lends there, else by the viewer's own Copy.
+ */
+export const InlineText: StoryObj<typeof AttachmentViewerView> = {
+  args: { state: null },
+  argTypes: { state: { control: false } },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    return (
+      <div className="flex flex-wrap gap-2 touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+        {INLINE.map((item, index) => (
+          <Button
+            key={item.title ?? item.lang}
+            variant="outline"
+            size="sm"
+            onClick={() => updateArgs({ state: { items: INLINE, index } })}
+          >
+            {item.title ?? item.lang}
           </Button>
         ))}
         <AttachmentViewerView

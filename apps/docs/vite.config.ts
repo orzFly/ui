@@ -8,6 +8,7 @@ import {
   defineConfig,
 } from "vite";
 import { docsPlugins } from "./scripts/plugins.ts";
+import { remarkFenceMeta } from "./scripts/remark-fence-meta.ts";
 import { remarkHeadings } from "./scripts/remark-headings.ts";
 
 export default defineConfig({
@@ -20,7 +21,7 @@ export default defineConfig({
       // Pages are .mdx only: a fixture's .md is sample text, imported `?raw`.
       ...mdx({
         mdExtensions: [],
-        remarkPlugins: [remarkGfm, remarkHeadings],
+        remarkPlugins: [remarkGfm, remarkHeadings, remarkFenceMeta],
       }),
     },
     react({ include: /\.(mdx|tsx?)$/ }),

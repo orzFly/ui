@@ -19,9 +19,9 @@
     monospace
   );
   --hex-row-height: var(--spacing-row-dense);
-  --hex-fill: color-mix(in oklch, var(--primary) 32%, var(--card));
+  --hex-fill: color-mix(in oklch, var(--primary) 32%, var(--background));
   --hex-edge: var(--primary);
-  --hex-twin-fill: color-mix(in oklch, var(--foreground) 6%, var(--card));
+  --hex-twin-fill: color-mix(in oklch, var(--foreground) 6%, var(--background));
   --hex-twin-edge: var(--muted-foreground);
   --hex-hover: var(--accent);
   --hex-label: var(--muted-foreground);
@@ -45,7 +45,9 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-frame);
-  background: var(--card);
+  /* The ground it stands on, which a card, a dialog or the page hands down,
+     so the dump reads as part of that surface. */
+  background: var(--background);
   color: var(--card-foreground);
   font-family: var(--hex-font);
   font-size: var(--text-data);
@@ -199,46 +201,13 @@
   display: contents;
 }
 
-/* The encoding picker's trigger, @orz/ui's FilterMenu behind it, sized to
-   the header row. Unlayered, so it wins over any layered utilities. */
-.orz-hex-encoding {
-  display: inline-flex;
-  align-items: center;
-  box-sizing: border-box;
-  white-space: nowrap;
-  max-width: 100%;
-  height: var(--hex-row-height);
-  gap: 0.25rem;
-  margin-left: -0.2ch;
-  padding: 0 0.25rem 0 0.2ch;
-  border: 1px solid transparent;
-  border-radius: min(var(--radius-control), 6px);
-  background: transparent;
-  box-shadow: none;
-  color: var(--hex-label);
-  font: inherit;
-  line-height: inherit;
-  cursor: pointer;
-}
-.orz-hex-encoding:hover,
-.orz-hex-encoding[data-state="open"] {
-  background: var(--hex-hover);
-}
-.orz-hex-encoding:focus-visible {
-  border-color: var(--ring);
-  box-shadow: none;
-  outline: none;
-}
+/* The encoding picker's trigger is a ghost button; only its name gives way
+   to the column it heads. */
 .orz-hex-encoding-value {
   display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.orz-hex-encoding svg {
-  flex-shrink: 0;
-  width: 0.875rem;
-  height: 0.875rem;
 }
 /* The menu is portalled out of .orz-hex, and this sheet is plain CSS that
    Tailwind never scans, so its rows are styled here rather than by utilities. */
@@ -432,28 +401,6 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-}
-.orz-hex-mode {
-  padding: 0 0.375rem;
-  border: 1px solid var(--border);
-  border-radius: min(var(--radius-control), 6px);
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  line-height: 1rem;
-  cursor: pointer;
-}
-.orz-hex-mode[aria-pressed="true"] {
-  background: var(--background);
-  color: var(--foreground);
-}
-.orz-hex-mode:disabled {
-  cursor: default;
-  opacity: 0.6;
-}
-.orz-hex-mode:focus-visible {
-  outline: var(--focus-width) var(--focus-style) var(--ring);
-  outline-offset: 1px;
 }
 
 .orz-hex-status {

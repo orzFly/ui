@@ -46,8 +46,8 @@ export const Flowchart: Story = {
 };
 
 /**
- * Within an `AttachmentViewerProvider` either picture opens both in the viewer at one zoom, and
- * the footer there copies either side's source.
+ * Within an `AttachmentViewerProvider` either picture, or ⤢ in the header, opens both in the
+ * viewer at one zoom, and the footer there copies either side's source.
  */
 export const Viewer: Story = {
   args: { title: "review.mmd" },

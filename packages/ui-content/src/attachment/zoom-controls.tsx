@@ -17,6 +17,7 @@ import {
   ToolbarButton,
   ToolbarFocusable,
   ToolbarItem,
+  useToolbar,
 } from "@orz/ui/components/toolbar";
 import { ChevronDownIcon, MinusIcon, PlusIcon } from "lucide-react";
 import { memo } from "react";
@@ -46,8 +47,9 @@ export type ZoomControlsProps = {
 
 /**
  * − 100%▾ + for the viewer's title bar, driving a `useZoomPan` canvas: three parts of the bar's
- * `Toolbar`, − and + going into its ⋯ before the readout, which is a submenu there. The readout
- * opens fit and 100%, and the background and scaling choices when given a `look`.
+ * `Toolbar` at its size, going into its ⋯ from + leftward before Copy does, the readout a submenu
+ * there. The readout opens fit and 100%, and the background and scaling choices when given a
+ * `look`.
  */
 export function ZoomControls({ frame, view, ...rest }: ZoomControlsProps) {
   const ready = frame !== null && view !== null;
@@ -80,6 +82,9 @@ const ZoomBar = memo(function ZoomBar({
   look,
   onLookChange,
 }: ZoomBarProps) {
+  // The readout is a menu's trigger, which a toolbar's own command cannot
+  // be, so it takes the bar's size itself, as the commands beside it do.
+  const bar = useToolbar();
   const ready = percent !== null;
   const readout = ready ? `${percent}%` : "–";
   const items = (
@@ -93,7 +98,6 @@ const ZoomBar = memo(function ZoomBar({
     <>
       <ZoomStep dir={-1} disabled={!canZoomOut} step={step} />
       <ToolbarItem
-        priority={1}
         overflow={
           <DropdownMenuSub>
             <DropdownMenuSubTrigger disabled={!ready}>
@@ -113,11 +117,11 @@ const ZoomBar = memo(function ZoomBar({
             <DropdownMenuTrigger asChild>
               <Button
                 type="button"
-                size="xs"
+                size={bar?.size ?? "sm"}
                 variant="ghost"
                 disabled={!ready}
                 aria-label="Zoom and display options"
-                className="min-w-12 font-normal text-muted-foreground tabular-nums"
+                className="min-w-12 tabular-nums"
               >
                 {readout}
                 <ChevronDownIcon />
@@ -147,7 +151,6 @@ const ZoomStep = memo(function ZoomStep({
 }) {
   return (
     <ToolbarButton
-      size="icon-sm"
       aria-label={dir > 0 ? "Zoom in" : "Zoom out"}
       disabled={disabled}
       onClick={() => step(dir)}

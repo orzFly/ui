@@ -15,6 +15,8 @@ import {
 } from "@orz/ui/components/table";
 import { TextLink } from "@orz/ui/components/text-link";
 import { cn } from "@orz/ui/lib/utils";
+import { FENCE_COLLAPSE_LINES, FenceFrame } from "@orz/ui-code";
+import { fenceTitle } from "@orz/ui-markdown/lib/fence-meta";
 import {
   type ComponentProps,
   isValidElement,
@@ -81,20 +83,53 @@ function heading(Tag: "h2" | "h3", className: string, ruled = false) {
   };
 }
 
-/** A fenced block; MDX hands it over as `<pre><code className="language-…">`. */
+/**
+ * A fenced block; MDX hands it over as `<pre><code className="language-…">`, with the info string
+ * after the tag as `data-meta`.
+ */
 function Pre({ children }: ComponentProps<"pre">) {
   const code = isValidElement(children)
-    ? (children as ReactElement<{ className?: string; children?: ReactNode }>)
+    ? (children as ReactElement<{
+        className?: string;
+        children?: ReactNode;
+        "data-meta"?: string;
+      }>)
     : null;
   const lang = /language-(\S+)/.exec(code?.props.className ?? "")?.[1] ?? "";
   const text = String(code?.props.children ?? "").replace(/\n$/, "");
-  return <CodeFrame lang={lang} contents={text} />;
+  return (
+    <CodeFrame lang={lang} meta={code?.props["data-meta"]} contents={text} />
+  );
 }
 
-function CodeFrame(props: { lang: string; contents: string }) {
+/**
+ * A page's block of code, framed as a fence in a document is: Copy on a chip or a header, a
+ * header with Download when it names a file (`title="retry.ts"`), and the cut past
+ * `FENCE_COLLAPSE_LINES`.
+ */
+function CodeFrame({
+  lang,
+  meta,
+  contents,
+}: {
+  lang: string;
+  meta?: string;
+  contents: string;
+}) {
   return (
-    <div className="my-5 overflow-hidden rounded-lg border text-prose-sm">
-      <Code {...props} />
+    <div
+      // The page's Markdown copy writes the fence here with its info string as written.
+      data-fence={meta === undefined ? lang : `${lang} ${meta}`}
+      className="my-5"
+    >
+      <FenceFrame
+        text={contents}
+        lang={lang}
+        title={fenceTitle(meta)}
+        collapsible={contents.split("\n").length > FENCE_COLLAPSE_LINES}
+      >
+        <Code lang={lang} contents={contents} />
+      </FenceFrame>
     </div>
   );
 }

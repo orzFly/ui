@@ -9,6 +9,13 @@ export interface IndexedPage {
 }
 
 /**
+ * A code block's strips in a page's own text, drawn by the library, which cannot mark them
+ * `data-pagefind-ignore`: the tag, the name and the cut bar's words work the block and answer
+ * no search, where the code they frame may.
+ */
+const BLOCK_STRIPS = ["fence-tools", "content-header", "content-collapse-bar"];
+
+/**
  * The files of a Pagefind index of the pages, each a path within pagefind/
  * and its bytes. Only what a page marks `data-pagefind-body` is indexed, so
  * the nav and the 404 page stay out. Pages go in by route, base left off:
@@ -16,7 +23,9 @@ export interface IndexedPage {
  * hands back.
  */
 export async function searchFiles(pages: Iterable<IndexedPage>) {
-  const { index, errors } = await pagefind.createIndex({});
+  const { index, errors } = await pagefind.createIndex({
+    excludeSelectors: BLOCK_STRIPS.map((slot) => `[data-slot="${slot}"]`),
+  });
   if (!index) throw new Error(`pagefind: ${errors.join("; ")}`);
   for (const { route, html } of pages) {
     const added = await index.addHTMLFile({ url: route, content: html });

@@ -1,11 +1,12 @@
 import { SETTINGS_PAIR } from "@orz/fixtures/files.ts";
-import { Button } from "@orz/ui/components/button";
+import { ContentSourceToggle } from "@orz/ui-content/attachment";
 import {
   CompareModeProvider,
   type CompareSide,
   MediaCompare,
 } from "@orz/ui-content/compare";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { WorkflowIcon } from "lucide-react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withWidth } from "./decorators.tsx";
@@ -45,6 +46,7 @@ const meta = {
     after: { control: false },
     replacement: { control: false },
     actions: { control: false },
+    icon: { control: false },
     mode: {
       control: "inline-radio",
       options: ["2up", "swipe", "onion", "diff"],
@@ -86,19 +88,31 @@ export const Difference: Story = { args: { mode: "diff" } };
 /** `modes` limits what is offered; with one there is no mode control. */
 export const Modes: Story = { args: { modes: ["2up", "swipe"] } };
 
-/** `title` and `actions` sit in the head beside the modes. */
+/**
+ * The header names the comparison by `title`, after the marker; `actions` are toolbar parts that
+ * stand after the modes, going into its ⋯ with them when short of room.
+ */
 export const TitleAndActions: Story = {
   args: {
     title: "settings.svg",
-    actions: (
-      <Button variant="ghost" size="xs">
-        Source
-      </Button>
-    ),
+    actions: <ContentSourceToggle on={false} onToggle={fn()} />,
   },
 };
 
-/** `onOpen` makes each picture a button, for opening the pair in a viewer. */
+/**
+ * A title in an author's own words is set in the body face with `mono={false}`; a file name keeps
+ * monospace. Untitled, the comparison is called what the viewer calls it.
+ */
+export const Mono: Story = {
+  args: { title: "The new settings page", mono: false },
+};
+
+/** `icon` is the marker: what the two are, an image's by default. */
+export const Icon: Story = {
+  args: { title: "flow.mmd", icon: WorkflowIcon },
+};
+
+/** `onOpen` adds ⤢ to the header and makes each picture a button, for opening the pair in a viewer. */
 export const OnOpen: Story = { args: { onOpen: fn() } };
 
 /** One mode for every comparison under a `CompareModeProvider`. */
@@ -137,7 +151,7 @@ export const LongLabels: Story = {
   },
 };
 
-/** In a narrow column the panes stack and the mode names shorten. */
+/** In a narrow column the panes stack and the modes fold into a dropdown of the chosen one. */
 export const Narrow: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-xs")],

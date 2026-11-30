@@ -35,14 +35,40 @@ function exampleCode(path: string): Element {
   ]);
 }
 
-function findBody(node: Root | Element): Element | undefined {
+/** A tag of this script's own, which `handlers` turns into a fence with its info string. */
+const FENCE = "orz-fence";
+
+/**
+ * A page's code block as the fence it was written as, from the text of its code: its frame's
+ * header, chip and cut bar name and work the block, and are not its text.
+ */
+function fenceCode(frame: Element, info: string): Element {
+  const code = findElement(frame, (node) => node.tagName === "code");
+  const source = code === undefined ? "" : textOf(code);
+  // Inside a `pre`, whose whitespace the conversion keeps as written.
+  return element(FENCE, [element("pre", [element("code", [text(source)])])], {
+    dataInfo: info,
+  });
+}
+
+function findElement(
+  node: Root | Element,
+  test: (node: Element) => boolean,
+): Element | undefined {
   for (const child of node.children) {
     if (child.type !== "element") continue;
-    if (child.properties.dataPagefindBody !== undefined) return child;
-    const found = findBody(child);
+    if (test(child)) return child;
+    const found = findElement(child, test);
     if (found) return found;
   }
   return undefined;
+}
+
+function findBody(node: Root | Element): Element | undefined {
+  return findElement(
+    node,
+    (child) => child.properties.dataPagefindBody !== undefined,
+  );
 }
 
 /**
@@ -101,9 +127,14 @@ function clean(
       if (child.type === "text") out.push(child);
       continue;
     }
-    const { dataExample, dataPagefindIgnore, href } = child.properties;
+    const { dataExample, dataFence, dataPagefindIgnore, href } =
+      child.properties;
     if (typeof dataExample === "string") {
       out.push(exampleCode(dataExample));
+      continue;
+    }
+    if (typeof dataFence === "string") {
+      out.push(fenceCode(child, dataFence));
       continue;
     }
     if (dataPagefindIgnore !== undefined) continue;
@@ -120,7 +151,22 @@ function clean(
 }
 
 const processor = unified()
-  .use(rehypeRemark)
+  .use(rehypeRemark, {
+    handlers: {
+      [FENCE]: (_state, node) => {
+        const info = String(node.properties.dataInfo ?? "").trim();
+        const space = info.search(/\s/);
+        const lang = space === -1 ? info : info.slice(0, space);
+        const meta = space === -1 ? "" : info.slice(space + 1).trim();
+        return {
+          type: "code",
+          lang: lang === "" ? null : lang,
+          meta: meta === "" ? null : meta,
+          value: textOf(node),
+        };
+      },
+    },
+  })
   .use(remarkGfm)
   .use(remarkStringify, { bullet: "-", fences: true, rule: "-" });
 

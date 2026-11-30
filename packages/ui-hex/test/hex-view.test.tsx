@@ -1052,8 +1052,10 @@ describe("HexView encodings", () => {
       onCopy,
     });
     const trigger = root.querySelector(".orz-hex-encoding") as HTMLElement;
-    // Drawn at the dense row's height; a touch pointer gets the touch
-    // spacing to hit.
+    // A ghost button as tall as the dense row; a touch pointer gets the
+    // touch spacing to hit.
+    expect(trigger.dataset.variant).toBe("ghost");
+    expect(trigger.dataset.size).toBe("xs");
     expect(trigger.className.split(" ")).toEqual(
       expect.arrayContaining(["relative", "touch:hit-area"]),
     );

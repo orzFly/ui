@@ -45,11 +45,12 @@ It accepts files named `*.cast` (any case) or typed `application/x-asciicast`, i
 and never an inline source: a fence stays code. Register it ahead of any renderer of your own that
 would take a `.cast` as text, since the first renderer that accepts wins.
 
-A recording plays under a strip holding its `title` (the file name when it has none) and a
-Download link when the source has a `url`. While it loads, `ContentLoading` shows; a load
-that fails shows the message and a Retry button. A cast that does not scan — not JSON, an unknown
-version, a malformed event line — goes on to `Next`, the renderers registered after this one, with
-the reason in a muted line under it, so a broken file still offers its download.
+A recording plays under a strip holding its `title` (the file name when it has none) and a Download
+link when the source has a `url`. In the viewer it fits the pane, the bar always in sight under the
+terminal. While it loads, `ContentLoading` shows; a load that fails shows the message and a Retry
+button. A cast that does not scan — not JSON, an unknown version, a malformed event line — goes on
+to `Next`, the renderers registered after this one, with the reason in a muted line under it, so a
+broken file still offers its download.
 
 `CAST_MAX_BYTES` is 16 MiB. A file whose declared `size` is over it is never loaded, and one that
 turns out over it once loaded is not played: both show the fallback link and "Too large to preview
@@ -75,6 +76,7 @@ import { AsciinemaPlayer } from "@orz/ui-asciinema";
 | `loop` | Restart at the end. Default false; the bar has no toggle for it. |
 | `autoPlay` | Start playing once loaded. Default false. |
 | `useEmbeddedTheme` | Use the palette a cast carries in its header instead of the terminal slot. Default false. |
+| `fit` | `width` (default) scales the terminal to the frame's width. `both` also keeps it within the height `className` caps the frame at, the bar in sight, the terminal centred on its own ground. |
 | `className` | On the frame. |
 
 A cast that does not scan shows the reason in place of the player. Until played, the terminal shows
@@ -92,8 +94,9 @@ custom theme plays in its own colours. The cursor and selection tokens have no c
 player. A palette embedded in a recording is ignored unless `useEmbeddedTheme` is set.
 
 asciinema-player reads its palette, speed and fit only when it is created. A new terminal theme, a
-new speed and entering or leaving fullscreen therefore build the player again, at the same position
-and still playing if it was; the terminal can flash for a frame while it does.
+new speed, a new `fit` and entering or leaving fullscreen, which fits both ways, therefore build the
+player again, at the same position and still playing if it was; the terminal can flash for a frame
+while it does. A player that already fits both ways keeps its build through fullscreen.
 
 ## Loading
 

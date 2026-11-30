@@ -1,6 +1,6 @@
 import { file, PATCHES } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
-import { Pane } from "@orz/ui/components/pane";
+import { Frame } from "@orz/ui/components/frame";
 import { codeContent } from "@orz/ui-code";
 import {
   Content,
@@ -42,14 +42,14 @@ const framed: ContentRenderer = {
   name: "framed",
   accepts: (source) => source.kind === "file",
   Component: ({ Next, ...props }) => (
-    <Pane purpose="panel" frame="card" asChild className="my-2 p-3">
+    <Frame asChild className="my-2 p-3">
       <figure>
         <Next {...props} />
         <figcaption className="mt-2 text-xs text-muted-foreground">
           drawn by “framed”, then handed to Next
         </figcaption>
       </figure>
-    </Pane>
+    </Frame>
   ),
 };
 
@@ -65,11 +65,11 @@ function slowToy(): ContentRenderer {
         setTimeout(
           () =>
             resolve(({ source, className }) => (
-              <Pane purpose="panel" frame="card" className={className}>
+              <Frame className={className}>
                 <p className="p-3">
                   {source.kind === "file" ? source.name : source.text}
                 </p>
-              </Pane>
+              </Frame>
             )),
           1500,
         ),
@@ -93,11 +93,11 @@ function flakyToy(): ContentRenderer {
         );
       }
       return Promise.resolve(({ source, className }) => (
-        <Pane purpose="panel" frame="card" className={className}>
+        <Frame className={className}>
           <p className="p-3">
             {source.kind === "file" ? source.name : source.text}
           </p>
-        </Pane>
+        </Frame>
       ));
     },
   };

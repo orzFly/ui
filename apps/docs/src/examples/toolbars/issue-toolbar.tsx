@@ -2,7 +2,7 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
 } from "@orz/ui/components/dropdown-menu";
-import { Pane } from "@orz/ui/components/pane";
+import { Frame } from "@orz/ui/components/frame";
 import {
   Toolbar,
   ToolbarButton,
@@ -23,11 +23,7 @@ export function IssueToolbar() {
   const [status, setStatus] = useState<keyof typeof STATUS>("open");
   const [owner, setOwner] = useState<keyof typeof OWNER>("anyone");
   return (
-    <Pane
-      purpose="panel"
-      frame="inset"
-      className="w-xl min-w-48 max-w-full resize-x overflow-hidden"
-    >
+    <Frame inset className="w-xl min-w-48 max-w-full resize-x">
       <Toolbar aria-label="Issues" size="sm" className="gap-2 px-2 py-1.5">
         <ToolbarSearch
           label="Search issues"
@@ -76,6 +72,6 @@ export function IssueToolbar() {
           New issue
         </ToolbarButton>
       </Toolbar>
-    </Pane>
+    </Frame>
   );
 }

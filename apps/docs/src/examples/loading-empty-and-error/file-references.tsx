@@ -1,6 +1,7 @@
 import { SLOW_LOOKUP } from "@orz/fixtures/lookup.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
+import { Frame } from "@orz/ui/components/frame";
 import { Pane } from "@orz/ui/components/pane";
 import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
@@ -39,18 +40,15 @@ export function FileReferences() {
       </div>
       <ContentRenderers renderers={ATTACHMENT_RENDERERS}>
         <AttachmentViewerProvider>
-          <Pane
-            purpose="document"
-            frame="card"
-            asChild
-            className="min-h-32 p-4"
-          >
-            <article>
-              <Markdown key={run} plugins={PLUGINS}>
-                {NOTE}
-              </Markdown>
-            </article>
-          </Pane>
+          <Frame asChild>
+            <Pane purpose="document" asChild className="min-h-32 p-4">
+              <article>
+                <Markdown key={run} plugins={PLUGINS}>
+                  {NOTE}
+                </Markdown>
+              </article>
+            </Pane>
+          </Frame>
         </AttachmentViewerProvider>
       </ContentRenderers>
     </div>

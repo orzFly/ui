@@ -1,4 +1,6 @@
 import { Button } from "@orz/ui/components/button";
+import { InfoPopover } from "@orz/ui/components/info-popover";
+import { CommandTooltip } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   CaseSensitiveIcon,
@@ -8,7 +10,7 @@ import {
   RegexIcon,
   SearchIcon,
 } from "lucide-react";
-import type { KeyboardEvent, MouseEvent, ReactNode, RefObject } from "react";
+import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { LevelCounts } from "../parse/level-tracker.ts";
 import { LEVELS, type LogLevel } from "../parse/levels.ts";
 import { MATCH_CAP } from "./search.ts";
@@ -54,7 +56,10 @@ export interface LevelChipsProps {
   className?: string;
 }
 
-/** A toggle chip per level that occurs, with its line count. */
+/**
+ * A toggle chip per level that occurs, with its line count, then what a chip's face cannot show
+ * (Shift+click) behind an `InfoPopover`.
+ */
 export function LevelChips({
   counts,
   hidden,
@@ -72,14 +77,13 @@ export function LevelChips({
           size="xs"
           variant="ghost"
           aria-pressed={!hidden.has(key)}
-          title="Click to show or hide; shift+click to show only this level"
           // styles.css gives [data-level] its --log-level, which colours the dot.
           data-level={key === "other" ? undefined : key}
           // On touch a chip keeps the rest of the touch spacing above and
-          // below it, as a Toggle does, so the lines of chips that wrap share
-          // no tap.
+          // below it, as a Toggle does, so the lines of chips that wrap
+          // share no tap.
           className={cn(
-            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs aria-pressed:pressed-cue aria-pressed:no-underline aria-pressed:opacity-100",
+            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs aria-pressed:no-underline aria-pressed:opacity-100",
             RAYMOND_LATCH,
           )}
           onClick={onClick(key)}
@@ -94,6 +98,9 @@ export function LevelChips({
           </span>
         </Button>
       ))}
+      <InfoPopover label="About the level filter">
+        Shift+click a level to show it alone, and again to show every level.
+      </InfoPopover>
     </div>
   );
 }
@@ -116,7 +123,6 @@ export function counterLabel(query: string, c: SearchCounter): string {
 }
 
 export interface SearchBoxProps {
-  inputRef: RefObject<HTMLInputElement | null>;
   query: string;
   onQuery: (query: string) => void;
   counter: SearchCounter;
@@ -130,12 +136,6 @@ export interface SearchBoxProps {
   onStep: (back: boolean) => void;
   /** Escape: leaves the box, keeping the query. */
   onLeave: () => void;
-  /**
-   * The field of a `ToolbarSearch` in a bar of the caller's: the bar's field height, as wide as
-   * the search lets it be, with no room kept for a line of chips above it.
-   */
-  inBar?: boolean;
-  className?: string;
 }
 
 function Toggle({
@@ -150,22 +150,26 @@ function Toggle({
   children: ReactNode;
 }) {
   return (
-    <Button
-      size="icon-xs"
-      variant="ghost"
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      className={cn("aria-pressed:pressed-cue", RAYMOND_LATCH)}
-      onClick={() => onPressed(!pressed)}
-    >
-      {children}
-    </Button>
+    <CommandTooltip enabled text={label}>
+      <Button
+        size="icon-xs"
+        variant="ghost"
+        aria-label={label}
+        aria-pressed={pressed}
+        className={RAYMOND_LATCH}
+        onClick={() => onPressed(!pressed)}
+      >
+        {children}
+      </Button>
+    </CommandTooltip>
   );
 }
 
+/**
+ * The field of a `ToolbarSearch` in a log's bar: its count, its steps and its modes, at the bar's
+ * field height and as wide as the search lets it be.
+ */
 export function SearchBox({
-  inputRef,
   query,
   onQuery,
   counter,
@@ -177,8 +181,6 @@ export function SearchBox({
   onOnlyMatching,
   onStep,
   onLeave,
-  inBar = false,
-  className,
 }: SearchBoxProps) {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Enter") {
@@ -193,24 +195,15 @@ export function SearchBox({
   return (
     <div
       data-slot="ansi-search"
-      className={cn(
-        // Under raymond the input and its buttons sit in one sunken field
-        // on the window colour. On touch the field keeps the rest of the
-        // touch spacing past its buttons above and below it, as a chip does,
-        // so a line of level chips wrapped above it shares no tap.
-        "flex min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]",
-        inBar
-          ? "h-control-sm w-full touch:h-field-touch"
-          : "touch:my-[calc(var(--spacing-hit-xs)-1px)]",
-        className,
-      )}
+      // Under raymond the input and its buttons sit in one sunken field on
+      // the window colour.
+      className="flex h-control-sm w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]"
     >
       <SearchIcon
         aria-hidden
         className="size-3 shrink-0 text-muted-foreground"
       />
       <input
-        ref={inputRef}
         type="search"
         aria-label="Search log"
         placeholder="Search"
@@ -218,12 +211,9 @@ export function SearchBox({
         value={query}
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={onKeyDown}
-        className={cn(
-          "w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none aria-invalid:text-destructive",
-          // The browser's own placeholder, the text at half strength, reads
-          // below 4.5:1 on a title bar's field; a field's muted grey does not.
-          inBar ? "h-full placeholder:text-muted-foreground" : "h-control-xs",
-        )}
+        // The browser's own placeholder, the text at half strength, reads
+        // below 4.5:1 on a title bar's field; a field's muted grey does not.
+        className="h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive"
       />
       <span
         aria-live="polite"
@@ -234,24 +224,26 @@ export function SearchBox({
       >
         {counterLabel(query, counter)}
       </span>
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label="Previous match"
-        title="Previous match (Shift+Enter)"
-        onClick={() => onStep(true)}
-      >
-        <ChevronUpIcon />
-      </Button>
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label="Next match"
-        title="Next match (Enter)"
-        onClick={() => onStep(false)}
-      >
-        <ChevronDownIcon />
-      </Button>
+      <CommandTooltip enabled text="Previous match" shortcut="Shift+Enter">
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label="Previous match"
+          onClick={() => onStep(true)}
+        >
+          <ChevronUpIcon />
+        </Button>
+      </CommandTooltip>
+      <CommandTooltip enabled text="Next match" shortcut="Enter">
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label="Next match"
+          onClick={() => onStep(false)}
+        >
+          <ChevronDownIcon />
+        </Button>
+      </CommandTooltip>
       <Toggle
         label="Match case"
         pressed={caseSensitive}

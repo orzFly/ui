@@ -4,6 +4,7 @@ import {
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
+import { Frame } from "@orz/ui/components/frame";
 import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -39,7 +40,7 @@ export function ProjectSwitcher() {
     go();
   };
   return (
-    <Pane purpose="panel" frame="inset">
+    <Frame inset>
       <Pane
         purpose="banner"
         edge="bottom"
@@ -91,6 +92,6 @@ export function ProjectSwitcher() {
           </TabNav>
         </header>
       </Pane>
-    </Pane>
+    </Frame>
   );
 }

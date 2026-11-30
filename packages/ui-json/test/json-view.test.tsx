@@ -67,7 +67,13 @@ beforeEach(() => {
       return this.getAttribute("role") === "tree" ? 600 : 22;
     },
   );
-  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+  // The header is laid out at nothing, as happy-dom lays out, so it moves no
+  // part into its ⋯.
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(
+    function (this: HTMLElement) {
+      return this.closest("[data-slot=content-header]") ? 0 : 800;
+    },
+  );
 });
 
 afterEach(() => {
@@ -473,9 +479,10 @@ describe("JsonView in a bar of the caller's", () => {
         <JsonView
           value={value}
           defaultExpandDepth={1}
-          toolbar={(parts) => (
+          toolbar={(parts, copy) => (
             <ContentTitleBarControls slot={slot}>
               {parts}
+              {copy}
             </ContentTitleBarControls>
           )}
           frame={frame}
@@ -514,22 +521,37 @@ describe("JsonView in a bar of the caller's", () => {
     );
   });
 
-  it("puts its commands and search in that bar, at its size, and draws no bar of its own", async () => {
-    render(<Lent />);
+  it("puts its commands and search in that bar, at its size, and draws no header of its own", async () => {
+    const { container } = render(<Lent />);
     await act(async () => {});
-    expect(screen.queryByRole("toolbar", { name: "Document" })).toBeNull();
-    for (const name of [
+    expect(
+      container.querySelector(
+        "[data-slot=json-view] [data-slot=content-header]",
+      ),
+    ).toBeNull();
+    const names = [
       "Collapse all",
       "Expand all",
-      "Copy document",
-      "Wrap long strings",
+      "Wrap lines",
       "Inspect document",
-    ]) {
+      "Copy",
+    ];
+    for (const name of names) {
       const button = within(bar()).getByRole("button", { name });
       expect(button.dataset.size).toBe("icon-sm");
       expect(button.hasAttribute("title")).toBe(false);
     }
-    expect(search()).toBeTruthy();
+    // The search first, Copy last, as the caller placed them.
+    expect(
+      within(bar())
+        .getAllByRole("button")
+        .map((button) => button.getAttribute("aria-label")),
+    ).toEqual(names);
+    expect(
+      search().compareDocumentPosition(
+        within(bar()).getByRole("button", { name: "Collapse all" }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("keeps the caret where it was typed, and filters the rows", async () => {
@@ -582,17 +604,78 @@ describe("JsonView in a bar of the caller's", () => {
   it("draws no edge of its own with frame={false}", () => {
     const { container } = render(<Lent frame={false} />);
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
-    expect(root?.classList).not.toContain("border");
+    expect(root?.classList).not.toContain("ring-1");
     expect(root?.classList).not.toContain("rounded-frame");
     expect(root?.hasAttribute("data-purpose")).toBe(false);
   });
 
-  it("keeps its edge and its own bar without either prop", () => {
+  it("keeps its frame and its own header without either prop", () => {
     const { container } = render(<JsonView value={value} />);
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
-    expect(root?.classList).toContain("border");
+    expect(root?.classList).toContain("ring-1");
     expect(root?.classList).toContain("rounded-frame");
-    expect(screen.getByRole("toolbar", { name: "Document" })).toBeTruthy();
+    expect(root?.firstElementChild?.getAttribute("data-slot")).toBe(
+      "content-header",
+    );
+    expect(screen.getByRole("toolbar", { name: "json" })).toBeTruthy();
+  });
+});
+
+describe("JsonView header", () => {
+  const header = () => screen.getByRole("toolbar");
+
+  it("is named after the view's name, carrying it whole in its title", () => {
+    render(<JsonView value={value} name="request.json" />);
+    expect(screen.getByRole("toolbar", { name: "request.json" })).toBeTruthy();
+    expect(
+      within(header()).getByText("request.json").getAttribute("title"),
+    ).toBe("request.json");
+  });
+
+  it("shows the document's format where it has no name, muted as a tag is", () => {
+    const parsed = readYaml("a: 1\n");
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    render(<JsonView document={parsed.document} />);
+    const tag = within(header()).getByText("yaml");
+    expect(tag.classList).toContain("text-muted-foreground");
+    expect(tag.classList).toContain("font-normal");
+    expect(screen.getByRole("toolbar", { name: "yaml" })).toBeTruthy();
+  });
+
+  it("stands the search first and Copy last, with Inspect as a lens", () => {
+    render(<JsonView value={value} />);
+    const search = within(header()).getByRole("searchbox", {
+      name: "Search keys and values",
+    });
+    expect(search.getAttribute("placeholder")).toBe("Search");
+    const buttons = within(header()).getAllByRole("button");
+    expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual([
+      "Collapse all",
+      "Expand all",
+      "Wrap lines",
+      "Inspect document",
+      "Copy",
+    ]);
+    expect(
+      search.compareDocumentPosition(buttons[0] as HTMLElement) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    const inspect = buttons[3] as HTMLElement;
+    expect(inspect.querySelector(".lucide-scan-search")).not.toBeNull();
+    expect(inspect.querySelector(".lucide-maximize-2")).toBeNull();
+    for (const button of buttons) {
+      expect(button.hasAttribute("title")).toBe(false);
+    }
+  });
+
+  it("copies a parsed document's text as written", async () => {
+    const text = "// head\n{\n  n: 0x1F, // hex\n}";
+    const parsed = parseJson(text, { dialect: "json5" });
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    render(<JsonView document={parsed.document} />);
+    expect(screen.getByRole("toolbar", { name: "json5" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(text));
   });
 });
 
@@ -608,7 +691,7 @@ describe("JsonView props", () => {
     expect(part("$.model", "key").hasAttribute("data-in-selection")).toBe(true);
     expect(
       screen
-        .getByRole("button", { name: "Wrap long strings" })
+        .getByRole("button", { name: "Wrap lines" })
         .getAttribute("aria-pressed"),
     ).toBe("true");
     rerender(
@@ -677,9 +760,9 @@ describe("JsonView props", () => {
     }
   });
 
-  it("answers the toolbar's Copy document in place", async () => {
+  it("answers the header's Copy in place", async () => {
     render(<JsonView value={value} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy document" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     await waitFor(() =>
       expect(document.querySelector("[data-copied]")).toBeTruthy(),
     );

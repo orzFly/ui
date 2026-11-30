@@ -1,3 +1,4 @@
+import { Button } from "@orz/ui/components/button";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   useCallback,
@@ -369,12 +370,16 @@ export function HexEditor({
         });
       },
 
+      // A toggle's name never changes with its state, so it reads INS
+      // either way and the held key says insert is on.
       statusExtra: (
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="xs"
           tabIndex={-1}
-          className="orz-hex-mode relative touch:hit-area"
-          aria-label={MODE_NAMES[mode]}
+          className="orz-hex-mode"
+          aria-label={MODE_NAMES.insert}
           aria-pressed={mode === "insert"}
           disabled={!doc.resizable || readOnly}
           // Keeps focus, and so the caret's colours, on the grid.
@@ -384,8 +389,8 @@ export function HexEditor({
             contextRef.current?.focus();
           }}
         >
-          {mode === "insert" ? "INS" : "OVR"}
-        </button>
+          INS
+        </Button>
       ),
     }),
     [

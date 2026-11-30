@@ -1,5 +1,6 @@
 import type { EditorView } from "@codemirror/view";
 import { Button } from "@orz/ui/components/button";
+import { Frame } from "@orz/ui/components/frame";
 import { Pane } from "@orz/ui/components/pane";
 import {
   CodeEditor,
@@ -97,13 +98,11 @@ export const Document: Story = {
   },
   decorators: [
     (Story) => (
-      <Pane
-        purpose="panel"
-        frame="card"
-        className="flex h-48 flex-col overflow-hidden"
-      >
-        <Story />
-      </Pane>
+      <Frame asChild>
+        <Pane purpose="panel" className="flex h-48 flex-col">
+          <Story />
+        </Pane>
+      </Frame>
     ),
   ],
   parameters: {

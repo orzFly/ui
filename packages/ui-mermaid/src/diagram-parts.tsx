@@ -1,7 +1,31 @@
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
-import { Maximize2Icon } from "lucide-react";
+import type { CSSProperties } from "react";
 import { errorSummary } from "./render.ts";
+
+/**
+ * A diagram in a document's column: it shrinks with the column down to 75% of its natural
+ * `width`, then scrolls sideways (`.mermaid-diagram` in styles.css).
+ */
+export function ColumnDiagram({
+  svg,
+  width,
+  className,
+}: {
+  svg: string;
+  width: number;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cn("mermaid-diagram overflow-x-auto", className)}
+      style={{ "--diagram-width": `${width}px` } as CSSProperties}
+      // mermaid's own output under securityLevel "strict", which runs labels
+      // through DOMPurify: markup survives, scripts and handlers do not.
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by mermaid, see above
+      dangerouslySetInnerHTML={{ __html: svg }}
+    />
+  );
+}
 
 /**
  * A rendered diagram's SVG at the width of its box, its height following:
@@ -25,43 +49,6 @@ export function DiagramDrawing({
       // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by mermaid, see above
       dangerouslySetInnerHTML={{ __html: svg }}
     />
-  );
-}
-
-/** Opens what the block draws in the attachment viewer. */
-export function OpenInViewer({ onOpen }: { onOpen(): void }) {
-  return (
-    <ToolbarButton
-      type="button"
-      size="icon-xs"
-      aria-label="Open in the viewer"
-      tooltip="Open in the viewer"
-      className="text-muted-foreground"
-      onClick={onOpen}
-    >
-      <Maximize2Icon />
-    </ToolbarButton>
-  );
-}
-
-/** Swaps the drawing for its source and back; the reader's only way to the source. */
-export function SourceToggle({
-  shown,
-  onToggle,
-}: {
-  shown: boolean;
-  onToggle(): void;
-}) {
-  return (
-    <ToolbarButton
-      type="button"
-      size="xs"
-      className="font-normal text-muted-foreground"
-      aria-pressed={shown}
-      onClick={onToggle}
-    >
-      {shown ? "Diagram" : "Source"}
-    </ToolbarButton>
   );
 }
 

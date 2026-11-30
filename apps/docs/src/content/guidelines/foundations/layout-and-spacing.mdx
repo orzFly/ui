@@ -6,6 +6,8 @@ export const meta = {
   api: [
     "ui/Hooks/useMediaQuery",
     "ui/Primitives/Card",
+    "ui/Primitives/Frame",
+    "ui/Primitives/Pane",
     "ui/Primitives/Separator",
     "ui/Primitives/Sheet",
     "ui/Primitives/Tooltip",
@@ -105,6 +107,21 @@ and lets the reader's body (`min-h-0 overflow-y-auto`) and the rail scroll on th
 Figures that read as one, such as the cells of a single stat strip, are cells ruled off inside one
 `Card`, never cards set edge to edge. A `Pane` is the app's frame rather than a module: panes meet
 along their edges, and a grid of modules sits inside one.
+
+## Panes and frames
+
+**A `Pane` is a region of the app, filling its place in the app's frame. A box set in a region's
+flow rather than filling it, a comment, a reply box, a block of code, is a `Frame`.** A `Card`
+stands in a grid of modules; a `Frame` stands among what a region holds, between its paragraphs or
+its other frames.
+
+A line that heads a frame, who wrote a comment or a block's name, goes on its lid, a `FrameBar`.
+The actions that close it, a reply box's **Comment**, go on its foot, a `FrameBar side="bottom"`.
+What lies between them runs edge to edge. Both bars are toolbars, so the commands on them give way
+as a toolbar's do when the frame narrows. A sample shown on its own, such as a preview of an
+editor's text, is a `Frame inset`, a quieter ground that does not stand off the page. The pull
+request demo's comments and its reply box are frames, and so is every block of code in a document
+([Long content](/guidelines/patterns/long-content/)).
 
 ## Breakpoints
 

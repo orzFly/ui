@@ -1,3 +1,4 @@
+import { FRAME_BAR } from "@orz/ui/components/frame";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
@@ -45,10 +46,14 @@ export type ContentCollapseProps = {
   collapse: boolean | "measure";
   /**
    * Opens the whole content elsewhere, the attachment viewer. Given, the bar opens it rather than
-   * expanding in place; inside the viewer it is ignored and the bar expands in place.
+   * expanding in place; inside the viewer it is ignored and the bar expands in place. Either way
+   * `expand` from `useContentCollapse` lifts the cut in place.
    */
   onOpen?: () => void;
-  /** The content's line count, which a bar that expands in place names. */
+  /**
+   * The content's line count, which a bar that expands in place names: given only where the block
+   * shows its text line for line.
+   */
   lines?: number;
   children: ReactNode;
 };
@@ -79,14 +84,26 @@ export function ContentCollapse({
 }
 
 /**
- * Whether the block around was expanded in place; null outside a `ContentCollapse`, or in one
- * that never collapses. A virtualized view picks its box by it.
+ * Whether the block around was expanded in place, and `expand`, which lifts its cut in place
+ * even where the bar would open the viewer: for a part that takes the reader to something past
+ * the cut, such as a file a patch's files menu jumps to. Null outside a `ContentCollapse`, or in
+ * one that never collapses. A virtualized view picks its box by it.
  */
-export function useContentCollapse(): { expanded: boolean } | null {
+export function useContentCollapse(): {
+  expanded: boolean;
+  expand: () => void;
+} | null {
   const state = useContext(CollapseContext);
   const expanded = state?.expanded ?? false;
   const on = state !== null && state.collapse !== false;
-  return useMemo(() => (on ? { expanded } : null), [on, expanded]);
+  const setExpanded = state?.setExpanded;
+  return useMemo(
+    () =>
+      on && setExpanded !== undefined
+        ? { expanded, expand: () => setExpanded(true) }
+        : null,
+    [on, expanded, setExpanded],
+  );
 }
 
 /** The element a shift of the page is taken up by: the nearest ancestor that scrolls. */
@@ -114,7 +131,8 @@ type Shift =
 
 /**
  * The body of a `ContentCollapse`: cut at `min(416px, 50vh)` with a fade and a bar that shows all
- * of it, in place or in the viewer. Past the cut the content stays in the DOM.
+ * of it, in place or in the viewer, its words and icon saying which. Past the cut the content
+ * stays in the DOM.
  */
 export function ContentCollapseBody({
   className,
@@ -172,8 +190,10 @@ export function ContentCollapseBody({
 
   if (state === null || collapse === false) return children;
 
-  const opens = state.onOpen !== undefined;
-  const cut = tall && !(expanded && !opens);
+  // Once expanded, even where the bar would open the viewer (a part lifted
+  // the cut), the bar only cuts it again.
+  const opens = state.onOpen !== undefined && !expanded;
+  const cut = tall && !expanded;
   const lines = state.lines;
   return (
     <>
@@ -194,7 +214,7 @@ export function ContentCollapseBody({
                   `${MEASURING} overflow-hidden`,
           )}
           onScroll={
-            cut && !opens
+            cut && state.onOpen === undefined
               ? (event) => {
                   // Tab, find in page or an anchor scrolled the cut box to
                   // something past the cut: show it all, and keep that thing
@@ -237,14 +257,19 @@ export function ContentCollapseBody({
             }
             state.setExpanded(!expanded);
           }}
-          // The strip a card's footer is, under the cut; under raymond a band
-          // of the face, raised and sunk as a flat toolbar button is.
-          className="flex min-h-row w-full cursor-pointer items-center gap-1.5 border-t bg-muted px-2 text-left text-ui-sm text-muted-foreground outline-none select-none hover:text-foreground focus-visible:focus-ring-inset touch:min-h-touch print:hidden raymond:border-t-0 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] [&_svg]:size-3.5 [&_svg]:shrink-0"
+          // The block's foot, its frame's band as its header is, and a key
+          // across the block: lighter under the pointer, sunk while held. Its
+          // glyph is the header's commands' size. Under raymond a band of the
+          // face, raised and sunk as a flat toolbar button is.
+          className={cn(
+            FRAME_BAR.bottom,
+            "flex w-full cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-pressed focus-visible:focus-ring-inset print:hidden raymond:border-t-0 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] [&_svg]:size-3 [&_svg]:shrink-0",
+          )}
         >
           {opens ? (
             <>
               <Maximize2Icon />
-              Show all
+              Show all in the viewer
             </>
           ) : expanded ? (
             <>

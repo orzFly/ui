@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { Frame } from "@orz/ui/components/frame";
 import { Input } from "@orz/ui/components/input";
 import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
@@ -16,11 +17,7 @@ const SECTIONS = ["List", "Board", "Insights", "Settings"];
 export function SectionsHeader() {
   const [section, setSection] = useState("Board");
   return (
-    <Pane
-      purpose="panel"
-      frame="inset"
-      className="w-3xl min-w-48 max-w-full resize-x overflow-hidden"
-    >
+    <Frame inset className="w-3xl min-w-48 max-w-full resize-x">
       <Pane
         purpose="banner"
         edge="bottom"
@@ -59,6 +56,6 @@ export function SectionsHeader() {
           </Button>
         </header>
       </Pane>
-    </Pane>
+    </Frame>
   );
 }

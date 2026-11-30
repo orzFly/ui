@@ -1,4 +1,4 @@
-import { Pane } from "@orz/ui/components/pane";
+import { Frame } from "@orz/ui/components/frame";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -29,11 +29,7 @@ export function ViewAndAlignment() {
   const [align, setAlign] = useState("left");
   const [marks, setMarks] = useState<string[]>([]);
   return (
-    <Pane
-      purpose="panel"
-      frame="inset"
-      className="w-lg min-w-40 max-w-full resize-x overflow-hidden"
-    >
+    <Frame inset className="w-lg min-w-40 max-w-full resize-x">
       <Toolbar aria-label="Document" className="px-2 py-1.5">
         <SegmentedControl
           aria-label="View"
@@ -72,6 +68,6 @@ export function ViewAndAlignment() {
           ))}
         </ToolbarGroup>
       </Toolbar>
-    </Pane>
+    </Frame>
   );
 }

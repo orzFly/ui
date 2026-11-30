@@ -1,4 +1,4 @@
-import { PATCHES } from "@orz/fixtures/files.ts";
+import { file, PATCHES, PLAIN_DIFF } from "@orz/fixtures/files.ts";
 import seriesText from "@orz/fixtures/patch/series.patch?raw";
 import { Button } from "@orz/ui/components/button";
 import {
@@ -50,15 +50,15 @@ viewer?.open([seriesPatch, pauseDiff, notesPatch], 0);`;
 
 /**
  * A unified diff drawn as one diff per file, each commit's subject, author and message above its
- * files. The file list and the way back to the text as written are controls of the surface around
- * it: a card or viewer lends a spot in its title bar, and a fence, which has none, gets a frame
- * with one.
+ * files. The files menu, Source and Copy are commands of the surface around it: a card or viewer
+ * lends a spot in its title bar, and a fence, which has none, gets a frame with a header of its
+ * own.
  */
 const meta = {
   title: "ui-code/PatchView",
   component: PatchView,
   args: { filename: "series.patch", text: seriesText },
-  argTypes: { titleBar: { control: false } },
+  argTypes: { titleBar: { control: false }, file: { control: false } },
   decorators: [withWidth("max-w-3xl")],
   parameters: { guidelines: "/guidelines/patterns/code-blocks/" },
 } satisfies Meta<typeof PatchView>;
@@ -77,22 +77,39 @@ import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 </ContentRenderers>`;
 
 /**
- * `PatchView` on its own, with no surrounding title bar: it frames itself, with Copy. Taller than
- * one and a half times the shared cap, it is cut there, and Show all draws the rest in place.
+ * `PatchView` on its own, with no surrounding title bar: it frames itself, named by its tag, with
+ * the files menu, Source and Copy. Taller than one and a half times the shared cap, it is cut
+ * there, and Show all draws the rest in place; choosing a file from the menu does too, then
+ * scrolls to it.
  */
 export const Playground: Story = {};
 
 /**
  * Under an attachment viewer the frame has ⤢, and the bar of a long patch opens it in the viewer
- * rather than expanding it on the page.
+ * rather than expanding it on the page. The files menu still lifts the cut in place, to the file
+ * chosen.
  */
 export const OpensInViewer: Story = {
   decorators: [withViewer(), withRenderers(patchContent, codeContent)],
   parameters: { docs: { source: { code: OPENS_IN_VIEWER, language: "tsx" } } },
 };
 
-/** A fence's filename heads the frame in place of "patch", and downloads the patch. */
+/** A fence's filename names the frame in place of its tag, with a Download of the patch. */
 export const Title: Story = { args: { title: "series.patch" } };
+
+/**
+ * The file the patch was read from names the frame, never a tag: the name links to it, its size
+ * follows, and Download saves it. ⤢ and the bar open the file itself in the viewer.
+ */
+export const File: Story = {
+  args: { file: file("series.patch") },
+  decorators: [withViewer(), withRenderers(patchContent, codeContent)],
+};
+
+/** A patch of one file has no files menu; its counts follow the name. */
+export const OneFile: Story = {
+  args: { filename: "pause.diff", text: PLAIN_DIFF, lang: "diff" },
+};
 
 /**
  * A file diff past `LARGE_DIFF_LINES` changed lines, here a generated lockfile, starts folded

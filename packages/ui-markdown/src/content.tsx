@@ -1,5 +1,4 @@
 import { Button } from "@orz/ui/components/button";
-import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import {
   ContentFallback,
   ContentLoading,
@@ -7,14 +6,25 @@ import {
   type ContentRenderer,
   type ContentSource,
   ContentTitleBarControls,
+  ContentTitleBarCopy,
+  formatSize,
   isMarkdownFile,
   useContentDepth,
   useContentMaxDepth,
   useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
-import { CodeIcon } from "lucide-react";
-import { type ComponentType, useContext, useState } from "react";
+import {
+  ContentSourceToggle,
+  DocumentCard,
+  fileIcon,
+} from "@orz/ui-content/attachment";
+import {
+  type ComponentType,
+  type CSSProperties,
+  useContext,
+  useState,
+} from "react";
 import { Markdown, MarkdownPluginsContext } from "./markdown.tsx";
 import type { MarkdownPlugin } from "./plugin.ts";
 
@@ -42,72 +52,133 @@ const NOTHING: ContentSource = { kind: "inline", text: "" };
  */
 export const MARKDOWN_RENDER_MAX_CHARS = 128 * 1024;
 
+type DocumentProps = ContentProps & {
+  text: string;
+  plugins: readonly MarkdownPlugin[] | undefined;
+  Next: ComponentType<ContentProps>;
+};
+
+/**
+ * In the viewer, the note and the code share the pane's height, the code scrolling in what the
+ * note leaves. Inline rather than utilities: this package's stylesheet registers no `@source`, so
+ * a consumer's Tailwind generates only the classes another package's files carry too.
+ */
+const SHARED_PANE: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  height: "var(--attachment-pane-height)",
+};
+/**
+ * The code's part of it, handed down as the pane's height: a container's, since the code's cap is
+ * a percentage of nothing through the wrappers between.
+ */
+const REST_OF_PANE = {
+  flex: "1 1 0%",
+  minHeight: 0,
+  containerType: "size",
+  "--attachment-pane-height": "100cqh",
+} as CSSProperties;
+
 /**
  * Rendered, or the markdown as written, drawn by the renderers after this one (`codeContent`). A
- * large one opens as written. The toggle goes into the title bar the surface lends (a viewer, an
- * embed card); a large document with none gets it above.
+ * large one opens as written. Source and Copy go into the title bar the surface lends (a viewer,
+ * an embed card); a large document with none is framed as a card of its own, which lends them
+ * its header.
  */
-function MarkdownDocument({
+function MarkdownDocument(props: DocumentProps) {
+  const { source, text, className } = props;
+  const titleBar = useContentTitleBar(source);
+  const large = text.length > MARKDOWN_RENDER_MAX_CHARS;
+  const [showSource, setShowSource] = useState(large);
+  const onToggle = () => setShowSource((shown) => !shown);
+  // A document drawn in another one's flow, with no surface of its own,
+  // needs no bar, unless it opens as written: then it is framed as a card of
+  // its own, for the toggle back.
+  if (titleBar === undefined && large && source.kind === "file") {
+    return (
+      <DocumentCard
+        name={source.name}
+        icon={fileIcon(source)}
+        meta={source.size === undefined ? undefined : formatSize(source.size)}
+        titleBarFor={source}
+        lines={showSource ? lineCount(text) : undefined}
+        className={className}
+      >
+        <DocumentView
+          {...props}
+          className={undefined}
+          showSource={showSource}
+          onToggle={onToggle}
+        />
+      </DocumentCard>
+    );
+  }
+  return (
+    <DocumentView {...props} showSource={showSource} onToggle={onToggle} />
+  );
+}
+
+/** Lines as the code view numbers them, which leaves out a final newline's empty one. */
+function lineCount(text: string): number {
+  return text.replace(/\r?\n$/, "").split("\n").length;
+}
+
+/** The document rendered or as written, with Source and Copy in the title bar it is lent. */
+function DocumentView({
   source,
   placement,
   className,
   text,
   plugins,
   Next,
-}: ContentProps & {
-  text: string;
-  plugins: readonly MarkdownPlugin[] | undefined;
-  Next: ComponentType<ContentProps>;
-}) {
+  showSource,
+  onToggle,
+}: DocumentProps & { showSource: boolean; onToggle: () => void }) {
   const titleBar = useContentTitleBar(source);
   const large = text.length > MARKDOWN_RENDER_MAX_CHARS;
-  const [showSource, setShowSource] = useState(large);
-  const control = (
-    <ToolbarButton
-      type="button"
-      size="xs"
-      aria-pressed={showSource}
-      tooltip={
-        showSource ? "Back to the rendered document" : "The markdown as written"
-      }
-      className="font-normal text-muted-foreground aria-pressed:pressed-cue"
-      onClick={() => setShowSource((shown) => !shown)}
-    >
-      <CodeIcon />
-      <ToolbarLabel>source</ToolbarLabel>
-    </ToolbarButton>
-  );
-  const body = showSource ? (
-    <div className={className}>
-      {large && (
-        <p className="mb-2 text-ui-sm text-muted-foreground">
-          Too large to render automatically.
-        </p>
-      )}
-      <Next source={source} placement={placement} />
-    </div>
-  ) : (
-    <Markdown plugins={plugins} className={className}>
-      {text}
-    </Markdown>
-  );
-  if (titleBar === undefined) {
-    // A document drawn in another one's flow, with no surface of its own,
-    // gets a row for the toggle only when it opened as source.
-    if (!large) return body;
-    return (
-      <>
-        <div className="mb-1 flex justify-end">{control}</div>
-        {body}
-      </>
-    );
-  }
+  const fill = large && placement === "viewer";
   return (
     <>
-      <ContentTitleBarControls slot={titleBar}>
-        {control}
-      </ContentTitleBarControls>
-      {body}
+      {titleBar !== undefined && (
+        <>
+          <ContentTitleBarControls slot={titleBar}>
+            <ContentSourceToggle on={showSource} onToggle={onToggle} />
+          </ContentTitleBarControls>
+          {/* In either view; the code view lends its own Copy of the same
+              text, which takes this one's place while it shows. */}
+          <ContentTitleBarCopy slot={titleBar} text={text} />
+        </>
+      )}
+      {showSource ? (
+        // Edge to edge, as a code file is in the same surface; only the
+        // note keeps an inset, the title bar's where the surface hands one
+        // down.
+        <div
+          data-content-flush=""
+          className={className}
+          style={fill ? SHARED_PANE : undefined}
+        >
+          {large && (
+            <p
+              className="shrink-0 py-2 text-ui-sm text-muted-foreground"
+              style={{ paddingInline: "var(--content-inset, 0.75rem)" }}
+            >
+              Too large to render automatically.
+            </p>
+          )}
+          {fill ? (
+            <div style={REST_OF_PANE}>
+              <Next source={source} placement={placement} />
+            </div>
+          ) : (
+            <Next source={source} placement={placement} />
+          )}
+        </div>
+      ) : (
+        <Markdown plugins={plugins} className={className}>
+          {text}
+        </Markdown>
+      )}
     </>
   );
 }

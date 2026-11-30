@@ -9,9 +9,15 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import {
+  ContentCopy,
+  type ContentCopyProps,
+} from "./attachment/content-commands.tsx";
 import type { ContentSource } from "./types.ts";
 
 type Entries = readonly (readonly [string, ReactNode])[];
+
+type CopyText = ContentCopyProps["text"];
 
 /**
  * A spot a surface (a card, the viewer) lends in its title bar or its status line: what renderers
@@ -19,8 +25,12 @@ type Entries = readonly (readonly [string, ReactNode])[];
  */
 export class ContentTitleBarSlot {
   private nodes = new Map<string, ReactNode>();
+  private copies = new Map<string, CopyText | undefined>();
+  private notes = new Map<string, ReactNode>();
   private listeners = new Set<() => void>();
   private entries: Entries = [];
+  private copy: CopyText | undefined = undefined;
+  private noteEntries: Entries = [];
 
   subscribe = (listener: () => void) => {
     this.listeners.add(listener);
@@ -31,20 +41,63 @@ export class ContentTitleBarSlot {
 
   snapshot = (): Entries => this.entries;
 
+  /** The text lent to copy: the one put by whatever was mounted last and lends some. */
+  copySnapshot = (): CopyText | undefined => this.copy;
+
+  /** The notes lent for the surface's meta, in the order they were put. */
+  metaSnapshot = (): Entries => this.noteEntries;
+
   /** Its place is kept when `id` is already in: only what it draws changes. */
   put(id: string, node: ReactNode) {
     if (this.nodes.has(id) && this.nodes.get(id) === node) return;
     this.nodes.set(id, node);
+    this.entries = [...this.nodes];
     this.changed();
   }
 
   remove(id: string) {
     if (!this.nodes.delete(id)) return;
+    this.entries = [...this.nodes];
+    this.changed();
+  }
+
+  /** As `put`, for the text to copy; `undefined` holds the place and lends nothing. */
+  putCopy(id: string, text: CopyText | undefined) {
+    if (this.copies.has(id) && this.copies.get(id) === text) return;
+    this.copies.set(id, text);
+    this.copyChanged();
+  }
+
+  removeCopy(id: string) {
+    if (!this.copies.delete(id)) return;
+    this.copyChanged();
+  }
+
+  /** As `put`, for a note after the surface's own meta. */
+  putMeta(id: string, node: ReactNode) {
+    if (this.notes.has(id) && this.notes.get(id) === node) return;
+    this.notes.set(id, node);
+    this.noteEntries = [...this.notes];
+    this.changed();
+  }
+
+  removeMeta(id: string) {
+    if (!this.notes.delete(id)) return;
+    this.noteEntries = [...this.notes];
+    this.changed();
+  }
+
+  private copyChanged() {
+    let latest: CopyText | undefined;
+    for (const text of this.copies.values()) {
+      if (text !== undefined) latest = text;
+    }
+    if (latest === this.copy) return;
+    this.copy = latest;
     this.changed();
   }
 
   private changed() {
-    this.entries = [...this.nodes];
     for (const listener of [...this.listeners]) listener();
   }
 }
@@ -55,11 +108,38 @@ export function useContentTitleBarSlot(): ContentTitleBarSlot {
   return slot;
 }
 
+export type ContentTitleBarOutletProps = {
+  slot: ContentTitleBarSlot;
+  /**
+   * What it draws of what was lent: `controls`, the renderers' controls, or `copy`, one Copy of
+   * the text lent with `ContentTitleBarCopy`. Default `controls`.
+   */
+  part?: "controls" | "copy";
+  /**
+   * With `part="copy"`: copied when no renderer lent any text, so a surface whose renderer lends
+   * none still has its Copy, and never two.
+   */
+  fallback?: CopyText;
+};
+
 /**
- * Draws the controls put in `slot`, in the order they were put, where it stands in the title
- * bar, wrapping them in nothing: in a `Toolbar` they are its row's own parts.
+ * Draws what was lent in `slot` where it stands in the title bar, wrapping it in nothing: in a
+ * `Toolbar` it is the row's own parts. The controls come in the order they were put; Copy, which
+ * stands last on a bar, is a part of its own.
  */
-export function ContentTitleBarOutlet({ slot }: { slot: ContentTitleBarSlot }) {
+export function ContentTitleBarOutlet({
+  slot,
+  part = "controls",
+  fallback,
+}: ContentTitleBarOutletProps) {
+  return part === "copy" ? (
+    <CopyOutlet slot={slot} fallback={fallback} />
+  ) : (
+    <ControlsOutlet slot={slot} />
+  );
+}
+
+function ControlsOutlet({ slot }: { slot: ContentTitleBarSlot }) {
   const entries = useSyncExternalStore(
     slot.subscribe,
     slot.snapshot,
@@ -72,6 +152,22 @@ export function ContentTitleBarOutlet({ slot }: { slot: ContentTitleBarSlot }) {
       ))}
     </>
   );
+}
+
+function CopyOutlet({
+  slot,
+  fallback,
+}: {
+  slot: ContentTitleBarSlot;
+  fallback: CopyText | undefined;
+}) {
+  const lent = useSyncExternalStore(
+    slot.subscribe,
+    slot.copySnapshot,
+    slot.copySnapshot,
+  );
+  const text = lent ?? fallback;
+  return text === undefined ? null : <ContentCopy text={text} />;
 }
 
 type Lent = { source: ContentSource; slot: ContentTitleBarSlot };
@@ -175,4 +271,71 @@ export function ContentTitleBarControls({
     slot.put(id, children);
   });
   return null;
+}
+
+/**
+ * The text a renderer lends its title bar to copy: put in `slot` when it mounts, updated on each
+ * render, taken out when it unmounts, drawn as the bar's one Copy by its outlet's `copy` part.
+ * `undefined` lends nothing, for text not loaded yet. It draws nothing where it stands.
+ */
+export function ContentTitleBarCopy({
+  slot,
+  text,
+}: {
+  slot: ContentTitleBarSlot;
+  text: CopyText | undefined;
+}): null {
+  const id = useId();
+  // As `ContentTitleBarControls`: this one holds the place, the next fills it.
+  useLayoutEffect(() => {
+    slot.putCopy(id, undefined);
+    return () => slot.removeCopy(id);
+  }, [slot, id]);
+  useLayoutEffect(() => {
+    slot.putCopy(id, text);
+  });
+  return null;
+}
+
+/**
+ * A note a renderer adds to the meta of the title bar it was lent, after the surface's own (a
+ * log's line count after a card's size): put in `slot` when it mounts, updated on each render,
+ * taken out when it unmounts. What a block reports is never a command, so a note stays by the
+ * name rather than going into the bar's ⋯. It draws nothing where it stands; a surface with no
+ * meta of its own, such as the viewer, whose footer reports instead, draws none.
+ */
+export function ContentTitleBarMeta({
+  slot,
+  children,
+}: {
+  slot: ContentTitleBarSlot;
+  children?: ReactNode;
+}): null {
+  const id = useId();
+  // As `ContentTitleBarControls`: this one holds the place, the next fills it.
+  useLayoutEffect(() => {
+    slot.putMeta(id, null);
+    return () => slot.removeMeta(id);
+  }, [slot, id]);
+  useLayoutEffect(() => {
+    slot.putMeta(id, children);
+  });
+  return null;
+}
+
+/**
+ * The notes lent to `slot` with `ContentTitleBarMeta`, for the surface to draw after its own
+ * meta, keyed and in the order they were put; one that draws nothing is left out.
+ */
+export function useContentTitleBarMeta(
+  slot: ContentTitleBarSlot,
+): readonly (readonly [key: string, note: ReactNode])[] {
+  const notes = useSyncExternalStore(
+    slot.subscribe,
+    slot.metaSnapshot,
+    slot.metaSnapshot,
+  );
+  return notes.filter(
+    ([, note]) => note !== null && note !== undefined && note !== false,
+  );
 }

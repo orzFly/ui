@@ -609,6 +609,7 @@ class Reader {
     const document: JsonDocument = {
       value: rootValue,
       source: this.text,
+      format: "yaml",
       facts: (container, key) => {
         if (container === null) return rootFacts;
         const table = tables.get(container);

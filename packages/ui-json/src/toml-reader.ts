@@ -107,6 +107,7 @@ class Reader {
     return {
       value: root.value,
       source: this.text,
+      format: "toml",
       facts: (container, key) => {
         if (container === null) return key === ROOT_KEY ? rootFacts : undefined;
         const table = tables.get(container);

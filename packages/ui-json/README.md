@@ -12,9 +12,8 @@ in more than one place copies as each of those places.
 
 <!-- generated:install by scripts/readme.ts: run `pnpm fmt` after changing a peer -->
 ```bash
-pnpm add @orz/ui-json @orz/query @orz/themes @orz/ui lucide-react radix-ui react react-dom sonner
-# only for @orz/ui-json/content, @orz/ui-json/toml/content, @orz/ui-json/yaml/content:
-pnpm add @orz/ui-content
+pnpm add @orz/ui-json @orz/query @orz/themes @orz/ui @orz/ui-content lucide-react radix-ui react \
+  react-dom sonner
 # only for @orz/ui-json/toml, @orz/ui-json/toml/content:
 pnpm add toml-eslint-parser
 # only for @orz/ui-json/yaml, @orz/ui-json/yaml/content:
@@ -62,10 +61,13 @@ if (parsed.ok) <JsonView document={parsed.document} />;
 
 ## In a surface's bar
 
-Inside a surface that frames the view and has a bar of its own (a card, the attachment viewer),
-pass `frame={false}` and `toolbar`: the view draws no edge and no bar, and hands its parts (its
-commands, the match count while there is a query, and the search) to the callback, which puts
-them in that bar. Ctrl+F in the tree focuses that search.
+On its own the view is a block, as a code fence is: a frame with a header that names it (`name`,
+else the document's format) and holds its search and commands. Inside a surface that frames the
+view and has a bar of its own (a card, the attachment viewer), pass `frame={false}` and `toolbar`:
+the view draws no edge and no header, and hands its parts (the search, the match count while there
+is a query, and its commands) to the callback, which puts them in that bar. Its Copy comes apart,
+as the callback's second argument, so the bar can stand it last; a bar that copies the text itself
+leaves it out. Ctrl+F in the tree focuses that search.
 
 ```tsx
 <JsonView
@@ -79,7 +81,7 @@ them in that bar. Ctrl+F in the tree focuses that search.
 ```
 
 `jsonContent`, `yamlContent` and `tomlContent` draw the tree this way whenever the surface lends
-them its title bar (`@orz/ui-content`'s "Title bar").
+them its title bar (`@orz/ui-content`'s "Title bar"), and lend it the file's text to copy.
 
 ## Loading
 

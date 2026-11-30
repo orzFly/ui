@@ -80,10 +80,29 @@ describe("imagePairs", () => {
     expect(paragraph?.tagName).toBe("DIV");
     expect(container.querySelectorAll("p")).toHaveLength(1);
     expect(labels(container)).toEqual(["main", "this branch"]);
-    expect(container.textContent).not.toContain("→");
+    // The arrow written between the images is gone; the header's name has
+    // one of its own.
+    expect(
+      [...(paragraph?.childNodes ?? [])].some(
+        (node) =>
+          node.nodeType === Node.TEXT_NODE && node.textContent?.includes("→"),
+      ),
+    ).toBe(false);
     const [before, after] = container.querySelectorAll("img");
     expect(before?.getAttribute("src")).toBe("/a.png");
     expect(after?.getAttribute("src")).toBe("/b.png");
+  });
+
+  it.each([
+    ["two files", "![a](/x/a.png) → ![b](/x/b.png)", "a.png → b.png"],
+    ["one file twice", "![v1](/v1/shot.png) → ![v2](/v2/shot.png)", "shot.png"],
+  ])("names %s in its header as the viewer does", (_, markdown, name) => {
+    const { container } = render(
+      <Markdown plugins={PLUGINS}>{`${markdown}\n`}</Markdown>,
+    );
+    const text = compares(container)[0]?.textContent ?? "";
+    expect(text).toContain(name);
+    expect(text.split("→")).toHaveLength(name.split("→").length);
   });
 
   it("falls back to Before / After when the alts are file names", () => {

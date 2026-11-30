@@ -1,26 +1,48 @@
+import { Toolbar } from "@orz/ui/components/toolbar";
+import { writeClipboard } from "@orz/ui/lib/clipboard";
 import {
   Content,
   ContentRenderers,
   type ContentSource,
+  ContentStatusBar,
   ContentTitleBar,
+  ContentTitleBarOutlet,
   type Placement,
   preloadRenderers,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
 import {
+  AttachmentViewerProvider,
   attachmentCard,
   ContentCollapse,
   ContentCollapseBody,
 } from "@orz/ui-content/attachment";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, logContent } from "../src/content.tsx";
+import type { AnsiViewLent } from "../src/view/ansi-view.tsx";
 
 beforeAll(() => preloadRenderers([logContent]));
 
+vi.mock("@orz/ui/lib/clipboard", () => ({
+  writeClipboard: vi.fn(async () => true),
+}));
+
+beforeEach(() => {
+  vi.mocked(writeClipboard).mockClear();
+});
+
+// A file's line count, as the view would hand it with no level chips.
+const COUNT = vi.hoisted(() => ({ text: undefined as string | undefined }));
+
+beforeEach(() => {
+  COUNT.text = undefined;
+});
+
 // The chips belong to the view's own suite; here only what the renderer hands
-// the view matters, so the stand-in prints its props.
+// the view matters, so the stand-in prints its props and hands a bar one part,
+// what Copy copies, and the line count the test sets.
 vi.mock("../src/view/ansi-view.tsx", () => ({
   AnsiView: (props: {
     text: string;
@@ -28,8 +50,10 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
     levels?: unknown;
     filename?: string;
     downloadUrl?: string;
+    onOpen?: () => void;
+    href?: string;
     maxHeight?: string;
-    toolbar?: (parts: ReactNode) => ReactNode;
+    toolbar?: (parts: ReactNode, lent: AnsiViewLent) => ReactNode;
     frame?: boolean;
     className?: string;
   }) => (
@@ -40,6 +64,8 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
       data-filename={props.filename}
       data-max-height={props.maxHeight}
       data-frame={String(props.frame ?? true)}
+      data-href={props.href}
+      data-opens={String(props.onOpen !== undefined)}
       className={props.className}
     >
       {props.text}
@@ -47,7 +73,10 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
         // biome-ignore lint/a11y/useAnchorContent: named by its label, so the text stays the log's
         <a href={props.downloadUrl} aria-label="Download" />
       )}
-      {props.toolbar?.(<button type="button">part</button>)}
+      {props.toolbar?.(<button type="button">part</button>, {
+        copy: () => `copied ${props.text}`,
+        count: props.chrome === "file" ? COUNT.text : undefined,
+      })}
     </pre>
   ),
 }));
@@ -120,13 +149,76 @@ describe("loading the view", () => {
   });
 });
 
-describe("inline", () => {
-  it("draws the pane with levels, capped in a document", () => {
+const header = () =>
+  document.querySelector("[data-slot=content-header]") as HTMLElement;
+
+/** The bar's commands, not its ⋯, which stands last whenever something has gone into it. */
+const commands = (bar: HTMLElement) =>
+  within(bar)
+    .getAllByRole("button")
+    .filter((button) => button.dataset.slot !== "toolbar-overflow-trigger");
+
+const lines = (n: number) =>
+  Array.from({ length: n }, (_, i) => `INFO line ${i + 1}`).join("\n");
+
+describe("a fence", () => {
+  it("is a block: framed, headed by its tag, the pane's commands and Copy in its header", () => {
     draw(inline("INFO up", "log"));
     const view = screen.getByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("pane");
     expect(view.dataset.levels).toBe("true");
-    expect(view.dataset.maxHeight).toBe("32rem");
+    expect(view.dataset.frame).toBe("false");
+    // The pane grows to fit; a virtualised one sizes itself from the cut.
+    expect(view.dataset.maxHeight).toBeUndefined();
+    expect(view.closest("[data-slot=content-frame]")).not.toBeNull();
+    expect(within(header()).getByText("log")).toBeTruthy();
+    expect(within(header()).getByRole("button", { name: "part" })).toBeTruthy();
+    expect(commands(header()).at(-1)?.getAttribute("aria-label")).toBe("Copy");
+    // Text written into the document reads in place.
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Open in the viewer" }),
+    ).toBeNull();
+  });
+
+  it("copies what the view hands its bar", () => {
+    draw(inline("INFO up", "log"));
+    fireEvent.click(within(header()).getByRole("button", { name: "Copy" }));
+    expect(writeClipboard).toHaveBeenCalledWith("copied INFO up");
+  });
+
+  it("is named by its title, which it downloads as", () => {
+    draw({ kind: "inline", text: "INFO up", lang: "log", title: "deploy.log" });
+    expect(within(header()).getByText("deploy.log")).toBeTruthy();
+    expect(within(header()).queryByText("log")).toBeNull();
+    const download = within(header()).getByRole("link", { name: "Download" });
+    expect(download.getAttribute("download")).toBe("deploy.log");
+  });
+
+  it("is cut past 30 lines, and its bar shows the rest in place", () => {
+    const { container } = draw(inline(lines(31), "log"));
+    const bar = screen.getByRole("button", { name: "Show all 31 lines" });
+    expect(bar.getAttribute("aria-haspopup")).toBeNull();
+    expect(container.querySelector("[data-cut]")).not.toBeNull();
+    fireEvent.click(bar);
+    expect(screen.getByRole("button", { name: "Show less" })).toBeTruthy();
+    expect(container.querySelector("[data-cut]")).toBeNull();
+  });
+
+  it("is not cut at 30 lines, nor when the source says so, nor in the viewer", () => {
+    const { unmount } = draw(inline(lines(30), "log"));
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    unmount();
+    const long = draw({
+      kind: "inline",
+      text: lines(40),
+      lang: "log",
+      collapse: false,
+    });
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
+    long.unmount();
+    draw(inline(lines(40), "log"), "viewer");
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
   });
 });
 
@@ -151,6 +243,31 @@ describe("file", () => {
     expect(view.dataset.filename).toBe("server.log");
     expect(view.className).toContain("h-(--attachment-pane-height)");
     expect(view.textContent).toBe("ERROR down");
+    // Already the viewer's content: no way to it.
+    expect(view.dataset.opens).toBe("false");
+  });
+
+  it("in a document under a viewer, opens it from its own header", async () => {
+    render(
+      <AttachmentViewerProvider viewHref={(f) => `#view/${f.name}`}>
+        <ContentRenderers renderers={[logContent]}>
+          <Content
+            source={file("server.log", { size: 11, load: async () => "a" })}
+            placement="document"
+          />
+        </ContentRenderers>
+      </AttachmentViewerProvider>,
+    );
+    const view = await screen.findByTestId("ansi-view");
+    expect(view.dataset.opens).toBe("true");
+    expect(view.dataset.href).toBe("#view/server.log");
+  });
+
+  it("without a viewer, has no way to one", async () => {
+    draw(file("server.log", { size: 11, load: async () => "a" }));
+    const view = await screen.findByTestId("ansi-view");
+    expect(view.dataset.opens).toBe("false");
+    expect(view.dataset.href).toBeUndefined();
   });
 
   it("does not load a file declared over the cap", () => {
@@ -182,10 +299,68 @@ describe("a file lent a bar", () => {
     // A screen of it, for the card to measure and cut as every long block.
     expect(view.dataset.maxHeight).toBe("100vh");
     expect(screen.getAllByRole("link", { name: "Download" })).toHaveLength(1);
-    const header = document.querySelector("[data-slot=content-header]");
-    expect(header?.contains(screen.getByRole("button", { name: "part" }))).toBe(
-      true,
+    expect(within(header()).getByRole("button", { name: "part" })).toBeTruthy();
+    // One Copy, the bar's last command, copying what the view lends.
+    const copy = within(header()).getByRole("button", { name: "Copy" });
+    expect(commands(header()).at(-1)).toBe(copy);
+    fireEvent.click(copy);
+    expect(writeClipboard).toHaveBeenCalledWith("copied ERROR down");
+  });
+
+  it("in an embed card, with no level chips, says its line count in the card's meta, after the size", async () => {
+    COUNT.text = "1 line";
+    render(
+      <ContentRenderers renderers={[attachmentCard(), logContent]}>
+        <Content source={log()} placement="document" />
+      </ContentRenderers>,
     );
+    await screen.findByTestId("ansi-view");
+    const meta = within(header()).getByText("11 B · 1 line");
+    // In the name's item, not a command of its own: nothing the bar could put
+    // in its ⋯.
+    expect(meta.closest("[data-slot=toolbar-item]")).toBe(
+      header().querySelector("[data-slot=toolbar-item]"),
+    );
+    const part = within(header()).getByRole("button", { name: "part" });
+    expect(
+      meta.compareDocumentPosition(part) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it("in a surface with a status line, reports its line count there", async () => {
+    COUNT.text = "1 line";
+    const source = log();
+    function Viewer() {
+      const slot = useContentTitleBarSlot();
+      const status = useContentTitleBarSlot();
+      return (
+        <>
+          <Toolbar aria-label="Title bar">
+            <ContentTitleBarOutlet slot={slot} />
+          </Toolbar>
+          <ContentTitleBar source={source} slot={slot}>
+            <ContentStatusBar source={source} slot={status}>
+              <Content source={source} placement="viewer" />
+            </ContentStatusBar>
+          </ContentTitleBar>
+          <div data-testid="status">
+            <ContentTitleBarOutlet slot={status} />
+          </div>
+        </>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[logContent]}>
+        <Viewer />
+      </ContentRenderers>,
+    );
+    await screen.findByTestId("ansi-view");
+    expect(
+      within(screen.getByTestId("status")).getByText("1 line"),
+    ).toBeTruthy();
+    const bar = screen.getByRole("toolbar", { name: "Title bar" });
+    expect(within(bar).queryByText("1 line")).toBeNull();
+    expect(within(bar).getByRole("button", { name: "part" })).toBeTruthy();
   });
 
   it("in a block's cut, takes a screen for the block to cut; shown whole, the document's cap", async () => {
@@ -235,24 +410,35 @@ describe("a file lent a bar", () => {
     expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
   });
 
-  it("leaves an inline log as it was", () => {
+  it("an inline log hands its parts and Copy to the bar, which frames and names it", () => {
     const source = inline("ERROR down", "log");
-    function Lender() {
+    function Viewer() {
       const slot = useContentTitleBarSlot();
       return (
-        <ContentTitleBar source={source} slot={slot}>
-          <Content source={source} placement="document" />
-        </ContentTitleBar>
+        <>
+          <Toolbar aria-label="Title bar">
+            <ContentTitleBarOutlet slot={slot} />
+            <ContentTitleBarOutlet slot={slot} part="copy" />
+          </Toolbar>
+          <ContentTitleBar source={source} slot={slot}>
+            <Content source={source} placement="viewer" />
+          </ContentTitleBar>
+        </>
       );
     }
     render(
       <ContentRenderers renderers={[logContent]}>
-        <Lender />
+        <Viewer />
       </ContentRenderers>,
     );
     const view = screen.getByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("pane");
-    expect(view.dataset.frame).toBe("true");
-    expect(screen.queryByRole("button", { name: "part" })).toBeNull();
+    expect(view.dataset.frame).toBe("false");
+    expect(view.className).toBe("h-full");
+    expect(view.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    expect(document.querySelector("[data-slot=content-header]")).toBeNull();
+    const bar = screen.getByRole("toolbar", { name: "Title bar" });
+    expect(within(bar).getByRole("button", { name: "part" })).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 });

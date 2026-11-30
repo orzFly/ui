@@ -10,6 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { ContentFrame } from "./content-frame.tsx";
 import { useMedia } from "./use-media.ts";
 
 type MediaPlayerProps = {
@@ -196,15 +197,16 @@ function MediaFrame({
   );
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: the keys reach it from the controls and the picture inside, which carry the roles
-    <div
+    // A block in a document as any other is, and the keys reach it from the
+    // controls and the picture inside, which carry the roles. A video's
+    // picture stands on black; filling the screen, the frame has no edge.
+    <ContentFrame
       ref={frameRef}
       data-slot={video ? "video-player" : "audio-player"}
       title={title}
       className={cn(
-        // Under raymond a sunken well, as every viewer is, until it fills the screen.
-        "overflow-hidden rounded-frame ring-1 ring-border [&:fullscreen]:rounded-none [&:fullscreen]:ring-0 raymond:p-0.5 raymond:shadow-sunken raymond:ring-0 raymond:[&:fullscreen]:p-0 raymond:[&:fullscreen]:shadow-none",
-        video ? "bg-black" : "bg-card",
+        "[&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
+        video && "bg-black",
         fullscreen && "flex flex-col",
         className,
       )}
@@ -271,6 +273,6 @@ function MediaFrame({
         />
       )}
       {!video && media.failed ? unplayable : controls}
-    </div>
+    </ContentFrame>
   );
 }

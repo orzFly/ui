@@ -187,8 +187,16 @@ export function markdownEmbeds({
       source.kind === "file" && typeof props.alt === "string"
         ? { ...source, alt: props.alt }
         : source;
-    return (
+    const drawn = (
       <Content source={described} placement="document" className={className} />
+    );
+    // A block is spaced in the document as a fence is, by a box of the
+    // document's: the same block is drawn in a viewer too, where a margin
+    // of its own would be out of place.
+    return display === "block" ? (
+      <div className="markdown-embed">{drawn}</div>
+    ) : (
+      drawn
     );
   }
 

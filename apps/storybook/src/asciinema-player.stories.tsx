@@ -33,3 +33,11 @@ export const Speed2x: Story = {
 export const NoMarkers: Story = {
   args: { cast: sessionV3 },
 };
+
+/**
+ * A frame capped below the terminal's height, as the viewer's pane caps it:
+ * the terminal shrinks to fit over the bar, on its own ground either side.
+ */
+export const FitBoth: Story = {
+  args: { fit: "both", className: "max-h-72" },
+};

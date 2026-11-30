@@ -127,7 +127,12 @@ syntax theme and its JSON round trip.
 - `schemesOf(theme)`, `variantsOf(theme)`, `stylesOf(theme)` and `isUiTheme(theme)` describe a
   theme for a picker; `themesForStyle(themes, styleId)` keeps the themes of one style.
 - `renderDeclarations(tokens, scheme, styleTokens?)` and `renderTerminalDeclarations(terminal)`
-  return the CSS declarations for a rule body (`color-scheme: dark; --background: …;`).
+  return the CSS declarations for a rule body (`color-scheme: dark; --background: …;`). After the
+  UI tokens come `--ground-c` and `--ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
+  hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
+  palette with a white card and a tinted page draws its keys in the page's hue. A page with no hue,
+  or one written in a form other than hex or `oklch()`, gives `initial`, and the keys keep the
+  card's own.
 - `amoled(palette)` derives the AMOLED variant of a dark palette. The panels (`background`, `card`,
   `popover`, `sidebar`) drop by the background's lightness, so the background becomes pure black
   and the rest stay near it. Highlights, fills and opaque borders (`accent`, `muted`, `secondary`,

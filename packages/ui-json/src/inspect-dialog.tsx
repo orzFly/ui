@@ -8,8 +8,8 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@orz/ui/components/dialog";
-import { Pane } from "@orz/ui/components/pane";
 import { cn } from "@orz/ui/lib/utils";
+import { ContentFrame } from "@orz/ui-content/attachment";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { BracesIcon, DownloadIcon, TextIcon, WrapTextIcon } from "lucide-react";
 import {
@@ -129,13 +129,9 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
     }
     return `${Math.ceil(longest * charWidth + 24)}px`;
   }, [wrap, segments, charWidth]);
-  // The well is the frame around the scroller, never the scroller: a scroller paints its text
-  // over its own inset shadow.
+  // The same plate as the tree a container shows in its place.
   return (
-    <Pane
-      purpose="document"
-      className="flex min-h-0 flex-1 flex-col rounded-frame border bg-background"
-    >
+    <ContentFrame className="flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
         data-slot="json-inspect-text"
@@ -163,7 +159,7 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
           ))}
         </div>
       </div>
-    </Pane>
+    </ContentFrame>
   );
 }
 
@@ -299,7 +295,6 @@ function InspectContent({
             variant="ghost"
             size="sm"
             aria-pressed={wrap}
-            className="aria-pressed:pressed-cue"
             onClick={() => setWrap((on) => !on)}
           >
             <WrapTextIcon />
@@ -339,12 +334,9 @@ function InspectContent({
       ) : isText ? (
         <TextSegments text={text} wrap={wrap} />
       ) : (
-        <Pane
-          purpose="document"
-          className="min-h-0 flex-1 overflow-auto rounded-frame border bg-background p-3 font-mono text-data select-text"
-        >
+        <ContentFrame className="min-h-0 flex-1 overflow-auto p-3 font-mono text-data select-text">
           <span className={VALUE_CLASS[kind]}>{String(value)}</span>
-        </Pane>
+        </ContentFrame>
       )}
     </DialogContent>
   );

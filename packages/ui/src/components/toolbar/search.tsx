@@ -212,9 +212,11 @@ export function ToolbarSearch({
             if (empty || holding) close();
           }
         }}
-        // The browser's own clear button would sit beside this one.
+        // The browser's own clear button would sit beside this one. What is
+        // typed is in ink on a bar that rests its commands in quiet ink (a
+        // dialog's title bar, a block's header).
         className={cn(
-          "ps-8 [&::-webkit-search-cancel-button]:appearance-none",
+          "ps-8 text-foreground [&::-webkit-search-cancel-button]:appearance-none",
           // The bar's size, as its commands are; touch keeps a field's own.
           size === "sm" && "h-control-sm",
           clearable && !empty && "pe-8",

@@ -2,7 +2,7 @@ import { Badge } from "@orz/ui/components/badge";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { DocumentCard } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { FileTextIcon, StarIcon } from "lucide-react";
+import { NotebookTextIcon, StarIcon } from "lucide-react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
@@ -22,6 +22,7 @@ const meta = {
   args: {
     name: "notes.md",
     meta: "1.2 KB",
+    href: "#view/notes.md",
     downloadUrl: "#notes.md",
     onExpand: fn(),
     children: <p>The fetch task now retries once before it gives up.</p>,
@@ -36,23 +37,24 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * A body taller than one and a half times the cap is cut there and fades; Show all under it calls
- * `onExpand`, as the name and ⤢ do.
+ * A body taller than one and a half times the cap is cut there and fades; Show all in the viewer
+ * under it calls `onExpand`, as a plain click on the name and ⤢ do.
  */
 export const Overflowing: Story = {
   args: { children: <>{LINES}</> },
 };
 
 /**
- * The app's own commands are parts of the header's toolbar as they are, and go into its ⋯ with the
- * card's own; a small piece that never moves, such as a version's badge, may stand among them.
+ * The app's own commands are parts of the header's toolbar as they are, standing before Download
+ * and going into its ⋯ with the card's own; a small piece that never moves, such as a version's
+ * badge, may stand among them.
  */
 export const HeaderActions: Story = {
   args: {
     headerActions: (
       <>
         <Badge variant="outline">v3</Badge>
-        <ToolbarButton size="icon-xs" aria-label="Star">
+        <ToolbarButton aria-label="Star">
           <StarIcon />
         </ToolbarButton>
       </>
@@ -61,12 +63,37 @@ export const HeaderActions: Story = {
 };
 
 /**
- * Without `onExpand` there is no ⤢ and the name is plain text; a long body's bar shows the rest in
- * place.
+ * Without `href` the name is plain text, carrying its whole value as a tooltip, and ⤢ is a button.
+ */
+export const NoHref: Story = {
+  args: { href: undefined },
+};
+
+/**
+ * Without `onExpand` there is no ⤢, and the name is a plain link to `href`; a long body's bar shows
+ * the rest in place.
  */
 export const NoExpand: Story = {
   args: { onExpand: undefined, children: <>{LINES}</> },
 };
 
+/**
+ * `onOpenName` opens from the name alone, for a card with nothing drawn to show bigger, such as a
+ * file waiting to be asked for: a plain click on the name calls it, and there is no ⤢.
+ */
+export const OnOpenName: Story = {
+  args: {
+    onExpand: undefined,
+    onOpenName: fn(),
+    meta: "14 MB",
+    children: <p>Large files aren't previewed automatically.</p>,
+  },
+};
+
+/** `lines` names the count on a bar that shows the rest in place, for a body drawn line for line. */
+export const Lines: Story = {
+  args: { onExpand: undefined, lines: 60, children: <>{LINES}</> },
+};
+
 /** By default the icon follows the file name; `icon` overrides it. */
-export const Icon: Story = { args: { icon: FileTextIcon } };
+export const Icon: Story = { args: { icon: NotebookTextIcon } };

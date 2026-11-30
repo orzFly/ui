@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { type ReactNode, StrictMode } from "react";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { attachmentCard } from "../src/attachment/index.ts";
 import {
   Content,
@@ -10,11 +11,18 @@ import {
   ContentStatusBar,
   ContentTitleBar,
   ContentTitleBarControls,
+  ContentTitleBarCopy,
   ContentTitleBarOutlet,
   useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
 } from "../src/index.ts";
+
+vi.mock("@orz/ui/lib/clipboard", () => ({ writeClipboard: vi.fn() }));
+
+beforeEach(() => {
+  vi.mocked(writeClipboard).mockReset().mockResolvedValue(true);
+});
 
 /** Puts a "tool" button in the title bar it is lent, or draws "no bar". */
 const tools: ContentRenderer = {
@@ -271,5 +279,104 @@ describe("ContentTitleBarControls", () => {
   it("draws nothing where it stands", () => {
     const { container } = render(<Surface />);
     expect(container.textContent).toBe("AB");
+  });
+});
+
+function CopySurface({
+  lenders,
+  fallback,
+}: {
+  /** The text each lender lends, in the order they are drawn; `null` draws none there. */
+  lenders: readonly (string | undefined | null)[];
+  fallback?: string;
+}) {
+  const slot = useContentTitleBarSlot();
+  return (
+    <>
+      <div data-testid="bar">
+        <ContentTitleBarOutlet slot={slot} />
+        <ContentTitleBarOutlet slot={slot} part="copy" fallback={fallback} />
+      </div>
+      {lenders.map(
+        (text, i) =>
+          text !== null && (
+            // biome-ignore lint/suspicious/noArrayIndexKey: a lender's place is its identity here
+            <ContentTitleBarCopy key={i} slot={slot} text={text} />
+          ),
+      )}
+    </>
+  );
+}
+
+const copies = () =>
+  screen.getByTestId("bar").querySelectorAll("button[aria-label=Copy]");
+
+async function copyFromBar() {
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+  });
+}
+
+describe("ContentTitleBarCopy", () => {
+  it("draws no Copy until something is lent, then one that copies it", async () => {
+    const { rerender } = render(<CopySurface lenders={[]} />);
+    expect(copies()).toHaveLength(0);
+    rerender(<CopySurface lenders={["const a = 1;"]} />);
+    expect(copies()).toHaveLength(1);
+    await copyFromBar();
+    expect(writeClipboard).toHaveBeenCalledWith("const a = 1;");
+  });
+
+  it("puts nothing among the controls, and draws nothing where it stands", () => {
+    render(<CopySurface lenders={["a"]} />);
+    expect(screen.getByTestId("bar").textContent).toBe("");
+    expect(copies()).toHaveLength(1);
+  });
+
+  it("copies the text as it is now", async () => {
+    const { rerender } = render(<CopySurface lenders={["one"]} />);
+    rerender(<CopySurface lenders={["two"]} />);
+    expect(copies()).toHaveLength(1);
+    await copyFromBar();
+    expect(writeClipboard).toHaveBeenCalledWith("two");
+  });
+
+  it("draws one Copy of the last lent when two lend", async () => {
+    render(<CopySurface lenders={["first", "second"]} />);
+    expect(copies()).toHaveLength(1);
+    await copyFromBar();
+    expect(writeClipboard).toHaveBeenCalledWith("second");
+  });
+
+  it("lends nothing for undefined text, and nothing once unmounted", () => {
+    const { rerender } = render(<CopySurface lenders={[undefined]} />);
+    expect(copies()).toHaveLength(0);
+    rerender(<CopySurface lenders={["x"]} />);
+    expect(copies()).toHaveLength(1);
+    rerender(<CopySurface lenders={[null]} />);
+    expect(copies()).toHaveLength(0);
+  });
+
+  it("copies the fallback while nothing is lent, and never draws two", async () => {
+    const { rerender } = render(
+      <CopySurface lenders={[]} fallback="as written" />,
+    );
+    expect(copies()).toHaveLength(1);
+    await copyFromBar();
+    expect(writeClipboard).toHaveBeenLastCalledWith("as written");
+
+    rerender(<CopySurface lenders={["lent"]} fallback="as written" />);
+    expect(copies()).toHaveLength(1);
+    await copyFromBar();
+    expect(writeClipboard).toHaveBeenLastCalledWith("lent");
+  });
+
+  it("keeps its Copy under StrictMode", () => {
+    render(
+      <StrictMode>
+        <CopySurface lenders={["a"]} />
+      </StrictMode>,
+    );
+    expect(copies()).toHaveLength(1);
   });
 });

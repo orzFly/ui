@@ -1,5 +1,5 @@
 import { Card, CardContent } from "@orz/ui/components/card";
-import { Pane } from "@orz/ui/components/pane";
+import { Frame } from "@orz/ui/components/frame";
 import { useOverlayScrollbars } from "@orz/ui/hooks/use-overlay-scrollbars";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -33,7 +33,7 @@ export const Usage: Story = {
   render: function Render() {
     const { slot, viewport } = useOverlayScrollbars(true, NO_SIDEWAYS);
     return (
-      <Pane ref={slot} purpose="panel" frame="card" className="relative w-64">
+      <Frame ref={slot} className="w-64">
         <div
           ref={viewport}
           className="flex h-64 flex-col gap-2 overflow-y-auto p-2 [scrollbar-width:none]"
@@ -45,7 +45,7 @@ export const Usage: Story = {
             </Card>
           ))}
         </div>
-      </Pane>
+      </Frame>
     );
   },
 };

@@ -123,20 +123,24 @@ export function imagePairs({
     // undefined until reported; null once it failed.
     const [beforeSize, setBeforeSize] = useState<Size | null>();
     const [afterSize, setAfterSize] = useState<Size | null>();
-    // Named by `resolve` rather than by the lookup, so a tag holds still when
-    // the answer comes.
+    // Named by `resolve` rather than by the lookup, so a tag and the header
+    // hold still when the answer comes.
+    const names = {
+      before: (beforeFile ?? addressFile(before)).name,
+      after: (afterFile ?? addressFile(after)).name,
+    };
     const labels = {
       before: pairLabel(
         before.alt,
         before.src,
         DEFAULT_COMPARE_LABELS.before,
-        (beforeFile ?? addressFile(before)).name,
+        names.before,
       ),
       after: pairLabel(
         after.alt,
         after.src,
         DEFAULT_COMPARE_LABELS.after,
-        (afterFile ?? addressFile(after)).name,
+        names.after,
       ),
     };
     const pair: ComparePair | null =
@@ -217,6 +221,12 @@ export function imagePairs({
             setBeforeSize,
           )}
           after={side(labels.after, after, afterSide, afterSize, setAfterSize)}
+          // Named as the viewer names a pair.
+          title={
+            names.before === names.after
+              ? names.after
+              : `${names.before} → ${names.after}`
+          }
           onOpen={open}
           className={className}
         />

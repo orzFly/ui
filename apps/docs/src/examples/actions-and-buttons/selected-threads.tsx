@@ -10,8 +10,8 @@ import {
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
+import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
-import { Pane } from "@orz/ui/components/pane";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import {
   ToolbarButton,
@@ -62,11 +62,7 @@ export function SelectedThreads() {
       ),
     );
   return (
-    <Pane
-      purpose="panel"
-      frame="inset"
-      className="w-xl min-w-48 max-w-full resize-x overflow-hidden"
-    >
+    <Frame inset className="w-xl min-w-48 max-w-full resize-x">
       <SelectionBar
         aria-label="Inbox"
         edge="bottom"
@@ -179,6 +175,6 @@ export function SelectedThreads() {
           ))}
         </ul>
       </List>
-    </Pane>
+    </Frame>
   );
 }

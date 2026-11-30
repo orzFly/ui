@@ -78,4 +78,22 @@ describe("pageMarkdown", () => {
     );
     expect(md).toBe("# Forms\n\nA column of labelled fields.\n\nA demo.\n");
   });
+
+  it("writes a page's code block as the fence it was written as, without its strips", async () => {
+    // As FenceFrame draws it before the highlighter: a strip with the tag and Copy, then the
+    // code a line to a span.
+    const block = (info: string) =>
+      `<div data-fence="${info}"><div data-slot="fence-frame"><div data-slot="fence-tools"><span data-slot="fence-lang">ts</span><button aria-label="Copy"></button></div><div><pre><code><span><span aria-hidden="true"></span>const a = 1;\n</span><span>  b();</span></code></pre></div><button data-slot="content-collapse-bar">Show all 31 lines</button></div></div>`;
+    const md = await pageMarkdown(
+      page(
+        `<h1>Forms</h1>${block("ts title=&quot;retry.ts&quot;")}${block("")}`,
+      ),
+      META,
+      "/ui/",
+    );
+    expect(md).toContain('```ts title="retry.ts"\nconst a = 1;\n  b();\n```');
+    expect(md).toContain("```\nconst a = 1;\n  b();\n```");
+    expect(md).not.toContain("Show all");
+    expect(md).not.toMatch(/^ts$/m);
+  });
 });

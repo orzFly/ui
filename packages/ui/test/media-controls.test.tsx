@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatTime,
@@ -79,9 +79,9 @@ describe("MediaControls", () => {
     expect(screen.getByRole("combobox", { name: "Speed" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Mute" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Volume" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Fullscreen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Picture-in-picture" }),
+      screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
   });
 
@@ -103,18 +103,31 @@ describe("MediaControls", () => {
     expect(screen.getByRole("button", { name: "Pause" })).toBeTruthy();
   });
 
-  it("draws fullscreen and picture-in-picture when passed, labelled for their state", () => {
+  it("draws full screen, labelled for its state, and picture in picture, pressed while on", () => {
     const fullscreen = { active: false, onToggle: vi.fn() };
     const pictureInPicture = { active: true, onToggle: vi.fn() };
     renderBar({ fullscreen, pictureInPicture });
-    fireEvent.click(screen.getByRole("button", { name: "Fullscreen" }));
+    fireEvent.click(screen.getByRole("button", { name: "Full screen" }));
     expect(fullscreen.onToggle).toHaveBeenCalledTimes(1);
-    const pip = screen.getByRole("button", {
-      name: "Exit picture-in-picture",
-    });
+    const pip = screen.getByRole("button", { name: "Picture in picture" });
     expect(pip.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(pip);
     expect(pictureInPicture.onToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it("names play, picture in picture and full screen in a tooltip each", () => {
+    renderBar({
+      fullscreen: { active: false, onToggle: vi.fn() },
+      pictureInPicture: { active: false, onToggle: vi.fn() },
+    });
+    const tooltips = () =>
+      [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
+        (tooltip) => tooltip.firstChild?.textContent,
+      );
+    for (const name of ["Play", "Picture in picture", "Full screen"]) {
+      act(() => screen.getByRole("button", { name }).focus());
+      expect(tooltips()).toContain(name);
+    }
   });
 
   it("seeks once, on release, while a drag moves only the time shown", () => {

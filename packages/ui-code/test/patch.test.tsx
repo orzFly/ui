@@ -3,6 +3,7 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  formatSize,
   preloadRenderers,
 } from "@orz/ui-content";
 import {
@@ -11,6 +12,7 @@ import {
   useAttachmentViewer,
 } from "@orz/ui-content/attachment";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -230,8 +232,29 @@ function measure(height: number) {
   );
 }
 
+/** Opens the files menu as Enter does, and returns its rows. */
+async function openFiles(root: HTMLElement = document.body) {
+  const trigger = [
+    ...root.querySelectorAll<HTMLElement>("[data-slot=toolbar-menu]"),
+  ].find((el) => /\d+ files/.test(el.textContent ?? ""));
+  if (trigger === undefined) throw new Error("no files menu");
+  fireEvent.keyDown(trigger, { key: "Enter" });
+  await act(async () => {});
+  const menu = await waitFor(() => {
+    const el = document.querySelector("[data-slot=dropdown-menu-content]");
+    if (!(el instanceof HTMLElement)) throw new Error("no files list");
+    return el;
+  });
+  return { trigger, menu };
+}
+
+/** The CodeView item id the stand-in prints for a file's diff. */
+const itemOf = (name: string) =>
+  document.querySelector(`[data-diff='${name}']`)?.textContent;
+
 afterEach(() => {
   vi.restoreAllMocks();
+  scroll.scrolledTo = [];
 });
 
 describe("PatchView", () => {
@@ -261,38 +284,64 @@ describe("PatchView", () => {
     expect(view.dataset.stickyHeaders).toBe("");
   });
 
-  it("lists the files with their counts and toggles to the raw text", async () => {
+  it("lists the files with their counts and toggles Source", async () => {
     render(
       <PatchView filename="x.patch" text={TWO_FILES} collapsible={false} />,
     );
     const summary = await screen.findByRole("button", { name: /2 files/ });
     expect(summary.textContent).toContain("+3");
     expect(summary.textContent).toContain("−1");
-    fireEvent.click(summary);
-    const menu = within(await screen.findByRole("dialog"));
-    expect(menu.getByRole("button", { name: /b\.ts/ })).toBeTruthy();
+    const { menu } = await openFiles();
+    const row = within(menu).getByRole("menuitem", { name: /b\.ts/ });
+    expect(row.getAttribute("title")).toBe("src/b.ts");
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "Escape",
+    });
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=dropdown-menu-content]"),
+      ).toBeNull(),
+    );
 
-    const raw = screen.getByRole("button", { name: "raw" });
-    fireEvent.click(raw);
-    expect(raw.getAttribute("aria-pressed")).toBe("true");
+    const source = screen.getByRole("button", { name: "Source" });
+    fireEvent.click(source);
+    expect(source.getAttribute("aria-pressed")).toBe("true");
     expect(diffs()).toEqual([]);
     expect(rawText()).toBe(TWO_FILES);
-    fireEvent.click(raw);
+    // A view's own command goes with its view.
+    expect(screen.queryByRole("button", { name: /2 files/ })).toBeNull();
+    fireEvent.click(source);
     expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]);
   });
 
-  it.each([
-    ["clipped", { fit: "clipped", collapsible: false }],
-    ["in a frame that may cut it", {}],
-  ] as const)("does not jump when %s", async (_, props) => {
-    render(<PatchView filename="x.patch" text={TWO_FILES} {...props} />);
-    fireEvent.click(await screen.findByRole("button", { name: /2 files/ }));
-    await waitFor(() =>
-      expect(document.querySelector('li[title="src/b.ts"]')).not.toBeNull(),
+  it("lists the files it cannot reach unchosen in a box its caller clipped", async () => {
+    render(
+      <PatchView
+        filename="x.patch"
+        text={TWO_FILES}
+        fit="clipped"
+        collapsible={false}
+      />,
     );
-    const menu = within(await screen.findByRole("dialog"));
-    expect(menu.queryByRole("button", { name: /b\.ts/ })).toBeNull();
+    await screen.findByRole("button", { name: /2 files/ });
+    const { menu } = await openFiles();
+    const row = within(menu).getByRole("menuitem", { name: /b\.ts/ });
+    expect(row.hasAttribute("data-disabled")).toBe(true);
     expect(box()).toMatch(/\boverflow-hidden\b/);
+  });
+
+  it("lifts its frame's cut to jump to the file chosen", async () => {
+    render(<PatchView filename="x.patch" text={TWO_FILES} />);
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    expect(box()).toMatch(/\bmax-h-screen overflow-hidden\b/);
+    const { menu } = await openFiles();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
+    await waitFor(() =>
+      expect(scroll.scrolledTo).toEqual([
+        { type: "item", id: itemOf("src/b.ts"), align: "start" },
+      ]),
+    );
+    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
   });
 
   it("refuses a hunk whose counts do not add up, and says so", async () => {
@@ -404,11 +453,71 @@ describe("patchContent", () => {
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
   });
 
-  it("draws a fence holding a patch as its diff, in a frame of its own", async () => {
+  it("draws a fence holding a patch as its diff, in a frame of its own named by its tag", async () => {
     draw({ kind: "inline", text: TWO_FILES.trimEnd(), lang: "diff" });
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    expect(screen.getByText("patch")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "raw" })).toBeTruthy();
+    const head = document.querySelector(
+      "[data-slot=fence-frame] > [data-slot=content-header]",
+    );
+    expect(head?.contains(screen.getByText("diff"))).toBe(true);
+    expect(screen.getByRole("button", { name: "Source" })).toBeTruthy();
+    // The body runs edge to edge in the frame.
+    const body = screen
+      .getByTestId("codeview")
+      .closest("[data-slot=content-collapse]");
+    for (let el: Element = screen.getByTestId("codeview"); el !== body; ) {
+      const parent = el.parentElement as Element;
+      expect(parent.firstElementChild).toBe(el);
+      expect(parent.className).not.toMatch(/(^|\s)p-2\b/);
+      el = parent;
+    }
+  });
+
+  it("heads a fence from the first frame, its commands joining once it parses", async () => {
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content
+            source={{ kind: "inline", text: TWO_FILES, lang: "diff" }}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const head = await waitFor(() => {
+      const el = document.querySelector(
+        "[data-slot=fence-frame] > [data-slot=content-header]",
+      );
+      if (!(el instanceof HTMLElement)) throw new Error("no header");
+      return el;
+    });
+    const named = (el: Element) =>
+      el.getAttribute("aria-label") ?? el.textContent;
+    const commands = () =>
+      [...head.querySelectorAll("[data-slot=toolbar-row] > button")]
+        .map(named)
+        .filter((name) => name !== "");
+    expect(within(head).getByText("diff")).toBeTruthy();
+    expect(commands().slice(-2)).toEqual(["Open in the viewer", "Copy"]);
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    expect(commands()).toEqual([
+      expect.stringMatching(/^2 files/),
+      "Source",
+      "Open in the viewer",
+      "Copy",
+    ]);
+  });
+
+  it("shows a one-file patch's counts after its name", async () => {
+    draw({ kind: "inline", text: newFile("only.ts", 2), lang: "diff" });
+    await waitFor(() => expect(diffs()).toEqual(["only.ts"]));
+    const head = document.querySelector(
+      "[data-slot=fence-frame] > [data-slot=content-header]",
+    );
+    expect(head?.textContent).toContain("+2");
+    expect(
+      within(head as HTMLElement).queryByRole("button", { name: /files/ }),
+    ).toBeNull();
   });
 
   it("leaves a bare +/- snippet as code, without a complaint", async () => {
@@ -422,14 +531,14 @@ describe("patchContent", () => {
     draw(patchFile("x.patch", TWO_FILES), [attachmentCard(), ...RENDERERS]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     const bar = cardHeader();
-    const raw = within(bar).getByRole("button", { name: "raw" });
+    const source = within(bar).getByRole("button", { name: "Source" });
     const files = within(bar).getByRole("button", { name: /2 files/ });
-    // Parts of the header's own row: raw itself, the file list in an item.
+    // Parts of the header's own row.
     const row = bar.querySelector("[data-slot=toolbar-row]");
-    expect(raw.parentElement).toBe(row);
-    expect(files.closest("[data-slot=toolbar-item]")?.parentElement).toBe(row);
-    expect(raw.getAttribute("aria-pressed")).toBe("false");
-    expect(screen.getAllByRole("button", { name: "raw" })).toHaveLength(1);
+    expect(source.parentElement).toBe(row);
+    expect(row?.contains(files)).toBe(true);
+    expect(source.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getAllByRole("button", { name: "Source" })).toHaveLength(1);
     expect(screen.queryByText("patch")).toBeNull();
     const codeview = screen.getByTestId("codeview");
     expect(codeview.getAttribute("data-class")).toMatch(/\boverflow-hidden\b/);
@@ -445,11 +554,11 @@ describe("patchContent", () => {
 
   it("puts a patch's controls in the viewer's title bar", async () => {
     const { dialog, bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
-    expect(within(bar).getByRole("button", { name: "raw" })).toBeTruthy();
+    expect(within(bar).getByRole("button", { name: "Source" })).toBeTruthy();
     expect(within(bar).getByRole("button", { name: /2 files/ })).toBeTruthy();
-    expect(within(dialog).getAllByRole("button", { name: "raw" })).toHaveLength(
-      1,
-    );
+    expect(
+      within(dialog).getAllByRole("button", { name: "Source" }),
+    ).toHaveLength(1);
   });
 
   // The list is portalled out of the dialog, whose scroll lock cancels a
@@ -457,17 +566,12 @@ describe("patchContent", () => {
   // tree, over something that can scroll, it lets through.
   it("leaves the viewer's file list to scroll under the dialog's scroll lock", async () => {
     const { bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
-    fireEvent.click(within(bar).getByRole("button", { name: /2 files/ }));
-    const list = await waitFor(() => {
-      const el = document.querySelector("[data-slot=popover-content]");
-      if (!(el instanceof HTMLElement)) throw new Error("no file list");
-      return el;
-    });
+    const { menu: list } = await openFiles(bar);
     // happy-dom lays nothing out: the list is made a scroller with room left.
     list.style.overflowY = "auto";
     Object.defineProperty(list, "scrollHeight", { value: 600 });
     Object.defineProperty(list, "clientHeight", { value: 200 });
-    const row = within(list).getByRole("button", { name: /b\.ts/ });
+    const row = within(list).getByRole("menuitem", { name: /b\.ts/ });
     const touch = (clientY: number) => ({
       touches: [{ clientX: 10, clientY }],
       changedTouches: [{ clientX: 10, clientY }],
@@ -481,29 +585,48 @@ describe("patchContent", () => {
     expect(fireEvent.wheel(behind, { deltaY: 100 })).toBe(false);
   });
 
-  it("draws a patch a card cuts unscrolled, then scrolls and jumps once the card shows it all", async () => {
+  it("draws a patch a card cuts unscrolled, and lifts the card's cut to jump to a file", async () => {
     measure(1000);
     // No viewer, so the card expands in place.
     draw(patchFile("x.patch", TWO_FILES), [attachmentCard(), ...RENDERERS]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     expect(box()).toMatch(/\bmax-h-screen overflow-hidden\b/);
-    fireEvent.click(screen.getByRole("button", { name: /2 files/ }));
-    let menu = within(await screen.findByRole("dialog"));
-    expect(menu.queryByRole("button", { name: /b\.ts/ })).toBeNull();
-    fireEvent.keyDown(document.activeElement ?? document.body, {
-      key: "Escape",
-    });
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-
-    fireEvent.click(screen.getByRole("button", { name: "Show all" }));
+    const bar = screen.getByRole("button", { name: "Show all" });
+    const { menu } = await openFiles(cardHeader());
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
+    await waitFor(() =>
+      expect(scroll.scrolledTo).toEqual([
+        { type: "item", id: itemOf("src/b.ts"), align: "start" },
+      ]),
+    );
     expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
-    fireEvent.click(screen.getByRole("button", { name: /2 files/ }));
-    menu = within(await screen.findByRole("dialog"));
-    expect(menu.getByRole("button", { name: /b\.ts/ })).toBeTruthy();
+    expect(bar.textContent).toBe("Show less");
+    expect(bar.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("lifts a cut that would open the viewer in place, to jump to a file", async () => {
+    measure(1000);
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content
+            source={{ kind: "inline", text: TWO_FILES, lang: "diff" }}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    const bar = screen.getByRole("button", { name: "Show all in the viewer" });
+    const { menu } = await openFiles();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
+    await waitFor(() => expect(scroll.scrolledTo).toHaveLength(1));
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(bar.textContent).toBe("Show less");
   });
 
   it.each([
-    ["its bar", "Show all"],
+    ["its bar", "Show all in the viewer"],
     ["⤢", "Open in the viewer"],
   ])(
     "opens a tall patch fence in the viewer from %s, drawn in the pane",
@@ -520,7 +643,9 @@ describe("patchContent", () => {
         </ContentRenderers>,
       );
       await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-      const bar = screen.getByRole("button", { name: "Show all" });
+      const bar = screen.getByRole("button", {
+        name: "Show all in the viewer",
+      });
       expect(bar.getAttribute("aria-haspopup")).toBe("dialog");
       fireEvent.click(screen.getByRole("button", { name }));
       const dialog = await screen.findByRole("dialog");
@@ -623,12 +748,12 @@ describe("patchContent", () => {
     ]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     expect(
-      within(cardHeader()).queryByRole("button", { name: "raw" }),
+      within(cardHeader()).queryByRole("button", { name: "Source" }),
     ).toBeNull();
-    expect(screen.getByRole("button", { name: "raw" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Source" })).toBeTruthy();
   });
 
-  it("copies from the frame it draws, and not from a card's title bar", async () => {
+  it("copies from the frame it draws, and lends a card's title bar its Copy", async () => {
     const view = draw({ kind: "inline", text: TWO_FILES, lang: "diff" });
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     expect(screen.getByRole("button", { name: "Copy" })).toBeTruthy();
@@ -636,18 +761,73 @@ describe("patchContent", () => {
 
     draw(patchFile("x.patch", TWO_FILES), [attachmentCard(), ...RENDERERS]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
+    const copies = screen.getAllByRole("button", { name: "Copy" });
+    expect(copies).toHaveLength(1);
+    expect(cardHeader().contains(copies[0] ?? null)).toBe(true);
+    // Its Source view has no Copy beside the text either.
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
   });
 
-  it("names a titled patch fence with a download of it", async () => {
+  it("names a titled patch fence by its title, with a Download of it", async () => {
+    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
     draw({ kind: "inline", text: TWO_FILES, lang: "diff", title: "fix.patch" });
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    const link = document.querySelector('a[download="fix.patch"]');
-    expect(link?.textContent).toBe("fix.patch");
-    expect(screen.queryByText("patch")).toBeNull();
+    const link = screen.getByRole("link", { name: "Download" });
+    expect(link.getAttribute("download")).toBe("fix.patch");
+    expect(screen.getByText("fix.patch").getAttribute("title")).toBe(
+      "fix.patch",
+    );
+    expect(screen.queryByText("diff")).toBeNull();
   });
 
-  it("frames a fence that is not a patch, with Copy and its tag", async () => {
+  it.each([
+    ["⤢", "Open in the viewer"],
+    ["its bar", "Show all in the viewer"],
+  ])(
+    "names a patch file with no bar lent it by the file, and opens that file in the viewer from %s",
+    async (_, command) => {
+      measure(1000);
+      const file = {
+        ...patchFile("fix.patch", TWO_FILES),
+        url: "https://app.example/raw/fix.patch",
+      };
+      render(
+        <ContentRenderers renderers={RENDERERS}>
+          <AttachmentViewerProvider>
+            <Content source={file} placement="document" />
+          </AttachmentViewerProvider>
+        </ContentRenderers>,
+      );
+      await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+      const head = document.querySelector(
+        "[data-slot=fence-frame] > [data-slot=content-header]",
+      );
+      if (!(head instanceof HTMLElement)) throw new Error("no header");
+      // A file is never named by a tag.
+      const name = within(head).getByRole("link", { name: "fix.patch" });
+      expect(name.getAttribute("href")).toBe(file.url);
+      expect(within(head).queryByText("patch")).toBeNull();
+      expect(head.textContent).toContain(formatSize(TWO_FILES.length));
+      const download = within(head).getByRole("link", { name: "Download" });
+      expect(download.getAttribute("href")).toBe(file.url);
+      expect(download.getAttribute("download")).toBe("fix.patch");
+      expect(within(head).getByRole("button", { name: "Copy" })).toBeTruthy();
+      fireEvent.click(
+        screen.getByRole(command === "Open in the viewer" ? "link" : "button", {
+          name: command,
+        }),
+      );
+      const dialog = await screen.findByRole("dialog");
+      // The file itself, with its own type, rather than text taken out of it.
+      const bar = dialog.querySelector("[data-slot=dialog-title-bar]");
+      await waitFor(() => expect(bar?.textContent).toContain("fix.patch"));
+      expect(dialog.textContent).toContain("text/x-patch");
+    },
+  );
+
+  it("frames a fence that is not a patch under the patch's header, with Copy", async () => {
     draw({ kind: "inline", text: "-old\n+new", lang: "patch" });
     await waitFor(() =>
       expect(document.querySelector("[data-file]")).not.toBeNull(),
@@ -655,9 +835,10 @@ describe("patchContent", () => {
     const frame = document.querySelector("[data-slot=fence-frame]");
     expect(frame?.querySelector("[data-file]")).not.toBeNull();
     expect(
-      frame?.querySelector("[data-slot=fence-tools]")?.textContent,
+      frame?.querySelector("[data-slot=content-header]")?.textContent,
     ).toContain("patch");
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });
 
   it("says so when a patch file is not one, above its numbered text", async () => {
@@ -739,9 +920,8 @@ describe("PatchView folding files", () => {
       await screen.findByRole("button", { name: "Collapse src/b.ts" }),
     );
     expect(collapsedDiffs()).toEqual(["src/b.ts"]);
-    fireEvent.click(screen.getByRole("button", { name: /2 files/ }));
-    const menu = within(await screen.findByRole("dialog"));
-    fireEvent.click(menu.getByRole("button", { name: /b\.ts/ }));
+    const { menu } = await openFiles();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
     expect(collapsedDiffs()).toEqual([]);
   });
 
@@ -804,14 +984,14 @@ describe("PatchView folding files", () => {
     expect(collapsedDiffs()).toEqual(["src/a.ts"]);
   });
 
-  it("keeps what was folded across the raw view", async () => {
+  it("keeps what was folded across the Source view", async () => {
     render(<PatchView filename="x.patch" text={TWO_FILES} />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Collapse src/a.ts" }),
     );
-    const raw = screen.getByRole("button", { name: "raw" });
-    fireEvent.click(raw);
-    fireEvent.click(raw);
+    const source = screen.getByRole("button", { name: "Source" });
+    fireEvent.click(source);
+    fireEvent.click(source);
     expect(collapsedDiffs()).toEqual(["src/a.ts"]);
   });
 

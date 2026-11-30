@@ -1,3 +1,4 @@
+import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -21,38 +22,84 @@ const TEXT = "const a = 1;\nconst b = 2;";
 const slot = (root: Element, name: string) =>
   root.querySelector(`[data-slot=${name}]`);
 
+const classes = (el: Element | null | undefined) =>
+  el?.className.split(/\s+/) ?? [];
+
+/** The lucide glyph an element draws, read off its own class. */
+const glyph = (el: Element | null | undefined) =>
+  [...(el?.querySelector("svg")?.classList ?? [])].find(
+    (c) => c.startsWith("lucide-") && c !== "lucide-icon",
+  );
+
 function liveText(container: HTMLElement): string {
   return container.querySelector("[aria-live]")?.textContent ?? "";
 }
 
+/** Blob URLs for a Download, each made as `blob:x`; the spy that sees them freed. */
+function blobs() {
+  const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
+  return { revoke };
+}
+
 describe("FenceFrame", () => {
-  it("floats a toolbar with the language and Copy, and no header", () => {
+  it("draws a block whose one command is Copy with a chip where the pointer hovers, and the header band elsewhere", () => {
     const { container } = render(
       <FenceFrame text={TEXT} lang="ts">
         <pre>{TEXT}</pre>
       </FenceFrame>,
     );
     const tools = slot(container, "fence-tools");
-    expect(tools?.textContent).toContain("ts");
-    expect(tools?.className).toContain("select-none");
-    // Floats only where hover hides it, so a block at rest reserves no row;
-    // without hover it would sit on the first line for good.
-    expect(tools?.className).toContain("can-hover:absolute");
-    expect(tools?.className).toContain("can-hover:opacity-0");
-    expect(tools?.className).not.toMatch(/(^|\s)(absolute|opacity-0)\b/);
-    expect(tools?.hasAttribute("data-always")).toBe(false);
-    // Copy takes the toolbar's colour, as it takes a header's.
-    expect(tools?.className.split(/\s+/)).toEqual(
+    expect(slot(tools as Element, "fence-lang")?.textContent).toBe("ts");
+    expect(classes(slot(tools as Element, "fence-lang"))).toContain(
+      "font-mono",
+    );
+    const strip = classes(tools);
+    expect(strip).toEqual(
       expect.arrayContaining([
+        "select-none",
         "text-muted-foreground",
-        "raymond:text-foreground",
+        // Where hover brings it up, a chip over the corner that costs the
+        // block no height at rest.
+        "can-hover:absolute",
+        "can-hover:opacity-0",
+        "can-hover:bg-popover",
+        "can-hover:shadow-menu",
+        "can-hover:group-hover/fence:opacity-100",
+        "can-hover:group-focus-within/fence:opacity-100",
+        // Elsewhere nothing would, so it is the band a header is.
+        "no-hover:border-b",
+        "no-hover:border-key-edge",
+        "no-hover:bg-key",
+        "no-hover:shadow-raised",
+        "no-hover:touch:min-h-touch",
+        // Copy steps its key from the band it stands on, as a header's
+        // commands do; calc() takes no `+` without the spaces around it.
+        "no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
+        "no-hover:*:[--card:var(--content-band)]",
       ]),
     );
+    // Neither form is the default, so neither leaks into the other.
+    expect(tools?.className).not.toMatch(/(^|\s)(absolute|opacity-0|bg-key)\b/);
+    // The marker shows in the header form only.
+    expect(classes(slot(tools as Element, "module-marker"))).toContain(
+      "can-hover:hidden",
+    );
     const copy = screen.getByRole("button", { name: "Copy" });
+    // Copy takes the strip's colour, as it takes a header's.
     expect(copy.className).not.toMatch(/(^|\s)text-muted-foreground\b/);
-    // The floating toolbar is no bar: Copy keeps its size.
+    // The strip is no bar: Copy keeps its size.
     expect(copy.dataset.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();
+  });
+
+  it("names an untagged block `text`", () => {
+    const { container } = render(
+      <FenceFrame text={TEXT}>
+        <pre>{TEXT}</pre>
+      </FenceFrame>,
+    );
+    expect(slot(container, "fence-lang")?.textContent).toBe("text");
   });
 
   it("copies the text and says so on the button for 1.5 s", async () => {
@@ -104,8 +151,6 @@ describe("FenceFrame", () => {
     // No scroller to tab to, and no Expand above.
     expect(container.querySelector("[tabindex]")).toBeNull();
     expect(screen.queryByRole("button", { name: "Expand" })).toBeNull();
-    // Nothing scrolls under a toolbar reaching into the content.
-    expect(slot(container, "fence-tools")?.className).toContain("-mb-3");
 
     fireEvent.click(bar);
     expect(bar.getAttribute("aria-expanded")).toBe("true");
@@ -135,48 +180,71 @@ describe("FenceFrame", () => {
     expect(screen.getByRole("button", { name: "Show all" })).toBeTruthy();
   });
 
-  it("opens the block from ⤢ and from its bar, given onOpen", () => {
+  it("opens the block from ⤢ given onOpen, its bar still showing the rest in place", () => {
     const onOpen = vi.fn();
-    render(
-      <FenceFrame text={TEXT} icon={<span />} collapsible onOpen={onOpen}>
+    const { container } = render(
+      <FenceFrame text={TEXT} lang="ts" collapsible onOpen={onOpen}>
         <pre>{TEXT}</pre>
       </FenceFrame>,
     );
+    // A command past Copy heads the block, on every pointer.
+    expect(slot(container, "content-header")).not.toBeNull();
+    expect(slot(container, "fence-tools")).toBeNull();
     const open = screen.getByRole("button", { name: "Open in the viewer" });
-    // After the block's own controls, before Copy.
-    expect(open.nextElementSibling?.getAttribute("aria-label")).toBe("Copy");
+    expect(open.hasAttribute("aria-haspopup")).toBe(false);
     fireEvent.click(open);
-    const bar = screen.getByRole("button", { name: "Show all" });
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    const bar = screen.getByRole("button", { name: "Show all 2 lines" });
+    fireEvent.click(bar);
+    expect(bar.getAttribute("aria-expanded")).toBe("true");
+    expect(onOpen).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends its bar to the viewer given openOnCut, with no ⤢ of its own", () => {
+    const openOnCut = vi.fn();
+    render(
+      <FenceFrame text={TEXT} collapsible openOnCut={openOnCut}>
+        <pre>{TEXT}</pre>
+      </FenceFrame>,
+    );
+    expect(
+      screen.queryByRole("button", { name: "Open in the viewer" }),
+    ).toBeNull();
+    const bar = screen.getByRole("button", { name: "Show all in the viewer" });
     expect(bar.getAttribute("aria-haspopup")).toBe("dialog");
     fireEvent.click(bar);
-    expect(onOpen).toHaveBeenCalledTimes(2);
+    expect(openOnCut).toHaveBeenCalledTimes(1);
     expect(bar.hasAttribute("aria-expanded")).toBe(false);
   });
 
-  it("heads a named block with a download of it, and revokes it on unmount", () => {
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
-    const revoke = vi
-      .spyOn(URL, "revokeObjectURL")
-      .mockImplementation(() => {});
+  it("heads a named block with its name as text, and a Download of it freed on unmount", () => {
+    const { revoke } = blobs();
     const { container, unmount } = render(
       <FenceFrame text={TEXT} lang="yaml" title="compose.yaml">
         <pre>{TEXT}</pre>
       </FenceFrame>,
     );
-    const link = container.querySelector('a[download="compose.yaml"]');
-    expect(link?.getAttribute("href")).toBe("blob:x");
-    expect(link?.textContent).toBe("compose.yaml");
-    expect(link?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
-    );
     const head = slot(container, "content-header");
     expect(head?.className).toContain("select-none");
-    // A code file's icon, in the module marker.
-    expect(
-      slot(head as Element, "module-marker")?.querySelector("svg"),
-    ).not.toBeNull();
     expect(slot(container, "fence-tools")).toBeNull();
-    // The filename says what the language would.
+    // The name names; it never downloads.
+    const name = [...(head?.querySelectorAll("[title]") ?? [])].find(
+      (el) => el.textContent === "compose.yaml",
+    );
+    expect(name?.getAttribute("title")).toBe("compose.yaml");
+    expect(classes(name)).toEqual(
+      expect.arrayContaining(["font-mono", "font-semibold"]),
+    );
+    expect(head?.querySelector("a")?.textContent).not.toBe("compose.yaml");
+    const download = screen.getByRole("link", { name: "Download" });
+    expect(download.getAttribute("download")).toBe("compose.yaml");
+    expect(download.getAttribute("href")).toBe("blob:x");
+    expect(head?.contains(download)).toBe(true);
+    // A code file's icon, in the module marker.
+    expect(glyph(slot(head as Element, "module-marker"))).toBe(
+      "lucide-file-code-corner",
+    );
+    // The filename says what the tag would.
     expect(
       [...container.querySelectorAll("span")].some(
         (span) => span.textContent === "yaml",
@@ -188,19 +256,69 @@ describe("FenceFrame", () => {
     expect(revoke).toHaveBeenCalledWith("blob:x");
   });
 
-  it("heads a named block with a toolbar, Copy a part of its row and the name first in its arrows", async () => {
-    vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:x");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  it("links a file's name and ⤢ to its address, and downloads the file from where it lives", () => {
+    const { revoke } = blobs();
+    const onOpen = vi.fn();
+    const { container } = render(
+      <FenceFrame
+        text={TEXT}
+        title="fix.patch"
+        href="https://app.example/files/fix.patch"
+        downloadUrl="https://app.example/raw/fix.patch"
+        onOpen={onOpen}
+      >
+        <pre>{TEXT}</pre>
+      </FenceFrame>,
+    );
+    const head = slot(container, "content-header") as HTMLElement;
+    const name = screen.getByRole("link", { name: "fix.patch" });
+    expect(head.contains(name)).toBe(true);
+    expect(name.getAttribute("href")).toBe(
+      "https://app.example/files/fix.patch",
+    );
+    expect(name.getAttribute("title")).toBe("fix.patch");
+    // A plain click opens the viewer rather than leaving the page.
+    fireEvent.click(name);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    const open = screen.getByRole("link", { name: "Open in the viewer" });
+    expect(open.getAttribute("href")).toBe(
+      "https://app.example/files/fix.patch",
+    );
+    fireEvent.click(open);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+    // The file itself, not a blob of the text.
+    const download = screen.getByRole("link", { name: "Download" });
+    expect(download.getAttribute("href")).toBe(
+      "https://app.example/raw/fix.patch",
+    );
+    expect(download.getAttribute("download")).toBe("fix.patch");
+    expect(revoke).not.toHaveBeenCalled();
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it("stands its commands in one order, Copy last and a part of the header's row", async () => {
+    blobs();
     render(
-      <FenceFrame text={TEXT} title="compose.yaml" onOpen={() => {}}>
+      <FenceFrame
+        text={TEXT}
+        title="compose.yaml"
+        onOpen={() => {}}
+        actions={<ToolbarButton type="button" aria-label="Wrap lines" />}
+      >
         <pre>{TEXT}</pre>
       </FenceFrame>,
     );
     await act(async () => {});
     const head = screen.getByRole("toolbar", { name: "compose.yaml" });
+    const row = head.querySelector("[data-slot=toolbar-row]");
+    const order = ["Wrap lines", "Download", "Open in the viewer", "Copy"];
+    expect(
+      [...(row?.children ?? [])]
+        .map((el) => el.getAttribute("aria-label"))
+        .filter((name) => name !== null && order.includes(name)),
+    ).toEqual(order);
     const copy = screen.getByRole("button", { name: "Copy" });
-    expect(copy.parentElement?.dataset.slot).toBe("toolbar-row");
-    expect(head.contains(copy)).toBe(true);
+    expect(copy.parentElement).toBe(row);
     // At the header's size, as its other commands are.
     expect(copy.dataset.size).toBe("icon-xs");
     // Its tooltip says what it does; no title doubles it.
@@ -210,35 +328,23 @@ describe("FenceFrame", () => {
         .getByRole("button", { name: "Open in the viewer" })
         .hasAttribute("title"),
     ).toBe(false);
-    // The header's one Tab stop, the first in its arrow-key order.
-    const name = screen.getByRole("link", { name: "compose.yaml" });
-    expect(name.tabIndex).toBe(0);
+    // One Tab stop in the header, the first of its commands.
+    expect(screen.getByRole("button", { name: "Wrap lines" }).tabIndex).toBe(0);
     expect(copy.tabIndex).toBe(-1);
   });
 
-  it("keeps the toolbar up, in a row of its own, when asked to", () => {
+  it("draws no strip, and no Copy, when it is given no text", () => {
     const { container } = render(
-      <FenceFrame text={TEXT} toolbarAlwaysVisible>
-        <pre>{TEXT}</pre>
-      </FenceFrame>,
-    );
-    const tools = slot(container, "fence-tools");
-    expect(tools?.hasAttribute("data-always")).toBe(true);
-    // Never hidden, so never over the content.
-    expect(tools?.className).not.toContain("absolute");
-    expect(tools?.className).not.toContain("opacity-0");
-  });
-
-  it("has no Copy when it is given no text", () => {
-    render(
       <FenceFrame lang="ts">
         <pre>{TEXT}</pre>
       </FenceFrame>,
     );
+    expect(slot(container, "fence-tools")).toBeNull();
+    expect(slot(container, "content-header")).toBeNull();
     expect(screen.queryByRole("button", { name: "Copy" })).toBeNull();
   });
 
-  it("heads a block given an icon, naming it by its language, muted", () => {
+  it("heads a block given an icon, naming it by its tag, muted", () => {
     const { container } = render(
       <FenceFrame icon={<svg data-testid="icon" />} lang="patch">
         <div />
@@ -252,11 +358,39 @@ describe("FenceFrame", () => {
     ).toBe(true);
     const lang = screen.getByText("patch");
     expect(head?.contains(lang)).toBe(true);
-    expect(lang.className).not.toContain("text-foreground");
+    expect(classes(lang)).toEqual(
+      expect.arrayContaining([
+        "font-mono",
+        "font-normal",
+        "text-muted-foreground",
+      ]),
+    );
     expect(slot(container, "fence-tools")).toBeNull();
   });
 
+  it("picks its marker from its tag, or from its title's extension", () => {
+    const { container } = render(
+      <>
+        <FenceFrame text={TEXT} lang="diff">
+          <div />
+        </FenceFrame>
+        <FenceFrame text={TEXT} title="notes.md">
+          <div />
+        </FenceFrame>
+      </>,
+    );
+    expect(
+      glyph(slot(slot(container, "fence-tools") as Element, "module-marker")),
+    ).toBe("lucide-file-diff");
+    expect(
+      glyph(
+        slot(slot(container, "content-header") as Element, "module-marker"),
+      ),
+    ).toBe("lucide-file-text");
+  });
+
   it("leaves its controls' hit areas whole inside the frame on touch", () => {
+    blobs();
     const { container } = render(
       <>
         <FenceFrame text={TEXT} lang="ts">
@@ -267,12 +401,11 @@ describe("FenceFrame", () => {
         </FenceFrame>
       </>,
     );
-    const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
-    // Down from the top, and a hit area tall; the buttons' own room keeps
-    // them in from the side.
-    const tools = classes(slot(container, "fence-tools"));
-    expect(tools).toContain("touch:mt-hit-xs");
-    expect(tools).not.toContain("touch:mr-hit-xs");
+    // A hit area tall, in either strip; the buttons' own room keeps them in
+    // from the side.
+    expect(classes(slot(container, "fence-tools"))).toContain(
+      "no-hover:touch:min-h-touch",
+    );
     const head = classes(slot(container, "content-header"));
     expect(head).toContain("touch:min-h-touch");
     expect(head).not.toContain("touch:pr-hit-xs");

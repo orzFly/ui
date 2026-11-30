@@ -234,9 +234,9 @@ describe("VideoPlayer", () => {
     const { unmount } = render(
       <VideoPlayer src="clip.webm" title="clip.webm" />,
     );
-    expect(screen.queryByRole("button", { name: "Fullscreen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Picture-in-picture" }),
+      screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
     unmount();
 
@@ -248,15 +248,19 @@ describe("VideoPlayer", () => {
       configurable: true,
       value: requestPictureInPicture,
     });
-    expect(screen.getByRole("button", { name: "Fullscreen" })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Picture-in-picture" }));
+    expect(screen.getByRole("button", { name: "Full screen" })).toBeTruthy();
+    const pip = screen.getByRole("button", { name: "Picture in picture" });
+    expect(pip.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(pip);
     expect(requestPictureInPicture).toHaveBeenCalledTimes(1);
 
     setDocumentFlag("pictureInPictureElement", media());
     fire(media(), "enterpictureinpicture");
     expect(
-      screen.getByRole("button", { name: "Exit picture-in-picture" }),
-    ).toBeTruthy();
+      screen
+        .getByRole("button", { name: "Picture in picture" })
+        .getAttribute("aria-pressed"),
+    ).toBe("true");
   });
 
   it("hands an error to onError and draws nothing", () => {
@@ -292,9 +296,9 @@ describe("AudioPlayer", () => {
     expect(media().className).toMatch(/\bhidden\b/);
     expect(screen.getByText("tone.ogg")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Fullscreen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     expect(
-      screen.queryByRole("button", { name: "Picture-in-picture" }),
+      screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
     expect(screenArea()).toBeNull();
   });

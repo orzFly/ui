@@ -34,6 +34,12 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   `Reorder`, a row of commands `Toolbar`). A `Toolbar` or a `TabNav` moves what does not fit
   into its `⋯` in the order you give it: never hide a command or a section at a breakpoint by
   hand.
+- A block of content in a page (a code sample, a file, a diagram, a log) comes framed from its
+  renderer: `Markdown`, `FenceFrame`, `attachmentCard`. A block of your own is a
+  `ContentFrame` under a `ContentHeader`, inside a `ContentCollapse`, and its commands are the
+  shared parts, after the view's own, in this order: `ContentSourceToggle`, `ContentDownload`,
+  `ContentOpen`, then `ContentCopy` last. Its name never downloads: a file with an address gets a
+  `ContentName` link, and any other name is plain text (Long content, **A block of your own**).
 - Anything that goes somewhere (a folder, a section, an item, Back) is an `a[href]` to its URL,
   never a `button` that navigates in JS. Pass the router's link with `asChild` (a `FilterMenu`
   row's from `rowLink`), or keep the `href` and take over only clicks `isPlainClick` from

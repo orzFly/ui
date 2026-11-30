@@ -6,7 +6,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   AttachmentViewerProvider,
   attachmentCard,
@@ -23,10 +23,12 @@ import {
   type ContentRenderer,
   ContentRenderers,
   ContentTitleBar,
+  ContentTitleBarCopy,
   type Placement,
   preloadRenderers,
   TEXT_PREVIEW_MAX_BYTES,
   useContentDisplay,
+  useContentTitleBar,
   useContentTitleBarSlot,
   useSourceText,
 } from "../../src/index.ts";
@@ -60,6 +62,10 @@ const RENDERERS = [
 ];
 
 beforeAll(() => preloadRenderers(RENDERERS));
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 function draw(
   source: FileSource,
@@ -96,6 +102,69 @@ describe("attachmentCard", () => {
     ).toBe("Download");
   });
 
+  it("names the file by a link to it, whose plain click opens the viewer", () => {
+    const { container } = render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider
+          viewHref={(f) => `https://app.example/view/${f.name}`}
+        >
+          <Content
+            source={file("notes.txt", { size: 5 })}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const header = container.querySelector(
+      `${FRAME} [data-slot=content-header]`,
+    ) as HTMLElement;
+    const name = within(header).getByRole("link", { name: "notes.txt" });
+    expect(name.getAttribute("href")).toBe(
+      "https://app.example/view/notes.txt",
+    );
+    expect(
+      within(header)
+        .getByRole("link", { name: "Open in the viewer" })
+        .getAttribute("href"),
+    ).toBe("https://app.example/view/notes.txt");
+    fireEvent.click(name);
+    expect(screen.getByRole("dialog").textContent).toContain("stub:notes.txt");
+  });
+
+  it("names the lines its renderer lends to copy in a bar that shows them in place", async () => {
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(
+      1000,
+    );
+    // Lends the file's text, as the code renderer does.
+    const lending: ContentRenderer = {
+      name: "lending",
+      accepts: (source) => source.kind === "file",
+      Component: function Lending({ source }) {
+        const slot = useContentTitleBar(source);
+        return slot === undefined ? null : (
+          <ContentTitleBarCopy slot={slot} text={"a\nb\nc"} />
+        );
+      },
+    };
+    const card = (name: string) =>
+      render(
+        <ContentRenderers renderers={[attachmentCard(), lending]}>
+          <Content source={file(name, { size: 5 })} placement="document" />
+        </ContentRenderers>,
+      );
+    const { unmount } = card("notes.txt");
+    await act(async () => {});
+    expect(
+      screen.getByRole("button", { name: "Show all 3 lines" }),
+    ).toBeTruthy();
+    unmount();
+    // Markdown is drawn as what it says, not line for line.
+    card("notes.md");
+    await act(async () => {});
+    expect(screen.getByRole("button", { name: "Show all" })).toBeTruthy();
+  });
+
   it("asks before drawing a file over maxBytes", () => {
     render(
       <ContentRenderers
@@ -109,11 +178,11 @@ describe("attachmentCard", () => {
     ).toBeTruthy();
     expect(screen.queryByTestId("stub")).toBeNull();
     expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
-    // Its words stay on the sentence's line; on touch it takes a hit area.
-    expect(screen.getByText("Preview anyway").className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
-    );
-    fireEvent.click(screen.getByText("Preview anyway"));
+    // A button as the viewer's own ask is.
+    const preview = screen.getByRole("button", { name: "Preview anyway" });
+    expect(preview.dataset.variant).toBe("outline");
+    expect(preview.dataset.size).toBe("sm");
+    fireEvent.click(preview);
     expect(screen.getByTestId("stub").textContent).toBe("stub:big.txt");
   });
 
@@ -263,6 +332,30 @@ describe("attachmentCard", () => {
   it("draws no expand controls outside a provider", () => {
     draw(file("notes.txt", { size: 5 }), "document", { provider: false });
     expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
+  });
+
+  it("names a gated file by its link, with Download and no expand, the name opening the viewer", () => {
+    render(
+      <ContentRenderers
+        renderers={[attachmentCard({ maxBytes: 10 }), stubText]}
+      >
+        <AttachmentViewerProvider textPreviewMaxBytes={10}>
+          <Content
+            source={file("big.txt", { size: 11 })}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const name = screen.getByRole("link", { name: "big.txt" });
+    expect(name.getAttribute("href")).toBe("https://app.example/files/big.txt");
+    expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
+    expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
+    // A plain click opens the viewer in place, which asks by its own limits.
+    expect(fireEvent.click(name)).toBe(false);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByText("Preview anyway")).toBeTruthy();
+    expect(within(dialog).queryByTestId("stub")).toBeNull();
   });
 
   it("puts className on the frame", () => {
@@ -574,11 +667,36 @@ describe("video and audio", () => {
   it.each([
     ["video", "clip.webm"],
     ["audio", "take.ogg"],
-  ])("puts the name and Download over %s in a document", (_, name) => {
-    draw(file(name), "document");
-    expect(screen.getByText(name).getAttribute("title")).toBe(name);
-    const download = screen.getByRole("link", { name: "Download" });
-    expect(download.getAttribute("download")).toBe(name);
+  ])(
+    "puts the name, size, Download and expand over %s in a document",
+    (_, name) => {
+      draw(file(name, { size: 2048 }), "document");
+      const link = screen.getByRole("link", { name });
+      expect(link.getAttribute("title")).toBe(name);
+      expect(link.getAttribute("href")).toBe(
+        `https://app.example/files/${name}`,
+      );
+      expect(screen.getByText("2.0 KB")).toBeTruthy();
+      const download = screen.getByRole("link", { name: "Download" });
+      expect(download.getAttribute("download")).toBe(name);
+      // The viewer draws it bigger: ⤢ and a plain click on the name open it.
+      fireEvent.click(screen.getByRole("link", { name: "Open in the viewer" }));
+      expect(
+        screen.getByRole("dialog").querySelector(`[data-slot$="-player"]`),
+      ).not.toBeNull();
+    },
+  );
+
+  it.each([
+    ["video", "clip.webm"],
+    ["audio", "take.ogg"],
+  ])("frames %s as any block in a document", (tag, name) => {
+    const { container } = draw(file(name), "document");
+    const frame = container.querySelector(`[data-slot="${tag}-player"]`);
+    expect(frame?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["rounded-frame", "ring-1", "ring-key-edge"]),
+    );
+    expect(frame?.querySelector("[data-slot=content-header]")).not.toBeNull();
   });
 
   it.each([

@@ -11,6 +11,7 @@ import { Checkbox } from "@orz/ui/components/checkbox";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { FieldError } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
+import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { Input } from "@orz/ui/components/input";
@@ -170,29 +171,33 @@ function EditorPreview({ prefs }: { prefs: Preferences }) {
       <figcaption className="text-muted-foreground text-ui-sm">
         Preview
       </figcaption>
-      <Pane purpose="document" frame="inset">
-        <pre
-          className={cn(
-            "p-3 font-mono leading-[1.6] [tab-size:4]",
-            prefs.wrap ? "whitespace-pre-wrap break-words" : "overflow-x-auto",
-          )}
-          style={{ fontSize: prefs.fontSize }}
-        >
-          {SAMPLE.map((line, index) => (
-            <div key={line} className="flex gap-3">
-              {prefs.lineNumbers && (
-                <span
-                  aria-hidden
-                  className="w-4 shrink-0 select-none text-right text-muted-foreground"
-                >
-                  {index + 1}
-                </span>
-              )}
-              <code>{line.replace("\t", indent)}</code>
-            </div>
-          ))}
-        </pre>
-      </Pane>
+      <Frame inset asChild>
+        <Pane purpose="document">
+          <pre
+            className={cn(
+              "p-3 font-mono leading-[1.6] [tab-size:4]",
+              prefs.wrap
+                ? "whitespace-pre-wrap break-words"
+                : "overflow-x-auto",
+            )}
+            style={{ fontSize: prefs.fontSize }}
+          >
+            {SAMPLE.map((line, index) => (
+              <div key={line} className="flex gap-3">
+                {prefs.lineNumbers && (
+                  <span
+                    aria-hidden
+                    className="w-4 shrink-0 select-none text-right text-muted-foreground"
+                  >
+                    {index + 1}
+                  </span>
+                )}
+                <code>{line.replace("\t", indent)}</code>
+              </div>
+            ))}
+          </pre>
+        </Pane>
+      </Frame>
     </figure>
   );
 }

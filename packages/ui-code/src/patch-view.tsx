@@ -1,28 +1,21 @@
 import { Button } from "@orz/ui/components/button";
 import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
-import {
-  Popover,
-  PopoverAnchor,
-  PopoverContent,
-  PopoverTrigger,
-} from "@orz/ui/components/popover";
-import {
-  ToolbarButton,
-  ToolbarFocusable,
-  ToolbarItem,
-  ToolbarLabel,
-  useToolbar,
-  useToolbarItem,
-} from "@orz/ui/components/toolbar";
+import { CommandTooltip, ToolbarMenu } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentTitleBarControls,
+  ContentTitleBarCopy,
   type ContentTitleBarSlot,
+  formatSize,
 } from "@orz/ui-content";
 import {
+  ContentSourceToggle,
+  type FileSource,
   useAttachmentViewer,
+  useCanPreview,
   useContentCollapse,
   useViewerImage,
+  useViewHref,
 } from "@orz/ui-content/attachment";
 import type {
   CodeViewItem,
@@ -33,8 +26,8 @@ import type { CodeViewHandle } from "@pierre/diffs/react";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
-  CodeIcon,
   FileDiffIcon,
+  FilesIcon,
   GitCommitHorizontalIcon,
 } from "lucide-react";
 import {
@@ -54,7 +47,7 @@ import {
   patchCommitId,
   patchFileId,
 } from "./code-block.tsx";
-import { FENCE_COLLAPSE_LINES, FenceFrame } from "./fence-frame.tsx";
+import { FenceFrame, type FenceFrameProps } from "./fence-frame.tsx";
 import {
   formatCommitDate,
   type PatchCommit,
@@ -153,28 +146,31 @@ function FileHeader({
   onLoad?: () => void;
 }) {
   const label = fileLabel(file);
+  const name = folded ? `Expand ${label}` : `Collapse ${label}`;
   return (
+    // No marker of its own: the block's already says these are diffs.
     <div
       className={cn(HEADER_ROW, onToggle !== undefined && "pl-1.5")}
       style={HEADER_HEIGHT}
     >
       {onToggle !== undefined && (
-        <Button
-          type="button"
-          size="icon-xs"
-          variant="ghost"
-          // Ghost draws an expanded button pressed, as for an open menu; this
-          // one is expanded whenever its file's diff shows, so only hover and
-          // a press draw it.
-          className="text-muted-foreground aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none raymond:aria-expanded:not-hover:not-active:shadow-none"
-          aria-expanded={!folded}
-          aria-label={folded ? `Expand ${label}` : `Collapse ${label}`}
-          onClick={onToggle}
-        >
-          {folded ? <ChevronRightIcon /> : <ChevronDownIcon />}
-        </Button>
+        <CommandTooltip enabled text={name}>
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            // Ghost draws an expanded button pressed, as for an open menu;
+            // this one is expanded whenever its file's diff shows, so only
+            // hover and a press draw it.
+            className="text-muted-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none raymond:aria-expanded:not-hover:not-active:shadow-none"
+            aria-expanded={!folded}
+            aria-label={name}
+            onClick={onToggle}
+          >
+            {folded ? <ChevronRightIcon /> : <ChevronDownIcon />}
+          </Button>
+        </CommandTooltip>
       )}
-      <FileDiffIcon className="size-4 shrink-0 text-muted-foreground" />
       <span className="min-w-0 truncate font-mono text-ui-sm" title={label}>
         {label}
       </span>
@@ -190,176 +186,55 @@ function FileHeader({
   );
 }
 
-function FileList({
-  files,
-  stats,
-  onJump,
-}: {
+type FilesMenuProps = {
   files: FileDiffMetadata[];
   stats: Stat[];
-  /** Absent where nothing could scroll to the file. */
+  /** Takes the reader to a file; absent where nothing could scroll to one. */
   onJump?: (index: number) => void;
-}) {
+};
+
+/**
+ * "3 files +24 −5 ⌄", a menu of the bar it stands in: a row per file, its directory muted ahead of
+ * its name, then its counts. In the ⋯ it is a submenu of the same rows.
+ */
+function FilesMenu({ files, stats, onJump }: FilesMenuProps) {
+  const total = stats.reduce(
+    (sum, s) => ({ plus: sum.plus + s.plus, minus: sum.minus + s.minus }),
+    { plus: 0, minus: 0 },
+  );
   return (
-    <ul className="divide-y text-ui-sm">
+    <ToolbarMenu
+      icon={<FilesIcon />}
+      label={`${files.length} files`}
+      value={<Counts {...total} />}
+      align="end"
+      contentClassName="max-h-[55vh] w-96 max-w-[calc(100vw-2rem)]"
+    >
       {files.map((file, index) => {
         // A long path gives up its directories, never the file's own name.
         const slash = file.name.lastIndexOf("/");
-        const row = (
-          <>
-            <span className="flex min-w-0 font-mono">
+        return (
+          <DropdownMenuItem
+            // Two entries may name one file (a multi-commit patch); the
+            // position is what tells them apart.
+            // biome-ignore lint/suspicious/noArrayIndexKey: see above
+            key={index}
+            title={fileLabel(file)}
+            disabled={onJump === undefined}
+            onSelect={() => onJump?.(index)}
+            className="justify-between gap-3"
+          >
+            <span className="flex min-w-0 font-mono text-ui-sm">
               <span className="min-w-0 truncate text-muted-foreground">
                 {file.name.slice(0, slash + 1)}
               </span>
               <span className="shrink-0">{file.name.slice(slash + 1)}</span>
             </span>
             <Counts {...(stats[index] ?? { plus: 0, minus: 0 })} />
-          </>
-        );
-        const rowClass =
-          "flex w-full items-center justify-between gap-3 px-2.5 py-1.5";
-        return (
-          // Two entries may name one file (a multi-commit patch); the
-          // position is what tells them apart.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above
-          <li key={index} title={fileLabel(file)}>
-            {onJump !== undefined ? (
-              <button
-                type="button"
-                onClick={() => onJump(index)}
-                className={cn(
-                  rowClass,
-                  "cursor-pointer text-left hover:bg-muted",
-                )}
-              >
-                {row}
-              </button>
-            ) : (
-              <div className={rowClass}>{row}</div>
-            )}
-          </li>
+          </DropdownMenuItem>
         );
       })}
-    </ul>
-  );
-}
-
-type FilesMenuProps = {
-  files: FileDiffMetadata[];
-  stats: Stat[];
-  onJump?: (index: number) => void;
-};
-
-/**
- * "3 files +24 −5 ⌄", a part of the bar it stands in: in the ⋯ a row that, chosen, opens the
- * list against the ⋯, as a `FilterMenu` gone into the ⋯ does.
- */
-function FilesMenu(props: FilesMenuProps) {
-  const [open, setOpen] = useState(false);
-  const total = props.stats.reduce(
-    (sum, s) => ({ plus: sum.plus + s.plus, minus: sum.minus + s.minus }),
-    { plus: 0, minus: 0 },
-  );
-  return (
-    <ToolbarItem
-      overflow={({ close }) => (
-        <DropdownMenuItem
-          onSelect={() => {
-            close({ restoreFocus: false });
-            // Once the ⋯ menu has let go of the focus, which the list takes.
-            queueMicrotask(() => setOpen(true));
-          }}
-        >
-          <span className="flex-1 tabular-nums">
-            {props.files.length} files
-          </span>
-          <Counts {...total} />
-          <ChevronRightIcon aria-hidden />
-        </DropdownMenuItem>
-      )}
-    >
-      <FilesPopover
-        {...props}
-        total={total}
-        open={open}
-        onOpenChange={setOpen}
-      />
-    </ToolbarItem>
-  );
-}
-
-/** The trigger and its list, inside the `ToolbarItem`, so it reads whether that is in the ⋯. */
-function FilesPopover({
-  files,
-  stats,
-  onJump,
-  total,
-  open,
-  onOpenChange: setOpen,
-}: FilesMenuProps & {
-  total: Stat;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const fromMore = useToolbarItem()?.overflowed === true;
-  const more = useToolbar()?.overflowTriggerRef;
-  const trigger = useRef<HTMLButtonElement>(null);
-  const anchorOf = () => (fromMore ? more?.current : null) ?? trigger.current;
-  // Always mounted: Radix wraps the trigger in an anchor of its own only
-  // without one, and swapping that wrapper in and out remounts the trigger.
-  const anchor = {
-    get contextElement() {
-      return anchorOf() ?? undefined;
-    },
-    getBoundingClientRect: () =>
-      anchorOf()?.getBoundingClientRect() ?? new DOMRect(),
-  };
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverAnchor virtualRef={{ current: anchor }} />
-      <ToolbarFocusable>
-        <PopoverTrigger asChild>
-          <Button
-            ref={trigger}
-            type="button"
-            size="xs"
-            variant="ghost"
-            className="font-normal text-muted-foreground"
-          >
-            <span className="tabular-nums">{files.length} files</span>
-            <Counts {...total} />
-            <ChevronDownIcon />
-          </Button>
-        </PopoverTrigger>
-      </ToolbarFocusable>
-      <PopoverContent
-        align="end"
-        // The padding matches the width cap's 1rem a side. At the default 8px
-        // a phone-wide list was pushed to 8px from one edge and 24px from the
-        // other, out past a dialog it opened from, whose own margin is 1rem.
-        collisionPadding={16}
-        className="max-h-[55vh] w-96 max-w-[calc(100vw-2rem)] overflow-y-auto p-0"
-        onCloseAutoFocus={(event) => {
-          // Opened from the ⋯ menu, the focus goes back to the ⋯.
-          if (!fromMore) return;
-          event.preventDefault();
-          more?.current?.focus({ preventScroll: true });
-        }}
-      >
-        <FileList
-          files={files}
-          stats={stats}
-          onJump={
-            onJump === undefined
-              ? undefined
-              : (index) => {
-                  setOpen(false);
-                  onJump(index);
-                }
-          }
-        />
-      </PopoverContent>
-    </Popover>
+    </ToolbarMenu>
   );
 }
 
@@ -401,8 +276,8 @@ export type PatchViewProps = {
    * The box the diffs scroll in outside a `ContentCollapse`, which has to be capped for the view
    * to virtualize. `flow` (default): within a document, up to 70vh. `pane`: the attachment
    * viewer, within its 75vh pane. `clipped`: one screen, not scrolled. Inside a collapse the
-   * collapse picks: `clipped` while cut or short, so the file list does not jump, since nothing
-   * the reader can do would scroll back; `flow` once expanded in place.
+   * collapse picks: `clipped` while cut or short, since nothing the reader can do would scroll
+   * back; `flow` once expanded in place, as choosing a file from the files menu does.
    */
   fit?: Fit;
   /**
@@ -411,14 +286,20 @@ export type PatchViewProps = {
    */
   collapsible?: boolean;
   /**
-   * The slot of the title bar around, lent for the controls (`useContentTitleBar`). Without one
-   * the patch draws a frame of its own, with Copy.
+   * The slot of the title bar around, lent for the controls and the text Copy copies
+   * (`useContentTitleBar`). Without one the patch draws a frame of its own.
    */
   titleBar?: ContentTitleBarSlot;
-  /** A filename for the patch, which the frame it draws offers as a download. */
+  /** A filename for the patch: the name of the frame it draws, which offers it as a download. */
   title?: string;
-  /** A fence's tag, shown in the frame while the text is not drawn as a patch. */
+  /** A fence's tag as written, which names the frame it draws without a `title`. Default `patch`. */
   lang?: string;
+  /**
+   * The file the patch was read from. In a frame of its own the file names it, with its size,
+   * links to it and is what Download saves, and ⤢ and the cut bar open the file itself in the
+   * viewer. It takes the place of `title` and `lang`, which name text written into a document.
+   */
+  file?: FileSource;
 };
 
 type Drawn = {
@@ -431,29 +312,32 @@ type Drawn = {
 
 type ViewRef = RefObject<CodeViewHandle<undefined, undefined> | null>;
 
-/** The file list and the way back to the text as written. */
+/** A file the reader chose from the files menu, brought to the top once its box can scroll. */
+type Jump = { index: number };
+
+/** The files menu while the diffs show, and Source: the way to the text as written. */
 function PatchControls({
   drawn,
   fit,
   raw,
   onRaw,
-  collapsed,
-  onUnfold,
-  view,
+  onJump,
 }: {
   drawn: Drawn;
   fit: Fit;
   raw: boolean;
   onRaw: () => void;
-  collapsed: ReadonlySet<number>;
-  onUnfold: (index: number) => void;
-  view: ViewRef;
+  onJump: (index: number) => void;
 }) {
   // Read where the controls are drawn: in a card's title bar that is inside
   // the card's collapse, as the diffs are; in the patch's own frame, inside
   // the frame's.
+  const collapse = useContentCollapse();
   const box = useFit(fit);
   const { files, stats } = drawn;
+  // A cut is lifted to reach a file past it, so that no row is inert; only a
+  // box its caller clipped, with no cut to lift, has nowhere to scroll.
+  const reachable = collapse !== null || box !== "clipped";
   return (
     <>
       {files.length > 1 && !raw && (
@@ -461,30 +345,16 @@ function PatchControls({
           files={files}
           stats={stats}
           onJump={
-            box === "clipped"
-              ? undefined
-              : (index) => {
-                  if (collapsed.has(index)) onUnfold(index);
-                  view.current?.scrollTo({
-                    type: "item",
-                    id: patchFileId(index),
-                    align: "start",
-                  });
+            reachable
+              ? (index) => {
+                  collapse?.expand();
+                  onJump(index);
                 }
+              : undefined
           }
         />
       )}
-      <ToolbarButton
-        type="button"
-        size="xs"
-        aria-pressed={raw}
-        tooltip={raw ? "Back to the diff" : "The patch as written"}
-        className="font-normal text-muted-foreground aria-pressed:pressed-cue"
-        onClick={onRaw}
-      >
-        <CodeIcon />
-        <ToolbarLabel>raw</ToolbarLabel>
-      </ToolbarButton>
+      <ContentSourceToggle on={raw} onToggle={onRaw} />
     </>
   );
 }
@@ -498,6 +368,8 @@ function PatchDiffs({
   collapsed,
   onFold,
   view,
+  jump,
+  onJumped,
 }: {
   patches: ParsedPatch[];
   drawn: Drawn;
@@ -506,9 +378,29 @@ function PatchDiffs({
   collapsed: ReadonlySet<number>;
   onFold: (index: number, shut: boolean) => void;
   view: ViewRef;
+  jump: Jump | null;
+  onJumped: () => void;
 }) {
   const box = useFit(fit);
   const clipped = box === "clipped";
+  // Not while the box is clipped, where a scroll would leave the diffs moved
+  // with no way back. Nor on the commit that lifted the cut: the view reads
+  // its box's height from a ResizeObserver, which hears the new box only
+  // after the next layout, and would clamp the scroll to the clipped one.
+  useEffect(() => {
+    if (jump === null || clipped) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        view.current?.scrollTo({
+          type: "item",
+          id: patchFileId(jump.index),
+          align: "start",
+        });
+        onJumped();
+      });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [jump, clipped, view, onJumped]);
   const headers = useMemo(() => {
     const rows = new Map<string, ReactNode>();
     drawn.commits.forEach((commit, index) => {
@@ -583,12 +475,13 @@ function PendingPatch({ text, fit }: { text: string; fit: Fit }) {
 
 /**
  * A unified diff drawn as one diff per file, each commit's subject, author and
- * message above its files. The file list and the way back to the text as
- * written are controls of the surface around it: a card or viewer lends a spot
- * in its title bar, and a fence, which has none, gets a frame with one, and,
- * under an attachment viewer, a way to open the patch there.
- * Text that does not parse cleanly stays that text: see `parsePatch` for why a
- * half-parsed patch is never drawn.
+ * message above its files. The files menu, Source and Copy are commands of the
+ * surface around it: a card or viewer lends a spot in its title bar, and a
+ * fence, which has none, gets a frame with a header of its own, and, under an
+ * attachment viewer, a way to open the patch there. The header is there from
+ * the first frame, while the text is parsed, and its commands join it as they
+ * can act. Text that does not parse cleanly stays that text: see `parsePatch`
+ * for why a half-parsed patch is never drawn.
  */
 export function PatchView({
   filename,
@@ -600,6 +493,7 @@ export function PatchView({
   titleBar,
   title,
   lang,
+  file,
 }: PatchViewProps) {
   const [parsed, setParsed] = useState<Parsed>({ kind: "pending" });
   const [raw, setRaw] = useState(false);
@@ -607,15 +501,15 @@ export function PatchView({
   const [folded, setFolded] = useState<ReadonlyMap<number, boolean>>(
     () => new Map(),
   );
+  const [jump, setJump] = useState<Jump | null>(null);
+  const jumped = useCallback(() => setJump(null), []);
   const view = useRef<CodeViewHandle<undefined, undefined>>(null);
-  const viewer = useAttachmentViewer();
-  // Already in the viewer, the patch is what it would open.
-  const inViewer = useViewerImage() !== null;
 
   useEffect(() => {
     let live = true;
     setParsed({ kind: "pending" });
     setFolded(new Map());
+    setJump(null);
     // A fence body arrives without its last newline. The patch's own
     // "\ No newline at end of file" markers carry that fact, not this one.
     parsePatch(text.endsWith("\n") ? text : `${text}\n`).then(
@@ -666,120 +560,160 @@ export function PatchView({
     [],
   );
 
-  // With no title bar to borrow, text not (yet) drawn as a patch is still a
-  // code block, framed and cut as every other one is.
   const framed = titleBar === undefined;
-  const asCode = collapsible && text.split("\n").length > FENCE_COLLAPSE_LINES;
-  if (parsed.kind === "pending") {
-    return framed ? (
-      <FenceFrame text={text} lang={lang} title={title} collapsible={asCode}>
-        <LoadingCodeFallback contents={text} />
-      </FenceFrame>
-    ) : (
+  const code = (
+    <CappedCodeBlock
+      filename={filename}
+      contents={text}
+      lineNumbers={lineNumbers}
+      // Copy is the bar's, the frame's own or the one lent.
+      copy={false}
+    />
+  );
+  const body =
+    parsed.kind === "pending" ? (
       <PendingPatch text={text} fit={fit} />
-    );
-  }
-  if (patches === null || drawn === null) {
-    const code = (
-      <CappedCodeBlock
-        filename={filename}
-        contents={text}
-        lineNumbers={lineNumbers}
-        copy={!framed}
+    ) : patches === null || drawn === null || raw ? (
+      code
+    ) : (
+      <PatchDiffs
+        patches={patches}
+        drawn={drawn}
+        fit={fit}
+        text={text}
+        collapsed={collapsed}
+        onFold={fold}
+        view={view}
+        jump={jump}
+        onJumped={jumped}
       />
     );
-    return (
-      <>
-        {parsed.kind === "invalid" && invalidNote && (
-          <p className="mb-2 text-ui-sm text-muted-foreground">
-            Not a valid patch — showing the text.
-          </p>
-        )}
-        {framed ? (
-          <FenceFrame
-            text={text}
-            lang={lang}
-            title={title}
-            collapsible={asCode}
-          >
-            {code}
-          </FenceFrame>
-        ) : (
-          code
-        )}
-      </>
-    );
-  }
-
-  const controls = (
+  // Only once parsed: nothing is drawn disabled to hold its place, and Copy,
+  // after them, never moves.
+  const controls = drawn !== null && (
     <PatchControls
       drawn={drawn}
       fit={fit}
       raw={raw}
       onRaw={() => setRaw((shown) => !shown)}
-      collapsed={collapsed}
-      onUnfold={(index) => fold(index, false)}
-      view={view}
+      onJump={(index) => {
+        if (collapsed.has(index)) fold(index, false);
+        setJump({ index });
+      }}
     />
   );
-  const body = raw ? (
-    <CappedCodeBlock
-      filename={filename}
-      contents={text}
-      lineNumbers={lineNumbers}
-      // A frame of the patch's own has Copy in its bar.
-      copy={!framed}
-    />
-  ) : (
-    <PatchDiffs
-      patches={patches}
-      drawn={drawn}
-      fit={fit}
-      text={text}
-      collapsed={collapsed}
-      onFold={fold}
-      view={view}
-    />
+  const note = parsed.kind === "invalid" && invalidNote && (
+    <p className="mb-2 text-ui-sm text-muted-foreground">
+      Not a valid patch — showing the text.
+    </p>
   );
 
   if (!framed) {
     return (
       <>
-        <ContentTitleBarControls slot={titleBar}>
-          {controls}
-        </ContentTitleBarControls>
+        {note}
+        {controls !== false && (
+          <ContentTitleBarControls slot={titleBar}>
+            {controls}
+          </ContentTitleBarControls>
+        )}
+        <ContentTitleBarCopy slot={titleBar} text={text} />
         {body}
       </>
     );
   }
-  // Under raymond the patch is one document: the frame's sunken well, its
-  // files run together on it (styles.css parts them).
+  const one = drawn?.files.length === 1 ? drawn.stats[0] : undefined;
+  const frame: PatchFrameProps = {
+    text,
+    icon: <FileDiffIcon />,
+    meta:
+      one !== undefined && one.plus + one.minus > 0 ? (
+        <Counts {...one} />
+      ) : undefined,
+    collapsible: collapsible && "measure",
+    actions: controls,
+    children: body,
+  };
+  // One frame through every state, so a parse neither remounts it nor moves
+  // its header: a cut lifted while the text was parsed stays lifted.
+  return (
+    <>
+      {note}
+      {file === undefined ? (
+        <TextPatchFrame {...frame} title={title} lang={lang ?? "patch"} />
+      ) : (
+        <FilePatchFrame {...frame} file={file} />
+      )}
+    </>
+  );
+}
+
+/** What a patch's own frame takes whatever it was read from. */
+type PatchFrameProps = Omit<
+  FenceFrameProps,
+  "title" | "lang" | "href" | "downloadUrl" | "onOpen" | "openOnCut"
+> & { text: string };
+
+/** The frame of a patch written into a document, which the viewer opens as that text. */
+function TextPatchFrame({
+  title,
+  lang,
+  ...frame
+}: PatchFrameProps & { title?: string; lang: string }) {
+  const viewer = useAttachmentViewer();
+  // Already in the viewer, the patch is what it would open.
+  const inViewer = useViewerImage() !== null;
+  const open =
+    viewer !== null && !inViewer
+      ? () =>
+          viewer.open([{ kind: "inline", text: frame.text, lang, title }], 0)
+      : undefined;
   return (
     <FenceFrame
-      text={text}
+      {...frame}
       title={title}
-      icon={<FileDiffIcon />}
-      lang={title === undefined ? "patch" : undefined}
-      collapsible={collapsible && "measure"}
-      onOpen={
-        viewer !== null && !inViewer
-          ? () =>
-              viewer.open(
-                [
-                  {
-                    kind: "inline",
-                    text,
-                    lang: lang ?? "patch",
-                    title: title ?? "Patch",
-                  },
-                ],
-                0,
-              )
-          : undefined
+      lang={lang}
+      onOpen={open}
+      openOnCut={open}
+    />
+  );
+}
+
+/**
+ * The frame of a patch file drawn with no bar lent it: a file is named by its name, never by a
+ * tag, and the viewer opens the file, with its type, size and Download, not text taken out of it.
+ */
+function FilePatchFrame({
+  file,
+  meta,
+  ...frame
+}: PatchFrameProps & { file: FileSource }) {
+  const viewer = useAttachmentViewer();
+  const canPreview = useCanPreview(file);
+  const href = useViewHref(file);
+  const inViewer = useViewerImage() !== null;
+  const open =
+    viewer !== null && canPreview && !inViewer
+      ? () => viewer.show(file)
+      : undefined;
+  const size = file.size === undefined ? undefined : formatSize(file.size);
+  return (
+    <FenceFrame
+      {...frame}
+      title={file.name}
+      href={href}
+      downloadUrl={file.url}
+      meta={
+        size === undefined || meta === undefined ? (
+          (size ?? meta)
+        ) : (
+          <>
+            {size} · {meta}
+          </>
+        )
       }
-      actions={controls}
-    >
-      <div className="p-2 raymond:p-0">{body}</div>
-    </FenceFrame>
+      onOpen={open}
+      openOnCut={open}
+    />
   );
 }

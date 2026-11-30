@@ -38,6 +38,19 @@ const ICON: Record<ToolbarSize, string> = {
   default: "[&_svg]:size-4",
 };
 
+// A segment's intent stands a status colour in for the primary, as a
+// Button's does. At rest the segment stays a grey key, its icon in the
+// colour; chosen, it is held in the colour's tint, edged further into the
+// colour than a secondary button is, as a held key's edge steps toward the
+// words, its words the colour's ink.
+const INTENT = {
+  success: "[--primary:var(--success)]",
+  warning: "[--primary:var(--warning)]",
+  danger: "[--primary:var(--destructive)]",
+} as const;
+const INTENT_LOOK =
+  "not-aria-pressed:[&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink";
+
 interface Segment {
   label: React.ReactNode;
   disabled: boolean;
@@ -278,13 +291,23 @@ function SegmentedControl({
 /** One mode, pressed while it is the control's value. */
 function SegmentedControlItem({
   value,
+  intent,
   className,
   onClick,
   disabled,
   children,
   ref,
   ...props
-}: Omit<React.ComponentProps<"button">, "value"> & { value: string }) {
+}: Omit<React.ComponentProps<"button">, "value"> & {
+  value: string;
+  /**
+   * A status colour for a choice that carries a verdict (approve, request
+   * changes, reject): `success`, `warning`, or `danger` (the palette's
+   * destructive). Its icon takes the colour; chosen, the segment is held in
+   * the colour's tint rather than grey.
+   */
+  intent?: keyof typeof INTENT;
+}) {
   const context = React.useContext(SegmentedControlContext);
   const own = React.useRef<HTMLButtonElement>(null);
   const composed = useComposedRef(ref, own);
@@ -305,6 +328,7 @@ function SegmentedControlItem({
       type="button"
       disabled={disabled}
       data-slot="segmented-control-item"
+      data-intent={intent}
       aria-pressed={context.value === value}
       onClick={(event) => {
         onClick?.(event);
@@ -316,7 +340,8 @@ function SegmentedControlItem({
       // Each mode is a key, as a button is, the keys joined edge over edge
       // so one line parts two; the chosen one is held down, as a toggle
       // that is on is, its edge drawn over its neighbours'. Grey: the
-      // primary's tint would read as the view's primary action.
+      // primary's tint would read as the secondary button, an action; a
+      // segment with an intent is a verdict, and held in its colour's tint.
       // On touch at least the touch spacing wide: the segments join, so room
       // beside one would part them, and one holding only an icon would share
       // a tap.
@@ -328,6 +353,7 @@ function SegmentedControlItem({
           ? "text-ui-sm [&_svg]:size-3.5 raymond:py-1"
           : [textType(context.size), ICON[context.size]],
         "raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        intent && [INTENT[intent], INTENT_LOOK],
         className,
       )}
     >

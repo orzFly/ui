@@ -16,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { EmptyState } from "@orz/ui/components/empty-state";
+import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import {
   HoverCard,
@@ -79,9 +80,11 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
       <GroupHeading asChild>
         <h3>{title}</h3>
       </GroupHeading>
-      <Pane purpose="panel" frame="card" className="min-w-0 p-2">
-        {children}
-      </Pane>
+      <Frame asChild>
+        <Pane purpose="panel" className="min-w-0 p-2">
+          {children}
+        </Pane>
+      </Frame>
     </section>
   );
 }

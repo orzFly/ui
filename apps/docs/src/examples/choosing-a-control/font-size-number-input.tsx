@@ -1,3 +1,4 @@
+import { Frame } from "@orz/ui/components/frame";
 import { Label } from "@orz/ui/components/label";
 import { NumberInput } from "@orz/ui/components/number-input";
 import { Pane } from "@orz/ui/components/pane";
@@ -27,14 +28,16 @@ export function FontSizeNumberInput() {
           </span>
         </div>
       </div>
-      <Pane purpose="document" frame="inset">
-        <pre
-          className="overflow-x-auto p-3 font-mono leading-[1.6]"
-          style={{ fontSize }}
-        >
-          <code>{"function greet(name) {"}</code>
-        </pre>
-      </Pane>
+      <Frame inset asChild>
+        <Pane purpose="document">
+          <pre
+            className="overflow-x-auto p-3 font-mono leading-[1.6]"
+            style={{ fontSize }}
+          >
+            <code>{"function greet(name) {"}</code>
+          </pre>
+        </Pane>
+      </Frame>
     </div>
   );
 }

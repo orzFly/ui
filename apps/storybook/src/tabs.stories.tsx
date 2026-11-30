@@ -1,6 +1,6 @@
+import { FrameBar } from "@orz/ui/components/frame";
 import {
   Tabs,
-  TabsBar,
   TabsContent,
   TabsList,
   TabsTrigger,
@@ -54,14 +54,14 @@ export const Line: Story = {
 };
 
 /**
- * `variant="framed"`: the strip on a `TabsBar` and the panels joined in one frame, which a style
- * may draw as a property sheet. The bar holds whatever sits beside the tabs.
+ * `variant="framed"`: the set drawn as one `Frame`, the strip on its lid, a `FrameBar`, which
+ * holds whatever sits beside the tabs, and the panels below it.
  */
 export const Framed: Story = {
   args: { variant: "framed" },
   render: (args) => (
     <Tabs {...args}>
-      <TabsBar>
+      <FrameBar>
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="activity">Activity</TabsTrigger>
@@ -69,7 +69,7 @@ export const Framed: Story = {
             Settings
           </TabsTrigger>
         </TabsList>
-      </TabsBar>
+      </FrameBar>
       <TabsContent value="overview" className="p-4">
         The overview panel.
       </TabsContent>

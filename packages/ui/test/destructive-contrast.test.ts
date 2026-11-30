@@ -10,11 +10,10 @@ import { describe, expect, it } from "vitest";
 
 const source = (file: string) =>
   readFileSync(join(import.meta.dirname, "../src/components", file), "utf8");
-const BUTTON = source("button.tsx");
 const MENU = source("dropdown-menu.tsx");
 const BADGE = source("badge.tsx");
 
-/** WCAG AA for normal-size text, which every button, badge and menu label is. */
+/** WCAG AA for normal-size text, which every badge and menu label is. */
 const AA = 4.5;
 /** WCAG 1.4.11's floor for a graphical object such as a menu item's icon. */
 const NON_TEXT = 3;
@@ -116,7 +115,6 @@ function contrast(x: Rgb, y: Rgb): number {
 // re-measuring fails here instead of passing on a stale number.
 const MIX_CLASS =
   /text-\[color-mix\(in_oklab,var\(--destructive\),var\(--foreground\)_(\d+)%\)\]/;
-const MIX = MIX_CLASS.exec(BUTTON);
 
 /**
  * Rows kept below a floor on purpose, by test and row name, each holding the
@@ -124,19 +122,11 @@ const MIX = MIX_CLASS.exec(BUTTON);
  * that makes one worse still fails. Catppuccin paints its published colours
  * unadjusted (@orz/themes' src/themes/catppuccin.ts), and so do the
  * Prohibitorum themes (src/prohibitorum.ts there), whose Pro Matcha foreground
- * and Pro Lavender's Latte one pull the label toward the tint. On Catppuccin's
- * light side "default" is Latte and "mocha-gray" is Latte Gray.
+ * pulls the label toward the tint. On Catppuccin's light side "default" is
+ * Latte and "mocha-gray" is Latte Gray. The destructive button is the
+ * secondary in the danger intent, which test/intent-contrast.test.ts measures.
  */
 const EXEMPT: Record<string, Record<string, number>> = {
-  button: {
-    "catppuccin light default@0.2": 4.36,
-    "catppuccin light mocha-gray@0.2": 4.38,
-    "catppuccin dark frappe@0.3": 4.18,
-    "catppuccin dark frappe-gray@0.3": 4.13,
-    "pro-matcha light default@0.2": 4.32,
-    "pro-matcha dark default@0.3": 4.1,
-    "pro-lavender light default@0.2": 4.46,
-  },
   "badge success": {
     "catppuccin light default@0.2": 4.21,
     "catppuccin light mocha-gray@0.2": 4.19,
@@ -172,28 +162,6 @@ function failures(
     .map((name) => `stale exemption: ${name}`);
   return [...below, ...stale];
 }
-
-describe("destructive variant contrast", () => {
-  it("mixes --foreground into the label rather than using bare --destructive", () => {
-    expect(MIX).not.toBeNull();
-  });
-
-  it("clears AA in every palette and variant, on its resting and hover tints", () => {
-    const share = Number(MIX?.[1]) / 100;
-    const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
-      const destructive = oklab(tokens.destructive);
-      const label = srgb(mix(destructive, oklab(tokens.foreground), share));
-      const page = srgb(oklab(tokens.background));
-      // bg-destructive/10 + hover /20; dark: /20 + hover /30.
-      const tints = scheme === "dark" ? [0.2, 0.3] : [0.1, 0.2];
-      return tints.map((alpha) => ({
-        name: `${name}@${alpha}`,
-        ratio: contrast(label, over(srgb(destructive), page, alpha)),
-      }));
-    });
-    expect(failures("button", rows, AA)).toEqual([]);
-  });
-});
 
 describe("destructive menu item contrast", () => {
   const share = (state: string) => {

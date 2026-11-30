@@ -56,6 +56,7 @@ const twMerge = extendTailwindMerge({
         "raised",
         "sunken",
         "pressed",
+        "lift",
         "place",
         "surface",
         "surface-hover",

@@ -3,6 +3,7 @@ import {
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { CheckIcon, RotateCcwIcon, XIcon } from "lucide-react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 
@@ -47,4 +48,34 @@ export const Disabled: Story = {
       </SegmentedControlItem>
     </SegmentedControl>
   ),
+};
+
+/**
+ * A choice that carries a verdict gives each segment an `intent`: its icon
+ * takes the status colour, and the chosen one is held in that colour's tint.
+ */
+export const Intents: Story = {
+  args: { "aria-label": "Verdict", value: "changes" },
+  render: function Render(args, context) {
+    const update = argsUpdater(context);
+    return (
+      <SegmentedControl
+        {...args}
+        onValueChange={(value) => {
+          args.onValueChange?.(value);
+          update({ value });
+        }}
+      >
+        <SegmentedControlItem value="approve" intent="success">
+          <CheckIcon /> Approve
+        </SegmentedControlItem>
+        <SegmentedControlItem value="changes" intent="warning">
+          <RotateCcwIcon /> Request changes
+        </SegmentedControlItem>
+        <SegmentedControlItem value="reject" intent="danger">
+          <XIcon /> Reject
+        </SegmentedControlItem>
+      </SegmentedControl>
+    );
+  },
 };

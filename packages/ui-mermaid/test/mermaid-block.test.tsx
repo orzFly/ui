@@ -8,7 +8,12 @@ import {
   ContentRenderers,
   type ContentSource,
 } from "@orz/ui-content";
-import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
+import {
+  AttachmentViewerProvider,
+  attachmentCard,
+  type FileSource,
+  useAttachmentViewer,
+} from "@orz/ui-content/attachment";
 import {
   act,
   fireEvent,
@@ -118,15 +123,19 @@ describe("mermaid sources (T-523)", () => {
     expect(diagram?.style.getPropertyValue("--diagram-width")).toBe("1360px");
     expect(screen.queryByTestId("probe")).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    const toggle = screen.getByRole("button", { name: "Source" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
     const source = await screen.findByTestId("probe");
     expect(source.textContent).toBe(DIAGRAM);
     expect(source.dataset.lang).toBe("mermaid");
     expect(container.querySelector(".mermaid-diagram")).toBeNull();
-    const back = screen.getByRole("button", { name: "Diagram" });
-    expect(back.getAttribute("aria-pressed")).toBe("true");
+    // Its name never changes with its state: held down while the source shows.
+    expect(toggle.isConnected).toBe(true);
+    expect(toggle.textContent).toBe("Source");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.click(back);
+    fireEvent.click(toggle);
     expect(container.querySelector(".mermaid-diagram svg")).not.toBeNull();
     expect(
       screen
@@ -252,20 +261,48 @@ describe("a mermaid source's frame", () => {
   const slot = (root: Element, name: string) =>
     root.querySelector(`[data-slot=${name}]`);
 
-  it("keeps its toolbar up once drawn, and copies the source", async () => {
+  it("is headed from the first frame by its marker and tag, and Source joins once drawn", async () => {
+    let finish: () => void = () => {};
+    renderDiagram.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({ ok: true, svg: SVG, width: 1360, height: 164 });
+        }),
+    );
+    const container = mount(INLINE);
+    const head = slot(container, "content-header") as HTMLElement;
+    expect(head).not.toBeNull();
+    expect(slot(container, "fence-tools")).toBeNull();
+    expect(head.querySelector(".lucide-workflow")).not.toBeNull();
+    expect(within(head).getByText("mermaid")).toBeTruthy();
+    expect(within(head).queryByRole("button", { name: "Source" })).toBeNull();
+    expect(within(head).getByRole("button", { name: "Copy" })).toBeTruthy();
+
+    await act(async () => finish());
+    await drawn(container);
+    expect(slot(container, "content-header")).toBe(head);
+    expect(within(head).getByRole("button", { name: "Source" })).toBeTruthy();
+  });
+
+  it("copies the source from its header, in either view", async () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const container = mount(INLINE);
     await drawn(container);
-    const tools = slot(container, "fence-tools") as HTMLElement;
-    expect(tools.hasAttribute("data-always")).toBe(true);
-    expect(within(tools).getByRole("button", { name: "Source" })).toBeTruthy();
     expect(container.querySelectorAll("[data-slot=fence-frame]")).toHaveLength(
       1,
     );
+    const head = slot(container, "content-header") as HTMLElement;
+    vi.mocked(writeClipboard).mockClear();
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      fireEvent.click(within(head).getByRole("button", { name: "Copy" }));
     });
-    expect(writeClipboard).toHaveBeenCalledWith(DIAGRAM);
+    expect(writeClipboard).toHaveBeenLastCalledWith(DIAGRAM);
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    await act(async () => {
+      fireEvent.click(within(head).getByRole("button", { name: "Copy" }));
+    });
+    expect(writeClipboard).toHaveBeenLastCalledWith(DIAGRAM);
   });
 
   it("frames the source view a code renderer draws only once", async () => {
@@ -282,13 +319,18 @@ describe("a mermaid source's frame", () => {
     expect(screen.getAllByRole("button", { name: "Copy" })).toHaveLength(1);
   });
 
-  it("heads a titled source with a download of it", async () => {
+  it("heads a titled source with its name, and a download of it beside", async () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const container = mount({ ...INLINE, title: "flow.mmd" });
     await drawn(container);
     const head = slot(container, "content-header") as HTMLElement;
-    expect(head.querySelector('a[download="flow.mmd"]')).not.toBeNull();
+    // The name names; it never downloads.
+    const name = within(head).getByText("flow.mmd");
+    expect(name.closest("a")).toBeNull();
+    const download = within(head).getByRole("link", { name: "Download" });
+    expect(download.getAttribute("download")).toBe("flow.mmd");
     expect(within(head).getByRole("button", { name: "Source" })).toBeTruthy();
+    expect(within(head).queryByText("mermaid")).toBeNull();
   });
 
   it("cuts a long source, never the drawn diagram", async () => {
@@ -433,6 +475,29 @@ describe("a diagram in the viewer", () => {
     expect(screen.queryByRole("button", OPEN)).toBeNull();
   });
 
+  it("is offered from the first frame, before the diagram is drawn", async () => {
+    renderDiagram.mockImplementationOnce(() => new Promise(() => {}));
+    const container = mountInViewer(INLINE);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    expect(within(head).getByRole("button", OPEN)).toBeTruthy();
+    expect(within(head).queryByRole("button", { name: "Source" })).toBeNull();
+  });
+
+  it("stands Source left of Open, and Copy last", async () => {
+    const container = mountInViewer(INLINE);
+    await drawn(container);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    const names = within(head)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+      .filter((name) => !name?.startsWith("More actions"));
+    expect(names).toEqual(["Source", "Open in the viewer", "Copy"]);
+  });
+
   it("opens the diagram alone, zoomable, titled by the fence", async () => {
     const container = mountInViewer({ ...INLINE, title: "flow.mmd" });
     await drawn(container);
@@ -452,26 +517,60 @@ describe("a diagram in the viewer", () => {
     expect(container.querySelector(".mermaid-diagram")).not.toBeNull();
   });
 
-  it("names the diagram's type in the footer, and copies its source", async () => {
+  it("names the diagram's type in the footer, and copies its source from the title bar", async () => {
     const container = mountInViewer(INLINE);
     await drawn(container);
     fireEvent.click(screen.getByRole("button", OPEN));
     const dialog = await screen.findByRole("dialog");
     const footer = dialog.lastElementChild as HTMLElement;
     expect(within(footer).getByText("mermaid · flowchart")).toBeTruthy();
+    const bar = titleBar(dialog);
+    expect(within(dialog).getAllByRole("button", { name: "Copy" })).toEqual([
+      within(bar).getByRole("button", { name: "Copy" }),
+    ]);
     vi.mocked(writeClipboard).mockClear();
     await act(async () => {
-      fireEvent.click(within(footer).getByRole("button", { name: "Copy" }));
+      fireEvent.click(within(bar).getByRole("button", { name: "Copy" }));
     });
     expect(writeClipboard).toHaveBeenCalledWith(DIAGRAM);
   });
 
-  it("is titled Diagram when the fence names no file", async () => {
+  it("is named by its tag when the fence names no file", async () => {
     const container = mountInViewer(INLINE);
     await drawn(container);
     fireEvent.click(screen.getByRole("button", OPEN));
     const dialog = await screen.findByRole("dialog");
-    expect(within(dialog).getByRole("heading").textContent).toBe("Diagram");
+    expect(within(dialog).getByRole("heading").textContent).toBe("mermaid");
+  });
+
+  it("swaps the drawing for its source, flush, and takes the zoom with it", async () => {
+    const container = mountInViewer(INLINE);
+    await drawn(container);
+    fireEvent.click(screen.getByRole("button", OPEN));
+    const dialog = await screen.findByRole("dialog");
+    const canvas = await within(dialog).findByTestId("diagram-canvas");
+    await waitFor(() => {
+      expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+    });
+    const bar = titleBar(dialog);
+    const source = within(bar).getByRole("button", { name: "Source" });
+    const zoomIn = () => within(bar).queryByRole("button", { name: "Zoom in" });
+    expect(precedes(zoomIn(), source)).toBe(true);
+
+    fireEvent.click(source);
+    expect(source.getAttribute("aria-pressed")).toBe("true");
+    expect(within(dialog).queryByTestId("diagram-canvas")).toBeNull();
+    expect(zoomIn()).toBeNull();
+    const probe = within(dialog).getByTestId("probe");
+    expect(probe.textContent).toBe(DIAGRAM);
+    expect(flushPane(dialog)?.contains(probe)).toBe(true);
+
+    // Back to the drawing, the zoom returns where it stood, ahead of Source.
+    fireEvent.click(source);
+    expect(source.getAttribute("aria-pressed")).toBe("false");
+    expect(await within(dialog).findByTestId("diagram-canvas")).toBeTruthy();
+    expect(precedes(zoomIn(), source)).toBe(true);
+    expect(flushPane(dialog)).toBeNull();
   });
 
   it("shows the source and the error when the viewer's render fails", async () => {
@@ -484,8 +583,129 @@ describe("a diagram in the viewer", () => {
       await within(dialog).findByText("No diagram type detected"),
     ).toBeTruthy();
     expect(within(dialog).getByTestId("probe").textContent).toBe(DIAGRAM);
+    // Nothing drawn to switch from.
+    expect(
+      within(titleBar(dialog)).queryByRole("button", { name: "Source" }),
+    ).toBeNull();
+    expect(
+      flushPane(dialog)?.contains(within(dialog).getByTestId("probe")),
+    ).toBe(true);
   });
 });
+
+describe("a mermaid file", () => {
+  // Sized, as a text file has to be for a card or the viewer to draw it
+  // unasked.
+  const FILE: FileSource = {
+    kind: "file",
+    name: "flow.mmd",
+    size: 120,
+    load: async () => `${DIAGRAM}\n`,
+  };
+
+  beforeEach(() => {
+    result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
+  });
+
+  it("in a card puts Source and Copy in the card's header and draws the diagram bare", async () => {
+    const container = mount(FILE, {
+      renderers: [attachmentCard(), mermaidContent, probe],
+    });
+    await drawn(container);
+    // One frame, the card's.
+    expect(
+      container.querySelectorAll("[data-slot=content-frame]"),
+    ).toHaveLength(1);
+    expect(container.querySelector("[data-slot=fence-frame]")).toBeNull();
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    expect(head.querySelector(".lucide-workflow")).not.toBeNull();
+    const source = within(head).getByRole("button", { name: "Source" });
+    vi.mocked(writeClipboard).mockClear();
+    await act(async () => {
+      fireEvent.click(within(head).getByRole("button", { name: "Copy" }));
+    });
+    expect(writeClipboard).toHaveBeenLastCalledWith(DIAGRAM);
+    expect(
+      container
+        .querySelector(".mermaid-diagram")
+        ?.parentElement?.hasAttribute("data-content-flush"),
+    ).toBe(false);
+
+    // The source fills the card edge to edge.
+    fireEvent.click(source);
+    const probed = await screen.findByTestId("probe");
+    expect(probed.textContent).toBe(DIAGRAM);
+    expect(probed.parentElement?.hasAttribute("data-content-flush")).toBe(true);
+    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(within(head).getAllByRole("button", { name: "Copy" })).toHaveLength(
+      1,
+    );
+  });
+
+  it("in the viewer is the diagram alone, zoomable, with Source and Copy in the title bar", async () => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+    try {
+      render(
+        <ContentRenderers renderers={WITH_PROBE}>
+          <AttachmentViewerProvider>
+            <OpenFile file={FILE} />
+          </AttachmentViewerProvider>
+        </ContentRenderers>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Open the file" }));
+      const dialog = await screen.findByRole("dialog");
+      const canvas = await within(dialog).findByTestId("diagram-canvas");
+      await waitFor(() => {
+        expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+      });
+      expect(dialog.querySelector("[data-slot=fence-frame]")).toBeNull();
+      const bar = titleBar(dialog);
+      expect(within(bar).getByRole("button", { name: "Zoom in" })).toBeTruthy();
+      vi.mocked(writeClipboard).mockClear();
+      await act(async () => {
+        fireEvent.click(within(bar).getByRole("button", { name: "Copy" }));
+      });
+      expect(writeClipboard).toHaveBeenLastCalledWith(DIAGRAM);
+
+      fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
+      const probed = within(dialog).getByTestId("probe");
+      expect(probed.dataset.kind).toBe("inline");
+      expect(probed.textContent).toBe(DIAGRAM);
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
+});
+
+/** Opens the viewer on one file, as an app's attachment list would. */
+function OpenFile({ file }: { file: FileSource }) {
+  const viewer = useAttachmentViewer();
+  return (
+    <button type="button" onClick={() => viewer?.open([file], 0)}>
+      Open the file
+    </button>
+  );
+}
+
+function titleBar(dialog: HTMLElement): HTMLElement {
+  return dialog.querySelector("[data-slot=dialog-title-bar]") as HTMLElement;
+}
+
+/** What fills the viewer's pane edge to edge, as the pane reads it: its child marked flush. */
+function flushPane(dialog: HTMLElement): Element | null {
+  return dialog.querySelector("[data-slot=dialog-body] > [data-content-flush]");
+}
+
+/** Whether `a` comes before `b` in the document. */
+function precedes(a: Element | null, b: Element): boolean {
+  return (
+    a !== null &&
+    (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  );
+}
 
 // Runs last: the block keeps the first 2D context it gets, so the stub stays
 // in place for anything after it.

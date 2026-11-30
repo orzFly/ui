@@ -1,3 +1,4 @@
+import { Frame } from "@orz/ui/components/frame";
 import {
   Toolbar,
   ToolbarButton,
@@ -44,24 +45,26 @@ const RARE = [
 
 export function FormattingToolbar() {
   return (
-    <Toolbar fit frame="card" aria-label="Formatting">
-      {GROUPS.map(({ label, commands }) => (
-        <Fragment key={label}>
-          <ToolbarGroup label={label}>
-            {commands.map(({ label, Icon }) => (
-              <ToolbarButton key={label} aria-label={label}>
-                <Icon />
-              </ToolbarButton>
-            ))}
-          </ToolbarGroup>
-          <ToolbarSeparator decorative={false} />
-        </Fragment>
-      ))}
-      {RARE.map(({ label, Icon }) => (
-        <ToolbarButton key={label} aria-label={label}>
-          <Icon />
-        </ToolbarButton>
-      ))}
-    </Toolbar>
+    <Frame>
+      <Toolbar aria-label="Formatting">
+        {GROUPS.map(({ label, commands }) => (
+          <Fragment key={label}>
+            <ToolbarGroup label={label}>
+              {commands.map(({ label, Icon }) => (
+                <ToolbarButton key={label} aria-label={label}>
+                  <Icon />
+                </ToolbarButton>
+              ))}
+            </ToolbarGroup>
+            <ToolbarSeparator decorative={false} />
+          </Fragment>
+        ))}
+        {RARE.map(({ label, Icon }) => (
+          <ToolbarButton key={label} aria-label={label}>
+            <Icon />
+          </ToolbarButton>
+        ))}
+      </Toolbar>
+    </Frame>
   );
 }

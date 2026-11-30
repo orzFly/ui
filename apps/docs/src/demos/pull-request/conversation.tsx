@@ -1,5 +1,6 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
+import { Frame, FrameBar } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { List, ListItem } from "@orz/ui/components/list";
 import { Pane } from "@orz/ui/components/pane";
@@ -12,6 +13,12 @@ import { Separator } from "@orz/ui/components/separator";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import {
+  TITLE_KEEP_CHARS,
+  ToolbarFocusable,
+  ToolbarItem,
+  ToolbarItemText,
+} from "@orz/ui/components/toolbar";
+import {
   MarkdownEditor,
   type MarkdownEditorHandle,
 } from "@orz/ui-codemirror/components/markdown-editor";
@@ -23,7 +30,7 @@ import {
   RotateCwIcon,
   TextQuoteIcon,
 } from "lucide-react";
-import { type RefObject, useRef, useState } from "react";
+import { type RefObject, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "../../hydrated.tsx";
 import { StatusIcon, UserAvatar } from "./parts.tsx";
@@ -49,27 +56,32 @@ function Comment({
 }) {
   // Text selected in the body, and only there, can be quoted in a reply.
   const region = useSelectionRegion(author);
+  const headId = useId();
   return (
     <li className="grid grid-cols-[auto_1fr] gap-3">
-      <span className="mt-1.5">
+      <span className="mt-1">
         <UserAvatar login={author} size="default" />
       </span>
-      <Pane purpose="document" frame="card" asChild>
-        <article className="min-w-0">
-          <header className="flex flex-wrap items-baseline gap-x-1.5 border-b bg-muted/50 px-3 py-2 text-muted-foreground text-ui">
-            <span className="font-medium text-foreground">{author}</span>
-            {verb} <Timestamp value={at} />
+      <Frame asChild>
+        <article aria-labelledby={headId} className="min-w-0">
+          <FrameBar aria-labelledby={headId}>
+            <ToolbarItem flex keepChars={TITLE_KEEP_CHARS}>
+              <ToolbarItemText id={headId}>
+                <span className="font-medium text-foreground">{author}</span>{" "}
+                {verb} <Timestamp value={at} />
+              </ToolbarItemText>
+            </ToolbarItem>
             {author === PULL_REQUEST.author && (
-              <Badge variant="outline" className="ml-auto">
-                Author
-              </Badge>
+              <ToolbarItem>
+                <Badge variant="outline">Author</Badge>
+              </ToolbarItem>
             )}
-          </header>
-          <div ref={region} className="min-w-0 p-3">
+          </FrameBar>
+          <Pane ref={region} purpose="document" className="min-w-0 p-3">
             <Markdown className="text-ui">{body}</Markdown>
-          </div>
+          </Pane>
         </article>
-      </Pane>
+      </Frame>
     </li>
   );
 }
@@ -145,7 +157,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
     }, RERUN_MS);
   };
   return (
-    <Pane purpose="panel" frame="card" asChild>
+    <Frame asChild>
       <section aria-labelledby="merge-status" className="ml-11">
         <header className="flex flex-wrap items-start gap-3 p-3">
           <CircleXIcon className="mt-0.5 size-5 shrink-0 text-destructive" />
@@ -205,7 +217,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
           </p>
         </footer>
       </section>
-    </Pane>
+    </Frame>
   );
 }
 
@@ -240,27 +252,37 @@ function CommentForm({
       <span className="mt-1.5">
         <UserAvatar login={PULL_REQUEST_ME} size="default" />
       </span>
-      <Pane purpose="panel" frame="card" className="grid min-w-0 gap-2 p-2">
-        {/* CodeMirror measures the page, which a prerender has none of. */}
-        <ClientOnly fallback={<Skeleton className="h-20 w-full" />}>
-          <MarkdownEditor
-            ref={editor}
-            ariaLabel="Comment"
-            placeholder="Leave a comment in markdown…"
-            onSubmit={post}
-            onChange={(value) => {
-              if (value.trim() !== "") setMissing(false);
-            }}
-            className="max-h-[40dvh] min-h-20"
-          />
-        </ClientOnly>
-        <div className="flex items-center justify-end gap-3">
-          <p role="status" className="text-destructive text-ui">
-            {missing && "Write a comment first."}
-          </p>
-          <Button type="submit">Comment</Button>
-        </div>
-      </Pane>
+      <Frame className="min-w-0">
+        <Pane purpose="panel" className="p-2">
+          {/* CodeMirror measures the page, which a prerender has none of. */}
+          <ClientOnly fallback={<Skeleton className="h-20 w-full" />}>
+            <MarkdownEditor
+              ref={editor}
+              ariaLabel="Comment"
+              placeholder="Leave a comment in markdown…"
+              onSubmit={post}
+              onChange={(value) => {
+                if (value.trim() !== "") setMissing(false);
+              }}
+              className="max-h-[40dvh] min-h-20"
+            />
+          </ClientOnly>
+        </Pane>
+        <FrameBar side="bottom" aria-label="Comment">
+          <ToolbarItem flex className="justify-end pe-2">
+            <ToolbarItemText role="status" className="text-destructive">
+              {missing && "Write a comment first."}
+            </ToolbarItemText>
+          </ToolbarItem>
+          <ToolbarItem>
+            <ToolbarFocusable>
+              <Button type="submit" size="sm">
+                Comment
+              </Button>
+            </ToolbarFocusable>
+          </ToolbarItem>
+        </FrameBar>
+      </Frame>
     </form>
   );
 }

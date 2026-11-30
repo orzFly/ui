@@ -61,14 +61,10 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
-    file: "ui-asciinema/src/asciinema-player.tsx",
-    utility: "shadow-md",
-    reason: "the play glyph sits on the recording, which no style draws",
-  },
-  {
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
-    reason: "the play glyph sits on the video, which no style draws",
+    reason:
+      "the play disc sits on a frame of the video, which no style draws and which may be as light as the disc",
   },
   {
     file: "ui-content/src/attachment/compare-canvas.tsx",
@@ -209,6 +205,7 @@ const SHADOW_TOKENS = [
   "raised",
   "sunken",
   "pressed",
+  "lift",
   "place",
   "surface",
   "surface-hover",

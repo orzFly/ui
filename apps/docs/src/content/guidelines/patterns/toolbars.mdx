@@ -133,6 +133,14 @@ A strip that draws itself, such as a block's header or a dialog's title bar, is 
 `pane={false}`, which leaves its look to the strip's own classes; `size="xs"` gives its commands
 the smallest size.
 
+A block's header keeps one order, out from its name: the view's own commands, **Source**, the
+app's own, **Download**, **Open in the viewer** and **Copy**, then the `⋯`. The parts it shares
+with every block carry their own priorities, so they give way in the same order on every block:
+Download first, its priority the lowest; then the rest from the end, ⤢ before the view's
+commands; and Copy, whose priority is the highest, last of all. A toggle that is on, Source with
+the text showing, leaves after the other parts of its priority. See
+[Long content](/guidelines/patterns/long-content/) for what each part is.
+
 ## Set away from its default
 
 A filter in use changes what the rest of the page shows, so it is the part a reader most needs to

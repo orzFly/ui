@@ -17,6 +17,7 @@ import {
   DialogTitle,
   DialogTitleBar,
 } from "../src/components/dialog.tsx";
+import { FrameBar } from "../src/components/frame.tsx";
 import { InfoPopover } from "../src/components/info-popover.tsx";
 import { List, ListItem } from "../src/components/list.tsx";
 import { MediaControls } from "../src/components/media-controls.tsx";
@@ -324,12 +325,14 @@ describe("room on touch", () => {
     }
   });
 
-  it("makes a framed set's tabs the touch spacing tall, and leaves the rest as drawn", () => {
+  it("makes tabs on a frame's bar as tall as the bar, the touch spacing on touch, and leaves the rest as drawn", () => {
     render(
       <Tabs variant="framed" defaultValue="a">
-        <TabsList>
-          <TabsTrigger value="a">Framed</TabsTrigger>
-        </TabsList>
+        <FrameBar aria-label="Views">
+          <TabsList>
+            <TabsTrigger value="a">Framed</TabsTrigger>
+          </TabsList>
+        </FrameBar>
         <TabsContent value="a">
           <Tabs defaultValue="b">
             <TabsList>
@@ -339,9 +342,18 @@ describe("room on touch", () => {
         </TabsContent>
       </Tabs>,
     );
-    expect(classesOf(screen.getByRole("tab", { name: "Framed" }))).toContain(
-      "touch:min-h-touch",
+    const bar = screen.getByRole("toolbar", { name: "Views" });
+    expect(classesOf(bar)).toContain("touch:min-h-touch");
+    // Only on a bar, which the nested set's strip does not stand on.
+    expect(classesOf(screen.getByRole("tab", { name: "Framed" }))).toEqual(
+      expect.arrayContaining([
+        "in-data-frame-bar:min-h-row",
+        "in-data-frame-bar:touch:min-h-touch",
+      ]),
     );
+    expect(
+      screen.getByRole("tab", { name: "Nested" }).closest("[data-frame-bar]"),
+    ).toBeNull();
     expect(
       classesOf(screen.getByRole("tab", { name: "Nested" })),
     ).not.toContain("touch:min-h-touch");

@@ -1,21 +1,22 @@
 import { FenceFrame } from "@orz/ui-code";
 import {
+  ContentSourceToggle,
   useAttachmentViewer,
   useViewerImage,
 } from "@orz/ui-content/attachment";
-import { type CSSProperties, type ReactNode, useRef, useState } from "react";
-import { ErrorLine, OpenInViewer, SourceToggle } from "./diagram-parts.tsx";
+import { WorkflowIcon } from "lucide-react";
+import { type ReactNode, useRef, useState } from "react";
+import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
 import { useDiagram } from "./use-diagram.ts";
 
 /**
- * Mermaid source drawn as its diagram (T-523), in a code block's frame
- * (`FenceFrame`) with Copy. `sourceView` shows until the first render lands
- * — the renderer is a lazy chunk — and stays one click away afterwards, from
- * a toolbar that never hides, since it is the only way to the source. A
- * diagram that does not parse keeps its source on screen with the parser's
- * complaint under it. Within an `AttachmentViewerProvider` the toolbar also
- * opens the diagram in the viewer, where `mermaidContent` zooms it.
+ * Mermaid source drawn as its diagram (T-523), in a code block's frame (`FenceFrame`) headed by
+ * its name, or by its tag where it has none, with Copy. `sourceView` shows until the first render
+ * lands, the renderer being a lazy chunk; once drawn, Source switches to it and back. A diagram
+ * that does not parse keeps its source on screen with the parser's complaint under it, and has
+ * no drawing to switch from. Within an `AttachmentViewerProvider` the header also opens the
+ * diagram in the viewer, where `mermaidContent` zooms it.
  *
  * The colors are the theme tokens in effect on this element. The diagram is
  * drawn again whenever `useTheme()` reports a new theme, color scheme or
@@ -35,7 +36,7 @@ export function MermaidBlock({
    * there reads `useInFenceFrame` and leaves the frame and Copy to this block.
    */
   sourceView?: ReactNode;
-  /** A filename for the source, which the frame's header offers as a download. */
+  /** A filename for the source: the header's name, and what Download saves it as. */
   title?: string;
   /** Cuts the source shown at the shared cap, behind Show all; never the drawn diagram. */
   collapsible?: boolean;
@@ -59,35 +60,35 @@ export function MermaidBlock({
   return (
     <FenceFrame
       text={source}
+      lang="mermaid"
       title={title}
+      // Headed from the first frame, whatever the render answers, so
+      // nothing moves when it lands.
+      icon={<WorkflowIcon />}
       collapsible={collapsible && !drawn}
-      toolbarAlwaysVisible={diagram !== null}
+      onOpen={
+        viewer === null || inViewer
+          ? undefined
+          : () =>
+              viewer.open(
+                [
+                  {
+                    kind: "inline",
+                    text: source,
+                    lang: "mermaid",
+                    type: diagramType(source),
+                    title,
+                  },
+                ],
+                0,
+              )
+      }
       actions={
-        diagram !== null && (
-          <>
-            <SourceToggle
-              shown={showSource}
-              onToggle={() => setShowSource((shown) => !shown)}
-            />
-            {viewer !== null && !inViewer && (
-              <OpenInViewer
-                onOpen={() =>
-                  viewer.open(
-                    [
-                      {
-                        kind: "inline",
-                        text: source,
-                        lang: "mermaid",
-                        type: diagramType(source),
-                        title: title ?? "Diagram",
-                      },
-                    ],
-                    0,
-                  )
-                }
-              />
-            )}
-          </>
+        diagram === null ? undefined : (
+          <ContentSourceToggle
+            on={showSource}
+            onToggle={() => setShowSource((shown) => !shown)}
+          />
         )
       }
       className={className}
@@ -95,14 +96,10 @@ export function MermaidBlock({
       {/* The palette is read in here, off the colours the frame paints. */}
       <div ref={probe}>
         {drawn ? (
-          <div
-            className="mermaid-diagram overflow-x-auto p-4"
-            style={{ "--diagram-width": `${diagram.width}px` } as CSSProperties}
-            // mermaid's own output under securityLevel "strict", which runs
-            // labels through DOMPurify: markup survives, scripts and handlers
-            // do not.
-            // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by mermaid, see above
-            dangerouslySetInnerHTML={{ __html: diagram.svg }}
+          <ColumnDiagram
+            svg={diagram.svg}
+            width={diagram.width}
+            className="p-4"
           />
         ) : (
           sourceShown

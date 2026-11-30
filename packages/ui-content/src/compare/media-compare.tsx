@@ -1,17 +1,20 @@
-import { Pane } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
 import { Slider } from "@orz/ui/components/slider";
+import { useToolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
-import { ChevronsLeftRightIcon } from "lucide-react";
+import { ChevronsLeftRightIcon, ImageIcon } from "lucide-react";
 import {
+  type ComponentType,
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
   useState,
 } from "react";
+import { ContentOpen } from "../attachment/content-commands.tsx";
+import { ContentFrame, ContentHeader } from "../attachment/content-frame.tsx";
 import {
   COMPARE_MODES,
   type CompareMode,
@@ -34,6 +37,9 @@ export type CompareSide = {
 
 /** The side tags a comparison falls back to where nothing names them. */
 export const DEFAULT_COMPARE_LABELS = { before: "Before", after: "After" };
+
+/** What a comparison is called where nothing names it: in its header, and in the viewer's title. */
+export const UNTITLED_COMPARISON = "Comparison";
 
 const NAMES: Record<CompareMode, { long: string; short: string }> = {
   "2up": { long: "Side by side", short: "2-up" },
@@ -76,9 +82,22 @@ export type MediaCompareProps = {
   align?: "start" | "center";
   /** What shows through transparency: the viewer's checkerboard, or the page. Default `"checker"`. */
   backdrop?: "checker" | "page";
-  /** Named at the head's start, beside the modes. */
+  /** The marker's icon in the header: what the two are. Default an image's. */
+  icon?: ComponentType<{ className?: string }>;
+  /**
+   * The comparison's name, after the marker: a file name, or the two joined by an arrow, set in
+   * monospace. Default "Comparison", as the viewer calls an untitled pair.
+   */
   title?: ReactNode;
-  /** More controls at the head's end. */
+  /**
+   * Whether `title` is set in monospace, as a file name is. `false` for an author's own words.
+   * Default `true`.
+   */
+  mono?: boolean;
+  /**
+   * The comparison's own commands, after the modes and before ⤢ (a source toggle): toolbar parts
+   * themselves, wrapped in nothing, so they go into the header's ⋯ when short of room.
+   */
   actions?: ReactNode;
   /** Drawn in place of the comparison, with no mode pressed: a source view, an error. */
   replacement?: ReactNode;
@@ -90,8 +109,8 @@ export type MediaCompareProps = {
   defaultMode?: CompareMode;
   onModeChange?(mode: CompareMode): void;
   /**
-   * Given, each side's picture is a button opening both in a viewer, and
-   * its content has to be phrasing content to sit in one.
+   * Opens both in a viewer, from ⤢ in the header and from each side's picture, which is then a
+   * button and its content has to be phrasing content to sit in one.
    */
   onOpen?(): void;
   className?: string;
@@ -113,7 +132,9 @@ export function MediaCompare({
   after,
   align = "start",
   backdrop = "checker",
+  icon: Icon = ImageIcon,
   title,
+  mono = true,
   actions,
   replacement,
   modes = COMPARE_MODES,
@@ -137,20 +158,23 @@ export function MediaCompare({
   // overlay must not switch every other one sharing its mode back with it.
   const mode = overlayable && modes.includes(chosen) ? chosen : "2up";
   const choosable = modes.length > 1;
-  const head = choosable || title !== undefined || actions !== undefined;
+  const head =
+    choosable ||
+    title !== undefined ||
+    actions !== undefined ||
+    onOpen !== undefined;
 
   return (
-    <Pane
-      purpose="document"
-      frame="card"
+    <ContentFrame
       data-slot="media-compare"
       data-backdrop={backdrop}
-      className={cn("@container overflow-clip select-none", className)}
+      className={cn("@container select-none", className)}
     >
       {head && (
-        <Pane
-          purpose="toolbar"
-          className="flex min-w-0 items-center gap-2 border-b px-2 py-1.5"
+        <ContentHeader
+          icon={<Icon />}
+          name={title ?? UNTITLED_COMPARISON}
+          mono={title !== undefined && mono}
         >
           {choosable && (
             <CompareModes
@@ -160,17 +184,9 @@ export function MediaCompare({
               modes={modes}
             />
           )}
-          {title !== undefined && (
-            <span className="min-w-0 truncate text-muted-foreground text-ui-sm">
-              {title}
-            </span>
-          )}
-          {actions !== undefined && (
-            <span className="ms-auto flex shrink-0 items-center gap-1">
-              {actions}
-            </span>
-          )}
-        </Pane>
+          {actions}
+          {onOpen !== undefined && <ContentOpen onOpen={onOpen} />}
+        </ContentHeader>
       )}
       {replacement ??
         (mode === "2up" || before.size === null || after.size === null ? (
@@ -190,13 +206,15 @@ export function MediaCompare({
             backdrop={backdrop}
           />
         ))}
-    </Pane>
+    </ContentFrame>
   );
 }
 
 /**
  * The modes as one segmented control. The overlay three are off until both
- * sides have a size to line up; `mode` null presses none.
+ * sides have a size to line up; `mode` null presses none. On a toolbar, which
+ * makes a dropdown of it short of room, each says its name in full; off one,
+ * a narrow container shortens them.
  */
 export function CompareModes({
   mode,
@@ -211,6 +229,7 @@ export function CompareModes({
   modes?: readonly CompareMode[];
   className?: string;
 }) {
+  const inBar = useToolbar() !== null;
   return (
     <SegmentedControl
       aria-label="Comparison"
@@ -223,14 +242,20 @@ export function CompareModes({
           key={value}
           value={value}
           aria-label={NAMES[value].long}
-          title={NAMES[value].long}
+          title={inBar ? undefined : NAMES[value].long}
           disabled={value !== "2up" && !overlayable}
           className="whitespace-nowrap"
         >
-          <span className="@max-[26rem]:hidden">{NAMES[value].long}</span>
-          <span aria-hidden className="hidden @max-[26rem]:inline">
-            {NAMES[value].short}
-          </span>
+          {inBar ? (
+            NAMES[value].long
+          ) : (
+            <>
+              <span className="@max-[26rem]:hidden">{NAMES[value].long}</span>
+              <span aria-hidden className="hidden @max-[26rem]:inline">
+                {NAMES[value].short}
+              </span>
+            </>
+          )}
         </SegmentedControlItem>
       ))}
     </SegmentedControl>

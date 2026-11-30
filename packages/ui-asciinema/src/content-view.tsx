@@ -1,13 +1,25 @@
 import { Button } from "@orz/ui/components/button";
+import { cn } from "@orz/ui/lib/utils";
 import {
   ContentFallback,
   ContentLoading,
   type ContentProps,
   type ContentRendererProps,
   type ContentSource,
+  formatSize,
+  useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
-import { Download } from "lucide-react";
+import {
+  ContentDownload,
+  ContentHeader,
+  ContentName,
+  ContentOpen,
+  useAttachmentViewer,
+  useCanPreview,
+  useViewHref,
+} from "@orz/ui-content/attachment";
+import { FilePlayIcon } from "lucide-react";
 import { useMemo } from "react";
 import { AsciinemaPlayer } from "./asciinema-player.tsx";
 import { isCastError, scanCast } from "./cast.ts";
@@ -25,27 +37,49 @@ function TooLargeCast({ source, placement, className }: ContentProps) {
   );
 }
 
-function CastHeader({ source, title }: { source: FileSource; title?: string }) {
+/**
+ * The recording's name, size, Download and ⤢ over the player in a document. The viewer plays it
+ * bigger, so the name and ⤢ open it there; a cast's own title is the author's words, set as prose.
+ */
+function CastHeader({
+  source,
+  title,
+  placement,
+}: {
+  source: FileSource;
+  title?: string;
+  placement: ContentProps["placement"];
+}) {
+  const viewer = useAttachmentViewer();
+  const canPreview = useCanPreview(source);
+  const href = useViewHref(source);
+  const open =
+    viewer !== null && canPreview && placement === "document"
+      ? () => viewer.show(source)
+      : undefined;
   return (
-    // On touch as tall as Download's hit area, which the player clips.
-    <div className="flex items-center gap-2 border-b bg-card py-1 pr-1 pl-3 text-card-foreground text-ui-sm touch:min-h-touch">
-      <span className="min-w-0 flex-1 truncate" title={source.name}>
-        {title ?? source.name}
-      </span>
+    <ContentHeader
+      icon={<FilePlayIcon />}
+      name={
+        <ContentName href={href} onOpen={open}>
+          {title ?? source.name}
+        </ContentName>
+      }
+      mono={title === undefined}
+      meta={source.size === undefined ? undefined : formatSize(source.size)}
+    >
       {source.url !== undefined && (
-        <Button asChild size="xs" variant="ghost">
-          <a href={source.url} download={source.name}>
-            <Download />
-            Download
-          </a>
-        </Button>
+        <ContentDownload name={source.name} href={source.url} />
       )}
-    </div>
+      {open !== undefined && <ContentOpen href={href} onOpen={open} />}
+    </ContentHeader>
   );
 }
 
 function LoadedCast({ source, placement, className, Next }: CastProps) {
   const text = useSourceText(source);
+  // Lent a bar, the surface names the recording and holds its commands.
+  const lent = useContentTitleBar(source) !== undefined;
   const scan = useMemo(
     () =>
       text.status === "ready" && text.text.length <= CAST_MAX_BYTES
@@ -92,8 +126,22 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
   return (
     <AsciinemaPlayer
       cast={text.text}
-      header={<CastHeader source={source} title={scan.title} />}
-      className={className}
+      // The viewer's pane scrolls what is taller than it, which would take
+      // the bar out of sight under a tall terminal.
+      fit={placement === "viewer" ? "both" : "width"}
+      header={
+        lent ? undefined : (
+          <CastHeader
+            source={source}
+            title={scan.title}
+            placement={placement}
+          />
+        )
+      }
+      className={cn(
+        placement === "viewer" && "max-h-(--attachment-pane-height)",
+        className,
+      )}
     />
   );
 }

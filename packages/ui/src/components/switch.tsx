@@ -30,7 +30,7 @@ function Switch({
         className={cn(
           // Inset 2px (border and gap) inside the track, so its corner is the
           // track's less 2px and the two curves stay concentric.
-          "pointer-events-none block size-4 rounded-[max(0px,calc(var(--radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--lift))] ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%+1px)] data-[state=unchecked]:translate-x-px raymond:hidden",
+          "pointer-events-none block size-4 rounded-[max(0px,calc(var(--radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--shadow-lift))] ring-0 transition-transform data-[state=checked]:translate-x-[calc(100%+1px)] data-[state=unchecked]:translate-x-px raymond:hidden",
         )}
       />
     </SwitchPrimitive.Root>

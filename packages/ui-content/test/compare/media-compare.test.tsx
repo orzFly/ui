@@ -1,8 +1,17 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
+import { WorkflowIcon } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import {
   type CompareMode,
   CompareModeProvider,
+  CompareModes,
   type CompareSide,
   MediaCompare,
   type MediaCompareProps,
@@ -33,12 +42,13 @@ function renderCompare(props: Partial<MediaCompareProps> = {}) {
   );
 }
 
+/** The modes' own keys: on a toolbar the control also holds a dropdown's trigger and its probe. */
+const MODES = '[aria-label="Comparison"] [data-slot="segmented-control-item"]';
+
 const mode = (name: string, scope: HTMLElement | Document = document) =>
-  [
-    ...scope.querySelectorAll<HTMLButtonElement>(
-      '[aria-label="Comparison"] button',
-    ),
-  ].find((button) => button.getAttribute("aria-label") === name) ??
+  [...scope.querySelectorAll<HTMLButtonElement>(MODES)].find(
+    (button) => button.getAttribute("aria-label") === name,
+  ) ??
   (() => {
     throw new Error(`no ${name} button`);
   })();
@@ -193,8 +203,81 @@ describe("MediaCompare", () => {
     });
     const head = screen
       .getByRole("button", { name: "Source" })
-      .closest('[data-purpose="toolbar"]');
+      .closest('[data-slot="content-header"]');
     expect(head?.textContent).toContain("flow.mmd");
+  });
+
+  it("is a block as any other: a frame with a header, the marker first", () => {
+    const { container } = renderCompare({ title: "settings.svg" });
+    const frame = container.firstElementChild as HTMLElement;
+    expect(frame.dataset.slot).toBe("media-compare");
+    expect(frame.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["rounded-frame", "ring-1", "ring-key-edge"]),
+    );
+    const header = screen.getByRole("toolbar", { name: "settings.svg" });
+    expect(header.dataset.slot).toBe("content-header");
+    expect(
+      header
+        .querySelector("[data-slot=module-marker] svg")
+        ?.classList.contains("lucide-image"),
+    ).toBe(true);
+  });
+
+  it("takes the marker it is given", () => {
+    renderCompare({ title: "flow.mmd", icon: WorkflowIcon });
+    expect(
+      screen
+        .getByRole("toolbar", { name: "flow.mmd" })
+        .querySelector("[data-slot=module-marker] svg")
+        ?.classList.contains("lucide-workflow"),
+    ).toBe(true);
+  });
+
+  it("names an untitled comparison as the viewer does, in the body face", () => {
+    renderCompare({});
+    const header = screen.getByRole("toolbar", { name: "Comparison" });
+    const name = within(header).getByText("Comparison");
+    expect(name.className.split(/\s+/)).not.toContain("font-mono");
+  });
+
+  it("sets a title in monospace, and an author's own words in the body face", () => {
+    const { unmount } = renderCompare({ title: "settings.svg" });
+    expect(screen.getByText("settings.svg").className).toContain("font-mono");
+    unmount();
+    renderCompare({ title: "The new settings", mono: false });
+    expect(
+      screen.getByText("The new settings").className.split(/\s+/),
+    ).not.toContain("font-mono");
+  });
+
+  it("draws no header with nothing to put in it", () => {
+    const { container } = renderCompare({ modes: ["2up"] });
+    expect(container.querySelector("[data-slot=content-header]")).toBeNull();
+  });
+
+  it("names the modes in full on its header, and short in a narrow container off one", () => {
+    renderCompare();
+    const header = document.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    const keys = [
+      ...header.querySelectorAll<HTMLElement>(
+        "[data-slot=segmented-control-item]",
+      ),
+    ];
+    expect(keys.map((key) => key.textContent)).toEqual([
+      "Side by side",
+      "Swipe",
+      "Onion skin",
+      "Difference",
+    ]);
+    for (const key of keys) expect(key.hasAttribute("title")).toBe(false);
+    cleanup();
+
+    render(<CompareModes mode="2up" onModeChange={() => {}} overlayable />);
+    const side = mode("Side by side");
+    expect(side.title).toBe("Side by side");
+    expect(side.querySelector("[aria-hidden]")?.textContent).toBe("2-up");
   });
 
   it("draws both sides at one scale, the wider one filling the pane", () => {
@@ -263,8 +346,8 @@ describe("MediaCompare modes", () => {
   it("offers only the modes it is given, and none with one", () => {
     const { unmount } = renderCompare({ modes: ["2up", "swipe"] });
     expect(
-      [...document.querySelectorAll('[aria-label="Comparison"] button')].map(
-        (button) => button.getAttribute("aria-label"),
+      [...document.querySelectorAll(MODES)].map((button) =>
+        button.getAttribute("aria-label"),
       ),
     ).toEqual(["Side by side", "Swipe"]);
     unmount();
@@ -376,20 +459,25 @@ describe("MediaCompare modes", () => {
     expect(slot("compare-stage", fixed)).toBeNull();
   });
 
-  it("opens the viewer from either side's picture, given onOpen", () => {
+  it("opens the viewer from ⤢ and from either side's picture, given onOpen", () => {
     const onOpen = vi.fn();
     const { unmount } = renderCompare({ onOpen });
     const buttons = screen.getAllByRole("button", {
       name: "Open in the viewer",
     });
-    expect(buttons).toHaveLength(2);
-    // Each is the picture's box itself, the picture directly inside it.
-    for (const button of buttons) {
+    expect(buttons).toHaveLength(3);
+    const [open, ...boxes] = buttons;
+    // ⤢, in the header after the modes; it opens no menu of its own.
+    expect(open?.closest("[data-slot=content-header]")).not.toBeNull();
+    expect(open?.hasAttribute("aria-haspopup")).toBe(false);
+    // Each other is the picture's box itself, the picture directly inside it.
+    for (const button of boxes) {
       expect(button.dataset.slot).toBe("compare-box");
       expect(button.querySelector("img")?.parentElement).toBe(button);
     }
-    fireEvent.click(buttons[1] as HTMLElement);
-    expect(onOpen).toHaveBeenCalledTimes(1);
+    fireEvent.click(boxes[1] as HTMLElement);
+    fireEvent.click(open as HTMLElement);
+    expect(onOpen).toHaveBeenCalledTimes(2);
     unmount();
 
     renderCompare();

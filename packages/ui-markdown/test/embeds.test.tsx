@@ -259,6 +259,21 @@ describe("paragraphs carrying embeds", () => {
     expect(host?.querySelector(":scope > p")).toBeNull();
   });
 
+  it("spaces a block embed as a fence, in a box of the document's", async () => {
+    const { container } = render(
+      <ContentRenderers renderers={RENDERERS}>
+        <Markdown plugins={PLUGINS}>{"See ![outer](files/outer.md)"}</Markdown>
+      </ContentRenderers>,
+    );
+    await settle();
+    const box = container.querySelector(
+      ".markdown-paragraph > div.markdown-embed",
+    );
+    expect(
+      box?.querySelector(":scope > .markdown-body")?.textContent,
+    ).toContain("Outer body.");
+  });
+
   it("keeps a <p> around an inline embed", () => {
     const { container } = render(
       <ContentRenderers renderers={[chip]}>
@@ -269,6 +284,7 @@ describe("paragraphs carrying embeds", () => {
       "a.chip",
     );
     expect(container.querySelector(".markdown-paragraph")).toBeNull();
+    expect(container.querySelector(".markdown-embed")).toBeNull();
   });
 
   it("draws a deleted file as the deleted mark, inside a <p>", () => {

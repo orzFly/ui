@@ -17,6 +17,7 @@ import {
   STACKED_BELOW_REM,
   STRIP,
   SwipeHandle,
+  UNTITLED_COMPARISON,
 } from "../compare/media-compare.tsx";
 import {
   ContentTitleBarControls,
@@ -88,7 +89,7 @@ export function pairTitle(pair: ComparePair): string {
   const before = pair.before.file?.name;
   const after = pair.after.file?.name;
   if (before === undefined || after === undefined)
-    return after ?? before ?? "Comparison";
+    return after ?? before ?? UNTITLED_COMPARISON;
   return before === after ? after : `${before} → ${after}`;
 }
 

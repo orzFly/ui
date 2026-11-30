@@ -83,6 +83,27 @@ describe("MermaidCompare", () => {
     ).toEqual(["Before", "After"]);
   });
 
+  it("is headed by its marker, and by the filename given", async () => {
+    const container = mount(<MermaidCompare before={OLD} after={NEW} />);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    // From the first frame, while the source diff stands in.
+    expect(head).not.toBeNull();
+    expect(head.querySelector(".lucide-workflow")).not.toBeNull();
+    await waitFor(() => expect(drawn(container)).toHaveLength(2));
+    expect(container.querySelector("[data-slot=content-header]")).toBe(head);
+
+    const titled = mount(
+      <MermaidCompare before={OLD} after={NEW} title="flow.mmd" />,
+    );
+    await waitFor(() => expect(drawn(titled)).toHaveLength(2));
+    const name = within(
+      titled.querySelector("[data-slot=content-header]") as HTMLElement,
+    ).getByText("flow.mmd");
+    expect(name.getAttribute("title")).toBe("flow.mmd");
+  });
+
   it("tags its sides with the labels given", async () => {
     const container = mount(
       <MermaidCompare
@@ -115,14 +136,18 @@ describe("MermaidCompare", () => {
   it("switches to the source diff and back", async () => {
     const container = mount();
     await waitFor(() => expect(drawn(container)).toHaveLength(2));
-    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    const toggle = screen.getByRole("button", { name: "Source" });
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(toggle);
     expect(screen.getByTestId("fence-diff").textContent).toBe(
       `${OLD}\n---\n${NEW}`,
     );
     expect(drawn(container)).toHaveLength(0);
-    const back = screen.getByRole("button", { name: "Diagram" });
-    expect(back.getAttribute("aria-pressed")).toBe("true");
-    fireEvent.click(back);
+    // Its name never changes with its state: held down while the source shows.
+    expect(toggle.textContent).toBe("Source");
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(drawn(container)).toHaveLength(2);
     expect(screen.queryByTestId("fence-diff")).toBeNull();
   });
@@ -177,7 +202,7 @@ describe("MermaidCompare", () => {
     );
   });
 
-  it("opens both, drawn, in the viewer from either picture or the toolbar", async () => {
+  it("opens both, drawn, in the viewer from either picture or the header", async () => {
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
     const container = mount(
@@ -187,8 +212,16 @@ describe("MermaidCompare", () => {
     );
     await waitFor(() => expect(drawn(container)).toHaveLength(2));
     const opens = screen.getAllByRole("button", { name: "Open in the viewer" });
-    // The two pictures, and the toolbar's button.
+    // The header's ⤢, after Source, and the two pictures.
     expect(opens).toHaveLength(3);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    const commands = within(head)
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label") ?? button.textContent)
+      .filter((name) => !name?.startsWith("More actions"));
+    expect(commands).toEqual(["Source", "Open in the viewer"]);
     fireEvent.click(opens[0] as HTMLElement);
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).getByRole("heading").textContent).toBe("flow.mmd");
@@ -255,7 +288,7 @@ describe("MermaidCompare", () => {
       const opens = screen.getAllByRole("button", {
         name: "Open in the viewer",
       });
-      // Each comparison's two pictures and its toolbar's button.
+      // Each comparison's ⤢ in its header, then its two pictures.
       fireEvent.click(opens[3] as HTMLElement);
       const dialog = await screen.findByRole("dialog");
       const heading = () => within(dialog).getByRole("heading").textContent;

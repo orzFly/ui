@@ -365,6 +365,7 @@ class Parser {
     return {
       value: rootValue,
       source: text,
+      format: this.dialect,
       facts: (container, key) => {
         if (container === null) return root;
         const table = tables.get(container);

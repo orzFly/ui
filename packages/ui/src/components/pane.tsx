@@ -49,13 +49,6 @@ type PaneEdge = "top" | "bottom" | "start" | "end" | "none";
  */
 type PaneDocked = "top" | "bottom" | "start" | "end" | "fill" | "none";
 
-/**
- * A pane set in the flow of another rather than filling a region: `card`
- * for what someone wrote or fills in (a comment, a reply box), `inset` for a
- * sample shown on its own (a preview of an editor's text).
- */
-type PaneFrame = "card" | "inset";
-
 const BREAKPOINTS: readonly PaneBreakpoint[] = [
   "initial",
   "sm",
@@ -68,16 +61,16 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // is read and worked on, each pane the app sets beside another, is a card a
 // module gap from the next, and a sidebar, the way around, stands on the
 // ground between them with no fill or rule of its own. A part that paints
-// the ground it sits on (bg-background) paints its card's. On a phone the
-// app is one sheet, the screen, with no ground round it. Inside a card it
-// rules off each edge a pane meets another at, and fills a sidebar only
-// while it stands beside the rest: a sidebar that fills a phone's screen,
-// or sits above the rest, is no column. A titlebar heads its window
-// and a status bar runs along its foot, so their rules are their own. On
-// touch a toolbar and a titlebar are at least the touch spacing tall, so a box
-// that clips at their edge leaves their controls' whole; the room at their
-// ends is the caller's padding. Every class is written out whole, for
-// Tailwind to find.
+// the ground it sits on (bg-background) paints its card's, or in a window
+// the window's. On a phone the app is one sheet, the screen, with no ground
+// round it. Inside a card it rules off each edge a pane meets another at,
+// and fills a sidebar only while it stands beside the rest: a sidebar that
+// fills a phone's screen, or sits above the rest, is no column. A titlebar
+// heads its window and a status bar runs along its foot, so their rules are
+// their own. On touch a toolbar and a titlebar are at least the touch
+// spacing tall, so a box that clips at their edge leaves their controls'
+// whole; the room at their ends is the caller's padding. Every class is
+// written out whole, for Tailwind to find.
 const LOOK: Record<PanePurpose, string> = {
   app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:overflow-clip md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:rounded-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:border md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:bg-card md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:shadow-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:[--background:var(--card)] md:[&>[data-purpose=sidebar]]:border-0 md:[&>[data-purpose=sidebar]]:bg-transparent",
   banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
@@ -86,7 +79,7 @@ const LOOK: Record<PanePurpose, string> = {
   statusbar: "border-t text-muted-foreground text-ui-sm",
   sidebar: "",
   panel: "",
-  window: "bg-popover shadow-overlay",
+  window: "bg-popover shadow-overlay [--background:var(--popover)]",
   titlebar: "border-b border-border/60 touch:min-h-touch",
 };
 
@@ -197,16 +190,6 @@ const DOCKED: Record<PaneBreakpoint, Record<PaneDocked, string>> = {
   },
 };
 
-// Under raymond a card framed on the face is etched, as a group box's edge
-// is, and an inset sample a sunken well in the window colour, as the
-// Display Properties' preview is; a document's well takes the card's place
-// on a document.
-const FRAME: Record<PaneFrame, string> = {
-  card: "rounded-surface border bg-card text-card-foreground shadow-surface raymond:border-(--3d-shadow) raymond:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)]",
-  inset:
-    "rounded-frame border bg-muted/40 raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken",
-};
-
 /** Each breakpoint a value is given at, smallest first. */
 function steps<T extends string>(
   value: PaneResponsive<T>,
@@ -289,7 +272,6 @@ function Pane({
   purpose,
   edge = "none",
   docked = "none",
-  frame,
   asChild = false,
   className,
   ...props
@@ -299,8 +281,6 @@ function Pane({
   edge?: PaneResponsive<PaneEdge>;
   /** A `window`'s: the edge of the window it is docked against. */
   docked?: PaneResponsive<PaneDocked>;
-  /** Set in the flow of another pane, framed on its own. */
-  frame?: PaneFrame;
   asChild?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : "div";
@@ -311,7 +291,6 @@ function Pane({
       className={cn(
         LOOK[purpose],
         purpose === "window" && dockedClasses(docked),
-        frame && FRAME[frame],
         edgeClasses(edge, purpose === "sidebar"),
         PURPOSE[purpose],
         className,
@@ -326,7 +305,6 @@ export {
   type PaneBreakpoint,
   type PaneDocked,
   type PaneEdge,
-  type PaneFrame,
   type PanePurpose,
   type PaneResponsive,
 };

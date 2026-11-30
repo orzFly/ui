@@ -75,7 +75,7 @@ function ReadingPage({
       >
         <Pane
           purpose="document"
-          className="bg-card py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:px-10 md:py-10 md:shadow-surface xl:mr-0"
+          className="bg-card py-8 [--background:var(--card)] pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:px-10 md:py-10 md:shadow-surface xl:mr-0"
         >
           {children}
         </Pane>

@@ -1,5 +1,5 @@
+import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
-import { Pane } from "@orz/ui/components/pane";
 import { codeContent } from "@orz/ui-code";
 import { MermaidBlock, mermaidContent } from "@orz/ui-mermaid";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -120,15 +120,16 @@ export const Kinds: Story = {
   ),
 };
 
-/** A source that names a file heads the frame with it; the name downloads the source. */
+/** A source that names a file heads the frame with it, and Download saves the source under it. */
 export const Title: Story = {
   decorators: [withWidth("max-w-3xl")],
   args: { title: "request-flow.mmd" },
 };
 
 /**
- * Within an `AttachmentViewerProvider` the toolbar opens the diagram in the viewer, where
- * `mermaidContent` zooms and pans it as an image is, drawn as vectors at every zoom.
+ * Within an `AttachmentViewerProvider` ⤢ in the header opens the diagram in the viewer, where
+ * `mermaidContent` zooms and pans it as an image is, drawn as vectors at every zoom, with its
+ * source a toggle away.
  */
 export const Viewer: Story = {
   args: { source: WIDE, title: "steps.mmd" },
@@ -143,9 +144,9 @@ export const Viewer: Story = {
 export const Wide: Story = {
   decorators: [
     (Story) => (
-      <Pane purpose="panel" frame="card" className="max-w-xl p-3">
+      <Frame className="max-w-xl p-3">
         <Story />
-      </Pane>
+      </Frame>
     ),
   ],
   args: { source: WIDE },

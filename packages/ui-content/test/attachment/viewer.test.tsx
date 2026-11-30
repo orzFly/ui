@@ -20,6 +20,7 @@ import {
   type ContentRenderer,
   ContentRenderers,
   ContentTitleBarControls,
+  ContentTitleBarCopy,
   preloadRenderers,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   useContentStatusBar,
@@ -127,8 +128,26 @@ describe("AttachmentViewer paging", () => {
     ]) {
       expect(screen.getByRole("button", { name })).toBeTruthy();
     }
-    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
-    expect(screen.getByRole("button", { name: "Restore size" })).toBeTruthy();
+    // A toggle, named the same either way, held down while it fills the window.
+    const maximize = screen.getByRole("button", { name: "Maximize" });
+    expect(maximize.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(maximize);
+    expect(maximize.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("button", { name: "Restore size" })).toBeNull();
+  });
+
+  it("names the paging arrows and Close in tooltips", async () => {
+    render(<Controlled initial={{ items: ITEMS, index: 0 }} />);
+    await act(async () => {});
+    const tooltips = () =>
+      [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
+        (tooltip) => tooltip.firstChild?.textContent,
+      );
+    for (const name of ["Previous attachment", "Next attachment", "Close"]) {
+      act(() => screen.getByRole("button", { name }).focus());
+      await act(async () => {});
+      expect(tooltips()).toContain(name);
+    }
   });
 
   it("hides the counter and the paging buttons for one item", () => {
@@ -193,28 +212,55 @@ describe("AttachmentViewer body", () => {
       within(dialog).getByText("This file is too large to preview."),
     ).toBeTruthy();
     expect(within(dialog).getByText("Previews stop at 10 MB.")).toBeTruthy();
-    expect(within(dialog).getByText("Download")).toBeTruthy();
+    expect(within(dialog).getByRole("link", { name: "Download" })).toBeTruthy();
   });
 
   it.each([
     ["a .zip", file("bundle.zip", { size: 10 })],
     ["a size-less .txt", file("notes.txt")],
-  ])("shows the download pane for %s", (_, f) => {
-    const dialog = body(f);
-    expect(within(dialog).queryByTestId("stub")).toBeNull();
-    expect(
-      within(dialog).getByText("No inline preview for this file type."),
-    ).toBeTruthy();
-  });
+  ])(
+    "shows the download pane for %s, with the title bar's one Download",
+    (_, f) => {
+      const dialog = body(f);
+      expect(within(dialog).queryByTestId("stub")).toBeNull();
+      expect(
+        within(dialog).getByText("No inline preview for this file type."),
+      ).toBeTruthy();
+      expect(
+        within(dialog).getAllByRole("link", { name: "Download" }),
+      ).toHaveLength(1);
+    },
+  );
 
   it("omits Download for a file with no url", () => {
     const dialog = body({ kind: "file", name: "bundle.zip" });
     expect(within(dialog).queryByText("Download")).toBeNull();
+    expect(within(dialog).queryByRole("link", { name: "Download" })).toBeNull();
   });
 
-  it("prints the type and size in the footer", () => {
+  it("puts Download in the title bar, and only the type and size in the footer", () => {
     const dialog = body(file("notes.txt", { mime: "text/plain", size: 1536 }));
-    expect(within(dialog).getByText("text/plain · 1.5 KB")).toBeTruthy();
+    const download = within(
+      screen.getByRole("toolbar", { name: "notes.txt" }),
+    ).getByRole("link", { name: "Download" });
+    expect(download.getAttribute("href")).toBe(
+      "https://app.example/files/notes.txt",
+    );
+    expect(download.getAttribute("download")).toBe("notes.txt");
+    const footer = dialog.lastElementChild as HTMLElement;
+    expect(within(footer).getByText("text/plain · 1.5 KB")).toBeTruthy();
+    expect(footer.querySelector("a, button")).toBeNull();
+  });
+
+  it("names a file in monospace and marks it by its kind", () => {
+    body(file("fix.patch", { mime: "text/x-patch", size: 10 }));
+    const bar = screen.getByRole("toolbar", { name: "fix.patch" });
+    expect(within(bar).getByText("fix.patch").className).toContain("font-mono");
+    expect(
+      bar
+        .querySelector("[data-slot=module-marker] svg")
+        ?.classList.contains("lucide-file-diff"),
+    ).toBe(true);
   });
 });
 
@@ -298,21 +344,30 @@ describe("AttachmentViewerProvider", () => {
     expect(title()).toBe("b.txt");
   });
 
-  it("offers Open in new tab when viewHref gives a URL", () => {
-    const dialog = renderProvider(ITEMS[0] as FileSource, {
+  it("offers Open in new tab in the title bar when viewHref gives a URL", () => {
+    renderProvider(ITEMS[0] as FileSource, {
       viewHref: (f) => `https://app.example/view/${f.name}`,
     });
-    const link = within(dialog).getByText("Open in new tab").closest("a");
-    expect(link?.getAttribute("href")).toBe("https://app.example/view/a.txt");
-    expect(link?.getAttribute("target")).toBe("_blank");
+    const bar = screen.getByRole("toolbar", { name: "a.txt" });
+    const link = within(bar).getByRole("link", { name: "Open in new tab" });
+    expect(link.getAttribute("href")).toBe("https://app.example/view/a.txt");
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    // Download, then the new tab, as a block's Download stands before its ⤢.
+    const links = [...bar.querySelectorAll("a")].map((a) =>
+      a.getAttribute("aria-label"),
+    );
+    expect(links).toEqual(["Download", "Open in new tab"]);
   });
 
   it("leaves Open in new tab out when viewHref gives undefined", () => {
     const dialog = renderProvider(ITEMS[0] as FileSource, {
       viewHref: () => undefined,
     });
-    expect(within(dialog).queryByText("Open in new tab")).toBeNull();
-    expect(within(dialog).getByText("Download")).toBeTruthy();
+    expect(
+      within(dialog).queryByRole("link", { name: "Open in new tab" }),
+    ).toBeNull();
+    expect(within(dialog).getByRole("link", { name: "Download" })).toBeTruthy();
   });
 
   it("applies its own text caps", () => {
@@ -727,15 +782,27 @@ describe("AttachmentViewer, lending its bars", () => {
     expect(status()?.className).toContain("empty:hidden");
   });
 
-  it("parts the renderer's controls from its own by a rule, only when it put some", async () => {
+  it("parts the item's own commands from the viewer's by a rule, whenever it has any", async () => {
     render(
-      <Lending items={[file("a.txt", { size: 10 }), file("tools.bar.rep")]} />,
+      <Lending
+        items={[
+          file("a.txt", { size: 10, url: undefined }),
+          file("tools.bar.rep", { url: undefined }),
+          file("b.txt", { size: 10 }),
+        ]}
+      />,
     );
     await act(async () => {});
+    // Nothing lent, nothing to download.
     expect(separators()).toHaveLength(0);
     fireEvent.click(screen.getByLabelText("Next attachment"));
     await act(async () => {});
     expect(screen.getByRole("button", { name: "Tool" })).toBeTruthy();
+    expect(separators()).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Next attachment"));
+    await act(async () => {});
+    expect(screen.queryByRole("button", { name: "Tool" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
     expect(separators()).toHaveLength(1);
   });
 
@@ -753,60 +820,100 @@ describe("AttachmentViewer, lending its bars", () => {
   });
 });
 
-describe("AttachmentViewer footer", () => {
-  const inline = (extra: { type?: string } = {}) =>
+describe("AttachmentViewer, inline text", () => {
+  const SOURCE = "flowchart LR\n  A --> B";
+  const inline = (
+    extra: { type?: string; title?: string; lang?: string } = {},
+  ) =>
     render(
       <Controlled
         initial={{
-          items: [
-            {
-              kind: "inline",
-              text: "flowchart LR\n  A --> B",
-              lang: "mermaid",
-              ...extra,
-            },
-          ],
+          items: [{ kind: "inline", text: SOURCE, lang: "mermaid", ...extra }],
           index: 0,
         }}
       />,
     );
-  // The title falls back to the language too.
   const footer = () =>
     screen.getByRole("dialog").lastElementChild as HTMLElement;
 
-  it("names inline text's language and type, and copies the text", async () => {
+  it("names the language and type in the footer, and copies the text from the title bar", async () => {
     inline({ type: "flowchart" });
     expect(within(footer()).getByText("mermaid · flowchart")).toBeTruthy();
+    expect(footer().querySelector("a, button")).toBeNull();
+    const bar = screen.getByRole("toolbar", { name: "mermaid" });
     await act(async () => {
-      fireEvent.click(within(footer()).getByRole("button", { name: "Copy" }));
+      fireEvent.click(within(bar).getByRole("button", { name: "Copy" }));
     });
-    expect(writeClipboard).toHaveBeenCalledWith("flowchart LR\n  A --> B");
+    expect(writeClipboard).toHaveBeenCalledWith(SOURCE);
   });
 
-  it("names inline text's language alone when it gives no type", () => {
+  it("names the language alone in the footer when it gives no type", () => {
     inline();
     expect(within(footer()).getByText("mermaid")).toBeTruthy();
   });
 
-  it("gives every action a touch target", () => {
-    const { unmount } = render(
-      <ContentRenderers renderers={RENDERERS}>
-        <AttachmentViewerProvider
-          viewHref={(f) => `https://app.example/view/${f.name}`}
-        >
-          <Opener target={ITEMS[0] as FileSource} />
-        </AttachmentViewerProvider>
+  it("draws no footer for text with neither a language nor a type", () => {
+    inline({ lang: undefined });
+    expect(
+      screen.getByRole("dialog").querySelector("[data-slot=viewer-status]"),
+    ).toBeNull();
+  });
+
+  it.each([
+    [{ title: "flow.mmd" }, "flow.mmd"],
+    [{}, "mermaid"],
+    [{ lang: undefined }, "text"],
+  ])("names the item as its block's header does: %o is %s", (extra, name) => {
+    inline(extra);
+    const title = screen.getByRole("heading");
+    expect(title.textContent).toBe(name);
+    expect(within(title).getByText(name).className).toContain("font-mono");
+  });
+
+  it("marks the item by its tag's kind", () => {
+    inline({ lang: "diff" });
+    const marker = screen
+      .getByRole("toolbar", { name: "diff" })
+      .querySelector("[data-slot=module-marker] svg");
+    expect(marker?.classList.contains("lucide-file-diff")).toBe(true);
+  });
+
+  it("copies what the renderer lent instead, drawing one Copy", async () => {
+    // Lends the text with a mark, so its Copy is told from the viewer's own.
+    const lender: ContentRenderer = {
+      name: "lender",
+      accepts: (source) => source.kind === "inline",
+      Component: ({ source }) => {
+        const slot = useContentTitleBar(source);
+        return slot === undefined || source.kind !== "inline" ? null : (
+          <ContentTitleBarCopy slot={slot} text={`lent:${source.text}`} />
+        );
+      },
+    };
+    render(
+      <ContentRenderers renderers={[lender]}>
+        <AttachmentViewer
+          state={{
+            items: [{ kind: "inline", text: SOURCE, lang: "mermaid" }],
+            index: 0,
+          }}
+          onNavigate={() => {}}
+          onClose={() => {}}
+        />
       </ContentRenderers>,
     );
-    fireEvent.click(screen.getByText("open"));
-    const links = [
-      screen.getByText("Open in new tab").closest("a"),
-      screen.getByText("Download").closest("a"),
-    ];
-    for (const link of links)
-      expect(link?.className).toContain("touch:hit-area");
-    unmount();
+    await act(async () => {});
+    const copies = screen.getAllByRole("button", { name: "Copy" });
+    expect(copies).toHaveLength(1);
+    await act(async () => {
+      fireEvent.click(copies[0] as HTMLElement);
+    });
+    expect(writeClipboard).toHaveBeenCalledWith(`lent:${SOURCE}`);
+  });
+});
 
+describe("AttachmentViewer footer", () => {
+  it("gives a comparison's per-side actions a touch target", () => {
     const image = (name: string) =>
       ({
         label: name,
@@ -824,5 +931,26 @@ describe("AttachmentViewer footer", () => {
     expect(
       screen.getByRole("link", { name: "Download v1" }).className,
     ).toContain("touch:hit-area");
+    // The title bar has no Download of its own for a pair: the footer says
+    // which side each acts on.
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+  });
+
+  it("gives the title bar's links a touch target", () => {
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider
+          viewHref={(f) => `https://app.example/view/${f.name}`}
+        >
+          <Opener target={ITEMS[0] as FileSource} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    fireEvent.click(screen.getByText("open"));
+    for (const name of ["Open in new tab", "Download"]) {
+      expect(screen.getByRole("link", { name }).className).toContain(
+        "touch:hit-area",
+      );
+    }
   });
 });

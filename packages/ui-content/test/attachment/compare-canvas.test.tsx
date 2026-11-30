@@ -277,7 +277,10 @@ describe("the viewer's comparison", () => {
     expect(before.getAttribute("download")).toBe("login.png");
     expect(after.getAttribute("download")).toBe("sign-in.png");
     expect(screen.getByText("image/png · 48 KB → 52 KB")).toBeTruthy();
-    expect(screen.queryByText("Open in new tab")).toBeNull();
+    // The pair is what is looked at: no new tab, and no Download that would
+    // not say which side it takes.
+    expect(screen.queryByRole("link", { name: "Open in new tab" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
   });
 
   it("pages through the comparisons in order and wraps round", () => {
@@ -408,8 +411,9 @@ describe("the viewer's comparison of drawings", () => {
   it("stays stacked once maximized in a narrow canvas", () => {
     narrow();
     render(<Viewer pairs={[DRAWINGS]} />);
-    fireEvent.click(screen.getByRole("button", { name: "Maximize" }));
-    expect(screen.getByRole("button", { name: "Restore size" })).toBeTruthy();
+    const maximize = screen.getByRole("button", { name: "Maximize" });
+    fireEvent.click(maximize);
+    expect(maximize.getAttribute("aria-pressed")).toBe("true");
     expect(canvas().dataset.direction).toBe("column");
   });
 

@@ -39,6 +39,10 @@ java.lang.IllegalStateException: item 7 has no owner
 \t... 23 more
 Done in 3.2s.
 \`\`\`
+
+\`\`\`log deploy.log
+${largeLog(40)}
+\`\`\`
 `;
 
 /** `@orz/ui-ansi`'s renderers, registered with `@orz/ui-content`. */
@@ -75,8 +79,9 @@ export const Ansi: Story = {
 };
 
 /**
- * A `log` fence in `<Markdown>`, drawn by registering `@orz/ui-ansi`'s `logContent` before
- * `codeContent`, which would otherwise draw it with its `log` grammar.
+ * `log` fences in `<Markdown>`, drawn by registering `@orz/ui-ansi`'s `logContent` before
+ * `codeContent`, which would otherwise draw them with its `log` grammar. Each is a block named by
+ * its title or its tag, and one past 30 lines is cut, its bar showing the rest in place.
  */
 export const Log: Story = {
   render: () => <Markdown>{LOG_FENCE}</Markdown>,

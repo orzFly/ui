@@ -27,9 +27,10 @@ with.
 ```
 
 Import it after `@orz/ui/styles.css`. It holds the `.markdown-body` typography, in
-`@layer components`, and no Tailwind directives: the package's own elements use no utility classes,
-and the one exception, the Retry button, is `@orz/ui`'s `Button`, which `@orz/ui/styles.css`
-already registers.
+`@layer components`, and no Tailwind directives: what the package draws beyond it is `@orz/ui`'s
+and `@orz/ui-content`'s components, whose stylesheets register their own classes, and the few
+utility classes of its own are ones `@orz/ui`'s files carry too, so `@orz/ui/styles.css` already
+generates them.
 
 ## `<Markdown>`
 
@@ -208,12 +209,13 @@ function Doc({ source }: { source: string }) {
   below that `<Markdown>`'s. In
   `"document"` placement, a document deeper than `maxDepth` (else the provider's `maxDepth`, else
   1) is a link: a document inside a document shows its own documents as links, which is what stops
-  a document that embeds itself. A `"viewer"` placement is never limited. A "source" toggle in the
+  a document that embeds itself. A `"viewer"` placement is never limited. A Source toggle in the
   title bar a surface lends (the viewer, `attachmentCard`) swaps the rendered document for its
-  source, drawn by the renderers after this one (`codeContent`). A document over
-  `MARKDOWN_RENDER_MAX_CHARS` (128K characters) opens as source, with "Too large to render
-  automatically.", since rendering it would hold the tab for seconds; with no title bar lent, such
-  a document gets the toggle above it.
+  source, drawn by the renderers after this one (`codeContent`) edge to edge, and the bar's Copy
+  copies the markdown as written in either view. A document over `MARKDOWN_RENDER_MAX_CHARS` (128K
+  characters) opens as source, with "Too large to render automatically.", since rendering it would
+  hold the tab for seconds; with no title bar lent, such a document is framed as a `DocumentCard`
+  of its own, which carries Source and Copy.
 - **`attachmentLinks({ resolve, useSource?, boxed? })`** draws a link whose address `resolve` turns
   into a file as an `AttachmentLink` chip from `@orz/ui-content/attachment`, which opens the
   nearest `AttachmentViewerProvider`'s viewer on a plain click. Every other link goes on to the

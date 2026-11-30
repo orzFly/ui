@@ -2,9 +2,9 @@ import {
   ColorPicker,
   ColorPickerPopover as ColorPickerPopoverView,
 } from "@orz/ui/components/color-picker";
+import { Frame } from "@orz/ui/components/frame";
 import { Label } from "@orz/ui/components/label";
 import { List, ListItem } from "@orz/ui/components/list";
-import { Pane } from "@orz/ui/components/pane";
 import { Slider } from "@orz/ui/components/slider";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
@@ -28,9 +28,9 @@ const PRESETS = [
 
 // Per story rather than on the meta: the popover stories bring their own.
 const panel: Decorator = (Story) => (
-  <Pane purpose="panel" frame="card" className="w-fit p-2">
+  <Frame className="w-fit p-2">
     <Story />
-  </Pane>
+  </Frame>
 );
 
 const meta = {

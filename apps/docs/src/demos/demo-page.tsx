@@ -26,7 +26,11 @@ import {
   MinimizeIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
-import { type Pointer, PointerToggle, useOverlaysFollow } from "../example.tsx";
+import {
+  type Pointer,
+  PointerControl,
+  useOverlaysFollow,
+} from "../example.tsx";
 import type { PageMeta } from "../page.ts";
 import { loadedPage, pages } from "../pages.ts";
 import { BASE, Link, useRouter } from "../router.tsx";
@@ -113,14 +117,13 @@ export function DemoPage({ children }: { children: ReactNode }) {
         </TabsList>
         <div
           data-pagefind-ignore
-          className="flex items-center gap-1 sm:ml-auto"
+          className="flex items-center justify-end gap-1 sm:ml-auto md:min-w-0 md:flex-1"
         >
           {source === null && (
-            <PointerToggle
-              pointer={pointer}
-              onChange={setPointer}
-              className="hidden md:flex"
-            />
+            // The rest of the bar's width, so the control knows how much room it has to fold up in.
+            <div className="hidden min-w-0 flex-1 md:flex">
+              <PointerControl pointer={pointer} onChange={setPointer} />
+            </div>
           )}
           <Toggle
             pressed={aboutOpen}

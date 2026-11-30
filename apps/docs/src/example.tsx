@@ -1,13 +1,20 @@
-import { ModuleMarker } from "@orz/ui/components/card";
 import {
-  Tabs,
-  TabsBar,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@orz/ui/components/tabs";
-import { Toggle } from "@orz/ui/components/toggle";
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
+import { Toolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
+import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
+import {
+  ContentCollapse,
+  ContentCollapseBody,
+  ContentCopy,
+  ContentDownload,
+  ContentFrame,
+  ContentHeader,
+  ContentSourceToggle,
+  iconFor,
+} from "@orz/ui-content/attachment";
 import {
   type ComponentType,
   type RefObject,
@@ -20,11 +27,6 @@ import { exampleSource } from "./example-source.ts";
 import { ClientOnly } from "./hydrated.tsx";
 
 export type Pointer = "fine" | "coarse";
-
-const POINTERS: { value: Pointer; label: string }[] = [
-  { value: "fine", label: "Pointer" },
-  { value: "coarse", label: "Touch" },
-];
 
 /** Input that opens an overlay: a menu opens on pointerdown or a key, a dialog on the click after. */
 const OPENING_INPUT = ["pointerdown", "keydown"];
@@ -81,9 +83,12 @@ export function useOverlaysFollow(
 }
 
 /**
- * A live example and the file it came from. Pointer and Touch force the
- * sizes of either pointer on the preview, and on the overlays it opens,
- * through `data-pointer`; with neither pressed it follows the device.
+ * A live example and the file it came from, in the frame and header a code block in a document
+ * takes, built from its parts rather than `FenceFrame`: inside a `FenceFrame` the example's own
+ * code blocks would leave their frames to it. Source swaps the preview for the file and back, as
+ * a diagram's does; Download and Copy hand over the file in either view. Pointer and Touch force
+ * the sizes of either pointer on the preview, and on the overlays it opens, through
+ * `data-pointer`; Auto follows the device.
  *
  * `clientOnly` keeps an example that reads the theme store or `matchMedia`
  * while it renders out of the prerendered page, which cannot know either.
@@ -97,6 +102,7 @@ export function Example({
 }) {
   const source = exampleSource(Component);
   const [pointer, setPointer] = useState<Pointer>();
+  const [code, setCode] = useState(false);
   const preview = useRef<HTMLDivElement>(null);
   useOverlaysFollow(preview, pointer);
   if (source === undefined) {
@@ -104,59 +110,99 @@ export function Example({
       `${Component.name}: an example comes from a file under src/examples/`,
     );
   }
+  const text = source.source.trimEnd();
+  const lines = text.split("\n").length;
+  const Marker = iconFor({ inline: { lang: "tsx", title: source.file } });
   return (
-    <Tabs
-      defaultValue="preview"
+    <div
       // A demo's labels and its source would answer searches meant for the prose.
       data-pagefind-ignore
       // The page's Markdown copy shows this file in the example's place.
       data-example={source.path}
-      variant="framed"
       className="my-6"
     >
-      {/* A module's header: its marker, where a style draws one, and name, then the tabs joined to the frame below. */}
-      <TabsBar>
-        <div className="flex min-h-control items-center gap-2 px-3">
-          <ModuleMarker />
-          <span className="hidden font-mono text-ui-sm text-muted-foreground sm:inline">
-            {source.file}
-          </span>
-        </div>
-        <TabsList>
-          <TabsTrigger value="preview">Preview</TabsTrigger>
-          <TabsTrigger value="code">Code</TabsTrigger>
-        </TabsList>
-        <PointerToggle
-          pointer={pointer}
-          onChange={setPointer}
-          className="ml-auto items-center px-1.5 py-0.5"
-        />
-      </TabsBar>
-      {/* Mounted while hidden, so the preview keeps its state across a look at the code. */}
-      <TabsContent
-        value="preview"
-        forceMount
-        className="data-[state=inactive]:hidden"
-      >
-        <div ref={preview} data-pointer={pointer} className="grid gap-3 p-6">
-          {clientOnly ? (
-            <ClientOnly fallback={<div className="min-h-9" />}>
+      <ContentFrame>
+        {/* The file is cut as a fence of its length would be, and shows the rest in place:
+            it is text written into the page, which reads where it stands. */}
+        <ContentCollapse
+          collapse={code && lines > FENCE_COLLAPSE_LINES}
+          lines={lines}
+        >
+          <ContentHeader icon={<Marker />} name={source.file}>
+            {/* It sets the preview's sizes, so it comes and goes with the preview. */}
+            {!code && (
+              <PointerSegments
+                pointer={pointer}
+                onChange={setPointer}
+                priority={-1}
+              />
+            )}
+            <ContentSourceToggle
+              on={code}
+              onToggle={() => setCode((shown) => !shown)}
+            />
+            <ContentDownload name={source.file} text={text} />
+            <ContentCopy text={text} />
+          </ContentHeader>
+          {/* Outside the cut box, which wraps its content only while it cuts: inside, the
+              preview would mount again at each switch and lose its state. Hidden rather than
+              unmounted for the same reason. */}
+          <div
+            ref={preview}
+            hidden={code}
+            data-pointer={pointer}
+            className="grid gap-3 p-6"
+          >
+            {clientOnly ? (
+              <ClientOnly fallback={<div className="min-h-9" />}>
+                <Component />
+              </ClientOnly>
+            ) : (
               <Component />
-            </ClientOnly>
-          ) : (
-            <Component />
+            )}
+          </div>
+          {code && (
+            <ContentCollapseBody>
+              <Code lang="tsx" contents={text} />
+            </ContentCollapseBody>
           )}
-        </div>
-      </TabsContent>
-      <TabsContent value="code" className="max-h-[32rem] overflow-auto">
-        <Code lang="tsx" contents={source.source.trimEnd()} />
-      </TabsContent>
-    </Tabs>
+        </ContentCollapse>
+      </ContentFrame>
+    </div>
   );
 }
 
-/** Pointer and Touch: press one to force its sizes, press it again to follow the device. */
-export function PointerToggle({
+/** Auto, Pointer and Touch, as a toolbar part: short of room, a dropdown of its value. */
+function PointerSegments({
+  pointer,
+  onChange,
+  priority,
+}: {
+  pointer: Pointer | undefined;
+  onChange: (pointer: Pointer | undefined) => void;
+  priority?: number;
+}) {
+  return (
+    <SegmentedControl
+      aria-label="Sizes for"
+      priority={priority}
+      value={pointer ?? "auto"}
+      onValueChange={(value) =>
+        onChange(value === "auto" ? undefined : (value as Pointer))
+      }
+    >
+      <SegmentedControlItem value="auto">Auto</SegmentedControlItem>
+      <SegmentedControlItem value="fine">Pointer</SegmentedControlItem>
+      <SegmentedControlItem value="coarse">Touch</SegmentedControlItem>
+    </SegmentedControl>
+  );
+}
+
+/**
+ * Which pointer's sizes the preview takes: Auto, the device's own, or Pointer's or Touch's forced.
+ * On a toolbar of its own, so short of room it folds into a dropdown of its value.
+ */
+export function PointerControl({
   pointer,
   onChange,
   className,
@@ -166,17 +212,14 @@ export function PointerToggle({
   className?: string;
 }) {
   return (
-    <fieldset className={cn("flex gap-1", className)}>
-      <legend className="sr-only">Preview sizes for</legend>
-      {POINTERS.map(({ value, label }) => (
-        <Toggle
-          key={value}
-          pressed={pointer === value}
-          onPressedChange={(pressed) => onChange(pressed ? value : undefined)}
-        >
-          {label}
-        </Toggle>
-      ))}
-    </fieldset>
+    <Toolbar
+      fit
+      pane={false}
+      size="xs"
+      aria-label="Preview"
+      className={cn("ml-auto", className)}
+    >
+      <PointerSegments pointer={pointer} onChange={onChange} />
+    </Toolbar>
   );
 }

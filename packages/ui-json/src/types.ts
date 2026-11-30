@@ -51,6 +51,11 @@ export interface JsonDocument {
   value: unknown;
   /** The text it was parsed from; present when parsed. */
   source?: string;
+  /**
+   * What the text is written in, as a fence tags it: `json`, `jsonc`, `json5`, `yaml` or
+   * `toml`; present when parsed. A view with no name of its own shows it in its place.
+   */
+  format?: string;
   facts?: (
     container: object | null,
     key: string | number,

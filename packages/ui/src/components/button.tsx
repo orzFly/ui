@@ -18,6 +18,24 @@ import { cn } from "../lib/utils.ts";
 const ICON_ROOM =
   "mx-(--hit-room) in-data-[slot=button-group]:mx-0 in-data-[slot=button-group]:touch:min-w-touch";
 
+// The secondary button ranks between the primary, solid, and an outline key,
+// grey: the primary's tint, edged in it, its words the primary's ink
+// (theme.css, --color-tint-edge). It steps as a key does, through more of
+// the primary under the pointer and more again held down (on dark, back
+// toward the card), and open on its menu it stays held, its edge a step
+// further into the primary. Under raymond a plain push button.
+const SECONDARY =
+  "border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face) raymond:aria-expanded:text-foreground";
+
+// An intent stands a status colour in for the primary, so every look that
+// draws in the primary draws in it instead: solid, the tint, a link.
+const INTENT = {
+  success: "[--primary:var(--success)]",
+  warning: "[--primary:var(--warning)]",
+  danger: "[--primary:var(--destructive)]",
+} as const;
+const INTENTS = Object.keys(INTENT) as (keyof typeof INTENT)[];
+
 // Under raymond a push button's focus rectangle sits inside its bevel, and
 // the focused button takes the black frame of the window's default; in a
 // message box the button holding the focus takes it however it got there,
@@ -50,23 +68,25 @@ const buttonVariants = cva(
         // line around it is set in.
         outline:
           "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--card:var(--3d-face)] raymond:[--input:transparent] raymond:text-foreground",
-        secondary:
-          "bg-secondary text-secondary-foreground shadow-raised hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] active:not-aria-[haspopup]:translate-y-press active:shadow-pressed aria-expanded:bg-secondary aria-expanded:text-secondary-foreground aria-expanded:shadow-pressed raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face) raymond:aria-expanded:text-foreground",
+        secondary: SECONDARY,
         // A ghost button is bare until the pointer comes to it, then a key as
         // an outline button is, and held down it sinks as one does. One that
-        // is a link to the page on screen marks it as current. Under raymond a ghost button is a flat toolbar button, as
-        // ToolbarButton is: raised a pixel under the pointer, sunk a pixel
-        // while held or while its menu is open, and the current page's
-        // latched, sunk over the face dithered with its highlight.
+        // stays on (`aria-pressed`) is the held key at rest, so no caller
+        // draws it; Tailwind writes aria-* after hover:, so it stays held
+        // under the pointer. One that is a link to the page on screen marks
+        // it as current. Under raymond a ghost button is a flat toolbar
+        // button, as ToolbarButton is: raised a pixel under the pointer, sunk
+        // a pixel while held or while its menu is open, and the current
+        // page's latched, sunk over the face dithered with its highlight.
         ghost:
-          "hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed aria-[current=page]:bg-muted raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-[current=page]:bg-(--3d-highlight) raymond:aria-[current=page]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-[current=page]:bg-size-[2px_2px] raymond:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
-        // Not bare text-destructive: on its own 10-30% tint that measured
-        // 3.2-4.5:1 in 15 of the 19 themes. Mixing 65% of --foreground in
-        // clears 4.5:1 in every theme at rest and on hover; the tint keeps the
-        // red. test/destructive-contrast.test.ts pins it. Under raymond, as
-        // secondary, a plain push button: the wording carries the danger.
-        destructive:
-          "bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] shadow-raised hover:bg-destructive/20 active:not-aria-[haspopup]:translate-y-press active:shadow-pressed focus-visible:outline-destructive dark:bg-destructive/20 dark:hover:bg-destructive/30 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:focus-visible:outline-ring",
+          "hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:pressed-cue aria-[current=page]:bg-muted raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-[current=page]:bg-(--3d-highlight) raymond:aria-[current=page]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-[current=page]:bg-size-[2px_2px] raymond:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
+        // The secondary button in the danger intent, so a tint of a status
+        // colour is drawn one way, ranked as the secondary is; its words
+        // keep more of the red than the foreground mixed into it before
+        // did, and read on it in every palette as the tint's do
+        // (test/intent-contrast.test.ts). Under raymond, as secondary, a
+        // plain push button: the wording carries the danger.
+        destructive: `${SECONDARY} ${INTENT.danger}`,
         // Under raymond a link is underlined at rest, as a web view's are.
         link: "text-primary underline-offset-4 hover:underline raymond:underline",
       },
@@ -81,7 +101,24 @@ const buttonVariants = cva(
         "icon-sm": `size-control-sm rounded-[min(var(--radius-control),8px)] in-data-[slot=button-group]:rounded-control [&_svg:not([class*='size-'])]:size-3.5 touch:[--hit-room:var(--spacing-hit-sm)] ${ICON_ROOM}`,
         "icon-lg": `size-control-lg touch:[--hit-room:var(--spacing-hit-lg)] ${ICON_ROOM}`,
       },
+      intent: INTENT,
     },
+    compoundVariants: [
+      // A status colour brings no foreground of its own, and the primary's
+      // may not read on it (Pro Citrus's dark ink on its red): the words are
+      // reversed out of the colour itself.
+      { variant: "default", intent: INTENTS, className: "text-reversed" },
+      // Neither key draws the primary, so neither draws the intent's colour
+      // as a fill: an outline key stays grey, a bare one bare. Its icon
+      // takes the colour, and its words the colour's ink, the tint's words,
+      // which read on a key where the colour itself falls short.
+      {
+        variant: ["outline", "ghost"],
+        intent: INTENTS,
+        className:
+          "text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-primary",
+      },
+    ],
     defaultVariants: {
       variant: "default",
       size: "default",
@@ -93,15 +130,25 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  intent,
   asChild = false,
   ...props
 }: React.ComponentProps<"button"> & {
   /**
-   * The look: `default` filled in the primary colour, `outline` and
-   * `secondary` quieter, `ghost` bare until hovered, `destructive` in the
-   * destructive colour, `link` as underlined text.
+   * The look: `default` filled in the primary colour, `secondary` a tint of
+   * it, edged in it, `outline` a grey key, `ghost` bare until hovered,
+   * `link` as underlined text. `destructive` is `secondary` in the `danger`
+   * intent.
    */
   variant?: VariantProps<typeof buttonVariants>["variant"];
+  /**
+   * A status colour in place of the primary: `success`, `warning`, or
+   * `danger` (the palette's destructive). `default` is filled with it, its
+   * words reversed out of it; `secondary` is its tint; `outline` and
+   * `ghost` keep their own look, the icon in the colour and the words in
+   * its ink; `link` is written in it.
+   */
+  intent?: VariantProps<typeof buttonVariants>["intent"];
   /**
    * The height, one of the style's control sizes (`xs`, `sm`, `default`,
    * `lg`); an `icon` size is the square of the same height, for a button
@@ -124,7 +171,8 @@ function Button({
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      className={cn(buttonVariants({ variant, size, className }))}
+      data-intent={intent ?? undefined}
+      className={cn(buttonVariants({ variant, size, intent, className }))}
       {...props}
     />
   );

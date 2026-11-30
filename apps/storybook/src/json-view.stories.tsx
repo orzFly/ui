@@ -80,10 +80,11 @@ const CHINESE = {
   toolbar: "文档",
   collapseAll: "折叠全部",
   expandAll: "展开全部",
-  copyDocument: "复制全部 JSON",
-  wrap: "软换行",
+  copyDocument: "复制",
+  wrap: "自动换行",
   inspectDocument: "单独查看",
-  search: "搜索键名或值…",
+  search: "搜索键名或值",
+  searchPlaceholder: "搜索",
   matches: (n: number) => `${n} 命中`,
   items: (n: number) => `[${n} 项]`,
   chars: (n: string) => `${n} 字符`,
@@ -150,7 +151,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
+/** `name` heads the block, as a file's name does; without one the header shows the format. */
+export const Playground: Story = { args: { name: "request.json" } };
 
 /**
  * `defaultExpandDepth` counts the root as the first level: `1` lists its members, all closed;

@@ -1,17 +1,21 @@
-import { Button } from "@orz/ui/components/button";
-import { ModuleMarker } from "@orz/ui/components/card";
-import { CopyButton } from "@orz/ui/components/copy-button";
-import { DropdownMenuLabel } from "@orz/ui/components/dropdown-menu";
 import {
   ToolbarButton,
-  ToolbarItem,
   ToolbarSearch,
   type ToolbarSearchHandle,
 } from "@orz/ui/components/toolbar";
 import { cellWidth as codePointCells } from "@orz/ui/lib/cell-width";
 import { rowsInViewport } from "@orz/ui/lib/scroll-map";
 import { cn } from "@orz/ui/lib/utils";
-import { DownloadIcon, SquareTerminalIcon, WrapTextIcon } from "lucide-react";
+import {
+  ContentCopy,
+  ContentDownload,
+  ContentFrame,
+  ContentHeader,
+  ContentName,
+  ContentOpen,
+  useContentCollapse,
+} from "@orz/ui-content/attachment";
+import { FileTerminalIcon, WrapTextIcon } from "lucide-react";
 import {
   type ClipboardEvent,
   type CSSProperties,
@@ -51,17 +55,32 @@ import { VirtualRows, type VirtualRowsHandle } from "./virtual-rows.tsx";
 
 export interface AnsiViewProps {
   text: string;
-  /** "pane": the terminal pane. "file": header, line numbers, Download. */
+  /**
+   * "pane": the terminal pane alone, with no header; its commands go to a bar of the caller's
+   * through `toolbar`. "file": a block of its own, with a header that names the file and holds its
+   * commands, line numbers, a search and, with `levels`, a filter by level.
+   */
   chrome: "pane" | "file";
-  /** Shown in the header with chrome="file". */
+  /** The file's name: the header's with chrome="file", and the scrolling region's. */
   filename?: string;
-  /** Download link in the header. */
+  /** With chrome="file": Download in the header. */
   downloadUrl?: string;
+  /**
+   * With chrome="file": opens the file in the viewer, from ⤢ in the header and from a plain click
+   * on its name, which is then a link to `href`.
+   */
+  onOpen?: () => void;
+  /** With `onOpen`: the file's own address (`useViewHref`), which a modified click follows. */
+  href?: string;
   /** Bold text in palette colours 0–7 is drawn in 8–15. Default false. */
   boldIsBright?: boolean;
-  /** Initial wrap state; the Wrap button toggles it. Default false. */
+  /** Initial wrap state; Wrap lines toggles it. Default false. */
   wrap?: boolean;
-  /** How tall the view may grow before it scrolls. Default: grows to fit. */
+  /**
+   * How tall the view may grow before it scrolls. Default: grows to fit. A view long enough to be
+   * virtualised has to be bounded: by default a screen while a `ContentCollapse` around it is cut,
+   * which then lays out no more rows than that, 70vh once it is shown whole, and 32rem elsewhere.
+   */
   maxHeight?: string;
   /**
    * Detects each line's log level, colours rows by it and, with
@@ -71,32 +90,66 @@ export interface AnsiViewProps {
    */
   levels?: boolean | LevelDetector;
   /**
-   * With chrome="file": hands the header's commands to a bar of the caller's (a card's header,
-   * the viewer's title bar), and the file's row (its name, line count, Wrap, Copy and Download)
-   * is not drawn. The parts, toolbar parts wrapped in nothing: the line count when there are no
-   * level chips, the search, Wrap and Copy. The chips stay, a strip atop the view, the line count
-   * at its end; Ctrl+F in the view focuses the handed search.
+   * Hands the view's commands to a bar of the caller's (a fence's header, a card's header, the
+   * viewer's title bar), and the view draws no header. `parts` are toolbar parts wrapped in
+   * nothing: with chrome="file" the search, then Wrap lines. `lent` is the rest, for the caller to
+   * place: what the bar's Copy copies and, with no level chips, the line count. The chips stay, a
+   * strip atop the view with the line count at its end; Ctrl+F in the view focuses the handed
+   * search.
    */
-  toolbar?: (parts: ReactNode) => ReactNode;
+  toolbar?: (parts: ReactNode, lent: AnsiViewLent) => ReactNode;
   /**
-   * With chrome="file": the view's edge, a ring and rounded corners, and under raymond a sunken
-   * well. Default true; false inside a surface that frames it already.
+   * The view's edge, a ring and rounded corners, and under raymond a sunken well. Default true;
+   * false inside a surface that frames it already. A file that draws its own header is a block,
+   * always framed.
    */
   frame?: boolean;
   className?: string;
 }
 
+/** What a view hands a bar of the caller's besides its parts. */
+export interface AnsiViewLent {
+  /**
+   * The text the bar's Copy copies (`ContentCopy`, or `ContentTitleBarCopy` for a lent bar): the
+   * lines shown, without their escapes. The same function for the view's whole life.
+   */
+  copy: () => string;
+  /**
+   * With chrome="file" and no level chips to end it: the line count ("1,204 lines", "6 of 1,204
+   * lines" while a filter hides some), for the bar's meta or the surface's status line.
+   */
+  count?: string;
+}
+
 /** A virtualised view needs a bounded height even when none was given. */
 const VIRTUAL_HEIGHT = "32rem";
+/**
+ * Cut by a block around it, a screen: the cut shows less than that, and the view lays out no more
+ * rows than fill it.
+ */
+const CUT_HEIGHT = "100vh";
+/** Shown whole by a block around it, a scroller that leaves the page room around it. */
+const SHOWN_HEIGHT = "70vh";
 
 const CONTENT_PADDING = 8;
 
 // Under raymond a view is a document, a sunken well as a console window's
 // client area is, its bevel on the root around the scroller and never on the
-// scroller, which would paint its rows over it. The bar, in the window
-// chrome, is the face inside the well's edge, its two rows parted by an
-// etched line.
+// scroller, which would paint its rows over it.
 const RAYMOND_WELL = "raymond:p-0.5 raymond:shadow-sunken raymond:ring-0";
+
+// A block's header band, a key's colour stepped from its card, raised.
+const BAND = "border-b border-key-edge bg-key shadow-raised";
+// What stands on a band steps its keys from the band rather than the card, so
+// a chip under the pointer still rises out of it, and one held sinks into it.
+// The spaces around the `+` are CSS's: calc() without them is invalid, and
+// every key on the band would lose its fill.
+const ON_BAND =
+  "[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--content-band)]";
+// The band's second row: the chips under a header of the caller's, which
+// draws the band's light and the rule above them, so this row only carries
+// the band on to its foot.
+const BAND_ROW = "border-b border-key-edge bg-key";
 
 // The hex grid's and the JSON tree's data size, set here rather than taken
 // from the page: a page's body or prose size drew the log larger than the
@@ -354,6 +407,8 @@ export function AnsiView({
   chrome,
   filename,
   downloadUrl,
+  onOpen,
+  href,
   boldIsBright = false,
   wrap: initialWrap = false,
   maxHeight,
@@ -368,16 +423,16 @@ export function AnsiView({
   const levelCodes = parse.levels;
   const [wrap, setWrap] = useState(initialWrap);
   const scrollRef = useRef<HTMLElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
-  // The search handed to the caller's bar, which may have folded it into its icon.
+  // The search, in a bar that may have folded it into its icon.
   const searchHandle = useRef<ToolbarSearchHandle>(null);
   const virtualRef = useRef<VirtualRowsHandle>(null);
   const { rowHeight, cellWidth, width, viewportHeight } =
     useCellMetrics(scrollRef);
   // Fences are short and keep the browser's find-in-page.
   const searchable = chrome === "file";
-  // The header's commands are in the caller's bar; the file's row is not drawn.
-  const handed = searchable && toolbar !== undefined;
+  // The view's commands are in the caller's bar, and it draws no header.
+  const handed = toolbar !== undefined;
+  const collapse = useContentCollapse();
 
   const [hidden, setHidden] = useState<ReadonlySet<LevelKey>>(NO_LEVELS);
   const [query, setQuery] = useState("");
@@ -772,6 +827,11 @@ export function AnsiView({
     // log again would block for as long as the first parse took.
     return done ? lines.map((line) => line.text).join("\n") : stripAnsi(text);
   };
+  // One function for the view's life, reading the text at the press, so a bar
+  // lent it is not handed a new one on every render.
+  const allTextRef = useRef(allText);
+  allTextRef.current = allText;
+  const copyText = useCallback(() => allTextRef.current(), []);
 
   const scrollToRow = (row: number, align: "top" | "center") => {
     const handle = virtualRef.current;
@@ -873,37 +933,16 @@ export function AnsiView({
     goTo(k < search.count ? k : 0, true);
   });
 
-  const onRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+  // Ctrl+F from anywhere inside the view goes to its search, wherever the bar
+  // holding it stands, and opens it when the bar has folded it into its icon.
+  const onRootKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
     if (event.key.toLowerCase() !== "f") return;
-    if (handed) {
-      event.preventDefault();
-      searchHandle.current?.focus();
-      return;
-    }
-    const input = searchRef.current;
-    if (!input) return;
+    const field = searchHandle.current;
+    if (!searchable || !field) return;
     event.preventDefault();
-    input.focus();
-    input.select();
+    field.focus();
   };
-
-  const tools = (
-    <>
-      <Button
-        size="icon-xs"
-        variant="ghost"
-        aria-label="Wrap lines"
-        title="Wrap lines"
-        aria-pressed={wrap}
-        className="aria-pressed:pressed-cue"
-        onClick={() => setWrap((on) => !on)}
-      >
-        <WrapTextIcon />
-      </Button>
-      <CopyButton text={allText} size="xs" aria-label="Copy output" />
-    </>
-  );
 
   const scroller = (
     <section
@@ -912,10 +951,25 @@ export function AnsiView({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus so the keyboard can scroll it
       tabIndex={0}
       onCopy={onCopy}
-      className="relative min-h-0 flex-auto overflow-auto px-3 outline-none focus-visible:focus-ring-inset"
+      className={cn(
+        "relative min-h-0 flex-auto px-3 outline-none focus-visible:focus-ring-inset",
+        // Cut by a block around it, it scrolls only sideways: down is the
+        // block's bar to show.
+        virtual && maxHeight === undefined && collapse && !collapse.expanded
+          ? "overflow-x-auto overflow-y-hidden"
+          : "overflow-auto",
+      )}
       style={
         virtual
-          ? { height: maxHeight ?? VIRTUAL_HEIGHT }
+          ? {
+              height:
+                maxHeight ??
+                (collapse === null
+                  ? VIRTUAL_HEIGHT
+                  : collapse.expanded
+                    ? SHOWN_HEIGHT
+                    : CUT_HEIGHT),
+            }
           : maxHeight === undefined
             ? undefined
             : { maxHeight }
@@ -929,38 +983,17 @@ export function AnsiView({
     "--ansi-row-height": `${rowHeight}px`,
   } as CSSProperties;
 
-  if (chrome === "pane") {
-    return (
-      <div
-        className={cn(
-          "ansi-view group relative flex flex-col overflow-hidden rounded-frame bg-terminal-background ring-1 ring-border text-terminal-foreground",
-          TERMINAL_TEXT,
-          RAYMOND_WELL,
-          className,
-        )}
-        style={rootStyle}
-      >
-        {/* On touch down from the top, which the frame clips, by the rest
-            of the buttons' hit areas; their own margins leave it at the
-            side. */}
-        <div className="absolute top-1 right-1 z-10 flex gap-0.5 rounded-[min(var(--radius-control),8px)] bg-terminal-background opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 touch:top-hit-xs touch:opacity-100">
-          {tools}
-        </div>
-        {scroller}
-      </div>
-    );
-  }
-
   const count = text === "" ? 0 : lines.length;
   const countLabel = shown
     ? `${shown.length.toLocaleString("en-US")} of ${lineCountLabel(count)}`
     : lineCountLabel(count);
   const countText = done ? countLabel : `Parsing… ${countLabel}`;
-  const chips = parse.levelCounts && text !== "" && (
+  // A pane has no filter: its levels only colour the rows.
+  const chips = searchable && parse.levelCounts && text !== "" && (
     <LevelChips
-      // On a strip of their own they wrap in one flow with the line count,
-      // which ends the last line of chips rather than taking one.
-      className={handed ? "contents" : undefined}
+      // They wrap in one flow with the line count, which ends the last line
+      // of chips rather than taking one.
+      className="contents"
       counts={parse.levelCounts}
       hidden={hidden}
       onChange={(next) => {
@@ -969,135 +1002,150 @@ export function AnsiView({
       }}
     />
   );
-  const searchBox = (inBar: boolean) => (
-    <SearchBox
-      inBar={inBar}
-      className={inBar ? undefined : "ml-auto"}
-      inputRef={searchRef}
-      query={query}
-      onQuery={(next) => {
-        setQuery(next);
-        resetNav();
-      }}
-      counter={{ ...search, current }}
-      caseSensitive={caseSensitive}
-      onCaseSensitive={(on) => {
-        setCaseSensitive(on);
-        resetNav();
-      }}
-      regex={regex}
-      onRegex={(on) => {
-        setRegex(on);
-        resetNav();
-      }}
-      onlyMatching={onlyMatching}
-      onOnlyMatching={setOnlyMatching}
-      onStep={stepMatch}
-      onLeave={() => scrollRef.current?.focus()}
-    />
-  );
-  // Each part at the bar's size. The search's own field, which with its
-  // counter and buttons needs more room than a plain one.
-  const parts = handed && (
-    <>
-      {!chips && (
-        <ToolbarItem
-          overflow={<DropdownMenuLabel>{countText}</DropdownMenuLabel>}
-        >
-          <span className="whitespace-nowrap px-1 text-muted-foreground text-ui-sm tabular-nums">
-            {countText}
-          </span>
-        </ToolbarItem>
+  // On touch the strip is as tall as a hit area, since the frame clips, and
+  // the chips' own margins keep the room between lines of them. It starts as
+  // far in as the words of the bar above it.
+  const strip = chips && (
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 font-ui text-muted-foreground text-ui-sm touch:min-h-touch touch:py-0",
+        ON_BAND,
+        handed && cn("shrink-0", BAND_ROW),
       )}
-      <ToolbarSearch
-        ref={searchHandle}
-        value={query}
-        label="Search log"
-        minWidth={200}
-        maxWidth={320}
-      >
-        {searchBox(true)}
-      </ToolbarSearch>
+    >
+      {chips}
+      <span className="ml-auto shrink-0 ps-1 tabular-nums">{countText}</span>
+    </div>
+  );
+  // The search's own field, which with its counter and buttons needs more
+  // room than a plain one.
+  const parts = (
+    <>
+      {searchable && (
+        <ToolbarSearch
+          ref={searchHandle}
+          value={query}
+          label="Search log"
+          minWidth={200}
+          maxWidth={320}
+        >
+          <SearchBox
+            query={query}
+            onQuery={(next) => {
+              setQuery(next);
+              resetNav();
+            }}
+            counter={{ ...search, current }}
+            caseSensitive={caseSensitive}
+            onCaseSensitive={(on) => {
+              setCaseSensitive(on);
+              resetNav();
+            }}
+            regex={regex}
+            onRegex={(on) => {
+              setRegex(on);
+              resetNav();
+            }}
+            onlyMatching={onlyMatching}
+            onOnlyMatching={setOnlyMatching}
+            onStep={stepMatch}
+            onLeave={() => scrollRef.current?.focus()}
+          />
+        </ToolbarSearch>
+      )}
       <ToolbarButton
         aria-label="Wrap lines"
         aria-pressed={wrap}
-        className="aria-pressed:pressed-cue"
         onClick={() => setWrap((on) => !on)}
       >
         <WrapTextIcon />
       </ToolbarButton>
-      <CopyButton text={allText} asChild>
-        <ToolbarButton aria-label="Copy output" />
-      </CopyButton>
     </>
   );
-  const framed = frame || !handed;
+
+  if (searchable && !handed) {
+    const header = (
+      <ContentHeader
+        icon={<FileTerminalIcon />}
+        name={
+          filename !== undefined &&
+          onOpen !== undefined &&
+          href !== undefined &&
+          href !== "" ? (
+            <ContentName href={href} onOpen={onOpen}>
+              {filename}
+            </ContentName>
+          ) : (
+            filename
+          )
+        }
+        lang={detector ? "log" : "ansi"}
+        meta={chips ? undefined : countText}
+        // The view's data size is not the bar's. Atop the chips' strip it is
+        // the lid's first row, the band drawn once around both and parted
+        // from the second by a hairline: the key's edge thinned, since the
+        // border colour all but vanishes on the band, and on dark is as
+        // light as the band itself.
+        className={cn(
+          "font-ui",
+          chips && "border-key-edge/40 bg-transparent shadow-none",
+        )}
+      >
+        {parts}
+        {downloadUrl !== undefined && (
+          <ContentDownload name={filename ?? ""} href={downloadUrl} />
+        )}
+        {onOpen !== undefined && <ContentOpen href={href} onOpen={onOpen} />}
+        <ContentCopy text={copyText} />
+      </ContentHeader>
+    );
+    // A block like any other: the terminal's ground is inside the frame,
+    // under the header's band.
+    return (
+      <ContentFrame
+        className={cn(
+          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground",
+          TERMINAL_TEXT,
+          className,
+        )}
+        style={rootStyle}
+        onKeyDown={onRootKeyDown}
+      >
+        {chips ? (
+          <div data-slot="ansi-lid" className={cn("shrink-0", BAND)}>
+            {header}
+            {strip}
+          </div>
+        ) : (
+          header
+        )}
+        {scroller}
+      </ContentFrame>
+    );
+  }
+
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+F from anywhere inside the view goes to its search box
     <div
       className={cn(
         "ansi-view flex flex-col overflow-hidden bg-terminal-background text-terminal-foreground",
-        framed && "rounded-frame ring-1 ring-border",
+        frame && "rounded-frame ring-1 ring-border",
         TERMINAL_TEXT,
-        framed && RAYMOND_WELL,
+        frame && RAYMOND_WELL,
         className,
       )}
       style={rootStyle}
       onKeyDown={onRootKeyDown}
     >
-      {/* One child before the scroller, as in a pane, so that switching
-          chrome keeps the scroller mounted and measured. On touch each row
-          is as tall as a button's hit area, since the frame clips and the
-          buttons of one row stand above the other's; their own margins
-          leave the room at the rows' ends. */}
-      {handed ? (
-        // The chips alone, a strip in from the edges as far as the bar's
-        // words above it, its line count at its end; nothing without them.
-        <div
-          className={cn(
-            "shrink-0 font-ui text-foreground text-ui-sm",
-            chips &&
-              "border-b border-border bg-muted raymond:border-b-0 raymond:bg-(--3d-face)",
-          )}
-        >
-          {toolbar?.(parts)}
-          {chips && (
-            <div className="flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 touch:min-h-touch touch:py-0 raymond:pt-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]">
-              {chips}
-              <span className="ml-auto shrink-0 ps-1 text-muted-foreground tabular-nums">
-                {countText}
-              </span>
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="shrink-0 border-b border-border bg-muted font-ui text-foreground text-ui-sm raymond:border-b-0 raymond:bg-(--3d-face)">
-          <div className="flex items-center gap-2 py-1 pr-1 pl-2 touch:min-h-touch">
-            <ModuleMarker icon={<SquareTerminalIcon />} />
-            {filename !== undefined && (
-              <span className="min-w-0 truncate font-bold">{filename}</span>
-            )}
-            <span className="shrink-0 text-muted-foreground">{countText}</span>
-            <div className="ml-auto flex shrink-0 gap-0.5">
-              {tools}
-              {downloadUrl !== undefined && (
-                <Button asChild size="icon-xs" variant="ghost">
-                  <a
-                    href={downloadUrl}
-                    download={filename ?? ""}
-                    aria-label="Download"
-                    title="Download"
-                  >
-                    <DownloadIcon />
-                  </a>
-                </Button>
-              )}
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-border border-dashed py-1 pr-1 pl-2 touch:min-h-touch touch:py-0 raymond:border-t-0 raymond:pt-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]">
-            {chips}
-            {searchBox(false)}
-          </div>
+      {/* Its parts are drawn in the caller's bar, and what the call returns
+          stands here, which is often nothing; the chips stay with the view. */}
+      {handed && (
+        <div className="shrink-0">
+          {toolbar(parts, {
+            copy: copyText,
+            count: searchable && !chips ? countText : undefined,
+          })}
+          {strip}
         </div>
       )}
       {scroller}

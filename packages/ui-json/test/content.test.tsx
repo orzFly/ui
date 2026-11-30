@@ -22,16 +22,25 @@ import { yamlContent } from "../src/yaml-content.tsx";
 vi.mock("../src/json-view.tsx", () => ({
   JsonView: ({
     document,
+    name,
     toolbar,
     frame,
   }: {
     document: JsonDocument;
-    toolbar?: (parts: ReactNode) => ReactNode;
+    name?: ReactNode;
+    toolbar?: (parts: ReactNode, copy: ReactNode) => ReactNode;
     frame?: boolean;
   }) => (
-    <div data-testid="tree" data-frame={String(frame ?? true)}>
+    <div
+      data-testid="tree"
+      data-frame={String(frame ?? true)}
+      data-name={typeof name === "string" ? name : undefined}
+    >
       {JSON.stringify(document.value)}
-      {toolbar?.(<button type="button">part</button>)}
+      {toolbar?.(
+        <button type="button">part</button>,
+        <button type="button">its copy</button>,
+      )}
     </div>
   ),
 }));
@@ -159,6 +168,7 @@ describe("jsonContent lent a title bar", () => {
         <>
           <div data-testid="bar">
             <ContentTitleBarOutlet slot={slot} />
+            <ContentTitleBarOutlet slot={slot} part="copy" />
           </div>
           <ContentTitleBar source={source} slot={slot}>
             <Content source={source} placement="viewer" />
@@ -182,6 +192,21 @@ describe("jsonContent lent a title bar", () => {
       within(screen.getByTestId("bar")).getByRole("button", { name: "part" }),
     ).toBeTruthy();
     expect(within(tree).queryByRole("button")).toBeNull();
+  });
+
+  it("lends the bar the file's text to copy, in place of the view's own Copy", async () => {
+    lent(file("config.json", '{"a": 1}'));
+    await screen.findByTestId("tree");
+    const bar = within(screen.getByTestId("bar"));
+    expect(bar.getByRole("button", { name: "Copy" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "its copy" })).toBeNull();
+  });
+
+  it("names the tree after its file", async () => {
+    mount(file("config.json", '{"a": 1}'));
+    expect((await screen.findByTestId("tree")).dataset.name).toBe(
+      "config.json",
+    );
   });
 
   it("keeps its frame and bar where none is lent", async () => {

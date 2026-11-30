@@ -98,6 +98,17 @@ describe("theme.css touch variant", () => {
     expect(block).toContain('&:where([data-pointer="fine"] *)');
   });
 
+  it("defines no-hover as can-hover's complement, which data-pointer overrides the same way", () => {
+    const start = THEME.indexOf("@custom-variant no-hover");
+    expect(start).toBeGreaterThan(-1);
+    const block = THEME.slice(start, THEME.indexOf("\n}", start));
+    expect(block).toContain("@media (hover: none)");
+    expect(block).toContain('&:not([data-pointer="fine"] *)');
+    expect(block).toContain(
+      '&:where([data-pointer="coarse"] *):where(:not([data-pointer="fine"] *))',
+    );
+  });
+
   it("defines hit-area as a centred ::after of at least the touch spacing", () => {
     const start = THEME.indexOf("@utility hit-area");
     const block = THEME.slice(start, THEME.indexOf("\n}", start));

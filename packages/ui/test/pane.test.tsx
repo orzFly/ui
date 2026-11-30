@@ -101,4 +101,11 @@ describe("Pane", () => {
       classes({ purpose: "panel", docked: "bottom" }).join(" "),
     ).not.toMatch(/rounded|border/);
   });
+
+  it("hands a window's fill down as the ground", () => {
+    expect(classes({ purpose: "window" })).toContain(
+      "[--background:var(--popover)]",
+    );
+    expect(classes({ purpose: "panel" }).join(" ")).not.toMatch(/--background/);
+  });
 });

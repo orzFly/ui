@@ -44,9 +44,16 @@ afterEach(() => {
 function Probe() {
   const state = useContentCollapse();
   return (
-    <span data-testid="probe">
-      {state === null ? "none" : String(state.expanded)}
-    </span>
+    <>
+      <span data-testid="probe">
+        {state === null ? "none" : String(state.expanded)}
+      </span>
+      {state !== null && (
+        <button type="button" onClick={state.expand}>
+          jump past the cut
+        </button>
+      )}
+    </>
   );
 }
 
@@ -79,7 +86,14 @@ const fade = () =>
     "[data-slot=content-collapse] > [aria-hidden]",
   );
 const probe = () => screen.getByTestId("probe").textContent;
+const jump = () =>
+  fireEvent.click(screen.getByRole("button", { name: "jump past the cut" }));
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+/** The lucide glyph the bar draws, read off its own class, as icon.test.tsx does. */
+const glyph = () =>
+  [...(bar()?.querySelector("svg")?.classList ?? [])].find(
+    (c) => c.startsWith("lucide-") && c !== "lucide-icon",
+  );
 
 function resize(next: number) {
   height = next;
@@ -135,6 +149,9 @@ describe("ContentCollapse", () => {
   it("is null to the hook outside any collapse", () => {
     render(<Probe />);
     expect(probe()).toBe("none");
+    expect(screen.queryByRole("button", { name: "jump past the cut" })).toBe(
+      null,
+    );
   });
 
   describe("in place", () => {
@@ -142,6 +159,7 @@ describe("ContentCollapse", () => {
       draw({ collapse: true, lines: 1240 });
       const show = bar() as HTMLButtonElement;
       expect(show.textContent).toBe("Show all 1,240 lines");
+      expect(glyph()).toBe("lucide-chevron-down");
       expect(show.getAttribute("aria-expanded")).toBe("false");
       expect(show.getAttribute("aria-haspopup")).toBeNull();
       expect(show.getAttribute("aria-controls")).toBe(box()?.id);
@@ -169,6 +187,7 @@ describe("ContentCollapse", () => {
       expect(probe()).toBe("true");
       expect(show.getAttribute("aria-expanded")).toBe("true");
       expect(show.textContent).toBe("Show less");
+      expect(glyph()).toBe("lucide-chevron-up");
       expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
       expect(fade()).toBeNull();
       expect(window.scrollBy).not.toHaveBeenCalled();
@@ -196,14 +215,24 @@ describe("ContentCollapse", () => {
       fireEvent.scroll(cut);
       expect(probe()).toBe("false");
     });
+
+    it("lifts the cut for a part that asks", () => {
+      draw({ collapse: true, lines: 40 });
+      jump();
+      expect(probe()).toBe("true");
+      expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
+      expect(bar()?.textContent).toBe("Show less");
+    });
   });
 
   describe("opening the viewer", () => {
-    it("opens rather than expands", () => {
+    it("opens rather than expands, and says so", () => {
       const onOpen = vi.fn();
       draw({ collapse: true, lines: 40, onOpen });
       const show = bar() as HTMLButtonElement;
-      expect(show.textContent).toBe("Show all");
+      // The header's Open in the viewer wears the same glyph.
+      expect(show.textContent).toBe("Show all in the viewer");
+      expect(glyph()).toBe("lucide-maximize-2");
       expect(show.getAttribute("aria-haspopup")).toBe("dialog");
       expect(show.hasAttribute("aria-expanded")).toBe(false);
       expect(show.hasAttribute("aria-controls")).toBe(false);
@@ -227,9 +256,32 @@ describe("ContentCollapse", () => {
       draw({ collapse: true, onOpen }, "viewer");
       const show = bar() as HTMLButtonElement;
       expect(show.getAttribute("aria-haspopup")).toBeNull();
+      expect(show.textContent).toBe("Show all");
       fireEvent.click(show);
       expect(onOpen).not.toHaveBeenCalled();
       expect(probe()).toBe("true");
+    });
+
+    it("lifts the cut in place for a part that asks, the bar then cutting it again", () => {
+      const onOpen = vi.fn();
+      draw({ collapse: true, lines: 40, onOpen });
+      jump();
+      expect(probe()).toBe("true");
+      expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
+      expect(fade()).toBeNull();
+
+      const show = bar() as HTMLButtonElement;
+      expect(show.textContent).toBe("Show less");
+      expect(show.getAttribute("aria-haspopup")).toBeNull();
+      expect(show.getAttribute("aria-expanded")).toBe("true");
+      expect(show.getAttribute("aria-controls")).toBe(box()?.id);
+
+      fireEvent.click(show);
+      expect(onOpen).not.toHaveBeenCalled();
+      expect(probe()).toBe("false");
+      expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+      expect(show.textContent).toBe("Show all in the viewer");
+      expect(show.getAttribute("aria-haspopup")).toBe("dialog");
     });
   });
 
@@ -251,6 +303,24 @@ describe("ContentCollapse", () => {
         "focus-visible:focus-ring-inset",
       ]),
     );
+  });
+
+  it("draws the bar as a raised band at the block's foot, a key under the pointer", () => {
+    draw({ collapse: true });
+    expect(classes(bar())).toEqual(
+      expect.arrayContaining([
+        "border-t",
+        "border-key-edge",
+        "bg-key",
+        "shadow-raised",
+        "hover:bg-key-hover",
+        "active:bg-key-held",
+        "active:shadow-pressed",
+        // The glyph of the header's commands.
+        "[&_svg]:size-3",
+      ]),
+    );
+    expect(classes(bar())).not.toContain("bg-muted");
   });
 
   it("keeps what is past the cut in the document", () => {

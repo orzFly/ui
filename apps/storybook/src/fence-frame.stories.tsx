@@ -19,9 +19,10 @@ const LONG = Array.from(
 ).join("\n");
 
 /**
- * A code block's frame: an edge, Copy, and the block's language in a toolbar that shows on hover,
- * or a header whose filename downloads the block. `codeContent`, `patchContent` and
- * `mermaidContent` put every fence in one; a code view inside leaves the frame and Copy to it.
+ * A code block's frame: an edge and the header every block takes, its marker, its name and its
+ * commands. A block whose one command is Copy shows its tag and Copy in a chip on hover where the
+ * pointer hovers, and in the header elsewhere. `codeContent`, `patchContent` and `mermaidContent`
+ * put every fence in one; a code view inside leaves the frame and Copy to it.
  */
 const meta = {
   title: "ui-code/FenceFrame",
@@ -36,6 +37,7 @@ const meta = {
   argTypes: {
     children: { control: false },
     icon: { control: false },
+    meta: { control: false },
     actions: { control: false },
   },
   decorators: [withWidth("max-w-xl")],
@@ -45,10 +47,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Hover the block, or Tab to Copy, to bring the toolbar up; without hover it keeps a row. */
+/**
+ * Hover the block, or Tab to Copy, to bring the chip up. Where the pointer cannot hover (the
+ * toolbar's Touch), the same strip is the block's header.
+ */
 export const Playground: Story = {};
 
-/** A block that names a file is headed by it, and the name downloads the block. */
+/** A block that names a file is headed by it, with a Download of the block under that name. */
 export const Title: Story = { args: { title: "compose.yaml" } };
 
 /**
@@ -69,10 +74,7 @@ export const Icon: Story = {
   args: { icon: <FileDiffIcon />, lang: "patch" },
 };
 
-/**
- * `onOpen` adds ⤢ to open the block elsewhere, the attachment viewer, and the bar of a long block
- * opens it there too, rather than expanding in place.
- */
+/** `onOpen` adds ⤢, which opens the block in the attachment viewer. */
 export const OnOpen: Story = {
   args: {
     text: LONG,
@@ -84,7 +86,17 @@ export const OnOpen: Story = {
   },
 };
 
-/** A toolbar that is the only way to something, as a diagram's way to its source, never hides. */
-export const ToolbarAlwaysVisible: Story = {
-  args: { toolbarAlwaysVisible: true },
+/**
+ * `openOnCut` sends the bar of a long block to the viewer rather than expanding it in place, for a
+ * block the viewer draws better than the page, such as a patch.
+ */
+export const OpenOnCut: Story = {
+  args: {
+    text: LONG,
+    lang: "ts",
+    collapsible: "measure",
+    onOpen: fn(),
+    openOnCut: fn(),
+    children: <CodeBlock filename="steps.ts" contents={LONG} copy={false} />,
+  },
 };

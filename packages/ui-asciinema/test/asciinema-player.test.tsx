@@ -179,6 +179,20 @@ describe("AsciinemaPlayer", () => {
     expect((await built()).opts.theme).toBe("auto/orz");
   });
 
+  it("fits the terminal to a capped frame both ways", async () => {
+    const { container } = mount(
+      <AsciinemaPlayer cast={CAST} fit="both" className="max-h-96" />,
+    );
+    expect((await built()).opts.fit).toBe("both");
+    const frame = container.querySelector<HTMLElement>("[data-orz-cast]");
+    expect(frame?.classList).toContain("max-h-96");
+    expect(frame?.classList).toContain("flex-col");
+    // The player sizes itself to its box, which therefore has a size first.
+    expect(
+      container.querySelector("[data-slot=cast-host]")?.classList,
+    ).toContain("absolute");
+  });
+
   it("plays, pauses and seeks through the bar, and to a marker", async () => {
     mount(<AsciinemaPlayer cast={CAST} />);
     const player = await built();
@@ -240,10 +254,21 @@ describe("AsciinemaPlayer", () => {
   it("starts from the poster's play overlay", async () => {
     mount(<AsciinemaPlayer cast={CAST} />);
     const player = await built();
-    fireEvent.click(
-      await screen.findByRole("button", { name: "Play recording" }),
-    );
+    const overlay = await screen.findByRole("button", {
+      name: "Play recording",
+    });
+    // Flat on the picture, as the video's disc is.
+    expect(overlay.firstElementChild?.className).not.toContain("shadow");
+    fireEvent.click(overlay);
     expect(player.play).toHaveBeenCalledTimes(1);
+  });
+
+  it("stands in a block's frame, on the terminal's ground", () => {
+    const { container } = mount(<AsciinemaPlayer cast={CAST} />);
+    const frame = container.querySelector<HTMLElement>("[data-orz-cast]");
+    expect(frame?.dataset.slot).toBe("content-frame");
+    expect(frame?.classList).toContain("bg-terminal-background");
+    expect(frame?.classList).not.toContain("bg-card");
   });
 
   it("rebuilds on a new terminal theme, at the same time and still playing", async () => {
@@ -386,7 +411,7 @@ describe("AsciinemaPlayer", () => {
       await built();
       await act(async () => {
         fireEvent.click(
-          await screen.findByRole("button", { name: "Fullscreen" }),
+          await screen.findByRole("button", { name: "Full screen" }),
         );
       });
       expect(fullscreenElement).toBe(
@@ -396,10 +421,25 @@ describe("AsciinemaPlayer", () => {
       expect(second.opts.fit).toBe("both");
       await act(async () => {
         fireEvent.click(
-          screen.getByRole("button", { name: "Exit fullscreen" }),
+          screen.getByRole("button", { name: "Exit full screen" }),
         );
       });
       expect((await built(3)).opts.fit).toBe("width");
+    });
+
+    it("keeps a player that already fits both ways through fullscreen", async () => {
+      const { container } = mount(<AsciinemaPlayer cast={CAST} fit="both" />);
+      const player = await built();
+      await act(async () => {
+        fireEvent.click(
+          await screen.findByRole("button", { name: "Full screen" }),
+        );
+      });
+      expect(fullscreenElement).toBe(
+        container.querySelector("[data-orz-cast]"),
+      );
+      expect(player.dispose).not.toHaveBeenCalled();
+      expect(create).toHaveBeenCalledTimes(1);
     });
 
     it("takes f for itself, and leaves the player's other keys to it", async () => {
@@ -430,7 +470,7 @@ describe("AsciinemaPlayer", () => {
     HTMLElement.prototype.requestFullscreen = requestFullscreen;
     mount(<AsciinemaPlayer cast={CAST} />);
     const player = await built();
-    expect(screen.queryByRole("button", { name: "Fullscreen" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Full screen" })).toBeNull();
     fireEvent.keyDown(player.el.querySelector("pre") as HTMLElement, {
       key: "f",
     });

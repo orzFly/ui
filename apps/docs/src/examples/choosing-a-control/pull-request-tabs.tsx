@@ -1,5 +1,6 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { PULL_REQUEST } from "@orz/fixtures/pull-request.ts";
+import { FrameBar } from "@orz/ui/components/frame";
 import { InlineCode } from "@orz/ui/components/inline-code";
 import {
   Tabs,
@@ -15,20 +16,20 @@ const pushes = PULL_REQUEST.timeline.filter((event) => event.kind === "push");
 
 export function PullRequestTabs() {
   return (
-    <Tabs defaultValue="conversation" className="min-w-0">
-      <div className="flex max-w-full overflow-x-auto touch:py-hit">
+    <Tabs variant="framed" defaultValue="conversation" className="min-w-0">
+      <FrameBar>
         <TabsList>
           <TabsTrigger value="conversation">Conversation</TabsTrigger>
           <TabsTrigger value="commits">Commits</TabsTrigger>
           <TabsTrigger value="checks">Checks</TabsTrigger>
         </TabsList>
-      </div>
-      <TabsContent value="conversation">
+      </FrameBar>
+      <TabsContent value="conversation" className="p-3">
         <p className="text-ui">
           {comments.length} comments on “{PULL_REQUEST.title}”.
         </p>
       </TabsContent>
-      <TabsContent value="commits">
+      <TabsContent value="commits" className="p-3">
         <ul className="grid gap-1 text-ui">
           {pushes.map((push) => (
             <li key={push.commit}>
@@ -37,7 +38,7 @@ export function PullRequestTabs() {
           ))}
         </ul>
       </TabsContent>
-      <TabsContent value="checks">
+      <TabsContent value="checks" className="p-3">
         <ul className="grid gap-1 text-ui">
           {CI_RUN.jobs.map((job) => (
             <li key={job.id}>

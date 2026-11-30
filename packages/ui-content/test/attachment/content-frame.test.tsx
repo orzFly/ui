@@ -10,7 +10,7 @@ const header = (container: HTMLElement) =>
   container.querySelector("[data-slot=content-header]") as HTMLElement;
 
 describe("ContentFrame", () => {
-  it("draws the edge, and a sunken well under raymond", () => {
+  it("draws the card's colour in a key's edge, handing it down, and a sunken well under raymond", () => {
     const { container } = render(
       <ContentFrame className="marked" data-testid="frame">
         body
@@ -22,12 +22,25 @@ describe("ContentFrame", () => {
     expect(classes(frame)).toEqual(
       expect.arrayContaining([
         "ring-1",
+        "ring-key-edge",
+        "bg-card",
+        "[--background:var(--card)]",
         "overflow-hidden",
         "raymond:shadow-sunken",
         "raymond:[--background:var(--window)]",
         "marked",
       ]),
     );
+  });
+
+  it("is a Frame, its header the frame's lid", () => {
+    const { container } = render(
+      <ContentFrame>
+        <ContentHeader icon={<FileIcon />} name="a.md" />
+      </ContentFrame>,
+    );
+    expect(header(container).dataset.frameBar).toBe("top");
+    expect(classes(container.firstElementChild)).toContain("shadow-lift");
   });
 
   it("takes a caller's data-slot", () => {
@@ -47,7 +60,7 @@ describe("ContentHeader", () => {
     expect(marker?.contains(screen.getByTestId("icon"))).toBe(true);
   });
 
-  it("draws a name in monospace in the text colour, truncated", () => {
+  it("draws a name in monospace and semibold in the text colour, truncated, whole in its title", () => {
     render(
       <ContentHeader icon={<FileIcon />} name="compose.yaml" lang="yaml" />,
     );
@@ -55,13 +68,35 @@ describe("ContentHeader", () => {
     expect(classes(name)).toEqual(
       expect.arrayContaining([
         "font-mono",
+        "font-semibold",
         "text-foreground",
         "truncate",
         "min-w-0",
       ]),
     );
+    expect(name.getAttribute("title")).toBe("compose.yaml");
     // The name says what the language would.
     expect(screen.queryByText("yaml")).toBeNull();
+  });
+
+  it("sets an author's own words in the body face", () => {
+    render(
+      <ContentHeader icon={<FileIcon />} name="Deploy run" mono={false} />,
+    );
+    const name = screen.getByText("Deploy run");
+    expect(classes(name)).toContain("font-semibold");
+    expect(classes(name)).not.toContain("font-mono");
+  });
+
+  it("leaves the title to a name that is not text", () => {
+    render(
+      <ContentHeader
+        icon={<FileIcon />}
+        name={<a href="#compose.yaml">compose.yaml</a>}
+      />,
+    );
+    const name = screen.getByRole("link").parentElement;
+    expect(name?.hasAttribute("title")).toBe(false);
   });
 
   it("cuts the name short only along its line on touch, leaving a link's hit area in it whole", () => {
@@ -82,17 +117,26 @@ describe("ContentHeader", () => {
     );
   });
 
-  it("draws the language in place of a name, muted", () => {
+  it("draws the language in place of a name, muted and at the regular weight", () => {
     render(<ContentHeader icon={<FileIcon />} lang="patch" />);
     const lang = screen.getByText("patch");
-    expect(classes(lang)).toContain("font-mono");
+    expect(classes(lang)).toEqual(
+      expect.arrayContaining([
+        "font-mono",
+        "font-normal",
+        "text-muted-foreground",
+      ]),
+    );
     expect(classes(lang)).not.toContain("text-foreground");
+    expect(classes(lang)).not.toContain("font-semibold");
   });
 
   it("draws meta after the name, untruncated", () => {
     render(<ContentHeader icon={<FileIcon />} name="a.md" meta="1.5 KB" />);
     const meta = screen.getByText("1.5 KB");
-    expect(classes(meta)).toContain("shrink-0");
+    expect(classes(meta)).toEqual(
+      expect.arrayContaining(["shrink-0", "tabular-nums"]),
+    );
     expect(screen.getByText("a.md").nextElementSibling).toBe(meta);
   });
 
@@ -117,6 +161,35 @@ describe("ContentHeader", () => {
     unmount();
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
     expect(header(container).hasAttribute("aria-labelledby")).toBe(false);
+  });
+
+  it("holds a marker with no name beside it at its width, the room after it a spacer's", () => {
+    const { container, unmount } = render(
+      <ContentHeader icon={<FileIcon />}>
+        <ToolbarButton aria-label="Copy">
+          <FileIcon />
+        </ToolbarButton>
+      </ContentHeader>,
+    );
+    const item = header(container)
+      .querySelector("[data-slot=module-marker]")
+      ?.closest("[data-slot=toolbar-item]") as HTMLElement;
+    expect(classes(item)).toContain("shrink-0");
+    expect(classes(item)).not.toContain("flex-1");
+    const spacer = header(container).querySelector(
+      "[data-slot=toolbar-spacer]",
+    );
+    expect(spacer).not.toBeNull();
+    expect(
+      item.compareDocumentPosition(spacer as Node) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    unmount();
+    // Named, the name's item takes the room itself.
+    const named = render(<ContentHeader icon={<FileIcon />} name="a.md" />);
+    expect(
+      header(named.container).querySelector("[data-slot=toolbar-spacer]"),
+    ).toBeNull();
   });
 
   it("puts its commands in its row as they are, in its colour for them under every style", () => {
@@ -145,12 +218,25 @@ describe("ContentHeader", () => {
       expect.arrayContaining([
         "min-h-row",
         "touch:min-h-touch",
-        "bg-muted",
         "border-b",
         "raymond:bg-(--3d-face)",
         "raymond:border-b-0",
         "select-none",
       ]),
     );
+  });
+
+  it("is a raised band whose commands step their keys from it", () => {
+    const { container } = render(<ContentHeader icon={<FileIcon />} />);
+    expect(classes(header(container))).toEqual(
+      expect.arrayContaining([
+        "bg-key",
+        "border-key-edge",
+        "shadow-raised",
+        "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
+        "*:[--card:var(--frame-band)]",
+      ]),
+    );
+    expect(classes(header(container))).not.toContain("bg-muted");
   });
 });

@@ -104,27 +104,40 @@ uncapped, laying out every line of 1 MiB still held the main thread for 2.2 s.
 ### `FenceFrame`
 
 A code block's frame, which `codeContent`, `patchContent` and `@orz/ui-mermaid` put a fence in:
+an edge, and a strip with the block's marker, its name and its commands, built from
+`@orz/ui-content`'s `ContentFrame`, `ContentHeader` and the commands every block draws from.
 
-- **Copy** answers on the button, a check for a moment and "Copied" for a screen reader, and
-  toasts only a failure: `@orz/ui`'s `CopyButton`.
-- The block's `lang` and Copy sit in a toolbar that floats over the top-right corner where the
-  pointer can hover (`can-hover:`), and shows on hover or once focus is inside. Without hover, or
-  with `toolbarAlwaysVisible`, it takes a row of its own above the content instead, so it never
-  covers a line for good.
-- A `title` (a filename) draws `@orz/ui-content`'s `ContentHeader` in place of the toolbar, the
-  header every named block in a document takes, whose name is an `a[href]` with `download` on a
-  blob of the text. An `icon` draws the header too, with `lang` as its name. The header is a
-  toolbar: short of room its controls go into a `⋯` from the end, Copy last.
+- A block whose one command is **Copy** (no `title`, `icon`, `actions` or `onOpen`) draws one
+  element in two forms, picked by CSS alone, so the server and the client draw the same thing.
+  Where the pointer can hover (`can-hover:`) it is a chip with the block's tag and Copy, floating
+  over the top-right corner and shown on hover or once focus is inside, so at rest it covers no
+  code and takes no room. Where nothing would bring it up (`no-hover:`) it is the header band,
+  with the marker, the tag and Copy. A block with no `text` draws neither, and no Copy.
+- Anything more draws the header, the band every block in a document takes. It holds the marker
+  (`icon`, else the one the tag or the `title`'s extension calls for), the name (the `title` in
+  monospace, else the tag as written, muted, `text` for a block with none), a short muted `meta`
+  after it (a file's size, a one-file patch's counts), then the commands in one order:
+  `actions` (the view's own, such as a patch's files menu and **Source**), **Download**, **⤢**,
+  **Copy**. The header is a toolbar: short of room its commands go into a `⋯` from the end, Copy
+  last.
+- The name never downloads. **Download** is a command of its own, shown with a `title`: it saves
+  `text` under that name, or, given `downloadUrl`, the file there. Given `href`, the block's own
+  address (`useViewHref`), the name and ⤢ are links to it whose plain click runs `onOpen`, so a
+  modified or middle click opens the file as any link does.
+- **Copy** copies `text`, the block as written, and answers on the button, a check for a moment
+  and "Copied" for a screen reader; in the `⋯` it toasts. It is `@orz/ui`'s `CopyButton`.
 - `collapsible` cuts the content at 20 lines (or half the screen), fading out above a **Show
-  all** bar that draws the rest in place, as every long block in a document is cut
-  (`ContentCollapse`). `true` cuts from the first frame and names `text`'s line count;
-  `"measure"` cuts once the content proves taller than one and a half times the cut. Every line
-  stays in the DOM, so find-in-page still reaches them, and expands the block.
-- `onOpen` adds a ⤢ before Copy, and the bar of a cut block opens it there instead, as a patch
-  opens in the attachment viewer.
+  all** bar, as every long block in a document is cut (`ContentCollapse`). `true` cuts from the
+  first frame and names `text`'s line count; `"measure"` cuts once the content proves taller than
+  one and a half times the cut. Every line stays in the DOM, so find-in-page still reaches them,
+  and expands the block.
+- `onOpen` adds **⤢**, *Open in the viewer*, before Copy; the bar still shows the rest in place,
+  as text that reads in place should. `openOnCut` sends the bar to the viewer instead, *Show all
+  in the viewer*, for a block the viewer draws better than the page does: a patch passes both.
+  Inside the viewer the bar always shows the rest in place.
 
-The content is the children's alone. A code view inside reads `useInFenceFrame()` and leaves the
-frame and Copy to it.
+The content is the children's alone, with no padding or fill of its own. A code view inside reads
+`useInFenceFrame()` and leaves the frame and Copy to it.
 
 ```tsx
 import { CodeBlock, FenceFrame } from "@orz/ui-code";
@@ -141,7 +154,7 @@ accepts every inline source, whatever its `lang`, and every file `isTextFile` ca
 placement:
 
 - An inline source, such as a markdown fence, is a `CodeBlock` named `fenceFilename(lang)`, in a
-  `FenceFrame` (below) that carries its language or `title`, and cuts it past
+  `FenceFrame` (above) that carries its language or `title`, and cuts it past
   `FENCE_COLLAPSE_LINES` unless the source's `collapse` is false.
 - A file is loaded through `useSourceText` and drawn as a `CodeBlock` under its own name, with
   line numbers and without its final newline, tokenized off the main thread when a
@@ -176,53 +189,65 @@ reaches it with a large file cannot freeze the tab:
 ### `patchContent`
 
 Draws a unified diff as one diff per file, each commit's subject, author, date and hash in a row
-above its message and files, with a file list (with `+`/`−` counts, jumping to a file) and a *raw*
-toggle back to the text as written. It accepts a source tagged `diff` or `patch` (a fenced block)
-and a file `isPatchFile` calls a patch, in either placement, so it goes before `codeContent`:
+above its message and files. Its commands are a files menu while the diffs show (each file with
+its `+`/`−` counts, jumping to it), **Source**, held down while the text as written shows in place
+of the diffs, and **Copy**, which copies that text in either view. It accepts a source tagged
+`diff` or `patch` (a fenced block) and a file `isPatchFile` calls a patch, in either placement, so
+it goes before `codeContent`:
 
 ```tsx
 const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeContent];
 ```
 
 - `format-patch` mail, `show` / `log -p` output and a plain `diff -u` all read. The mail headers
-  and the `--stat` are left to *raw*; a `diff` command line or an `Index:` banner above a plain diff
-  names no commit.
+  and the `--stat` are left to Source; a `diff` command line or an `Index:` banner above a plain
+  diff names no commit.
 - Parsing is strict: a hunk whose line counts do not add up, or text with no file in it, shows the
   text instead, rather than a patch with a change silently missing. A fence that is not a patch,
   such as a bare `+`/`-` snippet, stays highlighted text; a file that is not one says so above it.
-- The file list and *raw* go into the title bar a surrounding surface lends (`useContentTitleBar`;
-  `attachmentCard` lends its card's), as parts of its toolbar: short of room *raw* shows only its
-  icon, then both go into the bar's `⋯`, where *raw* is a check item and the file list a row that
-  opens the list against the `⋯`. With none, the patch draws a `FenceFrame` of its own, with Copy
-  and the fence's `title` as a download, which is what a fence gets, so a fence inside a markdown
-  card never takes over the card's bar.
+- The files menu, Source and Copy go into the title bar a surrounding surface lends
+  (`useContentTitleBar`; `attachmentCard` lends its card's header, the viewer its title bar), as
+  parts of its toolbar, Copy lent through `ContentTitleBarCopy` so the bar draws one, last. Short
+  of room their words hide first, then they go into the bar's `⋯`, where Source is a check item
+  and the files menu a submenu. The menu and Source join once the text is parsed, and the files
+  menu leaves while Source is held.
+- With no bar lent, the patch draws a `FenceFrame` of its own, so a fence inside a markdown card
+  never takes over the card's bar. A fence is named by its `title`, with a Download of its text,
+  else by its tag. A file is named by its name, never a tag: the name is a link to the file, its
+  size follows it, and Download saves the file itself. A one-file patch's counts follow the name.
 - In a document a patch is cut as every long block is (`ContentCollapse`), once it proves taller
-  than one and a half times the cut, and its **Show all** bar opens it in the attachment viewer;
-  a fence's frame has a ⤢ that does the same. Where there is no viewer, or inside the viewer, the
-  bar shows the rest in place. `collapsible={false}` (a fence whose `collapse` is false) keeps it
-  whole, in a scroller of its own.
+  than one and a half times the cut, and its bar, *Show all in the viewer*, opens it in the
+  attachment viewer, as the frame's ⤢ does: a fence as its text, a file as that file, with its
+  type, size and Download. Choosing a file from the files menu lifts the cut in place and scrolls
+  to it. Where there is no viewer, or inside the viewer, the bar shows the rest in place.
+  `collapsible={false}` (a fence whose `collapse` is false) keeps it whole, in a scroller of its
+  own.
 - The diffs are drawn in a height-capped box, which is what lets pierre virtualize them. While
-  the patch is cut, or short, the box is one screen and does not scroll, and the file list does
-  not jump, since nothing would scroll back; shown in place, it is a 70vh scroller, and in the
-  viewer the 75vh pane less its bar (maximized too, for now). Outside a collapse, `fit` picks it.
+  the patch is cut, or short, the box is one screen and does not scroll; shown in place, it is a
+  70vh scroller, and in the viewer the 75vh pane less its bar (maximized too, for now). Outside a
+  collapse, `fit` picks it; a box its caller clipped, with no cut to lift, lists its files in the
+  menu without jumping to them, since nothing would scroll back.
 - Each file's header row stays pinned to the top of the box while the file scrolls under it.
 - With more than one file, a chevron at the start of each header folds that file down to its row
-  and back. Jumping to a folded file from the file list unfolds it, and folding a file whose top has
-  scrolled out of the box scrolls back to its header, so the next file follows it.
+  and back. Jumping to a folded file from the files menu unfolds it, and folding a file whose top
+  has scrolled out of the box scrolls back to its header, so the next file follows it.
 - A file diff over `LARGE_DIFF_LINES` (2,000) changed lines starts folded, with a *Load diff*
   button, unless it is the patch's only file: not for speed (a 40,000-line file drew in 0.1 s) but
   so a generated file does not bury the files around it.
 - A file is loaded and capped as `codeContent` caps it, except that a patch up to 10 MiB is never
   asked about: its view is virtualized per file, and a 20 MiB one held the tab for 0.6 s at most.
 - The view is fetched the first time it draws, so registering `patchContent` puts only its
-  description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component"). `codeContent` is in the entry
-  chunk, so a document's code blocks wait for nothing.
+  description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
+  `codeContent` is in the entry chunk, so a document's code blocks wait for nothing.
 
-`PatchView` is the same view on its own, for a surface outside the registry:
+`PatchView` is the same view on its own, for a surface outside the registry. Given `titleBar`, it
+lends that bar its commands; without one it frames itself, named by `title` or `lang` for text
+written into a document, or by `file`, the file the text was read from:
 
 ```tsx
 // `slot`: the surface's title-bar slot (`useContentTitleBarSlot` from @orz/ui-content).
 <PatchView filename="fix.patch" text={text} lineNumbers invalidNote titleBar={slot} />
+<PatchView filename={file.name} text={text} lineNumbers invalidNote file={file} />
 ```
 
 ### `@orz/ui-code/word-diff`

@@ -17,6 +17,8 @@ export const meta = {
     "ui/Primitives/Slider",
     "ui/ColorPicker",
     "ui/Primitives/Tabs",
+    "ui/Primitives/Frame",
+    "ui-content/ContentFrame",
     "ui/Primitives/Label",
     "ui/Primitives/Button",
   ],
@@ -83,7 +85,9 @@ one, and the box above them turns partly checked; press it to select none.
 | A number people know exactly: a count, a port, a font size | Either | `NumberInput` |
 | A value along a range, where the exact number matters less than the feel | Either | `Slider` |
 | A colour | Either | `ColorPickerPopover`, with the app's palette as `swatches` |
-| One of a few views of the same thing | Immediately | `Tabs`: they switch what is shown, not a value that is saved |
+| One of a few panels of the same thing, each shown under the tabs in turn | Immediately | `Tabs`, framed with their panels: they switch what is shown, not a value that is saved |
+| One of a few ways to draw what is already on screen, with no panel of its own: a message as plain text or as HTML | Immediately | `SegmentedControl` |
+| A block's drawing or its text as written: a diagram, a patch, rendered Markdown | Immediately | `ContentSourceToggle` in its header, held down while the text shows |
 
 A `SegmentedControl` sets how the tool works rather than a value it saves: the Binary inspector's
 typing mode, Overwrite or Insert, beside the commands it changes. A setting on a form or a settings
@@ -156,8 +160,15 @@ one's own. Pass
 
 <Example of={PullRequestTabs} />
 
-The pull request demo's tabs show its conversation, commits and checks in turn. Nothing is saved
-by picking one.
+The pull request demo's tabs show its conversation, commits and checks in turn. Nothing is saved by
+picking one. Tabs are for switching panels: each tab has one, and the current tab is cut out of the
+strip into it. Draw the strip and the panels as one `Frame` with `Tabs variant="framed"`, the strip
+on the frame's lid, its `FrameBar`, beside whatever else names or acts on the set. Only where the
+panels fill a region of their own, as the demo's fill its page, does the strip stand alone over
+them. A switch with no panel under it, one that redraws what is already on screen, is a
+`SegmentedControl`. A block's text as written is not one of its views in this sense: the drawing
+and the text are one thing read two ways, so the block's header holds **Source**, a toggle held
+down while the text shows, rather than a pair of tabs.
 
 ## On each platform
 
@@ -171,7 +182,7 @@ by picking one.
 ### Touch
 
 - The controls take their touch sizes on a coarse pointer by themselves; there is no prop to set.
-  The **Touch** button above an example previews them.
+  **Touch** in **Sizes for** above an example previews them.
 - In a settings list, put the label on the leading edge and the Switch on the trailing edge, as the
   phone's own settings do.
 - A Select opens a list the width of the trigger: keep option names short enough to read in it.

@@ -421,7 +421,7 @@ const LONG_FENCE = Array.from(
   (_, i) => `  step${i + 1}: run ${i + 1}`,
 ).join("\n");
 
-const FENCES_DOC = `A fence that names a file is headed by it, and the name downloads it:
+const FENCES_DOC = `A fence that names a file is headed by it, and Download saves it:
 
 \`\`\`yaml compose.yaml
 services:
@@ -435,7 +435,7 @@ services:
 export const attempts = 3;
 \`\`\`
 
-A fence with only a language shows it, and Copy, on hover:
+A fence with only a language shows it, and Copy, on hover, or as a header on touch:
 
 \`\`\`sh
 pnpm install && pnpm test
@@ -623,7 +623,7 @@ export const Folds: Story = {
 
 /**
  * Every fence sits in `@orz/ui-code`'s `FenceFrame`: Copy, its language, a filename the info
- * string names (`yaml compose.yaml`, `title="…"`) as a download, and a cap on a long one.
+ * string names (`yaml compose.yaml`, `title="…"`) with Download, and a cut on a long one.
  */
 export const Fences: Story = {
   args: { children: FENCES_DOC },

@@ -1,10 +1,22 @@
+import { Toolbar } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { StrictMode } from "react";
+import {
+  ContentCollapse,
+  ContentCollapseBody,
+  ContentCopy,
+} from "@orz/ui-content/attachment";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import { type ReactNode, StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { stripAnsi } from "../../src/parse/parser.ts";
-import { AnsiView } from "../../src/view/ansi-view.tsx";
+import { AnsiView, type AnsiViewLent } from "../../src/view/ansi-view.tsx";
 
 vi.mock("@orz/ui/lib/clipboard", () => ({
   writeClipboard: vi.fn(async () => true),
@@ -31,6 +43,19 @@ beforeEach(() => {
   metricsMode.real = false;
   vi.mocked(writeClipboard).mockClear();
 });
+
+/** A bar of the caller's, as a fence's header is: the view's parts, then its Copy. */
+function inBar(parts: ReactNode, lent: AnsiViewLent) {
+  return (
+    <Toolbar aria-label="Bar">
+      {parts}
+      <ContentCopy text={lent.copy} />
+    </Toolbar>
+  );
+}
+
+const follows = (a: Element, b: Element) =>
+  (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
 
 function rows(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-line]")];
@@ -118,15 +143,37 @@ describe("AnsiView runs", () => {
 });
 
 describe("AnsiView chrome", () => {
-  it("copies the stripped text", () => {
-    render(<AnsiView chrome="pane" text={"\x1b[31ma\x1b[0m\nb\rc"} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+  it("lends the stripped text for a bar's Copy", () => {
+    render(
+      <AnsiView
+        chrome="pane"
+        text={"\x1b[31ma\x1b[0m\nb\rc"}
+        toolbar={inBar}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenCalledWith("a\nc");
   });
 
-  it("draws no gutter or header in a pane", () => {
+  it("lends one copy function for its whole life", () => {
+    const seen: (() => string)[] = [];
+    const record = (parts: ReactNode, lent: AnsiViewLent) => {
+      seen.push(lent.copy);
+      return parts;
+    };
+    const { rerender } = render(
+      <AnsiView chrome="pane" text="a" toolbar={record} />,
+    );
+    rerender(<AnsiView chrome="pane" text="b" toolbar={record} />);
+    expect(new Set(seen).size).toBe(1);
+    expect(seen[0]()).toBe("b");
+  });
+
+  it("draws no gutter, header or commands in a pane", () => {
     const { container } = render(<AnsiView chrome="pane" text={"a\nb"} />);
     expect(container.querySelector("[data-gutter]")).toBeNull();
+    expect(container.querySelector("[data-slot=content-header]")).toBeNull();
+    expect(screen.queryAllByRole("button")).toHaveLength(0);
     expect(screen.queryByText(/lines?$/)).toBeNull();
     expect(screen.getByRole("region", { name: "Terminal output" })).toBe(
       container.querySelector("[tabindex='0']"),
@@ -178,7 +225,7 @@ describe("AnsiView chrome", () => {
 
   it("toggles wrap: a 300-cell line at 100 columns takes 3 rows", () => {
     const { container } = render(
-      <AnsiView chrome="pane" text={"x".repeat(300)} />,
+      <AnsiView chrome="pane" text={"x".repeat(300)} toolbar={inBar} />,
     );
     expect(rows(container)).toHaveLength(1);
     const wrap = screen.getByRole("button", { name: "Wrap lines" });
@@ -218,6 +265,38 @@ describe("AnsiView virtualisation", () => {
     expect(mounted[0].getAttribute("data-line")).toBe("0");
     const scroller = screen.getByRole("region");
     expect(scroller.style.height).toBe("32rem");
+  });
+
+  it("in a cut block takes a screen and scrolls only sideways; shown whole, 70vh", () => {
+    const text = Array.from({ length: 10_000 }, (_, i) => `L${i}`).join("\n");
+    render(
+      <ContentCollapse collapse>
+        <ContentCollapseBody>
+          <AnsiView chrome="pane" text={text} />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    const scroller = screen.getByRole("region");
+    expect(scroller.style.height).toBe("100vh");
+    expect(scroller.className).toContain("overflow-y-hidden");
+    fireEvent.click(screen.getByRole("button", { name: /^Show all/ }));
+    expect(scroller.style.height).toBe("70vh");
+    expect(scroller.className).toContain("overflow-auto");
+    expect(scroller.className).not.toContain("overflow-y-hidden");
+  });
+
+  it("keeps a height it was given in a cut block", () => {
+    const text = Array.from({ length: 10_000 }, (_, i) => `L${i}`).join("\n");
+    render(
+      <ContentCollapse collapse>
+        <ContentCollapseBody>
+          <AnsiView chrome="pane" maxHeight="400px" text={text} />
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    const scroller = screen.getByRole("region");
+    expect(scroller.style.height).toBe("400px");
+    expect(scroller.className).toContain("overflow-auto");
   });
 
   it("moves the window when scrolled", () => {
@@ -542,8 +621,8 @@ describe("AnsiView Copy button", () => {
   ];
   for (const [name, text] of cases) {
     it(`copies stripAnsi of the whole text: ${name}`, () => {
-      render(<AnsiView chrome="pane" text={text} />);
-      fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+      render(<AnsiView chrome="pane" text={text} toolbar={inBar} />);
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
       expect(writeClipboard).toHaveBeenCalledWith(stripAnsi(text));
     });
   }
@@ -551,14 +630,16 @@ describe("AnsiView Copy button", () => {
   it("copies every line of a virtualised text, not just the window", () => {
     const big = Array.from({ length: 20_000 }, (_, i) => `L${i}`).join("\n");
     render(<AnsiView chrome="file" text={big} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenCalledWith(big);
   });
 
   it("copies the new text after the prop changes", () => {
-    const { rerender } = render(<AnsiView chrome="pane" text="old" />);
-    rerender(<AnsiView chrome="pane" text={"\x1b[1mnew"} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    const { rerender } = render(
+      <AnsiView chrome="pane" text="old" toolbar={inBar} />,
+    );
+    rerender(<AnsiView chrome="pane" text={"\x1b[1mnew"} toolbar={inBar} />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenLastCalledWith("new");
   });
 
@@ -566,12 +647,12 @@ describe("AnsiView Copy button", () => {
     const line = "\x1b[32mok\x1b[0m line\n";
     const big = line.repeat(Math.ceil((1 << 20) / line.length) + 10);
     render(<AnsiView chrome="file" text={big} />);
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenLastCalledWith(stripAnsi(big));
     await waitFor(() => expect(screen.queryByText(/^Parsing…/)).toBeNull(), {
       timeout: 15_000,
     });
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenLastCalledWith(stripAnsi(big));
   }, 20_000);
 });
@@ -632,20 +713,117 @@ describe("AnsiView virtualised selection", () => {
 });
 
 describe("AnsiView chrome details", () => {
-  it("pane tools show on hover, on focus-within and on touch", () => {
-    const { container } = render(<AnsiView chrome="pane" text="x" />);
+  it("a pane hands Wrap lines to the caller's bar, and nothing else", () => {
+    const { container } = render(
+      <AnsiView chrome="pane" text="x" toolbar={(parts) => parts} />,
+    );
     const root = container.firstElementChild as HTMLElement;
-    expect(root.className).toContain("group");
     expect(root.className).toContain("ansi-view");
     expect(root.className).toContain("font-mono");
-    const cluster = screen.getByRole("button", { name: "Copy output" })
-      .parentElement as HTMLElement;
-    expect(cluster.className).toContain("group-hover:opacity-100");
-    expect(cluster.className).toContain("focus-within:opacity-100");
-    // A touch screen has no hover to reveal them.
-    expect(cluster.className).toContain("touch:opacity-100");
-    expect(screen.getByRole("button", { name: "Wrap lines" })).toBeTruthy();
+    expect(
+      screen.getAllByRole("button").map((b) => b.getAttribute("aria-label")),
+    ).toEqual(["Wrap lines"]);
+    expect(screen.queryByRole("searchbox")).toBeNull();
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+  });
+
+  it("a file is a block: a frame, and a header named by the file", () => {
+    const { container } = render(
+      <AnsiView
+        chrome="file"
+        filename="build.log"
+        downloadUrl="https://example.com/build.log"
+        text="x"
+      />,
+    );
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.dataset.slot).toBe("content-frame");
+    expect(root.className).toContain("ansi-view");
+    const header = screen.getByRole("toolbar", { name: "build.log" });
+    expect(header.dataset.slot).toBe("content-header");
+    // The view's data size is not the bar's.
+    expect(header.className).toContain("font-ui");
+    expect(header.querySelector("svg.lucide-file-terminal")).not.toBeNull();
+  });
+
+  it("a file's commands stand in the block's order, Copy last", () => {
+    render(
+      <AnsiView
+        chrome="file"
+        filename="build.log"
+        downloadUrl="https://example.com/build.log"
+        onOpen={() => {}}
+        href="#view/build.log"
+        text="x"
+      />,
+    );
+    const header = screen.getByRole("toolbar", { name: "build.log" });
+    const order = [
+      within(header).getByRole("searchbox", { name: "Search log" }),
+      within(header).getByRole("button", { name: "Wrap lines" }),
+      within(header).getByRole("link", { name: "Download" }),
+      within(header).getByRole("link", { name: "Open in the viewer" }),
+      within(header).getByRole("button", { name: "Copy" }),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(follows(order[i - 1], order[i])).toBe(true);
+    }
+  });
+
+  it("without a filename, a file is named by what it holds", () => {
+    const { unmount } = render(<AnsiView chrome="file" levels text="x" />);
+    expect(screen.getByRole("toolbar", { name: "log" })).toBeTruthy();
+    unmount();
+    render(<AnsiView chrome="file" text="x" />);
+    expect(screen.getByRole("toolbar", { name: "ansi" })).toBeTruthy();
+  });
+
+  it("with onOpen, the name is a link to href whose plain click opens the viewer, as ⤢ does", () => {
+    const onOpen = vi.fn();
+    render(
+      <AnsiView
+        chrome="file"
+        filename="a.log"
+        onOpen={onOpen}
+        href="#view/a.log"
+        text="x"
+      />,
+    );
+    const name = screen.getByRole("link", { name: "a.log" });
+    expect(name.getAttribute("href")).toBe("#view/a.log");
+    expect(name.getAttribute("title")).toBe("a.log");
+    expect(fireEvent.click(name)).toBe(false);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    // A modified click is the browser's: a new tab.
+    expect(fireEvent.click(name, { ctrlKey: true })).toBe(true);
+    expect(onOpen).toHaveBeenCalledTimes(1);
+    const open = screen.getByRole("link", { name: "Open in the viewer" });
+    expect(open.getAttribute("href")).toBe("#view/a.log");
+    expect(open.hasAttribute("aria-haspopup")).toBe(false);
+    fireEvent.click(open);
+    expect(onOpen).toHaveBeenCalledTimes(2);
+  });
+
+  it("without onOpen, the name is plain text and there is no way to the viewer", () => {
+    render(<AnsiView chrome="file" filename="a.log" text="x" />);
+    expect(screen.queryByRole("link", { name: "a.log" })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: "Open in the viewer" }),
+    ).toBeNull();
+    expect(screen.getByText("a.log").getAttribute("title")).toBe("a.log");
+  });
+
+  it("names its commands in tooltips, not native titles", () => {
+    const { container } = render(
+      <AnsiView
+        chrome="file"
+        filename="a.log"
+        downloadUrl="https://example.com/a.log"
+        levels
+        text={"ERROR x\nINFO y"}
+      />,
+    );
+    expect(container.querySelector("[title]:not([title='a.log'])")).toBeNull();
   });
 
   // Inherited, the text took a page's body or prose size, larger than the
@@ -699,9 +877,11 @@ describe("AnsiView chrome details", () => {
   });
 
   it("empty pane text draws one empty row and copies an empty string", () => {
-    const { container } = render(<AnsiView chrome="pane" text="" />);
+    const { container } = render(
+      <AnsiView chrome="pane" text="" toolbar={inBar} />,
+    );
     expect(rows(container)).toHaveLength(1);
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenCalledWith("");
   });
 

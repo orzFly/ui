@@ -6,26 +6,119 @@ import {
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
+  ContentTitleBar,
+  ContentTitleBarControls,
+  ContentTitleBarCopy,
+  type ContentTitleBarSlot,
   useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
-import { useViewerImage } from "@orz/ui-content/attachment";
-import type { ComponentType } from "react";
+import {
+  ContentSourceToggle,
+  useViewerImage,
+} from "@orz/ui-content/attachment";
+import {
+  type ComponentType,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { MermaidBlock } from "./mermaid-block.tsx";
 import { MermaidCanvas } from "./mermaid-canvas.tsx";
+import { useDiagram } from "./use-diagram.ts";
 
 type MermaidProps = ContentProps & { Next: ComponentType<ContentProps> };
+
+type InlineSource = Extract<ContentSource, { kind: "inline" }>;
 
 function isMermaid(source: ContentSource): boolean {
   if (source.kind === "inline") return source.lang?.toLowerCase() === "mermaid";
   return /\.(mmd|mermaid)$/i.test(source.name);
 }
 
-function MermaidFile({ source, placement, className, Next }: MermaidProps) {
+/** Whether a diagram's source, while it shows, is cut behind Show all, as a long fence is. */
+function cutsSource(source: InlineSource): boolean {
+  return (
+    source.collapse !== false &&
+    source.text.split("\n").length > FENCE_COLLAPSE_LINES
+  );
+}
+
+/**
+ * A diagram file in a card that lends its header: Source and Copy go up there, and the diagram is
+ * drawn bare in the card's body, the card being its only frame. Its source view, a code view lent
+ * the same header, fills the card edge to edge.
+ */
+function MermaidCardBody({
+  source,
+  slot,
+  sourceView,
+  className,
+}: {
+  source: string;
+  slot: ContentTitleBarSlot;
+  sourceView: ReactNode;
+  className?: string;
+}) {
+  const probe = useRef<HTMLDivElement>(null);
+  const result = useDiagram(probe, source);
+  const [showSource, setShowSource] = useState(false);
+  const diagram = result?.ok === true ? result : null;
+  const drawn = diagram !== null && !showSource;
+  return (
+    // The palette is read in here, off the colours the card paints.
+    <div
+      ref={probe}
+      data-content-flush={drawn ? undefined : ""}
+      className={className}
+    >
+      <ContentTitleBarControls slot={slot}>
+        {diagram !== null && (
+          <ContentSourceToggle
+            on={showSource}
+            onToggle={() => setShowSource((shown) => !shown)}
+          />
+        )}
+      </ContentTitleBarControls>
+      <ContentTitleBarCopy slot={slot} text={source} />
+      {drawn ? (
+        <ColumnDiagram svg={diagram.svg} width={diagram.width} />
+      ) : (
+        sourceView
+      )}
+      {result?.ok === false && <ErrorLine error={result.error} />}
+    </div>
+  );
+}
+
+function MermaidFile({
+  source,
+  placement,
+  className,
+  Next,
+}: MermaidProps & { source: Extract<ContentSource, { kind: "file" }> }) {
   const text = useSourceText(source);
-  if (text.status === "loading") {
-    return <ContentLoading className={className} />;
-  }
+  const viewer = useViewerImage();
+  const titleBar = useContentTitleBar(source);
+  // Handed on as inline text, not as the file: the code renderer below would
+  // load the file a second time, while the diagram is still rendering. Inline
+  // text is spelled as a fence's contents, without the file's final newline,
+  // which a code view would draw as an empty last line. One object for as
+  // long as the text holds, since a title bar is lent to a source by identity.
+  const loaded = text.text;
+  const inline = useMemo<InlineSource | undefined>(
+    () =>
+      loaded === undefined
+        ? undefined
+        : {
+            kind: "inline",
+            text: loaded.replace(/\r?\n$/, ""),
+            lang: "mermaid",
+          },
+    [loaded],
+  );
   if (text.status === "error") {
     return (
       <div className={className}>
@@ -37,24 +130,43 @@ function MermaidFile({ source, placement, className, Next }: MermaidProps) {
       </div>
     );
   }
-  // Handed on as inline text, not as the file: the code renderer below would
-  // load the file a second time, while the diagram is still rendering. Inline
-  // text is spelled as a fence's contents, without the file's final newline,
-  // which a code view would draw as an empty last line.
+  if (inline === undefined) {
+    return <ContentLoading className={className} />;
+  }
+  if (titleBar === undefined) {
+    return (
+      <MermaidBlock
+        source={inline.text}
+        title={source.name}
+        collapsible={cutsSource(inline)}
+        className={className}
+        sourceView={<Next source={inline} placement={placement} />}
+      />
+    );
+  }
+  // The surface lending its bar frames the file, so the source view is lent
+  // it too: drawn flush, its Copy the bar's one.
+  const sourceView = (
+    <ContentTitleBar source={inline} slot={titleBar}>
+      <Next source={inline} placement={placement} />
+    </ContentTitleBar>
+  );
+  if (placement === "viewer" && viewer !== null) {
+    return (
+      <MermaidCanvas
+        source={inline.text}
+        toolbar={titleBar}
+        sourceView={sourceView}
+        className={className}
+      />
+    );
+  }
   return (
-    <MermaidBlock
-      source={text.text}
+    <MermaidCardBody
+      source={inline.text}
+      slot={titleBar}
+      sourceView={sourceView}
       className={className}
-      sourceView={
-        <Next
-          source={{
-            kind: "inline",
-            text: text.text.replace(/\r?\n$/, ""),
-            lang: "mermaid",
-          }}
-          placement={placement}
-        />
-      }
     />
   );
 }
@@ -63,7 +175,7 @@ function Mermaid(props: MermaidProps) {
   const { source, placement, className, Next } = props;
   const viewer = useViewerImage();
   const titleBar = useContentTitleBar(source);
-  if (source.kind === "file") return <MermaidFile {...props} />;
+  if (source.kind === "file") return <MermaidFile {...props} source={source} />;
   // What a block's "Open in the viewer" opens: the diagram alone, zoomed.
   if (placement === "viewer" && viewer !== null && titleBar !== undefined) {
     return (
@@ -79,10 +191,7 @@ function Mermaid(props: MermaidProps) {
     <MermaidBlock
       source={source.text}
       title={source.title}
-      collapsible={
-        source.collapse !== false &&
-        source.text.split("\n").length > FENCE_COLLAPSE_LINES
-      }
+      collapsible={cutsSource(source)}
       className={className}
       sourceView={<Next source={source} placement={placement} />}
     />
@@ -93,8 +202,10 @@ function Mermaid(props: MermaidProps) {
  * The registry entry for mermaid: a source tagged `mermaid` (a fenced block) and a `.mmd` or
  * `.mermaid` file, in either placement. Register it before any renderer that takes every inline
  * source, such as a code renderer, which then draws the diagram's source view through `Next`.
- * Inline text in the attachment viewer, which a block's "Open in the viewer" puts there, is the
- * diagram alone in a `ZoomCanvas`.
+ *
+ * In the attachment viewer, a fence a block opened there and a diagram file alike are the diagram
+ * alone in a `ZoomCanvas`, with the zoom, Source and Copy in the viewer's title bar. A file in an
+ * embed card puts Source and Copy in the card's header and draws the diagram bare in its body.
  */
 export const mermaidContent: ContentRenderer = {
   name: "mermaid",

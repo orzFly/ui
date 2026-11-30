@@ -37,9 +37,9 @@ variables:
 |---|---|
 | `--hex-font` | `var(--font-mono)`, then the system monospace fonts |
 | `--hex-row-height` | `var(--spacing-row-dense)`, the style's dense row |
-| `--hex-fill` | `color-mix(in oklch, var(--primary) 32%, var(--card))` |
+| `--hex-fill` | `color-mix(in oklch, var(--primary) 32%, var(--background))` |
 | `--hex-edge` | `var(--primary)` |
-| `--hex-twin-fill` | `color-mix(in oklch, var(--foreground) 6%, var(--card))` |
+| `--hex-twin-fill` | `color-mix(in oklch, var(--foreground) 6%, var(--background))` |
 | `--hex-twin-edge` | `var(--muted-foreground)` |
 | `--hex-hover` | `var(--accent)` |
 | `--hex-label` | `var(--muted-foreground)` |
@@ -254,8 +254,9 @@ It accepts a file with a `url` that is not text (by `isTextFile`) and is not `de
 `viewer` placement only: an attachment viewer then shows a `.bin` or a `.zip` as a `HexView`
 instead of a download pane, while a document keeps its link. The file is fetched once into a
 `Blob`, and the view pages through it. The view fills the pane, whose height is the viewer's
-`--attachment-pane-height`, with `columns="auto"`, so a phone gets fewer bytes per row rather than a
-sideways scroll. In the viewer it is drawn with `frame={false}`, out to the dialog's edges, and its
+`--attachment-pane-height` (a page that draws the file in place with `placement="viewer"` and sets
+none gets a fixed height instead), with `columns="auto"`, so a phone gets fewer bytes per row rather
+than a sideways scroll. In the viewer it is drawn with `frame={false}`, out to the dialog's edges, and its
 status goes to the viewer's footer, after the file's type and size (`@orz/ui-content`'s "Title
 bar"). While it loads, `ContentLoading` shows; a fetch that fails shows
 the message and a Retry button. The view itself is fetched the first time it draws, so
@@ -469,8 +470,9 @@ Every `HexView` prop except `source`, and:
 The `ref` is the same handle as `HexView`'s. On a document with a locked size the mode is always
 overwrite.
 
-The status bar shows an `OVR`/`INS` button before the size. It toggles the mode, as the Insert key
-does, and is disabled when the size is locked or the editor is `readOnly`. Mac laptops have no
+The status bar shows an `INS` button before the size, held down while the editor inserts. It
+toggles the mode, as the Insert key does, and is disabled when the size is locked or the editor is
+`readOnly`. Mac laptops have no
 Insert key, so an app that hides the status bar puts its own toggle on `mode`.
 
 While the editor has focus, the caret in the hex pane underlines the digit the next keystroke

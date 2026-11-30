@@ -1,3 +1,4 @@
+import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
   type FilterMenuSection,
@@ -125,14 +126,22 @@ export const EncodingPicker = memo(function EncodingPicker({
       empty={(q) => `No encodings match "${q}"`}
       className="orz-hex-encoding-menu"
     >
-      <button
+      <Button
         type="button"
-        className="orz-hex-encoding relative touch:hit-area"
+        variant="ghost"
+        size="xs"
+        // Its word starts where the column's text does, the key reaching into
+        // the gap before it.
+        className="orz-hex-encoding -ms-2 max-w-full"
         aria-label="Text encoding"
       >
         <span className="orz-hex-encoding-value">{encodingLabel(value)}</span>
-        <ChevronDownIcon aria-hidden />
-      </button>
+        <ChevronDownIcon
+          aria-hidden
+          data-icon="inline-end"
+          className="text-muted-foreground"
+        />
+      </Button>
     </FilterMenu>
   );
 });

@@ -3,6 +3,7 @@ import remarkGfm from "remark-gfm";
 import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
 import { docsPlugins } from "./scripts/plugins.ts";
+import { remarkFenceMeta } from "./scripts/remark-fence-meta.ts";
 import { remarkHeadings } from "./scripts/remark-headings.ts";
 
 export default defineConfig({
@@ -16,7 +17,10 @@ export default defineConfig({
     // A page renders in a test as it does in the site: home.test.tsx renders index.mdx.
     {
       enforce: "pre",
-      ...mdx({ mdExtensions: [], remarkPlugins: [remarkGfm, remarkHeadings] }),
+      ...mdx({
+        mdExtensions: [],
+        remarkPlugins: [remarkGfm, remarkHeadings, remarkFenceMeta],
+      }),
     },
     {
       name: "uncached-glob",

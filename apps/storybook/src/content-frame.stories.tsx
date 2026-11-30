@@ -1,20 +1,18 @@
-import { CopyButton } from "@orz/ui/components/copy-button";
-import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { CodeBlock } from "@orz/ui-code";
 import {
   ContentCollapse,
   ContentCollapseBody,
+  ContentCopy as ContentCopyView,
+  ContentDownload as ContentDownloadView,
   ContentFrame,
   ContentHeader,
+  ContentName as ContentNameView,
+  ContentOpen as ContentOpenView,
+  ContentSourceToggle as ContentSourceToggleView,
 } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import {
-  CodeIcon,
-  DownloadIcon,
-  FileCode2Icon,
-  FileDiffIcon,
-  Maximize2Icon,
-} from "lucide-react";
+import { FileCode2Icon, FileDiffIcon, FileTextIcon } from "lucide-react";
+import { useState } from "react";
 import { fn } from "storybook/test";
 import { withResizable, withWidth } from "./decorators.tsx";
 
@@ -28,43 +26,26 @@ const LONG = steps(40);
 const SHORT = steps(6);
 
 const download = (name: string) => (
-  <ToolbarButton asChild size="icon-xs">
-    <a href={`#${name}`} download={name} aria-label="Download">
-      <DownloadIcon />
-    </a>
-  </ToolbarButton>
+  <ContentDownloadView name={name} href={`#${name}`} />
 );
 
 const code = (text: string) => (
   <CodeBlock filename="steps.ts" contents={text} copy={false} />
 );
 
-/** A block's commands as a patch card draws them: raw, Download, ⤢, and Copy, the last to go. */
+/** A block's commands as a patch card draws them: Source, Download, ⤢, and Copy, the last to go. */
 const commands = (name: string) => (
   <>
-    <ToolbarButton
-      size="xs"
-      aria-pressed={false}
-      tooltip="The patch as written"
-      className="font-normal"
-    >
-      <CodeIcon />
-      <ToolbarLabel>raw</ToolbarLabel>
-    </ToolbarButton>
+    <ContentSourceToggleView on={false} onToggle={fn()} />
     {download(name)}
-    <ToolbarButton size="icon-xs" aria-label="Open in the viewer">
-      <Maximize2Icon />
-    </ToolbarButton>
-    <CopyButton text={SHORT} asChild>
-      <ToolbarButton
-        size="icon-xs"
-        aria-label="Copy"
-        tooltip="Copy"
-        priority={1}
-      />
-    </CopyButton>
+    <ContentOpenView href={`#view/${name}`} onOpen={fn()} />
+    <ContentCopyView text={SHORT} />
   </>
 );
+
+const NOTES = `# Retry design
+
+The fetch task now retries once before it gives up.`;
 
 const LONG_NAME = "2026-11-27-retry-rollout-for-fetch.patch";
 
@@ -72,8 +53,10 @@ const LONG_NAME = "2026-11-27-retry-rollout-for-fetch.patch";
  * The parts every block in a document is built from: `ContentFrame`, its edge; `ContentHeader`, the
  * strip that names it; and `ContentCollapse` with `ContentCollapseBody`, which cut a long body at
  * the shared cap behind a bar that shows the rest, in place or in the viewer. A virtualized view
- * inside reads `useContentCollapse` to pick its box. `FenceFrame` and `DocumentCard` are these
- * parts put together.
+ * inside reads `useContentCollapse` to pick its box. The header's commands come from one set,
+ * each fixing its own icon, words and place: `ContentSourceToggle`, `ContentDownload`,
+ * `ContentOpen` and `ContentCopy`, with `ContentName` for a name that links to the block.
+ * `FenceFrame` and `DocumentCard` are these parts put together.
  */
 const meta = {
   title: "ui-content/ContentFrame",
@@ -114,8 +97,8 @@ export const Header: Story = {
 };
 
 /**
- * The header is a toolbar: short of room, its commands hide their words on a fine pointer, then go
- * into its ⋯ from the end, Copy last, while the name keeps its first characters. Drag the corner.
+ * The header is a toolbar: short of room, Source hides its word on a fine pointer, then Download
+ * and ⤢ go into its ⋯, Copy last, while the name keeps its first characters. Drag the corner.
  */
 export const HeaderCommands: Story = {
   args: {
@@ -177,6 +160,106 @@ export const Lang: Story = {
     children: (
       <>
         <ContentHeader icon={<FileCode2Icon />} lang="ts" />
+        {code(SHORT)}
+      </>
+    ),
+  },
+};
+
+/**
+ * `ContentName`: with an address, a link whose plain click opens the viewer (`onOpen`) and whose
+ * modified or middle click follows it; without one, plain text. Either keeps the whole name as a
+ * tooltip.
+ */
+export const ContentName: Story = {
+  args: {
+    children: (
+      <>
+        <ContentHeader
+          icon={<FileCode2Icon />}
+          name={
+            <ContentNameView href="#view/steps.ts" onOpen={fn()}>
+              steps.ts
+            </ContentNameView>
+          }
+          meta="312 B"
+        />
+        {code(SHORT)}
+      </>
+    ),
+  },
+};
+
+/**
+ * `ContentSourceToggle`: the text as written in place of what it draws, held down while it shows.
+ * Its name stays Source either way.
+ */
+export const ContentSourceToggle: Story = {
+  render: function Render(args) {
+    const [on, setOn] = useState(false);
+    return (
+      <ContentFrame {...args}>
+        <ContentHeader icon={<FileTextIcon />} name="notes.md">
+          <ContentSourceToggleView on={on} onToggle={() => setOn(!on)} />
+          <ContentCopyView text={NOTES} />
+        </ContentHeader>
+        {on ? (
+          <CodeBlock filename="notes.md" contents={NOTES} copy={false} />
+        ) : (
+          <div className="p-3 text-ui">
+            The fetch task now retries once before it gives up.
+          </div>
+        )}
+      </ContentFrame>
+    );
+  },
+};
+
+/**
+ * `ContentDownload`: the file at `href`, or `text` saved under `name`, a link either way. Among the
+ * first commands into the ⋯.
+ */
+export const ContentDownload: Story = {
+  args: {
+    children: (
+      <>
+        <ContentHeader icon={<FileCode2Icon />} name="steps.ts">
+          <ContentDownloadView name="steps.ts" text={SHORT} />
+        </ContentHeader>
+        {code(SHORT)}
+      </>
+    ),
+  },
+};
+
+/**
+ * `ContentOpen`: the block in the viewer. With `href` it is the link the name is, a plain click
+ * opening the viewer; without, a button.
+ */
+export const ContentOpen: Story = {
+  args: {
+    children: (
+      <>
+        <ContentHeader icon={<FileDiffIcon />} name="series.patch">
+          <ContentOpenView href="#view/series.patch" onOpen={fn()} />
+        </ContentHeader>
+        {code(SHORT)}
+      </>
+    ),
+  },
+};
+
+/**
+ * `ContentCopy`: the text as written, the header's last command and the last into its ⋯. Outside a
+ * bar it is a small button of its own.
+ */
+export const ContentCopy: Story = {
+  args: {
+    children: (
+      <>
+        <ContentHeader icon={<FileCode2Icon />} name="steps.ts">
+          <ContentCopyView text={SHORT} />
+        </ContentHeader>
         {code(SHORT)}
       </>
     ),

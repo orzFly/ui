@@ -8,12 +8,6 @@
     line-height: 1.6;
     overflow-wrap: break-word;
   }
-  .markdown-body > :first-child {
-    margin-top: 0;
-  }
-  .markdown-body > :last-child {
-    margin-bottom: 0;
-  }
 
   /* .markdown-paragraph is a <p> stand-in for paragraphs carrying a
      block-level embed — block content HTML forbids inside real <p>. */
@@ -25,8 +19,22 @@
   .markdown-body table,
   .markdown-body details,
   .markdown-body .markdown-fence,
+  .markdown-body .markdown-embed,
   .markdown-body pre {
     margin-block: 0 1rem;
+  }
+  /* After the block margins, which the class selectors among them would win
+     over at the same weight. */
+  .markdown-body > :first-child {
+    margin-top: 0;
+  }
+  .markdown-body > :last-child {
+    margin-bottom: 0;
+  }
+  /* An embed ending the document's last paragraph would carry its margin
+     out through the paragraph, which keeps none there. */
+  .markdown-body > .markdown-paragraph:last-child > .markdown-embed:last-child {
+    margin-bottom: 0;
   }
 
   /* No JS toggle anywhere: native <summary> brings Enter/Space, the `open`
@@ -317,5 +325,18 @@
       padding: 0;
       box-shadow: none;
     }
+  }
+
+  /* A fence no renderer draws is still a block in the document, so it takes
+     the frame the others have: the card's colour, in a key's edge (@orz/ui's
+     --color-key-edge, which Tailwind inlines rather than declares), lifted
+     a hair. Only the fence's own <pre>: a code view's are drawn in a frame
+     already, and reset no shadow. */
+  .markdown-body .markdown-fence > pre {
+    border-radius: var(--radius-frame);
+    background-color: var(--card);
+    box-shadow:
+      0 0 0 1px oklch(from var(--input) calc(l + var(--step-key-edge)) c h),
+      var(--shadow-lift);
   }
 }

@@ -93,6 +93,66 @@ export function isPatchFile(file: FileLike): boolean {
   return hasGenericType(type) && /\.(patch|diff)$/i.test(file.name);
 }
 
+/** Declared plain text, or no type at all: either leaves the name to say what the file is. */
+function namedBy(type: string): boolean {
+  return hasGenericType(type) || type === "text/plain";
+}
+
+// What shared-mime-info and the terminal tools declare for logs and captured
+// terminal output.
+const LOG_TYPES = new Set(["text/x-log", "text/x-ansi"]);
+
+/**
+ * A log or captured terminal output, by declared type, or by filename when the type is generic or
+ * plain text: what writes a `.log` rarely knows a type for it.
+ */
+export function isLogFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (LOG_TYPES.has(type)) return true;
+  return namedBy(type) && /\.(log|ansi)$/i.test(file.name);
+}
+
+/** A Mermaid diagram's source, by filename when the type is generic or plain text. */
+export function isMermaidFile(file: FileLike): boolean {
+  return namedBy(mimeOf(file)) && /\.(mmd|mermaid)$/i.test(file.name);
+}
+
+/**
+ * JSON or one of its dialects (JSONC, JSON5, JSON Lines), by declared type, a `+json` one
+ * included, or by filename when the type is generic or plain text.
+ */
+export function isJsonFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (
+    type === "application/json" ||
+    type === "application/x-ndjson" ||
+    type === "application/jsonl" ||
+    type.endsWith("+json")
+  )
+    return true;
+  return namedBy(type) && /\.(json|jsonc|json5|jsonl|ndjson)$/i.test(file.name);
+}
+
+const PROSE_TYPES = new Set([
+  "text/markdown",
+  "text/x-markdown",
+  "text/csv",
+  "text/tab-separated-values",
+]);
+
+/**
+ * Words and tables rather than code: plain text, markdown, CSV and TSV. A file declared plain
+ * text is prose unless its name says otherwise (`main.py`, `build.log`), since some systems label
+ * every text file so.
+ */
+export function isProseFile(file: FileLike): boolean {
+  const type = mimeOf(file);
+  if (PROSE_TYPES.has(type)) return true;
+  if (!namedBy(type)) return false;
+  if (/\.(txt|md|markdown|csv|tsv)$/i.test(file.name)) return true;
+  return type === "text/plain" && !TEXT_EXTENSION.test(file.name);
+}
+
 export function isHtmlFile(file: FileLike): boolean {
   const type = mimeOf(file);
   if (type === "text/html" || type === "application/xhtml+xml") return true;

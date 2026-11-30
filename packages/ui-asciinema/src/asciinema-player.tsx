@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { cn } from "@orz/ui/lib/utils";
 import { useTerminalTheme } from "@orz/ui/theme";
+import { ContentFrame } from "@orz/ui-content/attachment";
 import type { Player } from "asciinema-player";
 import { Play } from "lucide-react";
 import {
@@ -29,6 +30,12 @@ export type AsciinemaPlayerProps = {
   autoPlay?: boolean;
   /** Keep the palette a cast carries in its header instead of the terminal slot. Default false. */
   useEmbeddedTheme?: boolean;
+  /**
+   * What the terminal scales to: `width`, the frame's width, as tall as that makes it; `both`,
+   * within the height `className` caps the frame at as well, the bar kept in sight and the
+   * terminal centred on its own ground. Default `width`.
+   */
+  fit?: "width" | "both";
   className?: string;
 };
 
@@ -53,8 +60,8 @@ const LINE_HEIGHT = 4 / 3;
  * in the colours of the terminal theme slot.
  *
  * The player reads its palette once, and can change neither its speed nor its fit afterwards, so
- * a new terminal theme, speed or fullscreen state builds it again, at the same position and still
- * playing if it was.
+ * a new terminal theme, speed or fit, fullscreen's included, builds it again, at the same position
+ * and still playing if it was.
  */
 export function AsciinemaPlayer(props: AsciinemaPlayerProps) {
   const scan = useMemo(() => scanCast(props.cast), [props.cast]);
@@ -77,6 +84,7 @@ function CastPlayer({
   loop = false,
   autoPlay = false,
   useEmbeddedTheme = false,
+  fit = "width",
   className,
 }: AsciinemaPlayerProps & { info: CastInfo }) {
   const id = useId();
@@ -95,6 +103,8 @@ function CastPlayer({
   const [speed, setSpeed] = useState(initialSpeed);
   useEffect(() => setSpeed(initialSpeed), [initialSpeed]);
   const [fullscreen, setFullscreen] = useState(false);
+  // Filling the screen, the frame has a height to fit as well as a width.
+  const playerFit = fullscreen ? "both" : fit;
   const [fullscreenEnabled, setFullscreenEnabled] = useState(false);
   const [load, setLoad] = useState<"loading" | "ready" | Error>("loading");
   const [attempt, setAttempt] = useState(0);
@@ -142,7 +152,7 @@ function CastPlayer({
         const built = create({ data }, host, {
           controls: false,
           preload: true,
-          fit: fullscreen ? "both" : "width",
+          fit: playerFit,
           // No `auto/` prefix: a palette embedded in the cast is ignored.
           theme: useEmbeddedTheme ? "auto/orz" : "orz",
           speed,
@@ -207,7 +217,7 @@ function CastPlayer({
     cast,
     paletteKey,
     speed,
-    fullscreen,
+    playerFit,
     useEmbeddedTheme,
     attempt,
     loop,
@@ -311,14 +321,18 @@ function CastPlayer({
     .map(([name, value]) => `${name}:${value};`)
     .join("")}}`;
   const ready = load === "ready";
+  const capped = fit === "both";
+  const ratio = `${info.cols * CELL_WIDTH} / ${info.rows * LINE_HEIGHT}`;
 
   return (
-    <div
+    // A block in a document as any other is, on the terminal's own ground;
+    // filling the screen, it has no edge.
+    <ContentFrame
       ref={frameRef}
       data-orz-cast={id}
       className={cn(
-        // Under raymond a sunken well, as every viewer is, until it fills the screen.
-        "overflow-hidden rounded-frame bg-terminal-background ring-1 ring-border [&:fullscreen]:rounded-none [&:fullscreen]:ring-0 raymond:p-0.5 raymond:shadow-sunken raymond:ring-0 raymond:[&:fullscreen]:p-0 raymond:[&:fullscreen]:shadow-none",
+        "bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
+        capped && "flex flex-col",
         className,
       )}
       onKeyDownCapture={onKeyDownCapture}
@@ -326,13 +340,23 @@ function CastPlayer({
       <style>{css}</style>
       <span ref={probeRef} aria-hidden className="hidden font-mono" />
       {header}
-      <div data-slot="cast-screen" className="relative">
+      {/* Capped, the screen takes the terminal's shape until the cap takes
+          height off it, and the player fits inside: it sizes itself to its
+          box, so the box cannot wait for the player to size it. Near the
+          terminal's shape will do; the room left over is the terminal's
+          ground. */}
+      <div
+        data-slot="cast-screen"
+        className={cn("relative", capped && "min-h-0")}
+        style={capped ? { aspectRatio: ratio } : undefined}
+      >
         {!ready && (
           <div
-            className="grid w-full place-items-center text-terminal-foreground text-ui"
-            style={{
-              aspectRatio: `${info.cols * CELL_WIDTH} / ${info.rows * LINE_HEIGHT}`,
-            }}
+            className={cn(
+              "grid w-full place-items-center text-terminal-foreground text-ui",
+              capped && "absolute inset-0",
+            )}
+            style={capped ? undefined : { aspectRatio: ratio }}
           >
             {load instanceof Error && (
               <div className="grid justify-items-center gap-2 p-4 text-center">
@@ -352,7 +376,13 @@ function CastPlayer({
             )}
           </div>
         )}
-        <div ref={hostRef} data-slot="cast-host" />
+        <div
+          ref={hostRef}
+          data-slot="cast-host"
+          className={cn(
+            capped && "absolute inset-0 [&_.ap-wrapper]:items-center",
+          )}
+        />
         {ready && !started && (
           <button
             type="button"
@@ -362,7 +392,7 @@ function CastPlayer({
             className="absolute inset-0 grid cursor-pointer place-items-center bg-terminal-background/40 outline-none"
             onClick={toggle}
           >
-            <span className="grid size-14 place-items-center rounded-full bg-terminal-foreground/85 text-terminal-background shadow-md">
+            <span className="grid size-14 place-items-center rounded-full bg-terminal-foreground/85 text-terminal-background">
               <Play className="size-6 translate-x-0.5 fill-current" />
             </span>
           </button>
@@ -385,6 +415,6 @@ function CastPlayer({
         onSeek={seek}
         onSpeed={setSpeed}
       />
-    </div>
+    </ContentFrame>
   );
 }

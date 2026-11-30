@@ -19,6 +19,7 @@ import {
   SelectValue,
 } from "./select.tsx";
 import { Slider } from "./slider.tsx";
+import { CommandTooltip } from "./toolbar/command.tsx";
 import {
   Tooltip,
   TooltipContent,
@@ -54,7 +55,7 @@ export type MediaControlsProps = {
   onSeek: (time: number) => void;
   onSpeed: (speed: number) => void;
   disabled?: boolean;
-  /** Where the popovers, the speed list and the tooltips portal: the frame, while it is fullscreen. */
+  /** Where the popovers, the speed list and the tooltips portal: the frame, while it fills the screen. */
   portal?: HTMLElement | null;
   /** Ticks over the seek track; each seeks to its time. */
   markers?: readonly MediaMarker[];
@@ -68,7 +69,7 @@ export type MediaControlsProps = {
     onLevel: (level: number) => void;
     onMute: () => void;
   };
-  /** Absent: no fullscreen button. */
+  /** Absent: no full screen button. */
   fullscreen?: { active: boolean; onToggle: () => void };
   /** Absent: no picture-in-picture button. */
   pictureInPicture?: { active: boolean; onToggle: () => void };
@@ -77,7 +78,7 @@ export type MediaControlsProps = {
 
 /**
  * The control bar under a media frame: play, time, seek, volume, speed, picture-in-picture and
- * fullscreen. It holds no media of its own; the player passes the values in and acts on the
+ * full screen. It holds no media of its own; the player passes the values in and acts on the
  * callbacks.
  */
 export function MediaControls({
@@ -105,29 +106,37 @@ export function MediaControls({
   const speeds = MEDIA_SPEEDS.includes(speed as (typeof MEDIA_SPEEDS)[number])
     ? MEDIA_SPEEDS
     : [...MEDIA_SPEEDS, speed].sort((a, b) => a - b);
+  const play = playing ? "Pause" : "Play";
+  const screenName = fullscreen?.active ? "Exit full screen" : "Full screen";
   return (
     <TooltipProvider>
       <div
         data-slot="media-controls"
-        // The quiet fill of a viewer's bar: it holds controls over the
-        // media, under which play is the one primary action, the time
-        // played in ink and the length after it quieter. On touch as tall
-        // as a hit area, since the player around the bar clips; its end
-        // buttons' own margins leave the room at its sides.
+        // A raised grey band along the player's foot, as a block's header
+        // is along its top: a key's colour stepped from the card under it,
+        // in the page's hue as every key is (theme.css, --color-key).
+        // What stands on it steps its keys from the band rather than that
+        // card, so a command under the pointer still rises out of it. Play
+        // is the one primary action, the time played in ink and the length
+        // after it quieter. On touch as tall as a hit area, since the player
+        // around the bar clips; its end buttons' own margins leave the room
+        // at its sides.
         className={cn(
-          "@container/media-controls flex items-center gap-2 border-t bg-muted px-2 py-1 text-foreground text-ui-sm touch:min-h-touch raymond:bg-card raymond:text-card-foreground",
+          "@container/media-controls flex items-center gap-2 border-t border-key-edge bg-key px-2 py-1 text-foreground text-ui-sm shadow-raised [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--media-band)] touch:min-h-touch raymond:bg-card raymond:text-card-foreground",
           className,
         )}
       >
-        <Button
-          type="button"
-          size="icon-sm"
-          disabled={disabled}
-          aria-label={playing ? "Pause" : "Play"}
-          onClick={onToggle}
-        >
-          {playing ? <Pause /> : <Play />}
-        </Button>
+        <CommandTooltip enabled text={play} container={portal}>
+          <Button
+            type="button"
+            size="icon-sm"
+            disabled={disabled}
+            aria-label={play}
+            onClick={onToggle}
+          >
+            {playing ? <Pause /> : <Play />}
+          </Button>
+        </CommandTooltip>
         <span className="shrink-0 tabular-nums">
           {formatTime(shown, long)}
           {known && (
@@ -219,33 +228,33 @@ export function MediaControls({
           </SelectContent>
         </Select>
         {pictureInPicture !== undefined && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={disabled}
-            aria-label={
-              pictureInPicture.active
-                ? "Exit picture-in-picture"
-                : "Picture-in-picture"
-            }
-            aria-pressed={pictureInPicture.active}
-            onClick={pictureInPicture.onToggle}
-          >
-            <PictureInPicture2 />
-          </Button>
+          <CommandTooltip enabled text="Picture in picture" container={portal}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled}
+              aria-label="Picture in picture"
+              aria-pressed={pictureInPicture.active}
+              onClick={pictureInPicture.onToggle}
+            >
+              <PictureInPicture2 />
+            </Button>
+          </CommandTooltip>
         )}
         {fullscreen !== undefined && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            disabled={disabled}
-            aria-label={fullscreen.active ? "Exit fullscreen" : "Fullscreen"}
-            onClick={fullscreen.onToggle}
-          >
-            {fullscreen.active ? <Minimize /> : <Maximize />}
-          </Button>
+          <CommandTooltip enabled text={screenName} container={portal}>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              disabled={disabled}
+              aria-label={screenName}
+              onClick={fullscreen.onToggle}
+            >
+              {fullscreen.active ? <Minimize /> : <Maximize />}
+            </Button>
+          </CommandTooltip>
         )}
       </div>
     </TooltipProvider>

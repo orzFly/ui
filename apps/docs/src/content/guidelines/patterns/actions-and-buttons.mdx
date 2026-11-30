@@ -5,6 +5,7 @@ export const meta = {
   order: 31,
   api: [
     "ui/Primitives/Button",
+    "ui/Primitives/SegmentedControl",
     "ui/Primitives/DropdownMenu",
     "ui/Primitives/Tooltip",
     "ui/Primitives/Textarea",
@@ -21,8 +22,10 @@ export const meta = {
 
 import { ButtonVariants } from "../../../examples/actions-and-buttons/button-variants.tsx";
 import { CompetingPrimaryActions } from "../../../examples/actions-and-buttons/competing-primary-actions.tsx";
+import { DecideReview } from "../../../examples/actions-and-buttons/decide-review.tsx";
 import { NamedButtons } from "../../../examples/actions-and-buttons/named-buttons.tsx";
 import { OnePrimaryAction } from "../../../examples/actions-and-buttons/one-primary-action.tsx";
+import { ReviewVerdict } from "../../../examples/actions-and-buttons/review-verdict.tsx";
 import { SelectedThreads } from "../../../examples/actions-and-buttons/selected-threads.tsx";
 import { ThreadActions } from "../../../examples/actions-and-buttons/thread-actions.tsx";
 import { TrashThreadMenu } from "../../../examples/actions-and-buttons/trash-thread-menu.tsx";
@@ -67,10 +70,16 @@ toast takes it back.
 | The action | `variant` |
 |---|---|
 | The one action the surface exists for: Save, Publish, Send | `default` |
-| A real alternative beside it: Cancel, Save draft, Back | `outline` or `secondary` |
+| A second action nearly as wanted, which the reader may take instead: Save draft, Schedule | `secondary` |
+| An alternative or a way back beside it: Cancel, Back, Discard changes | `outline` |
 | A repeated or toolbar action, usually an icon: Bold, Copy, Close | `ghost` |
 | An action that deletes or discards | `destructive`, see [Destructive actions](/guidelines/patterns/destructive-actions/) |
 | A navigation that looks like a link inside prose or a table | `link`, or a real `<a>` through `asChild` |
+
+The variants rank. `default` is the primary itself, its words reversed out of it; `secondary` is a
+tint of the primary, edged in it, so it reads as an action of the same kind one step down;
+`outline` is a grey key, which any surface can hold several of; `ghost` is bare until the pointer
+reaches it. `destructive` is `secondary` in the destructive colour.
 
 <Example of={ButtonVariants} />
 
@@ -82,6 +91,35 @@ rows and table cells, and `lg` only for a call to action that stands alone.
 
 An action that leaves the page is a link (`<Button asChild><a href>…</a></Button>`), so it opens in
 a new tab and shows its address; an action that changes something is a button.
+
+## A verdict in colour
+
+An action whose outcome is good, risky or a loss in itself, such as approving, asking for changes
+or rejecting, can say so in colour as well as in words: `intent` stands the palette's `success`,
+`warning` or `destructive` (`danger`) colour in for the primary, in whichever variant the button
+has. `default` is filled with it, its words reversed out of it; `secondary` is its tint, edged in
+it, its words in its ink; `outline` and `ghost` keep their own look, with the icon in the colour.
+
+<Example of={DecideReview} />
+
+Where the view is for deciding and each button takes effect the moment it is pressed, the verdict
+the view expects is the one primary, in its colour, and the others step down to `secondary` in
+theirs. Press one: the review is decided at once, and its badge says how.
+
+<Example of={ReviewVerdict} />
+
+Where the verdict is chosen and then sent with something else, a comment here, it is not an action
+yet: it is a `SegmentedControl` whose segments carry the intents, the chosen one held in its
+colour's tint, and the one primary is **Submit review**, in the primary's own colour. Nothing
+happens until it is pressed, and the verdict can change until then.
+
+- Give an intent to an action whose result is itself good news, a risk or a loss. Most buttons
+  have none: Save is not a success, and a red that means "important" teaches people to ignore the
+  red that means "gone".
+- The words carry the verdict, and the colour backs them up: "Approve", "Request changes",
+  "Reject", never three coloured "OK"s.
+- An action that deletes stays `destructive`, which is `secondary` in the `danger` intent, as
+  [Destructive actions](/guidelines/patterns/destructive-actions/) describes.
 
 ## Overflow
 

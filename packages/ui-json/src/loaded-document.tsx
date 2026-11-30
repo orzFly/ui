@@ -5,6 +5,7 @@ import {
   type ContentProps,
   type ContentSource,
   ContentTitleBarControls,
+  ContentTitleBarCopy,
   useContentTitleBar,
   useSourceText,
 } from "@orz/ui-content";
@@ -186,15 +187,21 @@ function LoadedDocument({
       </div>
     );
   }
-  // The view fills its parent; the viewer sets the pane's height.
+  // The view fills its parent; the viewer sets the pane's height. A lent bar
+  // copies the file's text itself, at the end of its own commands, so the
+  // view's Copy is left out of what it lends.
   return (
     <div
       data-content-flush={flush}
       className={className}
       style={{ height: "var(--attachment-pane-height)" }}
     >
+      {titleBar !== undefined && (
+        <ContentTitleBarCopy slot={titleBar} text={text.text} />
+      )}
       <JsonView
         document={parsed.document}
+        name={source.name}
         fill
         toolbar={
           titleBar === undefined

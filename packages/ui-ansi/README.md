@@ -51,13 +51,20 @@ and files named `*.ansi` or typed `text/x-ansi`. `.log` files and `log` fences a
 (see [Logs](#logs)). Register it before any renderer that takes every inline source, such as a code renderer, since
 the first renderer that accepts wins.
 
-- A fence draws the terminal pane, 32rem tall at most in a document.
+- A fence is a block (`ContentFrame` and `ContentHeader`): its header is named by the fence's
+  `title`, or by its tag as written, and holds Wrap lines, Download when it has a title, and Copy.
+  It reads in place, so it has no way to the viewer. In a document, past 30 lines it is cut, and
+  its bar shows the rest in place unless the source's `collapse` is `false`. Lent a title bar (the
+  viewer's), it hands Wrap lines and Copy to that bar and fills the surface.
 - A file draws the file chrome, 32rem at most in a document and the attachment pane's height in a
   viewer. Its final newline is dropped, so it does not end on an empty numbered line. While it loads
-  `ContentLoading` shows; a file that fails to load shows the message and a Retry button. Lent a
-  title bar (an embed card's header, the viewer's), it is drawn with `toolbar` and `frame={false}`:
-  its search and commands in that bar, its name and Download left to the surface, and the view out
-  to the surface's edges.
+  `ContentLoading` shows; a file that fails to load shows the message and a Retry button. In a
+  document under an `AttachmentViewerProvider`, its name links to the file's view address and opens
+  the viewer, as ⤢ does. Lent a title bar (an embed card's header, the viewer's), it is drawn with
+  `toolbar` and `frame={false}`: its search and Wrap lines in that bar, its Copy through the bar's
+  copy channel, its line count in the surface's status line (the viewer's footer) or else in the
+  bar's meta after the card's size (`ContentTitleBarMeta`), its name and Download left to the
+  surface, and the view out to the surface's edges.
 - A file declared or loaded over `ANSI_PREVIEW_MAX_BYTES` (64 MiB) is not drawn: it shows the
   download link and "Too large to preview — download to view."
 - The view, for `ansiContent` and `logContent` alike, is fetched the first time it draws, so
@@ -77,15 +84,17 @@ import { AnsiView } from "@orz/ui-ansi";
 | Prop | |
 |---|---|
 | `text` | The text, escapes included. |
-| `chrome` | `"pane"`: the terminal pane, with Copy and Wrap on hover and on focus. `"file"`: a header with the filename, the line count, Wrap, Copy and Download, a toolbar with the level chips and the search box, and a line-number gutter. |
-| `filename` | Shown in the file header, and the region's accessible name. |
+| `chrome` | `"pane"`: the terminal pane alone, with no header; its Wrap lines and Copy go to a bar of the caller's through `toolbar`. `"file"`: a block of its own, whose header names the file and holds the line count, the search, Wrap lines, Download and Copy, with the level chips as its second row, and a line-number gutter. |
+| `filename` | The file header's name, and the region's accessible name. Without one the header is named `log` with `levels`, else `ansi`. |
 | `downloadUrl` | The header's Download link. |
+| `onOpen` | File chrome: opens the file in the viewer, from ⤢ in the header and from a plain click on the name, which links to `href`. |
+| `href` | With `onOpen`: the file's own address (`useViewHref`), which a modified or middle click on the name or ⤢ follows. |
 | `boldIsBright` | Bold text in palette colours 0–7 is drawn in 8–15. Default `false`. |
-| `wrap` | The initial wrap state; the Wrap button toggles it. Default `false`. |
-| `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. |
+| `wrap` | The initial wrap state; Wrap lines toggles it. Default `false`. |
+| `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
-| `toolbar` | File chrome: `(parts) => node` hands the header's commands to a bar of the caller's (a card's header, the viewer's title bar) as toolbar parts: the line count when there are no level chips, the search, Wrap and Copy. The file row (name, line count, Wrap, Copy, Download) is not drawn; the level chips stay, a strip atop the view inset by `var(--content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
-| `frame` | File chrome: the ring and rounded corners, and under raymond the sunken well. Default `true`; `false` inside a surface that frames the view already. |
+| `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
+| `frame` | The ring and rounded corners, and under raymond the sunken well. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
 | `className` | On the root. |
 
 Copy writes the whole text with its escapes stripped, not only the rows on screen; while a filter
@@ -98,9 +107,9 @@ parsed lines, so a wrapped line copies as one line and a hidden line is never pa
 typed `text/x-log`. A file whose name and type disagree, such as `build.log` typed `text/x-ansi`,
 goes to whichever of `logContent` and `ansiContent` is registered first. Both go before
 `codeContent`: it claims the same sources, draws them with a syntax grammar, and stops at 1 MiB.
-Files get everything `ansiContent`'s files get, including the 64 MiB cap. A fence draws the pane,
-coloured by level but with no toolbar: fences are short, mount every row, and keep the browser's
-find.
+Files get everything `ansiContent`'s files get, including the 64 MiB cap. A fence is drawn as
+`ansiContent`'s is, coloured by level but with no level filter or search: fences are short, mount
+every row, and keep the browser's find.
 
 With `levels`, each line's level is read from its text, escapes stripped. A function in its place
 replaces the detector for logs of a shape the rules below miss. Keep its identity across renders,
@@ -159,8 +168,9 @@ How a level shows, in the theme's terminal palette:
   stripe, the tint and the filter.
 
 In file chrome, a chip per level that occurs shows its line count. A click hides or shows that
-level; shift+click shows only that level, and again shows all. Hidden lines leave the view: line
-numbers keep their values, a dashed rule marks each gap, and the header reads "N of M lines".
+level; shift+click shows only that level, and again shows all, as the (i) after the chips explains.
+Hidden lines leave the view: line numbers keep their values, a dashed rule marks each gap, and the
+count at the chips' end reads "N of M lines".
 
 ## Search
 

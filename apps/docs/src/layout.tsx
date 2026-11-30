@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { Frame, FrameBar } from "@orz/ui/components/frame";
 import {
   LinkCard,
   LinkCardLabel,
@@ -27,8 +28,8 @@ import {
 } from "@orz/ui/components/sheet";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
+import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -42,6 +43,7 @@ import {
   type MouseEvent,
   type RefObject,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -465,28 +467,32 @@ export function ApiLinks({
   titles: string[];
   className?: string;
 }) {
+  const id = useId();
   return (
-    <Pane
-      purpose="panel"
-      frame="card"
-      className={cn("p-3", className)}
-      data-pagefind-ignore
-    >
-      <p className="mb-1 font-medium">API</p>
-      <ul>
-        {titles.map((title) => (
-          <li key={title}>
-            <a
-              href={storybookHref(BASE, title)}
-              className="inline-flex items-center py-0.5 text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
-            >
-              {title.split("/").at(-1)}
-              <ArrowUpRightIcon className="ml-0.5 size-3.5" />
-            </a>
-          </li>
-        ))}
-      </ul>
-    </Pane>
+    <Frame asChild className={className}>
+      <section aria-labelledby={id} data-pagefind-ignore>
+        <FrameBar aria-labelledby={id}>
+          <ToolbarItem flex>
+            <ToolbarItemText id={id} className="font-medium text-foreground">
+              API
+            </ToolbarItemText>
+          </ToolbarItem>
+        </FrameBar>
+        <ul className="px-3 py-2">
+          {titles.map((title) => (
+            <li key={title}>
+              <a
+                href={storybookHref(BASE, title)}
+                className="inline-flex items-center py-0.5 text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
+              >
+                {title.split("/").at(-1)}
+                <ArrowUpRightIcon className="ml-0.5 size-3.5" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </Frame>
   );
 }
 

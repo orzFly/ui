@@ -1,7 +1,6 @@
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
-import { Download } from "lucide-react";
 import { useState } from "react";
+import { formatSize } from "../file-kind.ts";
 import { ContentLoading } from "../loading.tsx";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type {
@@ -9,6 +8,11 @@ import type {
   ContentRendererProps,
   Placement,
 } from "../types.ts";
+import {
+  ContentDownload,
+  ContentName,
+  ContentOpen,
+} from "./content-commands.tsx";
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
 import { AudioPlayer, VideoPlayer } from "./media-player.tsx";
@@ -17,7 +21,12 @@ import {
   fileOf,
   type HtmlContentOptions,
 } from "./media-source.ts";
-import { type FileSource, useViewHref } from "./viewer.tsx";
+import {
+  type FileSource,
+  useAttachmentViewer,
+  useCanPreview,
+  useViewHref,
+} from "./viewer.tsx";
 
 /**
  * A frame lent the viewer's title bar fills the pane edge to edge, the pane being its edge;
@@ -80,21 +89,31 @@ export function pdfFile(options: FrameContentOptions) {
 
 const UNPLAYABLE = "This browser can't play this file.";
 
-/** The name and Download over a player in a document; in the viewer the title bar has both. */
+/**
+ * The name, size, Download and ⤢ over a player in a document; in the viewer the title bar has
+ * them. The viewer draws the file bigger, so the name and ⤢ open it there.
+ */
 function MediaHeader({ file }: { file: FileSource }) {
   const Icon = fileIcon(file);
+  const viewer = useAttachmentViewer();
+  const canPreview = useCanPreview(file);
+  const href = useViewHref(file);
+  const open =
+    viewer !== null && canPreview ? () => viewer.show(file) : undefined;
   return (
     <ContentHeader
       icon={<Icon />}
-      name={<span title={file.name}>{file.name}</span>}
+      name={
+        <ContentName href={href} onOpen={open}>
+          {file.name}
+        </ContentName>
+      }
+      meta={file.size === undefined ? undefined : formatSize(file.size)}
     >
       {file.url !== undefined && (
-        <ToolbarButton asChild size="icon-xs">
-          <a href={file.url} download={file.name} aria-label="Download">
-            <Download />
-          </a>
-        </ToolbarButton>
+        <ContentDownload name={file.name} href={file.url} />
       )}
+      {open !== undefined && <ContentOpen href={href} onOpen={open} />}
     </ContentHeader>
   );
 }

@@ -1,6 +1,7 @@
 import { CodeBlock, CodeDiffBlock } from "@orz/ui-code";
 import {
   type ComparePair,
+  ContentSourceToggle,
   type InlineSource,
   useViewerCompare,
 } from "@orz/ui-content/attachment";
@@ -9,13 +10,9 @@ import {
   DEFAULT_COMPARE_LABELS,
   MediaCompare,
 } from "@orz/ui-content/compare";
+import { WorkflowIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
-import {
-  DiagramDrawing,
-  ErrorLine,
-  OpenInViewer,
-  SourceToggle,
-} from "./diagram-parts.tsx";
+import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
 import { colourChanges } from "./lib/mermaid-change.ts";
 import type { DiagramResult } from "./render.ts";
@@ -31,7 +28,7 @@ import { useDiagram } from "./use-diagram.ts";
  * Until both renders are back, and when neither parses, it is the source
  * diff; Source switches to it and back. A side that does not parse shows its
  * error and its source. Within an `AttachmentViewerProvider` either picture,
- * or the toolbar, opens both in the viewer at one zoom, paging through the
+ * or ⤢ in the header, opens both in the viewer at one zoom, paging through the
  * provider's other comparisons, with each side's source to copy.
  */
 export function MermaidCompare({
@@ -103,7 +100,7 @@ export function MermaidCompare({
     marked === null || old?.ok !== true || next?.ok !== true
       ? null
       : {
-          title: title ?? "Diagram",
+          title,
           before: {
             label: labels.before,
             size: { width: old.width, height: old.height },
@@ -132,18 +129,18 @@ export function MermaidCompare({
         modes={["2up"]}
         align="center"
         backdrop="page"
+        icon={WorkflowIcon}
         title={title}
         onOpen={open}
+        // Given even while there is no Source (as false), so the header is
+        // there from the first frame rather than arriving with the drawings.
         actions={
           !pending &&
           !neither && (
-            <>
-              <SourceToggle
-                shown={showSource}
-                onToggle={() => setShowSource((shown) => !shown)}
-              />
-              {open !== undefined && <OpenInViewer onOpen={open} />}
-            </>
+            <ContentSourceToggle
+              on={showSource}
+              onToggle={() => setShowSource((shown) => !shown)}
+            />
           )
         }
         replacement={

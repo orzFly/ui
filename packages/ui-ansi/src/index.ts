@@ -4,5 +4,5 @@ export {
   logContent,
 } from "./content.tsx";
 export type { LevelDetector, LevelMatch, LogLevel } from "./parse/levels.ts";
-export type { AnsiViewProps } from "./view/ansi-view.tsx";
+export type { AnsiViewLent, AnsiViewProps } from "./view/ansi-view.tsx";
 export { AnsiView } from "./view/ansi-view.tsx";

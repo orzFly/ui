@@ -35,6 +35,22 @@
   }
 }
 
+/* Where can-hover does not hold, for the form a hover-only control takes
+   instead, so that exactly one of the two applies under any pointer and any
+   data-pointer ancestors. A fine ancestor wins over a coarse one here as it
+   does there, and the forced branch adds no weight, as can-hover's does
+   not. */
+@custom-variant no-hover {
+  @media (hover: none) {
+    &:not([data-pointer="fine"] *) {
+      @slot;
+    }
+  }
+  &:where([data-pointer="coarse"] *):where(:not([data-pointer="fine"] *)) {
+    @slot;
+  }
+}
+
 /* A part's look under the raymond style, written beside its default classes
    rather than as an override in styles/raymond.css: the component knows what
    the part is for, and the stylesheet does not.
@@ -324,10 +340,12 @@
     --shadow-pressed: inset 0 1px 2px
       color-mix(in oklab, var(--shadow-tint) 28%, transparent);
     /* What stands on another part rather than in it casts a short drop: a
-       knob on its track, a slider's or a switch's, and the current place
-       lifted off its nav. A filter, as it falls from the part's outline
-       and stays inside the box that holds it. */
-    --lift: 0 1px 1.5px color-mix(in oklab, var(--shadow-tint) 40%, transparent);
+       knob on its track, a slider's or a switch's, and a block set in a
+       document, under its frame. A knob takes it as a filter, which falls
+       from its outline and stays inside the box that holds it, so it is one
+       shadow with no spread, which drop-shadow() can read. */
+    --shadow-lift: 0 1px 1.5px
+      color-mix(in oklab, var(--shadow-tint) 40%, transparent);
     /* The current place in a nav, lifted a hair off its column: a soft
        drop, far fainter than a knob's. */
     --shadow-place: 0 1px 3px
@@ -360,8 +378,14 @@
     --step-key-held-edge: -0.22;
     --step-well: -0.11;
     /* How much of the primary a tint holds, and how dark (on dark, how
-       light) its words are held, to read on it in any palette. */
+       light) its words are held, to read on it in any palette. A tint
+       pressed, the secondary button, takes more of it under the pointer,
+       and more again held down, as a key goes darker; one chosen, a
+       segment in its intent's colour, a step past the tint at rest. */
     --share-tint: 14%;
+    --share-tint-hover: 20%;
+    --share-tint-held: 26%;
+    --share-tint-chosen: 22%;
     --tint-ink-least: 0;
     --tint-ink-most: 0.4;
     /* How the primary's face moves under the pointer and held down. */
@@ -383,7 +407,8 @@
       inset 0 0 0 1px
       oklch(from var(--input) calc(l + var(--step-key-held-edge)) c h),
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
-    --lift: 0 1px 2px color-mix(in oklab, var(--shadow-tint) 80%, transparent);
+    --shadow-lift: 0 1px 2px
+      color-mix(in oklab, var(--shadow-tint) 80%, transparent);
     --shadow-place: 0 1px 3px
       color-mix(in oklab, var(--shadow-tint) 40%, transparent);
     /* A well sits under what holds it, which on a dark page is darker. */
@@ -403,9 +428,11 @@
     --color-scrim: color-mix(in oklab, #000 45%, transparent);
     /* On dark a key over the card catches the light: lighter at rest and
        under the pointer, and its well a step under the card. Held down or
-       on, a key sinks under the card, as anything pressed goes darker; its
-       edge stays as it was, as a lit line round a key held down would read
-       as raised. */
+       on, a key sinks under the card, as anything pressed goes darker, and
+       a tint held down goes back toward the card, the primary being the
+       lighter of the two; its edge stays as it was, as a lit line round a
+       key held down would read as raised. A tint chosen stays lit: sunk
+       toward the card it would barely part from the grey keys beside it. */
     --step-key: 0.07;
     --step-key-hover: 0.1;
     --step-key-held: -0.06;
@@ -413,6 +440,9 @@
     --step-key-held-edge: -0.14;
     --step-well: -0.06;
     --share-tint: 18%;
+    --share-tint-hover: 24%;
+    --share-tint-held: 10%;
+    --share-tint-chosen: 26%;
     --tint-ink-least: 0.86;
     --tint-ink-most: 1;
     --step-primary-hover: 0.04;
@@ -434,6 +464,12 @@
 }
 @utility shadow-pressed {
   --tw-shadow: var(--shadow-pressed);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-lift {
+  --tw-shadow: var(--shadow-lift);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -497,7 +533,10 @@
   border-color: oklch(
     from var(--input) calc(l + var(--step-key-held-edge)) c h
   );
-  background-color: oklch(from var(--card) calc(l + var(--step-key-held)) c h);
+  background-color: oklch(
+    from var(--card) calc(l + var(--step-key-held)) var(--ground-c, c)
+      var(--ground-h, h)
+  );
   color: var(--foreground);
   box-shadow: var(--shadow-pressed);
 }
@@ -532,12 +571,23 @@
      words' colour, so a palette whose words sit near its card parts its
      states as far as one whose words are black. Held down or on, a key
      takes the held step and an edge a step toward the words. Inline, as
-     each part works them out from the card it is drawn on. */
-  --color-key: oklch(from var(--card) calc(l + var(--step-key)) c h);
-  --color-key-hover: oklch(
-    from var(--card) calc(l + var(--step-key-hover)) c h
+     each part works them out from the card it is drawn on. Its chroma and
+     hue are the page's (--ground-c, --ground-h, which the theme store
+     writes beside the tokens), not the card's: most light palettes keep
+     a pure white card and their hue in the page, and a key stepped from
+     the card alone came out grey on it. */
+  --color-key: oklch(
+    from var(--card) calc(l + var(--step-key)) var(--ground-c, c)
+      var(--ground-h, h)
   );
-  --color-key-held: oklch(from var(--card) calc(l + var(--step-key-held)) c h);
+  --color-key-hover: oklch(
+    from var(--card) calc(l + var(--step-key-hover)) var(--ground-c, c)
+      var(--ground-h, h)
+  );
+  --color-key-held: oklch(
+    from var(--card) calc(l + var(--step-key-held)) var(--ground-c, c)
+      var(--ground-h, h)
+  );
   /* A key's edge, and its well's: a field's on light; on dark, where a
      light line on every key crowds the view, a step nearer the card. A
      field, a box to tick and a switch keep the field's edge, which is
@@ -547,7 +597,10 @@
     from var(--input) calc(l + var(--step-key-held-edge)) c h
   );
   /* A slider's well, the slot its cap slides in. */
-  --color-well: oklch(from var(--card) calc(l + var(--step-well)) c h);
+  --color-well: oklch(
+    from var(--card) calc(l + var(--step-well)) var(--ground-c, c)
+      var(--ground-h, h)
+  );
   /* The primary key, and what the primary marks as on: a switch, a box
      ticked, a radio chosen, a slider's run. The primary itself, reversed,
      its words and marks its foreground: a tint of a primary with no hue is
@@ -570,6 +623,36 @@
   --color-tint-ink: oklch(
     from color-mix(in oklab, var(--primary), var(--foreground) 35%)
       clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+  );
+  /* A tint pressed, which ranks between the primary and a grey key: the
+     secondary button, and a segment chosen in an intent's colour. Edged in
+     the primary, as a key is in the field's edge, and stepped as a key is:
+     more of the primary under the pointer, held down more again (on dark,
+     back toward the card), its edge stepped further into the primary. */
+  --color-tint-edge: color-mix(in oklab, var(--primary) 45%, var(--card));
+  --color-tint-held-edge: color-mix(in oklab, var(--primary) 55%, var(--card));
+  --color-tint-hover: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint-hover),
+    var(--card)
+  );
+  --color-tint-held: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint-held),
+    var(--card)
+  );
+  --color-tint-chosen: color-mix(
+    in oklab,
+    var(--primary) var(--share-tint-chosen),
+    var(--card)
+  );
+  /* Words reversed out of the primary when what stands in for it brings no
+     foreground of its own: a button's intent puts a status colour there,
+     on which primary-foreground may not read. White on a face darker than
+     0.6 of lightness, near black on a lighter one; every built-in status
+     colour parts from it by 4.5:1 or more. */
+  --color-reversed: oklch(
+    from var(--primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
   );
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -704,6 +787,11 @@
   --sidebar-accent-foreground: #161615;
   --sidebar-border: #dcdcd6;
   --sidebar-ring: #3c3c39;
+  /* The page's chroma and hue, which the keys take (--color-key): what
+     @orz/themes' groundOf works out from --background, and the store
+     writes beside the tokens. */
+  --ground-c: 0.0026;
+  --ground-h: 106.45;
   /* The terminal and ANSI-escape surfaces: VS Code Light+ / Dark+ defaults,
      on the card a log or a recording is read in, and this palette's own
      foreground. */
@@ -778,6 +866,8 @@
   --sidebar-accent-foreground: oklch(0.94 0.003 286);
   --sidebar-border: oklch(0.31 0.004 286);
   --sidebar-ring: oklch(0.82 0.004 286);
+  --ground-c: 0.004;
+  --ground-h: 286;
   --terminal-background: #0f0f11;
   --terminal-foreground: #ebebed;
   --terminal-cursor: #ebebed;

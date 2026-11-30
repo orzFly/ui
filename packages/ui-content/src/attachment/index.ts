@@ -15,12 +15,25 @@ export {
   useContentCollapse,
 } from "./content-collapse.tsx";
 export {
+  ContentCopy,
+  type ContentCopyProps,
+  ContentDownload,
+  type ContentDownloadProps,
+  ContentName,
+  type ContentNameProps,
+  ContentOpen,
+  type ContentOpenProps,
+  ContentSourceToggle,
+  type ContentSourceToggleProps,
+  useTextFileUrl,
+} from "./content-commands.tsx";
+export {
   ContentFrame,
   ContentHeader,
   type ContentHeaderProps,
 } from "./content-frame.tsx";
 export { DocumentCard, type DocumentCardProps } from "./document-card.tsx";
-export { fileIcon } from "./icon.ts";
+export { fileIcon, type IconSubject, iconFor, iconForLang } from "./icon.ts";
 export {
   DEFAULT_IMAGE_LOOK,
   type ImageLook,

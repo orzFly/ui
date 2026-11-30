@@ -283,3 +283,24 @@ describe("motion", () => {
     ).toContain(`fades and drops in from just above in ${ms(row)}ms`);
   });
 });
+
+describe("blocks", () => {
+  it("names the commands every block shares as @orz/ui-content draws them", () => {
+    // ContentName is the block's name rather than a command, and the page
+    // names it in a sentence of its own.
+    const parts = [
+      ...read(
+        "packages/ui-content/src/attachment/content-commands.tsx",
+      ).matchAll(/^export function (Content\w+)/gm),
+    ]
+      .map(([, name = ""]) => name)
+      .filter((name) => name !== "ContentName");
+    expect(parts.length).toBeGreaterThan(0);
+    expect(
+      named(
+        read("apps/docs/src/content/guidelines/patterns/long-content.mdx"),
+        /, each with its icon,/,
+      ),
+    ).toEqual(parts.sort());
+  });
+});

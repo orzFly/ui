@@ -57,6 +57,11 @@ typography:
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
+  block-name:
+    fontFamily: "Noto Sans Mono Variable, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontSize: "0.75rem"
+    fontWeight: 600
+    lineHeight: "1.125rem"
   label:
     fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.6875rem"
@@ -93,6 +98,12 @@ components:
     rounded: "{rounded.control}"
     padding: "0 10px"
     height: "{spacing.control}"
+  button-secondary:
+    backgroundColor: "{colors.tint}"
+    textColor: "{colors.tint-ink}"
+    rounded: "{rounded.control}"
+    padding: "0 10px"
+    height: "{spacing.control}"
   button-primary-hover:
     backgroundColor: "{colors.primary-hover}"
   button-primary-held:
@@ -108,7 +119,10 @@ components:
   button-outline-held:
     backgroundColor: "{colors.key-held}"
   button-ghost-hover:
-    backgroundColor: "{colors.quiet-fill}"
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.ink}"
+  button-ghost-on:
+    backgroundColor: "{colors.key-held}"
     textColor: "{colors.ink}"
   select-trigger:
     backgroundColor: "{colors.key}"
@@ -184,7 +198,7 @@ components:
     backgroundColor: "{colors.marker-tint}"
     textColor: "{colors.primary}"
   tab:
-    backgroundColor: "{colors.quiet-fill}"
+    backgroundColor: "{colors.key}"
     textColor: "{colors.quiet-ink}"
     typography: "{typography.body}"
     rounded: "{rounded.item}"
@@ -214,10 +228,32 @@ components:
     padding: "0 8px"
     height: "{spacing.row-head}"
   media-controls:
-    backgroundColor: "{colors.quiet-fill}"
+    backgroundColor: "{colors.key}"
     textColor: "{colors.ink}"
     typography: "{typography.body-sm}"
     padding: "4px 8px"
+  block:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.frame}"
+  block-header:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.quiet-ink}"
+    typography: "{typography.body-sm}"
+    padding: "2px 4px 2px 8px"
+    height: "{spacing.row}"
+  block-foot:
+    backgroundColor: "{colors.key}"
+    textColor: "{colors.quiet-ink}"
+    typography: "{typography.body-sm}"
+    padding: "0 8px"
+    height: "{spacing.row}"
+  block-foot-hover:
+    backgroundColor: "{colors.key-hover}"
+    textColor: "{colors.ink}"
+  block-chip:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.control}"
+    padding: "1px"
 ---
 
 # Design System: @orz/ui
@@ -238,30 +274,31 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 - Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.
 - Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.
 - A clear header ruled off by a faint line, the module's icon before its semibold title.
+- A box set in a region's flow, whether a block in a document, a comment, a reply box or a set of tabs with its panels, is one white plate (`Frame`) in a key's edge, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot.
 - One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.
 - The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.
 - 13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.
-- State cues in two channels: fill plus a 2px ink tick or a 2px primary top edge.
+- State cues in two channels: fill plus a 2px ink tick; a current tab cut out of its band into the panel, in semibold ink.
 
 ## Colors
 
 A near-monochrome palette: ink on white modules over a warm grey page, a graphite primary, grey keys and wells stepped from the card, and colour only where it carries meaning. Dark mode keeps the roles in oklch at hue 286 with a trace of chroma, cards a step lighter than a near-black page; an AMOLED variant is derived from dark and offered on dark only.
 
 ### Primary
-- **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, the current tab's top edge, link text, and a `marker` badge's count. Light enough for a raised key's highlight and shade to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the face 0.05 L (0.04 on dark), held drops it 0.05 (0.06).
+- **Graphite** (primary): the primary button's face, a ticked box, a chosen radio, a switch that is on, a slider's run, a default badge, the focus ring, link text, and a `marker` badge's count. Light enough for a raised key's highlight and shade to show on it. Dark: `oklch(0.82 0.004 286)`, a light graphite a step under the ink, with near-black text on it. Hover lifts the face 0.05 L (0.04 on dark), held drops it 0.05 (0.06).
 - **Accents**: the default theme's variants give the primary a hue (Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson; the hue-less default is labelled Graphite), on light dark enough for white words on it, on dark light enough for the ink's. Each moves the ring, the sidebar's primary and the marker tint with it.
 - **Primary Tint** (tint): a nav's current place, the primary mixed into the card in OKLab at 14% (18% on dark).
 - **Tint Ink** (tint-ink): words on a tint, the primary with 35% foreground mixed in, its lightness held to at most 0.4 on light and at least 0.86 on dark, so it reads on the tint in every palette.
 
 ### Neutral
 - **Warm Grey Canvas** (canvas): the page, a step under the modules so they read as laid on it. Dark: `oklch(0.17 0.004 286)`.
-- **Module White** (surface): card, popover and field ground. Dark: `oklch(0.215 0.004 286)` for a card, `oklch(0.23 0.004 286)` for a popover, each a step up; a field on dark sits a step under its card, the card mixed with 22% black. A card hands its own ground to whatever inside paints the page's.
+- **Module White** (surface): card, popover and field ground. Dark: `oklch(0.215 0.004 286)` for a card, `oklch(0.23 0.004 286)` for a popover, each a step up; a field on dark sits a step under its card, the card mixed with 22% black. A card, a popover, a dialog and a sheet each hand their own ground to whatever inside paints the page's, so a code block, a diff or a fade paints the surface it sits on.
 - **Dense Ink** (ink): all body text, and the colour of the 2px state tick. Dark: `oklch(0.94 0.003 286)`.
-- **Key** (key, key-hover, key-held): a raised control's face, the card stepped in OKLCH lightness: -0.04 at rest, -0.07 under the pointer, -0.15 held or on. Dark: +0.07 and +0.10, so a key sits lighter than the card, and -0.06 held, under it.
-- **Key Edge** (field-edge, key-held-edge): a key's edge is the field edge at rest and steps -0.22 toward the words when held or on. Dark: both sit 0.14 under the field edge, softened, and a held key keeps its edge rather than gain a light rim.
+- **Key** (key, key-hover, key-held): a raised control's face, and the band along a frame's top and foot, the card stepped in OKLCH lightness: -0.04 at rest, -0.07 under the pointer, -0.15 held or on. Dark: +0.07 and +0.10, so a key sits lighter than the card, and -0.06 held, under it. It takes the page's chroma and hue rather than the card's (`--ground-c` and `--ground-h`, worked out from the background and written by the theme store beside the tokens), so a white card's keys are the palette's own grey rather than a neutral one; a page with no hue leaves the card's.
+- **Key Edge** (field-edge, key-held-edge): a key's edge, a block's and its band's, is the field edge at rest and steps -0.22 toward the words when held or on. Dark: both sit 0.14 under the field edge, softened, and a held key keeps its edge rather than gain a light rim.
 - **Well** (well): a slider's sunken track, the card stepped -0.11 (dark -0.06).
-- **Quiet Fill** (quiet-fill): tab lists, table heads, a viewer's or a player's bar, hover fills and the secondary button. Never a card's header. Dark: `oklch(0.25 0.004 286)`.
-- **Quiet Ink** (quiet-ink): secondary text, inactive tabs, a module's icon and a media length after the time played; held to 4.5:1 on the page and on the quiet fill.
+- **Quiet Fill** (quiet-fill): table heads and a row's or a chip's hover fill. Never a card's header, a block's band or a dialog's title bar. Dark: `oklch(0.25 0.004 286)`.
+- **Quiet Ink** (quiet-ink): secondary text, inactive tabs flat on the tab band, a module's icon and a media length after the time played; held to 4.5:1 on the page and on the quiet fill.
 - **State Fill** (state-fill): the highlighted or selected row's fill, always paired with the ink tick. A sidebar (sidebar), a shade lighter than the page, hands its rows **Sidebar State Fill** (sidebar-state-fill) as their accent.
 - **Hairline Rule** (rule): every module edge and row divider; a card's header and footer, and a dialog's title, rule off at 60% of it. Dark: `oklch(0.31 0.004 286)`.
 - **Field Edge** (field-edge): input, box-to-tick and switch borders, and a key's edge; held to 3:1 on the page, a card and a popover.
@@ -269,7 +306,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 - **Terminal ground**: a log or a recording is read on the card, white on light, `#0f0f11` on dark.
 
 ### Status
-- **Destructive** (destructive), **Success** (success), **Warning** (warning): status text held to 4.5:1 on the page, a popover, a row's state fill and a sidebar. A destructive button or menu item draws its text as destructive mixed with 65% foreground over a 10% destructive tint.
+- **Destructive** (destructive), **Success** (success), **Warning** (warning): status text held to 4.5:1 on the page, a popover, a row's state fill and a sidebar. A destructive menu item and a destructive badge draw their text as destructive mixed with 65% foreground over a 10% destructive tint; a button in a status colour takes it through its `intent` (see Buttons). A status colour fills a button only when its intent makes a verdict the view's one action.
 
 ### Tag Colours
 - **Tag Red** (tag-red) through **Tag Pink** (tag-pink), and **Tag Gray** (tag-gray): nine named colours a tag is drawn in, its name in the colour on a fill of it mixed into the page, 16% in light and 24% in dark. Every theme keeps each colour's hue (red 25, orange 55, yellow 88, green 148, teal 190, blue 255, purple 300, pink 350; gray takes ink's) and sets lightness and chroma so the name holds 4.5:1 on its own fill, and any blend of two neighbours does too: on the default palette's light side they run from red to gray as the frontmatter lists them, and on its dark side every one sits at oklch L 0.72. `tagColorsOf()` derives them for a palette that names none. Like the chart series, they tell categories apart and carry no meaning of their own; any other colour value is drawn between the two named colours its hue falls between.
@@ -279,7 +316,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 
 **The Reversed On, Tinted Here Rule.** What is pressed or on in the primary, the primary button, a ticked box, a chosen radio, a switch that is on and a slider's run, is the primary itself with its words and marks reversed out of it: a tint of a primary with no hue is one more grey, too close to off for on to read. Where you are, a nav's current place, is read rather than pressed, and sits on the primary's tint with its words in the primary.
 
-**The Grey Key Rule.** A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the view's primary action.
+**The Grey Key Rule.** A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.
 
 **The Held Floors Rule.** Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1.
 
@@ -295,6 +332,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 - **Body** (400, 13px, 20px): all control, menu, tab and running UI text.
 - **Body small** (400, 12px, 18px): table text, card headers, descriptions, small buttons, toggles and segments.
 - **Module title** (600, 12px): the card title in its header. Table heads use 600 too.
+- **Block name** (mono 600, 12px): a block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size.
 - **Label** (500, 11px, 16px): badges and counts; nothing smaller ships.
 - **Data** (mono, 12px): dense data a viewer draws: the hex grid, the JSON tree, a log (on 18px lines). Timestamps and a player's time take tabular numerals.
 
@@ -307,22 +345,22 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 
 Modules stand a module gap (8px) apart, each inside its own 1px border, and the same gap pads the region they fill; `ModuleGrid` lays them out. An app's `Pane` lays itself out the same way from `md` up: on the page's ground with the module gap around and between, each pane that is read or worked on drawn as a card (its rule, 2px corner and surface shadow), and the sidebar standing on the ground with no fill or rule of its own; a titlebar, toolbar and status bar keep their own rules. On a phone the app is one sheet, the screen, on the card's ground. A card pads 12px (8px at `size="sm"`); its header pads 2px by the card's own padding, so its title lines up with the content, with a 28px minimum height and an 8px gap after the icon. Rows run 28px (menus, lists, table cells and heads), 22px for dense data; controls 22/24/28/32px; chips 20px.
 
-Under a coarse pointer (`touch:`) every part is drawn as the style draws it for a mouse; the touch spacing P (`--spacing-touch`, 36px, the same in every style) is all that changes. Each control gets a transparent P × P hit area that leaves its drawn size untouched, and no two small controls share one: an icon button reserves the rest of P beside it as margin (the `hit-xs`, `hit-sm`, `hit` and `hit-lg` spacing tokens), so a row or toolbar of them stands P apart, centre to centre; a chip and an `InfoPopover`'s (i) keep the room above and below; a short text button, a segment and a tab are at least P wide. A menu item, a tree row and a list row that holds a control or is one are P tall. A box that clips keeps those hit areas whole: a strip of small controls along its edge (a card header that holds an action or a link, a viewer's bar, a toolbar or titlebar, a framed tab bar) is P tall on touch, and an icon button's own room keeps it in from the side. Fields take 16px text, at `--spacing-field-touch` (32px, or the style's control height if taller), and a default-size select trigger matches them. A `data-pointer` ancestor forces either branch.
+Under a coarse pointer (`touch:`) every part is drawn as the style draws it for a mouse; the touch spacing P (`--spacing-touch`, 36px, the same in every style) is all that changes. Each control gets a transparent P × P hit area that leaves its drawn size untouched, and no two small controls share one: an icon button reserves the rest of P beside it as margin (the `hit-xs`, `hit-sm`, `hit` and `hit-lg` spacing tokens), so a row or toolbar of them stands P apart, centre to centre; a chip and an `InfoPopover`'s (i) keep the room above and below; a short text button, a segment and a tab are at least P wide. A menu item, a tree row and a list row that holds a control or is one are P tall. A box that clips keeps those hit areas whole: a strip of small controls along its edge (a card header that holds an action or a link, a block's lid and foot, a viewer's bar, a toolbar or titlebar, a framed tab bar) is P tall on touch, and an icon button's own room keeps it in from the side. Fields take 16px text, at `--spacing-field-touch` (32px, or the style's control height if taller), and a default-size select trigger matches them. A `data-pointer` ancestor forces either branch.
 
 ## Elevation & Depth
 
 Layered and light. The page sits a step darker than its modules, and every layer above it casts a two-part offset shadow: a sharp drop right under its edge, then a soft spread below that, each layer up dropping further. Controls are lit by the same light but drawn inside their own box, so a button, a select and a field side by side stand exactly as tall as one another: a key is raised (a highlight along its top, a shade along its foot), a well is sunken (shaded under its top, its lip lit below its foot), and a key held down, or open on its menu, sinks into a pressed shade without moving (`--translate-press` 0px). What stands on another part rather than in it, a knob on its track, casts a short drop as a filter. The shadow colour is mixed from the page's own background toward black in OKLab (`--shadow-tint`, the page at 25%), which keeps its hue: on a cream or blue-grey page the shadows stay warm or cool and never turn grey. A dark page is close to black already, so its shadows take far more of the tint to show. Modal overlays sit over a scrim of 10% black (45% on dark) with a light backdrop blur.
 
 ### Shadow Vocabulary
-- **Raised** (`box-shadow: inset 0 1px 0 white/18%, inset 0 -1px 0 tint/16%`): every key, the default, outline, secondary and destructive buttons, a select trigger, a toggle, a segment, a switch knob and a slider cap. Dark: white 7%, tint 50%.
+- **Raised** (`box-shadow: inset 0 1px 0 white/18%, inset 0 -1px 0 tint/16%`): every key, the default, outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a switch knob, a slider cap, and a block's lid and foot. Dark: white 7%, tint 50%.
 - **Sunken** (`box-shadow: inset 0 1px 2px tint/16%, 0 1px 0 white/85%`): wells, a field, a text area, a box to tick, a radio, a switch's and a slider's track. Dark: tint 55%, white 7%.
-- **Pressed** (`box-shadow: inset 0 1px 2px tint/28%`): a key held down, open on its menu, or on (a toggle, a chosen segment). Dark: `inset 0 1px 3px` tint 70%.
-- **Pressed cue** (`box-shadow: inset 0 0 0 1px field-edge, inset 0 1px 2px tint/16%`): a toolbar's toggle that is on, on the quiet fill, ringed in the field edge. Dark: tint 55%.
-- **Lift** (`filter: drop-shadow(0 1px 1.5px tint/40%)`): a knob on its track, a switch's or a slider's. Dark: `0 1px 2px` tint 80%.
+- **Pressed** (`box-shadow: inset 0 1px 2px tint/28%`): a key held down, open on its menu, or on (a toggle, a chosen segment, a ghost button that is on). Dark: `inset 0 1px 3px` tint 70%.
+- **Pressed cue** (`pressed-cue`): a ghost button that is on (`aria-pressed`), and a toolbar's toggle that is on, is the held key, the held fill and held edge with the pressed shade, drawn by the part itself at rest and under the pointer. The older ring, `--pressed-cue` (`inset 0 0 0 1px` the held edge, `inset 0 1px 2px tint/16%`, dark tint 55%), is left to ui-codemirror's toolbar, its last user.
+- **Lift** (`--shadow-lift`: `0 1px 1.5px tint/40%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter; and a `Frame` set in a region's flow, as a box shadow (`shadow-lift`). Dark: `0 1px 2px` tint 80%.
 - **Place** (`box-shadow: 0 1px 3px tint/10%`): a nav's current place, lifted a hair off its column. Dark: tint 40%.
-- **Surface** (`box-shadow: 0 2px 0 tint/9%, 0 4px 10px -2px tint/10%`): a card, a card-framed pane, an app's pane and a link card.
+- **Surface** (`box-shadow: 0 2px 0 tint/9%, 0 4px 10px -2px tint/10%`): a card, an app's pane and a link card. A box set in a pane's flow is a `Frame` and casts only the lift.
 - **Surface hover** (`box-shadow: 0 3px 0 tint/12%, 0 7px 16px -2px tint/14%`): a link card under the pointer, lifted 1px.
-- **Menu** (`box-shadow: 0 3px 0 tint/10%, 0 8px 20px -4px tint/18%`): menus, selects, a row being dragged, a code block's floating toolbar.
+- **Menu** (`box-shadow: 0 3px 0 tint/10%, 0 8px 20px -4px tint/18%`): menus, selects, a row being dragged, an unnamed code block's floating chip.
 - **Overlay** (`box-shadow: 0 4px 0 tint/10%, 0 16px 36px -8px tint/24%`): dialogs, sheets, popovers, hover cards, toasts, a floating window and a completion list.
 
 Here `tint/N%` is `color-mix(in oklab, var(--shadow-tint) N%, transparent)` and `white/N%` the same over `#fff`; the dark side raises each layer's share (surface 55% and 50%, menu 60% and 60%, overlay 65% and 70%).
@@ -330,13 +368,13 @@ Here `tint/N%` is `color-mix(in oklab, var(--shadow-tint) N%, transparent)` and 
 ### Named Rules
 **The One Light Rule.** Every control is lit from above and drawn inside its own box: what is pressed is raised, what takes a value is sunken, and pressing sinks in place. Nothing a control casts falls outside its box but a knob's lift.
 
-**The Module Gap Rule.** A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module.
+**The Module Gap Rule.** A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module. A block in a document is a figure inside its module, not a module: it is lifted a hair, never cast on a surface shadow.
 
 **The Page's Own Shadow Rule.** A shadow is never black or grey: it is the page's colour taken toward black, so it belongs to the theme it falls on.
 
 ## Shapes
 
-Gently squared. Controls, chips, cards, dialogs, menus, popovers and viewer frames carry the 2px radius (`--radius` 0.125rem); rows, tabs and blocks inside a part stay square, and smaller parts cap the token rather than taking their own (a box to tick at most 4px, a switch knob 2px inside its track). A radio is round. A card clips its content, an image or a table, to its corner. Recurring geometry: the module's 14px icon in a 16px box at the head of a header, the 2px leading tick over the middle half of a row, the 2px top edge, the 1px grip line across a slider's cap.
+Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and viewer frames carry the 2px radius (`--radius` 0.125rem); rows, tabs and blocks inside a part stay square, and smaller parts cap the token rather than taking their own (a box to tick at most 4px, a switch knob 2px inside its track). A radio is round. A card clips its content, an image or a table, to its corner. Recurring geometry: the module's 14px icon in a 16px box at the head of a header, the 2px leading tick over the middle half of a row, the 2px top edge, the 1px grip line across a slider's cap.
 
 ## Components
 
@@ -344,8 +382,10 @@ Gently squared. Controls, chips, cards, dialogs, menus, popovers and viewer fram
 - **Shape:** gently squared (2px), 28px high, 10px side padding, 13px medium text; the same under touch, with a 36px hit area, and at least 36px wide.
 - **Primary:** the primary face, its words in the primary's foreground, raised. Hover lifts it 0.05 L; held or open on its menu, it drops 0.05 and takes the pressed shade.
 - **Outline:** a grey key: the key fill in the field edge, raised; hover to the key's hover step; held to the held key and the pressed shade. One that stays down, open on its menu, also steps its edge toward the words; a press that lets go at once keeps its edge.
-- **Secondary / Ghost:** quiet fill, raised, or nothing until hover; ghost hovers to the quiet fill, casts no shadow at rest and sinks to the pressed shade while held or open.
-- **Destructive:** 10% destructive tint, text mixed 65% toward foreground, raised.
+- **Secondary:** the primary's tint (14%, 18% on dark), edged at 45% primary, its words in tint ink, raised; 20% (24%) under the pointer; held or open on its menu 26% (on dark back to 10%) with the pressed shade, its edge 55% while open. It ranks between the primary and an outline key.
+- **Ghost:** nothing at rest, flat in the ink around it; under the pointer it rises as a grey key, the key's fill and edge with the raised shade, in ink, and it sinks to the held key while held or open on its menu. One that is on (`aria-pressed`) is the held key at rest and under the pointer, drawn by the variant itself, so no caller adds a class for it.
+- **Destructive:** the secondary in the danger intent.
+- **Intent:** `intent` (success, warning, danger) stands the status colour in for the primary. The default button is filled with it, its words white under 0.6 lightness and near-black over; the secondary is its tint; outline and ghost keep their look, the icon in the colour and the words in its ink. A segment with an intent shows its icon in the colour, and chosen is held in its tint (22%, 26% on dark) with a 55% edge. A review whose one action is to approve fills Approve and tints the rest; a verdict chosen and then sent is a segmented control with intents beside a primary Submit.
 - **Focus / Active:** 2px solid ring outline at 2px offset; a press sinks in place, with no shift.
 
 ### Chips
@@ -376,25 +416,35 @@ Gently squared. Controls, chips, cards, dialogs, menus, popovers and viewer fram
 - **Error / Disabled:** destructive border with a 1px destructive ring; disabled at 50% opacity.
 
 ### Navigation
-- **Tabs:** a quiet-filled list ruled underneath; tabs separated by 60% rules, 13px medium quiet ink. The current tab is a white box that covers the list's rule to join its content, with a 2px primary edge across its top.
+- **Tabs:** the strip is a raised grey band, the key stepped from the card, edged in the key edge and rounded at its top corners. Tabs are 13px medium words in quiet ink with no rules between them. The current tab is cut out of the band into the panel below: the card's colour, semibold ink, edged left and right in the key edge, reaching 1px over the band's rule to join the panel. A framed set (`Tabs variant="framed"`) is one `Frame`, its strip on the lid, the tabs filling the band's height. Tabs only switch panels; a switch with no panel is a segmented control.
 - **Line tabs and tab nav:** where the panel does not lie right under the tabs (`TabsList variant="line"`), and for an app's sections in its header (`TabNav`): no fill and no separators, the current one in ink with a 2px primary underline laid on the bar's bottom rule. The sections that do not fit wait in a ⋯ at the row's end, itself a tab; the current one stays, its name cut short to two letters and an ellipsis, and only a row too narrow for that puts it in the ⋯, which then wears the current mark.
 - **Nav list:** an app's places (`NavList`) tile as rows with no gap; the current place takes the primary's tint, lifted a hair by the place shadow, medium weight, its words and tick in tint ink. A group closed over the current place marks its row the same. A rail (`variant="rail"`) has no fill: the current line is in tint ink with the same tick laid over the rule. Group headings are 12px semibold ink.
 - **Menus and rows:** the highlighted or selected row takes the state fill and a 2px tick in its own text colour on its leading edge, over the middle half of the row; table rows mark the first cell the same way.
 
 ### Media Controls
-A player's bar in the quiet fill of a viewer's bar, ruled on top: play is the primary button, the time played in ink with tabular figures and the length after it in quiet ink, the seek slider as above with 2px markers on its track, and the speed a small select key.
+A player's bar is a block's foot: the raised grey band, the key stepped from the block's ground, in the key edge along its top, so what stands on it steps its keys from the band. Play is the primary button, the time played in ink with tabular figures and the length after it in quiet ink, the seek slider as above with 2px markers on its track, and the speed a small select key. Play, Pause, Picture in picture and Full screen name themselves in a tooltip.
 
 ### Module Marker
-The module's icon at the head of a card header, a viewer's toolbar, and a dialog or sheet title: 14px at the icon set's own stroke, in quiet ink, in a 16px box. A module with no icon shows nothing there and its title starts at the header's edge; the element stays, marked `data-empty`, for a style that draws a mark of its own. A viewer's toolbar keeps its quiet fill: it holds controls over the content, and is not a card's header.
+The module's icon at the head of a card header, a block's header, the viewer's title bar, and a dialog or sheet title: 14px at the icon set's own stroke, in quiet ink, in a 16px box. A block and the viewer take it from one table of content kinds (code, prose, a patch, a diagram, a log, JSON, an image, video, audio, an archive, mail), never from the way the block came. A module with no icon shows nothing there and its title starts at the header's edge; the element stays, marked `data-empty`, for a style that draws a mark of its own. The viewer's title bar is a dialog's: no fill, ruled off at 60%, its commands in quiet ink.
+
+### Blocks
+- **Plate:** everything a document holds, a code block, a patch, a diagram, an embedded file, media, a recording, a log, a JSON tree, a comparison, is one plate (`ContentFrame`, a `Frame`): the card's own colour, handed to what is drawn inside as its ground, in a 1px key edge with the frame's 2px corner, lifted a hair. It reads the same on the page, in a card and in the viewer.
+- **Lid:** its header (`ContentHeader`, a `FrameBar`) is a raised grey band along its top, the key stepped from the plate, in the key edge underneath: the kind's marker, the name in the block name's face, a size or count after it in quiet ink, then its commands, flat in quiet ink until the pointer raises one out of the band, which they step their keys from. A log's level chips are the lid's second row, parted from the first by a hairline, the key edge thinned; under a bar lent to the log they are a band of their own.
+- **Order:** marker, name and meta; the view's own commands (a search, a files menu, a mode, Wrap lines); **Source**; the app's own; **Download**; **Open in the viewer**; **Copy**, always the last and the last into the ⋯. A name never downloads, and only a file with an address of its own makes its name a link.
+- **Foot:** a long block's cut bar is the same band along its foot (`FRAME_BAR.bottom`), in the key edge above it, a key's hover step under the pointer and sunk while held, under a 48px fade to the plate's ground. Its words say where the rest goes: **Show all**, with the count of lines when the block shows its text line for line, in place; **Show all in the viewer**, after the ⤢ of **Open in the viewer**, to the viewer. A player's bar is a foot too.
+- **Chip:** an unnamed code block whose one command is Copy floats its tag and Copy over its top corner while a hover pointer is on it: the popover's ground in a 1px rule, the 2px corner, the menu shadow. Under any other pointer the same element is drawn as the lid.
+- **Lent a bar:** a renderer drawn in a card or the viewer draws no plate and no lid of its own: its commands, and its one Copy, stand in the bar it is lent.
+- **Viewer:** the viewer's title bar holds the lid's parts one step out, at the next size, but is drawn as a dialog's, with no band: the same marker and name, the name in mono at the title's size, and the same order, with **Open in new tab** where ⤢ stands, then a rule and the viewer's own paging, **Maximize** (held while the viewer fills the window) and **Close**. Its footer only reports: the file's type and size, or the tag, and what the view says about what is shown.
 
 ## Do's and Don'ts
 
 ### Do:
 - **Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.
-- **Do** lay modules out in a `ModuleGrid`, and an app's panes in a `Pane`, and keep figures that read as one inside one module.
+- **Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.
+- **Do** lay modules out in a `ModuleGrid`, an app's panes in a `Pane`, and a box set in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.
 - **Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.
 - **Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.
-- **Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px primary top edge for the current tab.
+- **Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.
 - **Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.
 - **Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.
 - **Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset.
@@ -405,8 +455,9 @@ The module's icon at the head of a card header, a viewer's toolbar, and a dialog
 - **Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.
 - **Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.
 - **Don't** round a row or a tab, or a part past `--radius`.
-- **Don't** fill a card's header or footer, or head a module with a tinted band.
+- **Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title.
+- **Don't** let a block's name download it: **Download** is a command of its own.
 - **Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.
 - **Don't** set UI text below 11px.
-- **Don't** mark selection, highlight or the current tab with a fill alone.
+- **Don't** mark selection or highlight with a fill alone.
 - **Don't** say a state with a tag colour: a red tag is not an error, and a status has its own colours and words.

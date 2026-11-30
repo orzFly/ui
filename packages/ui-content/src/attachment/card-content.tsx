@@ -1,6 +1,22 @@
-import { type ComponentType, useState } from "react";
-import { formatSize, isTextEmbed, textPreviewGate } from "../file-kind.ts";
+import { Button } from "@orz/ui/components/button";
+import {
+  type ComponentType,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  formatSize,
+  isHtmlFile,
+  isMailFile,
+  isMarkdownFile,
+  isMermaidFile,
+  isPatchFile,
+  isTextEmbed,
+  textPreviewGate,
+} from "../file-kind.ts";
 import { useContentDepth, useContentMaxDepth } from "../registry.tsx";
+import { useContentTitleBar } from "../title-bar.tsx";
 import type { ContentProps, ContentRenderer } from "../types.ts";
 import { DocumentCard } from "./document-card.tsx";
 import { AttachmentLink } from "./link.tsx";
@@ -8,6 +24,7 @@ import {
   type FileSource,
   useAttachmentViewer,
   useCanPreview,
+  useViewHref,
 } from "./viewer.tsx";
 
 export type AttachmentCardOptions = {
@@ -25,6 +42,42 @@ export type AttachmentCardOptions = {
    */
   maxDepth?: number;
 };
+
+/**
+ * Whether the renderers draw a text file line for line, as code or a log, rather than as what it
+ * describes: a rendered document, a diff, a diagram, a page or a message.
+ */
+function linePerLine(file: FileSource): boolean {
+  return (
+    !isMarkdownFile(file) &&
+    !isPatchFile(file) &&
+    !isMermaidFile(file) &&
+    !isHtmlFile(file) &&
+    !isMailFile(file)
+  );
+}
+
+const noSubscribe = () => () => {};
+
+/**
+ * Hands up the line count of the text the renderer below lends its card to copy: the card does
+ * not load the file itself, and the renderer that did knows nothing of the card's bar. Nothing
+ * until the text is lent, or for text read only when copied.
+ */
+function LentLines({
+  source,
+  onLines,
+}: {
+  source: FileSource;
+  onLines(lines: number | undefined): void;
+}) {
+  const slot = useContentTitleBar(source);
+  const read = () => slot?.copySnapshot();
+  const text = useSyncExternalStore(slot?.subscribe ?? noSubscribe, read, read);
+  const lines = typeof text === "string" ? text.split("\n").length : undefined;
+  useEffect(() => onLines(lines), [lines, onLines]);
+  return null;
+}
 
 /**
  * Frames a text file embedded in a document: a `DocumentCard` whose body is drawn by the
@@ -46,7 +99,9 @@ export function attachmentCard(
     const providerMaxDepth = useContentMaxDepth();
     const viewer = useAttachmentViewer();
     const canPreview = useCanPreview(source as FileSource);
+    const href = useViewHref(source as FileSource);
     const [asked, setAsked] = useState(false);
+    const [lines, setLines] = useState<number>();
     if (source.kind !== "file") return null;
     const maxDepth = options.maxDepth ?? providerMaxDepth ?? 1;
     // A document inside a document card shows its own documents as links,
@@ -61,6 +116,7 @@ export function attachmentCard(
       return (
         <DocumentCard
           name={source.name}
+          href={href}
           downloadUrl={source.url}
           className={className}
         >
@@ -79,27 +135,37 @@ export function attachmentCard(
         <DocumentCard
           name={source.name}
           meta={meta}
+          href={href}
           downloadUrl={source.url}
+          // Not asked to preview it: the viewer weighs the file by its own
+          // limits, as the card did.
+          onOpenName={
+            viewer !== null && canPreview
+              ? () => viewer.show(source)
+              : undefined
+          }
           className={className}
         >
-          <p className="text-ui text-muted-foreground">
-            {gate === "refuse" ? (
-              "This file is too large to preview."
-            ) : (
-              <>
+          {gate === "refuse" ? (
+            <p className="text-ui text-muted-foreground">
+              This file is too large to preview.
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-ui text-muted-foreground">
+              <span>
                 {gate === "unknown"
                   ? "Files of unknown size aren't previewed automatically."
-                  : "Large files aren't previewed automatically."}{" "}
-                <button
-                  type="button"
-                  onClick={() => setAsked(true)}
-                  className="relative cursor-pointer font-medium text-foreground hover:underline touch:hit-area-inline"
-                >
-                  Preview anyway
-                </button>
-              </>
-            )}
-          </p>
+                  : "Large files aren't previewed automatically."}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setAsked(true)}
+              >
+                Preview anyway
+              </Button>
+            </div>
+          )}
         </DocumentCard>
       );
     }
@@ -107,6 +173,7 @@ export function attachmentCard(
       <DocumentCard
         name={source.name}
         meta={meta}
+        href={href}
         downloadUrl={source.url}
         titleBarFor={source}
         // Only when the viewer would draw it: a text file of unknown size
@@ -117,9 +184,13 @@ export function attachmentCard(
               () => viewer.show(source, { previewAnyway: true })
             : undefined
         }
+        lines={lines}
         className={className}
       >
         <Next source={source} placement="document" />
+        {linePerLine(source) && (
+          <LentLines source={source} onLines={setLines} />
+        )}
       </DocumentCard>
     );
   }

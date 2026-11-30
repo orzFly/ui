@@ -6,16 +6,72 @@ import {
   type ContentProps,
   type ContentSource,
   ContentTitleBarControls,
+  ContentTitleBarCopy,
+  ContentTitleBarMeta,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
+  useContentStatusBar,
   useContentTitleBar,
+  useContentTitleBarSlot,
   useSourceText,
 } from "@orz/ui-content";
-import { useContentCollapse } from "@orz/ui-content/attachment";
+import {
+  ContentCollapse,
+  ContentCollapseBody,
+  ContentDownload,
+  ContentFrame,
+  ContentHeader,
+  useAttachmentViewer,
+  useCanPreview,
+  useContentCollapse,
+  useViewerImage,
+  useViewHref,
+} from "@orz/ui-content/attachment";
+import { FileTerminalIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { ANSI_PREVIEW_MAX_BYTES } from "./preview-limit.ts";
-import { AnsiView } from "./view/ansi-view.tsx";
+import { AnsiView, type AnsiViewLent } from "./view/ansi-view.tsx";
 
 type FileSource = Extract<ContentSource, { kind: "file" }>;
+type InlineSource = Extract<ContentSource, { kind: "inline" }>;
 
 const DOCUMENT_MAX_HEIGHT = "32rem";
+
+/** Lines past which a fence in a document is cut, as a code fence is (`FENCE_COLLAPSE_LINES`). */
+const FENCE_CUT_LINES = 30;
+
+/**
+ * What a view lent a bar puts in it: its parts, then the one Copy. Its line count is what the
+ * surface reports: in its status line where it has one (the viewer's footer), and otherwise in the
+ * bar's meta, after a card's size.
+ */
+function Lend({
+  slot,
+  status,
+  parts,
+  lent,
+}: {
+  slot: ContentTitleBarSlot;
+  status?: ContentTitleBarSlot;
+  parts: ReactNode;
+  lent: AnsiViewLent;
+}) {
+  const { copy, count } = lent;
+  return (
+    <>
+      <ContentTitleBarControls slot={slot}>{parts}</ContentTitleBarControls>
+      {count !== undefined &&
+        (status === undefined ? (
+          <ContentTitleBarMeta slot={slot}>{count}</ContentTitleBarMeta>
+        ) : (
+          <ContentTitleBarControls slot={status}>
+            {count}
+          </ContentTitleBarControls>
+        ))}
+      <ContentTitleBarCopy slot={slot} text={copy} />
+    </>
+  );
+}
 
 function TooLargeFile({
   source,
@@ -35,9 +91,44 @@ interface FileProps extends ContentProps {
   levels: boolean;
 }
 
+/** A log file with no bar lent to it draws its own header, which opens it in the viewer. */
+function OwnFile({
+  source,
+  placement,
+  className,
+  levels,
+  text,
+}: FileProps & { text: string }) {
+  const viewer = useAttachmentViewer();
+  const inViewer = useViewerImage() !== null;
+  const canPreview = useCanPreview(source);
+  const href = useViewHref(source);
+  const open =
+    placement === "document" && viewer !== null && !inViewer && canPreview
+      ? () => viewer.show(source)
+      : undefined;
+  return (
+    <AnsiView
+      chrome="file"
+      levels={levels}
+      filename={source.name}
+      downloadUrl={source.url}
+      onOpen={open}
+      href={open === undefined ? undefined : href}
+      text={text}
+      maxHeight={placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined}
+      className={cn(
+        placement === "viewer" && "h-(--attachment-pane-height)",
+        className,
+      )}
+    />
+  );
+}
+
 function LoadedFile({ source, placement, className, levels }: FileProps) {
   const text = useSourceText(source);
   const titleBar = useContentTitleBar(source);
+  const status = useContentStatusBar(source);
   const collapse = useContentCollapse();
   if (text.status === "loading") {
     return <ContentLoading className={className} />;
@@ -66,20 +157,14 @@ function LoadedFile({ source, placement, className, levels }: FileProps) {
   }
   // The final newline would otherwise end the file on an empty numbered line.
   const shown = text.text.replace(/\r?\n$/, "");
-  const maxHeight = placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined;
   if (titleBar === undefined) {
     return (
-      <AnsiView
-        chrome="file"
+      <OwnFile
+        source={source}
+        placement={placement}
+        className={className}
         levels={levels}
-        filename={source.name}
-        downloadUrl={source.url}
         text={shown}
-        maxHeight={maxHeight}
-        className={cn(
-          placement === "viewer" && "h-(--attachment-pane-height)",
-          className,
-        )}
       />
     );
   }
@@ -102,11 +187,15 @@ function LoadedFile({ source, placement, className, levels }: FileProps) {
         levels={levels}
         filename={source.name}
         text={shown}
-        maxHeight={placement === "document" && cut ? "100vh" : maxHeight}
-        toolbar={(parts) => (
-          <ContentTitleBarControls slot={titleBar}>
-            {parts}
-          </ContentTitleBarControls>
+        maxHeight={
+          placement === "viewer"
+            ? undefined
+            : cut
+              ? "100vh"
+              : DOCUMENT_MAX_HEIGHT
+        }
+        toolbar={(parts, lent) => (
+          <Lend slot={titleBar} status={status} parts={parts} lent={lent} />
         )}
         frame={false}
         className={cn(placement === "viewer" && "h-full")}
@@ -129,6 +218,95 @@ function AnsiFile(props: FileProps) {
   return <LoadedFile {...props} />;
 }
 
+/**
+ * Text written into a document, which reads in place: a block of its own, named by its title or
+ * its tag, with no way to the viewer. Past `FENCE_CUT_LINES` it is cut, and its bar shows the rest
+ * in place.
+ */
+function Fence({
+  source,
+  placement,
+  className,
+  levels,
+}: ContentProps & { source: InlineSource; levels: boolean }) {
+  const slot = useContentTitleBarSlot();
+  const lines = source.text.split("\n").length;
+  const cut =
+    placement === "document" &&
+    source.collapse !== false &&
+    lines > FENCE_CUT_LINES;
+  return (
+    <ContentFrame className={className}>
+      <ContentCollapse collapse={cut} lines={lines}>
+        <ContentHeader
+          icon={<FileTerminalIcon />}
+          name={source.title}
+          lang={source.lang}
+        >
+          <ContentTitleBarOutlet slot={slot} />
+          {source.title !== undefined && (
+            <ContentDownload name={source.title} text={source.text} />
+          )}
+          <ContentTitleBarOutlet slot={slot} part="copy" />
+        </ContentHeader>
+        {/* The fade over the cut ends on the terminal's ground, not the
+            card's. */}
+        <ContentCollapseBody className="[--background:var(--terminal-background)]">
+          <AnsiView
+            chrome="pane"
+            levels={levels}
+            text={source.text}
+            toolbar={(parts, lent) => (
+              <Lend slot={slot} parts={parts} lent={lent} />
+            )}
+            frame={false}
+          />
+        </ContentCollapseBody>
+      </ContentCollapse>
+    </ContentFrame>
+  );
+}
+
+function Inline({
+  source,
+  placement,
+  className,
+  levels,
+}: ContentProps & { source: InlineSource; levels: boolean }) {
+  const titleBar = useContentTitleBar(source);
+  if (titleBar === undefined) {
+    return (
+      <Fence
+        source={source}
+        placement={placement}
+        className={className}
+        levels={levels}
+      />
+    );
+  }
+  // Lent a bar (the viewer's title bar), the surface names and frames it.
+  return (
+    <div
+      data-content-flush=""
+      className={cn(
+        placement === "viewer" && "h-(--attachment-pane-height)",
+        className,
+      )}
+    >
+      <AnsiView
+        chrome="pane"
+        levels={levels}
+        text={source.text}
+        toolbar={(parts, lent) => (
+          <Lend slot={titleBar} parts={parts} lent={lent} />
+        )}
+        frame={false}
+        className={cn(placement === "viewer" && "h-full")}
+      />
+    </div>
+  );
+}
+
 function Source({
   source,
   placement,
@@ -146,12 +324,11 @@ function Source({
     );
   }
   return (
-    <AnsiView
-      chrome="pane"
-      levels={levels}
-      text={source.text}
+    <Inline
+      source={source}
+      placement={placement}
       className={className}
-      maxHeight={placement === "document" ? DOCUMENT_MAX_HEIGHT : undefined}
+      levels={levels}
     />
   );
 }

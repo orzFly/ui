@@ -24,9 +24,10 @@ inside the page they are scrolling.**
 <Example of={LongBlocks} />
 
 A note with a long pipeline, a patch series and an embedded runbook. Each is cut at the same
-height. **Show all** under the pipeline draws the rest of it in place, and **Show less** cuts it
-again without moving the bar. The bars under the patch and the runbook open them in the
-attachment viewer, as their headers' ⤢ does; the page behind keeps them cut.
+height. **Show all** under the pipeline names its lines and draws the rest of them in place, and
+**Show less** cuts it again without moving the bar. **Show all in the viewer** under the patch and
+the runbook opens them in the attachment viewer, as ⤢ in their headers does; the page behind
+keeps them cut.
 
 ## When a block is cut
 
@@ -36,16 +37,23 @@ attachment viewer, as their headers' ⤢ does; the page behind keeps them cut.
   when it is clearly taller than the cut, since a bar that shows a few lines more costs about
   what they do. It is measured again as it grows (an image arriving, a file unfolding) and as the
   window changes.
-- A short block has no bar, and a header's ⤢ and its name stay the ways into the viewer.
+- A short block has no bar. ⤢ in its header stays the way into the viewer, and so does the
+  name of a file with an address of its own.
 
 ## Where Show all goes
 
-- **In place**, for code: the reader is reading it, and a dialog for the next few lines is a
-  detour.
+The bar's icon and words say where the rest goes, by what the block is rather than by whether
+its header has a ⤢.
+
+- **In place**, for text written into the document: a code block, a diagram's source, a log. The
+  reader is reading it, and a dialog for the next few lines is a detour. The bar reads **Show all**
+  with the block's line count when it shows its text line for line, and its chevron points down.
   **Show less** keeps the bar where it was on the screen and scrolls the page up to it.
 - **In the viewer**, for a patch or an embedded file: what they hold reads better at the
-  viewer's size, with its file list and paging. Pass the block an `onOpen` (a card's `onExpand`)
-  that opens the viewer.
+  viewer's size, with its file list and paging. The bar reads **Show all in the viewer**, with
+  the ⤢ of the header's **Open in the viewer**. Give `ContentCollapse` an `onOpen` (a card's
+  `onExpand`, a `FenceFrame`'s `openOnCut`) that opens the viewer. A command that takes the reader
+  to something past the cut, such as a patch's files menu, lifts the cut in place all the same.
 - Where there is no viewer to open (no `AttachmentViewerProvider`, a file the viewer cannot
   draw), or the block is already inside the viewer, the bar shows the rest in place. A reader
   can always reach the end of a block.
@@ -74,9 +82,31 @@ inside it.
 
 A block's header is a toolbar named by the block's name, and the name comes first: it keeps its
 first {TITLE_KEEP_CHARS} characters, all of a shorter one, while the commands give way by the
-rules of [toolbars](/guidelines/patterns/toolbars/). With a pointer their words hide, then they go
-into a `⋯` from the end; Copy goes last, being what a code block is most often used for. The
-header is as tall in every form.
+rules of [toolbars](/guidelines/patterns/toolbars/). The header is as tall in every form.
+
+Every block draws its commands from one set of parts, in one order out from the name:
+
+1. The marker, the name, then its meta: a size, a log's line count, a one-file patch's counts.
+2. The view's own commands: a search, a patch's files menu, a mode, Wrap lines.
+3. **Source**, held down while the text as written shows. The view's commands stand left of it
+   and come and go with the view, so switching views never moves what is under the pointer.
+4. The app's own commands, such as a card's version chips.
+5. **Download**, for a block that is or names a file.
+6. **Open in the viewer** (⤢), on a block the viewer draws bigger or better than the page.
+7. **Copy**, always last, the text as written in either view.
+
+With a pointer their words hide first, then they go into a `⋯`: Download and ⤢ before the view's
+commands, and Copy last of all, being what a block is most often used for.
+
+The name names and the commands act. A file with an address of its own has a name that is a
+link to it: a plain click opens the viewer and a modified or middle click follows the link, as a
+row in a file list does. Any other name is plain text, with its whole value in a tooltip. A name
+never downloads; **Download** is its own command.
+
+The viewer's title bar is the same header one step out, at the next size: the same marker, name and
+order, with **Open in new tab** where ⤢ stands, since the reader is in the viewer already, then a
+rule and the viewer's own paging, **Maximize** and **Close**. Its footer only reports: the file's
+type and size, or an inline block's tag, and what the view says about what is shown.
 
 A renderer drawn in a card or the viewer puts its controls in the title bar it is lent: it asks
 `useContentTitleBar` for the slot and fills it with `ContentTitleBarControls`. There they are the
@@ -86,27 +116,30 @@ what they need.
 
 Lent a bar, a view draws no frame and no bar of its own: the card or the viewer is its frame, and
 names it and offers its download already, so the view draws neither again. Its commands and its
-search go into the bar. What belongs to the content itself and is read at a glance stays on the
-view, a strip along its top with no frame of its own: a log's level chips, with its line count
-at their end. The viewer lends its footer too, for what the view reports about what is shown: a
-renderer asks `useContentStatusBar` for that slot, and a hex dump's selection follows the file's
-type and size there.
+search go into the bar, and the text it copies goes to the bar's one Copy through
+`ContentTitleBarCopy`, so a bar never shows two. A count of what it holds, a log's lines, goes
+after the card's name through `ContentTitleBarMeta`. What belongs to the content itself and is
+read at a glance stays on the view, a band of its own under the bar: a log's level chips, with its
+line count at their end. The viewer lends its footer too, for what the view reports about what is
+shown: a renderer asks `useContentStatusBar` for that slot, and a log's line count and a hex
+dump's selection follow the file's type and size there.
 
-The header is one Tab stop. Tab lands on the name when it opens or downloads the block, and the
-arrow keys walk the commands and the `⋯`, so a page of blocks costs a Tab each.
+The header is one Tab stop. Tab lands on the name when it is a link that opens the block, and
+the arrow keys walk the commands and the `⋯`, so a page of blocks costs a Tab each.
 
 ## A block of your own
 
 Build it from the same parts, so it is cut as every other block is: `ContentFrame` for the edge,
 `ContentHeader` for the name and controls, and `ContentCollapse` around the header and a
-`ContentCollapseBody`. The header's controls are toolbar parts themselves (`ToolbarButton`,
-`ToolbarItem`), and a name that is a link or a button is wrapped in `ToolbarFocusable`, so the
-arrow keys reach it. A view that lays out only what is on screen reads `useContentCollapse` to
-size its box. A renderer drawing into a card that fills it edge to edge marks its root
-`data-content-flush`, and the card drops its padding around it; the viewer, too, takes such a
-view out to its sides and up to its title bar. A strip of the view's own lines up with the
-surface's bar by `--content-inset`, which the viewer sets and a card leaves to the view's own
-default.
+`ContentCollapseBody`. The commands every block shares are parts of their own,
+`ContentSourceToggle`, `ContentDownload`, `ContentOpen` and `ContentCopy`, each with its icon,
+words and place in the order fixed; the view's own are toolbar parts themselves (`ToolbarButton`,
+`ToolbarItem`). A name that links to the file is a `ContentName`, which the arrow keys reach. A
+view that lays out only what is on screen reads `useContentCollapse` to size its box. A renderer
+drawing into a card that fills it edge to edge marks its root `data-content-flush`, and the card
+drops its padding around it; the viewer, too, takes such a view out to its sides and up to its
+title bar. A strip of the view's own lines up with the surface's bar by `--content-inset`, which
+the viewer sets and a card leaves to the view's own default.
 
 ## On each platform
 
@@ -119,8 +152,8 @@ default.
 
 - The header and the bar grow to a finger's height. Nothing about the cut needs hover: the fade
   and the bar are always there.
-- A name that opens the viewer or downloads the file takes a tap across the header's height, and
-  is drawn as it is with a pointer.
+- A name that opens the viewer takes a tap across the header's height, and is drawn as it is
+  with a pointer.
 - A header's commands keep their words; what does not fit goes into its `⋯` whole.
 
 ### Print

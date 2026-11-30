@@ -1,14 +1,17 @@
-import { ToolbarButton, ToolbarFocusable } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
-import { DownloadIcon, Maximize2Icon } from "lucide-react";
-import type { ComponentType, ReactNode } from "react";
+import { type ComponentType, Fragment, type ReactNode } from "react";
 import {
   ContentTitleBar,
   ContentTitleBarOutlet,
+  useContentTitleBarMeta,
   useContentTitleBarSlot,
 } from "../title-bar.tsx";
 import type { ContentSource } from "../types.ts";
 import { ContentCollapse, ContentCollapseBody } from "./content-collapse.tsx";
+import {
+  ContentDownload,
+  ContentName,
+  ContentOpen,
+} from "./content-commands.tsx";
 import { ContentFrame, ContentHeader } from "./content-frame.tsx";
 import { fileIcon } from "./icon.ts";
 
@@ -16,22 +19,43 @@ export type DocumentCardProps = {
   name: string;
   /** Default: `fileIcon({ name })`. */
   icon?: ComponentType<{ className?: string }>;
-  /** Short muted note next to the name (e.g. a size). */
+  /**
+   * Short muted note next to the name (e.g. a size). A renderer lent the header adds its own
+   * after it (`ContentTitleBarMeta`).
+   */
   meta?: ReactNode;
   /**
-   * Extra header commands, rendered before download/expand: toolbar parts themselves
-   * (`ToolbarButton`, `ToolbarItem`, …), wrapped in nothing, so they go into the header's ⋯ when
-   * short of room. A small piece that never moves (a version's `Badge`) may stand as it is.
+   * The app's own header commands, standing after the body's and before Download: toolbar parts
+   * themselves (`ToolbarButton`, `ToolbarItem`, …), wrapped in nothing, so they go into the
+   * header's ⋯ when short of room. A small piece that never moves (a version's `Badge`) may stand
+   * as it is.
    */
   headerActions?: ReactNode;
   /**
    * The source the body draws, when its renderer may put controls in the header
-   * (`useContentTitleBar`). They sit after the name, before `headerActions`.
+   * (`useContentTitleBar`) and lend it the text to copy (`ContentTitleBarCopy`). The controls sit
+   * after the name, before `headerActions`; Copy is the header's last command.
    */
   titleBarFor?: ContentSource;
+  /**
+   * The document's own address (`useViewHref`). Given, the name and ⤢ are links to it, whose plain
+   * click runs `onExpand`; without it the name is plain text.
+   */
+  href?: string;
   downloadUrl?: string;
   /** Opens the full document; without it the card draws no expand controls. */
   onExpand?: () => void;
+  /**
+   * Opens the document from a plain click on its name alone, for a card with nothing drawn to
+   * show bigger (a file waiting to be asked for), so no ⤢ is added. `onExpand` wins when both are
+   * given. Only a linked name (`href`) takes it.
+   */
+  onOpenName?: () => void;
+  /**
+   * The body's line count, given where it shows its text line for line: the bar that shows the
+   * rest in place names it.
+   */
+  lines?: number;
   className?: string;
   children: ReactNode;
 };
@@ -51,66 +75,60 @@ export function DocumentCard({
   meta,
   headerActions,
   titleBarFor,
+  href,
   downloadUrl,
   onExpand,
+  onOpenName,
+  lines,
   className,
   children,
 }: DocumentCardProps) {
   const slot = useContentTitleBarSlot();
+  const notes = useContentTitleBarMeta(slot);
   const Icon = icon ?? fileIcon({ name });
+  const lent = titleBarFor !== undefined;
+  const metas =
+    meta === undefined || meta === null
+      ? notes
+      : [["own", meta] as const, ...notes];
 
   return (
-    <ContentFrame className={cn("my-2", className)}>
-      <ContentCollapse collapse="measure" onOpen={onExpand}>
+    <ContentFrame className={className}>
+      <ContentCollapse collapse="measure" onOpen={onExpand} lines={lines}>
         <ContentHeader
           icon={<Icon />}
           name={
-            onExpand ? (
-              <ToolbarFocusable>
-                <button
-                  type="button"
-                  onClick={onExpand}
-                  // It cuts its own words short, which on touch would cut
-                  // its hit area off at their height too.
-                  className="relative max-w-full cursor-pointer truncate text-left outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline"
-                >
-                  {name}
-                </button>
-              </ToolbarFocusable>
-            ) : (
-              name
-            )
+            <ContentName href={href} onOpen={onExpand ?? onOpenName}>
+              {name}
+            </ContentName>
           }
-          meta={meta}
+          meta={
+            notes.length === 0
+              ? meta
+              : metas.map(([key, note], i) => (
+                  <Fragment key={key}>
+                    {i > 0 && " · "}
+                    {note}
+                  </Fragment>
+                ))
+          }
         >
-          {titleBarFor !== undefined && <ContentTitleBarOutlet slot={slot} />}
+          {lent && <ContentTitleBarOutlet slot={slot} />}
           {headerActions}
           {downloadUrl !== undefined && (
-            <ToolbarButton asChild size="icon-xs">
-              <a href={downloadUrl} download={name} aria-label="Download">
-                <DownloadIcon />
-              </a>
-            </ToolbarButton>
+            <ContentDownload name={name} href={downloadUrl} />
           )}
-          {onExpand && (
-            <ToolbarButton
-              type="button"
-              size="icon-xs"
-              onClick={onExpand}
-              aria-label="Open in the viewer"
-            >
-              <Maximize2Icon />
-            </ToolbarButton>
-          )}
+          {onExpand && <ContentOpen href={href} onOpen={onExpand} />}
+          {lent && <ContentTitleBarOutlet slot={slot} part="copy" />}
         </ContentHeader>
         <ContentCollapseBody>
           <div className="p-3 has-[>[data-content-flush]]:p-0">
-            {titleBarFor === undefined ? (
-              children
-            ) : (
+            {lent ? (
               <ContentTitleBar source={titleBarFor} slot={slot}>
                 {children}
               </ContentTitleBar>
+            ) : (
+              children
             )}
           </div>
         </ContentCollapseBody>

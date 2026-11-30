@@ -95,15 +95,18 @@ function LoadedHex({
       </div>
     );
   }
-  // The view fills its parent; the viewer sets the pane's height. Inline, so
-  // the package needs no Tailwind source scanning for one class. Lent a bar,
-  // the surface frames the view, which fills it to its edges; lent a status
-  // line, the view says there what its own status bar would.
+  // The view fills its parent; the viewer sets the pane's height. A page that
+  // draws the file in place sets none, and the grid, which takes its rows from
+  // the height it is given, would shrink to its status line: a fixed height
+  // stands in there. Inline, so the package needs no Tailwind source scanning
+  // for one class. Lent a bar, the surface frames the view, which fills it to
+  // its edges; lent a status line, the view says there what its own status bar
+  // would.
   return (
     <div
       data-content-flush={titleBar !== undefined ? "" : undefined}
       className={className}
-      style={{ height: "var(--attachment-pane-height)" }}
+      style={{ height: "var(--attachment-pane-height, 32rem)" }}
     >
       <HexView
         source={bytes.source}

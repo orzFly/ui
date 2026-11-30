@@ -29,6 +29,11 @@ import {
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
 import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "../src/components/hover-card.tsx";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -851,6 +856,53 @@ describe("overlay contents ease nothing while open", () => {
   }
 });
 
+// A code block or a fade inside paints the ground it sits on, which in an
+// overlay is the overlay's fill rather than the page's.
+describe("overlay contents hand their fill down as the ground", () => {
+  const overlays: [string, ReactElement][] = [
+    [
+      "dialog-content",
+      <Dialog key="dialog" defaultOpen>
+        <DialogContent>
+          <DialogTitle>Viewer</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    ],
+    [
+      "sheet-content",
+      <Sheet key="sheet" defaultOpen>
+        <SheetContent>
+          <SheetTitle>Menu</SheetTitle>
+        </SheetContent>
+      </Sheet>,
+    ],
+    [
+      "popover-content",
+      <Popover key="popover" defaultOpen>
+        <PopoverTrigger>Files</PopoverTrigger>
+        <PopoverContent>list</PopoverContent>
+      </Popover>,
+    ],
+    [
+      "hover-card-content",
+      <HoverCard key="hover-card" defaultOpen>
+        <HoverCardTrigger>alice</HoverCardTrigger>
+        <HoverCardContent>profile</HoverCardContent>
+      </HoverCard>,
+    ],
+  ];
+  for (const [slot, element] of overlays) {
+    it(`${slot} sets --background to the popover colour`, async () => {
+      render(element);
+      await waitFor(() =>
+        expect(
+          document.querySelector(`[data-slot="${slot}"]`)?.className,
+        ).toContain("[--background:var(--popover)]"),
+      );
+    });
+  }
+});
+
 describe("a DialogTitleBar short of room", () => {
   let layout: ReturnType<typeof stubToolbarLayout>;
   afterEach(() => layout.restore());
@@ -877,6 +929,21 @@ describe("a DialogTitleBar short of room", () => {
   const close = () => screen.getByRole("button", { name: "Close" });
   const more = () =>
     document.querySelector<HTMLElement>("[data-slot=toolbar-overflow-trigger]");
+
+  it("rests its commands in quiet ink on the dialog's ground, its title in ink", async () => {
+    layout = stubToolbarLayout(1000);
+    render(<Viewer />);
+    await settle();
+    const bar = screen.getByRole("toolbar", { name: "report.pdf" });
+    expect(bar.className.split(" ")).toEqual(
+      expect.arrayContaining([
+        "text-muted-foreground",
+        "[--card:var(--background)]",
+      ]),
+    );
+    const title = document.querySelector("[data-slot=dialog-title]");
+    expect(title?.className.split(" ")).toContain("text-foreground");
+  });
 
   it("moves its commands into a ⋯ before the X, which stays", async () => {
     // The title (its marker and 10 characters) 86px, and three 24px buttons.

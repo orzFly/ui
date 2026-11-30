@@ -14,14 +14,14 @@ pnpm add @orz/ui-content react
 pnpm add @orz/query @orz/themes @orz/ui lucide-react radix-ui react-dom sonner
 # only for @orz/ui-content/attachment:
 pnpm add react-dom
-# only for @orz/ui-content/attachment, @orz/ui-content/compare:
-pnpm add lucide-react
 ```
 <!-- /generated -->
 
-The root entry has no runtime dependencies and needs no CSS. Its fallbacks are a plain `<pre>` and
-a plain link, styled by whatever typography surrounds them. Attachment viewing, under
-`@orz/ui-content/attachment`, needs more; see [Attachments](#attachments).
+The registry needs only React. The title bar's Copy, which `ContentTitleBarOutlet` draws, is
+`@orz/ui`'s `CopyButton` on a toolbar button, so the root entry takes the peers the install line
+lists for it, and `@orz/ui`'s stylesheet where that Copy is drawn. Its fallbacks are a plain
+`<pre>` and a plain link, styled by whatever typography surrounds them. Attachment viewing, under
+`@orz/ui-content/attachment`, needs `react-dom` as well; see [Attachments](#attachments).
 
 ## The contract
 
@@ -257,6 +257,36 @@ return status === undefined ? (
 It is keyed by the source object, as the title bar's is, and filled and drawn with the same
 `ContentTitleBarControls` and `ContentTitleBarOutlet`.
 
+A renderer whose view has text as written (code, a patch, a diagram's source, markdown, a log,
+JSON) lends that text rather than drawing a Copy of its own, so a bar never has two:
+
+```tsx
+import { ContentTitleBarCopy } from "@orz/ui-content";
+
+// A renderer: lend the text; `undefined` while it loads lends nothing.
+<ContentTitleBarCopy slot={slot} text={text} />
+
+// The surface: one Copy, the last command on its bar.
+<ContentTitleBarOutlet slot={slot} part="copy" fallback={inlineText} />
+```
+
+The `copy` part draws one `ContentCopy` of the text lent last by what is mounted, so a source view
+that lends the same text in its own way takes the place of the rendered view's. `fallback` is
+copied when nothing lends any, as the viewer does for inline text, and with neither the part draws
+nothing.
+
+What a renderer reports beside the name, such as a log's line count, it lends as a note on the
+bar's meta rather than as a control, since a control is what goes into the bar's ⋯:
+
+```tsx
+import { ContentTitleBarMeta } from "@orz/ui-content";
+
+<ContentTitleBarMeta slot={slot}>{count}</ContentTitleBarMeta>
+```
+
+`DocumentCard` draws the notes after its own meta ("1.0 KB · 1,204 lines"). The viewer draws none,
+since its footer reports instead: a renderer lent a status line reports there.
+
 ## Loading text
 
 ```tsx
@@ -386,8 +416,8 @@ The order matters, because the first renderer that accepts a source draws it:
 | `imageContent()` | images with a `url` | both | `<img>`, its alt the source's `alt` or the file's name; in a document under a viewer, a link to the file whose plain click opens the viewer, named by the file where `alt` is empty; in the viewer, a zoomable canvas |
 | `htmlContent({ src?, sandbox? })` | HTML with a `url` | `viewer` | `<iframe sandbox="allow-scripts">`, or the tokens `sandbox` gives for the file |
 | `pdfContent({ src? })` | PDF with a `url` | `viewer` | `<iframe>`, unsandboxed |
-| `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
-| `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name and Download |
+| `videoContent()` | video with a `url` | both | `VideoPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
+| `audioContent()` | audio with a `url` | both | `AudioPlayer`; in a document, under a `ContentHeader` with the file's icon, name, size, Download and, inside a provider, ⤢ |
 
 `htmlContent`, `pdfContent`, `videoContent` and `audioContent` fetch their frame or player the
 first time they draw (see [Loading a renderer's component](#loading-a-renderers-component));
@@ -471,7 +501,14 @@ import { VideoPlayer } from "@orz/ui-content/attachment";
   button that opens the viewer on the text without asking again, whatever the viewer's
   `textPreviewMaxBytes` (its `textPreviewHardMaxBytes` still refuses). Loading and load errors are
   drawn by the renderer `Next` reaches, which may also put controls in the frame's title bar
-  (`useContentTitleBar`).
+  (`useContentTitleBar`) and lend it the text to copy (`ContentTitleBarCopy`); Copy is then the
+  header's last command. A file the renderer draws line for line names its line count on the bar
+  that shows the rest in place.
+
+A card's name is a link to `useViewHref(file)` where that gives an address. A plain click on it
+opens the viewer, as ⤢ does, once the viewer can show the file: on a card that waits to be asked
+too, where the viewer weighs the file by its own limits. A modified or middle click follows the
+link.
 
 ### The viewer
 
@@ -524,18 +561,22 @@ the outer one, so a surface can page through its own set.
   viewer pages away. `show(file, { previewAnyway: true })` says the reader has agreed already, as
   a card's expand does, and opens on the text, again until the viewer pages away. One over
   `textPreviewHardMaxBytes` opens on "This file is too large to
-  preview.", with the footer's Download. A patch is not asked about. HTML is not capped: the
+  preview.", with the title bar's Download. A patch is not asked about. HTML is not capped: the
   browser streams it into the frame rather than this tab drawing it as text. HTML that no frame
   takes (no `htmlContent`, or no `url`) reaches the text renderers, which apply their own cap. `attachmentCard` draws
   its expand button only when this holds.
 
-The dialog shows the name, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that
-fills the window and stays a modal, and the close button, all in one row. Its body is `<Content placement="viewer">`, or a download pane
-for a file nothing can draw. The body sets `--attachment-pane-height` (`75vh`, or the remaining
+The dialog's title bar is a block's header one step out: the marker, the name the block's
+header gives it (a file's name, an inline item's title, else its tag, `text` when it has none, or
+a comparison's title), then the item's own commands: what its renderer lends, Download for a file
+with a `url`, Open in new tab where `viewHref` gives one, and Copy last. A rule sets those off
+from the viewer's own, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that fills
+the window and stays a modal, and the close button, all in one row. Its body is
+`<Content placement="viewer">`, or a pane that says a file nothing can draw has no preview. The body sets `--attachment-pane-height` (`75vh`, or the remaining
 height when maximized); a renderer in `"viewer"` placement sizes to it, as in
 `max-h-(--attachment-pane-height)`. The title bar lends the renderer drawing the file a slot
-between the name and the pager, through `ContentTitleBar`, for controls of its own, set off from
-the viewer's by a rule while it holds any; the footer lends one after the file's type and size,
+after the name, through `ContentTitleBar`, for controls of its own and the text to copy; the
+footer lends one after the file's type and size,
 through `ContentStatusBar`, for what the renderer reports, kept whole while the type is cut. A body
 whose root carries `data-content-flush` (a tree, a log, a hex dump, code, a PDF or HTML frame)
 fills the dialog to its sides and up to the title bar, over a rule to the footer, and under raymond
@@ -545,20 +586,21 @@ give it to a search the renderer put in the title bar.
 `AttachmentViewer` is the same dialog on its own, for an app that holds `{ items, index } | null`
 itself and has nothing below a provider to open it, and takes the same `imageLook` props.
 
-Under the body, the footer names what is shown on the left, cut to fit, and offers what can be
-done with it on the right:
+Under the body, the footer reports what is shown, cut to fit, then what the renderer reports.
+What can be done with an item is in the title bar; only a comparison, whose two sides the title
+bar has no room to tell apart, keeps its per-side actions on the footer's right:
 
 | Shown | Left | Right |
 |---|---|---|
-| a file | its type and size | Open in new tab, Download |
-| inline text | its `lang` and `type` (`InlineSource.type`, such as a diagram's) | Copy |
+| a file | its type and size | |
+| inline text | its `lang` and `type` (`InlineSource.type`, such as a diagram's) | |
 | two images | the new side's type, and both sizes | each side's download |
 | two drawn sides | the new side's source's `lang` and `type`, both types when they differ | each side's source to copy |
 
-A drawn side carries the text it comes from as `CompareItem.source`; a pair with neither files
-nor sources has no footer, and `ComparePair.footer` replaces the row. Copy turns into a check for
-a moment and is announced as Copied; a failure is a toast. The actions are drawn as text, and on
-touch each takes a hit area of the touch spacing.
+A row with nothing to say is not drawn. A drawn side carries the text it comes from as
+`CompareItem.source`, and `ComparePair.footer` replaces the row. A side's Copy turns into a check
+for a moment and is announced as Copied; a failure is a toast. The per-side actions are drawn as
+text, and on touch each takes a hit area of the touch spacing.
 
 An image in the viewer sits on a canvas. The wheel zooms about the pointer, as do a trackpad pinch
 (ctrl+wheel, or Safari's gesture events) and a two-finger pinch on a phone; dragging pans once
@@ -616,34 +658,65 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   muted chip with the file's icon and name, linking to its `url`, that fades in only once the wait
   is long enough to notice. `link={false}` draws it as a `span`, for a picture already inside a
   link.
-- **`<DocumentCard name icon? meta? headerActions? titleBarFor? downloadUrl? onExpand?>`**
-  is the frame `attachmentCard` draws, for anything else that wants it: a `ContentHeader` with the
-  name, a muted note, extra actions, Download and ⤢ ("Open in the viewer"), around a body cut as
-  every long block is, whose **Show all** bar calls `onExpand` (the viewer). Without `onExpand` it
-  draws no ⤢, the name is plain text, and the bar shows the rest in place. `headerActions` are
-  toolbar parts themselves (`ToolbarButton`, `ToolbarItem`), wrapped in nothing, so they go into
-  the header's `⋯` with the card's own; a small piece that never moves, such as a version's badge,
-  may stand as it is. With `titleBarFor`, it lends a slot in the header, after the name, to the
-  renderer drawing that source. The body keeps a padding, except around a renderer whose root
-  carries `data-content-flush`, a view that fills the card edge to edge, as `@orz/ui-code`'s files
-  do; the viewer's body takes such a view to its edges too.
-- **`<ContentFrame>`**, **`<ContentHeader icon name? lang? meta?>`** and
+- **`<DocumentCard name icon? meta? headerActions? titleBarFor? href? downloadUrl? onExpand?
+  onOpenName? lines?>`** is the frame `attachmentCard` draws, for anything else that wants it: a
+  `ContentHeader` with the name, a muted note, then the renderer's lent controls, extra actions,
+  Download, ⤢ ("Open in the viewer") and Copy, in that order, around a body cut as every long
+  block is. With `href` the name is a link to it, and ⤢ the same link; a plain click on either
+  calls `onExpand`, and any other click is the browser's. Without `href` the name is plain text.
+  The cut's bar reads **Show all in the viewer** and calls `onExpand`; without it the card draws
+  no ⤢, and the bar shows the rest in place, naming the body's `lines` when it is given them.
+  `onOpenName` opens from the name alone, for a card with nothing drawn to show bigger.
+  `headerActions` are toolbar parts themselves (`ToolbarButton`, `ToolbarItem`), wrapped in
+  nothing, so they go into the header's `⋯` with the card's own; a small piece that never moves,
+  such as a version's badge, may stand as it is. With `titleBarFor`, it lends a slot in the header
+  to the renderer drawing that source, for its controls and the text to copy. The body keeps a
+  padding, except around a renderer whose root carries `data-content-flush`, a view that fills the
+  card edge to edge, as `@orz/ui-code`'s files do; the viewer's body takes such a view to its edges
+  too.
+- **`<ContentFrame>`**, **`<ContentHeader icon name? mono? lang? meta?>`** and
   **`<ContentCollapse collapse onOpen? lines?>`** with **`<ContentCollapseBody>`** are the parts
   every block in a document is built from: the edge, the strip that names a block (its icon in the
   module marker, then its controls), and the cut. The header is an `xs` `Toolbar` named by the
   name, which keeps its first `TITLE_KEEP_CHARS` characters while the controls, toolbar parts
   themselves, give way and go into its `⋯`; a name that is a link or a button is wrapped in
-  `ToolbarFocusable`, so the arrow keys reach it. `ContentCollapse` holds whether a block is cut,
+  `ToolbarFocusable`, so the arrow keys reach it. The name is set in monospace and carries its
+  whole value in `title`; `mono={false}` sets an author's own words in the body face. A `lang`
+  stands in, muted, for a name the block does not have. `ContentCollapse` holds whether a block is cut,
   for the header and the body inside it; the body cuts at 20 lines' height (or half the screen)
   and fades above a **Show all** bar, which calls `onOpen` or, without it or inside the viewer,
   draws the rest in place. `collapse` is `true` for a length known up front, `"measure"` to cut
   once the body proves taller than one and a half times the cut. A view that virtualizes against
   its own box reads **`useContentCollapse()`** to pick that box. `DocumentCard` and
   `@orz/ui-code`'s `FenceFrame` are these parts put together.
-- **`fileIcon(file)`** is the lucide icon for a file's kind: image, HTML, patch, text, archive,
-  audio, video, mail, else a generic file.
+- **`ContentName`** is a block's name, and **`ContentSourceToggle`**, **`ContentDownload`**,
+  **`ContentOpen`** and **`ContentCopy`** the commands its header carries, in that order after its
+  view's own, an app's own standing between Source and Download. Each fixes its icon, its words,
+  its place among the others and its look, and takes its size from the bar it stands in, so a
+  block picks which it carries and nothing else. `ContentName href? onOpen?` is a link whose plain
+  click calls `onOpen` where the block has an address, else plain text; `ContentSourceToggle on
+  onToggle` switches between what the text draws and the text as written,
+  held down while the text shows; `ContentDownload name href|text` saves the file, or text written
+  into the document as one; `ContentOpen href? onOpen` opens the block in the viewer; `ContentCopy
+  text` copies the text as written, and is the last to leave the bar. `useTextFileUrl(text)` is
+  the address `ContentDownload` saves text from.
+- **`fileIcon(file)`** is the lucide icon for a file's kind: image, HTML, patch, diagram, log,
+  JSON, prose, code, archive, audio, video, mail, else a generic file. **`iconForLang(lang)`** is
+  the same table read by a fence's tag, untagged text being plain text, and **`iconFor({ file,
+  inline, pair })`** the marker for whatever the viewer shows.
 
 `@orz/ui-markdown`'s `attachmentLinks` plugin draws markdown links to files as `AttachmentLink`s.
+
+## Comparisons
+
+`MediaCompare`, from `@orz/ui-content/compare`, sets two versions of a picture against each other:
+side by side, by swipe, by onion skin or by difference. It is a block as any other, a
+`ContentFrame` under a `ContentHeader`. `icon` is its marker, an image's by default; `title` its
+name, set in monospace unless `mono={false}`, and "Comparison" where nothing names it, as the viewer
+calls an untitled pair. The modes stand on the header and, short of room, fold to a dropdown of
+the chosen one, then go into its `⋯`. `actions` are the comparison's own commands after them, and
+`onOpen` adds ⤢ and makes each side's picture open the viewer. `CompareModeProvider` switches every
+comparison below it together.
 
 ## Entry points
 

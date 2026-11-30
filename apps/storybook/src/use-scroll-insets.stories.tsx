@@ -1,5 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
+import { Frame } from "@orz/ui/components/frame";
 import { Label } from "@orz/ui/components/label";
 import { Pane } from "@orz/ui/components/pane";
 import { Textarea } from "@orz/ui/components/textarea";
@@ -125,13 +126,7 @@ export const Usage: Story = {
         <main className="grid gap-2 px-4 pt-16 pb-[100vh]">
           {SECTIONS.map((n) => {
             const section = (
-              <Pane
-                key={n}
-                purpose="panel"
-                frame="card"
-                asChild
-                className="p-3"
-              >
+              <Frame key={n} asChild className="p-3">
                 <section id={`section-${n}`}>
                   Section {n}
                   {n % 5 === 0 && (
@@ -143,21 +138,15 @@ export const Usage: Story = {
                     </p>
                   )}
                 </section>
-              </Pane>
+              </Frame>
             );
             return n === FOLDED ? (
-              <Pane
-                key={n}
-                purpose="panel"
-                frame="card"
-                asChild
-                className="p-2"
-              >
+              <Frame key={n} asChild className="p-2">
                 <details>
                   <summary>Folded</summary>
                   {section}
                 </details>
-              </Pane>
+              </Frame>
             ) : (
               section
             );
@@ -233,16 +222,11 @@ export const HeldLanding: Story = {
           <span className="text-muted-foreground">{late} of 6 late images</span>
         </Pane>
         <main className="grid gap-2 px-4 pt-16 [overflow-anchor:none]">
-          <Pane
-            purpose="panel"
-            frame="inset"
-            style={{ height: late * 120 }}
-            aria-hidden="true"
-          />
+          <Frame inset style={{ height: late * 120 }} aria-hidden="true" />
           {SECTIONS.map((n) => (
-            <Pane key={n} purpose="panel" frame="card" asChild className="p-3">
+            <Frame key={n} asChild className="p-3">
               <section id={`held-${n}`}>Section {n}</section>
-            </Pane>
+            </Frame>
           ))}
         </main>
       </>

@@ -1,6 +1,12 @@
 import { Button } from "@orz/ui/components/button";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ArrowRightIcon, PlusIcon } from "lucide-react";
+import {
+  ArrowRightIcon,
+  CheckIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  XIcon,
+} from "lucide-react";
 
 const VARIANTS = [
   "default",
@@ -10,6 +16,12 @@ const VARIANTS = [
   "destructive",
   "link",
 ] as const;
+const INTENTS = ["success", "warning", "danger"] as const;
+const INTENT_ICONS = {
+  success: CheckIcon,
+  warning: RotateCcwIcon,
+  danger: XIcon,
+} as const;
 const TEXT_SIZES = ["xs", "sm", "default", "lg"] as const;
 const ICON_SIZES = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const;
 
@@ -25,6 +37,7 @@ const meta = {
   args: { children: "Button" },
   argTypes: {
     variant: { control: "select", options: VARIANTS, table: union(VARIANTS) },
+    intent: { control: "select", options: INTENTS, table: union(INTENTS) },
     size: {
       control: "select",
       options: [...TEXT_SIZES, ...ICON_SIZES],
@@ -46,6 +59,32 @@ export const Variants: Story = {
           {variant}
         </Button>
       ))}
+    </div>
+  ),
+};
+
+/**
+ * A status colour in the primary's place, in each look that draws the
+ * primary: filled, tinted, and written; a grey key and a bare one keep their
+ * own look, with the icon in the colour.
+ */
+export const Intents: Story = {
+  render: (args) => (
+    <div className="flex flex-col gap-3">
+      {INTENTS.map((intent) => {
+        const Icon = INTENT_ICONS[intent];
+        return (
+          <div key={intent} className="flex flex-wrap items-center gap-2">
+            {(
+              ["default", "secondary", "outline", "ghost", "link"] as const
+            ).map((variant) => (
+              <Button {...args} key={variant} variant={variant} intent={intent}>
+                <Icon data-icon="inline-start" /> {variant}
+              </Button>
+            ))}
+          </div>
+        );
+      })}
     </div>
   ),
 };

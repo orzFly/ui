@@ -1,5 +1,5 @@
 import { Button } from "@orz/ui/components/button";
-import { Pane } from "@orz/ui/components/pane";
+import { Frame } from "@orz/ui/components/frame";
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MinusIcon, PlusIcon } from "lucide-react";
@@ -55,9 +55,7 @@ export const Usage: Story = {
     }, [held, zoom]);
     return (
       <div className="grid justify-items-start gap-3">
-        <Pane
-          purpose="document"
-          frame="card"
+        <Frame
           className="w-full transition-[height] motion-reduce:transition-none"
           style={{ height: drawn * 40 }}
         />

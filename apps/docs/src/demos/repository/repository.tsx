@@ -619,6 +619,7 @@ function ImageChanges({ change }: { change: ImageChange }) {
   // Reached through the Changes view, which the address does not keep, so the address does not
   // name the comparison either: a reload would have nothing to open it over. Back still closes it.
   const viewer = useViewerHistory(() => null);
+  const names = { before: before.file.name, after: after.file.name };
   return (
     <div className="p-4">
       <MediaCompare
@@ -630,6 +631,13 @@ function ImageChanges({ change }: { change: ImageChange }) {
           ...after,
           content: <img src={after.file.url} alt="The version on disk" />,
         }}
+        // Named as the viewer names the pair, so the block and the viewer
+        // it opens agree.
+        title={
+          names.before === names.after
+            ? names.after
+            : `${names.before} → ${names.after}`
+        }
         onOpen={() =>
           viewer.onStateChange({ compare: [{ before, after }], index: 0 })
         }
@@ -646,8 +654,13 @@ function ImageChanges({ change }: { change: ImageChange }) {
 }
 
 function Viewed({ source }: { source: ReturnType<typeof repositoryFile> }) {
+  // The room goes around the file, not on it: a renderer that draws a block
+  // (a recording, a player) takes a class on its frame, whose edge would then
+  // run round the room as well.
   return source ? (
-    <Content source={source} placement="viewer" className="p-4" />
+    <div className="p-4">
+      <Content source={source} placement="viewer" />
+    </div>
   ) : null;
 }
 

@@ -18,22 +18,24 @@ import { FramedFences } from "../../../examples/code-blocks/framed-fences.tsx";
 import { JsonPayload } from "../../../examples/code-blocks/json-payload.tsx";
 
 **Give every block of code in a document the same frame: Copy, its language or the file it is, and
-a cut on a long one. The frame carries the controls, so the code itself is never covered and never
-moves.**
+a cut on a long one. The frame carries the controls, so at rest the code is never covered and it
+never moves.**
 
 <Example of={FramedFences} />
 
-Three fences from a setup note. The first names its file, so a header says `compose.yaml` and the
-name downloads the block. The second has only a language, which shows with **Copy** when the
-pointer is over the block. The third is longer than {FENCE_COLLAPSE_LINES} lines, so it is cut,
-and **Show all** under it lets the whole of it into the page.
+Three fences from a setup note. The first names its file, so its header says `compose.yaml` and
+offers **Download**, which saves the block under that name. The second has only a language, which
+shows with **Copy** when the pointer is over the block. The third is longer than
+{FENCE_COLLAPSE_LINES} lines, so it is cut, and **Show all** under it lets the whole of it into
+the page.
 
 ## Naming a file
 
 Write the filename after the language, ```` ```yaml compose.yaml ````, or as
 ```` ```ts title="retry.ts" ````. Other renderers read the first word and ignore the rest, so the
 fence still highlights wherever it is pasted. Name a file when the reader will save the block as
-one: a config to drop in, a script to run. A snippet that is only read keeps its language alone.
+one: a config to drop in, a script to run. Its header then offers **Download**; the name itself
+only names, and never downloads. A snippet that is only read keeps its language alone.
 
 ## Long blocks
 
@@ -52,16 +54,21 @@ scrolls sideways instead, keeping each line on one row beside its number.
 
 ## Copy
 
-**Copy** turns into a check for a moment and says "Copied" to a screen reader. It shows no toast:
-the eyes are already on the button. Only a failure toasts, since the button cannot say why; see
-[Feedback](/guidelines/patterns/feedback/).
+**Copy** copies the block as written, whichever view shows. It turns into a check for a moment and
+says "Copied" to a screen reader. It shows no toast: the eyes are already on the button. From a
+header's `⋯`, where no button is left to turn, it toasts, and so does a failure, since the button
+cannot say why; see [Feedback](/guidelines/patterns/feedback/).
 
 ## Diagrams and patches
 
-A mermaid diagram sits in the same frame, its **Source** toggle in a toolbar that never hides,
-since it is the only way to the source. A patch draws the frame's header with its file list and
-**raw** beside Copy, and under an attachment viewer a ⤢ that opens it there. Inside a card or the
-viewer, which lend their own title bar, a patch puts its controls there and draws no frame.
+A mermaid diagram and a patch sit in the same frame, and always under a header, since each holds
+more than Copy. **Source** switches either between its drawing and the text as written, held down
+while the text shows; its name stays the same both ways, and Copy copies the text in either. It
+joins once there is a drawing to switch from: not while a diagram renders or a patch parses, and
+never on a diagram that failed to parse. A patch of several files adds its files menu left of
+Source, a command of the drawn view that goes while the text shows. Under an attachment viewer, ⤢
+opens either there. Inside a card or the viewer, which lend their own title bar, a patch puts its
+controls there and draws no frame.
 
 ## Data as a tree
 
@@ -86,6 +93,9 @@ selection as it was written, its indent taken off and comments included.
   headers build the tree a program reads, and Copy source on a table written in more than one
   place copies each place. `parseYaml` and `parseToml` fetch their parser on their first call, so
   neither weighs on a page that never reads YAML or TOML.
+- Give the view a `name`, the file's, and its header says it; without one the header names
+  the format the document was read from. Its **Copy** copies the document as it was written,
+  comments included, and a `value` as JSON.
 - Give the view a `summary` when the data has a shape a collapsed row can name. An app showing
   agent traces passes `agentTraceSummary`, so a collapsed message reads as its speaker and its
   text, and a tool call as the call. A view with a `summary` passes `defaultExpandDepth={2}`, so
@@ -101,11 +111,12 @@ selection as it was written, its indent taken off and comments included.
 
 ### Desktop & pointer
 
-- The language and Copy float over the block's top corner and show while the pointer is over it, or
-  once Tab reaches Copy. At rest they take no room.
+- An unnamed block whose one command is Copy floats its language and Copy over its top corner,
+  shown while the pointer is over the block or once Tab reaches Copy. At rest they take no room.
 
 ### Touch
 
-- With no hover to bring it up, the toolbar stays shown and takes a row of its own above the code,
-  so it never sits on the first line for good.
-- A named block's header and a cut block's bar grow to a finger's height.
+- With no hover to bring them up, an unnamed block's language and Copy are its header instead,
+  the row a named block has, so every block on a touch screen has one and nothing sits on its
+  first line.
+- A block's header and a cut block's bar grow to a finger's height.

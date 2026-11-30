@@ -5,6 +5,7 @@ export {
   composeTheme,
   isCustomTerminalTheme,
 } from "./compose.ts";
+export { GROUND_NAMES, type GroundName, groundOf } from "./ground.ts";
 export { markerOf } from "./marker.ts";
 export { renderDeclarations, renderTerminalDeclarations } from "./render.ts";
 export {

@@ -372,10 +372,12 @@ describe("an inline source's frame", () => {
     expect(block.dataset.copy).toBe("false");
   });
 
-  it("heads a block that names a file with a download of it", () => {
+  it("heads a block that names a file with a Download of it", () => {
     draw({ kind: "inline", text: "a: 1", lang: "yaml", title: "x.yaml" });
     expect(
-      slot("content-header")?.querySelector('a[download="x.yaml"]'),
+      slot("content-header")?.querySelector(
+        'a[download="x.yaml"][aria-label="Download"]',
+      ),
     ).not.toBe(null);
     expect(slot("fence-tools")).toBeNull();
   });
@@ -485,6 +487,7 @@ describe("a file in an embed card", () => {
         <>
           <Toolbar size="sm" aria-label="a.py">
             <ContentTitleBarOutlet slot={slot} />
+            <ContentTitleBarOutlet slot={slot} part="copy" />
           </Toolbar>
           <ContentTitleBar source={viewed} slot={slot}>
             <Content source={viewed} placement="viewer" />
@@ -517,5 +520,59 @@ describe("a file in an embed card", () => {
     );
     const block = await screen.findByTestId("code-block");
     expect(block.dataset.copy).toBe("true");
+  });
+});
+
+describe("an inline source lent a bar", () => {
+  const viewed = inline("let a = 1;", "ts");
+
+  function Viewer({ className }: { className?: string }) {
+    const slot = useContentTitleBarSlot();
+    return (
+      <>
+        <Toolbar size="sm" aria-label="ts">
+          <ContentTitleBarOutlet slot={slot} />
+          <ContentTitleBarOutlet slot={slot} part="copy" />
+        </Toolbar>
+        <div data-testid="pane">
+          <ContentTitleBar source={viewed} slot={slot}>
+            <Content source={viewed} placement="viewer" className={className} />
+          </ContentTitleBar>
+        </div>
+      </>
+    );
+  }
+
+  it("fills the surface edge to edge, with no frame of its own", () => {
+    render(
+      <ContentRenderers renderers={[codeContent]}>
+        <Viewer className="mine" />
+      </ContentRenderers>,
+    );
+    const block = screen.getByTestId("code-block");
+    const root = screen.getByTestId("pane").firstElementChild;
+    expect(root?.hasAttribute("data-content-flush")).toBe(true);
+    expect(root?.className).toBe("mine");
+    expect(root?.contains(block)).toBe(true);
+    expect(document.querySelector("[data-slot=fence-frame]")).toBeNull();
+    expect(document.querySelector("[data-slot=fence-tools]")).toBeNull();
+    // Inside the pane's height, which it scrolls within.
+    expect(block.className).toBe(
+      "max-h-(--attachment-pane-height) overflow-auto",
+    );
+  });
+
+  it("lends its Copy to the bar, and draws none of its own", () => {
+    render(
+      <ContentRenderers renderers={[codeContent]}>
+        <Viewer />
+      </ContentRenderers>,
+    );
+    const copies = screen.getAllByRole("button", { name: "Copy" });
+    expect(copies).toHaveLength(1);
+    expect(
+      screen.getByRole("toolbar", { name: "ts" }).contains(copies[0] ?? null),
+    ).toBe(true);
+    expect(screen.getByTestId("code-block").dataset.copy).toBe("false");
   });
 });

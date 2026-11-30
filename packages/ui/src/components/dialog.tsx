@@ -16,6 +16,7 @@ import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 import {
+  CommandTooltip,
   TITLE_KEEP_CHARS,
   Toolbar,
   ToolbarFocusable,
@@ -315,7 +316,9 @@ function DialogContent({
           // not. Popover, menu, select and hover card carry it for the same
           // reason. Under raymond the muted text colour is kept aside for a
           // search field in the title bar, which takes the caption's over it.
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-surface bg-popover p-4 text-ui text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none outline-none raymond:ring-0 raymond:[--field-muted-foreground:var(--muted-foreground)] sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) [&>:not([data-slot=dialog-body])]:shrink-0",
+          // A part inside that paints the ground it sits on (bg-background, a
+          // code block) paints the dialog's, as it does a card's.
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-surface bg-popover p-4 text-ui [--background:var(--popover)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none outline-none raymond:ring-0 raymond:[--field-muted-foreground:var(--muted-foreground)] sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) [&>:not([data-slot=dialog-body])]:shrink-0",
           className,
         )}
         onWheel={(event) => {
@@ -401,7 +404,9 @@ function DialogCloseButton(props: React.ComponentProps<typeof Button>) {
       <ToolbarOverflow />
       <ToolbarItem>
         <ToolbarFocusable>
-          <CloseButton {...props} />
+          <CommandTooltip enabled text="Close">
+            <CloseButton {...props} />
+          </CommandTooltip>
         </ToolbarFocusable>
       </ToolbarItem>
     </>
@@ -514,12 +519,15 @@ function DialogTitleBar({
         pane={false}
         size={size}
         data-slot="dialog-title-bar"
+        // Its commands rest in quiet ink beside a title in ink, as a card
+        // header's do, and step their keys from the dialog they stand on
+        // rather than from the card colour.
         // Under raymond the whole row is the caption, as DialogTitle alone
         // is, and its icon buttons the small raised caption boxes. On touch
         // the caption is the touch spacing tall, and each box keeps beside it
         // what its 16px leave of that, as the corner X does.
         className={cn(
-          "-mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5",
+          "-mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)]",
           "raymond:mx-[calc(var(--spacing)*-4+3px)] raymond:mt-[calc(var(--spacing)*-4+3px)] raymond:min-h-4.5 raymond:touch:min-h-touch raymond:border-b-0 raymond:bg-[linear-gradient(to_right,var(--caption),color-mix(in_oklab,var(--caption),var(--caption-gradient))_60%,var(--caption-gradient))] raymond:py-0 raymond:pr-0.5 raymond:pl-[3px] raymond:font-bold raymond:text-(--caption-foreground) raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:bg-[linear-gradient(to_right,var(--caption-inactive),var(--caption-inactive-gradient))] raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:text-(--caption-inactive-foreground) raymond:[--muted-foreground:currentColor] raymond:[&_[data-slot=module-marker]]:bg-transparent raymond:[&_[data-slot=module-marker]]:text-current raymond:gap-0.5",
           "raymond:[&_button[data-size^=icon]]:h-3.5 raymond:[&_button[data-size^=icon]]:w-4 raymond:[&_button[data-size^=icon]]:min-w-0 raymond:touch:[&_button[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:[&_button[data-size^=icon]]:bg-(--3d-face) raymond:[&_button[data-size^=icon]]:text-foreground raymond:[&_button[data-size^=icon]]:shadow-raised raymond:[&_button[data-size^=icon]:active]:shadow-pressed raymond:[&_button[data-size^=icon][aria-pressed=true]]:shadow-pressed raymond:[&_button[data-size^=icon]:hover]:bg-(--3d-face) raymond:[&_button[data-size^=icon]:hover]:shadow-raised raymond:[&_button[data-size^=icon]:focus-visible]:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[&_button[data-size^=icon]]:[--focus-offset:-3px] raymond:[&_button[data-size^=icon]_svg]:size-2.5 raymond:[&_button[data-size^=icon]_svg]:stroke-3",
           // Its buttons with words are raised boxes of the same height, the
@@ -553,7 +561,7 @@ function DialogTitle({
       data-slot="dialog-title"
       className={cn(
         "font-heading text-title leading-none font-medium flex items-center gap-2",
-        inBar && "min-w-0 raymond:font-bold",
+        inBar && "min-w-0 text-foreground raymond:font-bold",
         // Under raymond the title is the window's title bar: it spans the
         // top in the caption gradient, three pixels in from the frame, grey
         // while the dialog does not hold the focus; quiet text in it and the

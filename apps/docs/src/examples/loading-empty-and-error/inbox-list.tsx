@@ -3,6 +3,7 @@ import {
   INBOX_THREADS,
   type InboxThread,
 } from "@orz/fixtures/inbox.ts";
+import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
 import { RefreshFailure } from "@orz/ui/components/load-failure";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
@@ -55,75 +56,77 @@ export function InboxList() {
 
   return (
     <TooltipProvider>
-      <Pane purpose="panel" frame="card" className="min-w-0 overflow-hidden">
-        <Pane
-          purpose="toolbar"
-          edge="bottom"
-          className="flex items-center gap-1 px-1.5 py-1.5"
-        >
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <ToolbarButton
-                aria-label="Refresh"
-                disabled={refreshing}
-                onClick={refresh}
-              >
-                <RefreshCwIcon
-                  className={
-                    refreshing ? "motion-safe:animate-spin" : undefined
-                  }
-                />
-              </ToolbarButton>
-            </TooltipTrigger>
-            <TooltipContent>Refresh</TooltipContent>
-          </Tooltip>
-          <span className="flex-1 font-medium text-ui">Inbox</span>
-          <span className="px-2 text-muted-foreground text-ui-sm tabular-nums">
-            {threads.length} of {INBOX.length}
-          </span>
-        </Pane>
-        {stale && (
-          <>
-            <RefreshFailure
-              what="the inbox"
-              detail="503 Service Unavailable"
-              retrying={refreshing}
-              onRetry={refresh}
-              className="px-3 py-2"
-            />
-            <Separator />
-          </>
-        )}
-        <List purpose="listbox">
-          <ul aria-label="Conversations">
-            {threads.map((thread) => (
-              <ListItem key={thread.id} asChild>
-                <li className="grid min-h-row gap-0.5 px-3 py-2.5">
-                  <span className="truncate font-medium text-ui">
-                    {INBOX_PEOPLE[thread.messages[0]?.from ?? ""]}
-                  </span>
-                  <span className="truncate text-muted-foreground text-ui">
-                    {thread.subject}
-                  </span>
-                </li>
-              </ListItem>
-            ))}
-          </ul>
-        </List>
-        {threads.length < INBOX.length && (
-          <>
-            <Separator />
-            <div className="p-3">
-              <LoadMoreFooter
-                pending={paged.pending}
-                error={paged.error}
-                onLoadMore={loadMore}
-                focusRequested={focusRequested}
+      <Frame asChild>
+        <Pane purpose="panel" className="min-w-0">
+          <Pane
+            purpose="toolbar"
+            edge="bottom"
+            className="flex items-center gap-1 px-1.5 py-1.5"
+          >
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <ToolbarButton
+                  aria-label="Refresh"
+                  disabled={refreshing}
+                  onClick={refresh}
+                >
+                  <RefreshCwIcon
+                    className={
+                      refreshing ? "motion-safe:animate-spin" : undefined
+                    }
+                  />
+                </ToolbarButton>
+              </TooltipTrigger>
+              <TooltipContent>Refresh</TooltipContent>
+            </Tooltip>
+            <span className="flex-1 font-medium text-ui">Inbox</span>
+            <span className="px-2 text-muted-foreground text-ui-sm tabular-nums">
+              {threads.length} of {INBOX.length}
+            </span>
+          </Pane>
+          {stale && (
+            <>
+              <RefreshFailure
+                what="the inbox"
+                detail="503 Service Unavailable"
+                retrying={refreshing}
+                onRetry={refresh}
+                className="px-3 py-2"
               />
-            </div>
-          </>
-        )}
-      </Pane>
+              <Separator />
+            </>
+          )}
+          <List purpose="listbox">
+            <ul aria-label="Conversations">
+              {threads.map((thread) => (
+                <ListItem key={thread.id} asChild>
+                  <li className="grid min-h-row gap-0.5 px-3 py-2.5">
+                    <span className="truncate font-medium text-ui">
+                      {INBOX_PEOPLE[thread.messages[0]?.from ?? ""]}
+                    </span>
+                    <span className="truncate text-muted-foreground text-ui">
+                      {thread.subject}
+                    </span>
+                  </li>
+                </ListItem>
+              ))}
+            </ul>
+          </List>
+          {threads.length < INBOX.length && (
+            <>
+              <Separator />
+              <div className="p-3">
+                <LoadMoreFooter
+                  pending={paged.pending}
+                  error={paged.error}
+                  onLoadMore={loadMore}
+                  focusRequested={focusRequested}
+                />
+              </div>
+            </>
+          )}
+        </Pane>
+      </Frame>
     </TooltipProvider>
   );
 }

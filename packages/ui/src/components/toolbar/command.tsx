@@ -162,20 +162,28 @@ export function useLabelHost(
 }
 
 /**
- * A command's tooltip, mounted whether or not it may open: wrapping a
- * button only while its label is hidden would remount it as the bar
- * narrows, and a button holding the focus would lose it.
+ * A command's tooltip, its name, around the one element that triggers it,
+ * mounted whether or not it may open: wrapping a button only while its label
+ * is hidden would remount it as the bar narrows, and a button holding the
+ * focus would lose it. In a toolbar it shares the bar's tooltip provider;
+ * elsewhere it brings its own.
  */
 export function CommandTooltip({
   enabled,
   text,
   shortcut,
+  container,
   children,
   ...props
 }: React.ComponentProps<typeof TooltipTrigger> & {
+  /** Whether it may open: off while the command shows its name in words. */
   enabled: boolean;
+  /** The command's name, as its `aria-label` or its words say it. */
   text: React.ReactNode;
+  /** The key that runs it, drawn after the name. */
   shortcut?: string;
+  /** Where the tooltip is portalled; an element in full screen needs its own. */
+  container?: React.ComponentProps<typeof TooltipContent>["container"];
 }) {
   const internal = React.useContext(ToolbarInternalContext);
   const [open, setOpen] = React.useState(false);
@@ -196,7 +204,7 @@ export function CommandTooltip({
       <TooltipTrigger asChild {...props}>
         {children}
       </TooltipTrigger>
-      <TooltipContent>
+      <TooltipContent container={container}>
         {text}
         {shortcut && <Kbd>{shortcut}</Kbd>}
       </TooltipContent>

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T00:00:00Z",
+  "generatedAt": "2026-11-30T00:00:00Z",
   "title": "Design System: @orz/ui",
   "extensions": {
     "colorMeta": {
@@ -446,6 +446,10 @@
         "displayName": "Module title",
         "purpose": "The card title in its clear header, at 600."
       },
+      "block-name": {
+        "displayName": "Block name",
+        "purpose": "A block's name in its header, a file name or a title as written, in mono at 600; a tag standing in for a name is mono 400 in quiet ink, and an author's own title is sans."
+      },
       "label": {
         "displayName": "Label",
         "purpose": "Badges and counts; the 11px floor."
@@ -464,7 +468,7 @@
       {
         "name": "shadow-raised",
         "value": "inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 16%, transparent)",
-        "purpose": "Every key: default, outline, secondary and destructive buttons, a select trigger, a toggle, a segment, a switch knob, a slider cap. Dark: white 7%, tint 50%."
+        "purpose": "Every key: default, outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a switch knob, a slider cap, and a block's lid and foot. Dark: white 7%, tint 50%."
       },
       {
         "name": "shadow-sunken",
@@ -474,17 +478,17 @@
       {
         "name": "shadow-pressed",
         "value": "inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 28%, transparent)",
-        "purpose": "A key held down, open on its menu, or on. Dark: inset 0 1px 3px, tint 70%."
+        "purpose": "A key held down, open on its menu, or on: a toggle, a chosen segment, a ghost button that is on. Dark: inset 0 1px 3px, tint 70%."
       },
       {
         "name": "pressed-cue",
-        "value": "inset 0 0 0 1px var(--input), inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent)",
-        "purpose": "A toolbar toggle that is on, ringed in the field edge. Dark: tint 55%."
+        "value": "border-color: oklch(from var(--input) calc(l - 0.22) c h); background-color: oklch(from var(--card) calc(l - 0.15) c h); color: var(--foreground); box-shadow: var(--shadow-pressed)",
+        "purpose": "A ghost button that is on (aria-pressed), and a toolbar's toggle that is on: the held key, at rest and under the pointer, drawn by the part itself. The older ring, --pressed-cue (inset 0 0 0 1px the held edge, inset 0 1px 2px tint 16%), is left to ui-codemirror's toolbar, its last user."
       },
       {
-        "name": "lift",
-        "value": "drop-shadow(0 1px 1.5px color-mix(in oklab, var(--shadow-tint) 40%, transparent))",
-        "purpose": "A knob on its track (switch, slider), as a filter. Dark: 0 1px 2px, tint 80%."
+        "name": "shadow-lift",
+        "value": "0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent)",
+        "purpose": "A knob on its track (switch, slider), as a drop-shadow filter; and a block set in a document, under its frame, as a box shadow. Dark: 0 1px 2px, tint 80%."
       },
       {
         "name": "shadow-place",
@@ -494,7 +498,7 @@
       {
         "name": "shadow-surface",
         "value": "0 2px 0 color-mix(in oklab, var(--shadow-tint) 9%, transparent), 0 4px 10px -2px color-mix(in oklab, var(--shadow-tint) 10%, transparent)",
-        "purpose": "A card, a card-framed pane, an app's pane and a link card. Dark: 55% and 50%."
+        "purpose": "A card, an app's pane and a link card; a box set in a pane's flow is a Frame and casts only the lift. Dark: 55% and 50%."
       },
       {
         "name": "shadow-surface-hover",
@@ -504,7 +508,7 @@
       {
         "name": "shadow-menu",
         "value": "0 3px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent), 0 8px 20px -4px color-mix(in oklab, var(--shadow-tint) 18%, transparent)",
-        "purpose": "Menus, selects, a dragged row, a code block's floating toolbar. Dark: 60% and 60%."
+        "purpose": "Menus, selects, a dragged row, an unnamed code block's floating chip. Dark: 60% and 60%."
       },
       {
         "name": "shadow-overlay",
@@ -519,7 +523,7 @@
       {
         "name": "tab-cue",
         "value": "inset 0 2px 0 0 var(--primary)",
-        "purpose": "The current tab's primary top edge."
+        "purpose": "A line of tabs' current section, underlined in the primary (the default and framed tabs no longer use it)."
       },
       {
         "name": "focus-ring",
@@ -583,6 +587,14 @@
       "css": ".ds-btn-outline { background: oklch(from var(--card, #fff) calc(l - 0.04) c h); color: var(--foreground, #161615); height: 28px; padding: 0 10px; border: 1px solid var(--input, #8a8a83); border-radius: 2px; font: 500 13px/20px 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); cursor: pointer; } .ds-btn-outline:hover { background: oklch(from var(--card, #fff) calc(l - 0.07) c h); } .ds-btn-outline:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; } .ds-btn-outline:active { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); }"
     },
     {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost-hover",
+      "description": "Bare at rest, in the ink around it; under the pointer a grey key, raised, and held down it sinks. On (aria-pressed), it is the held key at rest and under the pointer.",
+      "html": "<button class=\"ds-btn-ghost\" aria-pressed=\"false\">Wrap lines</button><button class=\"ds-btn-ghost\" aria-pressed=\"true\">Source</button>",
+      "css": ".ds-btn-ghost { background: transparent; color: var(--muted-foreground, #5b5b57); height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { background: oklch(from var(--card, #fff) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-btn-ghost:active, .ds-btn-ghost[aria-pressed=true] { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--input, #8a8a83) calc(l - 0.22) c h); color: var(--foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
+    },
+    {
       "name": "Segmented Control",
       "kind": "custom",
       "refersTo": "segment-chosen",
@@ -615,6 +627,14 @@
       "css": ".ds-card { display: flex; flex-direction: column; gap: 12px; padding-bottom: 12px; overflow: clip; background: var(--card, #fff); color: var(--card-foreground, #161615); border: 1px solid var(--border, #dcdcd6); border-radius: 2px; box-shadow: 0 2px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 9%, transparent), 0 4px 10px -2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 10%, transparent); font: 400 13px/20px 'Noto Sans Variable', system-ui, sans-serif; } .ds-card-head { display: flex; align-items: center; gap: 8px; min-height: 28px; padding: 2px 12px; border-bottom: 1px solid color-mix(in oklab, var(--border, #dcdcd6) 60%, transparent); font-size: 12px; line-height: 18px; } .ds-marker { display: inline-grid; place-items: center; width: 16px; height: 16px; color: var(--muted-foreground, #5b5b57); } .ds-card-title { font-weight: 600; } .ds-card-body { padding: 0 12px; }"
     },
     {
+      "name": "Block",
+      "kind": "card",
+      "refersTo": "block",
+      "description": "A block in a document: one plate of the card's own ground in a key's edge, lifted a hair, under a raised grey lid holding its marker, its name in mono and its commands, Copy last; cut long, it has the same band for a foot, whose words say where the rest goes.",
+      "html": "<div class=\"ds-block\"><div class=\"ds-block-head\"><span class=\"ds-block-title\"><span class=\"ds-marker\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"m10 13-2 2 2 2\"/><path d=\"m14 17 2-2-2-2\"/></svg></span><span class=\"ds-block-name\" title=\"retry.ts\">retry.ts</span><span class=\"ds-block-meta\">1.2 KB</span></span><button class=\"ds-block-cmd\" aria-label=\"Download\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/></svg></button><button class=\"ds-block-cmd\" aria-label=\"Copy\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></div><pre class=\"ds-block-body\">export async function retry(task, tries = 3) {\n  for (let i = 1; ; i++) {\n    try { return await task(); }</pre><button class=\"ds-block-foot\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>Show all 37 lines</button></div>",
+      "css": ".ds-block { display: flex; flex-direction: column; overflow: hidden; background: var(--card, #fff); color: var(--card-foreground, #161615); border-radius: 2px; box-shadow: 0 0 0 1px var(--input, #8a8a83), 0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent); font: 400 12px/18px 'Noto Sans Variable', system-ui, sans-serif; --ds-band: oklch(from var(--card, #fff) calc(l - 0.04) c h); } .ds-block-head { display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 2px 4px 2px 8px; border-bottom: 1px solid var(--input, #8a8a83); background: var(--ds-band); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-title { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-inline-end: 6px; } .ds-marker { display: inline-grid; place-items: center; width: 16px; height: 16px; } .ds-block-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground, #161615); font: 600 12px/18px 'Noto Sans Mono Variable', ui-monospace, monospace; } .ds-block-meta { flex-shrink: 0; font-variant-numeric: tabular-nums; } .ds-block-cmd { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; } .ds-block-cmd svg { width: 12px; height: 12px; } .ds-block-cmd:hover { background: oklch(from var(--ds-band) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-cmd:active { background: oklch(from var(--ds-band) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-body { margin: 0; padding: 8px 12px; font: 400 12px/18px 'Noto Sans Mono Variable', ui-monospace, monospace; } .ds-block-foot { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-top: 1px solid var(--input, #8a8a83); background: oklch(from var(--card, #fff) calc(l - 0.04) c h); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); font: 400 12px/18px 'Noto Sans Variable', system-ui, sans-serif; text-align: left; cursor: pointer; } .ds-block-foot svg { width: 12px; height: 12px; } .ds-block-foot:hover { background: oklch(from var(--card, #fff) calc(l - 0.07) c h); color: var(--foreground, #161615); } .ds-block-foot:active { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-cmd:focus-visible, .ds-block-foot:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: -2px; }"
+    },
+    {
       "name": "Nav List",
       "kind": "nav",
       "refersTo": "nav-list-current",
@@ -626,7 +646,7 @@
       "name": "Tabs",
       "kind": "nav",
       "refersTo": "tab-active",
-      "description": "A quiet-filled tab list; the current tab joins its content with a 2px primary top edge.",
+      "description": "Tabs on a raised grey band; the current tab is cut out of the band into the panel below, in semibold ink, edged left and right in the key edge.",
       "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Files</button><button class=\"ds-tab\">Commits</button><button class=\"ds-tab\">Checks</button></div>",
       "css": ".ds-tabs { display: inline-flex; align-items: stretch; background: var(--muted, #efefec); border-bottom: 1px solid var(--border, #dcdcd6); color: var(--muted-foreground, #5b5b57); } .ds-tab { position: relative; margin-bottom: -1px; min-height: 28px; padding: 0 12px; border: 0; border-right: 1px solid color-mix(in oklab, var(--border, #dcdcd6) 60%, transparent); background: transparent; color: inherit; font: 500 13px/20px 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; transition: color 150ms, background-color 150ms; } .ds-tab:first-child { border-left: 1px solid color-mix(in oklab, var(--border, #dcdcd6) 60%, transparent); } .ds-tab:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; } .ds-tab-active { background: var(--card, #fff); color: var(--foreground, #161615); box-shadow: inset 0 2px 0 0 var(--primary, #3c3c39); }"
     },
@@ -670,10 +690,11 @@
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
       "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
       "A clear header ruled off by a faint line, the module's icon before its semibold title.",
+      "A box set in a region's flow, whether a block in a document, a comment, a reply box or a set of tabs with its panels, is one white plate (Frame) in a key's edge, lifted a hair, with a raised grey band (FrameBar) for its lid and, where it closes on its actions or is cut or plays, its foot.",
       "One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
       "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
       "13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.",
-      "State cues in two channels: fill plus a 2px ink tick or a 2px primary top edge."
+      "State cues in two channels: fill plus a 2px ink tick; a current tab cut out of its band into the panel, in semibold ink."
     ],
     "rules": [
       {
@@ -713,7 +734,7 @@
       },
       {
         "name": "The Module Gap Rule",
-        "body": "A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module.",
+        "body": "A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module. A block in a document is a figure inside its module, not a module: it is lifted a hair, never cast on a surface shadow.",
         "section": "elevation"
       },
       {
@@ -724,10 +745,11 @@
     ],
     "dos": [
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
+      "**Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.",
       "**Do** lay modules out in a `ModuleGrid`, and an app's panes in a `Pane`, and keep figures that read as one inside one module.",
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
-      "**Do** pair every state fill with a second cue: the 2px ink tick for rows, the 2px primary top edge for the current tab.",
+      "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",
       "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.",
       "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.",
       "**Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset."
@@ -738,10 +760,11 @@
       "**Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.",
       "**Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.",
       "**Don't** round a row or a tab, or a part past `--radius`.",
-      "**Don't** fill a card's header or footer, or head a module with a tinted band.",
+      "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title.",
+      "**Don't** let a block's name download it: **Download** is a command of its own.",
       "**Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.",
       "**Don't** set UI text below 11px.",
-      "**Don't** mark selection, highlight or the current tab with a fill alone.",
+      "**Don't** mark selection or highlight with a fill alone.",
       "**Don't** say a state with a tag colour: a red tag is not an error, and a status has its own colours and words."
     ]
   }

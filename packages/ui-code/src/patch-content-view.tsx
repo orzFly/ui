@@ -7,7 +7,12 @@ export function Patch({ source, placement, className }: ContentProps) {
   const titleBar = useContentTitleBar(source);
   if (source.kind === "inline") {
     return (
-      <div className={className}>
+      // Lent a bar, the patch is the surface's whole body and fills it edge
+      // to edge, as a file does; otherwise it draws its own frame.
+      <div
+        data-content-flush={titleBar !== undefined ? "" : undefined}
+        className={className}
+      >
         <PatchView
           filename={fenceFilename(source.lang)}
           text={source.text}
@@ -31,6 +36,7 @@ export function Patch({ source, placement, className }: ContentProps) {
           // In a card, the card's collapse picks the box.
           fit={placement === "viewer" ? "pane" : undefined}
           titleBar={titleBar}
+          file={source}
         />
       )}
     </FileText>

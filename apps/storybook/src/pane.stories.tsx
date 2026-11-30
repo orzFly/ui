@@ -61,14 +61,13 @@ const meta = {
       control: "inline-radio",
       options: ["none", "top", "bottom", "start", "end", "fill"],
     },
-    frame: { control: "inline-radio", options: [undefined, "card", "inset"] },
   },
 } satisfies Meta<typeof Pane>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = { args: { frame: "card" } };
+export const Playground: Story = {};
 
 /**
  * An app's frame, each region marked with what it is for: switch the toolbar's Style to Raymond to

@@ -5,9 +5,11 @@ import {
   type Placement,
   preloadRenderers,
 } from "@orz/ui-content";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { ANSI_PREVIEW_MAX_BYTES, ansiContent } from "../src/content.tsx";
+import type { AnsiViewLent } from "../src/view/ansi-view.tsx";
 
 beforeAll(() => preloadRenderers([ansiContent]));
 
@@ -20,6 +22,8 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
     filename?: string;
     downloadUrl?: string;
     maxHeight?: string;
+    toolbar?: (parts: ReactNode, lent: AnsiViewLent) => ReactNode;
+    frame?: boolean;
     className?: string;
   }) => (
     <pre
@@ -28,9 +32,13 @@ vi.mock("../src/view/ansi-view.tsx", () => ({
       data-filename={props.filename}
       data-download-url={props.downloadUrl}
       data-max-height={props.maxHeight}
+      data-frame={String(props.frame ?? true)}
       className={props.className}
     >
       {props.text}
+      {props.toolbar?.(<button type="button">part</button>, {
+        copy: () => props.text,
+      })}
     </pre>
   ),
 }));
@@ -109,18 +117,31 @@ describe("loading the view", () => {
 });
 
 describe("inline", () => {
-  it("draws the pane capped in a document", () => {
+  it("draws the pane in a block of its own, headed by its tag", () => {
     draw(inline("\x1b[31mred\x1b[0m\n", "ansi"), "document", "my-class");
     const view = screen.getByTestId("ansi-view");
     expect(view.dataset.chrome).toBe("pane");
-    expect(view.dataset.maxHeight).toBe("32rem");
-    expect(view.textContent).toBe("\x1b[31mred\x1b[0m\n");
-    expect(view.className).toContain("my-class");
+    expect(view.dataset.frame).toBe("false");
+    expect(view.dataset.maxHeight).toBeUndefined();
+    expect(view.textContent).toContain("\x1b[31mred\x1b[0m\n");
+    // The caller's class is the block's, which the view sits in.
+    const frame = view.closest("[data-slot=content-frame]") as HTMLElement;
+    expect(frame.className).toContain("my-class");
+    const header = frame.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    expect(within(header).getByText("ansi")).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "part" })).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 
-  it("is not capped in the viewer", () => {
-    draw(inline("x", "ansi"), "viewer");
+  it("is not cut in the viewer", () => {
+    draw(
+      inline(Array.from({ length: 40 }, () => "x").join("\n"), "ansi"),
+      "viewer",
+    );
     expect(screen.getByTestId("ansi-view").dataset.maxHeight).toBeUndefined();
+    expect(screen.queryByRole("button", { name: /^Show all/ })).toBeNull();
   });
 });
 

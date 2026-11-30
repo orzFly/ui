@@ -11,6 +11,7 @@ import {
   variantsOf,
   vs,
 } from "@orz/themes";
+import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -116,19 +117,14 @@ export const Usage: Story = {
           </GroupHeading>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
             {TOKEN_NAMES.map((token) => (
-              <Pane
-                key={token}
-                purpose="panel"
-                frame="card"
-                className="flex items-center gap-2 p-1.5"
-              >
+              <Frame key={token} className="flex items-center gap-2 p-1.5">
                 <span
                   aria-hidden
                   className="size-8 shrink-0 rounded-sm border"
                   style={{ backgroundColor: `var(--${token})` }}
                 />
                 <code className="text-xs">--{token}</code>
-              </Pane>
+              </Frame>
             ))}
           </div>
         </section>
@@ -138,12 +134,7 @@ export const Usage: Story = {
           </GroupHeading>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(16rem,1fr))] gap-2">
             {themes.map((t) => (
-              <Pane
-                key={t.id}
-                purpose="panel"
-                frame="card"
-                className="grid content-start gap-2 p-2"
-              >
+              <Frame key={t.id} className="grid content-start gap-2 p-2">
                 <span className="grid">
                   <span className="text-sm">{t.label}</span>
                   <code className="text-xs text-muted-foreground">{t.id}</code>
@@ -196,7 +187,7 @@ export const Usage: Story = {
                       }),
                   )}
                 </SegmentedControl>
-              </Pane>
+              </Frame>
             ))}
           </div>
         </section>
@@ -234,16 +225,18 @@ export const ThemeProvider: Story = {
       return () => own.dispose();
     }, []);
     return (
-      <Pane ref={ref} purpose="app" frame="inset" className="grid gap-4 p-4">
-        {store && (
-          <ThemeProviderView store={store}>
-            <Header>
-              <ThemeMenu />
-            </Header>
-            <PageSample />
-          </ThemeProviderView>
-        )}
-      </Pane>
+      <Frame inset asChild>
+        <Pane ref={ref} purpose="app" className="grid gap-4 p-4">
+          {store && (
+            <ThemeProviderView store={store}>
+              <Header>
+                <ThemeMenu />
+              </Header>
+              <PageSample />
+            </ThemeProviderView>
+          )}
+        </Pane>
+      </Frame>
     );
   },
 };
@@ -305,16 +298,18 @@ export const UseStyle: Story = {
       return () => own.dispose();
     }, []);
     return (
-      <Pane ref={ref} purpose="app" frame="inset" className="grid gap-4 p-4">
-        {store && (
-          <ThemeProviderView store={store}>
-            <Header>
-              <ThemeMenu />
-            </Header>
-            <StyleReadout />
-          </ThemeProviderView>
-        )}
-      </Pane>
+      <Frame inset asChild>
+        <Pane ref={ref} purpose="app" className="grid gap-4 p-4">
+          {store && (
+            <ThemeProviderView store={store}>
+              <Header>
+                <ThemeMenu />
+              </Header>
+              <StyleReadout />
+            </ThemeProviderView>
+          )}
+        </Pane>
+      </Frame>
     );
   },
 };

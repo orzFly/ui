@@ -5,10 +5,14 @@ import {
   isAudioFile,
   isHtmlFile,
   isImageFile,
+  isJsonFile,
+  isLogFile,
   isMailFile,
   isMarkdownFile,
+  isMermaidFile,
   isPatchFile,
   isPdfFile,
+  isProseFile,
   isTextEmbed,
   isTextFile,
   isVideoFile,
@@ -207,6 +211,75 @@ describe("isArchiveFile / isAudioFile / isVideoFile (T-401)", () => {
     expect(isImageFile(file("shot.png", "image/png"))).toBe(true);
     expect(isHtmlFile(file("demo.html", "text/html"))).toBe(true);
     expect(isTextFile(file("index.ts", "application/octet-stream"))).toBe(true);
+  });
+});
+
+describe("isLogFile", () => {
+  it("trusts a log's or captured output's declared type", () => {
+    expect(isLogFile(file("run", "text/x-log"))).toBe(true);
+    expect(isLogFile(file("capture", "text/x-ansi"))).toBe(true);
+  });
+
+  it("reads the name when the type is generic or plain text", () => {
+    expect(isLogFile(file("build.log", ""))).toBe(true);
+    expect(isLogFile(file("build.LOG", "text/plain"))).toBe(true);
+    expect(isLogFile(file("session.ansi", "application/octet-stream"))).toBe(
+      true,
+    );
+    expect(isLogFile(file("build.log", "application/pdf"))).toBe(false);
+    expect(isLogFile(file("notes.txt", "text/plain"))).toBe(false);
+  });
+});
+
+describe("isMermaidFile", () => {
+  it("reads the name when the type is generic or plain text", () => {
+    expect(isMermaidFile(file("flow.mmd", ""))).toBe(true);
+    expect(isMermaidFile(file("flow.mermaid", "text/plain"))).toBe(true);
+    expect(isMermaidFile(file("flow.mmd", "image/png"))).toBe(false);
+    expect(isMermaidFile(file("flow.md", ""))).toBe(false);
+  });
+});
+
+describe("isJsonFile", () => {
+  it("trusts JSON's declared types, a +json one included", () => {
+    expect(isJsonFile(file("data", "application/json"))).toBe(true);
+    expect(isJsonFile(file("doc", "application/ld+json"))).toBe(true);
+    expect(isJsonFile(file("feed", "application/x-ndjson"))).toBe(true);
+    expect(isJsonFile(file("app", "application/manifest+json"))).toBe(true);
+  });
+
+  it("reads the name, any dialect, when the type is generic or plain text", () => {
+    for (const name of ["a.json", "a.jsonc", "a.json5", "a.jsonl", "a.ndjson"])
+      expect(isJsonFile(file(name, ""))).toBe(true);
+    expect(isJsonFile(file("a.json", "text/plain"))).toBe(true);
+    expect(isJsonFile(file("a.json", "application/pdf"))).toBe(false);
+  });
+});
+
+describe("isProseFile", () => {
+  it("trusts prose's and tables' declared types", () => {
+    expect(isProseFile(file("report", "text/markdown"))).toBe(true);
+    expect(isProseFile(file("sales", "text/csv"))).toBe(true);
+    expect(isProseFile(file("sales", "text/tab-separated-values"))).toBe(true);
+  });
+
+  it("reads the name when the type is generic or plain text", () => {
+    for (const name of ["a.txt", "a.md", "a.markdown", "a.csv", "a.tsv"])
+      expect(isProseFile(file(name, ""))).toBe(true);
+    expect(isProseFile(file("a.md", "application/pdf"))).toBe(false);
+  });
+
+  it("takes plain text as prose unless its name says otherwise", () => {
+    expect(isProseFile(file("README", "text/plain"))).toBe(true);
+    expect(isProseFile(file("main.py", "text/plain"))).toBe(false);
+    expect(isProseFile(file("build.log", "text/plain"))).toBe(false);
+    // With no type, a name no table knows says nothing.
+    expect(isProseFile(file("README", ""))).toBe(false);
+  });
+
+  it("leaves code alone", () => {
+    expect(isProseFile(file("index.ts", ""))).toBe(false);
+    expect(isProseFile(file("ci.yaml", "application/yaml"))).toBe(false);
   });
 });
 

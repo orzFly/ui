@@ -17,7 +17,13 @@ import { AnsiView } from "@orz/ui-ansi";
 import { stripAnsi } from "@orz/ui-ansi/parse";
 import { AsciinemaPlayer, type CastInfo, scanCast } from "@orz/ui-asciinema";
 import { PatchView } from "@orz/ui-code";
-import { ContentTitleBarOutlet, useContentTitleBarSlot } from "@orz/ui-content";
+import {
+  ContentTitleBarControls,
+  ContentTitleBarCopy,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 import {
   ArrowRightIcon,
   FileDiffIcon,
@@ -151,7 +157,7 @@ function useScrolledToEnd(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-function CiLogView() {
+function CiLogView({ slot }: { slot: ContentTitleBarSlot }) {
   const ref = useRef<HTMLDivElement>(null);
   useScrolledToEnd(ref);
   return (
@@ -160,9 +166,28 @@ function CiLogView() {
         text={FAILED_JOB.log}
         chrome="pane"
         maxHeight="100%"
-        className="h-full rounded-none ring-0"
+        frame={false}
+        className="h-full"
+        toolbar={(parts, lent) => (
+          <>
+            <ContentTitleBarControls slot={slot}>
+              {parts}
+            </ContentTitleBarControls>
+            <ContentTitleBarCopy slot={slot} text={lent.copy} />
+          </>
+        )}
       />
     </div>
+  );
+}
+
+/** What a viewer lent the module's header, Copy last as on a block's own header. */
+function LentCommands({ slot }: { slot: ContentTitleBarSlot }) {
+  return (
+    <>
+      <ContentTitleBarOutlet slot={slot} />
+      <ContentTitleBarOutlet slot={slot} part="copy" />
+    </>
   );
 }
 
@@ -193,11 +218,13 @@ function PlainFallback({
 }
 
 export function CiLogModule({ className }: { className?: string }) {
+  const slot = useContentTitleBarSlot();
   return (
     <HomeModule
       icon={<SquareTerminalIcon />}
       title={`${CI_RUN.workflow} #${CI_RUN.id} · ${FAILED_JOB.name}`}
       api={["ui-ansi/AnsiView"]}
+      commands={<LentCommands slot={slot} />}
       action={<DemoLink to="/demos/pull-request/" />}
       className={className}
     >
@@ -211,7 +238,7 @@ export function CiLogModule({ className }: { className?: string }) {
             />
           }
         >
-          <CiLogView />
+          <CiLogView slot={slot} />
         </ClientOnly>
       </div>
     </HomeModule>
@@ -245,7 +272,7 @@ export function DiffModule({ className }: { className?: string }) {
       icon={<FileDiffIcon />}
       title={DIFF_SUBJECT}
       api={["ui-code/PatchView"]}
-      action={<ContentTitleBarOutlet slot={slot} />}
+      commands={<LentCommands slot={slot} />}
       className={className}
     >
       <div className={VIEWER_BODY} data-pagefind-ignore>
@@ -331,7 +358,7 @@ function TerminalView() {
         <AsciinemaPlayer
           cast={castText}
           autoPlay={autoPlay}
-          className="rounded-none ring-0"
+          className="rounded-none shadow-none ring-0"
         />
       )}
     </div>

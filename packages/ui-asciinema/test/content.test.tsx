@@ -3,9 +3,12 @@ import {
   type ContentRenderer,
   ContentRenderers,
   type ContentSource,
+  ContentTitleBar,
   preloadRenderers,
+  useContentTitleBarSlot,
 } from "@orz/ui-content";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { asciinemaContent, CAST_MAX_BYTES } from "../src/content.tsx";
@@ -14,8 +17,23 @@ beforeAll(() => preloadRenderers([asciinemaContent]));
 
 // The player has tests of its own; here it only shows what it was handed.
 vi.mock("../src/asciinema-player.tsx", () => ({
-  AsciinemaPlayer: ({ cast, header }: { cast: string; header?: ReactNode }) => (
-    <div data-testid="player" data-length={cast.length}>
+  AsciinemaPlayer: ({
+    cast,
+    header,
+    fit,
+    className,
+  }: {
+    cast: string;
+    header?: ReactNode;
+    fit?: string;
+    className?: string;
+  }) => (
+    <div
+      data-testid="player"
+      data-length={cast.length}
+      data-fit={fit}
+      className={className}
+    >
       {header}
     </div>
   ),
@@ -120,22 +138,95 @@ describe("asciinemaContent", () => {
     expect(screen.queryByTestId("player")).toBeNull();
   });
 
-  it("plays a cast under a header with its title and a Download link", async () => {
-    mount(file({ url: "/files/session.cast", load }));
+  it("plays a cast under a header with its title, size and a Download link", async () => {
+    mount(file({ url: "/files/session.cast", size: 2048, load }));
     const player = await screen.findByTestId("player");
     expect(player.dataset.length).toBe(String(CAST.length));
-    const title = screen.getByText("Build and test");
-    expect(title.getAttribute("title")).toBe("session.cast");
-    const download = screen.getByRole("link", { name: "Download" });
+    expect(player.dataset.fit).toBe("width");
+    const header = within(player).getByRole("toolbar", {
+      name: "Build and test",
+    });
+    expect(header.dataset.slot).toBe("content-header");
+    expect(header.querySelector(".lucide-file-play")).not.toBeNull();
+    // The author's own words, set as prose, whole in the title.
+    const title = within(header).getByText("Build and test");
+    expect(title.getAttribute("title")).toBe("Build and test");
+    expect(
+      title.closest("[data-slot=toolbar-item-text]")?.classList,
+    ).not.toContain("font-mono");
+    expect(within(header).getByText("2.0 KB")).toBeTruthy();
+    const download = within(header).getByRole("link", { name: "Download" });
     expect(download.getAttribute("href")).toBe("/files/session.cast");
     expect(download.getAttribute("download")).toBe("session.cast");
+    // No viewer to open it in.
+    expect(
+      within(header).queryByRole("link", { name: "Open in the viewer" }),
+    ).toBeNull();
   });
 
   it("names an untitled cast by its file, and offers no Download without a url", async () => {
     load.mockResolvedValueOnce(CAST.replace(',"title":"Build and test"', ""));
     mount(file({ load }));
     await screen.findByTestId("player");
-    expect(screen.getByText("session.cast")).toBeTruthy();
+    const name = screen.getByText("session.cast");
+    expect(name.closest("[data-slot=toolbar-item-text]")?.classList).toContain(
+      "font-mono",
+    );
+    expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
+  });
+
+  it("opens the viewer from its name and ⤢ under a viewer", async () => {
+    render(
+      <ContentRenderers renderers={[asciinemaContent, next]}>
+        <AttachmentViewerProvider>
+          <Content
+            source={file({ url: "/files/session.cast", size: 2048, load })}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const header = within(await screen.findByTestId("player")).getByRole(
+      "toolbar",
+    );
+    const open = within(header).getByRole("link", {
+      name: "Open in the viewer",
+    });
+    expect(open.getAttribute("href")).toBe("/files/session.cast");
+    expect(open.hasAttribute("aria-haspopup")).toBe(false);
+    expect(
+      within(header).getByRole("link", { name: "Build and test" }),
+    ).toBeTruthy();
+  });
+
+  it("fits the viewer's pane, the bar in sight under a tall terminal", async () => {
+    render(
+      <ContentRenderers renderers={[asciinemaContent, next]}>
+        <Content source={file({ load })} placement="viewer" />
+      </ContentRenderers>,
+    );
+    const player = await screen.findByTestId("player");
+    expect(player.dataset.fit).toBe("both");
+    expect(player.classList).toContain("max-h-(--attachment-pane-height)");
+  });
+
+  it("draws no header under a bar a surface lends it", async () => {
+    const source = file({ url: "/files/session.cast", load });
+    function Surface() {
+      const slot = useContentTitleBarSlot();
+      return (
+        <ContentTitleBar source={source} slot={slot}>
+          <Content source={source} placement="viewer" />
+        </ContentTitleBar>
+      );
+    }
+    render(
+      <ContentRenderers renderers={[asciinemaContent, next]}>
+        <Surface />
+      </ContentRenderers>,
+    );
+    const player = await screen.findByTestId("player");
+    expect(within(player).queryByRole("toolbar")).toBeNull();
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
   });
 

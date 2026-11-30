@@ -12,6 +12,7 @@ import {
   DropdownMenuLabel,
 } from "@orz/ui/components/dropdown-menu";
 import {
+  CommandTooltip,
   ToolbarButton,
   ToolbarFocusable,
   ToolbarItem,
@@ -72,7 +73,8 @@ import {
   pairTitle,
 } from "./compare-canvas.tsx";
 import { CompareSet } from "./compare-set.tsx";
-import { fileIcon } from "./icon.ts";
+import { ContentDownload } from "./content-commands.tsx";
+import { iconFor } from "./icon.ts";
 import { DEFAULT_IMAGE_LOOK, type ImageLook } from "./image-look.ts";
 import { releaseWidth, restingWidth, type Widening } from "./use-zoom-pan.ts";
 import { ViewerImageContext } from "./viewer-image.ts";
@@ -132,13 +134,6 @@ function previewKey(file: FileSource): string {
 }
 
 const AttachmentViewerContext = createContext<ViewerContext | null>(null);
-
-/** What the title's icon is chosen from for a comparison of drawings. */
-const IMAGE_LIKE: FileSource = {
-  kind: "file",
-  name: "",
-  mime: "image/svg+xml",
-};
 
 type ImageLookProps = {
   /** The image background and scaling, controlled. Default: held in memory by the viewer. */
@@ -350,23 +345,16 @@ function LargeTextPane({
   );
 }
 
-/** Paging can land on types that only download — say so instead of a blank pane. */
+/**
+ * Paging can land on types that only download — say so instead of a blank pane. Download is the
+ * title bar's, where it stands for every file.
+ */
 function DownloadOnlyPane({ file }: { file: FileSource }) {
   return (
     <div className="flex flex-col items-center gap-2 py-16 text-ui text-muted-foreground">
       <FileIcon className="size-8" />
       <span className="font-medium text-foreground">{file.name}</span>
       <span>No inline preview for this file type.</span>
-      {file.url !== undefined && (
-        <a
-          href={file.url}
-          download={file.name}
-          className="inline-flex items-center gap-1 font-medium text-foreground hover:underline"
-        >
-          <DownloadIcon className="size-3.5" />
-          Download
-        </a>
-      )}
     </div>
   );
 }
@@ -463,7 +451,8 @@ function ViewerPane({
   );
 }
 
-// A footer's actions are text with an icon, smaller than a touch target.
+// A comparison's footer actions are text with an icon, smaller than a touch
+// target.
 const FOOTER_ACTION =
   "relative inline-flex items-center gap-1 font-medium hover:underline touch:hit-area";
 
@@ -517,9 +506,24 @@ function CopyAction({
   );
 }
 
+const noSubscribe = () => () => {};
+const NOTHING_LENT: ReturnType<ContentTitleBarSlot["snapshot"]> = [];
+const nothingLent = () => NOTHING_LENT;
+
+/** Whether anything put in `slot` draws, rather than only holding its place. */
+function useLends(slot: ContentTitleBarSlot | undefined): boolean {
+  const entries = useSyncExternalStore(
+    slot?.subscribe ?? noSubscribe,
+    slot?.snapshot ?? nothingLent,
+    slot?.snapshot ?? nothingLent,
+  );
+  return entries.some(([, node]) => node != null && node !== false);
+}
+
 /**
  * What is shown, cut to fit on the left, then what its renderer reports in `status`, kept whole;
- * what can be done with it on the right. An empty status draws nothing, its "·" included.
+ * a comparison's per-side actions on the right. An empty status draws nothing, its "·" included,
+ * and a row with nothing in it is not drawn.
  */
 function FooterRow({
   meta,
@@ -528,8 +532,10 @@ function FooterRow({
 }: {
   meta: string;
   status?: ContentTitleBarSlot;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
+  const reports = useLends(status);
+  if (meta === "" && children === undefined && !reports) return null;
   return (
     <div className="flex items-center justify-between gap-3 text-ui-sm text-muted-foreground">
       <span className="flex min-w-0 items-center">
@@ -546,7 +552,9 @@ function FooterRow({
           </span>
         )}
       </span>
-      <span className="flex shrink-0 items-center gap-3">{children}</span>
+      {children !== undefined && (
+        <span className="flex shrink-0 items-center gap-3">{children}</span>
+      )}
     </div>
   );
 }
@@ -554,6 +562,7 @@ function FooterRow({
 const joined = (parts: (string | undefined)[]) =>
   parts.filter(Boolean).join(" · ");
 
+/** A file's footer: its type and size, then what its renderer reports. */
 function ViewerFooter({
   file,
   status,
@@ -561,8 +570,6 @@ function ViewerFooter({
   file: FileSource;
   status: ContentTitleBarSlot;
 }) {
-  const viewer = useContext(AttachmentViewerContext);
-  const tab = viewer?.viewHref?.(file);
   return (
     <FooterRow
       meta={joined([
@@ -570,29 +577,11 @@ function ViewerFooter({
         file.size !== undefined ? formatSize(file.size) : undefined,
       ])}
       status={status}
-    >
-      {tab !== undefined && (
-        <a
-          href={tab}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={FOOTER_ACTION}
-        >
-          <ExternalLinkIcon className="size-3.5" />
-          Open in new tab
-        </a>
-      )}
-      {file.url !== undefined && (
-        <a href={file.url} download={file.name} className={FOOTER_ACTION}>
-          <DownloadIcon className="size-3.5" />
-          Download
-        </a>
-      )}
-    </FooterRow>
+    />
   );
 }
 
-/** Inline text's footer: its language and what it draws, and the text to copy. */
+/** Inline text's footer: its language and what it draws. */
 function InlineFooter({
   source,
   status,
@@ -601,9 +590,7 @@ function InlineFooter({
   status: ContentTitleBarSlot;
 }) {
   return (
-    <FooterRow meta={joined([source.lang, source.type])} status={status}>
-      <CopyAction text={source.text}>Copy</CopyAction>
-    </FooterRow>
+    <FooterRow meta={joined([source.lang, source.type])} status={status} />
   );
 }
 
@@ -611,8 +598,10 @@ function InlineFooter({
  * A comparison's footer. Of two images: the new side's type and both sizes,
  * and each side to download. Of two drawings: the new side's language and
  * what it draws, both when the two draw different things, and each side's
- * source to copy. No new tab: the comparison is the thing being looked at.
- * Nothing when the pair carries neither, rather than an empty row.
+ * source to copy. Its actions stay here rather than in the title bar, which
+ * has one place for each and no room to say which side it acts on. No new
+ * tab: the comparison is the thing being looked at. Nothing when the pair
+ * carries neither, rather than an empty row.
  */
 function CompareFooter({ pair }: { pair: ComparePair }) {
   const before = pair.before.file;
@@ -670,19 +659,70 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
 }
 
 /**
- * A rule between what the renderer put in the title bar and the viewer's own controls, while it
- * put anything. A component of its own, so that only it follows the slot: the viewer re-rendering
+ * A rule between the item's own commands in the title bar (what its renderer lent, Download, Open
+ * in new tab, Copy) and the viewer's, whenever it has any: `own` says the viewer draws some of its
+ * own accord. A component of its own, so that only it follows the slot: the viewer re-rendering
  * on each change would draw the renderer again, which puts its controls again.
  */
-function LentSeparator({ slot }: { slot: ContentTitleBarSlot }) {
-  const entries = useSyncExternalStore(
+function ItemSeparator({
+  slot,
+  own,
+}: {
+  slot: ContentTitleBarSlot;
+  own: boolean;
+}) {
+  const controls = useLends(slot);
+  const copy = useSyncExternalStore(
     slot.subscribe,
-    slot.snapshot,
-    slot.snapshot,
+    slot.copySnapshot,
+    slot.copySnapshot,
   );
-  return entries.some(([, node]) => node != null && node !== false) ? (
-    <ToolbarSeparator />
-  ) : null;
+  return own || controls || copy !== undefined ? <ToolbarSeparator /> : null;
+}
+
+/**
+ * Open in new tab: where the block's ⤢ stands in a document, since the viewer is where that
+ * leads. Among the first commands into the ⋯, where it is a link row.
+ */
+function OpenInNewTab({ href }: { href: string }) {
+  return (
+    <ToolbarButton asChild tooltip="Open in new tab" priority={-1}>
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Open in new tab"
+      >
+        <ExternalLinkIcon />
+      </a>
+    </ToolbarButton>
+  );
+}
+
+/** One of the paging arrows, named by its tooltip. */
+function PageButton({
+  name,
+  onClick,
+  children,
+}: {
+  name: string;
+  onClick(): void;
+  children: ReactNode;
+}) {
+  return (
+    <ToolbarFocusable>
+      <CommandTooltip enabled text={name}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={name}
+          onClick={onClick}
+        >
+          {children}
+        </Button>
+      </CommandTooltip>
+    </ToolbarFocusable>
+  );
 }
 
 /**
@@ -783,9 +823,10 @@ export function AttachmentViewer({
         ? state.items.length
         : state.compare.length;
   const noun = pair !== undefined ? "comparison" : "attachment";
+  const provider = useContext(AttachmentViewerContext);
   // The comparisons a document in here draws page among themselves, not
   // with the page's: undefined outside a provider, where nothing opens them.
-  const openCompare = useContext(AttachmentViewerContext)?.openCompare;
+  const openCompare = provider?.openCompare;
   // Paging between pictures tweens from one's height to the next; from
   // anything else, including a closed viewer, the picture lands at once. The
   // width a zoom widened the dialog to goes the same way, at once. Run after
@@ -853,12 +894,21 @@ export function AttachmentViewer({
     if (state === null || count < 2) return;
     onNavigate((state.index + delta + count) % count);
   };
+  // The name the block's header gives it: a file's, a fence's title, else
+  // its tag as written, or a comparison's.
   const title =
     pair !== undefined
       ? pairTitle(pair)
       : inline !== undefined
-        ? (inline.title ?? inline.lang ?? "Snippet")
+        ? inline.title || inline.lang || "text"
         : (file?.name ?? "");
+  // Set as code, as the block's header sets it, unless it is an author's
+  // own words: a comparison's title, or its fallback.
+  const mono =
+    pair === undefined ||
+    (pair.title === undefined &&
+      (pair.before.file ?? pair.after.file) !== undefined);
+  const tab = file !== undefined ? provider?.viewHref?.(file) : undefined;
   const position = `${(state?.index ?? 0) + 1} / ${count}`;
 
   return (
@@ -897,7 +947,7 @@ export function AttachmentViewer({
           if (e.key === "ArrowRight") step(1);
         }}
         className={cn(
-          "flex flex-col bg-background",
+          "flex flex-col",
           // Maximized: fill the viewport (clearing the centering translate)
           // but stay a modal — Esc still closes it. sm:max-w-none is needed
           // to beat the dialog's built-in sm:max-w-sm cap.
@@ -910,14 +960,33 @@ export function AttachmentViewer({
           <CompareSet openCompare={openCompare}>
             <DialogTitleBar ref={setHoldRegion} aria-label={title}>
               <DialogTitle
-                icon={createElement(
-                  fileIcon(file ?? pair?.after.file ?? IMAGE_LIKE),
-                )}
+                icon={createElement(iconFor({ file, inline, pair }))}
               >
-                {title}
+                <span title={title} className={cn(mono && "font-mono")}>
+                  {title}
+                </span>
               </DialogTitle>
+              {/* A block header's commands, one step out: ⤢ leads here, so
+                  its place holds a new tab. */}
               <ContentTitleBarOutlet slot={slot} />
-              <LentSeparator slot={slot} />
+              {file?.url !== undefined && (
+                <ContentDownload name={file.name} href={file.url} />
+              )}
+              {tab !== undefined && <OpenInNewTab href={tab} />}
+              <ContentTitleBarOutlet
+                key={itemKey}
+                slot={slot}
+                part="copy"
+                fallback={inline?.text}
+              />
+              <ItemSeparator
+                slot={slot}
+                own={
+                  file?.url !== undefined ||
+                  tab !== undefined ||
+                  inline !== undefined
+                }
+              />
               {count > 1 && (
                 <ToolbarItem
                   priority={2}
@@ -938,36 +1007,25 @@ export function AttachmentViewer({
                     </>
                   }
                 >
-                  <ToolbarFocusable>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Previous ${noun}`}
-                      onClick={() => step(-1)}
-                    >
-                      <ChevronLeftIcon />
-                    </Button>
-                  </ToolbarFocusable>
+                  <PageButton
+                    name={`Previous ${noun}`}
+                    onClick={() => step(-1)}
+                  >
+                    <ChevronLeftIcon />
+                  </PageButton>
                   {/* Under raymond a small sunken box on the caption, its
                       digits in the window text on the face. */}
                   <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums raymond:bg-(--3d-face) raymond:px-1 raymond:font-normal raymond:leading-3.5 raymond:text-foreground raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]">
                     {position}
                   </span>
-                  <ToolbarFocusable>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={`Next ${noun}`}
-                      onClick={() => step(1)}
-                    >
-                      <ChevronRightIcon />
-                    </Button>
-                  </ToolbarFocusable>
+                  <PageButton name={`Next ${noun}`} onClick={() => step(1)}>
+                    <ChevronRightIcon />
+                  </PageButton>
                 </ToolbarItem>
               )}
               <ToolbarButton
-                size="icon-sm"
-                aria-label={maximized ? "Restore size" : "Maximize"}
+                aria-label="Maximize"
+                aria-pressed={maximized}
                 onClick={() => setMaximized((m) => !m)}
               >
                 {maximized ? <MinimizeIcon /> : <MaximizeIcon />}

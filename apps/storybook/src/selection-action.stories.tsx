@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { Frame, FrameBar } from "@orz/ui/components/frame";
 import { Pane } from "@orz/ui/components/pane";
 import {
   SelectionAction,
@@ -6,6 +7,7 @@ import {
   useSelectionRegion,
 } from "@orz/ui/components/selection-action";
 import { Textarea } from "@orz/ui/components/textarea";
+import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { CopyIcon, TextQuoteIcon } from "lucide-react";
@@ -78,16 +80,23 @@ export const Usage: Story = {
     const [reply, setReply] = useState("");
     return (
       <div className="grid gap-3">
-        <Pane purpose="document" frame="card" asChild>
-          <article>
-            <header className="border-b px-3 py-2 font-medium text-ui">
-              alice commented
-            </header>
-            <p ref={region} className="p-3 text-ui">
-              {BODY}
-            </p>
+        <Frame asChild>
+          <article aria-label="alice commented">
+            <FrameBar aria-label="alice commented">
+              <ToolbarItem flex>
+                <ToolbarItemText>
+                  <span className="font-medium text-foreground">alice</span>{" "}
+                  commented
+                </ToolbarItemText>
+              </ToolbarItem>
+            </FrameBar>
+            <Pane purpose="document" asChild>
+              <p ref={region} className="p-3 text-ui">
+                {BODY}
+              </p>
+            </Pane>
           </article>
-        </Pane>
+        </Frame>
         <Textarea
           aria-label="Reply"
           placeholder="Reply…"

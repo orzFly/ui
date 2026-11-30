@@ -2,7 +2,7 @@ import {
   type ContentProps,
   type ContentRenderer,
   type ContentSource,
-  ContentTitleBarControls,
+  ContentTitleBarCopy,
   isTextFile,
   type Placement,
   useContentTitleBar,
@@ -12,7 +12,6 @@ import { CappedCodeBlock } from "./capped-code-block.tsx";
 import { fenceFilename } from "./code-block.tsx";
 import {
   FENCE_COLLAPSE_LINES,
-  FenceCopy,
   FenceFrame,
   useInFenceFrame,
 } from "./fence-frame.tsx";
@@ -52,15 +51,11 @@ function CodeFile({
   const collapse = useContentCollapse();
   const titleBar = useContentTitleBar(source);
   // Copy joins the bar it is lent, a card's header or the viewer's title bar,
-  // as a fence's sits in its own: floated, it would sit on the code's corner.
+  // as a fence's sits in its own: beside the code it would take a column.
   const headed = titleBar !== undefined;
   return (
     <>
-      {headed && (
-        <ContentTitleBarControls slot={titleBar}>
-          <FenceCopy text={text} />
-        </ContentTitleBarControls>
-      )}
+      {headed && <ContentTitleBarCopy slot={titleBar} text={text} />}
       <CappedCodeBlock
         filename={source.name}
         contents={text}
@@ -84,20 +79,24 @@ function Code({ source, placement, className }: ContentProps) {
     );
   }
   return (
-    <div className={className}>
-      <InlineCode source={source} />
-    </div>
+    <InlineCode source={source} placement={placement} className={className} />
   );
 }
 
 function InlineCode({
   source,
+  placement,
+  className,
 }: {
   source: Extract<ContentSource, { kind: "inline" }>;
+  placement: Placement;
+  className?: string;
 }) {
   // A surface that frames the block itself (a diagram's source view) has
   // its own Copy already.
   const framed = useInFenceFrame();
+  const titleBar = useContentTitleBar(source);
+  const lent = !framed && titleBar !== undefined;
   const block = (
     <CappedCodeBlock
       filename={fenceFilename(source.lang)}
@@ -106,21 +105,42 @@ function InlineCode({
       // TypeScript at 4x CPU throttling, in the middle of a page's load.
       offThread
       copy={false}
+      // Lent a bar, the block is the surface's whole body rather than a
+      // figure in a document, so it fills the box the surface gives it.
+      capClassName={
+        lent
+          ? placement === "viewer"
+            ? "max-h-(--attachment-pane-height) overflow-auto"
+            : "max-h-[70vh] overflow-auto"
+          : undefined
+      }
     />
   );
-  if (framed) return block;
+  if (framed) return <div className={className}>{block}</div>;
+  if (lent) {
+    // The surface's bar already names the block and has the room for its
+    // Copy, so a frame and a strip of its own would only repeat them.
+    return (
+      <div data-content-flush="" className={className}>
+        <ContentTitleBarCopy slot={titleBar} text={source.text} />
+        {block}
+      </div>
+    );
+  }
   return (
-    <FenceFrame
-      text={source.text}
-      lang={source.lang}
-      title={source.title}
-      collapsible={
-        source.collapse !== false &&
-        source.text.split("\n").length > FENCE_COLLAPSE_LINES
-      }
-    >
-      {block}
-    </FenceFrame>
+    <div className={className}>
+      <FenceFrame
+        text={source.text}
+        lang={source.lang}
+        title={source.title}
+        collapsible={
+          source.collapse !== false &&
+          source.text.split("\n").length > FENCE_COLLAPSE_LINES
+        }
+      >
+        {block}
+      </FenceFrame>
+    </div>
   );
 }
 
@@ -134,8 +154,9 @@ function InlineCode({
  * `CodeWorkerProvider` lends, a file inside a height cap.
  *
  * An inline source sits in a `FenceFrame`: Copy, its language or the `title` it names, and past
- * `FENCE_COLLAPSE_LINES` cut at the shared cap behind Show all unless its `collapse` is false. A
- * file lent a bar (an embed card's header, the viewer's title bar) puts its Copy there.
+ * `FENCE_COLLAPSE_LINES` cut at the shared cap behind Show all unless its `collapse` is false.
+ * Lent a bar (an embed card's header, the viewer's title bar), a file or an inline source lends
+ * it its Copy, and inline code fills the surface edge to edge with no frame of its own.
  */
 export const codeContent: ContentRenderer = {
   name: "code",

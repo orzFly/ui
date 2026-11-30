@@ -1,6 +1,6 @@
 import { TERMINAL_TOKEN_NAMES } from "@orz/themes";
+import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
-import { Pane } from "@orz/ui/components/pane";
 import { useTerminalTheme } from "@orz/ui/theme";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -44,12 +44,7 @@ export const Usage: Story = {
           </GroupHeading>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
             {ANSI.map((name) => (
-              <Pane
-                key={name}
-                purpose="panel"
-                frame="card"
-                className="flex items-center gap-2 p-1.5"
-              >
+              <Frame key={name} className="flex items-center gap-2 p-1.5">
                 <span
                   aria-hidden
                   className="size-8 shrink-0 rounded-sm border"
@@ -61,7 +56,7 @@ export const Usage: Story = {
                     {terminal.tokens[name]}
                   </code>
                 </span>
-              </Pane>
+              </Frame>
             ))}
           </div>
         </section>

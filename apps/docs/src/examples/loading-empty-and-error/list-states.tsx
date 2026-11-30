@@ -1,12 +1,12 @@
 import { NOTES } from "@orz/fixtures/notes.ts";
 import { Button } from "@orz/ui/components/button";
 import { EmptyState } from "@orz/ui/components/empty-state";
+import { FrameBar } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { Skeleton } from "@orz/ui/components/skeleton";
 import {
   Tabs,
-  TabsBar,
   TabsContent,
   TabsList,
   TabsTrigger,
@@ -23,14 +23,14 @@ export function ListStates() {
   const [retrying, setRetrying] = useState(false);
   return (
     <Tabs variant="framed" value={state} onValueChange={setState}>
-      <TabsBar>
+      <FrameBar>
         <TabsList>
           <TabsTrigger value="loading">Loading</TabsTrigger>
           <TabsTrigger value="empty">Empty</TabsTrigger>
           <TabsTrigger value="failed">Failed</TabsTrigger>
           <TabsTrigger value="loaded">Loaded</TabsTrigger>
         </TabsList>
-      </TabsBar>
+      </FrameBar>
       <TabsContent value="loading" className="min-h-56 p-2">
         <List purpose="listbox">
           <ul aria-label="Loading notes" className="grid gap-0.5">

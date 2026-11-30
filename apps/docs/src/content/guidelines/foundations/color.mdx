@@ -63,7 +63,8 @@ the contrast of the pair in the theme you are looking at.
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as current: a nav's current place | `bg-tint`, the primary's tint | `text-tint-ink` |
-| A second action beside it | `bg-secondary` | `text-secondary-foreground` |
+| A second action beside it: a `secondary` button | `bg-tint`, edged in `border-tint-edge` | `text-tint-ink` |
+| A key: an outline button, a select, a toggle, a chosen segment | `bg-key`, edged in `border-key-edge` | `text-foreground` |
 | A hovered or selected row, with a `state-cue` tick on its leading edge | `bg-accent` | `text-accent-foreground` |
 | Something the user has set that is in force: a `Badge variant="marker"` | `bg-marker` | `text-primary` |
 
@@ -131,7 +132,9 @@ where the grouping reads without one.
 - `success` is for what finished as it should: a passed run, a saved change, a check that holds.
   `warning` is for what still works but needs a look: stale data, a value that passes only for large
   text, an input the app guessed at. Like `destructive`, each is drawn as text, an icon or a border,
-  or as a tint of itself (`Badge variant="success"`), never as a solid fill.
+  or as a tint of itself (`Badge variant="success"`). The one solid fill of a status colour is a
+  button's whose `intent` makes a verdict the action its view is for, as
+  [Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour) describes.
 - `diff-addition` and `diff-deletion` are the added and removed lines of a diff, the colours a
   reader already knows from code review. A diff uses them and nothing else does; a passed run is
   `success`.
@@ -191,10 +194,24 @@ place that is current, which is read rather than pressed, is tinted instead: `bg
 words in `text-tint-ink`, the primary held dark enough on light, and light enough on dark, to read
 on the tint in every palette.
 
+The `secondary` button is the one tint that is pressed. It is edged in the primary
+(`border-tint-edge`), which ranks it between the solid primary and a grey key, and it steps as a key
+does: more of the primary under the pointer (`bg-tint-hover`), more again held down
+(`bg-tint-held`; on dark, back toward the card). A button's or a segment's `intent` stands a status
+colour in for the primary, and every one of these looks follows it: the solid, the tint, its edge
+and its ink.
+
+The grey keys, from an outline button to a chosen segment, are not quite grey: each is a step of
+lightness from the card, in the page's own hue. A palette whose cards are white and whose page is
+cream draws cream keys, which sit in the page rather than on it. The theme store writes the page's
+chroma and hue beside the tokens for them, so a theme of your own needs nothing more.
+
 A token takes an opacity: `bg-primary/10`, `bg-destructive/20`. That is how a tint stays in the
 theme. Text on a tint of its own colour is where contrast fails first, so a component that sets
 `destructive` text on a `destructive` tint mixes the foreground in,
-`text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]`, as `Button` and `Badge` do.
+`text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]`, as `Badge` does; a button in a
+status colour writes its words in that colour's `text-tint-ink`, which holds 4.5:1 on its tint and
+on a key in every built-in palette.
 
 <DoDont>
   <Do show={<MutedSecondaryLine />}>

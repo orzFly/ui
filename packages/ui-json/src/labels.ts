@@ -1,14 +1,17 @@
 /** Every string a `JsonView` shows or announces. A function takes what it names. */
 export interface JsonViewLabels {
-  /** The toolbar's name. Default "Document". */
+  /** The tree's name. Default "Document". */
   toolbar: string;
   collapseAll: string;
   expandAll: string;
+  /** The header's Copy, of the whole document. Default "Copy". */
   copyDocument: string;
   wrap: string;
   inspectDocument: string;
-  /** The search field's name and placeholder. */
+  /** The search field's name. */
   search: string;
+  /** What the empty search field shows. Default "Search". */
+  searchPlaceholder: string;
   /** The match count while searching: "3 matches". */
   matches: (n: number) => string;
   /** A collapsed array's placeholder: "[3 items]". */
@@ -66,10 +69,11 @@ export const DEFAULT_LABELS: JsonViewLabels = {
   toolbar: "Document",
   collapseAll: "Collapse all",
   expandAll: "Expand all",
-  copyDocument: "Copy document",
-  wrap: "Wrap long strings",
+  copyDocument: "Copy",
+  wrap: "Wrap lines",
   inspectDocument: "Inspect document",
   search: "Search keys and values",
+  searchPlaceholder: "Search",
   matches: (n) => (n === 1 ? "1 match" : `${n} matches`),
   items: (n) => (n === 1 ? "[1 item]" : `[${n} items]`),
   chars: (n) => `${n} chars`,

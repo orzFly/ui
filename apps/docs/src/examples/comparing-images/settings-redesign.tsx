@@ -22,6 +22,7 @@ export function SettingsRedesign() {
           content: <img src={after.file.url} alt="Settings, after" />,
           size: after.size,
         }}
+        title={`${before.file.name} → ${after.file.name}`}
         onOpen={() =>
           setViewer({
             compare: [

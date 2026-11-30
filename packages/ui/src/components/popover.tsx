@@ -18,6 +18,10 @@ import { useComposedRef } from "./overflow/util.ts";
 const FLOATING_POPOVER =
   "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-popover-content-available-height,100dvh))] max-w-[min(calc(100dvw-1rem),var(--radix-popover-content-available-width,100dvw))] w-72 origin-(--radix-popover-content-transform-origin) overflow-y-auto rounded-overlay border bg-popover p-1 text-popover-foreground shadow-overlay duration-(--duration-overlay) transition-none outline-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:border-0";
 
+// A part inside that paints the ground it sits on (bg-background, a code
+// block) paints the popover's, as it does a card's, floating or a sheet.
+const POPOVER_GROUND = "[--background:var(--popover)]";
+
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
@@ -131,7 +135,9 @@ function PopoverContent({
           element.focus({ preventScroll: true });
         }}
         className={
-          sheet ? cn(className, MENU_SHEET) : cn(FLOATING_POPOVER, className)
+          sheet
+            ? cn(className, MENU_SHEET, POPOVER_GROUND)
+            : cn(FLOATING_POPOVER, POPOVER_GROUND, className)
         }
         {...props}
         {...(sheet && { "data-form": "sheet", "aria-modal": true })}

@@ -2,6 +2,7 @@ import { Toolbar } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import {
   ContentTitleBarControls,
+  ContentTitleBarCopy,
   ContentTitleBarOutlet,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
@@ -130,6 +131,19 @@ describe("level chips", () => {
     expect(chip("WARN").getAttribute("aria-pressed")).toBe("true");
   });
 
+  // A chip's face shows its name; what it cannot show is said on request, not
+  // as a sentence on every chip.
+  it("tells of shift+click behind an (i) after the chips", () => {
+    renderLog();
+    const info = screen.getByRole("button", { name: "About the level filter" });
+    expect(chip("Other").nextElementSibling).toBe(info);
+    expect(screen.queryByText(/Shift\+click/)).toBeNull();
+    fireEvent.click(info);
+    expect(
+      screen.getByText(/Shift\+click a level to show it alone/),
+    ).toBeTruthy();
+  });
+
   it("marks the row after a gap", () => {
     const { container } = renderLog();
     fireEvent.click(chip("ERROR"));
@@ -198,7 +212,7 @@ describe("level rows", () => {
     expect(run?.getAttribute("style")).toContain("var(--ansi-yellow)");
   });
 
-  it("colours a log fence by level, with no toolbar", () => {
+  it("colours a log fence by level, with no filter or search", () => {
     const { container } = render(<AnsiView chrome="pane" levels text={LOG} />);
     expect(row(container, 5).getAttribute("data-level")).toBe("error");
     expect(screen.queryByRole("searchbox")).toBeNull();
@@ -237,13 +251,17 @@ describe("level rows", () => {
 });
 
 describe("in a bar of the caller's", () => {
-  /** A surface's bar, lent to the view as the viewer and a card lend theirs. */
+  /**
+   * A surface's bar, lent to the view as the viewer and a card lend theirs: the line count, the
+   * parts, then the one Copy.
+   */
   function Lent({ levels = true }: { levels?: boolean }) {
     const slot = useContentTitleBarSlot();
     return (
       <>
         <Toolbar aria-label="Viewer" size="sm">
           <ContentTitleBarOutlet slot={slot} />
+          <ContentTitleBarOutlet slot={slot} part="copy" />
         </Toolbar>
         <AnsiView
           chrome="file"
@@ -251,10 +269,14 @@ describe("in a bar of the caller's", () => {
           downloadUrl="https://app.example/server.log"
           levels={levels}
           text={LOG}
-          toolbar={(parts) => (
-            <ContentTitleBarControls slot={slot}>
-              {parts}
-            </ContentTitleBarControls>
+          toolbar={(parts, { copy, count }) => (
+            <>
+              <ContentTitleBarControls slot={slot}>
+                {count}
+                {parts}
+              </ContentTitleBarControls>
+              <ContentTitleBarCopy slot={slot} text={copy} />
+            </>
           )}
           frame={false}
         />
@@ -276,9 +298,8 @@ describe("in a bar of the caller's", () => {
     expect(
       within(bar()).getByRole("button", { name: "Wrap lines" }).dataset.size,
     ).toBe("icon-sm");
-    expect(
-      within(bar()).getByRole("button", { name: "Copy output" }),
-    ).toBeTruthy();
+    fireEvent.click(within(bar()).getByRole("button", { name: "Copy" }));
+    expect(writeClipboard).toHaveBeenCalledWith(PLAIN.join("\n"));
   });
 
   it("keeps the chips, a strip with the line count at its end, which follows the filter", async () => {
@@ -288,6 +309,14 @@ describe("in a bar of the caller's", () => {
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
     expect(strip.className).toContain("px-[var(--content-inset,0.5rem)]");
     expect(strip.className).not.toContain("border-dashed");
+    // The band carried on under the bar, its chips' keys stepped from it: the
+    // bar above draws the band's light, so the strip draws none of its own.
+    expect(strip.className).toContain("bg-key");
+    expect(strip.className).not.toContain("shadow-raised");
+    expect(strip.className).toContain("*:[--card:var(--content-band)]");
+    // Spaced as CSS needs: calc(l+var(…)) is invalid, and leaves every key
+    // on the band without a fill.
+    expect(strip.className).toContain("calc(l_+_var(--step-key))");
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(bar()).queryByText(/lines$/)).toBeNull();
     fireEvent.click(chip("ERROR"));
@@ -339,6 +368,47 @@ describe("in a bar of the caller's", () => {
     expect(root?.classList).toContain("ring-1");
     expect(root?.textContent).toContain("server.log");
     expect(screen.getByRole("link", { name: "Download" })).toBeTruthy();
+  });
+});
+
+describe("its own header", () => {
+  it("with chips, is a lid of two rows: the header, a hairline, then the chips and the line count", () => {
+    const { container } = renderLog();
+    const lid = container.querySelector<HTMLElement>("[data-slot=ansi-lid]");
+    expect(lid?.className).toContain("bg-key");
+    expect(lid?.className).toContain("border-key-edge");
+    const header = screen.getByRole("toolbar", { name: "server.log" });
+    expect(header.parentElement).toBe(lid);
+    // The lid draws the band once; the header's own rule is the hairline.
+    expect(header.className).toContain("bg-transparent");
+    expect(header.className).toContain("border-key-edge/40");
+    const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
+    expect(strip.parentElement).toBe(lid);
+    expect(strip.className).not.toContain("bg-key");
+    expect(within(strip).getByText("26 lines")).toBeTruthy();
+    expect(within(header).queryByText(/lines$/)).toBeNull();
+  });
+
+  it("without chips, says the line count after the name and draws no lid", () => {
+    const { container } = render(
+      <AnsiView chrome="file" filename="server.log" text={LOG} />,
+    );
+    expect(container.querySelector("[data-slot=ansi-lid]")).toBeNull();
+    const header = screen.getByRole("toolbar", { name: "server.log" });
+    expect(within(header).getByText("26 lines")).toBeTruthy();
+    expect(header.className).toContain("bg-key");
+  });
+
+  it("holds the search and its commands, with no row below them", () => {
+    renderLog();
+    const header = screen.getByRole("toolbar", { name: "server.log" });
+    expect(within(header).getByRole("searchbox", { name: "Search log" })).toBe(
+      searchBox(),
+    );
+    expect(
+      within(header).getByRole("button", { name: "Wrap lines" }),
+    ).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Copy" })).toBeTruthy();
   });
 });
 
@@ -580,7 +650,7 @@ describe("filtered copy", () => {
   it("the Copy button copies the shown lines only", () => {
     renderLog();
     fireEvent.click(chip("INFO"), { shiftKey: true });
-    fireEvent.click(screen.getByRole("button", { name: "Copy output" }));
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenCalledWith(
       [PLAIN[0], PLAIN[2], PLAIN[12], PLAIN[15]].join("\n"),
     );

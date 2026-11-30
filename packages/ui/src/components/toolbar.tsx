@@ -26,12 +26,7 @@ import {
 } from "./dropdown-menu.tsx";
 import { useOverflowRoot } from "./overflow/root.ts";
 import { fontTextWidth, outerWidth } from "./overflow/util.ts";
-import {
-  Pane,
-  type PaneEdge,
-  type PaneFrame,
-  type PaneResponsive,
-} from "./pane.tsx";
+import { Pane, type PaneEdge, type PaneResponsive } from "./pane.tsx";
 import { Separator } from "./separator.tsx";
 import {
   CommandTooltip,
@@ -108,7 +103,6 @@ const noSubscribe = () => () => {};
  */
 function Toolbar({
   edge,
-  frame,
   fit = false,
   size = "default",
   pane = true,
@@ -127,8 +121,6 @@ function Toolbar({
 }: Omit<React.ComponentProps<"div">, "dir"> & {
   /** The side that meets the pane beside it, where the default style rules it off. */
   edge?: PaneResponsive<PaneEdge>;
-  /** Set in the flow of another pane, framed on its own. */
-  frame?: PaneFrame;
   /** As wide as its parts, up to the width it is given, rather than the whole width. */
   fit?: boolean;
   /**
@@ -140,8 +132,8 @@ function Toolbar({
   /**
    * `false` draws no toolbar of its own: no `Pane purpose="toolbar"` (no
    * band, grip or rules under a style, no touch height), its look all the
-   * caller's `className`, and `edge` and `frame` unused. For a strip that
-   * draws itself, such as a block's header or a dialog's title bar.
+   * caller's `className`, and `edge` unused. For a strip that draws itself,
+   * such as a frame's bar or a dialog's title bar.
    */
   pane?: boolean;
   /** `never` keeps every command's words, moving commands into the menu instead. */
@@ -310,7 +302,7 @@ function Toolbar({
     </ToolbarPrimitive.Root>
   );
   const bar = pane ? (
-    <Pane purpose="toolbar" edge={edge} frame={frame} asChild>
+    <Pane purpose="toolbar" edge={edge} asChild>
       {root}
     </Pane>
   ) : (
@@ -687,7 +679,8 @@ type ToolbarButtonProps = Omit<
  * A style redraws it in place, never re-laid out: raymond keeps it flat until
  * the pointer raises it by one pixel, and sinks it while held or open, as
  * Windows 2000's toolbars do. A command that stays on (a star) sets
- * `aria-pressed`, which raymond draws latched, sunk over a dithered face.
+ * `aria-pressed`, which the ghost button draws held down, and raymond
+ * latched, sunk over a dithered face.
  *
  * One that opens a menu or a popover of its own cannot be followed into the
  * ⋯ menu: it stays on the bar. `ToolbarMenu` is a menu that can.
@@ -1480,6 +1473,7 @@ function ToolbarFocusable(props: ToolbarFocusableProps) {
 }
 
 export {
+  CommandTooltip,
   TITLE_KEEP_CHARS,
   Toolbar,
   ToolbarButton,

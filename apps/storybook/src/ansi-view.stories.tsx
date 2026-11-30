@@ -1,6 +1,7 @@
 import { largeLog, link } from "@orz/fixtures/logs.ts";
 import { AnsiView, type LevelMatch, type LogLevel } from "@orz/ui-ansi";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 const E = "\x1b[";
@@ -102,7 +103,7 @@ const lvlPrefix: LevelDetector = (text) => {
 const LARGE = largeLog(200_000);
 
 /**
- * Text with ANSI escapes drawn in the toolbar's terminal colours: palette 0–15 follow the theme,
+ * Text with ANSI escapes drawn in the theme's terminal colours: palette 0–15 follow the theme,
  * 256-colour and 24-bit stay absolute. `levels` detects each line's log level, colours rows by it
  * and, in file chrome, filters by level and searches.
  */
@@ -116,15 +117,38 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** The terminal pane a fence draws: no header, Copy and Wrap on hover or focus. */
+/**
+ * The terminal pane alone, as a fence's block holds it: no header of its own. With `toolbar` it
+ * hands Wrap lines, and the text Copy copies, to the bar around it.
+ */
 export const Playground: Story = {};
 
-/** The chrome an `.ansi` attachment draws: filename, line count, line numbers and Download. */
+/**
+ * A file on its own, a block: its header names it and holds the line count, the search, Wrap
+ * lines, Download and Copy; its lines are numbered.
+ */
 export const File: Story = {
   args: { chrome: "file", filename: "build.log", downloadUrl: "#" },
 };
 
-/** A `.log` attachment: every shape the default detector reads, a Java trace and a Python one. */
+/**
+ * With `onOpen`, the name is a link to `href`, and ⤢ joins the header: a plain click on either
+ * opens the viewer.
+ */
+export const Open: Story = {
+  args: {
+    chrome: "file",
+    filename: "build.log",
+    downloadUrl: "#",
+    href: "#",
+    onOpen: fn(),
+  },
+};
+
+/**
+ * A `.log` attachment: every shape the default detector reads, a Java trace and a Python one. The
+ * level chips are the header's second row, the line count at their end.
+ */
 export const Levels: Story = {
   args: {
     text: LOG_SAMPLE,

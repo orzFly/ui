@@ -45,22 +45,29 @@ becomes, and files named `*.mmd` or `*.mermaid`, in either placement. Register i
 renderer that takes every inline source, such as a code renderer, since the first renderer that
 accepts wins.
 
-The block sits in `@orz/ui-code`'s `FenceFrame`, with Copy and, once drawn, the Source toggle in
-a toolbar that never hides, since it is the only way to the source; an inline source's `title`
-heads the frame with a download of it. The source shows until the first render lands, in place of a
-diagram that does not parse (with a one-line summary of the parser's message under it), and behind
-the Source toggle; a long one is cut behind Show all as other fences are, the drawn diagram never.
+The block sits in `@orz/ui-code`'s `FenceFrame`, headed from the first frame by the diagram's
+marker and its name: an inline source's `title`, with a Download of the source beside it, else its
+tag, `mermaid`. Copy ends the header; once the diagram is drawn, **Source** joins it, held down
+while the source shows. The source shows until the first render lands, in place of a diagram that
+does not parse (with a one-line summary of the parser's message under it, and no Source), and
+behind Source; a long one is cut behind Show all as other fences are, the drawn diagram never.
 That source view is `Next`: the renderers registered after this one draw it, so it is highlighted
-when a code renderer is registered and a plain `<pre><code>` when none is. A file is loaded once: the source view gets its text as an inline
-source tagged `mermaid`. A file that fails to load shows the message and a Retry button.
+when a code renderer is registered and a plain `<pre><code>` when none is. A file is loaded once:
+the source view gets its text as an inline source tagged `mermaid`. A file that fails to load
+shows the message and a Retry button.
 
-Within an `AttachmentViewerProvider` from `@orz/ui-content/attachment`, the toolbar of a drawn
-diagram also has **Open in the viewer**, which opens the block's source in the viewer as an inline
-source titled by its `title` (else "Diagram"). There this renderer draws the diagram alone in
-`ZoomCanvas`, zoomed and panned as an image is and redrawn as vectors at every zoom; one that does
-not parse is its source view and the parser's message. The viewer's footer names the diagram's
-type, the keyword its source opens with (`flowchart`, `sequenceDiagram`), and copies the source.
-A file opened in the viewer is the block, with its Source toggle.
+A file embedded in an embed card (`attachmentCard` from `@orz/ui-content/attachment`) puts Source
+and Copy in the card's header and draws the diagram bare in the card's body, the card being its
+one frame; its source view fills the card edge to edge.
+
+Within an `AttachmentViewerProvider`, the block's header also has **Open in the viewer**, which
+opens its source in the viewer as an inline source named by its `title`, else its tag. There this
+renderer draws the diagram alone in `ZoomCanvas`, zoomed and panned as an image is and redrawn as
+vectors at every zoom, with the zoom, Source and Copy in the viewer's title bar; Source swaps the
+drawing for its source, edge to edge, and the zoom goes with it. A diagram file opened in the
+viewer is drawn the same way. One that does not parse is its source view and the parser's
+message. The viewer's footer names the diagram's type, the keyword its source opens with
+(`flowchart`, `sequenceDiagram`).
 
 ## `MermaidBlock`
 
@@ -73,7 +80,7 @@ import { MermaidBlock } from "@orz/ui-mermaid";
 <MermaidBlock source={text} sourceView={<MySourceView text={text} />} className="my-4" />
 ```
 
-`sourceView` defaults to a plain `<pre><code>`, and is drawn inside the frame. `title` heads the frame with a download of the source, and `collapsible` cuts a long source behind Show all. `className` goes on the frame.
+`sourceView` defaults to a plain `<pre><code>`, and is drawn inside the frame. `title` names the frame's header, with a Download of the source beside it, and `collapsible` cuts a long source behind Show all. `className` goes on the frame.
 
 ## `MermaidCompare`
 
@@ -94,11 +101,11 @@ gives, so renaming a participant colours the participant alone. Any other diagra
 labels with no partner on the other side. Past half the units changed, both sides draw plain,
 since the colour would no longer point at anything.
 
-`labels` defaults to Before and After, and `title` is named at the head. Until both renders are
-back, and when neither parses, the comparison is `@orz/ui-code`'s `CodeDiffBlock` of the two
-sources; the Source toggle switches to that diff and back. A side that does not parse shows the
-parser's message and its source. Within an `AttachmentViewerProvider`, either picture, or the
-toolbar's **Open in the viewer**, opens both in the viewer as drawings at one zoom, left and right,
+`labels` defaults to Before and After, and `title` names the header, after the diagram's marker.
+Until both renders are back, and when neither parses, the comparison is `@orz/ui-code`'s
+`CodeDiffBlock` of the two sources; Source switches to that diff and back. A side that does not
+parse shows the parser's message and its source. Within an `AttachmentViewerProvider`, either
+picture, or the header's **Open in the viewer**, opens both in the viewer as drawings at one zoom, left and right,
 or one above the other in a viewer as narrow as a page on which the comparison stacks, paging
 through the provider's other comparisons. The viewer's footer names the diagrams' type, both when
 the two versions differ in it, and copies either version's source.

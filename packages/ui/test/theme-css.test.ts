@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   defaultTheme,
+  groundOf,
   type Palette,
   TERMINAL_TOKEN_NAMES,
   TOKEN_NAMES,
@@ -28,6 +29,7 @@ function expected(
 ): Record<string, string | undefined> {
   return {
     ...Object.fromEntries(TOKEN_NAMES.map((n) => [n, palette?.tokens[n]])),
+    ...(palette && groundOf(palette.tokens)),
     ...Object.fromEntries(
       TERMINAL_TOKEN_NAMES.map((n) => [n, palette?.terminal[n]]),
     ),
@@ -38,7 +40,7 @@ describe("theme.css baseline", () => {
   // The baseline is what a primitive paints with outside any store, so it
   // must be the default theme exactly, or the first paint and the store's
   // disagree.
-  it("is the default theme's light palette in :root, terminal tokens included", () => {
+  it("is the default theme's light palette in :root, its ground and terminal tokens included", () => {
     const { radius, ...root } = tokensOf(":root");
     expect(radius).toBeDefined();
     expect(root).toEqual(expected(defaultTheme.light));

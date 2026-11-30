@@ -1,8 +1,9 @@
-import { file, group, resolve } from "@orz/fixtures/files.ts";
+import { file, group, resolve, textFile } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Content } from "@orz/ui-content";
 import {
   attachmentLinks,
+  MARKDOWN_RENDER_MAX_CHARS,
   markdownContent,
   markdownEmbeds,
 } from "@orz/ui-markdown";
@@ -14,6 +15,15 @@ import { registrationSnippet } from "./snippets.ts";
 const MD = markdownContent({
   plugins: [markdownEmbeds({ resolve }), attachmentLinks({ resolve })],
 });
+
+// Past the size the renderer draws a file rendered, so it opens as written.
+const CHANGELOG = (() => {
+  let text = "# Changelog";
+  for (let i = 1; text.length <= MARKDOWN_RENDER_MAX_CHARS; i++) {
+    text += `\n\n## 0.${i}.0\n\n- Ships the cards merged since 0.${i - 1}.0.\n- Bumps every package to the same version.`;
+  }
+  return textFile("changelog.md", "text/markdown", text);
+})();
 
 /** `@orz/ui-markdown`'s renderer for `.md` files, registered with `@orz/ui-content`. */
 const meta = {
@@ -55,4 +65,13 @@ export const Markdown: Story = {
       },
     },
   },
+};
+
+/**
+ * A file too large to render, drawn in a document with no card or viewer lending it a title bar:
+ * framed as a card of its own, opened as written, with Source and Copy in its header.
+ */
+export const LargeDocument: Story = {
+  render: () => <Content source={CHANGELOG} placement="document" />,
+  tags: ["edge", "!autodocs"],
 };
