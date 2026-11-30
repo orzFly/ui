@@ -480,6 +480,12 @@ function DialogFooter({
       className={cn(
         // Under raymond the buttons sit on the dialog's face, under no rule.
         "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-surface border-t bg-muted/50 p-4 sm:flex-row sm:justify-end raymond:border-t-transparent raymond:bg-transparent",
+        // Straight after a header with nothing to show under its title (no
+        // description, or one only a screen reader reads), the dialog's gap
+        // would hold nothing, a blank band between the title's rule and the
+        // footer's. The footer closes it, and the title's rule is the one
+        // between them.
+        "[[data-slot=dialog-header]:not(:has(>:not([data-slot=dialog-title],.sr-only)))+&]:-mt-4 [[data-slot=dialog-header]:not(:has(>:not([data-slot=dialog-title],.sr-only)))+&]:border-t-0",
         className,
       )}
       {...props}

@@ -37,6 +37,11 @@ export function ConfirmDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  /**
+   * What cannot be undone, and the way back if there is one. Left out where
+   * the title says it all, and the title then stands straight over the
+   * buttons.
+   */
   description?: ReactNode;
   confirmLabel?: string;
   cancelLabel?: string;

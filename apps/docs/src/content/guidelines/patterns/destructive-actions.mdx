@@ -84,6 +84,8 @@ the overlay afterwards.
 - The title is the question, with the object: "Delete 3 conversations forever?", "Revoke the token for
   ci-runner?".
 - The description says what cannot be undone and, if there is one, the reversible alternative.
+  Where the title already says it all ("Discard changes?"), leave the description out: the title
+  then stands straight over the buttons.
 - The confirm button repeats the verb: **Delete**, **Revoke**. The cancel button is **Cancel**.
 - The confirm button uses `destructive`. `ConfirmDialog` opens with focus on **Cancel**, so a stray
   Enter cancels.
