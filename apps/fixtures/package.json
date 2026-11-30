@@ -19,6 +19,7 @@
     "@orz/ui-content": "workspace:*",
     "@orz/ui-hex": "workspace:*",
     "@orz/ui-json": "workspace:*",
+    "@orz/ui-mail": "workspace:*",
     "@orz/ui-markdown": "workspace:*",
     "react": "^19.3.1",
     "sonner": "^2.0.8"

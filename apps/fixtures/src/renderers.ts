@@ -10,6 +10,7 @@ import {
 import { jsonContent } from "@orz/ui-json/content";
 import { tomlContent } from "@orz/ui-json/toml/content";
 import { yamlContent } from "@orz/ui-json/yaml/content";
+import { emlContent } from "@orz/ui-mail";
 import { markdownContent } from "@orz/ui-markdown";
 
 /**
@@ -28,5 +29,6 @@ export const ATTACHMENT_RENDERERS = [
   jsonContent,
   yamlContent,
   tomlContent,
+  emlContent,
   codeContent,
 ];

@@ -10,6 +10,11 @@ import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 const SERVER_LOG = textFile("server.log", "text/plain", largeLog(40));
+const BUILD_OUTPUT = textFile(
+  "build.ansi",
+  "text/x-ansi",
+  "\x1b[1m$ pnpm build\x1b[0m\n\x1b[32m✓\x1b[0m ui \x1b[2m(2.1s)\x1b[22m\n\x1b[32m✓\x1b[0m ui-content \x1b[2m(0.8s)\x1b[22m\n\x1b[33m!\x1b[0m docs \x1b[2m(1 warning)\x1b[22m\n",
+);
 const CARD = attachmentCard();
 
 const ANSI_FENCE = `The \`ansi\` fence draws its escapes; the \`sh\` fence below it goes on to the code renderer.
@@ -106,7 +111,8 @@ export const Log: Story = {
 
 /**
  * A `.log` file embedded in a document, framed by `attachmentCard`: the card's header holds the
- * log's search and commands, its level chips a strip below it, and ⤢ opens the viewer.
+ * log's search and commands, then Source, which shows the file's text, its level chips a strip
+ * below it, and ⤢ opens the viewer on what the card shows.
  */
 export const LogFileCard: Story = {
   tags: ["edge", "!autodocs"],
@@ -119,6 +125,35 @@ export const LogFileCard: Story = {
           renderers: [
             ["@orz/ui-content/attachment", "attachmentCard()"],
             ["@orz/ui-ansi", "logContent"],
+            ["@orz/ui-code", "codeContent"],
+          ],
+          uses: [
+            ["@orz/ui-content", "Content"],
+            ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
+          ],
+          body: '<AttachmentViewerProvider>\n  <Content source={file} placement="document" />\n</AttachmentViewerProvider>',
+        }),
+        language: "tsx",
+      },
+    },
+  },
+};
+
+/**
+ * A `.ansi` file embedded in a document, framed by `attachmentCard`: the capture drawn in colour,
+ * and Source in the card's header, which shows the escapes as written.
+ */
+export const AnsiFileCard: Story = {
+  tags: ["edge", "!autodocs"],
+  render: () => <Content source={BUILD_OUTPUT} placement="document" />,
+  decorators: [withViewer({}), withRenderers(CARD, ansiContent, codeContent)],
+  parameters: {
+    docs: {
+      source: {
+        code: registrationSnippet({
+          renderers: [
+            ["@orz/ui-content/attachment", "attachmentCard()"],
+            ["@orz/ui-ansi", "ansiContent"],
             ["@orz/ui-code", "codeContent"],
           ],
           uses: [

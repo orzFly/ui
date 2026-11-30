@@ -212,9 +212,9 @@ function Doc({ source }: { source: string }) {
   a document that embeds itself. A `"viewer"` placement is never limited. A Source toggle in the
   title bar a surface lends (the viewer, `attachmentCard`) swaps the rendered document for its
   source, drawn by the renderers after this one (`codeContent`) edge to edge, and the bar's Copy
-  copies the markdown as written in either view. A document over `MARKDOWN_RENDER_MAX_CHARS` (128K
-  characters) opens as source, with "Too large to render automatically.", since rendering it would
-  hold the tab for seconds; with no title bar lent, such a document is framed as a `DocumentCard`
+  copies the markdown as written in either view. The surface's ⤢ opens the viewer on the view the
+  card shows. A document over `MARKDOWN_RENDER_MAX_CHARS` (128K characters) opens as source, with
+  "Too large to render automatically.", since rendering it would hold the tab for seconds; with no title bar lent, such a document is framed as a `DocumentCard`
   of its own, which carries Source and Copy.
 - **`attachmentLinks({ resolve, useSource?, boxed? })`** draws a link whose address `resolve` turns
   into a file as an `AttachmentLink` chip from `@orz/ui-content/attachment`, which opens the

@@ -236,6 +236,13 @@ const viewer = useAttachmentViewer(); // null outside a provider
 viewer?.open(files, index); // pages through files
 viewer?.show(file); // pages through group(file)`;
 
+const OPEN_OPTIONS = `import { useAttachmentViewer } from "@orz/ui-content/attachment";
+
+const viewer = useAttachmentViewer();
+// What the reader chose where the file was, for this file until the viewer pages away:
+viewer?.show(file, { view: "source" }); // its renderer starts on the text as written
+viewer?.show(file, { previewAnyway: true }); // the size gate passes without asking`;
+
 const USE_VIEWER_COMPARE = `import {
   AttachmentViewerProvider,
   type ComparePair,
@@ -393,6 +400,34 @@ export const UseAttachmentViewer: Story = {
   },
   decorators: [withViewer({ group })],
   parameters: code(USE_ATTACHMENT_VIEWER),
+};
+
+/**
+ * `show` and `open` take what the reader chose where the file was shown: `view` starts its renderer
+ * in that view, rendered or the text as written, as a card's ⤢ opens the viewer on what the card
+ * shows. It holds for that file only: paging away and back starts over.
+ */
+export const OpenOptions: Story = {
+  render: function Render() {
+    const viewer = useAttachmentViewer();
+    const guide = file("guide.md");
+    return (
+      <div className="flex flex-wrap gap-2 font-mono touch:gap-y-[calc(2*var(--spacing-hit-sm))]">
+        <Button variant="outline" size="sm" onClick={() => viewer?.show(guide)}>
+          show(guide)
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => viewer?.show(guide, { view: "source" })}
+        >
+          {'show(guide, { view: "source" })'}
+        </Button>
+      </div>
+    );
+  },
+  decorators: [withViewer({ group })],
+  parameters: code(OPEN_OPTIONS),
 };
 
 /**

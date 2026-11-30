@@ -347,8 +347,21 @@ const frameSnippet = (renderer: string) =>
   registrationSnippet({
     renderers: [["@orz/ui-content/attachment", renderer]],
     uses: [["@orz/ui-content", "Content"]],
-    body: '<Content source={file} placement="viewer" /> {/* viewer placement only */}',
+    body: '<Content source={file} placement="viewer" />',
   });
+
+const HTML_CARD_SNIPPET = registrationSnippet({
+  renderers: [
+    ["@orz/ui-content/attachment", "attachmentCard()"],
+    ["@orz/ui-content/attachment", "htmlContent()"],
+    ["@orz/ui-code", "codeContent"],
+  ],
+  uses: [
+    ["@orz/ui-content", "Content"],
+    ["@orz/ui-content/attachment", "AttachmentViewerProvider"],
+  ],
+  body: '<AttachmentViewerProvider>\n  <Content source={file} placement="document" />\n</AttachmentViewerProvider>',
+});
 
 const mediaSnippet = (renderer: string) =>
   registrationSnippet({
@@ -499,7 +512,10 @@ export const Image: Story = {
   parameters: code(IMAGE_SNIPPET),
 };
 
-/** HTML in a sandboxed frame, on an opaque origin. Viewer placement only. */
+/**
+ * HTML in a sandboxed frame, on an opaque origin, filling the viewer's pane; Source in the title
+ * bar shows the page's text.
+ */
 export const Html: Story = {
   args: { source: file("demo.html"), placement: "viewer" },
   decorators: [paneHeight, withRenderers(HTML)],
@@ -514,6 +530,18 @@ export const HtmlSandbox: Story = {
   args: { source: file("demo.html"), placement: "viewer" },
   decorators: [paneHeight, withRenderers(HTML_NO_SCRIPTS)],
   parameters: code(frameSnippet('htmlContent({ sandbox: () => "" })')),
+};
+
+/**
+ * An HTML page embedded in a document: `attachmentCard` frames it, the page in a frame the height
+ * of the card's cut, so the card draws no bar under it, loaded once scrolled near. Its size is
+ * not weighed, the browser streaming the page; Source in the card's header shows the page's text,
+ * which waits on the card's limits as text does, and ⤢ opens the viewer on what the card shows.
+ */
+export const AttachmentCardHtml: Story = {
+  args: { source: file("demo.html") },
+  decorators: [withViewer({}), withRenderers(CARD, HTML, codeContent)],
+  parameters: code(HTML_CARD_SNIPPET),
 };
 
 /** The browser's own PDF viewer in a frame. Viewer placement only. */

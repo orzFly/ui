@@ -1,4 +1,6 @@
+import pageText from "@orz/fixtures/attachment/demo.html?raw";
 import { hydratedResolver, textFile } from "@orz/fixtures/files.ts";
+import { SERIES_EML } from "@orz/fixtures/mail.ts";
 import seriesText from "@orz/fixtures/patch/series.patch?raw";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { ContentRenderers } from "@orz/ui-content";
@@ -44,6 +46,12 @@ const PLUGINS = [
   markdownEmbeds(
     hydratedResolver({
       "runbook.md": textFile("runbook.md", "text/markdown", RUNBOOK),
+      "demo.html": textFile("demo.html", "text/html", pageText),
+      "cover-letter.eml": textFile(
+        "cover-letter.eml",
+        "message/rfc822",
+        SERIES_EML,
+      ),
     }),
   ),
 ];
@@ -64,6 +72,14 @@ ${seriesText.trimEnd()}
 And the runbook the release follows:
 
 ![runbook](runbook.md)
+
+An HTML attachment, which runs in its sandbox:
+
+![demo](demo.html)
+
+The cover letter the series was sent with:
+
+![cover letter](cover-letter.eml)
 `;
 
 export function LongBlocks() {

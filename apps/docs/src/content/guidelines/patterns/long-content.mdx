@@ -7,8 +7,10 @@ export const meta = {
     "ui-content/ContentFrame",
     "ui-content/ContentTitleBar",
     "ui-content/DocumentCard",
+    "ui-content/AttachmentViewerProvider",
     "ui-code/FenceFrame",
     "ui-code/PatchView",
+    "ui-json/JsonView",
     "ui-markdown/Markdown",
   ],
 };
@@ -23,11 +25,12 @@ inside the page they are scrolling.**
 
 <Example of={LongBlocks} />
 
-A note with a long pipeline, a patch series and an embedded runbook. Each is cut at the same
-height. **Show all** under the pipeline names its lines and draws the rest of them in place, and
-**Show less** cuts it again without moving the bar. **Show all in the viewer** under the patch and
-the runbook opens them in the attachment viewer, as ⤢ in their headers does; the page behind
-keeps them cut.
+A note with a long pipeline, a patch series, an embedded runbook, a page and a cover letter. Each
+is cut at the same height. **Show all** under the pipeline names its lines and draws the rest of
+them in place, and **Show less** cuts it again without moving the bar. **Show all in the viewer**
+under the patch, the runbook and the letter opens them in the attachment viewer, as ⤢ in their
+headers does; the page behind keeps them cut. The page stands at the cut's height and scrolls in
+its frame, with no bar.
 
 ## When a block is cut
 
@@ -39,6 +42,20 @@ keeps them cut.
   window changes.
 - A short block has no bar. ⤢ in its header stays the way into the viewer, and so does the
   name of a file with an address of its own.
+
+## Views that keep their own height
+
+A block the reader works in rather than reads down holds one height and scrolls inside it, so
+nothing the reader does in it cuts the card under them. It has no bar; ⤢ opens it in the viewer.
+
+- **A page** (an embedded HTML file) stands at the cut's height, its width the card's, and
+  scrolls in its frame. It loads once it is scrolled near.
+- **A tree** (a JSON, YAML or TOML file shown as a tree) grows with its rows up to the cut's
+  height, then scrolls in its box. Folding a node open never cuts the card, and search and Expand
+  all scroll the box to what they find.
+
+A message reads top to bottom, as a document does, so it is cut as one: measured, and opened in
+the viewer from its bar. Its HTML body is as tall as its page.
 
 ## Where Show all goes
 
@@ -88,15 +105,22 @@ Every block draws its commands from one set of parts, in one order out from the 
 
 1. The marker, the name, then its meta: a size, a log's line count, a one-file patch's counts.
 2. The view's own commands: a search, a patch's files menu, a mode, Wrap lines.
-3. **Source**, held down while the text as written shows. The view's commands stand left of it
-   and come and go with the view, so switching views never moves what is under the pointer.
+3. **Source**, held down while the text as written shows, on every file drawn as something other
+   than its text. The view's commands stand left of it and come and go with the view, so
+   switching views never moves what is under the pointer.
 4. The app's own commands, such as a card's version chips.
 5. **Download**, for a block that is or names a file.
 6. **Open in the viewer** (⤢), on a block the viewer draws bigger or better than the page.
 7. **Copy**, always last, the text as written in either view.
 
 With a pointer their words hide first, then they go into a `⋯`: Download and ⤢ before the view's
-commands, and Copy last of all, being what a block is most often used for.
+commands, then **Source**, and Copy last of all, being what a block is most often used for. Source
+outlasts the rest of them: it is the way to the text Copy copies.
+
+⤢, the bar and the name open the viewer on what the block shows: a card showing a diagram's
+source opens the viewer on the source, and one showing the drawing, on the drawing. Every opening
+starts over from there, and so does every page in the viewer; nothing carries from one file to
+the next.
 
 The name names and the commands act. A file with an address of its own has a name that is a
 link to it: a plain click opens the viewer and a modified or middle click follows the link, as a
