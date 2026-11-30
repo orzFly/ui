@@ -3,6 +3,7 @@ import {
   type ContentRenderer,
   type ContentSource,
   ContentTitleBarCopy,
+  isMailFile,
   isTextFile,
   type Placement,
   useContentTitleBar,
@@ -18,7 +19,7 @@ import {
 import { type FileSource, FileText } from "./file-text.tsx";
 
 function accepts(source: ContentSource): boolean {
-  return source.kind === "inline" || isTextFile(source);
+  return source.kind === "inline" || isTextFile(source) || isMailFile(source);
 }
 
 /** The box a file's code view is drawn in, which it virtualizes against. */
@@ -145,9 +146,11 @@ function InlineCode({
 }
 
 /**
- * The registry entry for code: every inline source (a fenced block, whatever its language) and
- * every text file, in either placement. It takes everything a narrower renderer would, so register
- * it after them — markdown files, mermaid diagrams, patches.
+ * The registry entry for code: every inline source (a fenced block, whatever its language), every
+ * text file and every mail message, in either placement. It takes everything a narrower renderer
+ * would, so register it after them — markdown files, mermaid diagrams, patches, `emlContent`. A
+ * message is drawn as it was sent, headers and encoded parts as they are: the source view
+ * `emlContent` switches to, and what an app that registers no mail renderer shows of one.
  *
  * It highlights at most `TEXT_PREVIEW_MAX_BYTES`, and draws text found larger plain. A file
  * declared over `TEXT_PREVIEW_HARD_MAX_BYTES` is not loaded. Both tokenize in the worker a
