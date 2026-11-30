@@ -65,6 +65,7 @@ import {
   useContentTitleBarSlot,
 } from "../title-bar.tsx";
 import type { ContentSource } from "../types.ts";
+import type { ContentView } from "../view.ts";
 import {
   CompareBar,
   CompareCanvas,
@@ -103,25 +104,46 @@ export type AttachmentViewerState =
   | { items: ViewerSource[]; index: number }
   | { compare: ComparePair[]; index: number };
 
+/**
+ * What an opening knows of the item it opens on, from where the reader opened it (a card, say),
+ * kept for that item until the viewer pages away or closes.
+ */
+export type AttachmentViewerOpenOptions = {
+  /**
+   * The reader already agreed to see this text past the auto-preview size, for the view `view`
+   * names (the whole file, for a text file).
+   */
+  previewAnyway?: boolean;
+  /** The view to open the item in, when its renderer offers it. */
+  view?: ContentView;
+};
+
 export type AttachmentViewerControls = {
   /** Opens the viewer on `items[index]`, paging through `items`. */
-  open(items: ViewerSource[], index: number): void;
-  /**
-   * Opens the viewer on one file, paging through the set `group` gives it. `previewAnyway`
-   * says the reader has already agreed to see this text file past the auto-preview size (in a
-   * card, say), so the viewer draws it without asking again until it pages away.
-   */
-  show(file: FileSource, options?: { previewAnyway?: boolean }): void;
+  open(
+    items: ViewerSource[],
+    index: number,
+    options?: AttachmentViewerOpenOptions,
+  ): void;
+  /** Opens the viewer on one file, paging through the set `group` gives it. */
+  show(file: FileSource, options?: AttachmentViewerOpenOptions): void;
   /** Opens the viewer on `pairs[index]`, paging through `pairs`. */
   openCompare(pairs: ComparePair[], index: number): void;
+};
+
+/** The options of the opening that set the state, for the item it opened on (`openingKey`). */
+type Opening = {
+  key: string;
+  previewAnyway: boolean;
+  view: ContentView | undefined;
 };
 
 type ViewerContext = AttachmentViewerControls & {
   viewHref: ((file: FileSource) => string | undefined) | undefined;
   textPreviewMaxBytes: number;
   textPreviewHardMaxBytes: number;
-  /** `previewKey` of the file the last opening was told the reader agreed to preview. */
-  agreed: RefObject<string | null>;
+  /** What the last opening was told of the item it opened on, until the state changes again. */
+  opening: RefObject<Opening | null>;
 };
 
 /**
@@ -131,6 +153,24 @@ type ViewerContext = AttachmentViewerControls & {
 function previewKey(file: FileSource): string {
   if (file.key !== undefined) return JSON.stringify([file.key]);
   return JSON.stringify([file.url ?? null, file.name, file.size ?? null]);
+}
+
+/**
+ * The item an opening's options are for: a file by `previewKey`, as `group` may hand back a copy;
+ * text, which has nothing else to go by, by its place in the set.
+ */
+function openingKey(item: ViewerSource, index: number): string {
+  return item.kind === "file" ? previewKey(item) : `#${index}`;
+}
+
+/** The options the opening that mounted this item was told for it, read once. */
+function useOpening(key: string): Opening | null {
+  const viewer = useContext(AttachmentViewerContext);
+  const [opening] = useState(() => {
+    const last = viewer?.opening.current;
+    return last?.key === key ? last : null;
+  });
+  return opening;
 }
 
 const AttachmentViewerContext = createContext<ViewerContext | null>(null);
@@ -194,27 +234,39 @@ export function AttachmentViewerProvider({
 
   // Held apart from the state, which a controlled app may hand back as a
   // copy; every change but the opening that set it forgets it, a page too.
-  const agreed = useRef<string | null>(null);
+  const opening = useRef<Opening | null>(null);
   // Every change is reported, a second close included: an app that closes
   // by stepping back through history may have that step refused (a router
   // guarding unsaved work), and the reader must still be able to ask again.
   const setState = useCallback(
-    (next: AttachmentViewerState | null, agreedKey: string | null = null) => {
-      agreed.current = agreedKey;
+    (next: AttachmentViewerState | null, options: Opening | null = null) => {
+      opening.current = options;
       if (!latest.current.controlled) setOwnState(next);
       latest.current.onStateChange?.(next);
     },
     [],
   );
   const open = useCallback(
-    (items: ViewerSource[], index: number) => setState({ items, index }),
+    (
+      items: ViewerSource[],
+      index: number,
+      options?: AttachmentViewerOpenOptions,
+    ) => {
+      const item = items[index];
+      setState(
+        { items, index },
+        item === undefined
+          ? null
+          : openingFor(openingKey(item, index), options),
+      );
+    },
     [setState],
   );
   const show = useCallback(
-    (file: FileSource, options?: { previewAnyway?: boolean }) =>
+    (file: FileSource, options?: AttachmentViewerOpenOptions) =>
       setState(
         latest.current.group?.(file) ?? { items: [file], index: 0 },
-        options?.previewAnyway ? previewKey(file) : null,
+        openingFor(previewKey(file), options),
       ),
     [setState],
   );
@@ -230,7 +282,7 @@ export function AttachmentViewerProvider({
       viewHref,
       textPreviewMaxBytes,
       textPreviewHardMaxBytes,
-      agreed,
+      opening,
     }),
     [
       open,
@@ -257,6 +309,20 @@ export function AttachmentViewerProvider({
       />
     </AttachmentViewerContext.Provider>
   );
+}
+
+function openingFor(
+  key: string,
+  options: AttachmentViewerOpenOptions | undefined,
+): Opening | null {
+  if (options?.previewAnyway !== true && options?.view === undefined) {
+    return null;
+  }
+  return {
+    key,
+    previewAnyway: options.previewAnyway === true,
+    view: options.view,
+  };
 }
 
 /** The nearest provider's controls, or null outside one. */
@@ -365,13 +431,16 @@ type Lent = { slot: ContentTitleBarSlot; status: ContentTitleBarSlot };
 /** Inline text has no size to gate on and nothing to download: it is drawn. */
 function InlineBody({
   source,
+  index,
   maximized,
   slot,
   status,
-}: { source: InlineSource; maximized: boolean } & Lent) {
+}: { source: InlineSource; index: number; maximized: boolean } & Lent) {
+  // For this opening only: the body is keyed by its place.
+  const opening = useOpening(openingKey(source, index));
   return (
     <ViewerPane maximized={maximized}>
-      <ContentTitleBar source={source} slot={slot}>
+      <ContentTitleBar source={source} slot={slot} view={opening?.view}>
         <ContentStatusBar source={source} slot={status}>
           <Content source={source} placement="viewer" />
         </ContentStatusBar>
@@ -388,11 +457,9 @@ function ViewerBody({
 }: { file: FileSource; maximized: boolean } & Lent) {
   const canPreview = useCanPreview(file);
   const gate = useGate(file);
-  const viewer = useContext(AttachmentViewerContext);
   // For this opening only: the body is keyed by file.
-  const [asked, setAsked] = useState(
-    () => viewer?.agreed.current === previewKey(file),
-  );
+  const opening = useOpening(previewKey(file));
+  const [asked, setAsked] = useState(opening?.previewAnyway === true);
   return (
     <ViewerPane maximized={maximized}>
       {!canPreview ? (
@@ -400,7 +467,7 @@ function ViewerBody({
       ) : gate === "refuse" || (gate === "ask" && !asked) ? (
         <LargeTextPane gate={gate} onPreview={() => setAsked(true)} />
       ) : (
-        <ContentTitleBar source={file} slot={slot}>
+        <ContentTitleBar source={file} slot={slot} view={opening?.view}>
           <ContentStatusBar source={file} slot={status}>
             <Content source={file} placement="viewer" />
           </ContentStatusBar>
@@ -1053,6 +1120,7 @@ export function AttachmentViewer({
                   <InlineBody
                     key={`${state?.index}:inline`}
                     source={inline}
+                    index={state?.index ?? 0}
                     maximized={maximized}
                     slot={slot}
                     status={status}

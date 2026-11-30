@@ -70,6 +70,7 @@ export { sandboxedPage } from "./sandboxed-page.ts";
 export {
   AttachmentViewer,
   type AttachmentViewerControls,
+  type AttachmentViewerOpenOptions,
   type AttachmentViewerProps,
   AttachmentViewerProvider,
   type AttachmentViewerProviderProps,
