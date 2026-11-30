@@ -74,7 +74,7 @@ function ThemeButton() {
   return (
     <ClientOnly
       fallback={
-        <Button variant="ghost" size="icon-sm" aria-label="Theme" disabled />
+        <Button variant="ghost" size="icon" aria-label="Theme" disabled />
       }
     >
       <ThemeMenu />

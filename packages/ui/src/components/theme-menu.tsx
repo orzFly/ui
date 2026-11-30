@@ -647,7 +647,7 @@ export function ThemeMenu({
       {trigger ? (
         trigger({ Icon, label })
       ) : (
-        <Button variant="ghost" size="icon-sm" aria-label={label} title={label}>
+        <Button variant="ghost" size="icon" aria-label={label} title={label}>
           <Icon />
         </Button>
       )}
