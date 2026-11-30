@@ -13,7 +13,9 @@
 // names a running Storybook (default http://localhost:6006), --static a built one it serves
 // itself on --port (default 6199; two captures compared must use the same one). --site serves a
 // built docs site (apps/docs/dist) the same way and captures each prerendered route instead,
-// skipping the Storybook copied under storybook/, into .tmp/visual/<label>/site/. --theme picks
+// skipping the Storybook copied under storybook/, into .tmp/visual/<label>/site/; each pointer's
+// captures run in a browser launched as that pointer (visual-pointer.ts), and a page drawn for
+// the other one fails rather than being captured. --theme picks
 // the theme (default "default"), --style the style, --filter keeps the stories whose id, or the
 // routes whose path, contains the text. A comparison writes .tmp/visual/compare-<a>-<b>/
 // (report.md and a diff image per capture that differs, and the same under site/ for the
@@ -32,6 +34,7 @@ import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
 import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
+import { type Pointer, pointerArgs, pointerCheck } from "./visual-pointer.ts";
 
 const { PNG } = pngjs;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -251,9 +254,13 @@ class Cdp {
   }
 }
 
-async function launchChromium(): Promise<{ cdp: Cdp; kill: () => void }> {
-  // A profile per run: two captures at once (a baseline and a change) must not share one.
-  const profile = join(OUT, `.profile-${process.pid}`);
+/** A browser; launched as `pointer`, it presents that pointer and its hover to every page. */
+async function launchChromium(
+  pointer?: Pointer,
+): Promise<{ cdp: Cdp; kill: () => void }> {
+  // A profile per browser: two captures at once (a baseline and a change), or one run's two
+  // browsers, must not share one.
+  const profile = join(OUT, `.profile-${process.pid}-${pointer ?? "own"}`);
   mkdirSync(profile, { recursive: true });
   const child = spawn(
     process.env.CHROMIUM ?? "/usr/bin/chromium",
@@ -277,6 +284,7 @@ async function launchChromium(): Promise<{ cdp: Cdp; kill: () => void }> {
       "--disable-background-timer-throttling",
       "--disable-renderer-backgrounding",
       "--disable-backgrounding-occluded-windows",
+      ...pointerArgs(pointer),
       "about:blank",
     ],
     { stdio: ["ignore", "ignore", "pipe"] },
@@ -477,16 +485,11 @@ async function capturePage(
       } catch {}`,
     },
   );
-  // The site has no pointer toggle: touch sizing follows the media query, as on a phone.
-  const coarse = variant.pointer === "coarse";
+  // The site has no pointer toggle: touch sizing follows the media queries, as on a phone. The
+  // browser the tab is in was launched as the variant's pointer, which the media queries
+  // cannot be emulated as; only the colour scheme is.
   await tab.send("Emulation.setEmulatedMedia", {
-    features: [
-      { name: "pointer", value: variant.pointer },
-      { name: "any-pointer", value: variant.pointer },
-      { name: "hover", value: coarse ? "none" : "hover" },
-      { name: "any-hover", value: coarse ? "none" : "hover" },
-      { name: "prefers-color-scheme", value: variant.mode },
-    ],
+    features: [{ name: "prefers-color-scheme", value: variant.mode }],
   });
   try {
     await tab.send("Page.navigate", { url: `${base}${route}` });
@@ -495,6 +498,10 @@ async function capturePage(
       `document.readyState === "complete"`,
       `${route}: not loaded after 30s`,
     );
+    const wrong = await tab.evaluate<string | null>(
+      pointerCheck(variant.pointer),
+    );
+    if (wrong !== null) throw new Error(`${route}: ${wrong}`);
     return await settle(tab);
   } finally {
     await tab.send("Page.removeScriptToEvaluateOnNewDocument", { identifier });
@@ -626,7 +633,22 @@ async function runCapture(options: Options) {
   const what = options.siteDir === undefined ? "stories" : "pages";
   console.log(`${targets.length} ${what}, ${jobs.length} captures → ${dir}`);
 
-  const { cdp, kill } = await launchChromium();
+  // The site follows the media queries, which only a browser's launch sets, so each pointer's
+  // captures go to a browser of their own; Storybook's force it in the page, in one browser.
+  const pointers: (Pointer | undefined)[] =
+    options.siteDir === undefined ? [undefined] : ["fine", "coarse"];
+  const browsers = await Promise.all(
+    pointers.map(async (pointer) => ({
+      pointer,
+      ...(await launchChromium(pointer)),
+    })),
+  );
+  const browserFor = (job: Job) =>
+    browsers.find(
+      (browser) =>
+        browser.pointer === undefined ||
+        browser.pointer === job.variant.pointer,
+    ) ?? browsers[0];
   let done = 0;
   let failures: string[] = [];
   // A story that hangs its renderer stalls the whole browser for a while, failing whatever
@@ -635,7 +657,7 @@ async function runCapture(options: Options) {
   // A filtered run keeps what the earlier, wider one found about the other stories.
   const unstable = readUnstable(dir);
   try {
-    const worker = async (queue: typeof jobs, retry: boolean) => {
+    const worker = async (cdp: Cdp, queue: typeof jobs, retry: boolean) => {
       let tab = await openTab(cdp);
       for (let job = queue.shift(); job !== undefined; job = queue.shift()) {
         const { name } = job;
@@ -658,20 +680,33 @@ async function runCapture(options: Options) {
       }
       await tab.close();
     };
+    // The run's tabs shared out among its browsers, each at least one.
+    const each = Math.max(1, Math.round(options.jobs / browsers.length));
     await Promise.all(
-      Array.from({ length: options.jobs }, () => worker(jobs, false)),
+      browsers.flatMap(({ cdp }) => {
+        const queue = jobs.filter((job) => browserFor(job).cdp === cdp);
+        return Array.from({ length: each }, () => worker(cdp, queue, false));
+      }),
     );
     const first = failures;
     failures = [];
-    await worker(retries, true);
+    for (const { cdp } of browsers) {
+      await worker(
+        cdp,
+        retries.filter((job) => browserFor(job).cdp === cdp),
+        true,
+      );
+    }
     for (const failure of first) {
       if (!failures.some((f) => f.split(":")[0] === failure.split(":")[0])) {
         console.log(`  retried: ${failure.split(":")[0]}`);
       }
     }
   } finally {
-    cdp.close();
-    kill();
+    for (const { cdp, kill } of browsers) {
+      cdp.close();
+      kill();
+    }
     server?.close();
   }
   writeFileSync(join(dir, UNSTABLE), [...unstable].sort().join("\n"));
