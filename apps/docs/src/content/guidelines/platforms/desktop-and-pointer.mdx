@@ -132,7 +132,9 @@ item.
   number keys belong to the browser; a tool that takes them strands people who reach for them.
 - **List them.** A tool with more than a handful of shortcuts shows them all in one place, a dialog
   opened from the help menu or with `?`. Print each key as a `Kbd`, which a style may draw as a
-  keycap or as the key's name alone.
+  keycap or as the key's name alone. Beside an editor, `EditorShortcutsHelp` is that place: give
+  it the words for the submit and cancel keys the editor binds (`submit`, `cancel`) and the keys
+  the app binds itself (`shortcuts`), so it lists every key the editor answers to.
 
 <DoDont>
   <Do show={<ShortcutInTooltip />}>

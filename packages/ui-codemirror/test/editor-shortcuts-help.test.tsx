@@ -3,16 +3,31 @@ import {
   ToolbarButton,
   ToolbarItem,
 } from "@orz/ui/components/toolbar";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
-import { EditorShortcutsHelp } from "../src/components/editor-shortcuts-help.tsx";
+import {
+  EditorShortcutsHelp,
+  type EditorShortcutsHelpProps,
+} from "../src/components/editor-shortcuts-help.tsx";
+import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
+import { cmGetValue, cmPressKey, cmView } from "./cm.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function open(platform: string, uaDataPlatform?: string): HTMLElement {
+function open(
+  platform: string,
+  uaDataPlatform?: string,
+  props: EditorShortcutsHelpProps = {},
+): HTMLElement {
   vi.stubGlobal("navigator", {
     ...navigator,
     platform,
@@ -21,7 +36,7 @@ function open(platform: string, uaDataPlatform?: string): HTMLElement {
       ? {}
       : { userAgentData: { platform: uaDataPlatform } }),
   });
-  render(<EditorShortcutsHelp />);
+  render(<EditorShortcutsHelp {...props} />);
   act(() => {
     screen.getByRole("button", { name: "Keyboard shortcuts" }).click();
   });
@@ -32,26 +47,118 @@ function open(platform: string, uaDataPlatform?: string): HTMLElement {
   return table;
 }
 
+/** Each row as its keys, joined by spaces, and what they do. */
+function rowsOf(table: HTMLElement): string[][] {
+  return [...table.querySelectorAll("tr")].map((row) =>
+    [...row.cells].map((cell) =>
+      [...cell.querySelectorAll("kbd")].length > 0
+        ? [...cell.querySelectorAll("kbd")].map((k) => k.textContent).join(" ")
+        : (cell.textContent ?? ""),
+    ),
+  );
+}
+
+const SIX = [
+  ["Ctrl V", "Paste — formatting becomes Markdown"],
+  ["Ctrl Shift V", "Paste as plain text"],
+  ["Ctrl Alt V", "Paste as quote"],
+  ["Ctrl Alt Shift V", "Paste plain text as quote"],
+  ["Ctrl .", "Paste options, right after pasting"],
+  ["Ctrl Shift .", "Quote or unquote selected lines"],
+];
+
 describe("EditorShortcutsHelp", () => {
-  it("lists the six paste and quote keys", () => {
+  it("lists the six paste and quote keys, and only those, given nothing", () => {
     const table = open("Linux x86_64");
-    const rows = [...table.querySelectorAll("tr")].map((row) =>
-      [...row.querySelectorAll("td")].map((cell) =>
-        [...cell.querySelectorAll("kbd")].length > 0
-          ? [...cell.querySelectorAll("kbd")]
-              .map((k) => k.textContent)
-              .join(" ")
-          : cell.textContent,
-      ),
-    );
-    expect(rows).toEqual([
-      ["Ctrl V", "Paste — formatting becomes Markdown"],
-      ["Ctrl Shift V", "Paste as plain text"],
-      ["Ctrl Alt V", "Paste as quote"],
-      ["Ctrl Alt Shift V", "Paste plain text as quote"],
-      ["Ctrl .", "Paste options, right after pasting"],
-      ["Ctrl Shift .", "Quote or unquote selected lines"],
+    expect(rowsOf(table)).toEqual(SIX);
+  });
+
+  it("names its list, and heads each row with its keys", () => {
+    open("Linux x86_64");
+    expect(
+      screen.getByRole("dialog", { name: "Keyboard shortcuts" }),
+    ).toBeDefined();
+    expect(
+      screen.getAllByRole("rowheader").map((cell) => cell.textContent),
+    ).toEqual(SIX.map(([keys]) => keys?.replaceAll(" ", "")));
+  });
+
+  it("lists the editor's submit and cancel keys in the app's words, first", () => {
+    const table = open("Linux x86_64", undefined, {
+      submit: "Send",
+      cancel: "Discard the draft",
+    });
+    expect(rowsOf(table)).toEqual([
+      ["Ctrl Enter", "Send"],
+      ["Alt Enter", "Blank line below"],
+      ["Esc", "Discard the draft"],
+      ...SIX,
     ]);
+  });
+
+  it("lists Alt-Enter only beside a submit key", () => {
+    const table = open("Linux x86_64", undefined, { cancel: "Close" });
+    expect(rowsOf(table)).toEqual([["Esc", "Close"], ...SIX]);
+  });
+
+  it("adds the app's own keys last, spelled as CodeMirror's keymaps spell them", () => {
+    const shortcuts = [
+      { key: "Mod-k", text: "Insert a link" },
+      { key: "Ctrl-Alt-ArrowUp", text: "Move up" },
+      { key: "Shift-Escape", text: "Leave" },
+      { key: "Mod--", text: "Smaller" },
+      { key: "F2", text: "Rename" },
+    ];
+    const linux = open("Linux x86_64", undefined, { shortcuts });
+    expect(rowsOf(linux).slice(SIX.length)).toEqual([
+      ["Ctrl K", "Insert a link"],
+      ["Ctrl Alt ↑", "Move up"],
+      ["Shift Esc", "Leave"],
+      ["Ctrl -", "Smaller"],
+      ["F2", "Rename"],
+    ]);
+    cleanup();
+    const mac = open("MacIntel", undefined, { shortcuts });
+    expect(rowsOf(mac).slice(SIX.length)).toEqual([
+      ["⌘ K", "Insert a link"],
+      ["⌃ ⌥ ↑", "Move up"],
+      ["⇧ Esc", "Leave"],
+      ["⌘ -", "Smaller"],
+      ["F2", "Rename"],
+    ]);
+  });
+
+  it("names the keys MarkdownEditor binds for submit, a blank line and cancel", () => {
+    const rows = rowsOf(
+      open("Linux x86_64", undefined, { submit: "Send", cancel: "Close" }),
+    );
+    // Closed first: an open list takes Escape for itself.
+    cleanup();
+    const onSubmit = vi.fn();
+    const onCancel = vi.fn();
+    const editor = render(
+      <MarkdownEditor
+        initialValue="text"
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+      />,
+    );
+    cmView(editor.container).dispatch({ selection: { anchor: 4 } });
+    const press = (text: string) => {
+      const keys = rows.find((row) => row[1] === text)?.[0]?.split(" ") ?? [];
+      const key = keys.at(-1) === "Esc" ? "Escape" : (keys.at(-1) ?? "");
+      cmPressKey(editor.container, key, {
+        ctrlKey: keys.includes("Ctrl"),
+        altKey: keys.includes("Alt"),
+        shiftKey: keys.includes("Shift"),
+      });
+    };
+    press("Blank line below");
+    expect(cmGetValue(editor.container)).toBe("text\n");
+    press("Send");
+    expect(onSubmit).toHaveBeenCalledWith("text\n");
+    press("Close");
+    expect(onCancel).toHaveBeenCalledOnce();
   });
 
   it("shows Apple's symbols on a Mac", () => {

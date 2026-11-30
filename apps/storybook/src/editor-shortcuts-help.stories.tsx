@@ -14,8 +14,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { PinIcon } from "lucide-react";
 
 /**
- * The keyboard button that lists MarkdownEditor's paste and quote keys, for a toolbar beside the
- * editor. Apple platforms read ⌘ ⌥ ⇧, others Ctrl Alt Shift.
+ * The keyboard button that lists MarkdownEditor's keys, for a toolbar beside the editor: Mod-Enter
+ * and Escape in the app's words where the editor binds them, the paste and quote keys, and the
+ * app's own. Apple platforms read ⌘ ⌥ ⇧, others Ctrl Alt Shift.
  */
 const meta = {
   title: "ui-codemirror/EditorShortcutsHelp",
@@ -25,7 +26,19 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Playground: Story = {};
+export const Playground: Story = {
+  args: {
+    submit: "Send",
+    cancel: "Discard the draft",
+    shortcuts: [{ key: "Mod-k", text: "Insert a link" }],
+  },
+};
+
+/**
+ * Given nothing, the paste and quote keys every MarkdownEditor binds: for an editor with no
+ * `onSubmit` or `onCancel`, and no keys of the app's own.
+ */
+export const PasteAndQuote: Story = {};
 
 /**
  * In a toolbar of each size, between a segmented control and the bar's own commands: as tall as

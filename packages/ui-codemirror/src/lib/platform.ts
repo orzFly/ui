@@ -11,10 +11,17 @@ export function isApplePlatform(): boolean {
   return /mac|iphone|ipad/i.test(data?.platform ?? navigator.platform ?? "");
 }
 
-export type ModKeyLabels = { mod: string; alt: string; shift: string };
+/** The modifiers CodeMirror's key names spell, as this platform prints them. */
+export type ModKeyLabels = {
+  mod: string;
+  alt: string;
+  shift: string;
+  ctrl: string;
+  meta: string;
+};
 
 export function modKeyLabels(): ModKeyLabels {
   return isApplePlatform()
-    ? { mod: "⌘", alt: "⌥", shift: "⇧" }
-    : { mod: "Ctrl", alt: "Alt", shift: "Shift" };
+    ? { mod: "⌘", alt: "⌥", shift: "⇧", ctrl: "⌃", meta: "⌘" }
+    : { mod: "Ctrl", alt: "Alt", shift: "Shift", ctrl: "Ctrl", meta: "Meta" };
 }
