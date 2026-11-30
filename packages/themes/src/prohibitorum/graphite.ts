@@ -1,9 +1,4 @@
-import {
-  type ProSide,
-  type Published,
-  prohibitorumTheme,
-} from "../prohibitorum.ts";
-import type { Theme } from "../types.ts";
+import type { ProScheme, ProSide, Published } from "../prohibitorum.ts";
 
 // Prohibitorum's Graphite scheme, resolved to hex; see src/prohibitorum.ts.
 const light: Published = {
@@ -99,10 +94,10 @@ const darkColours: ProSide = {
   },
 };
 
-export const proGraphite: Theme = prohibitorumTheme(
-  "pro-graphite",
-  "Pro Graphite",
+export const graphite: ProScheme = {
+  id: "graphite",
+  label: "Graphite",
   light,
   dark,
-  { light: lightColours, dark: darkColours },
-);
+  colours: { light: lightColours, dark: darkColours },
+};

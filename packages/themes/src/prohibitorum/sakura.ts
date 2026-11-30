@@ -1,9 +1,4 @@
-import {
-  type ProSide,
-  type Published,
-  prohibitorumTheme,
-} from "../prohibitorum.ts";
-import type { Theme } from "../types.ts";
+import type { ProScheme, ProSide, Published } from "../prohibitorum.ts";
 
 // Prohibitorum's Sakura scheme, resolved to hex; see src/prohibitorum.ts.
 const light: Published = {
@@ -99,10 +94,10 @@ const darkColours: ProSide = {
   },
 };
 
-export const proSakura: Theme = prohibitorumTheme(
-  "pro-sakura",
-  "Pro Sakura",
+export const sakura: ProScheme = {
+  id: "sakura",
+  label: "Sakura",
   light,
   dark,
-  { light: lightColours, dark: darkColours },
-);
+  colours: { light: lightColours, dark: darkColours },
+};

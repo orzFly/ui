@@ -105,7 +105,7 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       // A status colour brings no foreground of its own, and the primary's
-      // may not read on it (Pro Citrus's dark ink on its red): the words are
+      // may not read on it (Prohibitorum Citrus's dark ink on its red): the words are
       // reversed out of the colour itself.
       { variant: "default", intent: INTENTS, className: "text-reversed" },
       // Neither key draws the primary, so neither draws the intent's colour

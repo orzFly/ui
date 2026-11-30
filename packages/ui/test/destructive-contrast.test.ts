@@ -120,8 +120,8 @@ const MIX_CLASS =
  * Rows kept below a floor on purpose, by test and row name, each holding the
  * lowest ratio it may fall to: the palette's own, rounded down, so a change
  * that makes one worse still fails. Catppuccin paints its published colours
- * unadjusted (@orz/themes' src/themes/catppuccin.ts), and so do the
- * Prohibitorum themes (src/prohibitorum.ts there), whose Pro Matcha foreground
+ * unadjusted (@orz/themes' src/themes/catppuccin.ts), and so does
+ * Prohibitorum (src/prohibitorum.ts there), whose Matcha foreground
  * pulls the label toward the tint. On Catppuccin's light side "default" is
  * Latte and "mocha-gray" is Latte Gray. The destructive button is the
  * secondary in the danger intent, which test/intent-contrast.test.ts measures.
@@ -132,8 +132,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin light mocha-gray@0.2": 4.19,
     "catppuccin dark frappe@0.3": 3.97,
     "catppuccin dark frappe-gray@0.3": 3.92,
-    "pro-matcha light default@0.2": 4.45,
-    "pro-matcha dark default@0.3": 4.16,
+    "prohibitorum light matcha@0.2": 4.45,
+    "prohibitorum dark matcha@0.3": 4.16,
   },
   "badge warning": {
     "catppuccin light default@0.1": 4.27,
@@ -142,8 +142,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin light mocha-gray@0.2": 3.95,
     "catppuccin dark frappe@0.3": 3.97,
     "catppuccin dark frappe-gray@0.3": 3.91,
-    "pro-matcha light default@0.2": 4.38,
-    "pro-matcha dark default@0.3": 4.09,
+    "prohibitorum light matcha@0.2": 4.38,
+    "prohibitorum dark matcha@0.3": 4.09,
   },
 };
 

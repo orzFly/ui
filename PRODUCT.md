@@ -108,4 +108,4 @@ a thumb, in whatever theme its user picked, without the app branching on any of 
 WCAG 2.2 AA is the floor: text 4.5:1, edges and states 3:1, never colour alone, visible focus,
 every action reachable by keyboard and by touch, single-key shortcuts that can be turned off, touch
 target sizes, reduced motion respected. Third-party themes kept at their published values
-(Catppuccin, the Pro themes) are the documented exception, listed on the accessibility page.
+(Catppuccin, Prohibitorum) are the documented exception, listed on the accessibility page.

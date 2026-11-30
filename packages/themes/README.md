@@ -77,14 +77,7 @@ import { github } from "@orz/themes/themes/github";
 | GitHub | `github` | Default | ✓ | ✓ |
 | Catppuccin | `catppuccin` | Default | Latte; Mocha (Gray), Frappé (Gray), Macchiato (Gray) | Mocha; Frappé, Macchiato, Mocha (Gray), Frappé (Gray), Macchiato (Gray) |
 | Gruvbox | `gruvbox` | Default | ✓ | ✓ |
-| Pro Graphite | `proGraphite` (`pro-graphite`) | Default | ✓ | ✓ |
-| Pro Nord | `proNord` (`pro-nord`) | Default | ✓ | ✓ |
-| Pro Sand | `proSand` (`pro-sand`) | Default | ✓ | ✓ |
-| Pro Matcha | `proMatcha` (`pro-matcha`) | Default | ✓ | ✓ |
-| Pro Sakura | `proSakura` (`pro-sakura`) | Default | ✓ | ✓ |
-| Pro Lavender | `proLavender` (`pro-lavender`) | Default | ✓ | ✓ |
-| Pro Lagoon | `proLagoon` (`pro-lagoon`) | Default | ✓ | ✓ |
-| Pro Citrus | `proCitrus` (`pro-citrus`) | Default | ✓ | ✓ |
+| Prohibitorum | `prohibitorum` | Default | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus |
 | Dracula | `dracula` | Default |  | ✓ |
 | Nord | `nord` | Default |  | ✓ |
 | Tokyo Night | `tokyoNight` (`tokyo-night`) | Default |  | ✓ |
@@ -102,16 +95,17 @@ where every background and text colour is the neutral grey of the same OKLab lig
 included. It paints the published palette with no value adjusted, so a few of its pairs sit below
 the contrast floors the tests hold every other theme to; `test/palettes.ts` lists them.
 
-The eight Pro themes are the colour schemes of [Prohibitorum](https://github.com/TundraWork/Prohibitorum)'s
-console, in its order: Graphite, Nord, Sand and Matcha, then Sakura, Lavender, Lagoon and Citrus.
-They paint its colours as the browser resolves them, so Pro Citrus's yellow primary is a fill too
-light to read as text and Pro Graphite keeps a light sidebar ring; the tests list both. The one
+Prohibitorum's variants are the colour schemes of [Prohibitorum](https://github.com/TundraWork/Prohibitorum)'s
+console, in its order: Graphite (the default), Nord, Sand and Matcha, then Sakura, Lavender, Lagoon
+and Citrus, each repainting both sides; as with Catppuccin's Mocha, only Graphite's dark side has
+AMOLED. They paint its colours as the browser resolves them, so Citrus's yellow primary is a fill
+too light to read as text and Graphite keeps a light sidebar ring; the tests list both. The one
 value adjusted is the sidebar's accent, which Prohibitorum draws at 1.0–1.1:1 against the sidebar:
 it moves in lightness only, deeper on a light side and lighter on a dark one, until a current place
 stands 1.2:1 off the sidebar as it does in every other theme. Prohibitorum draws a field's edge with its border, so `input` is the border mixed toward
-the foreground until it clears 3:1. Prohibitorum has no code or terminal colours, so each Pro
-theme carries its own syntax theme and ANSI colours, drawn for its page; Pro Matcha, Pro Nord and
-Pro Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
+the foreground until it clears 3:1. Prohibitorum has no code or terminal colours, so each
+scheme carries its own syntax theme and ANSI colours, drawn for its page; Matcha, Nord and
+Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
 Every syntax colour clears 4.5:1 on the page, each normal ANSI colour 4.5:1 and each bright one
 3:1. `src/prohibitorum.ts` holds the mapping and what it derives.
 
@@ -187,7 +181,7 @@ syntax theme and its JSON round trip.
 |---|---|
 | `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
-| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `enterprise-ai`, `github`, `gruvbox`, `monokai`, `nord`, `one-dark`, `picotera`, `pro-citrus`, `pro-graphite`, `pro-lagoon`, `pro-lavender`, `pro-matcha`, `pro-nord`, `pro-sakura`, `pro-sand`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
+| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `enterprise-ai`, `github`, `gruvbox`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
 
 ## Sources
 
@@ -206,7 +200,7 @@ colours are its Sublime Text theme's, the editor scheme the terminal one was mad
 A ported theme's selected text on the page is its editor selection, the terminal's, laid over the
 page and darkened or lightened by `selectionOf` where it all but vanished into a fill: Solarized's
 and One Dark's into `muted`. Catppuccin's is Mauve rather than Overlay 2, which on Latte matches
-Surface 0, and Picotera's and the Pro themes' are their own `primary` tinted into the page. Windows
+Surface 0, and Picotera's and Prohibitorum's are their own `primary` tinted into the page. Windows
 Standard selects in its highlight, as Windows does.
 
 | Theme | Terminal palette | Licence |
@@ -221,7 +215,7 @@ Standard selects in its highlight, as Windows does.
 | Nord | [nordtheme/alacritty](https://github.com/nordtheme/alacritty) | MIT |
 | Tokyo Night | [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) "night" | MIT header on the generated extras; the repository is Apache-2.0 |
 | One Dark | [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) | MIT |
-| Pro Graphite … Pro Citrus | none upstream; Tailwind CSS 4.3.3's palette, UI tokens from [Prohibitorum](https://github.com/TundraWork/Prohibitorum) `6d3bc42` (see `src/prohibitorum.ts`); code and terminal colours drawn here, Pro Matcha's, Pro Nord's and Pro Lavender's from [Everforest](https://github.com/sainnhe/everforest)'s, Nord's and Catppuccin's accents | Apache-2.0, see `NOTICE`; Tailwind CSS, Everforest, Nord and Catppuccin are MIT |
+| Prohibitorum | none upstream; Tailwind CSS 4.3.3's palette, UI tokens from [Prohibitorum](https://github.com/TundraWork/Prohibitorum) `6d3bc42` (see `src/prohibitorum.ts`); code and terminal colours drawn here, Matcha's, Nord's and Lavender's from [Everforest](https://github.com/sainnhe/everforest)'s, Nord's and Catppuccin's accents | Apache-2.0, see `NOTICE`; Tailwind CSS, Everforest, Nord and Catppuccin are MIT |
 | Windows Standard | the Windows 2000 console's sixteen colours | — |
 | Monokai | [VS Code's built-in Monokai](https://github.com/microsoft/vscode/tree/main/extensions/theme-monokai) | MIT |
 | Afterglow | [YabataDesign/afterglow-itermcolors](https://github.com/YabataDesign/afterglow-itermcolors) `acdd71f`, code colours from [YabataDesign/afterglow-theme](https://github.com/YabataDesign/afterglow-theme) `8af113f`; UI tokens drawn here | none stated upstream; credited in `NOTICE` |

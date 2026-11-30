@@ -57,7 +57,9 @@ it("draws an app's own pierre diff under a palette's own syntax theme", async ()
     addEventListener() {},
     removeEventListener() {},
   }));
-  store.setPref({ ui: { theme: "pro-sakura", mode: "light" } });
+  store.setPref({
+    ui: { theme: "prohibitorum", mode: "light", variant: "sakura" },
+  });
   const { container } = render(
     <ThemeProvider store={store}>
       <Diff />
@@ -86,7 +88,7 @@ it("has the theme from the first render once pierre has loaded", () => {
     },
   );
   expect(seen[0]).toEqual({
-    light: "orz-pro-sakura-light",
-    dark: "orz-pro-sakura-light",
+    light: "orz-prohibitorum-sakura-light",
+    dark: "orz-prohibitorum-sakura-light",
   });
 });
