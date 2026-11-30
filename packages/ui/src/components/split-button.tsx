@@ -27,7 +27,7 @@ import {
   Roving,
   useLabelHost,
 } from "./toolbar/command.tsx";
-import { FLAT, textType } from "./toolbar/look.ts";
+import { FLAT, menuIntent, textType } from "./toolbar/look.ts";
 import {
   LabelHostContext,
   OUT_OF_FLOW,
@@ -232,15 +232,21 @@ function SplitButtonAction({
         {shortcut && <DropdownMenuShortcut>{shortcut}</DropdownMenuShortcut>}
       </>
     );
+    const intent = menuIntent(split.variant, props.intent);
     if (asChild && React.isValidElement(children)) {
       return (
-        <DropdownMenuItem asChild disabled={disabled || split.disabled}>
+        <DropdownMenuItem
+          asChild
+          intent={intent}
+          disabled={disabled || split.disabled}
+        >
           {React.cloneElement(children, undefined, inner)}
         </DropdownMenuItem>
       );
     }
     return (
       <DropdownMenuItem
+        intent={intent}
         disabled={disabled || split.disabled}
         onClick={onClick as unknown as React.MouseEventHandler<HTMLDivElement>}
       >
@@ -310,11 +316,14 @@ function SplitButtonMenu({
 }) {
   const split = useSplit("SplitButtonMenu");
   const internal = React.useContext(ToolbarInternalContext);
-  if (split.menu === "group") return children;
-  if (split.menu === "sub") {
+  const off = disabled || split.disabled;
+  // Listed after the command, the variants are the caller's items, which
+  // nothing here can disable; off, they go behind a disabled submenu.
+  if (split.menu === "group" && !off) return children;
+  if (split.menu) {
     return (
       <DropdownMenuSub>
-        <DropdownMenuSubTrigger disabled={disabled || split.disabled}>
+        <DropdownMenuSubTrigger disabled={off}>
           {triggerLabel}
         </DropdownMenuSubTrigger>
         <DropdownMenuSubContent className={contentClassName}>
@@ -323,7 +332,6 @@ function SplitButtonMenu({
       </DropdownMenuSub>
     );
   }
-  const off = disabled || split.disabled;
   const outline = split.variant === "outline";
   return (
     <DropdownMenu>

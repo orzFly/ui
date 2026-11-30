@@ -18,6 +18,16 @@ export const TOGGLE =
 
 export type ToolbarSize = "xs" | "sm" | "default";
 
+/**
+ * The status colour a button's look carries into a menu item, where it stands
+ * in the ⋯ menu: its `intent`, or the danger a `destructive` button is drawn
+ * in.
+ */
+export const menuIntent = (
+  variant: string | null | undefined,
+  intent: "success" | "warning" | "danger" | null | undefined,
+) => intent ?? (variant === "destructive" ? "danger" : undefined);
+
 export const iconSize = (size: ToolbarSize) =>
   size === "xs"
     ? ("icon-xs" as const)

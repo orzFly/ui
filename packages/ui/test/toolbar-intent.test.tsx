@@ -1,0 +1,278 @@
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "../src/components/dropdown-menu.tsx";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "../src/components/segmented-control.tsx";
+import {
+  SplitButton,
+  SplitButtonAction,
+  SplitButtonMenu,
+} from "../src/components/split-button.tsx";
+import {
+  Toolbar,
+  ToolbarButton,
+  ToolbarLabel,
+} from "../src/components/toolbar.tsx";
+import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
+
+let layout: ReturnType<typeof stubToolbarLayout>;
+beforeEach(() => {
+  layout = stubToolbarLayout(1000);
+});
+afterEach(() => layout.restore());
+
+const Icon = () => <svg aria-hidden />;
+const settle = () => act(async () => {});
+
+const INTENTS = ["success", "warning", "danger"] as const;
+const COLOUR = {
+  success: "success",
+  warning: "warning",
+  danger: "destructive",
+} as const;
+
+/** Opens the ⋯ menu as Enter does. */
+async function openMore() {
+  const more = document.querySelector<HTMLElement>(
+    "[data-slot=toolbar-overflow-trigger]",
+  );
+  if (!more) throw new Error("no ⋯");
+  fireEvent.keyDown(more, { key: "Enter" });
+  await act(async () => {});
+}
+
+/** The item's intent, and whether its classes draw that intent in its colour. */
+function drawn(item: HTMLElement) {
+  const intent = item.dataset.intent as (typeof INTENTS)[number] | undefined;
+  const classes = item.className.split(/\s+/);
+  return {
+    intent,
+    coloured:
+      intent !== undefined &&
+      classes.includes(
+        `data-[intent=${intent}]:[--item-intent:var(--${COLOUR[intent]})]`,
+      ) &&
+      classes.includes("data-intent:*:[svg]:text-(--item-intent)"),
+  };
+}
+
+function Verdict({ disabled = false }: { disabled?: boolean }) {
+  return (
+    <Toolbar aria-label="Review">
+      <SegmentedControl
+        aria-label="Verdict"
+        defaultValue="reject"
+        disabled={disabled}
+      >
+        <SegmentedControlItem value="approve" intent="success">
+          Approve
+        </SegmentedControlItem>
+        <SegmentedControlItem value="reject" intent="danger">
+          Reject
+        </SegmentedControlItem>
+      </SegmentedControl>
+    </Toolbar>
+  );
+}
+
+describe("DropdownMenuItem's intent", () => {
+  it.each(INTENTS)(
+    "draws an item, a check item and a radio item in %s",
+    (intent) => {
+      render(
+        <DropdownMenu open>
+          <DropdownMenuContent>
+            <DropdownMenuItem intent={intent}>Act</DropdownMenuItem>
+            <DropdownMenuCheckboxItem intent={intent} checked>
+              Check
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuRadioGroup value="pick">
+              <DropdownMenuRadioItem intent={intent} value="pick">
+                Pick
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>,
+      );
+      for (const item of [
+        screen.getByRole("menuitem", { name: "Act" }),
+        screen.getByRole("menuitemcheckbox", { name: "Check" }),
+        screen.getByRole("menuitemradio", { name: "Pick" }),
+      ]) {
+        expect(drawn(item)).toEqual({ intent, coloured: true });
+      }
+    },
+  );
+
+  it("draws a destructive item in the danger intent, and a plain one in none", () => {
+    render(
+      <DropdownMenu open>
+        <DropdownMenuContent>
+          <DropdownMenuItem variant="destructive">Delete</DropdownMenuItem>
+          <DropdownMenuItem>Open</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    expect(drawn(screen.getByRole("menuitem", { name: "Delete" }))).toEqual({
+      intent: "danger",
+      coloured: true,
+    });
+    expect(
+      screen.getByRole("menuitem", { name: "Open" }).dataset.intent,
+    ).toBeUndefined();
+  });
+});
+
+describe("A part moved into the ⋯ menu keeps its intent", () => {
+  it.each(INTENTS)(
+    "a ToolbarButton in %s, plain or pressed",
+    async (intent) => {
+      render(
+        <Toolbar aria-label="Pull request">
+          <ToolbarButton intent={intent}>
+            <Icon />
+            <ToolbarLabel>Act</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton intent={intent} aria-pressed>
+            <Icon />
+            <ToolbarLabel>Hold</ToolbarLabel>
+          </ToolbarButton>
+        </Toolbar>,
+      );
+      await settle();
+      await layout.resize(20);
+      await openMore();
+      expect(drawn(screen.getByRole("menuitem", { name: "Act" }))).toEqual({
+        intent,
+        coloured: true,
+      });
+      expect(
+        drawn(screen.getByRole("menuitemcheckbox", { name: "Hold" })),
+      ).toEqual({ intent, coloured: true });
+    },
+  );
+
+  it("a destructive ToolbarButton, in the danger intent", async () => {
+    render(
+      <Toolbar aria-label="Thread">
+        <ToolbarButton variant="destructive">
+          <Icon />
+          <ToolbarLabel>Delete</ToolbarLabel>
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    await layout.resize(20);
+    await openMore();
+    expect(drawn(screen.getByRole("menuitem", { name: "Delete" }))).toEqual({
+      intent: "danger",
+      coloured: true,
+    });
+  });
+
+  it("a SplitButtonAction's intent, and a destructive SplitButton's danger", async () => {
+    render(
+      <Toolbar aria-label="Pull request">
+        <SplitButton>
+          <SplitButtonAction intent="success">
+            <Icon />
+            <ToolbarLabel>Merge</ToolbarLabel>
+          </SplitButtonAction>
+          <SplitButtonMenu triggerLabel="Merge options">
+            <DropdownMenuItem>Squash and merge</DropdownMenuItem>
+          </SplitButtonMenu>
+        </SplitButton>
+        <SplitButton variant="destructive">
+          <SplitButtonAction>
+            <Icon />
+            <ToolbarLabel>Close</ToolbarLabel>
+          </SplitButtonAction>
+          <SplitButtonMenu triggerLabel="Close options">
+            <DropdownMenuItem>Close as duplicate</DropdownMenuItem>
+          </SplitButtonMenu>
+        </SplitButton>
+      </Toolbar>,
+    );
+    await settle();
+    await layout.resize(20);
+    await openMore();
+    expect(drawn(screen.getByRole("menuitem", { name: "Merge" }))).toEqual({
+      intent: "success",
+      coloured: true,
+    });
+    expect(drawn(screen.getByRole("menuitem", { name: "Close" }))).toEqual({
+      intent: "danger",
+      coloured: true,
+    });
+  });
+
+  it("a segment's, on the dropdown's button and as a radio item", async () => {
+    render(<Verdict />);
+    await settle();
+    // Segments: 49 + 42 = 91; the dropdown: 20 + 42 + 6 + 16 = 84.
+    await layout.resize(88);
+    expect(
+      screen.getByRole("button", { name: "Verdict: Reject" }).dataset.intent,
+    ).toBe("danger");
+    await layout.resize(20);
+    await openMore();
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .map((item) => [item.textContent, drawn(item)]),
+    ).toEqual([
+      ["Approve", { intent: "success", coloured: true }],
+      ["Reject", { intent: "danger", coloured: true }],
+    ]);
+  });
+});
+
+describe("A disabled part moved into the ⋯ menu stays disabled", () => {
+  it("a SegmentedControl disabled whole", async () => {
+    render(<Verdict disabled />);
+    await settle();
+    await layout.resize(20);
+    await openMore();
+    expect(
+      screen
+        .getAllByRole("menuitemradio")
+        .map((item) => item.hasAttribute("data-disabled")),
+    ).toEqual([true, true]);
+  });
+
+  it("a SplitButton's variants listed after its command", async () => {
+    render(
+      <Toolbar aria-label="Pull request">
+        <SplitButton overflow="group" disabled>
+          <SplitButtonAction>
+            <Icon />
+            <ToolbarLabel>Merge</ToolbarLabel>
+          </SplitButtonAction>
+          <SplitButtonMenu triggerLabel="Merge options">
+            <DropdownMenuItem>Squash and merge</DropdownMenuItem>
+          </SplitButtonMenu>
+        </SplitButton>
+      </Toolbar>,
+    );
+    await settle();
+    await layout.resize(20);
+    await openMore();
+    expect(
+      screen
+        .getAllByRole("menuitem")
+        .map((item) => [item.textContent, item.hasAttribute("data-disabled")]),
+    ).toEqual([
+      ["Merge", true],
+      ["Merge options", true],
+    ]);
+  });
+});

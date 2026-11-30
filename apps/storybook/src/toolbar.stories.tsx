@@ -47,6 +47,7 @@ import {
   ArrowDownUpIcon,
   ArrowLeftIcon,
   BoldIcon,
+  CheckIcon,
   ChevronsDownUpIcon,
   ChevronsUpDownIcon,
   CircleDotIcon,
@@ -62,6 +63,7 @@ import {
   PlusIcon,
   ReplyAllIcon,
   ReplyIcon,
+  RotateCcwIcon,
   Rows3Icon,
   SendIcon,
   StarIcon,
@@ -69,6 +71,7 @@ import {
   TagIcon,
   Trash2Icon,
   UserIcon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { withResizable } from "./decorators.tsx";
@@ -400,6 +403,55 @@ export const SplitButtons: Story = {
     ),
   },
   decorators: [withResizable(360)],
+};
+
+/**
+ * A command's `intent` stands a status colour in for the primary: on the bar
+ * its icon takes the colour and its words the colour's ink, and in the ⋯ menu
+ * its item is drawn in the same colour. A segment's `intent` follows it into
+ * the dropdown and the menu the same way.
+ */
+export const Intents: Story = {
+  render: function Render(args) {
+    const [verdict, setVerdict] = useState("changes");
+    return (
+      <Toolbar {...args}>
+        <SegmentedControl
+          aria-label="Verdict"
+          value={verdict}
+          onValueChange={setVerdict}
+        >
+          <SegmentedControlItem value="approve" intent="success">
+            <CheckIcon />
+            Approve
+          </SegmentedControlItem>
+          <SegmentedControlItem value="changes" intent="warning">
+            <RotateCcwIcon />
+            Request changes
+          </SegmentedControlItem>
+          <SegmentedControlItem value="reject" intent="danger">
+            <XIcon />
+            Reject
+          </SegmentedControlItem>
+        </SegmentedControl>
+        <ToolbarSpacer />
+        <ToolbarButton intent="success">
+          <GitMergeIcon />
+          <ToolbarLabel>Merge</ToolbarLabel>
+        </ToolbarButton>
+        <ToolbarButton intent="warning">
+          <RotateCcwIcon />
+          <ToolbarLabel>Re-run failed jobs</ToolbarLabel>
+        </ToolbarButton>
+        <ToolbarButton intent="danger">
+          <Trash2Icon />
+          <ToolbarLabel>Delete branch</ToolbarLabel>
+        </ToolbarButton>
+      </Toolbar>
+    );
+  },
+  args: { "aria-label": "Pull request" },
+  decorators: [withResizable(720)],
 };
 
 /**

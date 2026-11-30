@@ -43,6 +43,7 @@ import {
 import {
   FLAT,
   iconSize,
+  menuIntent,
   TOGGLE,
   type ToolbarSize,
   textSize,
@@ -890,6 +891,7 @@ function BarToolbarButton(props: ToolbarButtonProps) {
 
 function ButtonMenuItem({
   variant,
+  intent: given,
   value,
   shortcut,
   tooltip,
@@ -901,6 +903,7 @@ function ButtonMenuItem({
   "aria-pressed": ariaPressed,
 }: ToolbarButtonProps) {
   const group = React.useContext(GroupContext);
+  const intent = menuIntent(variant, given);
   const content = contentOf(children, asChild);
   const inner = (
     <>
@@ -916,7 +919,11 @@ function ButtonMenuItem({
   if (group && group.selection !== "none" && value !== undefined) {
     if (group.selection === "single") {
       return (
-        <DropdownMenuRadioItem value={value} disabled={disabled}>
+        <DropdownMenuRadioItem
+          value={value}
+          intent={intent}
+          disabled={disabled}
+        >
           {inner}
         </DropdownMenuRadioItem>
       );
@@ -925,6 +932,7 @@ function ButtonMenuItem({
       <DropdownMenuCheckboxItem
         checked={group.values.includes(value)}
         onCheckedChange={() => group.toggle(value)}
+        intent={intent}
         disabled={disabled}
       >
         {inner}
@@ -935,6 +943,7 @@ function ButtonMenuItem({
     return (
       <DropdownMenuCheckboxItem
         checked={pressed(ariaPressed)}
+        intent={intent}
         disabled={disabled}
         onClick={select}
       >
@@ -942,20 +951,15 @@ function ButtonMenuItem({
       </DropdownMenuCheckboxItem>
     );
   }
-  const menuVariant = variant === "destructive" ? "destructive" : "default";
   if (asChild && React.isValidElement(children)) {
     return (
-      <DropdownMenuItem asChild variant={menuVariant} disabled={disabled}>
+      <DropdownMenuItem asChild intent={intent} disabled={disabled}>
         {React.cloneElement(children, undefined, inner)}
       </DropdownMenuItem>
     );
   }
   return (
-    <DropdownMenuItem
-      variant={menuVariant}
-      disabled={disabled}
-      onClick={select}
-    >
+    <DropdownMenuItem intent={intent} disabled={disabled} onClick={select}>
       {inner}
     </DropdownMenuItem>
   );

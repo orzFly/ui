@@ -20,6 +20,7 @@ import {
 import { MatchedText, matchText } from "@orz/ui/components/filter-menu";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
+  CheckIcon,
   CircleCheckIcon,
   CopyIcon,
   EllipsisIcon,
@@ -27,8 +28,10 @@ import {
   PanelRightIcon,
   PencilIcon,
   PlusIcon,
+  RotateCcwIcon,
   TrashIcon,
   UserIcon,
+  XIcon,
 } from "lucide-react";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -191,6 +194,32 @@ export const Inset: Story = {
           With a check
         </DropdownMenuCheckboxItem>
         <DropdownMenuItem inset>Inset to match</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ),
+};
+
+/**
+ * `intent` writes an item in a status colour, its words and its icon, for a
+ * command that carries a verdict; `variant="destructive"` is the `danger`
+ * intent. A check item and a radio item take it too.
+ */
+export const Intents: Story = {
+  render: (args) => (
+    <DropdownMenu {...args}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="outline">Review</Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent className="w-56">
+        <DropdownMenuItem intent="success">
+          <CheckIcon /> Approve
+        </DropdownMenuItem>
+        <DropdownMenuItem intent="warning">
+          <RotateCcwIcon /> Request changes
+        </DropdownMenuItem>
+        <DropdownMenuItem intent="danger">
+          <XIcon /> Reject
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   ),

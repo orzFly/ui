@@ -67,9 +67,12 @@ const INTENT_LOOK =
 // segments join, so room beside one would part them, and one holding only an
 // icon would share a tap. Under raymond flat until the pointer raises it by a
 // pixel, and the held one sunk by a pixel over the face dithered with its
-// highlight, as a latched toolbar button is; all in the window text.
+// highlight, as a latched toolbar button is; all in the window text. Its
+// words stay on one line, as a button's do: wrapped, they would overflow the
+// key's one height, and a toolbar squeezing the run would measure it as
+// fitting rather than fold it into a dropdown.
 const KEY =
-  "relative inline-flex items-center justify-center gap-1.5 rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch raymond:border-0 raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
+  "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch raymond:border-0 raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
 /** A segment, held while it is the value. */
 const PRESSED_KEY =
   "enabled:not-aria-pressed:hover:bg-key-hover aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
@@ -88,6 +91,7 @@ const keyType = (inToolbar: boolean, size: ToolbarSize) =>
 interface Segment {
   label: React.ReactNode;
   disabled: boolean;
+  intent: keyof typeof INTENT | undefined;
   el: HTMLElement | null;
   /** Its words as last drawn, which the dropdown's button names it by. */
   text: string;
@@ -183,7 +187,11 @@ function SegmentedControl({
     segments.current.set(key, segment);
     // Re-rendered only when what the dropdown shows changes: the label is
     // new on every render, its text is not.
-    if (was?.disabled !== segment.disabled || was?.text !== segment.text) {
+    if (
+      was?.disabled !== segment.disabled ||
+      was?.intent !== segment.intent ||
+      was?.text !== segment.text
+    ) {
       setVersion((v) => v + 1);
     }
   }, []);
@@ -194,9 +202,17 @@ function SegmentedControl({
 
   const item = React.useContext(ToolbarItemContext);
   const name = props["aria-label"];
+  // The fieldset disables its segments, and the dropdown's button inside it,
+  // but not the choices drawn in a menu, which stand outside it.
+  const off = props.disabled === true;
   const choices = () =>
     [...segments.current.entries()].map(([key, segment]) => (
-      <DropdownMenuRadioItem key={key} value={key} disabled={segment.disabled}>
+      <DropdownMenuRadioItem
+        key={key}
+        value={key}
+        intent={segment.intent}
+        disabled={off || segment.disabled}
+      >
         {segment.label}
       </DropdownMenuRadioItem>
     ));
@@ -322,6 +338,7 @@ function SegmentedControl({
                     <Button
                       variant="ghost"
                       size={textSize(size)}
+                      intent={current?.intent}
                       aria-label={name ? `${name}: ${currentText}` : undefined}
                       className={FLAT}
                     >
@@ -393,6 +410,7 @@ function SegmentedControlItem({
     register(value, {
       label: children,
       disabled: disabled === true,
+      intent,
       el: own.current,
       text: own.current?.textContent ?? "",
     });

@@ -114,7 +114,7 @@ function contrast(x: Rgb, y: Rgb): number {
 // Read off the class rather than transcribed, so retuning it without
 // re-measuring fails here instead of passing on a stale number.
 const MIX_CLASS =
-  /text-\[color-mix\(in_oklab,var\(--destructive\),var\(--foreground\)_(\d+)%\)\]/;
+  /text-\[color-mix\(in_oklab,var\(--item-intent\),var\(--foreground\)_(\d+)%\)\]/;
 
 /**
  * Rows kept below a floor on purpose, by test and row name, each holding the
@@ -127,6 +127,22 @@ const MIX_CLASS =
  * secondary in the danger intent, which test/intent-contrast.test.ts measures.
  */
 const EXEMPT: Record<string, Record<string, number>> = {
+  "menu warning": {
+    "catppuccin light default focus": 4.27,
+    "catppuccin light mocha-gray focus": 4.3,
+  },
+  "menu icon success": {
+    "catppuccin light default rest": 2.95,
+    "catppuccin light default focus": 2.67,
+    "catppuccin light mocha-gray rest": 2.95,
+    "catppuccin light mocha-gray focus": 2.67,
+  },
+  "menu icon warning": {
+    "catppuccin light default rest": 2.3,
+    "catppuccin light default focus": 2.12,
+    "catppuccin light mocha-gray rest": 2.31,
+    "catppuccin light mocha-gray focus": 2.13,
+  },
   "badge success": {
     "catppuccin light default@0.2": 4.21,
     "catppuccin light mocha-gray@0.2": 4.19,
@@ -163,30 +179,40 @@ function failures(
   return [...below, ...stale];
 }
 
-describe("destructive menu item contrast", () => {
+// A menu item in an intent draws its status colour, destructive for danger,
+// by one recipe, so each colour is measured on its own.
+describe.each([
+  ["danger", "destructive"],
+  ["success", "success"],
+  ["warning", "warning"],
+] as const)("menu item contrast in the %s intent", (intent, colour) => {
   const share = (state: string) => {
-    const m = new RegExp(
-      `data-\\[variant=destructive\\]:${state}${MIX_CLASS.source}`,
-    ).exec(MENU);
+    const m = new RegExp(`data-intent:${state}${MIX_CLASS.source}`).exec(MENU);
     return m ? Number(m[1]) / 100 : null;
   };
   const rest = share("");
   const focus = share("data-highlighted:");
 
-  // Resting on the popover, and focused on bg-destructive/10 (dark: /20).
+  // Resting on the popover, and focused on the colour at /10 (dark: /20).
   const surfaces = (scheme: string, tokens: Record<string, string>) => {
     const popover = srgb(oklab(tokens.popover));
     const tint = scheme === "dark" ? 0.2 : 0.1;
     return [
       { state: "rest", bg: popover },
-      {
-        state: "focus",
-        bg: over(srgb(oklab(tokens.destructive)), popover, tint),
-      },
+      { state: "focus", bg: over(srgb(oklab(tokens[colour])), popover, tint) },
     ];
   };
 
-  it("mixes --foreground into the label at rest and on focus", () => {
+  it("draws in its colour, the label mixed with --foreground at rest and on focus", () => {
+    expect(MENU).toContain(
+      `data-[intent=${intent}]:[--item-intent:var(--${colour})]`,
+    );
+    expect(MENU).toContain(
+      "data-intent:data-highlighted:bg-(--item-intent)/10",
+    );
+    expect(MENU).toContain(
+      "dark:data-intent:data-highlighted:bg-(--item-intent)/20",
+    );
     expect({ rest, focus }).toEqual({
       rest: expect.any(Number),
       focus: expect.any(Number),
@@ -195,36 +221,28 @@ describe("destructive menu item contrast", () => {
 
   it("clears AA in every palette and variant, at rest and on focus", () => {
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
-      const destructive = oklab(tokens.destructive);
+      const own = oklab(tokens[colour]);
       const foreground = oklab(tokens.foreground);
       return surfaces(scheme, tokens).map(({ state, bg }) => ({
         name: `${name} ${state}`,
         ratio: contrast(
-          srgb(
-            mix(
-              destructive,
-              foreground,
-              (state === "rest" ? rest : focus) ?? 0,
-            ),
-          ),
+          srgb(mix(own, foreground, (state === "rest" ? rest : focus) ?? 0)),
           bg,
         ),
       }));
     });
-    expect(failures("menu", rows, AA)).toEqual([]);
+    expect(failures(`menu ${intent}`, rows, AA)).toEqual([]);
   });
 
-  it("keeps the icon's bare --destructive above 3:1", () => {
-    expect(MENU).toContain(
-      "data-[variant=destructive]:*:[svg]:text-destructive",
-    );
+  it("keeps the icon in the bare colour above 3:1", () => {
+    expect(MENU).toContain("data-intent:*:[svg]:text-(--item-intent)");
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       surfaces(scheme, tokens).map(({ state, bg }) => ({
         name: `${name} ${state}`,
-        ratio: contrast(srgb(oklab(tokens.destructive)), bg),
+        ratio: contrast(srgb(oklab(tokens[colour])), bg),
       })),
     );
-    expect(failures("menu icon", rows, NON_TEXT)).toEqual([]);
+    expect(failures(`menu icon ${intent}`, rows, NON_TEXT)).toEqual([]);
   });
 });
 

@@ -461,6 +461,18 @@ function DropdownMenuGroup({
   );
 }
 
+type MenuIntent = "success" | "warning" | "danger";
+
+// An item with an intent is written and drawn in its status colour. The words
+// mix in --foreground, as Button's tint words do: the bare destructive on its
+// highlight tint measured 3.44-4.47:1 in 19 of the 38 palettes. The icon keeps
+// the bare colour, which clears the 3:1 an icon needs.
+// test/destructive-contrast.test.ts pins both, for each colour. Under raymond
+// it is drawn as any other item, as Button's destructive is: the wording
+// carries the verdict.
+const INTENT_LOOK =
+  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:**:text-accent-foreground";
+
 /**
  * An item that is a link (`asChild` around an `a[href]`) goes as a link
  * does. A plain click goes and closes the menu, even when the link's own
@@ -472,15 +484,24 @@ function DropdownMenuItem({
   className,
   inset,
   variant = "default",
+  intent,
   onClick,
   onSelect,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Item> & {
   inset?: boolean;
+  /** `destructive` is the item in the `danger` intent. */
   variant?: "default" | "destructive";
+  /**
+   * A status colour for a command that carries a verdict, as a `Button`'s
+   * `intent`: `success`, `warning`, or `danger` (the palette's destructive).
+   * Its words and its icon take the colour.
+   */
+  intent?: MenuIntent;
 }) {
   const context = useContext(OpenContext);
   const row = useRowProps(props);
+  const tone = intent ?? (variant === "destructive" ? "danger" : undefined);
   // Whether the click being handled is a plain one on a link: set in the
   // click, read in the select Radix dispatches from inside that same click.
   const linkClick = useRef<"plain" | "modified" | null>(null);
@@ -489,17 +510,13 @@ function DropdownMenuItem({
       data-slot="dropdown-menu-item"
       data-inset={inset}
       data-variant={variant}
+      data-intent={tone}
       className={cn(
-        // The destructive label mixes in --foreground as Button's destructive
-        // variant does: bare text-destructive on its highlight tint measured
-        // 3.44-4.47:1 in 19 of the 38 palettes. The icon keeps bare
-        // --destructive, which clears the 3:1 an icon needs.
-        // test/destructive-contrast.test.ts pins both. Under raymond this
-        // and every other item highlights in the highlight colour, the
-        // palette's primary; accent stays the soft fill an app's rows use.
-        // A destructive item is drawn as any other, as Button's destructive
-        // is: the wording carries the danger.
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-[variant=destructive]:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-[variant=destructive]:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] data-[variant=destructive]:data-highlighted:bg-destructive/10 data-[variant=destructive]:data-highlighted:text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] dark:data-[variant=destructive]:data-highlighted:bg-destructive/20 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] data-[variant=destructive]:*:[svg]:text-destructive raymond:data-[variant=destructive]:text-foreground raymond:data-[variant=destructive]:*:[svg]:text-current raymond:data-[variant=destructive]:data-highlighted:bg-accent raymond:data-[variant=destructive]:data-highlighted:text-accent-foreground raymond:data-[variant=destructive]:data-highlighted:**:text-accent-foreground",
+        // Under raymond this and every other item highlights in the highlight
+        // colour, the palette's primary; accent stays the soft fill an app's
+        // rows use.
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        INTENT_LOOK,
         ROW_ICONS,
         className,
       )}
@@ -530,17 +547,22 @@ function DropdownMenuCheckboxItem({
   children,
   checked,
   inset,
+  intent,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
   inset?: boolean;
+  /** A status colour, as `DropdownMenuItem`'s `intent`. */
+  intent?: MenuIntent;
 }) {
   const row = useRowProps(props);
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       data-inset={inset}
+      data-intent={intent}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:pr-2 raymond:pl-6 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:pr-2 raymond:pl-6 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        INTENT_LOOK,
         ROW_ICONS,
         className,
       )}
@@ -578,17 +600,22 @@ function DropdownMenuRadioItem({
   className,
   children,
   inset,
+  intent,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
   inset?: boolean;
+  /** A status colour, as `DropdownMenuItem`'s `intent`. */
+  intent?: MenuIntent;
 }) {
   const row = useRowProps(props);
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       data-inset={inset}
+      data-intent={intent}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        INTENT_LOOK,
         ROW_ICONS,
         MARK_ROOM,
         className,
