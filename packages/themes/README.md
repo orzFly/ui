@@ -68,7 +68,7 @@ import { github } from "@orz/themes/themes/github";
 <!-- generated:themes by scripts/readme.ts: run `pnpm fmt` after changing a built-in theme -->
 | Theme | Import | Style | Light | Dark |
 |---|---|---|---|---|
-| Default | `defaultTheme` (`default`) | Default | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
+| Tessera | `defaultTheme` (`default`) | Default | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
 | Enterprise Ai | `enterpriseAi` (`enterprise-ai`) | Default | ✓ | ✓ |
 | Warm Ink | `warmInk` (`warm-ink`) | Default | ✓ | ✓ |
 | Picotera | `picotera` | Default | Pico | Tera |
@@ -211,7 +211,7 @@ Standard selects in its highlight, as Windows does.
 
 | Theme | Terminal palette | Licence |
 |---|---|---|
-| Default, Enterprise Ai, Warm Ink, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
+| Tessera, Enterprise Ai, Warm Ink, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
 | Picotera | derived from its own hues (see the module) | — |
 | Solarized | [Solarized](https://github.com/altercation/solarized) | MIT |
 | GitHub | [primer/github-vscode-theme](https://github.com/primer/github-vscode-theme) 6.3.5 | MIT |
