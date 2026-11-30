@@ -181,7 +181,11 @@ const NEXT_KEYS: Record<string, number> = {
   ArrowUp: -1,
 };
 
-/** A segmented radio group: one Tab stop, arrow keys move and select. */
+/**
+ * A segmented radio group: one Tab stop, arrow keys move and select. Drawn as
+ * a `SegmentedControl` is, its keys joined and the chosen one held down; a
+ * radio group rather than one, as a form's choice.
+ */
 function ModeControl<M extends string>({
   label,
   value,
@@ -200,7 +204,7 @@ function ModeControl<M extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex rounded-control bg-muted p-0.5"
+      className="grid h-control auto-cols-fr grid-flow-col"
       onKeyDown={(event) => {
         const step = NEXT_KEYS[event.key];
         if (step === undefined || enabled.length === 0) return;
@@ -230,11 +234,7 @@ function ModeControl<M extends string>({
           onClick={() => {
             if (option.value !== value) onChange(option.value);
           }}
-          className={cn(
-            "flex-1 rounded-[min(var(--radius-control),8px)] px-2 py-1 text-ui-sm font-medium whitespace-nowrap text-muted-foreground transition-colors outline-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50",
-            option.value === value &&
-              "bg-background text-foreground shadow-raised",
-          )}
+          className="relative inline-flex min-w-0 items-center justify-center rounded-none border border-key-edge bg-key px-2.5 text-ui-sm whitespace-nowrap text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control enabled:not-aria-checked:hover:bg-key-hover focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-checked:z-1 aria-checked:border-key-held-edge aria-checked:bg-key-held aria-checked:shadow-pressed touch:hit-area"
         >
           {option.label}
         </button>
@@ -486,12 +486,7 @@ function SideTab({
                     });
                   }}
                 >
-                  <SelectTrigger
-                    id={id}
-                    ref={baseSelect}
-                    size="sm"
-                    className="w-full"
-                  >
+                  <SelectTrigger id={id} ref={baseSelect} className="w-full">
                     <SelectValue placeholder="Choose a theme" />
                   </SelectTrigger>
                   <SelectContent position="popper">
@@ -518,7 +513,7 @@ function SideTab({
                     })
                   }
                 >
-                  <SelectTrigger id={id} size="sm" className="w-full">
+                  <SelectTrigger id={id} className="w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent position="popper">
@@ -540,7 +535,6 @@ function SideTab({
               <Button
                 type="button"
                 variant="outline"
-                size="xs"
                 disabled={overrides === 0}
                 onClick={() => dispatch({ type: "resetAll", scheme })}
               >
@@ -556,7 +550,7 @@ function SideTab({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={() => baseSelect.current?.focus()}
                 >
                   Choose another
@@ -564,7 +558,7 @@ function SideTab({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   disabled={kept === undefined}
                   onClick={() =>
                     dispatch({
@@ -807,12 +801,7 @@ function TerminalBaseControls({
               value={palette ? palette.id : ""}
               onValueChange={choosePalette}
             >
-              <SelectTrigger
-                id={id}
-                ref={paletteSelect}
-                size="sm"
-                className="w-full"
-              >
+              <SelectTrigger id={id} ref={paletteSelect} className="w-full">
                 <SelectValue placeholder="Choose a palette" />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -839,7 +828,7 @@ function TerminalBaseControls({
                 }
                 onValueChange={chooseScheme}
               >
-                <SelectTrigger id={id} size="sm" className="w-full">
+                <SelectTrigger id={id} className="w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent position="popper">
@@ -869,7 +858,7 @@ function TerminalBaseControls({
                 })
               }
             >
-              <SelectTrigger id={id} size="sm" className="w-full">
+              <SelectTrigger id={id} className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent position="popper">
@@ -895,7 +884,6 @@ function TerminalBaseControls({
           <Button
             type="button"
             variant="outline"
-            size="xs"
             disabled={overrides === 0}
             onClick={() => dispatch({ type: "resetAllTerminal", target })}
           >
@@ -918,7 +906,7 @@ function TerminalBaseControls({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   onClick={() => paletteSelect.current?.focus()}
                 >
                   Choose another
@@ -926,7 +914,7 @@ function TerminalBaseControls({
                 <Button
                   type="button"
                   variant="outline"
-                  size="xs"
+                  size="sm"
                   disabled={kept === null}
                   onClick={() =>
                     dispatch({

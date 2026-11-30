@@ -58,7 +58,7 @@ export function ExportPanel({
     <div className="flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <h3 className="min-w-0 flex-1 truncate text-ui font-medium">{title}</h3>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        <Button type="button" variant="ghost" onClick={onBack}>
           Back to the theme
         </Button>
       </div>
@@ -71,10 +71,10 @@ export function ExportPanel({
         value={text}
       />
       <div className="flex justify-end gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={copy}>
+        <Button type="button" variant="outline" onClick={copy}>
           Copy
         </Button>
-        <Button type="button" size="sm" onClick={download}>
+        <Button type="button" onClick={download}>
           Download .json
         </Button>
       </div>

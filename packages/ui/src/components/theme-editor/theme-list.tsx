@@ -115,11 +115,7 @@ export function ThemeList({
           if (id !== draft.id) onSelect(id);
         }}
       >
-        <SelectTrigger
-          aria-label="Custom theme"
-          size="sm"
-          className="min-w-0 flex-1"
-        >
+        <SelectTrigger aria-label="Custom theme" className="min-w-0 flex-1">
           <SelectValue />
         </SelectTrigger>
         <SelectContent position="popper">
@@ -138,7 +134,7 @@ export function ThemeList({
       {grouped ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button type="button" variant="outline" size="sm">
+            <Button type="button" variant="outline">
               <PlusIcon aria-hidden />
               New
               <ChevronDownIcon aria-hidden />
@@ -156,20 +152,18 @@ export function ThemeList({
         <Button
           type="button"
           variant="outline"
-          size="sm"
           onClick={() => onNew(kinds[0] ?? "ui")}
         >
           <PlusIcon aria-hidden />
           New
         </Button>
       )}
-      <Button type="button" variant="outline" size="sm" onClick={onImport}>
+      <Button type="button" variant="outline" onClick={onImport}>
         Import…
       </Button>
       <Button
         type="button"
         variant="outline"
-        size="sm"
         disabled={exportAllDisabled}
         onClick={onExportAll}
       >

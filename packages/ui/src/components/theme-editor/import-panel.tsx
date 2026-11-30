@@ -146,7 +146,7 @@ export function ImportPanel({
             added until you import.
           </InfoPopover>
         </div>
-        <Button type="button" variant="ghost" size="sm" onClick={onBack}>
+        <Button type="button" variant="ghost" onClick={onBack}>
           Back to the theme
         </Button>
       </div>
@@ -161,7 +161,7 @@ export function ImportPanel({
         onChange={(event) => edit(event.target.value)}
       />
       <div className="flex items-center gap-2">
-        <FileDropTrigger size="sm">Choose file…</FileDropTrigger>
+        <FileDropTrigger>Choose file…</FileDropTrigger>
       </div>
       {problem && (
         <p
@@ -197,7 +197,6 @@ export function ImportPanel({
         <div className="flex justify-end">
           <Button
             type="button"
-            size="sm"
             disabled={picked.length === 0}
             onClick={() => onImport(picked)}
           >

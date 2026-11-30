@@ -373,7 +373,7 @@ function TokenListView<N extends string>({
           data-keeps-escape={query !== "" ? "" : undefined}
           placeholder="Find a colour…"
           aria-label="Find a colour"
-          className="h-control-sm flex-1"
+          className="flex-1"
         />
         {showState && (
           <div className="flex shrink-0 items-center gap-1.5">

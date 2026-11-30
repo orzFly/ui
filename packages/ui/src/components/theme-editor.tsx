@@ -745,30 +745,27 @@ function EditorSession({
             <Button
               type="button"
               variant="destructive"
-              size="sm"
               disabled={!stored}
               onClick={() => setConfirmingDelete(true)}
             >
               Delete
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={copy}>
+            <Button type="button" variant="ghost" onClick={copy}>
               Duplicate
             </Button>
             <Button
               type="button"
               variant="ghost"
-              size="sm"
               onClick={() => setPanel({ kind: "export", scope: "theme" })}
             >
               Export
             </Button>
             <div className="flex-1" />
-            <Button type="button" variant="outline" size="sm" onClick={close}>
+            <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>
             <Button
               type="button"
-              size="sm"
               disabled={nameError !== null || sideError !== null}
               onClick={save}
             >
