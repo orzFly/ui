@@ -73,9 +73,6 @@ const EXEMPT: Record<string, Record<string, number>> = {
     // A file tree's status colours, and an ignored file's muted one, kept on
     // a hovered or current row's accent and in a sidebar: the colour says the
     // status on the page, and the letter says it on every surface.
-    "enterprise-ai light default destructive/sidebar-accent": 4.37,
-    "enterprise-ai light default success/sidebar-accent": 4.41,
-    "enterprise-ai light default warning/sidebar-accent": 4.13,
     "picotera light default destructive/accent": 4.17,
     "picotera light default destructive/sidebar-accent": 3.75,
     "picotera light default success/accent": 4.2,

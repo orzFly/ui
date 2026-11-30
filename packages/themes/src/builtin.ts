@@ -2,9 +2,9 @@ import { afterglow } from "./themes/afterglow.ts";
 import { catppuccin } from "./themes/catppuccin.ts";
 import { defaultTheme } from "./themes/default.ts";
 import { dracula } from "./themes/dracula.ts";
-import { enterpriseAi } from "./themes/enterprise-ai.ts";
 import { github } from "./themes/github.ts";
 import { gruvbox } from "./themes/gruvbox.ts";
+import { kabushiki } from "./themes/kabushiki.ts";
 import { monokai } from "./themes/monokai.ts";
 import { nord } from "./themes/nord.ts";
 import { oneDark } from "./themes/one-dark.ts";
@@ -23,8 +23,8 @@ import type { Theme } from "./types.ts";
  */
 export const builtinThemes: readonly Theme[] = [
   defaultTheme,
-  enterpriseAi,
   warmInk,
+  kabushiki,
   picotera,
   solarized,
   vs,

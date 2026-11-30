@@ -69,8 +69,8 @@ import { github } from "@orz/themes/themes/github";
 | Theme | Import | Style | Light | Dark |
 |---|---|---|---|---|
 | Tessera | `defaultTheme` (`default`) | Default | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
-| Enterprise Ai | `enterpriseAi` (`enterprise-ai`) | Default | ✓ | ✓ |
 | Warm Ink | `warmInk` (`warm-ink`) | Default | ✓ | ✓ |
+| Kabushiki | `kabushiki` | Default | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki |
 | Picotera | `picotera` | Default | Pico | Tera |
 | Solarized | `solarized` | Default | ✓ | ✓ |
 | Visual Studio | `vs` | Default | ✓ | ✓ |
@@ -108,6 +108,11 @@ scheme carries its own syntax theme and ANSI colours, drawn for its page; Matcha
 Lavender, whose pages are Everforest's, Nord's and Catppuccin's, take that family's accents.
 Every syntax colour clears 4.5:1 on the page, each normal ANSI colour 4.5:1 and each bright one
 3:1. `src/prohibitorum.ts` holds the mapping and what it derives.
+
+Kabushiki dresses the page as a Japanese company's portal: a grey page with white cards, crisp
+rules, and a cream highlight on the current row. Each variant's primary is a traditional colour at
+its value in the [和色大辞典](https://www.colordic.org/w) list, save Kaki, darkened to read as text,
+and the neutrals lean a trace toward its hue.
 
 To add a theme, write a module in `src/themes/` and add it to `builtinThemes` in `src/builtin.ts`
 and to the exports in `src/index.ts`. The tests check every palette's tokens, its contrast, its
@@ -181,7 +186,7 @@ syntax theme and its JSON round trip.
 |---|---|
 | `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
-| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `enterprise-ai`, `github`, `gruvbox`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
+| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `kabushiki`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
 
 ## Sources
 
@@ -205,7 +210,7 @@ Standard selects in its highlight, as Windows does.
 
 | Theme | Terminal palette | Licence |
 |---|---|---|
-| Tessera, Enterprise Ai, Warm Ink, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
+| Tessera, Kabushiki, Warm Ink, Visual Studio | [VS Code Light+ / Dark+ defaults](https://github.com/microsoft/vscode/blob/main/src/vs/workbench/contrib/terminal/common/terminalColorRegistry.ts) | MIT |
 | Picotera | derived from its own hues (see the module) | — |
 | Solarized | [Solarized](https://github.com/altercation/solarized) | MIT |
 | GitHub | [primer/github-vscode-theme](https://github.com/primer/github-vscode-theme) 6.3.5 | MIT |
