@@ -26,6 +26,7 @@ import {
   selectionText,
   selectionTextOf,
 } from "../src/selection.ts";
+import { readToml } from "../src/toml-reader.ts";
 import { flatten } from "../src/tree.ts";
 import type { JsonDocument, JsonSelection, NodeFacts } from "../src/types.ts";
 import { readYaml } from "../src/yaml-reader.ts";
@@ -581,6 +582,32 @@ describe("selectionText", () => {
     expect(
       selectionText({ a: cycle }, { type: "value", path: "$.a" }),
     ).toBeNull();
+  });
+
+  it("reads a parser's document as a document", () => {
+    const json = parseJson('{"id": 1, "s": "x"}');
+    const yaml = readYaml("id: 1\ns: x\n");
+    const toml = readToml('id = 1\ns = "x"\n');
+    for (const parsed of [json, yaml, toml]) {
+      if (!parsed.ok) throw new Error(parsed.error.message);
+      const { document } = parsed;
+      expect(selectionText(document, { type: "value", path: "$.id" })).toBe(
+        "1",
+      );
+      expect(selectionText(document, { type: "value", path: "$.s" })).toBe("x");
+      expect(selectionText(document, selectAll(), { compact: true })).toBe(
+        '{"id":1,"s":"x"}',
+      );
+    }
+  });
+
+  it("reads an object with a key no document has as a bare value", () => {
+    expect(
+      selectionText(
+        { value: 1, source: "x", other: true },
+        { type: "value", path: "$.value" },
+      ),
+    ).toBe("1");
   });
 });
 

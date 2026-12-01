@@ -848,6 +848,16 @@ export function selectionExists(
   );
 }
 
+// Only these keys make a document: an object with any other is a bare value that happens to hold
+// `value` and `source`. Typed so that a key added to JsonDocument fails the typecheck until it is
+// listed, since every parser's document carries it.
+const DOCUMENT_KEYS: Record<keyof JsonDocument, true> = {
+  value: true,
+  source: true,
+  format: true,
+  facts: true,
+};
+
 /**
  * A `JsonDocument`, told from a bare value by its `source` text or its `facts` function, beside
  * its `value`.
@@ -860,9 +870,7 @@ export function asDocument(input: unknown): JsonDocument {
     "value" in input &&
     (typeof (input as JsonDocument).facts === "function" ||
       typeof (input as JsonDocument).source === "string") &&
-    Object.keys(input).every(
-      (k) => k === "value" || k === "source" || k === "facts",
-    )
+    Object.keys(input).every((k) => Object.hasOwn(DOCUMENT_KEYS, k))
   ) {
     return input as JsonDocument;
   }
