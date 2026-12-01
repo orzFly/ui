@@ -1,6 +1,6 @@
 // Sentences that name what the code knows, where the reason around the names is the point and
 // the names stay prose: each is held to the code here rather than generated.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import {
   builtinThemes,
@@ -321,5 +321,42 @@ describe("dates and times", () => {
     );
     // Intl's thin and narrow spaces, which the page writes as plain ones.
     expect(written.replace(/\s/g, " ")).toBe(quoted);
+  });
+});
+
+describe("overlays in another window", () => {
+  const text = read("apps/docs/src/content/guidelines/patterns/overlays.mdx");
+  const dir = "packages/ui/src/components/";
+  // Each of @orz/ui's components, and whether it hands a `container` to the
+  // portal it opens in.
+  const takesContainer = new Map<string, boolean>();
+  for (const file of readdirSync(new URL(`../../../${dir}`, import.meta.url), {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    if (!file.endsWith(".tsx")) continue;
+    const parts = read(`${dir}${file}`).split(
+      /^(?:export )?function (\w+)\s*[<(]/m,
+    );
+    for (let i = 1; i < parts.length; i += 2)
+      takesContainer.set(
+        parts[i] ?? "",
+        /\bcontainer=\{container\}/.test(parts[i + 1] ?? ""),
+      );
+  }
+
+  it("names every overlay that takes another window's container", () => {
+    expect(named(text, / takes that window's `document\.body`/)).toEqual(
+      [...takesContainer]
+        .filter(([, takes]) => takes)
+        .map(([name]) => name)
+        .sort(),
+    );
+  });
+
+  it("names as main-window only overlays that take none", () => {
+    const only = named(text, /, opens only in the main window/);
+    expect(only.length).toBeGreaterThan(0);
+    for (const name of only) expect(takesContainer.get(name), name).toBe(false);
   });
 });

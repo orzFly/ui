@@ -135,10 +135,13 @@ page and close, and shows what the app gives it.
 ## In another window
 
 An app may draw part of itself in a second window, such as a Picture-in-Picture window that keeps
-a call or a form in view over other apps. An overlay opened from there belongs there: pass that
-window's `document.body` as the overlay's `container`. Without it the overlay opens in the main
-window, behind the one the person is working in, and they are left waiting on a question they
-cannot see.
+a call or a form in view over other apps. An overlay opened from there belongs there: a
+`CommandTooltip`, `ConfirmDialog`, `DialogContent`, `PopoverContent`, `SelectContent` or
+`TooltipContent` takes that window's `document.body` as its `container`. Without it the overlay
+opens in the main window, behind the one the person is working in, and they are left waiting on a
+question they cannot see. Any other overlay, such as a `SheetContent`, `DropdownMenuContent` or
+`HoverCardContent`, opens only in the main window, so the part drawn in the other window asks with
+a Dialog or a Popover instead.
 
 A Dialog there is modal to that window alone: it keeps the focus, closes on a press of its scrim and
 holds that window's page still, while the main window scrolls as before.
