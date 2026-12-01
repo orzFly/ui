@@ -18,14 +18,32 @@ function decimalsOf(n: number) {
   return dot < 0 ? 0 : text.length - dot - 1;
 }
 
+const DECIMAL_COMMA = /^[+-]?\d*,\d*$/;
+const THOUSANDS = /^[+-]?[1-9]\d{0,2},\d{3}$/;
+
+/**
+ * Typed text as a number. A comma-decimal keypad types "1,5", and has no
+ * point; but "1,000" may be a thousand with its digits grouped, and reading
+ * it as 1 would be worse than putting the value back.
+ */
+function parseTyped(text: string) {
+  const typed = text.trim();
+  return Number(
+    DECIMAL_COMMA.test(typed) && !THOUSANDS.test(typed)
+      ? typed.replace(",", ".")
+      : typed,
+  );
+}
+
 /**
  * A number typed or stepped, with step buttons on its trailing edge: a count,
  * a port, a font size. The arrow keys step it, Page Up and Page Down step it
  * by `largeStep`, Home and End go to `min` and `max`. Typed text is kept as
  * typed until Enter or the field loses focus, then held to the range and the
- * step; text that is no number puts the value back. `value` with
- * `onValueChange` controls it, `defaultValue` leaves it to itself. `className`
- * places the whole box; every other prop goes to the field.
+ * step. A comma is read as the decimal point, unless it may be grouping
+ * thousands (`1,000`); text that is no number puts the value back. `value`
+ * with `onValueChange` controls it, `defaultValue` leaves it to itself.
+ * `className` places the whole box; every other prop goes to the field.
  */
 function NumberInput({
   value: controlled,
@@ -85,7 +103,7 @@ function NumberInput({
   /** The value typed so far, or the value when nothing typed is a number. */
   const current = () => {
     if (text === null || text.trim() === "") return value;
-    const typed = Number(text);
+    const typed = parseTyped(text);
     return Number.isFinite(typed) ? snap(typed) : value;
   };
   const stepBy = (delta: number) => set(snap(current() + delta));
@@ -188,8 +206,14 @@ function NumberInput({
         ref={field}
         type="text"
         role="spinbutton"
+        // iOS's digit and decimal pads have no minus key, so a field that
+        // can go below zero keeps the full keyboard.
         inputMode={
-          Number.isInteger(step) && (min ?? 0) >= 0 ? "numeric" : "decimal"
+          min === undefined || min < 0
+            ? undefined
+            : Number.isInteger(step)
+              ? "numeric"
+              : "decimal"
         }
         autoComplete="off"
         aria-valuenow={value}
