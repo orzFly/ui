@@ -924,10 +924,24 @@ describe("ColorPickerPopover", () => {
 
   it("opens from the default trigger, which shows the value", () => {
     render(<ColorPickerPopover value="#3b82f6" />);
-    const trigger = screen.getByRole("button", { name: "Pick colour" });
+    const trigger = screen.getByRole("button", {
+      name: "Pick colour: #3b82f6",
+    });
     expect(trigger.textContent).toContain("#3b82f6");
     openWith(trigger);
     expect(textField()).toHaveProperty("value", "#3b82f6");
+  });
+
+  it("names the default trigger by its label and the value it shows", () => {
+    render(<ColorPickerPopover value="#3b82f6" aria-label="Colour of Bug" />);
+    expect(
+      screen.getByRole("button", { name: "Colour of Bug: #3b82f6" }),
+    ).toBeTruthy();
+  });
+
+  it("names the default trigger by its label alone while it has no value", () => {
+    render(<ColorPickerPopover value="" aria-label="Colour of Bug" />);
+    expect(screen.getByRole("button", { name: "Colour of Bug" })).toBeTruthy();
   });
 
   it("opens from children, labelled", () => {
@@ -943,16 +957,15 @@ describe("ColorPickerPopover", () => {
   it("passes extra through to the panel", () => {
     render(<ColorPickerPopover value="#3b82f6" extra={<p>blur radius</p>} />);
     expect(screen.queryByText("blur radius")).toBeNull();
-    openWith(screen.getByRole("button", { name: "Pick colour" }));
+    openWith(screen.getByRole("button", { name: "Pick colour: #3b82f6" }));
     expect(screen.getByText("blur radius")).toBeTruthy();
   });
 
   it("disables the trigger", () => {
     render(<ColorPickerPopover value="#3b82f6" disabled />);
-    expect(screen.getByRole("button", { name: "Pick colour" })).toHaveProperty(
-      "disabled",
-      true,
-    );
+    expect(
+      screen.getByRole("button", { name: "Pick colour: #3b82f6" }),
+    ).toHaveProperty("disabled", true);
   });
 });
 

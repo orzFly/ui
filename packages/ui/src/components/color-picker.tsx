@@ -1631,7 +1631,10 @@ export interface ColorPickerPopoverProps extends ColorPickerProps {
   side?: "top" | "right" | "bottom" | "left";
   /** Replaces the default trigger; rendered through PopoverTrigger asChild, so one element. */
   children?: ReactElement;
-  /** On the trigger. Default "Pick colour". */
+  /**
+   * On the trigger. Default "Pick colour"; the default trigger follows it with the value it
+   * shows ("Pick colour: #3b82f6").
+   */
   "aria-label"?: string;
 }
 
@@ -1647,9 +1650,14 @@ export function ColorPickerPopover({
   ...picker
 }: ColorPickerPopoverProps) {
   const parsed = parseColor(picker.value);
+  // The default trigger's only words are the value, which a bare label would
+  // hide from a screen reader and from voice control; a caller's own trigger
+  // keeps the label as given.
+  const label =
+    children || !picker.value ? ariaLabel : `${ariaLabel}: ${picker.value}`;
   return (
     <Popover open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
-      <PopoverTrigger asChild aria-label={ariaLabel} disabled={picker.disabled}>
+      <PopoverTrigger asChild aria-label={label} disabled={picker.disabled}>
         {children ?? (
           <Button
             type="button"
