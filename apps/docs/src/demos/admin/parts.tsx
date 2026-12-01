@@ -36,6 +36,8 @@ export interface AdminContextValue {
   go: (place: Place) => void;
   /** Makes a change and says so in a toast, with Undo where the change can be taken back. */
   act: (action: Action, message: string) => void;
+  /** Makes a change that says nothing: a load that has come in. */
+  dispatch: (action: Action) => void;
 }
 
 export const AdminContext = createContext<AdminContextValue | null>(null);
