@@ -33,6 +33,22 @@ const EMPTY: TabNavResult = {
   column: false,
 };
 
+/** What a row of tabs calls its parts' words and the widths it sizes its box by. */
+export interface TabRowNames {
+  /** The `data-slot` of a part's own words, which the current one cuts short. */
+  words: string;
+  /** The custom property holding the box's width with every part laid out. */
+  full: string;
+  /** The one holding its width before the current part gives up any room. */
+  least: string;
+}
+
+const TAB_NAV: TabRowNames = {
+  words: "tab-nav-link-text",
+  full: "--tab-nav-full",
+  least: "--tab-nav-least",
+};
+
 const px = (value: string) => Number.parseFloat(value) || 0;
 
 /** Whether the box that lays `el` out is a flex column, past any `display: contents` between. */
@@ -55,10 +71,11 @@ function inColumn(el: HTMLElement): boolean {
 function linkWidths(
   el: HTMLElement,
   view: string,
+  slot: string,
 ): { width: number; narrowest?: number } {
   const own = outerWidth(el);
   const words = [...el.children].find(
-    (child) => child.getAttribute("data-slot") === "tab-nav-link-text",
+    (child) => child.getAttribute("data-slot") === slot,
   );
   if (!words) return { width: own };
   const shown = words.getBoundingClientRect().width;
@@ -74,25 +91,35 @@ function linkWidths(
 }
 
 /**
- * One TabNav's links on the shared overflow layer: they fold from the end,
- * the current one cut short and then last, and the TabNav's own box is sized
- * from the two widths that measures, so it never resizes with what it has
- * folded.
+ * One row of tabs on the shared overflow layer, a TabNav's links or a
+ * TabsList's tabs: they fold from the end, the current one cut short and
+ * then last, and the row's box is sized from the two widths that measures,
+ * so it never resizes with what it has folded.
  */
 export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
   /** Its widths are written: the box is sized from them. */
   measured = false;
+  /** The box's least width, its padding and border added. */
+  boxLeast = 0;
 
-  constructor() {
+  private readonly names: TabRowNames;
+
+  constructor(names: TabRowNames = TAB_NAV) {
     super(EMPTY);
+    this.names = names;
+  }
+
+  /** The box the parts and the ⋯ share, whose width is their room: the row itself. */
+  protected box(): HTMLElement | null {
+    return this.row;
   }
 
   protected override available(): number {
-    const row = this.row;
-    if (!row) return 0;
-    const style = getComputedStyle(row);
+    const box = this.box();
+    if (!box) return 0;
+    const style = getComputedStyle(box);
     return Math.floor(
-      row.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
+      box.clientWidth - px(style.paddingLeft) - px(style.paddingRight),
     );
   }
 
@@ -114,7 +141,7 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
         });
         continue;
       }
-      const { width, narrowest } = linkWidths(el, child.view);
+      const { width, narrowest } = linkWidths(el, child.view, this.names.words);
       parts.push({
         id: child.id,
         kind: "link",
@@ -138,9 +165,10 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
       currentName,
     });
     // Measured as nothing, it is out of sight: it keeps what it had.
-    if (layout.full <= 0 || !this.row) return this.result;
-    this.size(layout);
-    return { ...layout, column: inColumn(this.row) };
+    const box = this.box();
+    if (layout.full <= 0 || !box) return this.result;
+    this.size(box, layout);
+    return { ...layout, column: inColumn(box) };
   }
 
   protected override solved() {
@@ -152,9 +180,7 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
    * laid out, and the least before the current one folds. Written on every
    * measure, as a style that changes the padding may change nothing else.
    */
-  private size(layout: TabNavLayout) {
-    const row = this.row;
-    if (!row) return;
+  private size(row: HTMLElement, layout: TabNavLayout) {
     const style = getComputedStyle(row);
     const chrome =
       px(style.paddingLeft) +
@@ -167,8 +193,9 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
         row.style.setProperty(name, value);
       }
     };
-    write("--tab-nav-full", layout.full + chrome);
-    write("--tab-nav-least", layout.least + chrome);
+    write(this.names.full, layout.full + chrome);
+    write(this.names.least, layout.least + chrome);
+    this.boxLeast = layout.least + chrome;
   }
 }
 

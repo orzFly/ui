@@ -10,6 +10,8 @@ import {
 import { ToolbarButton } from "../src/components/toolbar.tsx";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+/** The strip a tab list stands in, which draws its band or its rule. */
+const strip = (list: Element) => list.closest("[data-slot=tabs-strip]");
 
 describe("Frame", () => {
   it("draws the card's colour in a key's edge, lifted, handing the card down as the ground", () => {
@@ -146,7 +148,7 @@ describe("Tabs on a Frame", () => {
     expect(list.closest("[data-frame-bar]")).not.toBeNull();
     // On the bar the band is the bar's: the strip stands in it at its full
     // height.
-    expect(classes(list)).toEqual(
+    expect(classes(strip(list))).toEqual(
       expect.arrayContaining([
         "in-data-frame-bar:-my-0.5",
         "in-data-frame-bar:border-0",
@@ -173,12 +175,12 @@ describe("Tabs on a Frame", () => {
         "border-x",
         "border-transparent",
         "-mb-px",
-        "data-[state=active]:border-key-edge",
-        "in-data-frame-bar:data-[state=active]:bg-background",
-        "data-[state=active]:font-semibold",
+        "data-current:border-key-edge",
+        "in-data-frame-bar:data-current:bg-background",
+        "data-current:font-semibold",
       ]),
     );
-    expect(classes(tab)).not.toContain("data-[state=active]:tab-line-cue");
+    expect(classes(tab)).not.toContain("data-current:tab-line-cue");
   });
 
   // A band whose current tab is cut out into the page, with no panel under it, reads as a tab
@@ -194,11 +196,11 @@ describe("Tabs on a Frame", () => {
     );
     const list = screen.getByRole("tablist");
     expect(list.dataset.variant).toBe("line");
-    expect(classes(list)).toContain("border-b");
-    expect(classes(list)).not.toContain("bg-key");
+    expect(classes(strip(list))).toContain("border-b");
+    expect(classes(strip(list))).not.toContain("bg-key");
     const tab = screen.getByRole("tab");
-    expect(classes(tab)).toContain("data-[state=active]:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-[state=active]:border-key-edge");
+    expect(classes(tab)).toContain("data-current:tab-line-cue");
+    expect(classes(tab)).not.toContain("data-current:border-key-edge");
   });
 
   it("leaves a line's tabs underlined, with no band", () => {
@@ -209,10 +211,10 @@ describe("Tabs on a Frame", () => {
         </TabsList>
       </Tabs>,
     );
-    expect(classes(screen.getByRole("tablist"))).not.toContain("bg-key");
+    expect(classes(strip(screen.getByRole("tablist")))).not.toContain("bg-key");
     const tab = screen.getByRole("tab");
-    expect(classes(tab)).toContain("data-[state=active]:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-[state=active]:border-key-edge");
+    expect(classes(tab)).toContain("data-current:tab-line-cue");
+    expect(classes(tab)).not.toContain("data-current:border-key-edge");
   });
 
   it("draws a line on a frame's bar when asked", () => {
@@ -227,7 +229,7 @@ describe("Tabs on a Frame", () => {
     );
     expect(screen.getByRole("tablist").dataset.variant).toBe("line");
     expect(classes(screen.getByRole("tab"))).toContain(
-      "data-[state=active]:tab-line-cue",
+      "data-current:tab-line-cue",
     );
   });
 });

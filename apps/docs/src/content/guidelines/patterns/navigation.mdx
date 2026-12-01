@@ -99,6 +99,14 @@ search, `flex-1 basis-0` and its bounds (`min-w-32 max-w-64`), and let a name tr
 `min-w-0 truncate`. Do not order them with shrink weights (`shrink-[…]`): the `TabNav` still takes
 a share of every shortfall and folds a section while the search has room to spare.
 
+A strip of `Tabs` folds the same way, framed or a line: the tabs that do not fit wait in a ⋯ at the
+strip's end, the current one last and cut short before it goes, and a tab picked there is the
+current one, back on the strip. The ⋯ stands beside the tab list rather than in it, so the arrow
+keys go between the tabs on the strip and Tab comes to the ⋯ after them. On a frame's lid, beside
+commands, the tabs give up their room down to the current one and the ⋯ before the bar moves a
+command into its own ⋯. Never scroll a strip of tabs sideways instead: a mouse has no way to see
+or reach what scrolled away.
+
 ## Switching between many places
 
 <Example of={ProjectSwitcher} />

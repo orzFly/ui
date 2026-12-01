@@ -177,7 +177,7 @@ const INTERNAL = {
   radioGroupItem: ["radio-group.tsx", "slot:radio-group-item"],
   selectTrigger: ["select.tsx", "slot:select-trigger"],
   selectItem: ["select.tsx", "slot:select-item"],
-  tabsTrigger: ["tabs.tsx", "slot:tabs-trigger"],
+  tabsTrigger: ["tabs.tsx", "TAB"],
   dropdownMenuItem: ["dropdown-menu.tsx", "slot:dropdown-menu-item"],
   highlightedInput: ["highlighted-input.tsx", "touch:h-field-touch border"],
   filterBox: [

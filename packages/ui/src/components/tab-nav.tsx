@@ -21,6 +21,7 @@ import {
   type TabNavMeta,
   TabNavStore,
 } from "./tab-nav/store.ts";
+import { ownText, ownWords } from "./tab-nav/words.tsx";
 
 /**
  * A row of links to an app's sections, drawn as a line of tabs: the current one is underlined
@@ -126,13 +127,8 @@ function defaultCurrentLabel(current: string) {
   return `More sections (current: ${current})`;
 }
 
-/** The text written straight into a node, leaving out its elements: an icon, a count. */
-function ownText(node: React.ReactNode): string {
-  return React.Children.toArray(node)
-    .filter((each) => typeof each === "string" || typeof each === "number")
-    .join("")
-    .trim();
-}
+/** The slot of a link's own words, which the current link cuts short. */
+const WORDS = "tab-nav-link-text";
 
 /**
  * One section's link. `current` marks the section the reader is in, which need not be the
@@ -186,8 +182,12 @@ function TabNavLink({
   const content = !part.registered
     ? children
     : child
-      ? React.cloneElement(child, undefined, ownWords(childProps.children, cut))
-      : ownWords(children, cut);
+      ? React.cloneElement(
+          child,
+          undefined,
+          ownWords(childProps.children, cut, WORDS),
+        )
+      : ownWords(children, cut, WORDS);
   return (
     <Comp
       ref={composed}
@@ -209,40 +209,6 @@ function TabNavLink({
       {content}
     </Comp>
   );
-}
-
-/**
- * A node's own words, each run of them in a box of its own (`tab-nav-link-text`),
- * cut short with an ellipsis under `cut`; its elements (an icon, a count) as they are.
- * A run of white space alone stays bare, as a flex box drops it.
- */
-function ownWords(node: React.ReactNode, cut: boolean): React.ReactNode[] {
-  const out: React.ReactNode[] = [];
-  let run = "";
-  const flush = () => {
-    if (run.trim() === "") out.push(run);
-    else {
-      out.push(
-        <span
-          key={`words-${out.length}`}
-          data-slot="tab-nav-link-text"
-          className={cut ? "min-w-0 truncate" : undefined}
-        >
-          {run}
-        </span>,
-      );
-    }
-    run = "";
-  };
-  for (const each of React.Children.toArray(node)) {
-    if (typeof each === "string" || typeof each === "number") run += each;
-    else {
-      if (run) flush();
-      out.push(each);
-    }
-  }
-  if (run) flush();
-  return out;
 }
 
 export { TabNav, TabNavLink };

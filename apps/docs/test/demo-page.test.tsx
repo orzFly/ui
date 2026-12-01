@@ -45,7 +45,9 @@ it("draws every control on a demo's bar at one size", async () => {
     act(() => root.unmount());
     host.remove();
   };
-  const bar = host.querySelector("[role=tablist]")?.parentElement;
+  const bar = host
+    .querySelector("[role=tablist]")
+    ?.closest("[data-slot=tabs-strip]")?.parentElement;
   if (!bar) throw new Error("no bar");
   const controls = [...bar.querySelectorAll(CONTROLS)].filter(
     // A part held out of sight for the ⋯ menu's measure, or a part's own part.
