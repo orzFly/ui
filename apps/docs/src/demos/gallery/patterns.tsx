@@ -59,7 +59,6 @@ import {
   ToolbarSeparator,
 } from "@orz/ui/components/toolbar";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
-import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isPlainClick } from "@orz/ui/lib/link";
 import {
   AlignCenterIcon,
@@ -69,7 +68,6 @@ import {
   BoldIcon,
   ChevronDownIcon,
   CodeIcon,
-  CopyIcon,
   ImageIcon,
   InboxIcon,
   ItalicIcon,
@@ -442,30 +440,17 @@ function SelectionActionBody() {
     <SelectionActionProvider>
       <Quotable />
       <SelectionAction<string>>
-        {({ text, dismiss }) => (
-          <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void copyToClipboard(text, "Copied");
-                dismiss();
-              }}
-            >
-              <CopyIcon />
-              Copy
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => {
-                toast("Quoted in your reply");
-                dismiss();
-              }}
-            >
-              <QuoteIcon />
-              Quote reply
-            </Button>
-          </>
+        {({ dismiss }) => (
+          <Button
+            size="sm"
+            onClick={() => {
+              toast("Quoted in your reply");
+              dismiss();
+            }}
+          >
+            <QuoteIcon />
+            Quote reply
+          </Button>
         )}
       </SelectionAction>
     </SelectionActionProvider>
