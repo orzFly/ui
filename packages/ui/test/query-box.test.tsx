@@ -1333,4 +1333,26 @@ describe("QueryBox · leading", () => {
     expect(classes).toContain("top-sunken-centre");
     expect(classes).not.toContain("top-1/2");
   });
+
+  it("fades what leads the field with a disabled field, which it sits outside", () => {
+    const utils = render(
+      <QueryBox<Past>
+        schema={todouSchema}
+        providers={PROVIDERS}
+        value=""
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        inputProps={{ "aria-label": "Search", disabled: true }}
+        leading={<svg data-glass="" />}
+      />,
+    );
+    const place = utils.container.querySelector("[data-glass]")
+      ?.parentElement as HTMLElement;
+    const root = place.closest("search") as HTMLElement;
+    expect(root.contains(utils.getByLabelText("Search"))).toBe(true);
+    expect(root.className.split(/\s+/)).toContain("group/query-box");
+    expect(place.className.split(/\s+/)).toContain(
+      "group-has-[input:disabled]/query-box:opacity-50",
+    );
+  });
 });

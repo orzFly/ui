@@ -703,12 +703,13 @@ export function QueryBox<R>({
   });
 
   return (
-    <search className={cn("relative", className)}>
+    <search className={cn("group/query-box relative", className)}>
       {leading !== undefined && (
-        // On the field's well, whose lit middle sits below the box's.
+        // On the field's well, whose lit middle sits below the box's, and
+        // faded with it when the field is disabled, as it is not inside it.
         <span
           aria-hidden
-          className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [&_svg]:size-3.5"
+          className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground group-has-[input:disabled]/query-box:opacity-50 raymond:group-has-[input:disabled]/query-box:opacity-100 [&_svg]:size-3.5"
         >
           {leading}
         </span>
