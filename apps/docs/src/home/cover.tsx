@@ -1,0 +1,34 @@
+import type { ReactNode } from "react";
+import { Command, installOf, LinkButton } from "../mdx.tsx";
+
+/**
+ * What the library is, how to install it and where to start, standing on the page's ground rather
+ * than in a card: the page's heading, `children` as its lede, the install line and the two ways in.
+ */
+export function HomeCover({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="min-w-0 px-5 pt-10 pb-6 md:px-10 lg:pt-14">
+      <h1 className="max-w-[20ch] text-balance font-semibold text-display tracking-tight md:text-display-wide">
+        {title}
+      </h1>
+      <p className="mt-4 max-w-[60ch] text-pretty text-muted-foreground text-prose-lg leading-prose">
+        {children}
+      </p>
+      <div className="mt-5 max-w-full font-mono" data-pagefind-ignore>
+        <Command command={installOf("@orz/ui").command} />
+      </div>
+      <div className="mt-5 flex flex-wrap gap-2" data-pagefind-ignore>
+        <LinkButton to="/start/">Get started</LinkButton>
+        <LinkButton to="/demos/gallery/" variant="outline">
+          Open the gallery
+        </LinkButton>
+      </div>
+    </div>
+  );
+}

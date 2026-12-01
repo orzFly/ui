@@ -1,10 +1,9 @@
 import site from "virtual:orz-site";
-import { ListIcon } from "lucide-react";
+import { TextLink } from "@orz/ui/components/text-link";
 import { Command } from "../mdx.tsx";
 import { pages } from "../pages.ts";
 import { BASE, Link } from "../router.tsx";
 import { storybookHref } from "../routes.ts";
-import { HomeModule } from "./module.tsx";
 
 const SKILL = "skills/orz-ui/SKILL.md";
 
@@ -51,47 +50,36 @@ function pageAt(route: string) {
   return page.meta;
 }
 
-const row =
-  "grid min-h-row grid-cols-[1.25rem_minmax(0,auto)_minmax(0,1fr)] items-start gap-x-2 px-2 py-1 transition-colors hover:bg-accent touch:min-h-touch";
-
-export function ForAgents({ className }: { className?: string }) {
+/** The route through the docs for an agent, numbered: each step's link, then what it holds. */
+export function ForAgents() {
   return (
-    <HomeModule icon={<ListIcon />} title="For agents" className={className}>
-      <ol className="text-ui" data-pagefind-ignore>
-        {STEPS.map((step, index) => {
-          const { title, description } =
-            step.kind === "page" ? pageAt(step.route) : step;
-          const body = (
-            <>
-              <span aria-hidden className="text-muted-foreground tabular-nums">
-                {index + 1}
-              </span>
-              <span className="font-medium text-primary">{title}</span>
-              <span className="line-clamp-2 text-muted-foreground">
-                {description}
-              </span>
-            </>
-          );
-          return (
-            <li key={title} className="border-b last:border-b-0">
+    <ol className="grid gap-3 leading-prose" data-pagefind-ignore>
+      {STEPS.map((step, index) => {
+        const { title, description } =
+          step.kind === "page" ? pageAt(step.route) : step;
+        return (
+          <li key={title} className="grid grid-cols-[1.5rem_minmax(0,1fr)]">
+            <span aria-hidden className="text-muted-foreground tabular-nums">
+              {index + 1}
+            </span>
+            <span className="min-w-0">
               {step.kind === "page" ? (
-                <Link to={step.route} className={row}>
-                  {body}
-                </Link>
+                <TextLink asChild>
+                  <Link to={step.route}>{title}</Link>
+                </TextLink>
               ) : (
-                <a href={step.href} className={row}>
-                  {body}
-                </a>
-              )}
+                <TextLink href={step.href}>{title}</TextLink>
+              )}{" "}
+              <span className="text-muted-foreground">{description}</span>
               {step.kind === "file" && step.command && (
-                <div className="pr-2 pb-1.5 pl-9 font-mono">
+                <span className="mt-1 block font-mono">
                   <Command command={step.command} />
-                </div>
+                </span>
               )}
-            </li>
-          );
-        })}
-      </ol>
-    </HomeModule>
+            </span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }

@@ -5,27 +5,34 @@ export const meta = {
   layout: "bare",
 };
 
-import { BoxesIcon, SparklesIcon } from "lucide-react";
-import { HomeModule } from "../home/module.tsx";
-import { HomeMosaic } from "../home/mosaic.tsx";
+import { HomeCover } from "../home/cover.tsx";
+import { ForAgents } from "../home/for-agents.tsx";
+import { HomePage } from "../home/home.tsx";
+import { HomeSection, HomeSheet } from "../home/sheet.tsx";
+import { HomeWindow } from "../home/window.tsx";
 
-<HomeMosaic>
+<HomePage>
   {/* Text on its own lines inside JSX would become a markdown paragraph, a <p> in the <p>. */}
-  <HomeModule icon={<SparklesIcon />} title="By AI, for AI" className="col-span-full">
-    <div className="grid gap-x-8 gap-y-3 p-3 text-ui leading-6 md:grid-cols-3">
-      <p><strong>By AI.</strong> Coding agents write every package here, and a person decides what ships.</p>
-      <p><strong>For AI.</strong> Agents build apps on it from its components as they are, and each guideline is written to be followed as written.</p>
-      <p><strong>For people.</strong> Those apps are tools someone keeps open all day, and every component answers to them.</p>
-    </div>
-  </HomeModule>
-  <HomeModule icon={<BoxesIcon />} title="Packages" className="col-span-full">
-    <div className="px-3">
+  <HomeCover title="Components for tools people live in all day.">A UI library by AI, for AI: React and Tailwind CSS v4 components, a theme store, and viewers for what tools produce. Dense with a mouse, generous with a thumb.</HomeCover>
+  <HomeWindow />
+  <HomeSheet>
+    <HomeSection title="By AI, for AI" wide>
+      <div className="grid gap-x-8 gap-y-3 leading-prose md:grid-cols-3">
+        <p><strong>By AI.</strong> Coding agents write every package here, and a person decides what ships.</p>
+        <p><strong>For AI.</strong> Agents build apps on it from its components as they are, and each guideline is written to be followed as written.</p>
+        <p><strong>For people.</strong> Those apps are tools someone keeps open all day, and every component answers to them.</p>
+      </div>
+    </HomeSection>
+    <HomeSection title="Packages">
 
 Every package shares one version and is published under the `@orz` scope on npm. `@orz/ui` is the
 core; the heavier pieces are packages of their own, so an app pays only for what it imports.
 
 <Packages />
 
-    </div>
-  </HomeModule>
-</HomeMosaic>
+    </HomeSection>
+    <HomeSection title="For agents">
+      <ForAgents />
+    </HomeSection>
+  </HomeSheet>
+</HomePage>
