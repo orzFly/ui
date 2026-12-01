@@ -201,6 +201,20 @@ describe("MediaControls", () => {
     expect(document.querySelector('[data-slot="media-buffered"]')).toBeNull();
   });
 
+  it("pads the time to an hour-long duration, and writes it alone in its own width", () => {
+    const { unmount } = renderBar({ time: 65, duration: 3725 });
+    expect(screen.getByText(wholeText("0:01:05 / 1:02:05"))).toBeTruthy();
+    unmount();
+    for (const duration of [Number.POSITIVE_INFINITY, Number.NaN]) {
+      const { unmount } = renderBar({ time: 3700, duration });
+      expect(screen.getByText("1:01:40")).toBeTruthy();
+      expect(screen.queryByText(/\//)).toBeNull();
+      unmount();
+    }
+    renderBar({ time: 125, duration: Number.POSITIVE_INFINITY });
+    expect(screen.getByText("2:05")).toBeTruthy();
+  });
+
   it("draws markers that seek to their time", () => {
     const { onSeek } = renderBar({
       markers: [{ time: 15, label: "Intro" }],

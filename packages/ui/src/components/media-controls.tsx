@@ -64,7 +64,7 @@ export type MediaMarker = { time: number; label: string };
 export type MediaControlsProps = {
   playing: boolean;
   time: number;
-  /** Seconds. Not finite while the media does not know it yet: the track is disabled, the time shows alone. */
+  /** Seconds. Not finite while the media does not know it yet: the track is disabled, the time shows alone, in its own width. */
   duration: number;
   speed: number;
   onToggle: () => void;
@@ -118,7 +118,9 @@ export function MediaControls({
   const [dragged, setDragged] = useState<number | null>(null);
   const known = Number.isFinite(duration) && duration >= 0;
   const shown = known ? Math.min(dragged ?? time, duration) : time;
-  const long = known && duration >= 3600;
+  // h:mm:ss is forced only to line up with a known duration of an hour or
+  // more; a time shown alone, a live stream's, takes its own width.
+  const long = known ? duration >= 3600 : shown >= 3600;
   const speeds = MEDIA_SPEEDS.includes(speed as (typeof MEDIA_SPEEDS)[number])
     ? MEDIA_SPEEDS
     : [...MEDIA_SPEEDS, speed].sort((a, b) => a - b);
