@@ -98,6 +98,7 @@ export const EncodingPicker = memo(function EncodingPicker({
 }) {
   const [query, setQuery] = useState("");
   const sections = useMemo(() => encodingSections(query), [query]);
+  const label = encodingLabel(value);
   return (
     <FilterMenu
       query={query}
@@ -133,9 +134,10 @@ export const EncodingPicker = memo(function EncodingPicker({
         // Its word starts where the column's text does, the key reaching into
         // the gap before it.
         className="orz-hex-encoding -ms-2 max-w-full"
-        aria-label="Text encoding"
+        // Names the value it shows, so a reader hears it and speech finds it.
+        aria-label={`Text encoding: ${label}`}
       >
-        <span className="orz-hex-encoding-value">{encodingLabel(value)}</span>
+        <span className="orz-hex-encoding-value">{label}</span>
         <ChevronDownIcon
           aria-hidden
           data-icon="inline-end"
