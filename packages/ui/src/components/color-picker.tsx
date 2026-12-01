@@ -1663,7 +1663,7 @@ export function ColorPickerPopover({
             type="button"
             variant="outline"
             size="sm"
-            className="pl-1 font-mono text-ui-sm raymond:pl-1.5"
+            className="justify-start pl-1 font-mono text-ui-sm raymond:pl-1.5"
           >
             <span
               aria-hidden

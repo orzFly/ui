@@ -932,6 +932,15 @@ describe("ColorPickerPopover", () => {
     expect(textField()).toHaveProperty("value", "#3b82f6");
   });
 
+  it("starts the default trigger's swatch and value at its leading edge, as a select does when a form stretches it", () => {
+    render(<ColorPickerPopover value="#3b82f6" />);
+    const trigger = screen.getByRole("button", {
+      name: "Pick colour: #3b82f6",
+    });
+    expect(trigger.className).toContain("justify-start");
+    expect(trigger.className).not.toContain("justify-center");
+  });
+
   it("names the default trigger by its label and the value it shows", () => {
     render(<ColorPickerPopover value="#3b82f6" aria-label="Colour of Bug" />);
     expect(
