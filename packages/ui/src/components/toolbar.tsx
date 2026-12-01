@@ -1161,17 +1161,17 @@ function ToolbarSpacer({
   );
 }
 
+/** A Separator's props, less the word a horizontal rule may carry: a toolbar's stands upright. */
+type ToolbarSeparatorProps = React.ComponentProps<
+  typeof SeparatorPrimitive.Root
+> & { purpose?: SeparatorPurpose };
+
 /**
  * A rule between groups of commands, etched under raymond as every
  * Separator is. In a toolbar one that would part nothing (at an end, beside
  * a spacer or the ⋯, after another) is not drawn, and the ⋯ menu parts what
  * it held at the same place.
  */
-/** A Separator's props, less the word a horizontal rule may carry: a toolbar's stands upright. */
-type ToolbarSeparatorProps = React.ComponentProps<
-  typeof SeparatorPrimitive.Root
-> & { purpose?: SeparatorPurpose };
-
 function ToolbarSeparator(props: ToolbarSeparatorProps) {
   const item = React.useContext(ToolbarItemContext);
   if (item?.surface === "overflow") return <DropdownMenuSeparator />;

@@ -3,27 +3,6 @@ import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { EmptyState } from "./empty-state.tsx";
 
-/**
- * `LoadFailure` occupies a surface that has nothing to display;
- * `RefreshFailure` sits above content retained after a transient refresh
- * failure. Both take the raw error as `detail`, shown in the message's `title`
- * rather than in the sentence, and offer a retry for only the failed read. A
- * failure here does not recover by itself — unlike a connection banner, which
- * heals once the server is back — so the exit has to be a control, not a
- * promise.
- *
- * `size` scales the whole row — message and button together — because `xs`
- * exists for `text-ui-sm` surfaces sitting in 16px contexts, where an inherited
- * size would strand the message at body scale next to a proportioned button;
- * `sm` stays inheriting for body-scale surfaces. `className` merges last for
- * margins and one-off adjustments.
- *
- * `orientation` draws `LoadFailure` as an `EmptyState` in the destructive tone instead of the
- * line, for a failure that fills its pane (`vertical`) or stands for a section among others
- * (`horizontal`): `icon` for the place, `message` as its title and `detail` shown beneath it,
- * since a pane has the room a line lacks and a touch screen has no hover to show a `title`.
- * `size` applies to the line only; `EmptyState` sizes its own text per orientation.
- */
 function FailureRow({
   message,
   detail,
@@ -68,6 +47,28 @@ function FailureRow({
     </div>
   );
 }
+
+/**
+ * `LoadFailure` occupies a surface that has nothing to display;
+ * `RefreshFailure` sits above content retained after a transient refresh
+ * failure. Both take the raw error as `detail`, shown in the message's `title`
+ * rather than in the sentence, and offer a retry for only the failed read. A
+ * failure here does not recover by itself — unlike a connection banner, which
+ * heals once the server is back — so the exit has to be a control, not a
+ * promise.
+ *
+ * `size` scales the whole row — message and button together — because `xs`
+ * exists for `text-ui-sm` surfaces sitting in 16px contexts, where an inherited
+ * size would strand the message at body scale next to a proportioned button;
+ * `sm` stays inheriting for body-scale surfaces. `className` merges last for
+ * margins and one-off adjustments.
+ *
+ * `orientation` draws `LoadFailure` as an `EmptyState` in the destructive tone instead of the
+ * line, for a failure that fills its pane (`vertical`) or stands for a section among others
+ * (`horizontal`): `icon` for the place, `message` as its title and `detail` shown beneath it,
+ * since a pane has the room a line lacks and a touch screen has no hover to show a `title`.
+ * `size` applies to the line only; `EmptyState` sizes its own text per orientation.
+ */
 export function LoadFailure({
   message,
   detail,
@@ -133,6 +134,11 @@ export function LoadFailure({
   );
 }
 
+/**
+ * A refresh that failed above content kept from before: the line names `what` and says the
+ * saved data stays on screen. `detail`, `onRetry`, `retrying`, `size` and `className` work as on
+ * `LoadFailure`.
+ */
 export function RefreshFailure({
   what,
   detail,

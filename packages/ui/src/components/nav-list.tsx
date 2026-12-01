@@ -93,12 +93,6 @@ function NavListItem({ className, ...props }: React.ComponentProps<"li">) {
   return <li data-slot="nav-list-item" className={className} {...props} />;
 }
 
-/**
- * One place. `current` marks the place on screen and sets `aria-current`, `"page"` unless given
- * another token (`"location"` for a part of the document in view). `asChild` renders a router's
- * link, or a `button` for a place that is app state rather than a URL. `depth` indents a nested
- * place one step per level. Lead with an icon and end with a `NavListCount` as needed.
- */
 /** One step of indent per level of nesting, past the row's own padding. */
 const indent = (
   depth: number,
@@ -114,6 +108,12 @@ const LINK: Record<NavListVariant, string> = {
   rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px] ${ROW_ICONS}`,
 };
 
+/**
+ * One place. `current` marks the place on screen and sets `aria-current`, `"page"` unless given
+ * another token (`"location"` for a part of the document in view). `asChild` renders a router's
+ * link, or a `button` for a place that is app state rather than a URL. `depth` indents a nested
+ * place one step per level. Lead with an icon and end with a `NavListCount` as needed.
+ */
 function NavListLink({
   className,
   current,
