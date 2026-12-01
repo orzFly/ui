@@ -63,8 +63,9 @@ type TreeAlign = "nearest" | "start" | "center";
 /** Scrolling a tree on the app's word. */
 export interface TreeHandle {
   /**
-   * Opens the way to `id` and scrolls its row into sight below the pins. Moves neither the
-   * focus nor `current`; does nothing for an id the tree does not hold.
+   * Opens the way to `id` and scrolls its row into sight below the pins, or below its section's
+   * heading when it is the section's first row. Moves neither the focus nor `current`; does
+   * nothing for an id the tree does not hold.
    */
   scrollToItem(id: string, align?: TreeAlign): void;
   /** Opens the rename field on `id`: its ancestors open, it scrolls into view, the field takes the focus. */
@@ -774,13 +775,17 @@ function Tree<T extends TreeNode<T>>({
     const scroller = scrollerOf(el);
     if (!scroller && !page) return;
     const view = viewOf(el, scroller);
-    // A section's heading pins over its branches.
+    // A section's heading pins over its branches; with no pins, the heading
+    // over a section's first root still comes into sight with it.
     const row = rows[index];
     const ancestors =
       (row?.level ?? 1) - 1 + (row?.section === undefined ? 0 : 1);
-    const inset = stickyBranches
-      ? Math.min(ancestors, maxPins(height, view.height)) * height
-      : 0;
+    const above = stickyBranches
+      ? ancestors
+      : rows[index - 1]?.kind === "heading"
+        ? 1
+        : 0;
+    const inset = Math.min(above, maxPins(height, view.height)) * height;
     const top = revealTop(index, height, view, inset, align);
     if (top !== undefined) scrollBy(el, scroller, top - view.top);
   };

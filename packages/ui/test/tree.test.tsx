@@ -2271,6 +2271,36 @@ describe("Tree, in sections", () => {
       expect(pinned?.hasAttribute("data-pinned")).toBe(true);
     });
 
+    describe("with no pins, keeps a section's heading in sight over its first row", () => {
+      it("on Home", () => {
+        render(long());
+        act(() => item("folder a").focus());
+        press("End");
+        expect(layout.state.scrollTop).toBe(303 * H - VIEWPORT);
+        press("Home");
+        expect(focused()).toBe(item("folder a"));
+        expect(layout.state.scrollTop).toBe(0);
+      });
+
+      it("on ↑", () => {
+        render(long());
+        scrollTo(103 * H);
+        act(() => item("b.f.0").focus());
+        press("ArrowUp");
+        expect(focused()).toBe(item("folder b"));
+        expect(layout.state.scrollTop).toBe(101 * H);
+      });
+
+      it("on scrollToItem", () => {
+        const handle = React.createRef<TreeHandle>();
+        render(long({ handle }));
+        act(() => handle.current?.scrollToItem("b.f", "start"));
+        expect(layout.state.scrollTop).toBe(101 * H);
+        act(() => handle.current?.scrollToItem("b.f.0", "start"));
+        expect(layout.state.scrollTop).toBe(103 * H);
+      });
+    });
+
     it("takes a drag over a heading into its section", () => {
       const onMove = vi.fn();
       render(renderTree({ items: SECTIONED, onMove }));
