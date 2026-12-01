@@ -114,12 +114,12 @@ export function Person({ login }: { login: string }) {
 /** Whether a member signs in with a second step; Off in the warning colour. */
 export function TwoStep({ on }: { on: boolean }) {
   return on ? (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="flex items-center gap-1.5">
       <ShieldCheckIcon className="size-4 text-success" aria-hidden />
       On
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 text-warning">
+    <span className="flex items-center gap-1.5 text-warning">
       <ShieldOffIcon className="size-4" aria-hidden />
       Off
     </span>

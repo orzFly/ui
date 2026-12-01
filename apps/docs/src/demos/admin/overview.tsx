@@ -267,7 +267,7 @@ function MembersByRole() {
           {ROLES.map((role) => (
             <li
               key={role}
-              className="col-span-full grid grid-cols-subgrid touch:min-h-touch touch:items-center"
+              className="col-span-full grid grid-cols-subgrid items-center touch:min-h-touch"
             >
               <TextLink
                 asChild
