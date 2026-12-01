@@ -71,7 +71,7 @@ export const UiAndTerminal: Story = {
 
 /**
  * Custom themes lead the list. "Custom themes…" opens the editor on a new
- * theme, and a row's edit button opens it on that theme; Driftwood's base is
+ * theme, and a row's ✎ opens it on that theme; Driftwood's base is
  * missing, so it is only reachable from the editor's own list.
  */
 export const CustomThemes: Story = {

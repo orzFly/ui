@@ -59,11 +59,14 @@ import { Switch } from "../src/components/switch.tsx";
 import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
+import { ThemeMenu } from "../src/components/theme-menu.tsx";
 import {
   Toolbar,
   ToolbarButton,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
+import { ThemeProvider } from "../src/theme/index.ts";
+import { store, sunrise } from "./theme-helpers.ts";
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
 // class, which node:fs refuses as a file URL.
@@ -298,6 +301,37 @@ describe("touch sizes", () => {
     // Hidden only where a pointer can hover to bring it up.
     expect(classesOf(remove)).toContain("can-hover:invisible");
     expect(classesOf(remove)).not.toContain("invisible");
+  });
+
+  it("ThemeMenu's custom rows keep their ✎ to a hit area, always shown on touch", () => {
+    const themes = store();
+    themes.setCustomThemes([sunrise]);
+    try {
+      render(
+        <ThemeProvider store={themes}>
+          <ThemeMenu onCustomize={() => {}} />
+        </ThemeProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+      const row = screen
+        .getAllByRole("option")
+        .find((el) => el.textContent === "Sunrise") as HTMLElement;
+      expect(classesOf(row)).toContain("touch:min-h-touch");
+      const edit = row.querySelector(
+        "[data-slot=theme-menu-edit]",
+      ) as HTMLElement;
+      expectHitAreaOnly(edit);
+      // Hidden only where a pointer can hover onto the row to bring it up.
+      expect(classesOf(edit)).toEqual(
+        expect.arrayContaining([
+          "can-hover:invisible",
+          "can-hover:group-data-highlighted/option:visible",
+        ]),
+      );
+      expect(classesOf(edit)).not.toContain("invisible");
+    } finally {
+      themes.dispose();
+    }
   });
 
   it("FilterMenu rows are the touch spacing tall; its search field keeps 16px text", () => {
