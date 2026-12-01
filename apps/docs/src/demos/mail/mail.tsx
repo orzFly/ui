@@ -126,6 +126,18 @@ function senders(thread: InboxThread): string {
     .join(", ");
 }
 
+/** Where the focus stood among the threads shown, before a change that may take its row away. */
+interface Place {
+  /** The threads shown before the change, in order. */
+  order: string[];
+  /** Where the first thread the change touched stood in `order`. */
+  at: number;
+  /** Asked through the confirm, which hands the focus on as it closes. */
+  confirmed: boolean;
+  /** The open thread the change closes: Back closes it a moment later, and shows a phone the list. */
+  closing: string | null;
+}
+
 /** A search as it was submitted: the query, and the mailbox as it stood then. */
 interface Search {
   query: string;
@@ -516,6 +528,8 @@ function ThreadList({
               <EmptyState
                 icon={InboxIcon}
                 title={`Nothing in ${place.title}`}
+                // Takes the focus when the last thread shown goes.
+                tabIndex={-1}
                 action={
                   (place.query === "in:sent" ||
                     place.query === "in:drafts") && (
@@ -525,7 +539,7 @@ function ThreadList({
                     </Button>
                   )
                 }
-                className="px-4 py-12"
+                className="px-4 py-12 outline-none"
               >
                 {place.empty}
               </EmptyState>
@@ -533,6 +547,7 @@ function ThreadList({
               <EmptyState
                 icon={InboxIcon}
                 title="No conversations match"
+                tabIndex={-1}
                 action={
                   <Button variant="outline" asChild>
                     <PlaceLink query={DEFAULT_QUERY} onShow={onSearch}>
@@ -540,7 +555,7 @@ function ThreadList({
                     </PlaceLink>
                   </Button>
                 }
-                className="px-4 py-12"
+                className="px-4 py-12 outline-none"
               >
                 Nothing matches{" "}
                 <code className="font-mono">{search.query}</code>. Try fewer
@@ -675,6 +690,50 @@ export function Mail() {
     openThread(row.id);
   };
 
+  const focusRow = (id: string) =>
+    document
+      .querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"] a`)
+      ?.focus();
+  // A key, the open thread's own buttons, or a confirmed delete can take the element that had the
+  // focus with the thread: its row, its pane, the dialog. The focus goes to the row now in the
+  // first one's place, else the one before it, else to the empty state that stands in for the
+  // list. The selection bar's own moves hand its focus to its checkbox, so they note no place.
+  const place = useRef<Place | null>(null);
+  const keepPlace = (ids: string[], confirmed = false) => {
+    const order = [...visible.current];
+    const at = order.findIndex((id) => ids.includes(id));
+    const closing = open !== null && ids.includes(open) ? open : null;
+    place.current = at === -1 ? null : { order, at, confirmed, closing };
+  };
+  const stillOpen = (kept: Place) =>
+    kept.closing !== null && kept.closing === open;
+  const takePlace = () => {
+    const kept = place.current;
+    place.current = null;
+    if (!kept) return;
+    const { order, at } = kept;
+    const now = new Set(visible.current);
+    const id = [...order.slice(at), ...order.slice(0, at).reverse()].find(
+      (each) => now.has(each),
+    );
+    if (id !== undefined) focusRow(id);
+    else {
+      listScroll.current
+        ?.querySelector<HTMLElement>("[data-slot=empty-state]")
+        ?.focus({ preventScroll: true });
+    }
+  };
+  // After the commit that shows the change, and the thread it closes closed. Focus that is still
+  // somewhere then is the user's, and stays.
+  useLayoutEffect(() => {
+    const kept = place.current;
+    if (kept === null || kept.confirmed || stillOpen(kept)) return;
+    const active = document.activeElement;
+    if (active === null || active === document.body || !active.isConnected) {
+      takePlace();
+    } else place.current = null;
+  });
+
   /** Applies `patch`, and says so in a toast whose Undo takes back exactly that. */
   const act = (ids: string[], patch: ThreadChange, message: string) => {
     if (ids.length === 0) return;
@@ -703,6 +762,7 @@ export function Mail() {
     setConfirming(true);
   };
   const deleteForever = () => {
+    keepPlace(deleting, true);
     if (open !== null && deleting.includes(open)) closeThread();
     setState((was) => changeThreads(was, deleting, { gone: true })[0]);
     setSelected(new Set());
@@ -837,10 +897,6 @@ export function Mail() {
     const row = document.activeElement?.closest<HTMLElement>("[data-thread]");
     return row?.dataset.thread ? [row.dataset.thread] : [];
   };
-  const focusRow = (id: string) =>
-    document
-      .querySelector<HTMLElement>(`[data-thread="${CSS.escape(id)}"] a`)
-      ?.focus();
   const step = (by: 1 | -1) => {
     const ids = visible.current;
     const at = open ?? targets()[0];
@@ -874,14 +930,17 @@ export function Mail() {
         }
         return;
       case "archive":
+        keepPlace(ids);
         return move(ids, "archive");
       case "trash":
         if (one && folderOf(one) === "trash") return askDeleteForever(ids);
+        keepPlace(ids);
         return move(ids, "trash");
       case "star":
         if (one) star(one.id);
         return;
       case "unread":
+        keepPlace(ids);
         return markRead(ids, true);
       case "read":
         return markRead(ids, false);
@@ -984,11 +1043,23 @@ export function Mail() {
                 scrollRef={threadScroll}
                 actions={{
                   onBack: closeThread,
-                  onArchive: () => move([thread.id], "archive"),
-                  onTrash: () => move([thread.id], "trash"),
-                  onRestore: () => move([thread.id], "inbox"),
+                  onArchive: () => {
+                    keepPlace([thread.id]);
+                    move([thread.id], "archive");
+                  },
+                  onTrash: () => {
+                    keepPlace([thread.id]);
+                    move([thread.id], "trash");
+                  },
+                  onRestore: () => {
+                    keepPlace([thread.id]);
+                    move([thread.id], "inbox");
+                  },
                   onDeleteForever: () => askDeleteForever([thread.id]),
-                  onUnread: () => markRead([thread.id], true),
+                  onUnread: () => {
+                    keepPlace([thread.id]);
+                    markRead([thread.id], true);
+                  },
                   onStar: () => star(thread.id),
                   onLabel: (label, on) =>
                     setState(
@@ -1058,6 +1129,14 @@ export function Mail() {
           }
           destructive
           onConfirm={deleteForever}
+          onCloseAutoFocus={(event) => {
+            const kept = place.current;
+            if (!kept?.confirmed) return;
+            event.preventDefault();
+            // Left to the effect above while the thread it closes is still open.
+            kept.confirmed = false;
+            if (!stillOpen(kept)) takePlace();
+          }}
         />
       </ContentRenderers>
     </TooltipProvider>

@@ -754,6 +754,8 @@ describe("mail", () => {
     expect(subjects(container)).not.toContain(
       "Touch sizes for the toolbar icons",
     );
+    // Its pane went with it: the row now in its place has the focus.
+    expect(document.activeElement).toBe(rows(container)[0]);
     expect(document.body.textContent).toContain("Conversation archived");
     await undo();
     expect(subjects(container)[0]).toBe("Touch sizes for the toolbar icons");
@@ -885,11 +887,15 @@ describe("mail", () => {
     await answer("Cancel");
     expect(subjects(container)).toContain(subject);
 
+    const at = subjects(container).indexOf(subject);
     await click(forever());
     await answer("Delete forever");
     expect(subjects(container)).not.toContain(subject);
     await toastsDrawn();
     expect(document.body.textContent).toContain("Conversation deleted forever");
+    // Its opener went with the selection: the row now in its place has the focus.
+    const left = rows(container);
+    expect(document.activeElement).toBe(left[Math.min(at, left.length - 1)]);
   });
 
   it("says a failed refresh above the list it keeps, and Retry checks again", async () => {
@@ -916,8 +922,14 @@ describe("mail", () => {
     expect(document.activeElement).toBe(rows(container)[0]);
     await press("j");
     expect(document.activeElement).toBe(rows(container)[1]);
+    const after = subjects(container)[2];
     await press("e");
     expect(subjects(container)).not.toContain("Release 0.9.0: changelog draft");
+    // The row now in its place takes the focus, so the next E archives it.
+    expect(document.activeElement).toBe(rows(container)[1]);
+    expect(subjects(container)[1]).toBe(after);
+    await press("e");
+    expect(subjects(container)).not.toContain(after);
 
     await press("?");
     expect(document.querySelector("[role=dialog]")?.textContent).toContain(
@@ -1490,6 +1502,47 @@ describe("tasks", () => {
     expect(keys(container)).not.toContain("T-60");
     await toastsDrawn();
     expect(document.body.textContent).toContain("Deleted T-60");
+  });
+
+  it("hands the focus of a row its menu takes away to the row now in its place", async () => {
+    const container = await draw(Tasks, WIDTHS.desktop);
+    const [first, second, third] = keys(container);
+    if (!first || !second || !third) throw new Error("too few tasks");
+    const link = (key: string) => row(container, key)?.querySelector("a");
+    const pick = async (key: string, name: string) => {
+      await openMenu(
+        container.querySelector(`[aria-label='Actions for ${key}']`),
+      );
+      await click(
+        [...document.querySelectorAll("[role=menuitem]")].find(
+          (each) => each.textContent === name,
+        ),
+      );
+    };
+
+    await pick(first, "Close");
+    expect(keys(container)).not.toContain(first);
+    expect(document.activeElement).toBe(link(second));
+
+    await pick(second, "Delete…");
+    await click(button(dialog() ?? document, "Delete task"));
+    await wait(0);
+    expect(keys(container)).not.toContain(second);
+    expect(document.activeElement).toBe(link(third));
+  });
+
+  it("hands the focus of the bar's buttons to the row now in the first one's place", async () => {
+    const container = await draw(Tasks, WIDTHS.desktop);
+    const [first, second, third] = keys(container);
+    if (!first || !second || !third) throw new Error("too few tasks");
+    await select(container, first);
+    await select(container, second);
+    button(container, "Close 2 tasks")?.focus();
+    await click(button(container, "Close 2 tasks"));
+    expect(keys(container)[0]).toBe(third);
+    expect(document.activeElement).toBe(
+      row(container, third)?.querySelector("a"),
+    );
   });
 
   describe("on the board", () => {

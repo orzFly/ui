@@ -667,6 +667,74 @@ describe.each(["dialog", "sheet"] as const)(
   },
 );
 
+/** Two rows, the first deleted once a confirm says so, which takes its button away. */
+function DeletedRow() {
+  const [rows, setRows] = useState(["draft.md", "notes.txt"]);
+  const [open, setOpen] = useState(false);
+  const next = useRef<HTMLButtonElement>(null);
+  return (
+    <>
+      {rows.map((name) => (
+        <button
+          key={name}
+          ref={name === "notes.txt" ? next : undefined}
+          type="button"
+          onClick={() => setOpen(true)}
+        >
+          {name}
+        </button>
+      ))}
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Delete draft.md?"
+        confirmLabel="Delete"
+        onConfirm={() => {
+          setRows((all) => all.slice(1));
+          setOpen(false);
+        }}
+        onCloseAutoFocus={(event) => {
+          if (rows[0] === "draft.md") return;
+          event.preventDefault();
+          next.current?.focus();
+        }}
+      />
+    </>
+  );
+}
+
+describe("a confirm whose action takes its opener away", () => {
+  it("hands the focus where its caller sends it as it closes", async () => {
+    render(<DeletedRow />);
+    const row = screen.getByRole("button", { name: "draft.md" });
+    row.focus();
+    fireEvent.click(row);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "notes.txt" }),
+      ),
+    );
+  });
+
+  it("still hands it back to the opener when the caller lets it", async () => {
+    render(<DeletedRow />);
+    const row = screen.getByRole("button", { name: "draft.md" });
+    row.focus();
+    fireEvent.click(row);
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(row));
+  });
+});
+
 /** A part of the page rendered into another document, asking from there. */
 function AskedElsewhere({ body }: { body: HTMLElement }) {
   const [open, setOpen] = useState(false);

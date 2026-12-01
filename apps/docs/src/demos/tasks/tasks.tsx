@@ -41,7 +41,13 @@ import {
   PlusIcon,
   XIcon,
 } from "lucide-react";
-import { useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { toast } from "sonner";
 import {
   boardColumns,
@@ -95,6 +101,16 @@ const useWide = () =>
     () => matchMedia(WIDE).matches,
     () => true,
   );
+
+/** Where the focus stood among the tasks shown, before a change that may take its row away. */
+interface Place {
+  /** The tasks shown before the change, in order. */
+  order: number[];
+  /** Where the first task the change touched stood in `order`. */
+  at: number;
+  /** Asked through the confirm, which hands the focus on as it closes. */
+  confirmed: boolean;
+}
 
 /** A search as it was run: the filters, and the tasks as they stood then. */
 interface Search {
@@ -179,6 +195,47 @@ export function Tasks() {
     parse: Number,
   });
 
+  // A change can take the element that had the focus with it: the row, the row's menu, the bar's
+  // buttons, the confirm that asked. The focus goes to the row now in the first changed one's
+  // place, else the one before it, else to the empty state that stands in for the list.
+  const list = useRef<HTMLElement>(null);
+  const place = useRef<Place | null>(null);
+  const keepPlace = (ids: number[], confirmed = false) => {
+    place.current = null;
+    const active = document.activeElement;
+    // Focus anywhere else, in the details say, outlives the change.
+    const held =
+      active !== null &&
+      (confirmed ||
+        list.current?.contains(active) ||
+        active.closest("[role=menu]") !== null);
+    if (!held) return;
+    const order = shown.map((each) => each.id);
+    const at = order.findIndex((id) => ids.includes(id));
+    if (at !== -1) place.current = { order, at, confirmed };
+  };
+  const takePlace = () => {
+    const kept = place.current;
+    place.current = null;
+    const root = list.current;
+    if (!kept || !root) return;
+    const { order, at } = kept;
+    const link = [...order.slice(at), ...order.slice(0, at).reverse()]
+      .map((id) => root.querySelector<HTMLElement>(`[data-task="${id}"] a`))
+      .find((each) => each !== null);
+    const target =
+      link ?? root.querySelector<HTMLElement>("[data-slot=empty-state]");
+    target?.focus({ preventScroll: true });
+  };
+  // After the commit that shows the change. Focus that is still somewhere is the user's, and stays.
+  useLayoutEffect(() => {
+    if (place.current === null || place.current.confirmed) return;
+    const active = document.activeElement;
+    if (active === null || active === document.body || !active.isConnected) {
+      takePlace();
+    } else place.current = null;
+  });
+
   const openCounts: Record<string, number> = {};
   for (const task of tasks) {
     if (task.assignee && isOpen(task)) {
@@ -190,6 +247,7 @@ export function Tasks() {
   const change = (ids: number[], patch: TaskChange, message: string) => {
     if (ids.length === 0) return;
     const [changed, undo] = changeTasks(tasksRef.current, ids, patch);
+    keepPlace(ids);
     setTasks(changed);
     selection.clear();
     toast(message, {
@@ -223,6 +281,7 @@ export function Tasks() {
       filters,
     );
     tasksRef.current = next;
+    keepPlace(moved);
     setTasks(next);
     if (!leaving) return;
     toast(`Moved ${tasksNamed(moved)} to ${statusLabel(status)}`, {
@@ -241,6 +300,7 @@ export function Tasks() {
     setConfirming(true);
   };
   const confirmDelete = () => {
+    keepPlace(deleting, true);
     setConfirming(false);
     if (openId !== null && deleting.includes(openId)) closeTask();
     setTasks(deleteTasks(tasksRef.current, deleting));
@@ -297,6 +357,7 @@ export function Tasks() {
       >
         <Pane purpose="panel" asChild>
           <section
+            ref={list}
             aria-labelledby="tasks-title"
             className="flex min-w-0 flex-1 flex-col"
           >
@@ -353,6 +414,9 @@ export function Tasks() {
                   <EmptyState
                     icon={ListTodoIcon}
                     title="No tasks match"
+                    // Takes the focus when the last task shown goes.
+                    tabIndex={-1}
+                    className="outline-none"
                     action={
                       <Button
                         variant="outline"
@@ -528,6 +592,11 @@ export function Tasks() {
         confirmLabel={`Delete ${deleting.length === 1 ? "task" : `${deleting.length} tasks`}`}
         destructive
         onConfirm={confirmDelete}
+        onCloseAutoFocus={(event) => {
+          if (!place.current?.confirmed) return;
+          event.preventDefault();
+          takePlace();
+        }}
       />
       <NewTaskDialog
         labels={labels}
