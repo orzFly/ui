@@ -178,6 +178,10 @@ function Notifications({ releases }: { releases: readonly Release[] }) {
   );
 }
 
+/**
+ * The console's bar: its sections as a line of tabs laid on the bar's rule, the search and the
+ * account at the end.
+ */
 export function TopBar({
   releases,
   incidents,
@@ -204,10 +208,7 @@ export function TopBar({
       purpose="banner"
       edge="bottom"
       asChild
-      className={cn(
-        "flex items-center gap-2 px-2 py-1 md:gap-4 md:px-3",
-        className,
-      )}
+      className={cn("flex items-center gap-2 px-2 md:gap-4 md:px-3", className)}
     >
       <header>
         <IconButton label="Places" className="xl:hidden" onClick={onMenu}>
@@ -227,7 +228,7 @@ export function TopBar({
             </TabNavLink>
           ))}
         </TabNav>
-        <div className="ml-auto flex min-w-0 items-center gap-1 md:flex-1 md:justify-end">
+        <div className="ml-auto flex min-w-0 items-center gap-1 py-1 md:flex-1 md:justify-end">
           <ReleaseSearch className="max-w-md flex-1 max-md:hidden" />
           <Notifications releases={releases} />
           <DropdownMenu>
