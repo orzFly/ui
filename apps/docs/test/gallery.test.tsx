@@ -226,13 +226,16 @@ describe("gallery", () => {
     "ui-hex/Content": { file: "cache.bin", mark: "[role=application]" },
     "ui-json/Content": {
       file: "pipeline.yaml",
-      // A card shows the file's text first; the tree is a press of Source away.
-      show: (tile) =>
-        click(
+      // A card shows the file's text first; the tree is a press of Source away, once the
+      // renderer, fetched after the card's name, has put Source in the header.
+      show: async (tile) => {
+        const source = () =>
           [...tile.querySelectorAll("button")].find(
             (each) => each.textContent === "Source",
-          ),
-        ),
+          );
+        await until(() => source() !== undefined, "ui-json/Content's Source");
+        await click(source());
+      },
       mark: "[data-slot=json-view]",
     },
     "ui-mail/Content": {

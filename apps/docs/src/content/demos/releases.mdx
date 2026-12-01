@@ -1,0 +1,56 @@
+export const meta = {
+  title: "Releases",
+  description:
+    "A release console: releases narrowed from a sidebar and a search with qualifiers, picked in bulk and rolled out, and each one's plan, log, diff, recording, config, artifacts and notes beside the list.",
+  order: 0.75,
+  layout: "bare",
+  guidelines: [
+    {
+      route: "/guidelines/patterns/destructive-actions/",
+      where:
+        "Roll back, Promote, Retry and a tag act at once and offer Undo in their toast. Delete release… is the one step that asks, naming the release and what goes with it.",
+    },
+    {
+      route: "/guidelines/patterns/feedback/",
+      where:
+        "Each change says what happened to which release in a toast, Promoting web v5.11.1 to staging or Rolled back 2 releases, with Undo in it.",
+    },
+    {
+      route: "/guidelines/patterns/search/",
+      where:
+        "The search takes qualifiers, env:prod is:failed or by:@me, completes a tag in its colour and a person by their avatar, and offers back the searches run.",
+    },
+    {
+      route: "/guidelines/patterns/toolbars/",
+      where:
+        "Pick a row and the list's bar becomes what to do with the selection. Narrow the window: the filters drop into the ⋯ first, and Deploy stays to the last.",
+    },
+    {
+      route: "/guidelines/patterns/forms/",
+      where:
+        "In Overview, edit the plan and pick another release without saving: Keep editing holds the edits. Save plan stays off until something has changed, and the saved title reaches the list.",
+    },
+    {
+      route: "/guidelines/patterns/navigation/",
+      where:
+        "The sections, the sidebar's places and each release's title are links to this page's address for them, so a middle click opens any in a new tab and Back steps through them.",
+    },
+    {
+      route: "/guidelines/patterns/loading-empty-and-error/",
+      where:
+        "Pick a place in the sidebar for skeleton rows in the list's own columns. Search for what no release has for No releases match with Clear filters, and in Services billing's status page fails with Retry.",
+    },
+    {
+      route: "/guidelines/patterns/overlays/",
+      where:
+        "A row's ⋯ opens a menu and keeps the list in reach; Settings is a sheet from the right edge, and on a phone the places are a sheet from the left.",
+    },
+  ],
+};
+
+import { DemoPage } from "../../demos/demo-page.tsx";
+import { Releases } from "../../demos/releases/releases.tsx";
+
+<DemoPage>
+  <Releases />
+</DemoPage>
