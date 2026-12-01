@@ -11,8 +11,14 @@ const OWN = "data-selection-action";
 /** How long a touch press on the action may hold on to a selection it collapsed. */
 const PRESS_MS = 300;
 
-/** The gap between the selection's last line and the action under it. */
+/**
+ * The gap between the selection's last line and the action under it, or its
+ * first line and the action over it.
+ */
 const GAP = 6;
+
+/** The least room the floating action keeps from the window's edges. */
+const EDGE = 8;
 
 type Region = { value: () => unknown };
 
@@ -85,17 +91,58 @@ type Shown = {
   range: Range;
   value: unknown;
   region: Element;
-  /** Viewport coordinates of the action's top right corner; null for the bar on touch. */
-  at: { top: number; right: number } | null;
+  /** Where a mouse's action may float, in viewport coordinates; null for the bar on touch. */
+  at: Places | null;
 };
+
+type Places = {
+  /** The top of the place under the selection's last line. */
+  below: number;
+  /** The bottom of the place over its first line. */
+  above: number;
+  /** The right edge the action lines up to: the region's. */
+  right: number;
+  /** The selection's own top and bottom. */
+  top: number;
+  bottom: number;
+};
+
+/**
+ * The action's top and right edge, inside the window: under the selection,
+ * over it when the window ends below, and, when neither fits while the
+ * selection is in sight, as far down as the window lets it. A selection
+ * scrolled out of sight takes it along.
+ */
+function place(
+  at: Places,
+  size: { width: number; height: number },
+  view: { width: number; height: number },
+): { top: number; right: number } {
+  let top = at.below;
+  if (top + size.height > view.height - EDGE) {
+    if (at.above - size.height >= EDGE) top = at.above - size.height;
+    else if (at.bottom > 0 && at.top < view.height) {
+      top = Math.max(
+        EDGE,
+        Math.min(at.below, view.height - EDGE - size.height),
+      );
+    }
+  }
+  const right = Math.min(
+    Math.max(at.right, size.width + EDGE),
+    view.width - EDGE,
+  );
+  return { top, right };
+}
 
 /**
  * An action over text the reader selected inside one region (`useSelectionRegion`): a Quote
  * reply, a Comment, a Copy link to here. With a mouse it floats under the selection's last line
- * at the region's right edge; on touch, where the platform's own bubble floats against the
- * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
- * and when the selection runs out of its region or across two. A press on it keeps the selection
- * it would collapse, so the action still has it.
+ * at the region's right edge, or over its first line when the window ends below it, and stays
+ * inside the window; on touch, where the platform's own bubble floats against the selection, it
+ * is a bar along the window's foot. It stays away while a drag is still selecting, and when the
+ * selection runs out of its region or across two. A press on it keeps the selection it would
+ * collapse, so the action still has it.
  *
  * `children` draws the action from the selection: a `Button`, or several. It is the only way to
  * the action for a pointer; give it another way too (a row's menu), as a keyboard user selecting
@@ -140,6 +187,7 @@ function SelectionAction<T>({
         typeof window.matchMedia !== "function" ||
         window.matchMedia(POINTER_FINE).matches;
       const rect = range.getBoundingClientRect();
+      const first = range.getClientRects()[0] ?? rect;
       const frame = found.el.getBoundingClientRect();
       setShown({
         text: selection.toString(),
@@ -148,10 +196,13 @@ function SelectionAction<T>({
         region: found.el,
         at: fine
           ? {
-              // Never below the region: a selection ending on a block's last
+              // Never past the region: a selection ending on a block's last
               // character can report the empty line after it.
-              top: Math.min(rect.bottom, frame.bottom) + GAP,
+              below: Math.min(rect.bottom, frame.bottom) + GAP,
+              above: Math.max(first.top, frame.top) - GAP,
               right: frame.right,
+              top: rect.top,
+              bottom: rect.bottom,
             }
           : null,
       });
@@ -239,6 +290,22 @@ function SelectionAction<T>({
     };
   }, [decide]);
 
+  // Placed once drawn, before it is painted: where it fits takes its size.
+  const floating = React.useRef<HTMLDivElement>(null);
+  React.useLayoutEffect(() => {
+    const el = floating.current;
+    const at = shown?.at;
+    if (!el || !at) return;
+    const box = el.getBoundingClientRect();
+    const root = document.documentElement;
+    const { top, right } = place(at, box, {
+      width: root.clientWidth || window.innerWidth,
+      height: root.clientHeight || window.innerHeight,
+    });
+    el.style.top = `${top}px`;
+    el.style.left = `${right}px`;
+  });
+
   if (shown === null) return null;
 
   const dismiss = () => {
@@ -266,12 +333,13 @@ function SelectionAction<T>({
     shown.at ? (
       <div
         {...keep}
+        ref={floating}
         data-slot="selection-action"
+        // Moved left by its own width, so `left` is its right edge.
         className={cn(
           "fixed z-50 flex -translate-x-full gap-1 *:shadow-overlay",
           className,
         )}
-        style={{ top: shown.at.top, left: shown.at.right }}
       >
         {content}
       </div>
