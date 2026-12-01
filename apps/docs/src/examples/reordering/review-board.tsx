@@ -95,9 +95,10 @@ export function ReviewBoard() {
                             <DropdownMenuLabel>Move to</DropdownMenuLabel>
                             <DropdownMenuRadioGroup
                               value={column.id}
-                              onValueChange={(stage) =>
-                                move([id], { column: stage, index: 0 })
-                              }
+                              onValueChange={(stage) => {
+                                if (stage === column.id) return;
+                                move([id], { column: stage, index: 0 });
+                              }}
                             >
                               {Object.entries(STAGES).map(([stage, name]) => (
                                 <DropdownMenuRadioItem

@@ -107,9 +107,10 @@ function TaskCard({
               <DropdownMenuSubContent className="w-44">
                 <DropdownMenuRadioGroup
                   value={task.status}
-                  onValueChange={(status) =>
-                    onMove({ ids: [id], to: { column: status, index: 0 } })
-                  }
+                  onValueChange={(status) => {
+                    if (status === task.status) return;
+                    onMove({ ids: [id], to: { column: status, index: 0 } });
+                  }}
                 >
                   {STATUSES.map(({ value, label }) => (
                     <DropdownMenuRadioItem key={value} value={value}>

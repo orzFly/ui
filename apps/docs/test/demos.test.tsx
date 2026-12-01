@@ -1494,6 +1494,33 @@ describe("tasks", () => {
       expect(column(container, 1)[1]).toBe("T-60");
     });
 
+    it("moves a card to the top of the column its menu's Move to picks, and leaves it be in its own", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      const todo = column(container, 0);
+      const key = todo[4] ?? "";
+      const moveTo = async (stage: string) => {
+        await openMenu(
+          container.querySelector(`[aria-label='Actions for ${key}']`),
+        );
+        await openMenu(
+          [...document.querySelectorAll("[role=menuitem]")].find(
+            (each) => each.textContent === "Move to",
+          ),
+        );
+        await click(
+          [...document.querySelectorAll("[role=menuitemradio]")].find(
+            (each) => each.textContent === stage,
+          ),
+        );
+      };
+      await moveTo("To do");
+      expect(column(container, 0)).toEqual(todo);
+      await moveTo("In review");
+      expect(column(container, 0)).not.toContain(key);
+      expect(column(container, 2)[0]).toBe(key);
+    });
+
     it("carries the ticked cards together, and acts on them from the bar", async () => {
       history.replaceState(null, "", "/demos/tasks/?view=board");
       const container = await draw(Tasks, WIDTHS.desktop);
