@@ -109,6 +109,16 @@ describe("Board", () => {
     expect(link("a").getAttribute("href")).toBe("#a");
   });
 
+  it("is a group its label names, or the role its caller gives", () => {
+    const { unmount } = render(<Example />);
+    expect(screen.getByRole("group", { name: "Board" })).toBeTruthy();
+    unmount();
+    render(
+      <Board columns={[]} onMove={() => {}} role="region" aria-label="Pulls" />,
+    );
+    expect(screen.getByRole("region", { name: "Pulls" })).toBeTruthy();
+  });
+
   it("moves a card a column over with Alt and an arrow, keeps the focus on it, and says where it went", async () => {
     const onMove = vi.fn();
     render(<Example onMove={onMove} />);

@@ -757,7 +757,7 @@ function useBoard(part: string) {
  * `BoardCards`, each card a `BoardCard`. A card is dragged anywhere but its controls, lifted by a
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
  * card carries the others ticked with it. The component changes no data: `onMove` hears each
- * move, which `moveCards` applies.
+ * move, which `moveCards` applies. The board is a group, named by its `aria-label`.
  */
 function Board({
   columns,
@@ -837,10 +837,12 @@ function Board({
 
   return (
     <BoardContext.Provider value={context}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's, and holds its min-content width, so the board would not scroll sideways */}
       <div
         ref={rootRef}
         data-slot="board"
         data-selecting={selected.length > 0 ? "" : undefined}
+        role="group"
         className={cn(
           "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
           className,
