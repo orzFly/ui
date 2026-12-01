@@ -67,7 +67,7 @@ export function DeleteWithUndo() {
   const one = deleting.length === 1;
   return (
     <TooltipProvider>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         <List ref={inboxList} purpose="collection">
           {inbox.length > 0 ? (
             <ul>
