@@ -49,6 +49,30 @@ export function LoadMoreFooter({
   onLoadMore: () => void;
   focusRequested: RefObject<boolean>;
 }) {
+  const loadMore = useRef<HTMLButtonElement>(null);
+  const failed = useRef(false);
+  useEffect(() => {
+    // Until the load settles the click stays unspent: a failure hands it to
+    // LoadMoreFailure, which takes the focus to Retry with it.
+    if (error) {
+      failed.current = true;
+      return;
+    }
+    if (pending) return;
+    const retried = failed.current;
+    failed.current = false;
+    if (!focusRequested.current) return;
+    // Spent even when nothing moves: a caller that hides the footer with its
+    // last page leaves the flag set for the next footer it mounts.
+    focusRequested.current = false;
+    // Only a retry that succeeded took the focus away, with the Retry that
+    // held it. Load more keeps its own: the body holds the focus after a
+    // click that never focused it (Safari), and focusing Load more from
+    // there would scroll the list past the page it just added.
+    if (!retried || document.activeElement !== document.body) return;
+    loadMore.current?.focus();
+  });
+
   if (error) {
     return (
       <LoadMoreFailure
@@ -63,7 +87,7 @@ export function LoadMoreFooter({
 
   return (
     <div className="text-center">
-      <Button variant="outline" size="sm" onClick={onLoadMore}>
+      <Button ref={loadMore} variant="outline" size="sm" onClick={onLoadMore}>
         {pending ? "Loading…" : "Load more"}
       </Button>
     </div>
