@@ -73,7 +73,7 @@ export function ForAgents() {
               <span className="text-muted-foreground">{description}</span>
               {step.kind === "file" && step.command && (
                 <span className="mt-1 block font-mono">
-                  <Command command={step.command} />
+                  <Command command={step.command} wrap />
                 </span>
               )}
             </span>

@@ -154,7 +154,36 @@ function Install({ pkg }: { pkg: string }) {
 }
 
 /** An install line in running text, with a button that copies it. */
-export function Command({ command }: { command: string }) {
+export function Command({
+  command,
+  wrap = false,
+}: {
+  command: string;
+  /**
+   * Wraps a line too long for its box onto the next, a long word such as a URL anywhere, rather
+   * than scrolling it: for a command that is read whole before it is run.
+   */
+  wrap?: boolean;
+}) {
+  const copy = (
+    <CopyButton
+      text={command}
+      size="xs"
+      aria-label={`Copy ${command}`}
+      tooltip="Copy"
+      className={cn("text-muted-foreground", wrap && "ml-0.5 align-middle")}
+    />
+  );
+  // A wrapped line runs as text, so the button follows its last word rather than standing at the
+  // edge of the box the wrapping filled.
+  if (wrap) {
+    return (
+      <span className="wrap-anywhere">
+        <InlineCode>{command}</InlineCode>
+        {copy}
+      </span>
+    );
+  }
   return (
     // A line too long for its box scrolls sideways, and the button stays in view beside it. On
     // touch a hit area tall, so the copy buttons of install lines one above the other share no tap.
@@ -162,13 +191,7 @@ export function Command({ command }: { command: string }) {
       <span className="min-w-0 overflow-x-auto whitespace-nowrap">
         <InlineCode>{command}</InlineCode>
       </span>
-      <CopyButton
-        text={command}
-        size="xs"
-        aria-label={`Copy ${command}`}
-        tooltip="Copy"
-        className="text-muted-foreground"
-      />
+      {copy}
     </span>
   );
 }
@@ -227,7 +250,7 @@ function Packages() {
         {packages.map(({ name, description }) => (
           <TableRow key={name}>
             <TableCell>
-              <InlineCode>{name}</InlineCode>
+              <InlineCode className="whitespace-nowrap">{name}</InlineCode>
             </TableCell>
             <TableCell>{description}</TableCell>
           </TableRow>
