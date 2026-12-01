@@ -152,7 +152,7 @@ export function Details({
         )}
         <ToolbarButton intent="danger" onClick={actions.onRollback}>
           <Undo2Icon />
-          <ToolbarLabel>Roll back…</ToolbarLabel>
+          <ToolbarLabel>Roll back</ToolbarLabel>
         </ToolbarButton>
         <CopyButton text={release.commit} priority={-1}>
           <ToolbarLabel>Copy commit</ToolbarLabel>

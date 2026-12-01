@@ -124,7 +124,7 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   // Off until asked: a capture, a test and a visitor reading the home page all see a still list.
   const [live, setLive] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [phoneOpen, setPhoneOpen] = useState(place.release !== undefined);
+  const [phoneOpen, setPhoneOpen] = useState(false);
   const [tab, setTab] = useState<Tab>("overview");
   const [plans, setPlans] = useState<Record<string, Plan>>({});
   const [draft, setDraft] = useState<{ id: string; plan: Plan } | null>(null);
@@ -133,10 +133,7 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   const [defaultEnv, setDefaultEnv] = useState<Env>("staging");
   const [watching, setWatching] = useState<readonly string[]>([]);
   const [pending, setPending] = useState<{ go: () => void } | null>(null);
-  const [confirm, setConfirm] = useState<{
-    kind: "rollback" | "delete";
-    ids: string[];
-  } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
   const [menu, setMenu] = useState(false);
   const [settings, setSettings] = useState(false);
   const [shortcuts, setShortcuts] = useState(false);
@@ -198,6 +195,9 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   }, [place.view]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: runs per search, not per render.
   useEffect(() => clearSelection(), [place.q]);
+  // On a phone the details show while the place names a release: an address that names one, read
+  // once the page is hydrated, or Back to one.
+  useEffect(() => setPhoneOpen(place.release !== undefined), [place.release]);
 
   const counts: Record<string, number> = {};
   for (const each of releases) {
@@ -266,6 +266,14 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
 
   const nextOf = (each: Release) => nextEnv(each.env, order);
 
+  /** Moves the traffic back to the releases before these: done at once, and Undo moves it again. */
+  const rollBack = (ids: readonly string[]) =>
+    change(
+      ids,
+      (r) => ({ ...r, status: "rolled-back", rollout: 0 }),
+      `Rolled back ${named(ids)}`,
+    );
+
   const promote = (ids: readonly string[]) => {
     const movable = ids.filter((id) => {
       const each = releasesRef.current.find((r) => r.id === id);
@@ -319,8 +327,7 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
         (r) => ({ ...r, status: "queued", rollout: 0 }),
         `Deploying ${named([id])} again`,
       ),
-    onRollback: (ids) =>
-      ids.length > 0 && setConfirm({ kind: "rollback", ids: [...ids] }),
+    onRollback: (ids) => ids.length > 0 && rollBack(ids),
     onCopyLink: (ids) => {
       const links = ids.map((id) =>
         new URL(
@@ -363,9 +370,9 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
       ? {
           onBack: () => setPhoneOpen(false),
           onRetry: retry,
-          onRollback: () => setConfirm({ kind: "rollback", ids: [release.id] }),
+          onRollback: () => rollBack([release.id]),
           onPromote: nextOf(release) ? () => promote([release.id]) : undefined,
-          onDelete: () => setConfirm({ kind: "delete", ids: [release.id] }),
+          onDelete: () => setDeleting(release.id),
           onWatch: (on) => {
             setWatching((all) =>
               on ? [...all, release.id] : all.filter((id) => id !== release.id),
@@ -468,7 +475,6 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
       </aside>
     </Pane>
   );
-  const confirming = confirm?.ids ?? [];
 
   return (
     <HeadingLevel value={embedded ? 3 : 2}>
@@ -670,43 +676,21 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
                   }}
                 />
                 <ConfirmDialog
-                  open={confirm !== null}
+                  open={deleting !== null}
                   onOpenChange={(open) => {
-                    if (!open) setConfirm(null);
+                    if (!open) setDeleting(null);
                   }}
-                  title={
-                    confirm?.kind === "delete"
-                      ? `Delete ${named(confirming)}?`
-                      : `Roll back ${named(confirming)}?`
-                  }
-                  description={
-                    confirm?.kind === "delete"
-                      ? "It leaves the list and its history with it. Undo brings it back until the toast closes."
-                      : confirming.length === 1
-                        ? "Its traffic moves to the version before it at once. The release stays in the list, marked rolled back, and can be deployed again."
-                        : "Their traffic moves to the versions before them at once. They stay in the list, marked rolled back, and can be deployed again."
-                  }
-                  confirmLabel={
-                    confirm?.kind === "delete"
-                      ? "Delete"
-                      : confirming.length === 1
-                        ? "Roll back"
-                        : `Roll back ${confirming.length}`
-                  }
+                  title={`Delete ${named(deleting ? [deleting] : [])}?`}
+                  description="It leaves the list for good, with its log, its notes and its plan. The releases before and after it keep theirs."
+                  confirmLabel="Delete"
                   destructive
                   onConfirm={() => {
-                    const ids = confirming;
-                    const kind = confirm?.kind;
-                    setConfirm(null);
-                    if (kind === "delete") {
-                      change(ids, () => null, `Deleted ${named(ids)}`);
-                    } else {
-                      change(
-                        ids,
-                        (r) => ({ ...r, status: "rolled-back", rollout: 0 }),
-                        `Rolled back ${named(ids)}`,
-                      );
-                    }
+                    const id = deleting;
+                    setDeleting(null);
+                    if (id === null) return;
+                    setReleases((all) => all.filter((each) => each.id !== id));
+                    selection.clear();
+                    toast(`Deleted ${named([id])}`);
                   }}
                 />
                 <UnsavedChangesDialog

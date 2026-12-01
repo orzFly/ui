@@ -323,7 +323,7 @@ export function ReleaseBar({
       </ToolbarButton>
       <ToolbarButton intent="danger" onClick={() => actions.onRollback(picked)}>
         <Undo2Icon />
-        <ToolbarLabel>Roll back {named}…</ToolbarLabel>
+        <ToolbarLabel>Roll back {named}</ToolbarLabel>
       </ToolbarButton>
     </SelectionBar>
   );
@@ -380,7 +380,7 @@ function RowMenu({
           onSelect={() => actions.onRollback([release.id])}
         >
           <Undo2Icon />
-          Roll back…
+          Roll back
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -1644,14 +1644,13 @@ describe("releases", () => {
   });
 
   describe("its controls, linked", () => {
-    it("rolls back the rows picked once asked, and Undo puts them back", async () => {
+    it("rolls back the rows picked at once, and Undo puts them back", async () => {
       const container = await draw(Releases, WIDTHS.desktop);
       for (const id of ["worker@v1.9.3", "auth@v0.22.4"]) {
         await click(row(container, id)?.querySelector("[role=checkbox]"));
       }
-      await click(byText(container, "button", "Roll back 2 releases…"));
-      expect(dialog()?.textContent).toContain("Roll back 2 releases?");
-      await click(byText(dialog() ?? document, "button", "Roll back 2"));
+      await click(byText(container, "button", "Roll back 2 releases"));
+      expect(dialog()).toBeNull();
       expect(statusOf(container, "worker@v1.9.3")).toContain("Rolled back");
       expect(statusOf(container, "auth@v0.22.4")).toContain("Rolled back");
       await toastsDrawn();
@@ -1663,7 +1662,7 @@ describe("releases", () => {
       expect(statusOf(container, "worker@v1.9.3")).toContain("Live");
     });
 
-    it("asks before a delete, in its own words, and Undo brings the release back", async () => {
+    it("asks before a delete, which no Undo follows", async () => {
       const container = await draw(Releases, WIDTHS.desktop);
       await openMenu(
         [
@@ -1677,12 +1676,12 @@ describe("releases", () => {
       await click(byText(dialog() ?? document, "button", "Delete"));
       expect(row(container, "api@v2.48.1")).toBeNull();
       await toastsDrawn();
-      await click(
-        [...document.querySelectorAll("button")].findLast(
+      expect(document.body.textContent).toContain("Deleted api v2.48.1");
+      expect(
+        [...document.querySelectorAll("button")].some(
           (each) => each.textContent === "Undo",
         ),
-      );
-      expect(row(container, "api@v2.48.1")).not.toBeNull();
+      ).toBe(false);
     });
 
     it("promotes in the order Settings keeps, and not past its end", async () => {
