@@ -15,6 +15,7 @@ export const meta = {
     "ui/FilterMenu",
     "ui/Primitives/NumberInput",
     "ui/Primitives/Slider",
+    "ui/Primitives/Meter",
     "ui/ColorPicker",
     "ui/Primitives/Tabs",
     "ui/Primitives/Frame",
@@ -84,6 +85,7 @@ one, and the box above them turns partly checked; press it to select none.
 | Any number of a list too long to scan, or one that grows with people's own data: labels, assignees | Immediately, each pick | `FilterMenu` with `selection="multiple"` |
 | A number people know exactly: a count, a port, a font size | Either | `NumberInput` |
 | A value along a range, where the exact number matters less than the feel | Either | `Slider` |
+| None: a quantity read against its limit, seats taken or storage used | Read only | `Meter`, not a disabled `Slider` |
 | A colour | Either | `ColorPickerPopover`, with the app's palette as `swatches` |
 | One of a few panels of the same thing, each shown under the tabs in turn | Immediately | `Tabs`, framed with their panels: they switch what is shown, not a value that is saved |
 | One of a few ways to draw what is already on screen, with no panel of its own: a message as plain text or as HTML | Immediately | `SegmentedControl` |

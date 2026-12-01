@@ -65,6 +65,7 @@ import {
 } from "@orz/ui/components/link-card";
 import { LinkChip } from "@orz/ui/components/link-chip";
 import { List, ListItem } from "@orz/ui/components/list";
+import { Meter } from "@orz/ui/components/meter";
 import {
   NavList,
   NavListCount,
@@ -660,6 +661,20 @@ function NavListBody() {
   );
 }
 
+function MeterBody() {
+  return (
+    <div className="grid w-full gap-1.5 text-ui">
+      <span className="tabular-nums">14 of 20 seats</span>
+      <Meter
+        aria-label="Seats"
+        aria-valuetext="14 of 20 seats"
+        value={14}
+        max={20}
+      />
+    </div>
+  );
+}
+
 function NumberInputBody() {
   return (
     <div className="flex items-center gap-3">
@@ -1158,6 +1173,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/LinkCard`, Body: LinkCardBody },
   { title: `${P}/LinkChip`, Body: LinkChipBody },
   { title: `${P}/List`, fit: "flush", Body: ListBody },
+  { title: `${P}/Meter`, Body: MeterBody },
   { title: `${P}/NavList`, fit: "flush", Body: NavListBody },
   { title: `${P}/NumberInput`, Body: NumberInputBody },
   { title: `${P}/Pane`, fit: "flush", Body: PaneBody },
