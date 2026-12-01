@@ -23,6 +23,7 @@ import {
   forwardRef,
   type ReactElement,
   type ReactNode,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -88,7 +89,7 @@ interface Row {
   kind: "follow" | "theme" | "variant" | "customize";
   theme?: TerminalTheme;
   variant?: Variant;
-  /** A variant row outside a submenu, labelled with its theme. */
+  /** A variant row a query found on its own, labelled with its theme. */
   flat?: boolean;
 }
 
@@ -99,13 +100,13 @@ interface Target {
 }
 
 // A highlight rests this long before the page repaints, so sweeping across
-// rows, or crossing to a submenu, repaints once.
+// rows repaints once.
 const SETTLE_MS = 80;
 // The first preview waits for the pointer to rest on one place this long, so
 // passing over the menu on the way to a pick repaints nothing.
 const DWELL_MS = 500;
-// Off the list and its submenu this long, the page shows the commit again;
-// crossing the menu's own header and back keeps the preview.
+// Off the list this long, the page shows the commit again; crossing the
+// menu's own header and back keeps the preview.
 const LEAVE_MS = 300;
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 const FOLLOW_LABEL = "Same as UI";
@@ -259,9 +260,10 @@ const keyOf = ({ row, side }: Target) => `${row.id}:${side ?? ""}`;
 
 /**
  * Theme picker for one slot of the provider's store: a filter box, Auto /
- * Light / Dark with Use AMOLED behind the ▾, and the themes with their
- * variants in submenus their chevron opens. What the pointer rests on, a row
- * or one of its ☀ ☾ marks, previews on the page; a pick commits it.
+ * Light / Dark with Use AMOLED behind the ▾, and the themes, a theme's
+ * variants under it once its ▾ or → opens them. The picked theme's are open
+ * as the menu opens. What the pointer rests on, a row or one of its ☀ ☾
+ * marks, previews on the page; a pick commits it.
  */
 export function ThemeMenu({
   slot = "ui",
@@ -415,8 +417,8 @@ export function ThemeMenu({
       pointAt(mark.current?.row.id === row.id ? mark.current : { row });
       return;
     }
-    // Off the list and the submenu: nothing waits any more, and what shows
-    // goes once the pointer has stayed away.
+    // Off the list: nothing waits any more, and what shows goes once the
+    // pointer has stayed away.
     if (timer.current !== null) clearTimeout(timer.current);
     timer.current = null;
     target.current = null;
@@ -504,7 +506,7 @@ export function ThemeMenu({
     commitHere(next);
   };
 
-  const submenus = useMemo(() => {
+  const variantRows = useMemo(() => {
     const out = new Map<string, Row[]>();
     for (const theme of themes) {
       const variants = menuVariantsOf(theme);
@@ -521,6 +523,15 @@ export function ThemeMenu({
     }
     return out;
   }, [themes]);
+
+  // Stable, so the menu works its groups out again only when they change.
+  const getSubmenu = useCallback(
+    (row: Row) =>
+      row.kind === "theme" && row.theme
+        ? variantRows.get(row.theme.id)
+        : undefined,
+    [variantRows],
+  );
 
   const sections = useMemo((): FilterMenuSection<Row>[] => {
     const q = query.trim();
@@ -788,16 +799,11 @@ export function ThemeMenu({
       selectedId={selectedId}
       onHighlight={onHighlight}
       onSelect={onSelect}
-      getSubmenu={(row) =>
-        row.kind === "theme" && row.theme
-          ? submenus.get(row.theme.id)
-          : undefined
-      }
-      openSubmenuOn="click"
+      getSubmenu={getSubmenu}
+      submenus="inline"
       selectedSubmenuId={
         following ? undefined : subId(current.theme, committedVariant)
       }
-      submenuLabel={(row) => `${row.theme?.label ?? ""} variants`}
       header={header}
       placeholder={slot === "ui" ? "Filter themes…" : "Filter terminal themes…"}
       inputLabel={slot === "ui" ? "Filter themes" : "Filter terminal themes"}

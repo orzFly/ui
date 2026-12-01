@@ -334,6 +334,15 @@ export const SubmenusOnClick: Story = {
 };
 
 /**
+ * With `submenus="inline"` a city's districts open under it, in the list,
+ * from its ▾ or →, and close the same way; ← from a district goes back to
+ * its city. Kyōto's are open as the menu opens, Gion being the pick.
+ */
+export const SubmenusInline: Story = {
+  args: { ...WithSubmenus.args, submenus: "inline" },
+};
+
+/**
  * A region picks the whole region; its submenu lists the stops in it, with a
  * filter box of its own. The box takes the keys once the pointer enters the
  * submenu, or on → from the menu's box; ← at its start or Escape hand them

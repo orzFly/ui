@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronRightIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import type {
   ComponentProps,
@@ -196,12 +196,23 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   /** Accessible name of a row's submenu listbox. */
   submenuLabel?: (row: R) => string;
   /**
-   * What opens a row's submenu. `"highlight"` (the default): highlighting the
-   * row, by pointer or keys. `"click"`: its chevron, or → from the box; a
-   * highlight only highlights, and moving it to another row closes the
-   * submenu.
+   * What opens a row's submenu beside the menu. `"highlight"` (the default):
+   * highlighting the row, by pointer or keys. `"click"`: its chevron, or →
+   * from the box; a highlight only highlights, and moving it to another row
+   * closes the submenu. Unused under `submenus="inline"`.
    */
   openSubmenuOn?: "highlight" | "click";
+  /**
+   * Where a row's submenu rows show. `"beside"` (the default): a listbox of
+   * their own beside the menu, which `openSubmenuOn` opens. `"inline"`: under
+   * the row in the menu's own list, a group its ▾, or → on the row, opens and
+   * closes in place; ← on one of them goes back to the row, and on an open
+   * row closes it. The menu opens with every group closed but the one
+   * holding `selectedSubmenuId`, or under multiple selection those holding a
+   * selected or partly selected row. `getSubmenu` is asked with `""`, and
+   * `submenuFilter` and `submenuLabel` go unused.
+   */
+  submenus?: "beside" | "inline";
   header?: ReactNode;
   footer?: ReactNode;
   placeholder?: string;
@@ -402,13 +413,48 @@ const ACTION_CLASS = cn(
 );
 
 /**
- * The chevron where only a click opens the submenu: a ghost icon button with
- * its own hover, apart from the row's highlight, held while its submenu is
- * open; under raymond a flat toolbar button, raised a pixel under the pointer
- * and sunk while held.
+ * The chevron where only a click opens the submenu or the group: a ghost icon
+ * button as tall as its row, with its own hover apart from the row's
+ * highlight, and on touch as wide as the row is tall.
  */
 const SUBMENU_KEY =
-  "my-0.5 me-0.5 w-6 justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground group-aria-expanded/option:bg-key-held group-aria-expanded/option:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-aria-expanded/option:bg-transparent raymond:group-aria-expanded/option:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground touch:w-touch";
+
+/**
+ * The key of a submenu beside the menu: held while it is open; under raymond
+ * a flat toolbar button, raised a pixel under the pointer and sunk while held.
+ */
+const BESIDE_KEY =
+  "group-aria-expanded/option:bg-key-held group-aria-expanded/option:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-aria-expanded/option:bg-transparent raymond:group-aria-expanded/option:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+
+/**
+ * The key of a group opened in place, which no popup hangs from, so it is
+ * never held: its ▾ turns to ▴. Under raymond the tree view's ± box, with no
+ * hover, as a NavList group's toggle is.
+ */
+const INLINE_KEY = "raymond:hover:bg-transparent";
+
+/**
+ * The room a row of a menu with submenus leaves after its content, single
+ * and multiple: the chevron's, and the check's under single selection; on
+ * touch the chevron is a key as wide as the row is tall, and they grow by
+ * the difference.
+ */
+const GUTTER = { single: "pr-13", multiple: "pr-8" };
+const KEY_GUTTER = {
+  single: "pr-13 touch:pr-15.5",
+  multiple: "pr-8 touch:pr-10.5",
+};
+
+/** Where the check stands in a row that has no chevron, in a menu with them. */
+const GUTTER_CHECK = "right-7";
+const KEY_GUTTER_CHECK = "right-7 touch:right-9.5";
+
+/**
+ * A row of a group opened in place: one icon and its gap further in, so its
+ * own icon stands under the words of the row it belongs to.
+ */
+const INLINE_INDENT = "pl-7";
 
 /**
  * A row's box under multiple selection. Under raymond the box is 13px, and
@@ -522,6 +568,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   selectedSubmenuId,
   submenuLabel,
   openSubmenuOn = "highlight",
+  submenus = "beside",
   header,
   footer,
   placeholder = "Filter…",
@@ -551,7 +598,12 @@ export function FilterMenu<R extends FilterMenuRow>({
   // Under openSubmenuOn="click", the row whose submenu its chevron or →
   // opened; another row taking the highlight closes it.
   const [expanded, setExpanded] = useState<string | null>(null);
-  const byClick = openSubmenuOn === "click";
+  const inline = submenus === "inline";
+  const byClick = !inline && openSubmenuOn === "click";
+  // Under submenus="inline", the rows whose groups are open, once the user
+  // has opened or closed one since the menu opened; until then, null: the
+  // groups holding the selection are.
+  const [groups, setGroups] = useState<ReadonlySet<string> | null>(null);
   // Kept by parent, so passing back over the parent row on the way into its
   // submenu does not wipe what was typed there.
   const [subQuery, setSubQuery] = useState<{
@@ -716,15 +768,91 @@ export function FilterMenu<R extends FilterMenuRow>({
   const listId = `${base}-list`;
   const submenuId = `${base}-submenu`;
 
+  const multiple = selection === "multiple";
+  const picked = useMemo(() => new Set(selectedIds), [selectedIds]);
+  const partly = useMemo(() => new Set(mixedIds), [mixedIds]);
+  // The rows partly selected as the menu opened, which a pick cycles back
+  // to: the caller's ids change with every pick.
+  const mixedAtOpen = useRef<ReadonlySet<string>>(new Set());
+  // Under multiple selection, the rows selected or partly selected as the
+  // menu opened, whose groups open with it: unticking the last of a group's
+  // rows leaves the group open under the pointer.
+  const heldAtOpen = useRef<ReadonlySet<string>>(new Set());
+  const openSeen = useRef(false);
+  if (open !== openSeen.current) {
+    openSeen.current = open;
+    if (open) {
+      mixedAtOpen.current = new Set(
+        [...partly].filter((id) => !picked.has(id)),
+      );
+      heldAtOpen.current = new Set([...picked, ...partly]);
+    }
+  }
+
   const visible = useMemo(
     () => sections.filter((section) => section.rows.length > 0),
     [sections],
   );
-  const rows = useMemo(() => visible.flatMap((s) => s.rows), [visible]);
+  // A new set at each opening, so the groups below are worked out again.
+  const held = heldAtOpen.current;
+  // Beside the menu, no group: the list stays the same list whatever
+  // getSubmenu a render brings.
+  const groupRows = inline ? getSubmenu : undefined;
+  // Under submenus="inline", what each row's group holds, and whether it is
+  // open: the user's say once they have opened or closed one, the
+  // selection's until then.
+  const inlineGroups = useMemo(() => {
+    const kids = new Map<string, readonly R[]>();
+    const opened = new Set<string>();
+    if (!groupRows) return { kids, opened };
+    for (const section of visible) {
+      for (const row of section.rows) {
+        const under = groupRows(row, "");
+        if (!under || under.length === 0) continue;
+        kids.set(row.id, under);
+        const open =
+          groups !== null
+            ? groups.has(row.id)
+            : under.some((kid) =>
+                multiple ? held.has(kid.id) : kid.id === selectedSubmenuId,
+              );
+        if (open) opened.add(row.id);
+      }
+    }
+    return { kids, opened };
+  }, [groupRows, visible, groups, multiple, held, selectedSubmenuId]);
+  // Every row the keys walk, a group's rows after the row of an open one.
+  const { rows, parentOf } = useMemo(() => {
+    const rows: R[] = [];
+    const parentOf = new Map<string, R>();
+    for (const section of visible) {
+      for (const row of section.rows) {
+        rows.push(row);
+        if (!inlineGroups.opened.has(row.id)) continue;
+        for (const kid of inlineGroups.kids.get(row.id) ?? []) {
+          rows.push(kid);
+          parentOf.set(kid.id, row);
+        }
+      }
+    }
+    return { rows, parentOf };
+  }, [visible, inlineGroups]);
   const indexOf = useMemo(
     () => new Map(rows.map((row, i) => [row.id, i])),
     [rows],
   );
+  /** Under submenus="inline", whether `row` heads a group, and whether it is open. */
+  const groupOf = (row: R) =>
+    inlineGroups.kids.has(row.id)
+      ? { open: inlineGroups.opened.has(row.id) }
+      : null;
+  // Under single selection, an open group holding the committed row checks
+  // that row rather than its own.
+  const holdsPick = (row: R) =>
+    !multiple &&
+    inlineGroups.opened.has(row.id) &&
+    selectedSubmenuId !== undefined &&
+    parentOf.get(selectedSubmenuId)?.id === row.id;
   const optionId = (index: number) => `${base}-option-${index}`;
   const subOptionId = (index: number) => `${base}-suboption-${index}`;
 
@@ -755,31 +883,20 @@ export function FilterMenu<R extends FilterMenuRow>({
     report(row, by);
   };
 
-  const multiple = selection === "multiple";
   // Under multiple selection no row is the one committed, so the highlight
-  // rests on none: on opening, with the box cleared, and once reset.
+  // rests on none: on opening, with the box cleared, and once reset. In a
+  // group open in place, it rests on the group's committed row.
+  const restId =
+    selectedSubmenuId !== undefined && parentOf.has(selectedSubmenuId)
+      ? selectedSubmenuId
+      : selectedId;
   const committed =
-    !multiple && selectedId !== undefined && indexOf.has(selectedId)
-      ? selectedId
-      : null;
-  const picked = useMemo(() => new Set(selectedIds), [selectedIds]);
-  const partly = useMemo(() => new Set(mixedIds), [mixedIds]);
-  // The rows partly selected as the menu opened, which a pick cycles back
-  // to: the caller's ids change with every pick.
-  const mixedAtOpen = useRef<ReadonlySet<string>>(new Set());
-  const openSeen = useRef(false);
-  if (open !== openSeen.current) {
-    openSeen.current = open;
-    if (open) {
-      mixedAtOpen.current = new Set(
-        [...partly].filter((id) => !picked.has(id)),
-      );
-    }
-  }
+    !multiple && restId !== undefined && indexOf.has(restId) ? restId : null;
   const pickOf = (row: R, inSubmenu: boolean): Pick => {
     if (row.action) return null;
     if (!multiple) {
       const id = inSubmenu ? selectedSubmenuId : selectedId;
+      if (!inSubmenu && holdsPick(row)) return "unselected";
       return row.id === id ? "selected" : "unselected";
     }
     if (rowLink?.(row) !== undefined) return null;
@@ -828,6 +945,9 @@ export function FilterMenu<R extends FilterMenuRow>({
     setExpanded(null);
     if (!open) report(null, "reset");
     else {
+      // Only on opening: closing groups the user opened would fold the list
+      // up while it fades out.
+      setGroups(null);
       setSubQuery(null);
       if (query !== "") onQueryChangeRef.current("");
     }
@@ -836,7 +956,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   const highlightIndex =
     highlight === null ? -1 : (indexOf.get(highlight) ?? -1);
   const parent = highlightIndex < 0 ? undefined : rows[highlightIndex];
-  const hasSubmenu = (row: R) => (getSubmenu?.(row, "")?.length ?? 0) > 0;
+  /** A submenu beside the menu: none under submenus="inline". */
+  const hasSubmenu = (row: R) =>
+    !inline && (getSubmenu?.(row, "")?.length ?? 0) > 0;
   const subFilter =
     parent && hasSubmenu(parent) ? submenuFilter?.(parent) : undefined;
   const ownQuery =
@@ -1103,8 +1225,10 @@ export function FilterMenu<R extends FilterMenuRow>({
     const lifted =
       by === "pointer" &&
       (pressedWith.current === "touch" || pressedWith.current === "pen");
+    // A group's row in place is the menu's own, as any row of its list is.
+    const beside = inSubmenu && !inline;
     if (lifted) {
-      if (inSubmenu) {
+      if (beside) {
         // The parent keeps it, and with it its submenu open.
         mode.current = "user";
         subMode.current = "user";
@@ -1119,7 +1243,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     }
     mode.current = "user";
     const moving = by === "key" ? "keys" : "pointer";
-    if (inSubmenu) {
+    if (beside) {
       subMode.current = "user";
       if (subHighlight !== row.id) {
         setSubHighlight(row.id);
@@ -1275,6 +1399,23 @@ export function FilterMenu<R extends FilterMenuRow>({
     setExpanded(null);
   };
 
+  /**
+   * Under submenus="inline", opens or closes `row`'s group in place; closing
+   * it with the highlight on one of its rows puts the highlight on the row.
+   */
+  const toggleGroup = (row: R, by: HighlightBy) => {
+    const wasOpen = inlineGroups.opened.has(row.id);
+    setGroups((was) => {
+      const next = new Set(was ?? inlineGroups.opened);
+      if (wasOpen) next.delete(row.id);
+      else next.add(row.id);
+      return next;
+    });
+    if (wasOpen && highlight !== null && parentOf.get(highlight) === row) {
+      move(row, by);
+    }
+  };
+
   /** A sheet opened from the ⋯ menu's goes back to that menu's sheet. */
   const backToMore = () => {
     markHandoff();
@@ -1314,6 +1455,14 @@ export function FilterMenu<R extends FilterMenuRow>({
       case "ArrowRight": {
         if (inSubmenu || field === null) return;
         if (field.selectionStart !== field.value.length) return;
+        if (inline) {
+          // Opens or closes the highlighted row's group; the highlight stays.
+          if (!parent || !groupOf(parent)) return;
+          event.preventDefault();
+          mode.current = "user";
+          toggleGroup(parent, "keys");
+          return;
+        }
         if (!parent || !hasSubmenu(parent)) return;
         const first = step(subRows, -1, 1);
         // A filter box is somewhere to go even with every row filtered out.
@@ -1324,7 +1473,23 @@ export function FilterMenu<R extends FilterMenuRow>({
         else setExpanded(parent.id);
         return;
       }
-      case "ArrowLeft":
+      case "ArrowLeft": {
+        if (inline) {
+          // From the box's start only, as → acts from its end.
+          if (field === null || field.selectionEnd !== 0 || !parent) return;
+          const head = parentOf.get(parent.id);
+          // A group's row goes back to the row it belongs to, the group
+          // left open; an open row closes.
+          if (head) {
+            event.preventDefault();
+            move(head, "keys");
+          } else if (groupOf(parent)?.open) {
+            event.preventDefault();
+            mode.current = "user";
+            toggleGroup(parent, "keys");
+          }
+          return;
+        }
         if (!inSubmenu) return;
         // The submenu's own box moves its caret first, as → does in the menu's.
         if (
@@ -1338,11 +1503,16 @@ export function FilterMenu<R extends FilterMenuRow>({
         if (sheet) leaveSubmenu();
         else backByKey();
         return;
+      }
       case "Enter": {
         event.preventDefault();
         const row = at < 0 ? undefined : from[at];
         if (row) {
-          activate(row, inSubmenu ? subOptionId(at) : optionId(at), inSubmenu);
+          activate(
+            row,
+            inSubmenu ? subOptionId(at) : optionId(at),
+            inSubmenu || parentOf.has(row.id),
+          );
         }
         return;
       }
@@ -1468,6 +1638,174 @@ export function FilterMenu<R extends FilterMenuRow>({
       ? backToMore
       : undefined;
 
+  // Where only a click opens a row's submenu or group, its chevron is a key
+  // of its own, and the rows without one leave room for it.
+  const keyed = byClick || inline;
+  // One gutter for every row of a menu with submenus, so what renderRow puts
+  // at the right edge lines up.
+  const gutter = getSubmenu !== undefined;
+  const gutterOf = keyed ? KEY_GUTTER : GUTTER;
+  // Room after the content for the check, which a box before it replaces,
+  // and in a menu with submenus for the chevron.
+  const roomAfter = multiple
+    ? [gutter ? gutterOf.multiple : "pr-1.5", MULTIPLE_CELL]
+    : gutter
+      ? gutterOf.single
+      : "pr-8";
+  const checkAt = gutter
+    ? keyed
+      ? KEY_GUTTER_CHECK
+      : GUTTER_CHECK
+    : "right-2";
+
+  /**
+   * A row of the menu's list. `under`: the index of the row whose group,
+   * open in place, it belongs to.
+   */
+  const renderOption = (row: R, under: number | null) => {
+    const index = flatIndex++;
+    const highlighted = index === highlightIndex;
+    const inGroup = under !== null;
+    const pick = pickOf(row, inGroup);
+    const selected = pick === "selected";
+    const group = inGroup ? null : groupOf(row);
+    const split = group !== null || (!inGroup && hasSubmenu(row));
+    const cell = (
+      <>
+        {boxOf(pick)}
+        {renderRow(row, {
+          highlighted,
+          selected,
+          mixed: pick === "mixed",
+          query: inGroup ? "" : query,
+        })}
+        {!multiple && selected && (
+          <Mark className={split ? "right-0.5" : checkAt}>
+            <CheckIcon aria-hidden />
+          </Mark>
+        )}
+      </>
+    );
+    const link = linkOf(row);
+    const Row = link ? Slot.Root : "div";
+    const content = (
+      <>
+        {split ? (
+          <span
+            data-slot="submenu-action"
+            className={
+              multiple
+                ? cn(ACTION_CLASS, "pr-1.5", MULTIPLE_CELL)
+                : ACTION_CLASS
+            }
+          >
+            {cell}
+          </span>
+        ) : (
+          cell
+        )}
+        {split && (
+          <span
+            aria-hidden
+            data-slot="submenu-trigger"
+            className={cn(
+              "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground",
+              keyed && SUBMENU_KEY,
+              byClick && BESIDE_KEY,
+              inline && INLINE_KEY,
+            )}
+            // A split button's other half: it opens the submenu, or opens
+            // and closes the group, where the rest of the row picks the
+            // row. A touch has no hover to open it any other way. In a link
+            // row it goes nowhere.
+            onClick={(event) => {
+              event.stopPropagation();
+              event.preventDefault();
+              if (row.disabled) return;
+              if (inline) {
+                // No highlight left behind by a tap, which would read as
+                // the row picked; a pointer that hovers has moved it here.
+                toggleGroup(row, "pointer");
+                return;
+              }
+              if (highlighted && submenuOpen) return;
+              clearGrace();
+              move(row, "pointer");
+              setExpanded(row.id);
+            }}
+          >
+            <span
+              data-slot="submenu-divider"
+              className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
+            />
+            {inline ? (
+              <>
+                <ChevronDownIcon
+                  aria-hidden
+                  className="transition-transform group-aria-expanded/option:rotate-180 motion-reduce:transition-none raymond:hidden"
+                />
+                {/* tree.tsx's 9px box, as a NavList group's toggle draws
+                    it: a minus while open. */}
+                <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block group-aria-expanded/option:after:hidden" />
+              </>
+            ) : (
+              <ChevronRightIcon aria-hidden />
+            )}
+          </span>
+        )}
+      </>
+    );
+    return (
+      <Row
+        key={row.id}
+        ref={highlighted ? anchorRow : undefined}
+        id={optionId(index)}
+        role="option"
+        tabIndex={-1}
+        aria-selected={multiple ? undefined : highlighted && subIndex < 0}
+        aria-checked={checkedOf(pick)}
+        aria-disabled={row.disabled || undefined}
+        // The row it belongs to, which its own words leave out.
+        aria-describedby={inGroup ? optionId(under) : undefined}
+        aria-haspopup={split && !inline ? "listbox" : undefined}
+        aria-expanded={
+          group !== null
+            ? group.open
+            : split
+              ? highlighted && submenuOpen
+              : undefined
+        }
+        data-highlighted={highlighted ? "" : undefined}
+        data-selected={selected ? "" : undefined}
+        data-disabled={row.disabled ? "" : undefined}
+        className={
+          split ? ROW : cn(OPTION_CLASS, inGroup && INLINE_INDENT, roomAfter)
+        }
+        onPointerMove={(event) => {
+          // In a sheet a submenu takes the menu's place, which a finger
+          // brushing a row on its way to a scroll must not do: there the ›,
+          // or a key, opens one.
+          if (row.disabled || sheet) return;
+          // A highlight resting here (the committed row, the first hit)
+          // still takes the hover, so its submenu opens; and back on the
+          // parent from its submenu's box, the keys come back too.
+          if (highlighted && moved && subIndex < 0 && !subKeys) return;
+          if (inGrace(event)) return;
+          clearGrace();
+          move(row, "pointer");
+        }}
+        onPointerLeave={
+          highlighted && split && !inline && !sheet ? onParentLeave : undefined
+        }
+        onClick={(event: MouseEvent<HTMLElement>) =>
+          onRowClick(event, row, inGroup)
+        }
+      >
+        {link ? cloneElement(link, undefined, content) : content}
+      </Row>
+    );
+  };
+
   const menuParts = (
     <>
       <FilterBox
@@ -1568,141 +1906,17 @@ export function FilterMenu<R extends FilterMenuRow>({
           // By position: a section id may hold spaces, which would split
           // aria-labelledby's id list.
           const labelId = `${base}-section-${sectionIndex}`;
-          const options = section.rows.map((row) => {
-            const index = flatIndex++;
-            const highlighted = index === highlightIndex;
-            const pick = pickOf(row, false);
-            const selected = pick === "selected";
-            const split = hasSubmenu(row);
-            // One gutter for every row of a menu with submenus, so what
-            // renderRow puts at the right edge lines up.
-            const gutter = getSubmenu !== undefined;
-            const cell = (
-              <>
-                {boxOf(pick)}
-                {renderRow(row, {
-                  highlighted,
-                  selected,
-                  mixed: pick === "mixed",
-                  query,
-                })}
-                {!multiple && selected && (
-                  <Mark
-                    className={
-                      split ? "right-0.5" : gutter ? "right-7" : "right-2"
-                    }
-                  >
-                    <CheckIcon aria-hidden />
-                  </Mark>
-                )}
-              </>
-            );
-            const link = linkOf(row);
-            const Row = link ? Slot.Root : "div";
-            const content = (
-              <>
-                {split ? (
-                  <span
-                    data-slot="submenu-action"
-                    className={
-                      multiple
-                        ? cn(ACTION_CLASS, "pr-1.5", MULTIPLE_CELL)
-                        : ACTION_CLASS
-                    }
-                  >
-                    {cell}
-                  </span>
-                ) : (
-                  cell
-                )}
-                {split && (
-                  <span
-                    aria-hidden
-                    data-slot="submenu-trigger"
-                    className={cn(
-                      "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground",
-                      byClick && SUBMENU_KEY,
-                    )}
-                    // A split button's other half: it opens the submenu,
-                    // where the rest of the row picks the row. A touch
-                    // has no hover to open it any other way. In a link
-                    // row it goes nowhere.
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      event.preventDefault();
-                      if (row.disabled || (highlighted && submenuOpen)) return;
-                      clearGrace();
-                      move(row, "pointer");
-                      setExpanded(row.id);
-                    }}
-                  >
-                    <span
-                      data-slot="submenu-divider"
-                      className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
-                    />
-                    <ChevronRightIcon aria-hidden />
-                  </span>
-                )}
-              </>
-            );
-            return (
-              <Row
-                key={row.id}
-                ref={highlighted ? anchorRow : undefined}
-                id={optionId(index)}
-                role="option"
-                tabIndex={-1}
-                aria-selected={
-                  multiple ? undefined : highlighted && subIndex < 0
-                }
-                aria-checked={checkedOf(pick)}
-                aria-disabled={row.disabled || undefined}
-                aria-haspopup={split ? "listbox" : undefined}
-                aria-expanded={split ? highlighted && submenuOpen : undefined}
-                data-highlighted={highlighted ? "" : undefined}
-                data-selected={selected ? "" : undefined}
-                data-disabled={row.disabled ? "" : undefined}
-                className={
-                  split
-                    ? ROW
-                    : cn(
-                        OPTION_CLASS,
-                        // Room after the content for the check, which a
-                        // box before it replaces, and in a menu with
-                        // submenus for the chevron.
-                        multiple
-                          ? [gutter ? "pr-8" : "pr-1.5", MULTIPLE_CELL]
-                          : gutter
-                            ? "pr-13"
-                            : "pr-8",
-                      )
-                }
-                onPointerMove={(event) => {
-                  // In a sheet a submenu takes the menu's place, which a
-                  // finger brushing a row on its way to a scroll must not do:
-                  // there the ›, or a key, opens one.
-                  if (row.disabled || sheet) return;
-                  // A highlight resting here (the committed row, the first
-                  // hit) still takes the hover, so its submenu opens; and
-                  // back on the parent from its submenu's box, the keys
-                  // come back too.
-                  if (highlighted && moved && subIndex < 0 && !subKeys) {
-                    return;
-                  }
-                  if (inGrace(event)) return;
-                  clearGrace();
-                  move(row, "pointer");
-                }}
-                onPointerLeave={
-                  highlighted && split && !sheet ? onParentLeave : undefined
-                }
-                onClick={(event: MouseEvent<HTMLElement>) =>
-                  onRowClick(event, row, false)
-                }
-              >
-                {link ? cloneElement(link, undefined, content) : content}
-              </Row>
-            );
+          const options = section.rows.flatMap((row) => {
+            const index = flatIndex;
+            const own = renderOption(row, null);
+            const group = groupOf(row);
+            if (!group?.open) return [own];
+            return [
+              own,
+              ...(inlineGroups.kids.get(row.id) ?? []).map((kid) =>
+                renderOption(kid, index),
+              ),
+            ];
           });
           return section.label === undefined ? (
             <Fragment key={section.id}>{options}</Fragment>

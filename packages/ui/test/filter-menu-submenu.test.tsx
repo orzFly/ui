@@ -714,6 +714,12 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     const { unmount } = render(<Harness openSubmenuOn="click" />);
     open();
     expect(chevron("Apple").className).toMatch(/hover:bg-key-hover/);
+    // As tall as its row, as wide as it on touch, held while its submenu is open.
+    expect(chevron("Apple").className).not.toMatch(/\bmy-0\.5\b/);
+    expect(chevron("Apple").className).toMatch(/touch:w-touch/);
+    expect(chevron("Apple").className).toMatch(
+      /group-aria-expanded\/option:bg-key-held/,
+    );
     unmount();
     render(<Harness />);
     open();

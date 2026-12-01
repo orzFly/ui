@@ -186,12 +186,13 @@ retune a token for every theme.
 ### Theme menu
 
 `<ThemeMenu />` from `@orz/ui/components/theme-menu` is a ready-made picker: an icon button opening
-a filter box, an Auto / Light / Dark switch with Use AMOLED behind its ▾, and the themes, each with
-its variants in a submenu its › opens. ☀ and ☾ after a row mark the sides it has, the moon filled
-under Use AMOLED. What the pointer rests on, a row or one of its marks (which shows that side),
-previews on the whole page after 500 ms; once a preview shows, the next follows after 80 ms, and
-the arrow keys preview after 80 ms from the start. The pointer away from the list for 300 ms shows
-the commit again. A pick commits it, as the mode row and Use AMOLED do at once.
+a filter box, an Auto / Light / Dark switch with Use AMOLED behind its ▾, and the themes, a theme's
+variants under it once its ▾ opens them, the picked theme's open already. ☀ and ☾ after a row mark
+the sides it has, the moon filled under Use AMOLED. What the pointer rests on, a row or one of its
+marks (which shows that side), previews on the whole page after 500 ms; once a preview shows, the
+next follows after 80 ms, and the arrow keys preview after 80 ms from the start. The pointer away
+from the list for 300 ms shows the commit again. A pick commits it, as the mode row and Use AMOLED
+do at once.
 
 ```tsx
 <ThemeMenu />                                  // the UI pick

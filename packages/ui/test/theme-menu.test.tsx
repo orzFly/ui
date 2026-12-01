@@ -159,16 +159,8 @@ function markOf(el: HTMLElement, side: "light" | "dark") {
   return found;
 }
 
-/** A submenu row, by visible text. */
-function subRow(theme: string, text: string) {
-  const found = within(
-    screen.getByRole("listbox", { name: `${theme} variants` }),
-  )
-    .getAllByRole("option")
-    .find((el) => el.textContent === text);
-  if (!found) throw new Error(`no variant ${text}`);
-  return found;
-}
+/** A pick of a theme with no variants: no group opens with the menu. */
+const PLAIN: ThemePref = { ui: { theme: "github", mode: "light" } };
 
 const chevronOf = (el: HTMLElement) =>
   el.querySelector<HTMLElement>('[data-slot="submenu-trigger"]');
@@ -187,7 +179,7 @@ function buttonIconSize(size: "icon-xs" | "icon-sm" | "icon") {
 
 describe("ThemeMenu: filtering", () => {
   it("lists the themes in store order, unfiltered", () => {
-    setup();
+    setup({ pref: PLAIN });
     open();
     expect(rows()).toEqual(uiThemes.map((t) => t.label));
   });
@@ -204,7 +196,7 @@ describe("ThemeMenu: filtering", () => {
   });
 
   it("takes a keyword from three letters on, so a short query filters by label", () => {
-    setup();
+    setup({ pref: PLAIN });
     open();
     type("d");
     expect(rows()).not.toContain("Picotera");
@@ -224,7 +216,7 @@ describe("ThemeMenu: filtering", () => {
   });
 
   it("matches light and dark against the palettes a theme has", () => {
-    setup();
+    setup({ pref: PLAIN });
     open();
     type("light");
     expect(rows()).toEqual(uiThemes.filter((t) => t.light).map((t) => t.label));
@@ -466,8 +458,6 @@ describe("ThemeMenu: preview", () => {
       pref: { ui: { theme: "catppuccin", mode: "system" } },
     });
     open();
-    expect(highlighted()).toBe("Catppuccin");
-    key("ArrowRight");
     expect(highlighted()).toBe("Mocha");
     key("ArrowDown");
     expect(highlighted()).toBe("Frappé");
@@ -487,7 +477,6 @@ describe("ThemeMenu: preview", () => {
       pref: { ui: { theme: "catppuccin", mode: "system" } },
     });
     open();
-    key("ArrowRight");
     key("ArrowDown");
     settle();
     expect(themes.getPreview()?.ui?.mode).toBe("system");
@@ -583,7 +572,6 @@ describe("ThemeMenu: what a pick commits", () => {
       pref: { ui: { theme: "catppuccin", mode: "system" } },
     });
     open();
-    key("ArrowRight");
     key("ArrowDown");
     key("Enter");
     expect(themes.getPref().ui).toEqual({
@@ -607,12 +595,13 @@ describe("ThemeMenu: what a pick commits", () => {
     });
   });
 
-  it("drops the variant for the default in the submenu", () => {
+  it("drops the variant for the default one", () => {
     const themes = setup({
       pref: { ui: { theme: "catppuccin", mode: "dark", variant: "frappe" } },
     });
     open();
-    key("ArrowRight");
+    expect(highlighted()).toBe("Frappé");
+    key("ArrowUp");
     expect(highlighted()).toBe("Mocha");
     key("Enter");
     expect(themes.getPref().ui).toEqual({ theme: "catppuccin", mode: "dark" });
@@ -807,7 +796,7 @@ describe("ThemeMenu: marks", () => {
       "true",
     );
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
-    const frappe = subRow("Catppuccin", "Frappé");
+    const frappe = row("Frappé");
     expect(markOf(frappe, "light").className).toMatch(/opacity-25/);
     expect(markOf(frappe, "dark").className).not.toMatch(/opacity-25/);
     expect(document.body.textContent).not.toMatch(/only\)/);
@@ -872,30 +861,90 @@ describe("ThemeMenu: marks", () => {
 });
 
 describe("ThemeMenu: variants", () => {
-  it("opens a theme's variants from its chevron only", () => {
-    setup();
+  /** The rows from `theme`'s to the next theme's, its variants between. */
+  function around(theme: string, next: string) {
+    const all = rows();
+    return all.slice(all.indexOf(theme), all.indexOf(next) + 1);
+  }
+
+  it("opens the picked theme's variants with the menu, under it, every other theme's closed", () => {
+    setup({
+      pref: { ui: { theme: "catppuccin", mode: "dark", variant: "frappe" } },
+    });
     open();
-    fireEvent.pointerMove(row("Catppuccin"));
-    dwell();
-    expect(
-      screen.queryByRole("listbox", { name: "Catppuccin variants" }),
-    ).toBeNull();
-    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
-    const variants = within(
-      screen.getByRole("listbox", { name: "Catppuccin variants" }),
-    )
-      .getAllByRole("option")
-      .map((el) => el.textContent);
+    const variants = around("Catppuccin", "Gruvbox").slice(1, -1);
     expect(variants[0]).toBe("Mocha");
     expect(variants).toContain("Frappé");
     expect(variants).not.toContain("AMOLED");
+    expect(rows()).not.toContain("Graphite");
+    expect(row("Catppuccin").getAttribute("aria-expanded")).toBe("true");
+    expect(row("Tessera").getAttribute("aria-expanded")).toBe("false");
+    // The check is the variant's while the variant shows, the theme's once
+    // its variants are closed.
+    expect(highlighted()).toBe("Frappé");
+    expect(row("Frappé").hasAttribute("data-selected")).toBe(true);
+    expect(row("Catppuccin").hasAttribute("data-selected")).toBe(false);
+    key("ArrowLeft");
+    key("ArrowLeft");
+    expect(rows()).not.toContain("Frappé");
+    expect(row("Catppuccin").hasAttribute("data-selected")).toBe(true);
+  });
+
+  it("opens and closes a theme's variants in place from its ▾ only, without picking it", () => {
+    const themes = setup({ pref: PLAIN });
+    open();
+    fireEvent.pointerMove(row("Catppuccin"));
+    dwell();
+    expect(rows()).not.toContain("Mocha");
+    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
+    expect(around("Catppuccin", "Gruvbox")).toContain("Mocha");
+    expect(screen.getAllByRole("listbox")).toHaveLength(1);
+    expect(themes.getPref().ui).toEqual(PLAIN.ui);
+    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
+    expect(rows()).not.toContain("Mocha");
+  });
+
+  it("opens and closes them with → on the theme, and goes back to it with ←", () => {
+    setup({ pref: PLAIN });
+    open();
+    type("catp");
+    expect(highlighted()).toBe("Catppuccin");
+    key("ArrowRight");
+    expect(rows()[1]).toBe("Mocha");
+    expect(highlighted()).toBe("Catppuccin");
+    key("ArrowDown");
+    expect(highlighted()).toBe("Mocha");
+    // At the query's end ← moves the caret; at its start, the highlight.
+    key("ArrowLeft");
+    expect(highlighted()).toBe("Mocha");
+    (screen.getByRole("combobox") as HTMLInputElement).setSelectionRange(0, 0);
+    key("ArrowLeft");
+    expect(highlighted()).toBe("Catppuccin");
+    expect(rows()[1]).toBe("Mocha");
+  });
+
+  it("previews a variant under the pointer, and picks it with a click", () => {
+    const themes = setup({ pref: PLAIN });
+    open();
+    fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
+    fireEvent.pointerMove(row("Macchiato"));
+    dwell();
+    expect(themes.getPreview()?.ui).toMatchObject({
+      theme: "catppuccin",
+      variant: "macchiato",
+    });
+    fireEvent.click(row("Macchiato"));
+    expect(themes.getPref().ui).toMatchObject({
+      theme: "catppuccin",
+      variant: "macchiato",
+    });
   });
 
   it("gives no chevron to a theme whose only other variant is AMOLED", () => {
     setup();
     open();
     expect(chevronOf(row("GitHub"))).toBeNull();
-    expect(row("GitHub").hasAttribute("aria-haspopup")).toBe(false);
+    expect(row("GitHub").hasAttribute("aria-expanded")).toBe(false);
     expect(chevronOf(row("Tessera"))).not.toBeNull();
   });
 });

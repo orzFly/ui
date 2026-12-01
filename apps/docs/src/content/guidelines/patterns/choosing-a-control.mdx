@@ -132,6 +132,12 @@ project switcher, goes rather than picks: each row is a link
 of a menu's actions opens, moving a task to another project from its ⋯ menu, stays in that menu as
 a submenu that filters the same way ([Overlays](/guidelines/patterns/overlays/#long-submenus)).
 
+A row with a few variants of its own, such as a theme's accents, keeps them under it:
+`getSubmenu` gives them, and `submenus="inline"` opens them in place from the row's ▾ or →, the
+group holding the pick open as the menu opens. They stay in the one list the arrow keys walk, and
+the row itself is still picked with one click. A row whose own list is long enough to want a filter
+box of its own opens it beside the menu instead, the default, with `submenuFilter`.
+
 A pick that should leave the menu open calls `event.preventDefault()` in `onSelect`: one whose
 result comes later, where the menu closes once it has, or a row that only completes the query, as
 a reference picker's `Europe…` writes `Europe: ` into the box and lists what is in it.

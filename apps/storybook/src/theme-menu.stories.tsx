@@ -29,9 +29,9 @@ function menuPage(terminal: boolean): Decorator {
 
 /**
  * Picks a theme for one slot of the store: filter, Auto / Light / Dark with
- * Use AMOLED behind the ▾, and each theme's variants in a submenu its ›
- * opens. Resting the pointer on a row, or on its ☀ or ☾, previews it on the
- * page.
+ * Use AMOLED behind the ▾, and each theme's variants under it once its ▾
+ * opens them, the picked theme's open already. Resting the pointer on a row,
+ * or on its ☀ or ☾, previews it on the page.
  */
 const meta = {
   title: "ui/ThemeMenu",
