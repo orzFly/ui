@@ -247,6 +247,8 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
     ids: readonly string[],
     patch: (r: Release) => Release | null,
     message: string,
+    /** Keep the rows picked, for a change that leaves them where they were (a tag). */
+    keep = false,
   ) => {
     const before = releasesRef.current;
     setReleases(
@@ -256,7 +258,7 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
         return next ? [next] : [];
       }),
     );
-    selection.clear();
+    if (!keep) selection.clear();
     toast(message, {
       action: { label: "Undo", onClick: () => setReleases(before) },
     });
@@ -332,17 +334,16 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
       );
     },
     onTag: (ids, tag: Tag, on) =>
-      setReleases((all) =>
-        all.map((each) =>
-          ids.includes(each.id)
-            ? {
-                ...each,
-                tags: on
-                  ? [...new Set([...each.tags, tag])]
-                  : each.tags.filter((t) => t !== tag),
-              }
-            : each,
-        ),
+      change(
+        ids,
+        (each) => ({
+          ...each,
+          tags: on
+            ? [...new Set([...each.tags, tag])]
+            : each.tags.filter((t) => t !== tag),
+        }),
+        on ? `Tagged ${named(ids)} ${tag}` : `Took ${tag} off ${named(ids)}`,
+        true,
       ),
     onDeploy: (env) => deploy(env),
     onSchedule: () => setScheduling(true),

@@ -6,9 +6,39 @@ export const meta = {
   layout: "bare",
   guidelines: [
     {
-      route: "/guidelines/patterns/destructive-actions/",
+      route: "/guidelines/patterns/feedback/",
       where:
-        "Roll back… and Delete release… ask first, each naming what it does; Promote, Retry and Deploy act at once and offer Undo.",
+        "Each change says what happened to which release in a toast, Promoting web v5.11.1 to staging or Rolled back 2 releases, with Undo in it.",
+    },
+    {
+      route: "/guidelines/patterns/search/",
+      where:
+        "The search takes qualifiers, env:prod is:failed or by:@me, completes a tag in its colour and a person by their avatar, and offers back the searches run.",
+    },
+    {
+      route: "/guidelines/patterns/toolbars/",
+      where:
+        "Pick a row and the list's bar becomes what to do with the selection. Narrow the window: the filters drop into the ⋯ first, and Deploy stays to the last.",
+    },
+    {
+      route: "/guidelines/patterns/forms/",
+      where:
+        "In Overview, edit the plan and pick another release without saving: Keep editing holds the edits. Save plan stays off until something has changed, and the saved title reaches the list.",
+    },
+    {
+      route: "/guidelines/patterns/navigation/",
+      where:
+        "The sections, the sidebar's places and each release's title are links to this page's address for them, so a middle click opens any in a new tab and Back steps through them.",
+    },
+    {
+      route: "/guidelines/patterns/loading-empty-and-error/",
+      where:
+        "Pick a place in the sidebar for skeleton rows in the list's own columns. Search for what no release has for No releases match with Clear filters, and in Services billing's status page fails with Retry.",
+    },
+    {
+      route: "/guidelines/patterns/overlays/",
+      where:
+        "A row's ⋯ opens a menu and keeps the list in reach; Settings is a sheet from the right edge, and on a phone the places are a sheet from the left.",
     },
   ],
 };
