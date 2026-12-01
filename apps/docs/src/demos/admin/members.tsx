@@ -44,6 +44,7 @@ import {
   ToolbarSearch,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
+import { isPlainClick } from "@orz/ui/lib/link";
 import {
   ChevronDownIcon,
   DownloadIcon,
@@ -223,7 +224,7 @@ function MemberMenu({ member }: { member: Member }) {
 
 function People() {
   const ws = useWorkspace();
-  const { place, go, act } = useAdmin();
+  const { place, act } = useAdmin();
   const [query, setQuery] = useState("");
   const shown = ws.members.filter(
     (member) =>
@@ -281,16 +282,19 @@ function People() {
           icon={SearchXIcon}
           title="No members match"
           action={
-            <Button
-              variant="outline"
-              onClick={() => {
-                setQuery("");
-                if (place.role || place.twoStep) {
-                  go({ ...place, role: undefined, twoStep: undefined });
-                }
-              }}
-            >
-              Clear filters
+            <Button variant="outline" asChild>
+              <PlaceLink
+                to={{ ...place, role: undefined, twoStep: undefined }}
+                onClick={(event) => {
+                  if (!isPlainClick(event)) return;
+                  setQuery("");
+                  // Only the search was narrowing: the link names this very place, and going
+                  // there would add it to Back a second time.
+                  if (!place.role && !place.twoStep) event.preventDefault();
+                }}
+              >
+                Clear filters
+              </PlaceLink>
             </Button>
           }
           className="border-t py-10"
@@ -455,10 +459,13 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
   );
 }
 
-/** Who is in the workspace and who is invited, each on a tab kept in the address. */
+/**
+ * Who is in the workspace and who is invited, each on a tab. The tab is the card's own state, not
+ * the address's: tabs keep the page's URL, and a tab that changed it would be a place drawn as a
+ * button, with each arrow key along the strip a step for Back.
+ */
 export function Members({ titleId }: { titleId: string }) {
   const ws = useWorkspace();
-  const { place, go } = useAdmin();
   const [inviting, setInviting] = useState(false);
   const mine = myRole(ws);
   const canInvite = mine === "owner" || mine === "admin";
@@ -480,16 +487,7 @@ export function Members({ titleId }: { titleId: string }) {
       {/* A module on the page's ground, so a card; its tabs switch all it shows, so they are
           its head, the panel the rest of it. */}
       <Card>
-        <Tabs
-          variant="pane"
-          value={place.tab ?? "people"}
-          onValueChange={(tab) =>
-            go({
-              ...place,
-              tab: tab === "invitations" ? "invitations" : undefined,
-            })
-          }
-        >
+        <Tabs variant="pane" defaultValue="people">
           <TabsList aria-label="Members">
             <TabsTrigger value="people">
               People <Badge variant="outline">{ws.members.length}</Badge>

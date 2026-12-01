@@ -209,9 +209,7 @@ function Invitations() {
           <h3>Invitations</h3>
         </CardTitle>
         <CardAction>
-          <HeaderLink
-            to={{ workspace: ws.id, section: "members", tab: "invitations" }}
-          >
+          <HeaderLink to={{ workspace: ws.id, section: "members" }}>
             All {ws.invitations.length}
           </HeaderLink>
         </CardAction>

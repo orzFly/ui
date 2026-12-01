@@ -2581,6 +2581,63 @@ describe("admin", () => {
       );
     });
 
+    it("keeps the address as the arrow keys move along Members' tabs", async () => {
+      const container = await members();
+      const steps = history.length;
+      const press = async (tab: string, key: string) => {
+        const trigger = tabCount(container, tab);
+        await act(async () => {
+          trigger?.focus();
+          trigger?.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+          );
+        });
+        // Radix moves the focus in a timer of its own.
+        await wait();
+      };
+      await press("People", "ArrowRight");
+      expect(
+        tabCount(container, "Invitations")?.getAttribute("aria-selected"),
+      ).toBe("true");
+      await press("Invitations", "ArrowLeft");
+      expect(tabCount(container, "People")?.getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect(location.search).toBe("?section=members");
+      expect(history.length).toBe(steps);
+    });
+
+    it("clears the filters with a link to Members narrowed by none", async () => {
+      history.replaceState(
+        null,
+        "",
+        "/demos/admin/?section=members&role=guest&two-step=off",
+      );
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain("No members match");
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/admin/?section=members");
+      await click(clear);
+      expect(location.search).toBe("?section=members");
+      expect(logins(container)).toHaveLength(14);
+    });
+
+    it("clears a search alone in place, adding no step for Back", async () => {
+      const container = await members();
+      const search = container.querySelector<HTMLInputElement>(
+        "input[aria-label='Search members']",
+      );
+      if (!search) throw new Error("no search");
+      await type(search, "nobody here");
+      const steps = history.length;
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/admin/?section=members");
+      await click(clear);
+      expect(history.length).toBe(steps);
+      expect(search.value).toBe("");
+      expect(logins(container)).toHaveLength(14);
+    });
+
     it("opens a new workspace on what is left to set up, with nothing in its log", async () => {
       history.replaceState(null, "", "/demos/admin/?workspace=field-notes");
       const container = await draw(Admin, WIDTHS.desktop);
