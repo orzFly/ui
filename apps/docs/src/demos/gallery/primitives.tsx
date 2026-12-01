@@ -75,6 +75,7 @@ import {
 } from "@orz/ui/components/nav-list";
 import { NumberInput } from "@orz/ui/components/number-input";
 import { Pane } from "@orz/ui/components/pane";
+import { PasswordInput } from "@orz/ui/components/password-input";
 import {
   Popover,
   PopoverClose,
@@ -737,6 +738,19 @@ function PaneBody() {
   );
 }
 
+function PasswordInputBody() {
+  return (
+    <div className="grid w-full gap-2">
+      <Label htmlFor="gs-password">Password</Label>
+      <PasswordInput
+        id="gs-password"
+        autoComplete="off"
+        defaultValue="correct horse"
+      />
+    </div>
+  );
+}
+
 function PopoverBody() {
   return (
     <Popover>
@@ -1177,6 +1191,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/NavList`, fit: "flush", Body: NavListBody },
   { title: `${P}/NumberInput`, Body: NumberInputBody },
   { title: `${P}/Pane`, fit: "flush", Body: PaneBody },
+  { title: `${P}/PasswordInput`, Body: PasswordInputBody },
   { title: `${P}/Popover`, Body: PopoverBody },
   { title: `${P}/RadioGroup`, Body: RadioGroupBody },
   {
