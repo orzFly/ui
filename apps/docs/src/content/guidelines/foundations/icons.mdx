@@ -98,9 +98,10 @@ is the same person. An avatar never stands in for the name: one shown alone, in 
 narrow column, carries the name as its `aria-label`, and on a pointer a tooltip as well. The label
 makes it an image of that name, whose initials and badge go unread, so a badge that means something,
 such as a bot's mark, is said in the label too.
-A mark that is not a person, a project or an organisation, takes `shape="square"`. Where none of
-the three sizes fits the line it sits in, size the `Avatar` with a `className`: its initials shrink
-to fit the box.
+A mark that is not a person, a project or an organisation, takes `shape="square"`. A `SelectTrigger`
+and a `QueryBox`'s value rows draw an avatar at their line's height on their own. Elsewhere, where
+none of the three sizes fits the line it sits in, size the `Avatar` with a `className` and leave
+out `size`, whose `sm` and `lg` outrank the class: its initials shrink to fit the box.
 
 ## On each platform
 
