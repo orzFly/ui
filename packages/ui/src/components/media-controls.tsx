@@ -43,6 +43,22 @@ export function formatTime(seconds: number, long = seconds >= 3600): string {
   return long ? `${h}:${pad(m)}:${pad(s)}` : `${h * 60 + m}:${pad(s)}`;
 }
 
+/** A time in words for a screen reader, which reads `0:42` badly: "42 seconds", "1 hour 2 minutes 5 seconds". */
+function spokenTime(seconds: number): string {
+  const total = Math.max(0, Math.floor(seconds));
+  const parts = [
+    [Math.floor(total / 3600), "hour"],
+    [Math.floor((total % 3600) / 60), "minute"],
+    [total % 60, "second"],
+  ] as const;
+  const said = parts
+    .filter(([n]) => n > 0)
+    .map(([n, unit]) => `${n} ${unit}${n === 1 ? "" : "s"}`);
+  return said.length > 0 ? said.join(" ") : "0 seconds";
+}
+
+const volumeText = (level: number) => `${Math.round(level * 100)}%`;
+
 export type MediaMarker = { time: number; label: string };
 
 export type MediaControlsProps = {
@@ -152,6 +168,11 @@ export function MediaControls({
             max={known ? Math.max(duration, STEP) : STEP}
             step={STEP}
             value={[known ? shown : 0]}
+            valueText={
+              known
+                ? (value) => `${spokenTime(value)} of ${spokenTime(duration)}`
+                : undefined
+            }
             disabled={disabled || !known}
             onValueChange={([value]) => setDragged(value ?? null)}
             onValueCommit={([value]) => {
@@ -304,6 +325,7 @@ function VolumeControl({
           max={1}
           step={0.05}
           value={[level]}
+          valueText={volumeText}
           disabled={disabled}
           onValueChange={onValueChange}
         />
@@ -336,6 +358,7 @@ function VolumeControl({
             max={1}
             step={0.05}
             value={[level]}
+            valueText={volumeText}
             disabled={disabled}
             onValueChange={onValueChange}
           />

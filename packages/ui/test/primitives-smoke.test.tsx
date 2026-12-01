@@ -416,6 +416,46 @@ describe("every primitive renders", () => {
     expect(thumb.getAttribute("aria-valuemax")).toBe("120");
   });
 
+  it("slider names each of several thumbs after itself and its end", () => {
+    render(<Slider defaultValue={[20, 80]} aria-label="Price" />);
+    expect(
+      screen
+        .getByRole("slider", { name: "Price minimum" })
+        .getAttribute("aria-valuenow"),
+    ).toBe("20");
+    expect(
+      screen
+        .getByRole("slider", { name: "Price maximum" })
+        .getAttribute("aria-valuenow"),
+    ).toBe("80");
+  });
+
+  it("slider names each of several thumbs after the label it is labelled by", () => {
+    render(
+      <>
+        <span id="slider-price">Price</span>
+        <Slider defaultValue={[10, 20, 30]} aria-labelledby="slider-price" />
+      </>,
+    );
+    for (const name of ["Price 1 of 3", "Price 2 of 3", "Price 3 of 3"]) {
+      expect(screen.getByRole("slider", { name })).toBeTruthy();
+    }
+  });
+
+  it("slider speaks a thumb's value through valueText, and follows it uncontrolled", () => {
+    render(
+      <Slider
+        defaultValue={[40]}
+        aria-label="Volume"
+        valueText={(value) => `${value}%`}
+      />,
+    );
+    const thumb = screen.getByRole("slider", { name: "Volume" });
+    expect(thumb.getAttribute("aria-valuetext")).toBe("40%");
+    fireEvent.keyDown(thumb, { key: "ArrowRight" });
+    expect(thumb.getAttribute("aria-valuetext")).toBe("41%");
+  });
+
   it("slider draws trackChildren inside its track, before the range", () => {
     render(
       <Slider

@@ -29,6 +29,7 @@ export const Stepped: Story = {
   },
 };
 
+/** Two values, a thumb each, named after the slider and their end: "Range minimum", "Range maximum". */
 export const Range: Story = {
   args: { "aria-label": "Range", defaultValue: [20, 80] },
 };

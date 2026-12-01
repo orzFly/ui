@@ -142,6 +142,27 @@ describe("MediaControls", () => {
     expect(onSeek.mock.calls[0]?.[0]).toBeCloseTo(30);
   });
 
+  it("speaks the seek bar's place in words against the duration", () => {
+    const { rerender } = renderBar({ time: 42, duration: 180 });
+    expect(seekThumb().getAttribute("aria-valuetext")).toBe(
+      "42 seconds of 3 minutes",
+    );
+    rerender(
+      <MediaControls
+        playing={false}
+        time={3600}
+        duration={3725}
+        speed={1}
+        onToggle={vi.fn()}
+        onSeek={vi.fn()}
+        onSpeed={vi.fn()}
+      />,
+    );
+    expect(seekThumb().getAttribute("aria-valuetext")).toBe(
+      "1 hour of 1 hour 2 minutes 5 seconds",
+    );
+  });
+
   it("snaps a value within a step of the end to the end", () => {
     const { onSeek } = renderBar({ time: 9.9, duration: 10.05 });
     fireEvent.keyDown(seekThumb(), { key: "ArrowRight" });
@@ -245,6 +266,24 @@ describe("MediaControls", () => {
       expect(v.onLevel).toHaveBeenCalledWith(0.55);
       fireEvent.click(screen.getByRole("button", { name: "Mute" }));
       expect(v.onMute).toHaveBeenCalledTimes(1);
+    });
+
+    it("speaks the level as a percentage, inline and in the popover", () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      renderBar({ volume: volume({ level: 0.8 }), portal: host });
+      expect(
+        screen
+          .getByRole("slider", { name: "Volume" })
+          .getAttribute("aria-valuetext"),
+      ).toBe("80%");
+      fireEvent.click(screen.getByRole("button", { name: "Volume" }));
+      expect(
+        host
+          .querySelector('[data-slot="popover-content"] [role="slider"]')
+          ?.getAttribute("aria-valuetext"),
+      ).toBe("80%");
+      host.remove();
     });
 
     it("shows a muted level as 0 and offers Unmute", () => {
