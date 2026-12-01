@@ -296,8 +296,8 @@ export function ConfigEditor() {
         <DialogContent className="sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Changes to {name}</DialogTitle>
-            <DialogDescription>
-              What the saved file loses in red, what your edits add in green.
+            <DialogDescription className="sr-only">
+              The saved file against your edits
             </DialogDescription>
           </DialogHeader>
           <DialogBody>

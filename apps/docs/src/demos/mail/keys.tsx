@@ -144,8 +144,8 @@ export function KeysDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>
-            Single keys, for when the focus is not in a field.
+          <DialogDescription className="sr-only">
+            The keys Mail answers to
           </DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5">

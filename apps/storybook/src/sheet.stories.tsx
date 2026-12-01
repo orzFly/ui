@@ -30,8 +30,8 @@ const meta = {
       <SheetContent>
         <SheetHeader>
           <SheetTitle>Edit profile</SheetTitle>
-          <SheetDescription>
-            Changes apply when you save; closing the sheet drops them.
+          <SheetDescription className="sr-only">
+            Your name as others see it
           </SheetDescription>
         </SheetHeader>
         <SheetBody className="grid gap-2">
