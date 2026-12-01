@@ -1,5 +1,6 @@
 import { LinkChip } from "@orz/ui/components/link-chip";
 import { isPlainClick } from "@orz/ui/lib/link";
+import { cn } from "@orz/ui/lib/utils";
 import type { ReactNode } from "react";
 import { fileIcon } from "./icon.ts";
 import { DeletedAttachmentMark } from "./marks.tsx";
@@ -22,7 +23,8 @@ export type AttachmentLinkProps = {
 /**
  * An inline link to a file, wearing its type icon. A real anchor, so
  * copy-link and middle-click keep working; a plain click on a file the viewer
- * can draw opens the viewer instead. A deleted file is a
+ * can draw opens the viewer instead. With no address, a file the viewer can
+ * draw is a button that opens it. A deleted file is a
  * `DeletedAttachmentMark`, named by the file rather than by `children`.
  */
 export function AttachmentLink({
@@ -37,6 +39,23 @@ export function AttachmentLink({
 
   if (file.deleted) {
     return <DeletedAttachmentMark name={file.name} className={className} />;
+  }
+  if (href === "" && viewer !== null && canPreview) {
+    // An anchor with nowhere to point has no role and no place in the Tab
+    // order, so a file opened only in the viewer would be the mouse's alone.
+    return (
+      <LinkChip
+        asChild
+        title={file.name}
+        icon={fileIcon(file)}
+        boxed={boxed}
+        className={cn("cursor-pointer text-left", className)}
+      >
+        <button type="button" onClick={() => viewer.show(file)}>
+          {children ?? file.name}
+        </button>
+      </LinkChip>
+    );
   }
   return (
     <LinkChip

@@ -670,7 +670,8 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
 
 - **`<AttachmentLink file boxed? className?>`** is an inline link wearing the file's type icon. It is
   a real anchor to `useViewHref(file)`, so copy-link and middle-click work; a plain left click on a
-  file `useCanPreview` accepts opens the viewer. `boxed` draws it as a bordered chip. It is a
+  file `useCanPreview` accepts opens the viewer. With no address, such a file is a button that
+  opens the viewer, so the keyboard reaches it. `boxed` draws it as a bordered chip. It is a
   `LinkChip` from `@orz/ui/components/link-chip`, which also exports the chip's classes. A file
   marked `deleted` is a `DeletedAttachmentMark`, named by the file rather than by `children`. A
   `pending` one is the same chip, a link to its `url` that a plain click leaves to the browser.
@@ -684,8 +685,9 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   element of their own, so a narrow header can move them into its ⋯. A list of eight or more rows keeps its newest five and folds the rest
   behind a toggle; `fold={false}` keeps them all, for a list whose order is the point.
   `thumbnails` draws each image that has a `url` as a thumbnail under the rows instead of as a
-  row. A plain click on a row or a thumbnail opens the viewer on the whole list, in its own order.
-  An empty list renders nothing.
+  row. A plain click on a row or a thumbnail opens the viewer on the whole list, in its own order;
+  a row with no address that the viewer can draw is a button that opens it. An empty list renders
+  nothing.
 - **`<DeletedAttachmentMark name className?>`** is what a document shows for a link or embed of a
   deleted file: the name struck through, with the word "deleted". `@orz/ui-markdown`'s
   `attachmentLinks` and `markdownEmbeds` draw it for a file their resolver marks `deleted`.

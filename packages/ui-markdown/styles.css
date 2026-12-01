@@ -108,7 +108,10 @@
     color: var(--muted-foreground);
   }
 
-  .markdown-body a {
+  /* A chip is a button where its file has no address and opens only in the
+     viewer, and is read as the link it is drawn beside. */
+  .markdown-body a,
+  .markdown-body button[data-slot="link-chip"] {
     text-decoration: underline;
     text-underline-offset: 2px;
   }

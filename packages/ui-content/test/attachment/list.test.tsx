@@ -12,6 +12,7 @@ import {
   imageContent,
 } from "../../src/attachment/index.ts";
 import { ContentRenderers } from "../../src/index.ts";
+import { stubText } from "./fixtures.tsx";
 
 /**
  * The folded list: a long list shows its newest five and hides the head
@@ -190,6 +191,54 @@ describe("attachment list rows", () => {
     expect(fireEvent.click(row.querySelector("a") as HTMLAnchorElement)).toBe(
       true,
     );
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+describe("attachment list rows with no address", () => {
+  const load = async () => "notes";
+  const notes = (n: number): AttachmentItem => ({
+    kind: "file",
+    key: n,
+    name: `notes-${n}.txt`,
+    size: 10,
+    load,
+  });
+
+  function drawBare(items: AttachmentItem[]) {
+    return render(
+      <ContentRenderers renderers={[stubText]}>
+        <AttachmentViewerProvider>
+          <AttachmentList items={items} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+  }
+
+  it("draws a row the viewer can draw as a button, which opens the viewer at its place", () => {
+    drawBare([notes(1), notes(2)]);
+    expect(screen.queryByRole("link")).toBeNull();
+    const row = screen.getByRole("button", { name: /^notes-2\.txt/ });
+    expect(row.getAttribute("type")).toBe("button");
+    row.focus();
+    expect(document.activeElement).toBe(row);
+
+    fireEvent.click(row);
+    const dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("heading").textContent).toBe("notes-2.txt");
+    expect(within(dialog).getByText("2 / 2")).toBeTruthy();
+  });
+
+  it("leaves a row the viewer cannot draw inert", () => {
+    const { container } = drawBare([
+      { kind: "file", key: 1, name: "bundle.zip", size: 10, load },
+      // Text whose size is not known yet.
+      { kind: "file", key: 2, name: "later.txt", load },
+    ]);
+    expect(screen.queryByRole("button")).toBeNull();
+    const anchors = [...container.querySelectorAll("li a")];
+    expect(anchors.map((a) => a.hasAttribute("href"))).toEqual([false, false]);
+    fireEvent.click(anchors[1] as HTMLAnchorElement);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
