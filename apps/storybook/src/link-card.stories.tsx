@@ -14,17 +14,19 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { ArrowRightIcon } from "lucide-react";
 import { withWidth } from "./decorators.tsx";
 
-/** A tile's place: inside a surface, here a card. */
-const inCard: Decorator = (Story) => (
-  <Card>
-    <CardHeader>
-      <CardTitle>In the demos</CardTitle>
-    </CardHeader>
-    <CardContent>
-      <Story />
-    </CardContent>
-  </Card>
-);
+/** A tile's place: inside a surface, here a card with this title. */
+const inCard =
+  (title: string): Decorator =>
+  (Story) => (
+    <Card>
+      <CardHeader>
+        <CardTitle>{title}</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <Story />
+      </CardContent>
+    </Card>
+  );
 
 const meta = {
   title: "ui/Primitives/LinkCard",
@@ -58,29 +60,29 @@ export const Playground: Story = {};
 /** `variant="tile"`: inside a surface, a quiet fill with no edge or shadow of its own. */
 export const Tile: Story = {
   args: { variant: "tile" },
-  decorators: [inCard],
+  decorators: [inCard("In the demos")],
 };
 
 /**
- * `size="sm"`: an app's own view in UI text, as a board's task. `aria-current="true"` marks the
- * one whose details are open beside it.
+ * `size="sm"`: an app's own view in UI text, as a card's list of runbooks. `aria-current="true"`
+ * marks the one whose page is open beside it.
  */
 export const Small: Story = {
   args: {
-    href: "#t-42",
+    href: "#rollback",
     variant: "tile",
     size: "sm",
     "aria-current": "true",
     children: (
       <>
-        <LinkCardTitle>
-          Retry a failed fetch once before giving up
-        </LinkCardTitle>
-        <LinkCardDescription className="font-mono">T-42</LinkCardDescription>
+        <LinkCardTitle>Roll back a release</LinkCardTitle>
+        <LinkCardDescription>
+          When the error rate climbs after a deploy.
+        </LinkCardDescription>
       </>
     ),
   },
-  decorators: [inCard],
+  decorators: [inCard("Runbooks")],
 };
 
 /** A label above the title says how the page relates to this one: the next in the section. */
