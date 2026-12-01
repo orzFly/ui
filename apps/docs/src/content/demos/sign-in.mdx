@@ -1,0 +1,36 @@
+export const meta = {
+  title: "Sign in",
+  description:
+    "A sign-in page and the steps around it: a remembered account, the whole form, a code by email to reset the password, a second step, and each error said where it happened.",
+  order: 1.1,
+  layout: "bare",
+  guidelines: [
+    {
+      route: "/guidelines/patterns/forms/",
+      where:
+        "Type a password shorter than 8 characters and press Sign in: the message lands under the field and focus moves there. Three in a row, and the whole form's error, Too many attempts, stands above the buttons.",
+    },
+    {
+      route: "/guidelines/content/writing/",
+      where:
+        "Each error says how to put it right, Enter an email address, like alice@example.com. Buttons are a verb and its object, Send code or Save password, and a saved password is said in a toast, Password changed.",
+    },
+    {
+      route: "/guidelines/content/accessibility/",
+      where:
+        "The eye in the password field is a button named Show password that stays pressed while the password shows. Press Use a passkey instead: the whole form's error is announced as it appears.",
+    },
+    {
+      route: "/guidelines/platforms/touch-and-mobile/",
+      where:
+        "On a phone the module is the whole screen. Forgot password? leads to a code field that opens the number pad and offers the code from the mail, and the email fields bring the email keyboard.",
+    },
+  ],
+};
+
+import { DemoPage } from "../../demos/demo-page.tsx";
+import { SignIn } from "../../demos/sign-in/sign-in.tsx";
+
+<DemoPage>
+  <SignIn />
+</DemoPage>

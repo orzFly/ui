@@ -2,6 +2,7 @@
 
 import { ChevronDownIcon } from "lucide-react";
 import {
+  type Separator as SeparatorPrimitive,
   ToggleGroup as ToggleGroupPrimitive,
   Toolbar as ToolbarPrimitive,
 } from "radix-ui";
@@ -27,7 +28,7 @@ import {
 import { useOverflowRoot } from "./overflow/root.ts";
 import { fontTextWidth, outerWidth } from "./overflow/util.ts";
 import { Pane, type PaneEdge, type PaneResponsive } from "./pane.tsx";
-import { Separator } from "./separator.tsx";
+import { Separator, type SeparatorPurpose } from "./separator.tsx";
 import {
   CommandTooltip,
   contentOf,
@@ -1166,17 +1167,18 @@ function ToolbarSpacer({
  * a spacer or the ⋯, after another) is not drawn, and the ⋯ menu parts what
  * it held at the same place.
  */
-function ToolbarSeparator(props: React.ComponentProps<typeof Separator>) {
+/** A Separator's props, less the word a horizontal rule may carry: a toolbar's stands upright. */
+type ToolbarSeparatorProps = React.ComponentProps<
+  typeof SeparatorPrimitive.Root
+> & { purpose?: SeparatorPurpose };
+
+function ToolbarSeparator(props: ToolbarSeparatorProps) {
   const item = React.useContext(ToolbarItemContext);
   if (item?.surface === "overflow") return <DropdownMenuSeparator />;
   return <BarSeparator {...props} />;
 }
 
-function BarSeparator({
-  className,
-  ref,
-  ...props
-}: React.ComponentProps<typeof Separator>) {
+function BarSeparator({ className, ref, ...props }: ToolbarSeparatorProps) {
   const unit = useToolbarUnit({
     kind: "separator",
     meta: { overflowable: false },

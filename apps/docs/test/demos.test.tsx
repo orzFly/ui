@@ -2,13 +2,24 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { EditorView } from "@codemirror/view";
+import { PROFILE } from "@orz/fixtures/account.ts";
 import { TASKS } from "@orz/fixtures/tasks.ts";
+import {
+  countByRole,
+  NOW,
+  PEOPLE,
+  WORKSPACES,
+  withoutTwoStep,
+} from "@orz/fixtures/workspace.ts";
 import { Toaster } from "@orz/ui/components/sonner";
 import type { Window as HappyWindow } from "happy-dom";
 import { act, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Admin } from "../src/demos/admin/admin.tsx";
+import { toCsv } from "../src/demos/admin/csv.ts";
+import { LATENCY_MS as ADMIN_LATENCY_MS } from "../src/demos/admin/state.ts";
 import { BinaryInspector } from "../src/demos/binary-inspector/binary-inspector.tsx";
 import { ConfigEditor } from "../src/demos/config-editor/config-editor.tsx";
 import { Gallery } from "../src/demos/gallery/gallery.tsx";
@@ -29,8 +40,10 @@ import { KEYS } from "../src/demos/releases/keys.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
 import { Repository } from "../src/demos/repository/repository.tsx";
 import { Settings } from "../src/demos/settings/settings.tsx";
+import { SignIn } from "../src/demos/sign-in/sign-in.tsx";
 import { LATENCY_MS as TASKS_LATENCY_MS } from "../src/demos/tasks/board.ts";
 import { Tasks } from "../src/demos/tasks/tasks.tsx";
+import { hrefOf } from "../src/routes.ts";
 import { setShortcutsEnabled } from "../src/shortcuts.ts";
 import { until } from "./until.ts";
 
@@ -56,6 +69,7 @@ vi.mock(
 
 /** Every page under content/demos/, by its file name, and the component it shows. */
 const DEMOS: Record<string, ComponentType> = {
+  admin: Admin,
   "binary-inspector": BinaryInspector,
   "config-editor": ConfigEditor,
   gallery: Gallery,
@@ -65,6 +79,7 @@ const DEMOS: Record<string, ComponentType> = {
   releases: Releases,
   repository: Repository,
   settings: Settings,
+  "sign-in": SignIn,
   tasks: Tasks,
 };
 
@@ -1938,5 +1953,748 @@ describe("releases", () => {
       );
       unmount();
     }
+  });
+});
+
+describe("sign-in", () => {
+  mountToaster();
+  afterEach(() => {
+    history.replaceState(null, "", "/demos/sign-in/");
+    vi.useRealTimers();
+  });
+
+  const click = (element: Element | null | undefined) =>
+    act(async () => {
+      if (!element) throw new Error("nothing to click");
+      (element as HTMLElement).click();
+    });
+  const byText = (root: ParentNode, selector: string, text: string) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find(
+      (each) => each.textContent?.trim() === text,
+    );
+  /** The field a label names, by the label's words. */
+  const field = (container: HTMLElement, label: string) => {
+    const name = byText(container, "label", label);
+    const id = name?.getAttribute("for");
+    const found = id
+      ? container.querySelector<HTMLInputElement>(`[id="${id}"]`)
+      : null;
+    if (!found) throw new Error(`no field labelled ${label}`);
+    return found;
+  };
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const submit = (container: HTMLElement, name: string) =>
+    click(byText(container, "button[type=submit]", name));
+  const title = (container: HTMLElement) =>
+    container.querySelector("h2")?.textContent;
+  const errorOf = (input: HTMLInputElement) =>
+    document.getElementById(
+      (input.getAttribute("aria-describedby") ?? "").split(" ").at(-1) ?? "",
+    )?.textContent;
+
+  it("marks a wrong password under its field, and holds sign-in off after three", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    expect(title(container)).toBe("Sign in to Platform team");
+    for (const attempt of ["abcde", "abcdef"]) {
+      await type(field(container, "Password"), attempt);
+      await submit(container, "Sign in");
+      const password = field(container, "Password");
+      expect(password.getAttribute("aria-invalid")).toBe("true");
+      expect(errorOf(password)).toContain("That password is not right");
+      expect(document.activeElement).toBe(password);
+    }
+    await type(field(container, "Password"), "abcdefg");
+    await submit(container, "Sign in");
+    expect(field(container, "Password").getAttribute("aria-invalid")).toBe(
+      "false",
+    );
+    const alert = container.querySelector("[role=alert]");
+    expect(alert?.textContent).toContain("Too many attempts. Try again at");
+    expect(
+      byText(container, "button[type=submit]", "Sign in")?.matches(":disabled"),
+    ).toBe(true);
+    expect(
+      byText(container, "a", "Forgot password?")?.getAttribute("href"),
+    ).toBe("#forgot-password");
+  });
+
+  it("links to the whole form, which takes the focus to the first field left empty", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    const another = byText(container, "a", "Use another account");
+    expect(another?.getAttribute("href")).toBe("#another-account");
+    await click(another);
+    expect(location.hash).toBe("#another-account");
+    expect(document.activeElement).toBe(field(container, "Email"));
+    await submit(container, "Sign in");
+    const email = field(container, "Email");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(email);
+    expect(errorOf(email)).toBe("Enter your email address.");
+  });
+
+  it("resets a forgotten password through a code in the mail", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await click(byText(container, "a", "Forgot password?"));
+    expect(title(container)).toBe("Reset your password");
+    await type(field(container, "Email"), "alice@example.com");
+    await submit(container, "Send code");
+    expect(location.hash).toBe("#check-email");
+    expect(container.textContent).toContain("alice@example.com");
+    await type(field(container, "Code"), "12345");
+    await submit(container, "Continue");
+    expect(field(container, "Code").getAttribute("aria-invalid")).toBe("true");
+    await type(field(container, "Code"), "123456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#new-password");
+    await type(field(container, "New password"), "correct horse");
+    await type(field(container, "Confirm password"), "correct house");
+    await submit(container, "Save password");
+    const confirm = field(container, "Confirm password");
+    expect(confirm.getAttribute("aria-invalid")).toBe("true");
+    expect(errorOf(confirm)).toBe("Type the same password again.");
+    expect(field(container, "New password").getAttribute("aria-invalid")).toBe(
+      "false",
+    );
+    await type(confirm, "correct horse");
+    await submit(container, "Save password");
+    expect(location.hash).toBe("");
+    expect(title(container)).toBe("Sign in to Platform team");
+    await toastsDrawn();
+    expect(document.body.textContent).toContain("Password changed");
+  });
+
+  it("goes through the second step to the admin", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await type(field(container, "Password"), "correct horse");
+    await submit(container, "Sign in");
+    expect(location.hash).toBe("#two-step");
+    await type(field(container, "Code from your authenticator app"), "123456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#signed-in");
+    expect(title(container)).toBe("Signed in as alice");
+    expect(
+      byText(container, "a", "Continue to Platform team")?.getAttribute("href"),
+    ).toBe(hrefOf("/demos/admin/", "/"));
+  });
+
+  it("says no time, place or device of an earlier sign-in on any step", async () => {
+    for (const step of [
+      "",
+      "another-account",
+      "create-account",
+      "forgot-password",
+      "check-email",
+      "new-password",
+      "sso",
+      "two-step",
+      "signed-in",
+    ]) {
+      history.replaceState(null, "", `/demos/sign-in/${step && `#${step}`}`);
+      const container = await draw(SignIn, WIDTHS.desktop);
+      expect(container.textContent, step).not.toMatch(
+        /last sign|last seen|device|\bago\b|\bfrom (a|an|the) /i,
+      );
+      unmount();
+    }
+  });
+
+  it("leaves the focus where it was on the step the page opens on", async () => {
+    history.replaceState(null, "", "/demos/sign-in/#another-account");
+    const container = await draw(SignIn, WIDTHS.desktop);
+    expect(title(container)).toBe("Sign in to Platform team");
+    expect(container.contains(document.activeElement)).toBe(false);
+  });
+
+  it("follows the code to a new password, or to a new account's first sign-in", async () => {
+    history.replaceState(null, "", "/demos/sign-in/#check-email");
+    let container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain("alice@example.com");
+    await type(field(container, "Code"), "123 456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#new-password");
+    unmount();
+
+    history.replaceState(null, "", "/demos/sign-in/#create-account");
+    container = await draw(SignIn, WIDTHS.desktop);
+    await type(field(container, "Name"), "dave");
+    await type(field(container, "Email"), "dave@example.com");
+    await type(field(container, "Password"), "correct horse");
+    await submit(container, "Create account");
+    expect(location.hash).toBe("#check-email");
+    expect(container.textContent).toContain("dave@example.com");
+    expect(
+      byText(container, "a", "Use a different email")?.getAttribute("href"),
+    ).toBe("#create-account");
+    await type(field(container, "Code"), "654321");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#signed-in");
+    expect(title(container)).toBe("Signed in as dave");
+  });
+
+  it("waits thirty seconds before another code, and again after it", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    history.replaceState(null, "", "/demos/sign-in/#check-email");
+    const container = await draw(SignIn, WIDTHS.desktop);
+    const resend = () =>
+      [...container.querySelectorAll<HTMLButtonElement>("button")].find(
+        (each) => each.textContent?.startsWith("Resend code"),
+      );
+    expect(resend()?.disabled).toBe(true);
+    expect(resend()?.textContent).toBe("Resend code in 30s");
+    act(() => vi.advanceTimersByTime(12_000));
+    expect(resend()?.textContent).toBe("Resend code in 18s");
+    act(() => vi.advanceTimersByTime(18_000));
+    expect(resend()?.disabled).toBe(false);
+    expect(resend()?.textContent).toBe("Resend code");
+    await click(resend());
+    expect(resend()?.disabled).toBe(true);
+    expect(resend()?.textContent).toBe("Resend code in 30s");
+  });
+
+  it("says the account was signed out by its own hand, when it was", async () => {
+    let container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain(
+      "Signed out after 14 days without a visit",
+    );
+    unmount();
+    history.replaceState(null, "", "/demos/sign-in/?from=sign-out");
+    container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain("You signed out");
+  });
+
+  it("says above the buttons that this browser has no passkey", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await click(byText(container, "button", "Use a passkey instead"));
+    expect(container.querySelector("[role=alert]")?.textContent).toBe(
+      "This browser has no passkey for platform.app.example.",
+    );
+  });
+});
+
+describe("admin", () => {
+  mountToaster();
+  afterEach(() => history.replaceState(null, "", "/demos/admin/"));
+
+  const click = (element: Element | null | undefined) =>
+    act(async () => {
+      if (!element) throw new Error("nothing to click");
+      (element as HTMLElement).click();
+    });
+  const byText = (root: ParentNode, selector: string, text: string) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find(
+      (each) => each.textContent?.trim() === text,
+    );
+  const section = (container: HTMLElement, name: string) =>
+    byText(container, "nav[aria-label=Sections] a", name);
+  const heading = (container: HTMLElement) =>
+    container.querySelector("section[aria-labelledby] h2")?.textContent;
+  const wait = (ms = 50) =>
+    act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  describe("its place", () => {
+    it("links each section by the address, and goes there in place", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(heading(container)).toBe("Overview");
+      expect(section(container, "Overview")?.getAttribute("aria-current")).toBe(
+        "page",
+      );
+      expect(
+        [...container.querySelectorAll("nav[aria-label=Sections] a")].map(
+          (link) => link.getAttribute("href"),
+        ),
+      ).toEqual([
+        "/demos/admin/",
+        "/demos/admin/?section=members",
+        "/demos/admin/?section=usage",
+        "/demos/admin/?section=audit-log",
+        "/demos/admin/?section=settings",
+      ]);
+      await click(section(container, "Members"));
+      expect(location.search).toBe("?section=members");
+      expect(heading(container)).toBe("Members");
+      expect(section(container, "Members")?.getAttribute("aria-current")).toBe(
+        "page",
+      );
+    });
+
+    it("says a section or a workspace is not there, with a way back", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=nope");
+      let container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain('No section called "nope"');
+      expect(
+        container.querySelector("nav[aria-label=Sections] [aria-current]"),
+      ).toBeNull();
+      await click(byText(container, "a", "Go to Overview"));
+      expect(location.search).toBe("");
+      expect(heading(container)).toBe("Overview");
+      unmount();
+
+      history.replaceState(null, "", "/demos/admin/?workspace=nope");
+      container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain('No workspace called "nope"');
+      const home = byText(container, "a", "Go to Platform team");
+      expect(home?.getAttribute("href")).toBe("/demos/admin/");
+    });
+
+    it("draws no link to a bare # on its first screen", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(
+        [...container.querySelectorAll("a")]
+          .map((a) => a.getAttribute("href") ?? "")
+          .filter((href) => href.startsWith("#")),
+      ).toEqual([]);
+    });
+
+    it("leaves a modified click to the browser, and Back steps through the sections", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      // What reaches the window is the browser's to do; the test only notes it was left alone.
+      let leftAlone = false;
+      const note = (event: Event) => {
+        leftAlone = !event.defaultPrevented;
+        event.preventDefault();
+      };
+      addEventListener("click", note);
+      await act(async () => {
+        section(container, "Audit log")?.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+          }),
+        );
+      });
+      removeEventListener("click", note);
+      expect(leftAlone).toBe(true);
+      expect(location.search).toBe("");
+
+      await click(section(container, "Members"));
+      await click(section(container, "Audit log"));
+      expect(heading(container)).toBe("Audit log");
+      await act(async () => {
+        history.back();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(location.search).toBe("?section=members");
+      expect(heading(container)).toBe("Members");
+    });
+
+    it("links the account's menu to the profile and to signing out", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      await openMenu(container.querySelector("[aria-label=Account]"));
+      expect(byText(document, "a", "Sign out")?.getAttribute("href")).toBe(
+        `${hrefOf("/demos/sign-in/", "/")}?from=sign-out`,
+      );
+      expect(byText(document, "a", "Your profile")?.getAttribute("href")).toBe(
+        "/demos/settings/#profile",
+      );
+      await wait();
+    });
+  });
+
+  describe("its sections", () => {
+    const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
+    const alertDialog = () =>
+      document.querySelector<HTMLElement>("[role=alertdialog], [role=dialog]");
+    const row = (container: HTMLElement, login: string) =>
+      [...container.querySelectorAll<HTMLElement>("tbody tr")].find(
+        (each) =>
+          each.querySelector("td span.font-medium")?.textContent === login,
+      );
+    const logins = (container: HTMLElement) =>
+      [...container.querySelectorAll<HTMLElement>("tbody tr")].map(
+        (each) => each.querySelector("td span.font-medium")?.textContent ?? "",
+      );
+    const tabCount = (container: HTMLElement, name: string) =>
+      byText(container, "[role=tab]", name) ??
+      [...container.querySelectorAll<HTMLElement>("[role=tab]")].find((each) =>
+        each.textContent?.startsWith(name),
+      );
+    /** Opens a Select from its trigger and picks one of its options. */
+    async function choose(trigger: Element | null | undefined, option: string) {
+      await openMenu(trigger);
+      const item = [
+        ...document.querySelectorAll<HTMLElement>("[role=option]"),
+      ].find((each) => each.textContent?.trim() === option);
+      if (!item) throw new Error(`no option ${option}`);
+      await act(async () => {
+        item.focus();
+        item.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+        );
+      });
+    }
+    /** The Undo in the toast that says `text`. */
+    const undoIn = (text: string) =>
+      [...document.querySelectorAll<HTMLElement>("[data-sonner-toast]")]
+        .find((toast) => toast.textContent?.includes(text))
+        ?.querySelector<HTMLElement>("button[data-button]");
+    const type = (
+      input: HTMLInputElement | HTMLTextAreaElement,
+      value: string,
+    ) =>
+      act(async () => {
+        const proto =
+          input instanceof HTMLTextAreaElement
+            ? HTMLTextAreaElement.prototype
+            : HTMLInputElement.prototype;
+        Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(
+          input,
+          value,
+        );
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+    const fieldIn = (root: ParentNode, label: string) => {
+      const id = byText(root, "label", label)?.getAttribute("for");
+      const found = id
+        ? document.querySelector<HTMLInputElement>(`[id="${id}"]`)
+        : null;
+      if (!found) throw new Error(`no field labelled ${label}`);
+      return found;
+    };
+    const members = async () => {
+      history.replaceState(null, "", "/demos/admin/?section=members");
+      return draw(Admin, WIDTHS.desktop);
+    };
+
+    it("changes a role at once, Undo sets it back, and the sole owner's stays", async () => {
+      const container = await members();
+      expect(
+        container
+          .querySelector("[aria-label='Role of alice']")
+          ?.matches(":disabled"),
+      ).toBe(true);
+      await choose(
+        container.querySelector("[aria-label='Role of bob']"),
+        "Member",
+      );
+      expect(row(container, "bob")?.textContent).toContain("Member");
+      await toastsDrawn();
+      await click(undoIn("Changed bob's role to Member"));
+      expect(row(container, "bob")?.textContent).toContain("Admin");
+    });
+
+    it("asks before removing a member, and Undo puts them back", async () => {
+      const container = await members();
+      expect(tabCount(container, "People")?.textContent).toBe("People 14");
+      await openMenu(
+        container.querySelector("[aria-label='Actions for erin']"),
+      );
+      await click(
+        byText(document, "[role=menuitem]", "Remove from workspace…"),
+      );
+      expect(alertDialog()?.textContent).toContain(
+        "Remove erin from Platform team?",
+      );
+      await click(byText(alertDialog() ?? document, "button", "Remove"));
+      expect(row(container, "erin")).toBeUndefined();
+      expect(tabCount(container, "People")?.textContent).toBe("People 13");
+      await toastsDrawn();
+      await click(undoIn("Removed erin"));
+      expect(logins(container).indexOf("erin")).toBe(6);
+      expect(tabCount(container, "People")?.textContent).toBe("People 14");
+    });
+
+    it("undoes one change alone, leaving the later ones standing", async () => {
+      const container = await members();
+      await choose(
+        container.querySelector("[aria-label='Role of bob']"),
+        "Member",
+      );
+      await openMenu(
+        container.querySelector("[aria-label='Actions for erin']"),
+      );
+      await click(
+        byText(document, "[role=menuitem]", "Remove from workspace…"),
+      );
+      await click(byText(alertDialog() ?? document, "button", "Remove"));
+      await toastsDrawn();
+      await click(undoIn("Changed bob's role to Member"));
+      expect(row(container, "bob")?.textContent).toContain("Admin");
+      expect(row(container, "erin")).toBeUndefined();
+    });
+
+    it("invites a line of addresses each, and says which line is wrong", async () => {
+      const container = await members();
+      expect(tabCount(container, "Invitations")?.textContent).toBe(
+        "Invitations 3",
+      );
+      await click(byText(container, "button", "Invite people…"));
+      const emails = fieldIn(dialog() ?? document, "Email addresses");
+      await type(emails, "victor@example.com\nwalter");
+      await click(byText(dialog() ?? document, "button", "Send invitations"));
+      expect(emails.getAttribute("aria-invalid")).toBe("true");
+      expect(dialog()?.textContent).toContain(
+        '"walter" is not an email address',
+      );
+      expect(tabCount(container, "Invitations")?.textContent).toBe(
+        "Invitations 3",
+      );
+      await type(emails, "victor@example.com\nwalter@example.com\n");
+      await click(byText(dialog() ?? document, "button", "Send invitations"));
+      expect(dialog()).toBeNull();
+      expect(tabCount(container, "Invitations")?.textContent).toBe(
+        "Invitations 5",
+      );
+    });
+
+    it("opens a new workspace on what is left to set up, with nothing in its log", async () => {
+      history.replaceState(null, "", "/demos/admin/?workspace=field-notes");
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain("Set up Field notes");
+      expect(container.textContent).toContain("1 of 3");
+      await click(section(container, "Members"));
+      expect(logins(container)).toEqual(["alice"]);
+      await click(section(container, "Audit log"));
+      expect(container.textContent).toContain("No entries yet");
+    });
+
+    it("keeps billing to the owner, naming who that is, and shows the usage", async () => {
+      history.replaceState(
+        null,
+        "",
+        "/demos/admin/?workspace=design-guild&section=usage",
+      );
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain(
+        "Only carol, the owner, can see billing",
+      );
+      expect(byText(container, "a", "Email carol")?.getAttribute("href")).toBe(
+        "mailto:carol@example.com",
+      );
+      expect(container.querySelectorAll("[role=meter]").length).toBe(2);
+    });
+
+    it("fails the first load of the invoices, and Retry brings them", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=usage");
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.querySelector("[aria-busy=true]")).not.toBeNull();
+      await wait(ADMIN_LATENCY_MS + 100);
+      expect(container.textContent).toContain("Couldn't load the invoices.");
+      await click(byText(container, "button", "Retry"));
+      await wait(ADMIN_LATENCY_MS + 100);
+      expect(container.textContent).toContain("INV-2026-12");
+    });
+
+    it("deletes a workspace in thirty days, and Cancel deletion keeps it", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=settings");
+      const container = await draw(Admin, WIDTHS.desktop);
+      await click(byText(container, "button", "Delete workspace…"));
+      expect(alertDialog()?.textContent).toContain("Delete Platform team?");
+      await click(
+        byText(alertDialog() ?? document, "button", "Delete workspace"),
+      );
+      expect(container.textContent).toContain("Deleting on");
+      await click(byText(container, "button", "Cancel deletion"));
+      expect(container.textContent).not.toContain("Deleting on");
+      expect(byText(container, "button", "Delete workspace…")).toBeDefined();
+    });
+
+    it("exports the members the table shows as CSV", async () => {
+      let saved: Blob | undefined;
+      const create = vi
+        .spyOn(URL, "createObjectURL")
+        .mockImplementation((blob) => {
+          saved = blob as Blob;
+          return "blob:members";
+        });
+      const revoke = vi
+        .spyOn(URL, "revokeObjectURL")
+        .mockImplementation(() => {});
+      const follow = vi
+        .spyOn(HTMLAnchorElement.prototype, "click")
+        .mockImplementation(() => {});
+      try {
+        history.replaceState(
+          null,
+          "",
+          "/demos/admin/?section=members&role=guest",
+        );
+        const container = await draw(Admin, WIDTHS.desktop);
+        await click(byText(container, "button", "Export CSV"));
+        expect(await saved?.text()).toBe(
+          [
+            "login,email,role,two_step,last_active",
+            `newcomer,newcomer@example.com,guest,on,${new Date(NOW.getTime() - 2 * 86_400_000).toISOString()}`,
+            "user,user@example.com,guest,on,",
+            "",
+          ].join("\r\n"),
+        );
+      } finally {
+        create.mockRestore();
+        revoke.mockRestore();
+        follow.mockRestore();
+      }
+    });
+
+    it("asks before leaving an unsaved name, and the saved one reaches the bar", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=settings");
+      const container = await draw(Admin, WIDTHS.desktop);
+      const name = fieldIn(container, "Name");
+      await type(name, "Platform crew");
+      await click(section(container, "Members"));
+      expect(dialog()?.textContent).toContain("Leave with unsaved changes?");
+      await click(byText(dialog() ?? document, "button", "Keep editing"));
+      expect(heading(container)).toBe("Settings");
+      expect(fieldIn(container, "Name").value).toBe("Platform crew");
+      await click(section(container, "Members"));
+      await click(byText(dialog() ?? document, "button", "Discard and leave"));
+      expect(heading(container)).toBe("Members");
+      await click(section(container, "Settings"));
+      expect(fieldIn(container, "Name").value).toBe("Platform team");
+      await type(fieldIn(container, "Name"), "Platform crew");
+      await click(byText(container, "button", "Save"));
+      await click(section(container, "Overview"));
+      expect(dialog()).toBeNull();
+      expect(container.querySelector("header button")?.textContent).toContain(
+        "Platform crew",
+      );
+      expect(container.textContent).toContain(
+        "Platform crew · platform.app.example",
+      );
+    });
+
+    it("leads from the Overview's count to the members without a second step", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      await click(byText(container, "a", "All 3"));
+      expect(new URLSearchParams(location.search).get("two-step")).toBe("off");
+      expect(heading(container)).toBe("Members");
+      expect(logins(container)).toEqual(["bot-one", "erin", "heidi"]);
+    });
+
+    it("narrows Members to a role from the Overview", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      await click(byText(container, "a", "Admin"));
+      expect(new URLSearchParams(location.search).get("role")).toBe("admin");
+      expect(heading(container)).toBe("Members");
+      expect(logins(container)).toEqual(["bob", "carol"]);
+    });
+
+    it("pages the audit log to its end, and says when the filters match nothing", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=audit-log");
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.querySelectorAll("tbody tr").length).toBe(20);
+      await click(byText(container, "button", "Load more"));
+      await wait(ADMIN_LATENCY_MS + 100);
+      expect(container.querySelectorAll("tbody tr").length).toBe(40);
+      await click(byText(container, "button", "Load more"));
+      await wait(ADMIN_LATENCY_MS + 100);
+      expect(container.querySelectorAll("tbody tr").length).toBe(46);
+      expect(byText(container, "button", "Load more")).toBeUndefined();
+
+      const search = container.querySelector<HTMLInputElement>(
+        "input[aria-label='Search the audit log']",
+      );
+      if (!search) throw new Error("no search");
+      await type(search, "new browser");
+      expect(container.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
+      const kind = [...container.querySelectorAll("button")].find((each) =>
+        each.textContent?.startsWith("Kind:"),
+      );
+      await click(kind);
+      await click(
+        [...document.querySelectorAll("[role=option]")].find(
+          (each) => each.textContent === "Tokens",
+        ),
+      );
+      expect(container.textContent).toContain("No entries match");
+      await click(byText(container, "button", "Clear filters"));
+      expect(container.querySelectorAll("tbody tr").length).toBe(46);
+    });
+
+    it("hands the workspace to an Admin, after which billing is theirs alone", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=settings");
+      const container = await draw(Admin, WIDTHS.desktop);
+      await click(byText(container, "button", "Transfer ownership…"));
+      await click(byText(dialog() ?? document, "button", "Transfer ownership"));
+      await click(section(container, "Members"));
+      expect(row(container, "alice")?.textContent).toContain("Admin");
+      expect(row(container, "bob")?.textContent).toContain("Owner");
+      await click(section(container, "Usage and billing"));
+      expect(container.textContent).toContain(
+        "Only bob, the owner, can see billing",
+      );
+    });
+
+    it("writes a cell with a comma, a quote or a line break as RFC 4180 does", () => {
+      expect(
+        toCsv([
+          ["plain", "a,b", 'say "hi"', "two\nlines"],
+          ["x", "", "y", "z"],
+        ]),
+      ).toBe('plain,"a,b","say ""hi""","two\nlines"\r\nx,,y,z\r\n');
+    });
+  });
+
+  describe("its data", () => {
+    const workspace = (id: string) => {
+      const found = WORKSPACES.find((each) => each.id === id);
+      if (!found) throw new Error(`no workspace ${id}`);
+      return found;
+    };
+    const DOCUMENTATION = /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}$/;
+
+    it("gives Platform team fourteen members and three invitations, one expired", () => {
+      const platform = workspace("platform-team");
+      expect(platform.members).toHaveLength(14);
+      expect(platform.invitations).toHaveLength(3);
+      expect(
+        platform.invitations.filter((each) => each.expiresAt <= NOW),
+      ).toHaveLength(1);
+      expect(countByRole(platform.members)).toEqual({
+        owner: 1,
+        admin: 2,
+        member: 9,
+        guest: 2,
+      });
+      expect(
+        withoutTwoStep(platform.members).map((each) => each.login),
+      ).toEqual(["bot-one", "erin", "heidi"]);
+    });
+
+    it("keeps alice as the account demos sign in as, and carol as Design guild's owner", () => {
+      expect(PEOPLE.alice.email).toBe(PROFILE.email);
+      expect(
+        workspace("design-guild").members.find((each) => each.role === "owner")
+          ?.login,
+      ).toBe("carol");
+      expect(
+        workspace("field-notes").members.map((each) => each.login),
+      ).toEqual(["alice"]);
+    });
+
+    it("names only documentation addresses, example.com mail and app.example hosts", () => {
+      for (const each of WORKSPACES) {
+        expect(each.host).toMatch(/^[a-z-]+\.app\.example$/);
+        for (const entry of each.audit) expect(entry.ip).toMatch(DOCUMENTATION);
+        for (const invitation of each.invitations) {
+          expect(invitation.email).toMatch(/@example\.com$/);
+        }
+        for (const member of each.members) {
+          expect(PEOPLE[member.login]?.email).toMatch(/@example\.com$/);
+        }
+      }
+    });
+
+    it("dates nothing after now but what expires and what renews", () => {
+      for (const each of WORKSPACES) {
+        const dates = [
+          each.createdAt,
+          ...each.members.flatMap((member) => member.lastActive ?? []),
+          ...each.invitations.map((invitation) => invitation.sentAt),
+          ...each.audit.map((entry) => entry.at),
+          ...each.invoices.map((invoice) => invoice.date),
+        ];
+        for (const date of dates) {
+          expect(date.getTime(), each.id).toBeLessThanOrEqual(NOW.getTime());
+        }
+      }
+    });
   });
 });

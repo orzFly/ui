@@ -10,6 +10,7 @@ export const meta = {
     "ui/Primitives/InfoPopover",
     "ui/Primitives/Input",
     "ui/Primitives/NumberInput",
+    "ui/Primitives/PasswordInput",
     "ui/Primitives/Textarea",
     "ui/Primitives/Select",
     "ui/Primitives/Checkbox",
@@ -67,6 +68,7 @@ saved.
 | The value | Use |
 |---|---|
 | One line of text, an email, a URL | `Input` with the matching `type` and `autoComplete` |
+| A password | `PasswordInput`, with `autoComplete` `current-password` to sign in or `new-password` to choose one |
 | A number: a count, a port | `NumberInput`, with `min` and `max` where there are limits |
 | Several lines of text | `Textarea` |
 | Several lines rendered as Markdown | `MarkdownEditor`, see [Writing Markdown](/guidelines/patterns/writing-markdown/) |
