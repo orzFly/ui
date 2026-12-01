@@ -79,7 +79,7 @@ export function ReviewBoard() {
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
                       <span className="font-mono">#{id}</span>
-                      <Badge variant="marker">{PULLS[id]?.label}</Badge>
+                      <Badge variant="dot">{PULLS[id]?.label}</Badge>
                       <BoardCardActions className="-my-1 ml-auto">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

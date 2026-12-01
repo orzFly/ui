@@ -98,7 +98,7 @@ const meta = {
                   </div>
                   <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
                     <span className="font-mono">#{id.slice(3)}</span>
-                    <Badge variant="marker">{CARDS[id]?.label}</Badge>
+                    <Badge variant="dot">{CARDS[id]?.label}</Badge>
                   </div>
                 </BoardCard>
               ))}

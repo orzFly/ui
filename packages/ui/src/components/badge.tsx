@@ -24,6 +24,14 @@ const TAG_MARKER = [
   "raymond:before:size-[9px] raymond:before:shrink-0 raymond:before:border raymond:before:border-current raymond:before:bg-(color:--tag-ink) raymond:before:content-['']",
 ];
 
+// A tag as a dot of its colour before its name in it, with no edge or fill, for tags set among
+// an item's own words, a card's on a board say, where a chip would outweigh the item's title.
+// Under raymond it is the tag marker's swatch and name.
+const TAG_DOT = [
+  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-(color:--tag-ink)! before:size-1.5 before:shrink-0 before:rounded-full before:bg-(color:--tag-ink) before:content-['']",
+  "raymond:text-inherit! raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current",
+];
+
 const badgeVariants = cva(
   "group/badge inline-flex h-chip w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-chip border border-transparent px-2 py-0.5 text-ui-xs font-medium whitespace-nowrap transition-all focus-visible:focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
@@ -56,6 +64,7 @@ const badgeVariants = cva(
           STATIC_EDGE,
           "raymond:bg-marker raymond:dark:bg-marker raymond:[a]:hover:bg-marker",
         ],
+        dot: "rounded-none border-0 bg-transparent px-0 gap-1.5 text-primary before:size-1.5 before:shrink-0 before:rounded-full before:bg-primary before:content-[''] raymond:text-inherit raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
@@ -71,7 +80,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
   asChild?: boolean;
 } & (
     | {
-        variant: "marker";
+        variant: "marker" | "dot";
         /**
          * A tag's colour: a name from `TAG_COLORS`, which the theme draws, or
          * any CSS colour value, drawn from the theme's tag colours at its hue.
@@ -82,7 +91,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
     | {
         variant?: Exclude<
           VariantProps<typeof badgeVariants>["variant"],
-          "marker"
+          "marker" | "dot"
         >;
         color?: never;
       }
@@ -91,6 +100,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
 /**
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
+ * `dot` is the same tag drawn as a dot of its colour before its name.
  */
 function Badge({
   className,
@@ -101,7 +111,8 @@ function Badge({
   ...props
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : "span";
-  const ink = variant === "marker" ? tagInk(color) : undefined;
+  const ink =
+    variant === "marker" || variant === "dot" ? tagInk(color) : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
 
   return (
@@ -112,7 +123,10 @@ function Badge({
       className={cn(
         ink === undefined
           ? badgeVariants({ variant })
-          : [badgeVariants({ variant: null }), TAG_MARKER],
+          : [
+              badgeVariants({ variant: null }),
+              variant === "dot" ? TAG_DOT : TAG_MARKER,
+            ],
         className,
       )}
       style={

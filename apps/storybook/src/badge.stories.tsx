@@ -97,6 +97,26 @@ export const Colors: Story = {
   ),
 };
 
+/**
+ * `variant="dot"`: the same tags as a dot of the colour before the name, for tags set among an
+ * item's own words, where chips would outweigh its title.
+ */
+export const Dot: Story = {
+  args: { variant: "dot" },
+  render: (args) => (
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+      {TAG_COLORS.map((color) => (
+        <Badge {...args} key={color} variant="dot" color={color}>
+          {color}
+        </Badge>
+      ))}
+      <Badge {...args} variant="dot">
+        none
+      </Badge>
+    </div>
+  ),
+};
+
 const LABELS = ["bug", "ci", "docs", "design", "perf", "release"];
 
 export const AutoColor: Story = {
