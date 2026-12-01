@@ -8,6 +8,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowLink,
 } from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import { ShieldCheckIcon } from "lucide-react";
@@ -26,9 +27,6 @@ import {
   searchFor,
   useNavigation,
 } from "./parts.tsx";
-
-const LINK =
-  "font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring";
 
 /**
  * Each service a row of the pane: its name a link to its releases, then what it runs now; one
@@ -55,12 +53,11 @@ export function ServicesSection({
           return (
             <TableRow key={service}>
               <TableCell className="pl-3">
-                <PlaceLink
-                  to={searchFor(`service:${service}`)}
-                  className={LINK}
-                >
-                  {service}
-                </PlaceLink>
+                <TableRowLink asChild>
+                  <PlaceLink to={searchFor(`service:${service}`)}>
+                    {service}
+                  </PlaceLink>
+                </TableRowLink>
               </TableCell>
               <TableCell className="text-muted-foreground">
                 {service}.app.example

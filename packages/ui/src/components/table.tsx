@@ -1,3 +1,4 @@
+import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
@@ -122,9 +123,38 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
         // tall as its hit area, and at the table's edge a control sits in by
         // the rest of one, what the style's box leaves of the touch spacing,
         // since the table's container clips: picking rows is what such a
-        // table is for. An icon button's own margin leaves that room.
-        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",
+        // table is for. An icon button's own margin leaves that room. A row
+        // whose name is a TableRowLink is as tall as that link's hit area.
+        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:has-[[data-slot=table-row-link]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",
         "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:align-top group-data-[purpose=prose]/table:whitespace-normal raymond:group-data-[purpose=prose]/table:py-1",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A row's name as a link to the item it stands for. A plain click handled in place keeps the
+ * `href` and checks `isPlainClick`.
+ */
+function TableRowLink({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"a"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "a";
+  return (
+    <Comp
+      data-slot="table-row-link"
+      // No colour of its own: it takes the row's, the current row's under
+      // raymond included, or the caller's muted one. A name struck through, a
+      // closed item's, keeps its strike under the underline. Under raymond in
+      // regular weight, as its column headers are. On touch a hit area on its
+      // line; a name cut short clips only along the line there, which would
+      // cut the hit area off at its height.
+      className={cn(
+        "relative font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring [&.line-through]:hover:[text-decoration-line:underline_line-through] [&.line-through]:focus-visible:[text-decoration-line:underline_line-through] touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline raymond:font-normal",
         className,
       )}
       {...props}
@@ -155,4 +185,5 @@ export {
   TableHeader,
   type TablePurpose,
   TableRow,
+  TableRowLink,
 };

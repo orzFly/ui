@@ -13,6 +13,7 @@ export const meta = {
     "ui/Primitives/LinkChip",
     "ui/Primitives/LinkCard",
     "ui/FilterMenu",
+    "ui/Primitives/Table",
   ],
 };
 
@@ -71,7 +72,8 @@ do on any link ([A place is a link](/guidelines/principles/#a-place-is-a-link)).
 link with `asChild`; an app that moves in place by hand keeps the `href` and returns early from
 its click handler unless `isPlainClick(event)` from `@orz/ui/lib/link`. The same holds off these
 components: a row that opens an item, a **Back** to the list, a **Clear search** that returns to
-a folder, each is a link, drawn by `Button asChild` or `ListItem asChild` around the `a`.
+a folder, each is a link, drawn by `Button asChild` or `ListItem asChild` around the `a`, or, for
+the name in a table's row, by `TableRowLink`.
 
 <Example of={LineTabs} />
 

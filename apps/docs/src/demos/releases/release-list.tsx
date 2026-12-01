@@ -37,6 +37,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowLink,
 } from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import {
@@ -444,15 +445,19 @@ function ReleaseRow({
       </TableCell>
       <TableCell className="max-w-0 @max-[40rem]:py-1.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <PlaceLink
-            to={{ ...place, section: "releases", release: release.id }}
+          <TableRowLink
+            asChild
             className={cn(
-              "truncate font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring",
+              "truncate",
               release.status === "superseded" && "text-muted-foreground",
             )}
           >
-            {release.title}
-          </PlaceLink>
+            <PlaceLink
+              to={{ ...place, section: "releases", release: release.id }}
+            >
+              {release.title}
+            </PlaceLink>
+          </TableRowLink>
           {release.tags.map((tag) => (
             <Badge
               key={tag}

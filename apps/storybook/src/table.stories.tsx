@@ -10,6 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowLink,
 } from "@orz/ui/components/table";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
@@ -91,6 +92,47 @@ export const CurrentAndSelected: Story = {
             <TableCell>{row.status}</TableCell>
           </TableRow>
         ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/**
+ * Each row's name a `TableRowLink` to its item, in the row's colour, the current row's too; a
+ * retired one's is muted and struck through, and keeps its strike under the underline.
+ */
+export const RowLinks: Story = {
+  render: (args) => (
+    <Table {...args}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {[...ROWS, { name: "@orz/ui-legacy", status: "Retired" }].map(
+          (row, i) => (
+            <TableRow
+              key={row.name}
+              aria-current={i === 0 ? "true" : undefined}
+            >
+              <TableCell>
+                <TableRowLink
+                  href={`#${row.name}`}
+                  className={
+                    row.status === "Retired"
+                      ? "text-muted-foreground line-through"
+                      : undefined
+                  }
+                >
+                  {row.name}
+                </TableRowLink>
+              </TableCell>
+              <TableCell>{row.status}</TableCell>
+            </TableRow>
+          ),
+        )}
       </TableBody>
     </Table>
   ),

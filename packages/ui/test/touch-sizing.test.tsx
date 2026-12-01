@@ -57,6 +57,13 @@ import {
 } from "../src/components/split-button.tsx";
 import { Switch } from "../src/components/switch.tsx";
 import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+  TableRowLink,
+} from "../src/components/table.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
 import { ThemeMenu } from "../src/components/theme-menu.tsx";
@@ -484,6 +491,40 @@ describe("touch sizes", () => {
     const [inRow, inHeading] = screen.getAllByRole("button");
     expect(classesOf(inRow)).toContain("touch:w-touch");
     expectHitAreaOnly(inHeading);
+  });
+
+  it("a TableRowLink keeps its drawn line, with a hit area its row is the touch spacing tall for", () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <TableRowLink href="#a" className="truncate">
+                A
+              </TableRowLink>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const link = screen.getByRole("link");
+    const classes = classesOf(link);
+    expect(classes).toEqual(
+      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
+    );
+    expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
+    // Cut short to fit, it clips along the line only, or the hit area is
+    // cut off at the words' height.
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "truncate",
+        "touch:overflow-x-clip",
+        "touch:overflow-y-visible",
+      ]),
+    );
+    expect(classesOf(link.closest("td") as Element)).toContain(
+      "touch:has-[[data-slot=table-row-link]]:h-touch",
+    );
   });
 
   it("Slider keeps its drawn size; its bar and its thumb have hit areas", () => {
