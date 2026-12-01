@@ -1823,6 +1823,35 @@ describe("config-editor", () => {
     expect(text(container)).toContain('"replicas": 13');
     expect(container.textContent).toContain("Unsaved");
   });
+
+  it("opens the review on Save, never on Discard changes, and hands the focus back", async () => {
+    const container = await draw(ConfigEditor, WIDTHS.desktop);
+    const review = button(container, "Review changes");
+    const pressEscape = async () => {
+      await act(async () => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+      });
+      // Radix hands the focus back on a timer once the dialog has gone, which
+      // a busy run reaches only after the next assertion.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    };
+    await edit(container, '"replicas": ', "1");
+    review?.focus();
+    await click(review);
+    expect(document.activeElement).toBe(button(dialog() ?? document, "Save"));
+    await pressEscape();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(review);
+
+    // With a problem Save is disabled, and the dialog itself holds the focus.
+    await edit(container, '"timeout": "30s",', ",");
+    await click(review);
+    expect(document.activeElement).toBe(dialog());
+    await pressEscape();
+    expect(document.activeElement).toBe(review);
+  });
 });
 
 describe("releases", () => {

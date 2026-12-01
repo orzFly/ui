@@ -78,6 +78,7 @@ export function ConfigEditor() {
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
   const [reviewing, setReviewing] = useState(false);
   const view = useRef<EditorView | null>(null);
+  const saveButton = useRef<HTMLButtonElement>(null);
 
   const draft = drafts[name] ?? "";
   const before = saved[name] ?? "";
@@ -293,7 +294,19 @@ export function ConfigEditor() {
         </section>
       </Pane>
       <Dialog open={reviewing} onOpenChange={setReviewing}>
-        <DialogContent className="sm:max-w-3xl">
+        <DialogContent
+          className="sm:max-w-3xl"
+          // Radix would focus Discard, first in the footer, and a stray Enter
+          // would throw the edits away. Save takes the focus, or the dialog
+          // itself while a problem disables Save. Not autoFocus: it skips
+          // this handler and the dialog's own, which notes the opener to
+          // hand the focus back to.
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            const target = problem === null ? saveButton.current : null;
+            (target ?? (event.currentTarget as HTMLElement)).focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Changes to {name}</DialogTitle>
             <DialogDescription className="sr-only">
@@ -314,7 +327,7 @@ export function ConfigEditor() {
             <Button variant="ghost" onClick={discard}>
               Discard changes
             </Button>
-            <Button disabled={problem !== null} onClick={save}>
+            <Button ref={saveButton} disabled={problem !== null} onClick={save}>
               Save
             </Button>
           </DialogFooter>
