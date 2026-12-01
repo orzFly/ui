@@ -334,7 +334,7 @@ describe("touch sizes", () => {
       );
       fireEvent.click(screen.getByRole("button", { name: "Theme" }));
       const row = screen
-        .getAllByRole("option")
+        .getAllByRole("treeitem")
         .find((el) => el.textContent === "Sunrise") as HTMLElement;
       expect(classesOf(row)).toContain("touch:min-h-touch");
       const edit = row.querySelector(

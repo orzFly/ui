@@ -92,13 +92,13 @@ function open(slot: "ui" | "terminal" = "ui") {
 }
 
 function list() {
-  return screen.getByRole("listbox", { name: /^(Terminal )?[Tt]hemes$/ });
+  return screen.getByRole("tree", { name: /^(Terminal )?[Tt]hemes$/ });
 }
 
 /** The main list's rows, by visible text. */
 function rows(): string[] {
   return within(list())
-    .queryAllByRole("option")
+    .queryAllByRole("treeitem")
     .map((el) => el.textContent ?? "");
 }
 
@@ -120,7 +120,7 @@ function groupRows(name: string): string[] {
     );
   if (!group) throw new Error(`no group ${name}`);
   return within(group)
-    .getAllByRole("option")
+    .getAllByRole("treeitem")
     .map((el) => el.textContent ?? "");
 }
 
@@ -139,7 +139,7 @@ function key(k: string) {
 
 function row(text: string) {
   const found = within(list())
-    .getAllByRole("option")
+    .getAllByRole("treeitem")
     .find((el) => el.textContent === text);
   if (!found) throw new Error(`no row ${text}`);
   return found;
@@ -881,8 +881,12 @@ describe("ThemeMenu: variants", () => {
     expect(variants).toContain("Frappé");
     expect(variants).not.toContain("AMOLED");
     expect(rows()).not.toContain("Graphite");
-    expect(row("Catppuccin").getAttribute("aria-expanded")).toBe("true");
-    expect(row("Tessera").getAttribute("aria-expanded")).toBe("false");
+    // By the state, which Testing Library refuses on a role without it.
+    const expanded = (open: boolean) =>
+      within(list()).getAllByRole("treeitem", { expanded: open });
+    expect(expanded(true)).toHaveLength(1);
+    expect(expanded(true)[0]).toBe(row("Catppuccin"));
+    expect(expanded(false)).toContain(row("Tessera"));
     // The check is the variant's while the variant shows, the theme's once
     // its variants are closed.
     expect(highlighted()).toBe("Frappé");
@@ -902,7 +906,8 @@ describe("ThemeMenu: variants", () => {
     expect(rows()).not.toContain("Mocha");
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
     expect(around("Catppuccin", "Gruvbox")).toContain("Mocha");
-    expect(screen.getAllByRole("listbox")).toHaveLength(1);
+    expect(screen.getAllByRole("tree")).toHaveLength(1);
+    expect(screen.queryByRole("listbox")).toBeNull();
     expect(themes.getPref().ui).toEqual(PLAIN.ui);
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
     expect(rows()).not.toContain("Mocha");
