@@ -304,10 +304,14 @@ export const StickyBranches: Story = {
   },
 };
 
-/** `paths` and `status` with every path in them carried along each `[from, to]` in turn. */
+/**
+ * `paths`, `status` and `sections` with every path in them carried along each `[from, to]` in
+ * turn.
+ */
 function carried(
   paths: readonly string[],
   status: Readonly<Record<string, FileStatus>>,
+  sections: readonly string[] | undefined,
   moves: readonly (readonly [string, string])[],
 ) {
   const carry = (path: string) =>
@@ -317,6 +321,7 @@ function carried(
     status: Object.fromEntries(
       Object.entries(status).map(([path, s]) => [carry(path), s]),
     ),
+    sections: sections?.map(carry),
   };
 }
 
@@ -325,7 +330,7 @@ function carried(
  * dragged onto a folder, or onto a file in it, moves there, and Ctrl+X and Ctrl+V do the same
  * without a pointer. `selectable` lets the reader select several, by their icons, Space or the
  * menu, and move them as one. The ⋯ menu holds it all. Each hands over the paths before and
- * after, which `movePath` applies to `paths` and `status`.
+ * after, which `movePath` applies to `paths`, `status` and `sections`.
  */
 export const Editing: Story = {
   args: {
@@ -340,9 +345,10 @@ export const Editing: Story = {
     const [files, setFiles] = useState({
       paths: args.paths,
       status: args.status ?? {},
+      sections: args.sections,
     });
     const change = (moves: readonly (readonly [string, string])[]) => {
-      setFiles((now) => carried(now.paths, now.status, moves));
+      setFiles((now) => carried(now.paths, now.status, now.sections, moves));
       const { current } = args;
       if (current !== undefined)
         updateArgs({
@@ -357,6 +363,7 @@ export const Editing: Story = {
         {...args}
         paths={files.paths}
         status={files.status}
+        sections={files.sections}
         onRename={(from, to) => {
           change([[from, to]]);
           args.onRename?.(from, to);

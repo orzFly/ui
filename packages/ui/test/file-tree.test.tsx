@@ -391,6 +391,64 @@ describe("FileTree, edited", () => {
     expect(labels()).toContain("retry.ts");
   });
 
+  it("keeps a section under a folder renamed above it, the pair applied to sections", () => {
+    function Files() {
+      const [files, setFiles] = React.useState({
+        paths: [
+          "packages/README.md",
+          "packages/server/index.ts",
+          "packages/client/index.ts",
+        ],
+        sections: ["packages/client/"],
+      });
+      return renderFiles({
+        ...files,
+        defaultExpanded: ["packages/"],
+        onRename: (from, to) =>
+          setFiles((now) => ({
+            paths: now.paths.map((p) => movePath(p, from, to)),
+            sections: now.sections.map((p) => movePath(p, from, to)),
+          })),
+      });
+    }
+    render(<Files />);
+    expect(labels()).toEqual(["packages", "server", "README.md", "index.ts"]);
+    key(item("packages"), "F2");
+    type("pkgs");
+    key(field() as HTMLInputElement, "Enter");
+    expect(
+      screen.getAllByRole("group").map((g) => g.getAttribute("aria-label")),
+    ).toEqual(["pkgs/client"]);
+    expect(labels()).toEqual(["pkgs", "server", "README.md", "index.ts"]);
+  });
+
+  it("refuses the name of a folder only a section's path shows", () => {
+    const onRename = vi.fn();
+    const onMove = vi.fn();
+    render(
+      renderFiles({
+        paths: [
+          "config/deploy.json",
+          "lib/packages/index.ts",
+          "README.md",
+          "packages/client/index.ts",
+        ],
+        sections: ["packages/client/"],
+        onRename,
+        onMove,
+        labels: { nameTaken: (name) => `${name} is taken` },
+      }),
+    );
+    key(item("config"), "F2");
+    type("packages");
+    expect(message()).toBe("packages is taken");
+    key(field() as HTMLInputElement, "Enter");
+    expect(onRename).not.toHaveBeenCalled();
+    key(item("lib / packages"), "x", { ctrlKey: true });
+    key(item("README.md"), "v", { ctrlKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
   it("moves a row pasted into a section into its folder", () => {
     const onMove = vi.fn();
     render(
