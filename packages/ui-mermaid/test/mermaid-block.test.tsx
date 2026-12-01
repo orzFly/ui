@@ -144,7 +144,7 @@ describe("mermaid sources (T-523)", () => {
     ).toBe("false");
   });
 
-  it("keeps a diagram that does not parse as source, with the error under it", async () => {
+  it("keeps a diagram that does not parse as source, with the error above it", async () => {
     result.next = {
       ok: false,
       error:
@@ -155,7 +155,9 @@ describe("mermaid sources (T-523)", () => {
       "Parse error on line 2: Expecting 'SQE', got 'SUBROUTINESTART'",
     );
     expect(summary.getAttribute("title")).toBe(result.next.error);
-    expect(screen.getByTestId("probe").textContent).toContain("游戏连接或回放");
+    const source = screen.getByTestId("probe");
+    expect(source.textContent).toContain("游戏连接或回放");
+    expect(precedes(summary, source)).toBe(true);
     expect(container.querySelector(".mermaid-diagram")).toBeNull();
     expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });
@@ -610,16 +612,16 @@ describe("a diagram in the viewer", () => {
     });
   });
 
-  it("shows the source and the error when the viewer's render fails", async () => {
+  it("shows the source under the error when the viewer's render fails", async () => {
     const container = mountInViewer(INLINE);
     await drawn(container);
     result.next = { ok: false, error: "No diagram type detected" };
     fireEvent.click(screen.getByRole("button", OPEN));
     const dialog = await screen.findByRole("dialog");
-    expect(
-      await within(dialog).findByText("No diagram type detected"),
-    ).toBeTruthy();
-    expect(within(dialog).getByTestId("probe").textContent).toBe(DIAGRAM);
+    const error = await within(dialog).findByText("No diagram type detected");
+    const source = within(dialog).getByTestId("probe");
+    expect(source.textContent).toBe(DIAGRAM);
+    expect(precedes(error, source)).toBe(true);
     // Nothing drawn to switch from.
     expect(
       within(titleBar(dialog)).queryByRole("button", { name: "Source" }),
@@ -679,6 +681,21 @@ describe("a mermaid file", () => {
     expect(within(head).getAllByRole("button", { name: "Copy" })).toHaveLength(
       1,
     );
+  });
+
+  it("in a card that does not parse shows its source under the error, with no Source", async () => {
+    result.next = { ok: false, error: "No diagram type detected" };
+    const container = mount(FILE, {
+      renderers: [attachmentCard(), mermaidContent, probe],
+    });
+    const error = await screen.findByText("No diagram type detected");
+    const source = screen.getByTestId("probe");
+    expect(source.textContent).toBe(DIAGRAM);
+    expect(precedes(error, source)).toBe(true);
+    const head = container.querySelector(
+      "[data-slot=content-header]",
+    ) as HTMLElement;
+    expect(within(head).queryByRole("button", { name: "Source" })).toBeNull();
   });
 
   it("in the viewer is the diagram alone, zoomable, with Source and Copy in the title bar", async () => {

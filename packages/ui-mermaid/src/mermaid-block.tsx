@@ -15,7 +15,7 @@ import { useDiagram } from "./use-diagram.ts";
  * Mermaid source drawn as its diagram (T-523), in a code block's frame (`FenceFrame`) headed by
  * its name, or by its tag where it has none, with Copy. `sourceView` shows until the first render
  * lands, the renderer being a lazy chunk; once drawn, Source switches to it and back. A diagram
- * that does not parse keeps its source on screen with the parser's complaint under it, and has
+ * that does not parse keeps its source on screen with the parser's complaint above it, and has
  * no drawing to switch from. Within an `AttachmentViewerProvider` the header also opens the
  * diagram in the viewer, where `mermaidContent` zooms it, showing the drawing or the source as the
  * block does.
@@ -107,6 +107,7 @@ export function MermaidBlock({
     >
       {/* The palette is read in here, off the colours the frame paints. */}
       <div ref={probe}>
+        {result?.ok === false && <ErrorLine error={result.error} />}
         {drawn ? (
           <ColumnDiagram
             svg={diagram.svg}
@@ -116,7 +117,6 @@ export function MermaidBlock({
         ) : (
           sourceShown
         )}
-        {result?.ok === false && <ErrorLine error={result.error} />}
       </div>
     </FenceFrame>
   );

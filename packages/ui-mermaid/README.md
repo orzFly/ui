@@ -49,7 +49,7 @@ The block sits in `@orz/ui-code`'s `FenceFrame`, headed from the first frame by 
 marker and its name: an inline source's `title`, with a Download of the source beside it, else its
 tag, `mermaid`. Copy ends the header; once the diagram is drawn, **Source** joins it, held down
 while the source shows. The source shows until the first render lands, in place of a diagram that
-does not parse (with a one-line summary of the parser's message under it, and no Source), and
+does not parse (with a summary of the parser's message above it, and no Source), and
 behind Source; a long one is cut behind Show all as other fences are, the drawn diagram never.
 That source view is `Next`: the renderers registered after this one draw it, so it is highlighted
 when a code renderer is registered and a plain `<pre><code>` when none is. A file is loaded once:
@@ -66,8 +66,8 @@ drawing or the source as the block does; a card's ⤢ does the same for a file. 
 renderer draws the diagram alone in `ZoomCanvas`, zoomed and panned as an image is and redrawn as
 vectors at every zoom, with the zoom, Source and Copy in the viewer's title bar; Source swaps the
 drawing for its source, edge to edge, and the zoom goes with it. A diagram file opened in the
-viewer is drawn the same way. One that does not parse is its source view and the parser's
-message. The viewer's footer names the diagram's type, the keyword its source opens with
+viewer is drawn the same way. One that does not parse is the parser's message above its source
+view. The viewer's footer names the diagram's type, the keyword its source opens with
 (`flowchart`, `sequenceDiagram`).
 
 ## `MermaidBlock`

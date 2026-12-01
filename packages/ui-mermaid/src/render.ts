@@ -139,8 +139,8 @@ export function viewBoxSize(svg: string): { width: number; height: number } {
 
 /**
  * mermaid's parse errors quote the offending line and draw a caret under it,
- * which only lines up in the monospace block the error came from. One line
- * is what fits under the source: where it failed, and what it got there.
+ * which only lines up in the monospace block the error came from. The
+ * summary above the source keeps where it failed, and what it got there.
  */
 export function errorSummary(message: string): string {
   const lines = message
