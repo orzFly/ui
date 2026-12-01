@@ -201,6 +201,8 @@ describe("demos", () => {
         const container = await draw(Demo, width);
         expect(container.textContent).not.toBe("");
         await visitTabs(container);
+        // A demo sits inside the bare page's own <main>, and a main never nests.
+        expect(container.querySelector("main, [role=main]")).toBeNull();
       });
     }
   }

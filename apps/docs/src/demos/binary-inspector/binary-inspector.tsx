@@ -379,7 +379,10 @@ export function BinaryInspector() {
             </aside>
           </Pane>
           <Pane purpose="panel" asChild>
-            <main className="flex min-w-0 flex-1 flex-col">
+            <section
+              aria-label="Bytes"
+              className="flex min-w-0 flex-1 flex-col"
+            >
               <Pane
                 purpose="panel"
                 edge="bottom"
@@ -396,7 +399,7 @@ export function BinaryInspector() {
                 )}
               </Pane>
               <div className="flex min-h-0 flex-1 p-2 md:p-3">{body}</div>
-            </main>
+            </section>
           </Pane>
           <Pane purpose="panel" edge="start" asChild>
             <aside
