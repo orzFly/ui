@@ -962,7 +962,7 @@ function BoardCards({
       data-open={to ? "" : undefined}
       className={cn(
         // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
-        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-0.5",
+        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
         className,
       )}
       {...props}
