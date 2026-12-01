@@ -15,6 +15,7 @@ import {
   type CodeEditorHandle,
   PROGRAMMATIC_USER_EVENT,
 } from "../src/components/code-editor.tsx";
+import { jsonSupport } from "../src/extensions/json.ts";
 import { cmPlaceholder, cmSetValue, cmView } from "./cm.ts";
 
 function mount(initialValue = "start") {
@@ -154,5 +155,42 @@ describe("CodeEditor", () => {
     expect(ref.current?.dismissCompletion()).toBe(true);
     expect(completionStatus(cm.state)).toBeNull();
     expect(ref.current?.dismissCompletion()).toBe(false);
+  });
+});
+
+describe("CodeEditor input attributes", () => {
+  function inputAttributes(container: HTMLElement) {
+    const content = cmView(container).contentDOM;
+    return {
+      spellcheck: content.getAttribute("spellcheck"),
+      autocapitalize: content.getAttribute("autocapitalize"),
+      autocorrect: content.getAttribute("autocorrect"),
+    };
+  }
+
+  const prose = {
+    spellcheck: "true",
+    autocapitalize: "sentences",
+    autocorrect: "on",
+  };
+  const code = {
+    spellcheck: "false",
+    autocapitalize: "off",
+    autocorrect: "off",
+  };
+
+  it("checks and capitalises prose by default", () => {
+    const view = render(<CodeEditor />);
+    expect(inputAttributes(view.container)).toEqual(prose);
+  });
+
+  it("leaves a JSON document unchecked and uncapitalised", () => {
+    const view = render(<CodeEditor language={jsonSupport} />);
+    expect(inputAttributes(view.container)).toEqual(code);
+  });
+
+  it("does the same when jsonSupport comes in after the shell, through extensions", () => {
+    const view = render(<CodeEditor extensions={jsonSupport} />);
+    expect(inputAttributes(view.container)).toEqual(code);
   });
 });
