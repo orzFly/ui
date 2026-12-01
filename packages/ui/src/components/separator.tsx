@@ -13,6 +13,9 @@ import { cn } from "../lib/utils.ts";
  */
 type SeparatorPurpose = "group" | "row";
 
+const RULE =
+  "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch";
+
 // Under raymond a rule is etched: a lit line beside the dark one. The
 // period's dialogs part a group's rows by space alone, so a row's rule keeps
 // its pixel and draws nothing.
@@ -27,21 +30,56 @@ function Separator({
   className,
   orientation = "horizontal",
   decorative = true,
+  label,
   ...props
 }: React.ComponentProps<typeof SeparatorPrimitive.Root> & {
   purpose?: SeparatorPurpose;
-}) {
+} & (
+    | {
+        orientation?: "horizontal";
+        /** A word in the middle of the rule: the "or" between two ways in. */
+        label?: React.ReactNode;
+      }
+    | { orientation: "vertical"; label?: never }
+  )) {
+  if (label != null) {
+    const { asChild: _, ...rest } = props;
+    // Each half is drawn as the whole rule is, so every style's line
+    // carries over; the word between them is what a screen reader hears.
+    const line = (
+      <span
+        data-slot="separator-line"
+        data-orientation="horizontal"
+        aria-hidden
+        className={cn(RULE, PURPOSE[purpose], "min-w-4 flex-1")}
+      />
+    );
+    return (
+      <div
+        data-slot="separator"
+        data-purpose={purpose}
+        data-label=""
+        // Under raymond the word in the window text, as a group box's
+        // caption.
+        className={cn(
+          "flex items-center gap-3 text-muted-foreground text-ui-sm raymond:gap-1.5 raymond:text-foreground",
+          className,
+        )}
+        {...rest}
+      >
+        {line}
+        <span data-slot="separator-label">{label}</span>
+        {line}
+      </div>
+    );
+  }
   return (
     <SeparatorPrimitive.Root
       data-slot="separator"
       data-purpose={purpose}
       decorative={decorative}
       orientation={orientation}
-      className={cn(
-        "shrink-0 bg-border data-horizontal:h-px data-horizontal:w-full data-vertical:w-px data-vertical:self-stretch",
-        PURPOSE[purpose],
-        className,
-      )}
+      className={cn(RULE, PURPOSE[purpose], className)}
       {...props}
     />
   );

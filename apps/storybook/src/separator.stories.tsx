@@ -37,3 +37,8 @@ export const Row: Story = {
     </div>
   ),
 };
+
+/** A word in the middle of the rule, between two ways to do one thing. */
+export const Label: Story = {
+  args: { label: "or" },
+};
