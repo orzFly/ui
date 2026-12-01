@@ -3,6 +3,15 @@ import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
+import {
+  Board,
+  BoardCard,
+  BoardCardActions,
+  BoardCardLink,
+  BoardCardSelect,
+  BoardCards,
+  BoardColumn,
+} from "../src/components/board.tsx";
 import { Button } from "../src/components/button.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { ColorPicker } from "../src/components/color-picker.tsx";
@@ -615,6 +624,45 @@ describe("touch sizes", () => {
       );
       expectHitAreaOnly(button);
     }
+  });
+
+  it("a board card's box keeps the room its hit area reaches below it, and its actions are a strip the touch spacing tall", () => {
+    const { container } = render(
+      <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" name="A">
+              <BoardCardLink href="#a">A</BoardCardLink>
+              <BoardCardSelect id="a" />
+              <BoardCardActions>
+                <Button size="icon-sm" aria-label="Actions for A">
+                  …
+                </Button>
+              </BoardCardActions>
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>,
+    );
+    const slot = (name: string) =>
+      container.querySelector(`[data-slot="${name}"]`) as Element;
+    // The ⋯ on the line under the box stands the touch spacing from it: the
+    // box keeps the rest of it below a 16px box, under raymond a 13px one,
+    // and the strip keeps the ⋯'s hit area whole above it.
+    const box = screen.getByRole("checkbox");
+    expectHitAreaOnly(box);
+    expect(classesOf(box)).toEqual(
+      expect.arrayContaining(["size-4", "raymond:size-3.25"]),
+    );
+    expect(classesOf(slot("board-card-select"))).toEqual(
+      expect.arrayContaining([
+        "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
+        "raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+      ]),
+    );
+    expect(classesOf(slot("board-card-actions"))).toContain(
+      "touch:min-h-touch",
+    );
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {

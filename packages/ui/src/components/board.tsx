@@ -1176,8 +1176,12 @@ function BoardCardSelect({
   return (
     <span
       data-slot="board-card-select"
+      // On touch the box keeps below it the room its hit area reaches past it (a 16px box, 13px
+      // under raymond), so a control on the line under it, a card's ⋯, stands the touch spacing
+      // apart. None above: the box stays on the title's first line, and the link it overlaps
+      // there covers the whole card.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 group-data-lifted/board-card:opacity-100 raymond:transition-none",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-lifted/board-card:opacity-100 raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,
       )}
     >
@@ -1206,7 +1210,10 @@ function BoardCardActions({
     <span
       data-slot="board-card-actions"
       data-board-no-drag=""
-      className={cn("relative z-1 flex shrink-0 items-center gap-1", className)}
+      className={cn(
+        "relative z-1 flex shrink-0 items-center gap-1 touch:min-h-touch",
+        className,
+      )}
       {...props}
     />
   );
