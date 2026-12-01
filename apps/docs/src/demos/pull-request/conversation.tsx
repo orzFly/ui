@@ -64,8 +64,12 @@ function Comment({
         <UserAvatar login={author} size="default" />
       </span>
       <div className="relative min-w-0">
-        <Card role="article" aria-labelledby={headId}>
-          <CardHeader className="min-h-9 gap-x-2">
+        <Card
+          role="article"
+          aria-labelledby={headId}
+          className="[--card-header-h:--spacing(9)]"
+        >
+          <CardHeader>
             <CardTitle
               id={headId}
               className="flex min-w-0 items-baseline gap-x-1.5 text-ui"
@@ -76,10 +80,12 @@ function Comment({
                   {verb}
                 </span>
               )}
+              {/* In the title, a header part: where a style runs the card's
+                  frame through the header, it breaks around the parts only. */}
+              {author === PULL_REQUEST.author && (
+                <Badge variant="outline">Author</Badge>
+              )}
             </CardTitle>
-            {author === PULL_REQUEST.author && (
-              <Badge variant="outline">Author</Badge>
-            )}
             <CardAction className="text-muted-foreground text-ui-sm">
               <Timestamp value={at} />
             </CardAction>
