@@ -29,6 +29,7 @@ function Items({ list }: { list: string }) {
 
 const meta = {
   title: "ui/Hooks/usePagedAppend",
+  parameters: { guidelines: "/guidelines/patterns/loading-empty-and-error/" },
   decorators: [withWidth("max-w-sm")],
 } satisfies Meta;
 

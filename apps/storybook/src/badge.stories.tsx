@@ -31,6 +31,7 @@ const VARIANTS = [
 const meta = {
   title: "ui/Primitives/Badge",
   component: Badge,
+  parameters: { guidelines: "/guidelines/foundations/color/" },
   args: { children: "Badge", variant: "default" },
   argTypes: {
     variant: { control: "select", options: VARIANTS },

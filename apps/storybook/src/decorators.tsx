@@ -1,5 +1,6 @@
 import { OwnStore } from "@orz/fixtures/themes.tsx";
 import { Button } from "@orz/ui/components/button";
+import { NavListFrame } from "@orz/ui/components/nav-list";
 import type { ThemeStore, ThemeStoreOptions } from "@orz/ui/theme";
 import { type ContentRenderer, ContentRenderers } from "@orz/ui-content";
 import {
@@ -8,7 +9,7 @@ import {
   useStoredImageLook,
 } from "@orz/ui-content/attachment";
 import type { Decorator } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { argsUpdater } from "./args.ts";
 
 /** Caps the story's width: `withWidth("max-w-3xl")`. */
@@ -48,6 +49,25 @@ export function withHeight(height: number): Decorator {
 export function withScroller(height: number): Decorator {
   return (Story) => (
     <div className="overflow-y-auto" style={{ height }}>
+      <Story />
+    </div>
+  );
+}
+
+/** The frame an app's pane of places or files sits in, which raymond draws as a well. */
+export const withNavListFrame: Decorator = (Story) => (
+  <NavListFrame>
+    <Story />
+  </NavListFrame>
+);
+
+/**
+ * The viewer's pane height, which a frame renderer fills: the viewer sets it,
+ * and on a docs page this stands in for it.
+ */
+export function withPaneHeight(height: string): Decorator {
+  return (Story) => (
+    <div style={{ "--attachment-pane-height": height } as CSSProperties}>
       <Story />
     </div>
   );

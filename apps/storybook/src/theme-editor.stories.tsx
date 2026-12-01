@@ -93,6 +93,7 @@ const meta = {
     kind: { control: "inline-radio", options: ["ui", "terminal"] },
   },
   parameters: {
+    guidelines: "/guidelines/foundations/theming/",
     layout: "padded",
     // Each story paints the page from a store of its own; in one docs page
     // they would repaint each other.

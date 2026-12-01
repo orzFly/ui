@@ -21,6 +21,7 @@ import { PinIcon } from "lucide-react";
 const meta = {
   title: "ui-codemirror/EditorShortcutsHelp",
   component: EditorShortcutsHelp,
+  parameters: { guidelines: "/guidelines/platforms/desktop-and-pointer/" },
 } satisfies Meta<typeof EditorShortcutsHelp>;
 
 export default meta;

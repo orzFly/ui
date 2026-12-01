@@ -41,6 +41,7 @@ const meta = {
     trigger: { control: false },
   },
   parameters: {
+    guidelines: "/guidelines/foundations/theming/",
     // Each story but Playground paints the page from a store of its own; in
     // one docs page they would repaint each other.
     docs: { story: { inline: false, iframeHeight: 520 } },
