@@ -261,6 +261,49 @@ describe("Breadcrumb", () => {
     expect(more().closest("li")?.hasAttribute("inert")).toBe(true);
   });
 
+  it("keeps the focus on the … as it moves to stand before the first level too", async () => {
+    render(<Path />);
+    await settle();
+    await layout.resize(250);
+    const was = more();
+    act(() => was.focus());
+    await layout.resize(130);
+    expect(more()).not.toBe(was);
+    expect(document.activeElement).toBe(more());
+  });
+
+  it("hands the focus the … held to the level where it stood once nothing is folded", async () => {
+    render(<Path />);
+    await settle();
+    await layout.resize(130);
+    act(() => more().focus());
+    await layout.resize(1000);
+    expect(more().closest("li")?.hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: "Guidelines" }),
+    );
+  });
+
+  it("hands the focus to the level where the … stood when its menu closes on a row that has room for every level", async () => {
+    render(<Path />);
+    await settle();
+    await layout.resize(130);
+    fireEvent.keyDown(more(), { key: "Enter" });
+    await settle();
+    // The row widens unheard; the menu closing solves it again.
+    layout.setWidth(1000);
+    fireEvent.keyDown(document.activeElement as HTMLElement, {
+      key: "Escape",
+    });
+    // Radix hands the focus back a task after the menu has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(more().closest("li")?.hasAttribute("inert")).toBe(true);
+    expect(document.activeElement).toBe(
+      screen.getByRole("link", { name: "Guidelines" }),
+    );
+  });
+
   it("cuts the page's name short once everything else has folded", async () => {
     render(<Path />);
     await settle();

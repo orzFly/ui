@@ -120,6 +120,16 @@ describe("TabsList short of room", () => {
     expect(VIEWS.map(folded)).toEqual([false, true, true, false]);
   });
 
+  it("hands the focus the ⋯ held to the current tab once nothing is folded, choosing none", async () => {
+    render(<Views />);
+    await settle();
+    await layout.resize(120);
+    act(() => more().focus());
+    await layout.resize(1000);
+    expect(document.activeElement).toBe(tab("Board"));
+    expect(screen.getByText("The board panel.")).toBeTruthy();
+  });
+
   it("cuts the current tab's words short before it folds, and then the ⋯ wears the current mark", async () => {
     render(<Views value="settings" />);
     await settle();

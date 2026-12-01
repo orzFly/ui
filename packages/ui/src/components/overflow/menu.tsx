@@ -70,9 +70,14 @@ export function OverflowMenu<M extends PartMeta>({
           return;
         }
         // An item that opened its own surface has the focus, or is about to.
-        if (!store.keepFocusOnClose) return;
-        store.keepFocusOnClose = false;
-        event.preventDefault();
+        if (store.keepFocusOnClose) {
+          store.keepFocusOnClose = false;
+          event.preventDefault();
+          return;
+        }
+        // The ⋯ gone or inert since, nothing left in it (the row widened,
+        // or the item chosen cleared what it held): not back to the ⋯.
+        if (store.handFocusFromMenu()) event.preventDefault();
       }}
     >
       {surface ? surface(items) : items}
