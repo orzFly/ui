@@ -1,6 +1,5 @@
 import castText from "@orz/fixtures/asciinema/session.cast?raw";
 import clipUrl from "@orz/fixtures/attachment/clip.webm?url&no-inline";
-import guideText from "@orz/fixtures/attachment/guide.md?raw";
 import toneUrl from "@orz/fixtures/attachment/tone.ogg?url&no-inline";
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import deployText from "@orz/fixtures/config/deploy.json?raw";
@@ -32,6 +31,7 @@ import {
   ContentTitleBarControls,
   ContentTitleBarCopy,
   type ContentTitleBarSlot,
+  formatSize,
 } from "@orz/ui-content";
 import {
   AttachmentLink,
@@ -353,23 +353,37 @@ function ContentFrameBody() {
   return (
     <div className="p-2">
       <ContentFrame>
-        <ContentHeader icon={<FileCode2Icon />} name="retry.ts" meta="164 B" />
+        <ContentHeader
+          icon={<FileCode2Icon />}
+          name="retry.ts"
+          meta={formatSize(SNIPPET.length)}
+        />
         <CodeBlock filename="retry.ts" contents={SNIPPET} copy={false} />
       </ContentFrame>
     </div>
   );
 }
 
+const NOTES = `## v2.48.1
+
+A fetch that fails is tried once more after a 250 ms pause, so one dropped
+connection no longer fails a whole task.
+
+- \`retryOnce\` wraps every task fetch
+- A second failure is still the caller's to report
+- The pause is the same for every task
+`;
+
 function DocumentCardBody() {
   return (
     <div className="p-2">
       <DocumentCard
-        name="notes.md"
-        meta="1.2 KB"
-        href="#notes.md"
-        downloadUrl="#notes.md"
+        name="release-notes.md"
+        meta={formatSize(NOTES.length)}
+        href="#release-notes.md"
+        downloadUrl="#release-notes.md"
       >
-        <Markdown>{guideText}</Markdown>
+        <Markdown>{NOTES}</Markdown>
       </DocumentCard>
     </div>
   );
@@ -540,8 +554,8 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-code/Content", "tall", CodeContentBody),
   viewer("ui-code/FenceFrame", "tall", FenceFrameBody),
   viewer("ui-code/CodeBlock", "wide", CodeBlockBody),
-  viewer("ui-code/LazyMultiFileDiff", "wide", LazyMultiFileDiffBody),
-  viewer("ui-code/wordDiff", undefined, WordDiffBody, { fit: "center" }),
+  viewer("ui-code/LazyMultiFileDiff", "big", LazyMultiFileDiffBody),
+  viewer("ui-code/wordDiff", "wide", WordDiffBody, { fit: "center" }),
   viewer("ui-codemirror/CodeEditor", "wide", CodeEditorBody),
   viewer("ui-codemirror/MarkdownEditor", "wide", MarkdownEditorBody),
   viewer(
@@ -557,26 +571,24 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-content/Content", "tall", ContentBody),
   viewer("ui-content/DocumentCard", "tall", DocumentCardBody),
   viewer("ui-content/VideoPlayer", "tall", VideoPlayerBody),
-  viewer("ui-content/AttachmentLink", "wide", AttachmentLinkBody, {
-    fit: "center",
-  }),
-  viewer(
-    "ui-content/AttachmentViewerProvider",
-    "wide",
-    AttachmentViewerProviderBody,
-    {
-      fit: "center",
-    },
-  ),
   viewer("ui-content/AudioPlayer", "wide", AudioPlayerBody, { fit: "fill" }),
   viewer("ui-content/ContentFrame", "wide", ContentFrameBody),
   viewer("ui-content/ContentTitleBar", "wide", ContentTitleBarBody, {
     lends: true,
   }),
+  viewer("ui-content/AttachmentLink", undefined, AttachmentLinkBody, {
+    fit: "center",
+  }),
+  viewer(
+    "ui-content/AttachmentViewerProvider",
+    undefined,
+    AttachmentViewerProviderBody,
+    { fit: "center" },
+  ),
   viewer("ui-hex/HexView", "big", HexViewBody),
   viewer("ui-hex/HexEditor", "big", HexEditorBody),
-  viewer("ui-hex/Content", "tall", HexContentBody),
-  viewer("ui-hex/HexInspector", "tall", HexInspectorBody),
+  viewer("ui-hex/Content", undefined, HexContentBody),
+  viewer("ui-hex/HexInspector", undefined, HexInspectorBody),
   viewer("ui-json/JsonView", "big", JsonViewBody, { lends: true }),
   viewer("ui-json/Content", "tall", JsonContentBody),
   viewer("ui-mail/MailMessage", "big", MailMessageBody),

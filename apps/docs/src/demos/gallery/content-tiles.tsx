@@ -90,13 +90,18 @@ export function HexContentBody() {
   );
 }
 
-const LOGO = file("logo.svg");
+const PAGE = file("demo.html");
 
-/** The tile's lid lent to the picture's renderer, which puts its zoom and Source there. */
+/**
+ * The tile's lid lent to the page's renderer, which puts its Source there, as it would in a
+ * viewer's title bar: in a document, a card would take the page and lend its own header.
+ */
 export function ContentTitleBarBody({ slot }: { slot: ContentTitleBarSlot }) {
   return (
-    <ContentTitleBar source={LOGO} slot={slot}>
-      <Content source={LOGO} placement="viewer" className="h-full" />
-    </ContentTitleBar>
+    <div className="h-full [--attachment-pane-height:100%]">
+      <ContentTitleBar source={PAGE} slot={slot}>
+        <Content source={PAGE} placement="viewer" />
+      </ContentTitleBar>
+    </div>
   );
 }

@@ -24,16 +24,16 @@ const packageName = (dir: string) => `@orz/${dir}`;
  * and each line comes out whole on a wide screen; `@orz/ui` takes every line it needs.
  */
 const COLUMNS: Record<string, number> = {
-  "ui-ansi": 2,
-  "ui-asciinema": 2,
+  "ui-ansi": 3,
+  "ui-asciinema": 3,
   "ui-code": 5,
   "ui-codemirror": 5,
   "ui-content": 5,
   "ui-hex": 5,
-  "ui-json": 2,
-  "ui-mail": 2,
-  "ui-markdown": 1,
-  "ui-mermaid": 4,
+  "ui-json": 3,
+  "ui-mail": 3,
+  "ui-markdown": 2,
+  "ui-mermaid": 5,
 };
 
 /**

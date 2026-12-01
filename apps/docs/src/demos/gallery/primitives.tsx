@@ -320,7 +320,7 @@ function DialogBody() {
         </DialogHeader>
         <div className="grid gap-2">
           <Label htmlFor="gs-dialog-name">Name</Label>
-          <Input id="gs-dialog-name" defaultValue="orzui" />
+          <Input id="gs-dialog-name" defaultValue="field-notes" />
         </div>
         <DialogFooter>
           <DialogClose asChild>
