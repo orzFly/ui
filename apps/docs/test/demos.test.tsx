@@ -529,6 +529,33 @@ describe("settings", () => {
     expect(location.hash).toBe("");
   });
 
+  it("marks the section on screen, and none on a phone's list", async () => {
+    const marked = (container: HTMLElement) =>
+      container.querySelector("nav[aria-label=Settings] [aria-current]");
+    let container = await draw(Settings, WIDTHS.phone);
+    expect(marked(container)).toBeNull();
+    await click(section(container, "Notifications"));
+    expect(
+      section(container, "Notifications")?.getAttribute("aria-current"),
+    ).toBe("page");
+    const back = [...container.querySelectorAll<HTMLElement>("a")].find(
+      (each) => each.textContent === "Settings",
+    );
+    await act(async () => {
+      back?.click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(location.hash).toBe("");
+    expect(marked(container)).toBeNull();
+    unmount();
+    history.replaceState(null, "", "/demos/settings/");
+
+    container = await draw(Settings, WIDTHS.desktop);
+    expect(section(container, "Editor")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
   it("leaves a saved profile without asking", async () => {
     const container = await draw(Settings, WIDTHS.desktop);
     await click(section(container, "Profile"));

@@ -14,6 +14,7 @@ import {
 } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
+import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
 import {
@@ -26,7 +27,8 @@ import {
   SquarePenIcon,
   UserIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
+import { ClientOnly } from "../../hydrated.tsx";
 import { hrefOf } from "../../routes.ts";
 import { setHash, useHash } from "../demo-state.ts";
 import {
@@ -118,6 +120,11 @@ function show(next: View) {
   }
 }
 
+/** Hands `children` whether the screen is wide enough to show the list beside its section. */
+function Wide({ children }: { children: (wide: boolean) => ReactNode }) {
+  return children(useMediaQuery(MD_UP));
+}
+
 /**
  * A settings screen as an app would write one: Switches that apply as they flip, a profile form
  * that saves and guards its unsaved edits, the user's theme, and a destructive step that asks
@@ -153,6 +160,28 @@ export function Settings() {
   const current = SECTIONS.find(({ id }) => id === view.section) ?? SECTIONS[0];
   const onPrefs = (next: Partial<Preferences>) =>
     setPrefs((was) => ({ ...was, ...next }));
+  // A phone's list stands alone, with no section on screen to mark, until one is pushed over it.
+  const sections = (wide: boolean) => (
+    <NavList>
+      {SECTIONS.map(({ id, title, Icon }) => (
+        <NavListItem key={id}>
+          <NavListLink
+            href={`#${id}`}
+            current={id === view.section && (view.open || wide)}
+            onClick={(event) => {
+              if (!isPlainClick(event)) return;
+              event.preventDefault();
+              go({ section: id, open: true });
+            }}
+          >
+            <Icon />
+            {title}
+            <ChevronRightIcon className="ml-auto md:hidden" />
+          </NavListLink>
+        </NavListItem>
+      ))}
+    </NavList>
+  );
 
   return (
     <Pane
@@ -169,25 +198,10 @@ export function Settings() {
       >
         <NavListFrame className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Settings" className="min-h-0 flex-1 overflow-y-auto">
-            <NavList>
-              {SECTIONS.map(({ id, title, Icon }) => (
-                <NavListItem key={id}>
-                  <NavListLink
-                    href={`#${id}`}
-                    current={id === view.section}
-                    onClick={(event) => {
-                      if (!isPlainClick(event)) return;
-                      event.preventDefault();
-                      go({ section: id, open: true });
-                    }}
-                  >
-                    <Icon />
-                    {title}
-                    <ChevronRightIcon className="ml-auto md:hidden" />
-                  </NavListLink>
-                </NavListItem>
-              ))}
-            </NavList>
+            {/* The server cannot ask the width, so it draws the wide screen's list. */}
+            <ClientOnly fallback={sections(true)}>
+              <Wide>{sections}</Wide>
+            </ClientOnly>
           </nav>
         </NavListFrame>
       </Pane>
