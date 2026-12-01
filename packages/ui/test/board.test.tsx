@@ -41,17 +41,22 @@ function Example({
   disabled,
   canMove,
   inside,
+  beside,
 }: {
   onMove?: (move: BoardMove) => void;
   initialSelected?: string[];
   disabled?: boolean;
   canMove?: (id: string) => boolean;
-  /** More for a card to hold, after its box. */
-  inside?: (id: string) => ReactNode;
+  /** More for a card to hold, after its box; `move` changes the board as an app's own control would. */
+  inside?: (id: string, move: (move: BoardMove) => void) => ReactNode;
+  /** What stands beside the board, out of it. */
+  beside?: (move: (move: BoardMove) => void) => ReactNode;
 }) {
   const [columns, setColumns] = useState(START);
   const [selected, setSelected] = useState<string[]>(initialSelected);
-  return (
+  const move = (move: BoardMove) =>
+    setColumns((now) => moveCards(now, move.ids, move.to));
+  const board = (
     <Board
       aria-label="Board"
       columns={columns}
@@ -59,9 +64,9 @@ function Example({
       onSelectedChange={setSelected}
       disabled={disabled}
       canMove={canMove}
-      onMove={(move) => {
-        onMove?.(move);
-        setColumns((now) => moveCards(now, move.ids, move.to));
+      onMove={(each) => {
+        onMove?.(each);
+        move(each);
       }}
     >
       {columns.map((column) => (
@@ -77,13 +82,19 @@ function Example({
               <BoardCard key={id} id={id} data-testid={id}>
                 <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
                 <BoardCardSelect id={id} />
-                {inside?.(id)}
+                {inside?.(id, move)}
               </BoardCard>
             ))}
           </BoardCards>
         </BoardColumn>
       ))}
     </Board>
+  );
+  return (
+    <>
+      {board}
+      {beside?.(move)}
+    </>
   );
 }
 
@@ -188,6 +199,57 @@ describe("Board", () => {
       fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true }),
     ).toBe(false);
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("gives the focus back to a card a control in it moved to another column", () => {
+    const toDoing = (id: string) => ({
+      ids: [id],
+      to: { column: "doing", index: 0 },
+    });
+    // A plain button in the card, and one on body as a ⋯ menu's item is.
+    for (const portaled of [false, true]) {
+      const { unmount } = render(
+        <Example
+          inside={(id, move) => {
+            const button = (
+              <button type="button" onClick={() => move(toDoing(id))}>
+                Move {id}
+              </button>
+            );
+            return portaled ? createPortal(button, document.body) : button;
+          }}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Move b" });
+      button.focus();
+      fireEvent.click(button);
+      expect(order("doing")).toEqual(["b", "d"]);
+      expect(document.activeElement).toBe(link("b"));
+      unmount();
+    }
+  });
+
+  it("leaves the focus where it is when a card moves under it from elsewhere", () => {
+    render(
+      <Example
+        beside={(move) => (
+          <button
+            type="button"
+            onClick={() =>
+              move({ ids: ["b"], to: { column: "doing", index: 0 } })
+            }
+          >
+            Elsewhere
+          </button>
+        )}
+      />,
+    );
+    link("b").focus();
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.click(elsewhere);
+    expect(order("doing")).toEqual(["b", "d"]);
+    expect(document.activeElement).toBe(elsewhere);
   });
 
   it("ticks cards, a range with Shift, in the board's order", () => {

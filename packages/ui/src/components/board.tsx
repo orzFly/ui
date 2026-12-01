@@ -152,6 +152,8 @@ class Engine {
   drag: Drag | undefined;
   /** A card moved by key, to take the focus back once it stands in its new place. */
   focusing: string | undefined;
+  /** The card the focus was last in, and the element in it or in its menu that had it. */
+  held: { id: string; el: Element } | undefined;
   /** What to say once the move it names shows. */
   saying: { ids: readonly string[] } | undefined;
   anchor: string | undefined;
@@ -669,7 +671,7 @@ class Engine {
         );
       }
     }
-    const id = this.focusing;
+    const id = this.focusing ?? this.dropped();
     this.focusing = undefined;
     const card = id && this.cards.get(id)?.el;
     if (!card) return;
@@ -677,6 +679,21 @@ class Engine {
       card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
     target.focus({ preventScroll: false });
     target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
+  /**
+   * The card whose focus this change dropped to the page: a control in it, a menu's Move to say,
+   * moved it to another column, which takes the card down with the element focused in it and
+   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays.
+   */
+  private dropped() {
+    const held = this.held;
+    if (!held || held.el.isConnected) return;
+    const doc = held.el.ownerDocument;
+    if (doc.activeElement && doc.activeElement !== doc.body) return;
+    if (!this.cards.get(held.id)?.el.isConnected) return;
+    this.held = undefined;
+    return held.id;
   }
 
   announce(text: string) {
@@ -1002,7 +1019,9 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
 /**
  * A card on the board: a raised box standing in its column's lane. Put its title in a
  * `BoardCardLink`, which takes a click anywhere on the card; controls in it (a `BoardCardSelect`,
- * a menu) keep their own. `name` is what a move says; by default the link's text.
+ * a menu) keep their own. `name` is what a move says; by default the link's text. A card a
+ * control in it moves to another column, a menu's Move to say, takes the focus back on its link
+ * there.
  */
 function BoardCard({
   id,
@@ -1012,6 +1031,8 @@ function BoardCard({
   style,
   onPointerDown,
   onKeyDown,
+  onFocus,
+  onBlur,
   onDragStart,
   ref,
   children,
@@ -1062,6 +1083,17 @@ function BoardCard({
         // whether or not the card can move now: let through, Alt+← would take the browser Back.
         event.preventDefault();
         engine.key(id, step);
+      }}
+      // React's focus events come up from the card's menus too, which render on body.
+      onFocus={(event) => {
+        onFocus?.(event);
+        engine.held = { id, el: event.target };
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        const to = event.relatedTarget;
+        if (to instanceof Node && !event.currentTarget.contains(to))
+          engine.held = undefined;
       }}
       // A link would start the browser's own drag of its address.
       onDragStart={(event) => {
