@@ -24,6 +24,8 @@ import { Commits, FilesChanged } from "./changes.tsx";
 import { Checks } from "./checks.tsx";
 import { Conversation } from "./conversation.tsx";
 import {
+  commitHref,
+  jobHref,
   PANE,
   type PullRequestPage,
   pageHref,
@@ -33,6 +35,7 @@ import {
 import {
   CI_RUN,
   COMMITS,
+  FIRST_JOB,
   findArtifact,
   PULL_REQUEST,
   PULL_REQUEST_ME,
@@ -229,27 +232,29 @@ const PAGES: readonly PullRequestPage[] = [
 ];
 
 /**
+ * Goes to a job or a commit picked on its page, replacing the entry: Back leaves the page rather
+ * than walking through each one looked at.
+ */
+const pick = (href: string) => setHash(href.slice(1), { push: false });
+
+/**
  * A pull request in a code-hosting app, as one screen of it: the conversation, the commits, the
  * CI run with its logs, recording and artifacts, and the changed files, each a page of its own.
  * Every file is a `ContentSource`, and `Content` picks the package that draws it.
  */
 export function PullRequest() {
   const hash = useHash();
-  const [head, sub] = hash.split("/");
+  const [head, sub, leaf] = hash.split("/");
   const section = SECTIONS.find((each) => each.id === head)?.id ?? "pulls";
   const page = PAGES.find((each) => each === sub) ?? "conversation";
-  // The failed job first: it is why anyone opens a run.
-  const [job, setJob] = useState(
-    () => CI_RUN.jobs.find((each) => each.status === "failed")?.id ?? "",
-  );
+  const job = CI_RUN.jobs.find((each) => each.id === leaf)?.id ?? FIRST_JOB;
+  const commit =
+    COMMITS.find((each) => each.hash === leaf)?.hash ?? COMMITS[0]?.hash ?? "";
   const [timeline, setTimeline] = useState<PullRequestEvent[]>(
     PULL_REQUEST.timeline,
   );
   const comments = timeline.filter((event) => event.kind === "comment").length;
-  const openJob = (id: string) => {
-    setJob(id);
-    setHash(pageHref("checks").slice(1), { push: true });
-  };
+  const openJob = (id: string) => setHash(jobHref(id).slice(1), { push: true });
   const other = SECTIONS.find((each) => each.id === section);
   const viewer = useViewerHistory(findArtifact);
   return (
@@ -287,9 +292,12 @@ export function PullRequest() {
                   }
                 />
               ) : page === "commits" ? (
-                <Commits />
+                <Commits
+                  picked={commit}
+                  onPick={(picked) => pick(commitHref(picked))}
+                />
               ) : page === "checks" ? (
-                <Checks job={job} onJob={setJob} />
+                <Checks job={job} onJob={(id) => pick(jobHref(id))} />
               ) : (
                 <FilesChanged />
               )}

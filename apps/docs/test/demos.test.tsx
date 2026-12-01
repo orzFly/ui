@@ -28,6 +28,7 @@ import { LATENCY_MS, PAGE_SIZE } from "../src/demos/mail/mailbox.ts";
 import { tagsOf, titleOf } from "../src/demos/notes/notebook.ts";
 import { Notes } from "../src/demos/notes/notes.tsx";
 import { PullRequest } from "../src/demos/pull-request/pull-request.tsx";
+import { COMMITS } from "../src/demos/pull-request/run.ts";
 import {
   FIRST_OPEN,
   logOf,
@@ -227,16 +228,50 @@ describe("pull-request", () => {
     const details = container.querySelector<HTMLElement>(
       "[aria-label='Details for Build']",
     );
-    expect(details?.getAttribute("href")).toBe("#pulls/checks");
+    expect(details?.getAttribute("href")).toBe("#pulls/checks/build");
     await click(details);
     await wait();
-    expect(location.hash).toBe("#pulls/checks");
+    expect(location.hash).toBe("#pulls/checks/build");
     expect(currentPage(container)).toContain("Checks");
     expect(
       container.querySelector("ul[aria-label=Jobs] [aria-current]")
         ?.textContent,
     ).toContain("Build");
     expect(container.textContent).toContain("build.log");
+  });
+
+  // A job and a commit are places on a code host too: an address that names one, opened in a new
+  // tab, opens on it, and picking another moves in place without an entry for Back to walk through.
+  it("keeps the job and the commit picked in the address", async () => {
+    history.replaceState(null, "", "/demos/pull-request/#pulls/checks/lint");
+    const container = await draw(PullRequest, WIDTHS.desktop);
+    const picked = (list: string) =>
+      container.querySelector(`[aria-label=${list}] [aria-current]`)
+        ?.textContent;
+    expect(picked("Jobs")).toContain("Lint");
+    const build = [
+      ...container.querySelectorAll<HTMLElement>("ul[aria-label=Jobs] a"),
+    ].find((each) => each.textContent?.startsWith("Build"));
+    expect(build?.getAttribute("href")).toBe("#pulls/checks/build");
+    const entries = history.length;
+    await click(build);
+    expect(location.hash).toBe("#pulls/checks/build");
+    expect(picked("Jobs")).toContain("Build");
+    expect(history.length).toBe(entries);
+
+    unmount();
+    const second = COMMITS[1]?.hash;
+    history.replaceState(
+      null,
+      "",
+      `/demos/pull-request/#pulls/commits/${second}`,
+    );
+    const commits = await draw(PullRequest, WIDTHS.desktop);
+    expect(
+      commits
+        .querySelector("[aria-label=Commits] [aria-current]")
+        ?.getAttribute("href"),
+    ).toBe(`#pulls/commits/${second}`);
   });
 
   it("adds a posted comment to the timeline", async () => {
@@ -903,8 +938,8 @@ describe("notes", () => {
   mountToaster();
   const rows = (container: HTMLElement) =>
     [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        "nav[aria-label=Notebook] li button",
+      ...container.querySelectorAll<HTMLAnchorElement>(
+        "nav[aria-label=Notebook] li a",
       ),
     ].map((row) => row.querySelector("span")?.textContent);
   const button = (container: HTMLElement, name: string) =>
@@ -913,8 +948,8 @@ describe("notes", () => {
     );
   const note = (container: HTMLElement, title: string) =>
     [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        "nav[aria-label=Notebook] li button",
+      ...container.querySelectorAll<HTMLAnchorElement>(
+        "nav[aria-label=Notebook] li a",
       ),
     ].find((row) => row.querySelector("span")?.textContent === title);
   const click = (element: HTMLElement | null | undefined) =>
@@ -924,6 +959,7 @@ describe("notes", () => {
     });
   const settle = () =>
     act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  afterEach(() => history.replaceState(null, "", "/demos/notes/"));
 
   it("titles a note by its first heading, and tags it by its #words outside code", () => {
     const body = [
@@ -1035,11 +1071,60 @@ describe("notes", () => {
     expect(editor()).not.toContain("max-lg:hidden");
 
     await click(
-      container.querySelector<HTMLElement>(
-        "button[aria-label='Back to notes']",
-      ),
+      container.querySelector<HTMLElement>("a[aria-label='Back to notes']"),
     );
+    await settle();
     expect(list?.className).not.toContain("max-md:hidden");
+  });
+
+  it("keeps the open note in the hash, so Back returns to the list", async () => {
+    const container = await draw(Notes, WIDTHS.phone);
+    const list = container.querySelector("nav[aria-label=Notebook]");
+    const row = note(container, "Job states");
+    expect(row?.getAttribute("href")).toBe("#job-states");
+    await click(row);
+    expect(location.hash).toBe("#job-states");
+    expect(list?.className).toContain("max-md:hidden");
+    expect(container.querySelector("#note-title")?.textContent).toBe(
+      "Job states",
+    );
+
+    await act(async () => history.back());
+    await settle();
+    expect(location.hash).toBe("");
+    expect(list?.className).not.toContain("max-md:hidden");
+    expect(note(container, "Job states")?.getAttribute("aria-current")).toBe(
+      "true",
+    );
+  });
+
+  // Beside the list a note covers nothing: an entry pushed for it would make Back drop the hash
+  // and leave the same note on screen, so Back leaves the demo instead.
+  it("adds no entry for a note on a wide screen, so Back leaves the demo", async () => {
+    history.replaceState(null, "", "/demos/");
+    history.pushState(null, "", "/demos/notes/");
+    const container = await draw(Notes, WIDTHS.desktop);
+    const entries = history.length;
+    await click(note(container, "Job states"));
+    await click(note(container, "Oct 24"));
+    expect(location.hash).toBe("#oct-24");
+    expect(history.length).toBe(entries);
+
+    await act(async () => history.back());
+    await settle();
+    expect(location.pathname).toBe("/demos/");
+  });
+
+  it("opens the note its address names, and the first where it names none", async () => {
+    history.replaceState(null, "", "/demos/notes/#oct-24");
+    const container = await draw(Notes, WIDTHS.desktop);
+    expect(container.querySelector("#note-title")?.textContent).toBe("Oct 24");
+    unmount();
+    history.replaceState(null, "", "/demos/notes/#new-1");
+    const fresh = await draw(Notes, WIDTHS.desktop);
+    expect(fresh.querySelector("#note-title")?.textContent).toBe(
+      "Retry design",
+    );
   });
 });
 
@@ -1576,7 +1661,7 @@ describe("config-editor", () => {
   const file = (container: HTMLElement, name: string) =>
     [
       ...container.querySelectorAll<HTMLElement>(
-        "nav[aria-label=Config] button[role=treeitem]",
+        "nav[aria-label=Config] a[role=treeitem]",
       ),
     ].find((each) => each.textContent?.startsWith(name));
   const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
@@ -1599,6 +1684,7 @@ describe("config-editor", () => {
       const at = view.state.doc.toString().indexOf(after) + after.length;
       view.dispatch({ changes: { from: at, insert } });
     });
+  afterEach(() => history.replaceState(null, "", "/demos/config-editor/"));
 
   it("names the first syntax error by line, and saves only a file that parses", async () => {
     const container = await draw(ConfigEditor, WIDTHS.desktop);
@@ -1636,11 +1722,29 @@ describe("config-editor", () => {
     expect(text(container)).toContain('"replicas": 13');
 
     await click(file(container, "alerts.json"));
+    expect(location.hash).toBe("");
     await click(button(dialog() ?? document, "Discard and leave"));
     expect(title(container)).toBe("config/alerts.json");
+    expect(location.hash).toBe("#alerts.json");
     await click(file(container, "deploy.json"));
     expect(dialog()).toBeNull();
     expect(text(container)).toContain('"replicas": 3,');
+  });
+
+  it("links each file at its own address, and opens the one an address names", async () => {
+    const container = await draw(ConfigEditor, WIDTHS.desktop);
+    const alerts = file(container, "alerts.json");
+    expect(alerts?.getAttribute("href")).toBe("#alerts.json");
+    const entries = history.length;
+    await click(alerts);
+    expect(location.hash).toBe("#alerts.json");
+    expect(title(container)).toBe("config/alerts.json");
+    expect(history.length).toBe(entries);
+
+    unmount();
+    history.replaceState(null, "", "/demos/config-editor/#flags.json");
+    const linked = await draw(ConfigEditor, WIDTHS.desktop);
+    expect(title(linked)).toBe("config/flags.json");
   });
 
   it("reviews the edits as a diff, and undoes a discard", async () => {

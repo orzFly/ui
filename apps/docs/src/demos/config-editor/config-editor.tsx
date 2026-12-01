@@ -27,12 +27,14 @@ import {
 } from "@orz/ui/components/select";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
 import type { FileStatus } from "@orz/ui/lib/file-tree";
+import { isPlainClick } from "@orz/ui/lib/link";
 import { CodeDiffBlock } from "@orz/ui-code";
 import { CodeEditor } from "@orz/ui-codemirror/components/code-editor";
 import { jsonSupport } from "@orz/ui-codemirror/extensions/json";
 import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { setHash, useHash } from "../demo-state.ts";
 import { configExtensions, PROBLEM_ID } from "./editor.ts";
 import { CONFIG_FILES } from "./files.ts";
 import { checkJson } from "./json-check.ts";
@@ -53,6 +55,13 @@ const UNSAVED = { modified: "Unsaved" };
 const BY_NAME = [...CONFIG_FILES].sort((a, b) => a.name.localeCompare(b.name));
 
 /**
+ * Shows the file `name`, kept in the URL as `#<name>`. Replaces rather than pushes: Back leaves the
+ * demo instead of stepping through the files, so it never switches files past the unsaved-edits
+ * prompt.
+ */
+const show = (name: string) => setHash(name, { push: false });
+
+/**
  * A JSON config editor: a file tree beside the open file, its first syntax error named by line
  * under the editor, the edits reviewed as a diff before they are saved, and a prompt before
  * switching away from unsaved ones. Saves last as long as the page.
@@ -60,7 +69,10 @@ const BY_NAME = [...CONFIG_FILES].sort((a, b) => a.name.localeCompare(b.name));
 export function ConfigEditor() {
   const [saved, setSaved] = useState(initialTexts);
   const [drafts, setDrafts] = useState(initialTexts);
-  const [name, setName] = useState(CONFIG_FILES[0]?.name ?? "");
+  const hash = useHash();
+  const name = CONFIG_FILES.some((file) => file.name === hash)
+    ? hash
+    : (CONFIG_FILES[0]?.name ?? "");
   // Bumped when the draft changes under the editor (a discard, its undo), so it reopens on the new text.
   const [revision, setRevision] = useState(0);
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
@@ -90,7 +102,7 @@ export function ConfigEditor() {
   const open = (next: string) => {
     if (next === name) return;
     if (dirty) setLeavingTo(next);
-    else setName(next);
+    else show(next);
   };
 
   const save = () => {
@@ -124,7 +136,7 @@ export function ConfigEditor() {
         label: "Undo",
         onClick: () => {
           setDrafts((was) => ({ ...was, [file]: lost }));
-          setName(file);
+          show(file);
           setRevision((count) => count + 1);
         },
       },
@@ -143,8 +155,6 @@ export function ConfigEditor() {
 
   return (
     <Pane purpose="app" className="flex h-full overflow-hidden">
-      {/* A file's row is a button: the open file is the editor's state, which a switch away
-          from unsaved edits asks about first. */}
       <Pane
         purpose="sidebar"
         edge="end"
@@ -160,14 +170,19 @@ export function ConfigEditor() {
               status={status}
               statusLabels={UNSAVED}
             >
-              {(file) => (
-                <FileTreeItem asChild>
-                  <button
-                    type="button"
-                    onClick={() => open(file.path.slice(FOLDER.length))}
+              {(file) => {
+                const to = file.path.slice(FOLDER.length);
+                return (
+                  <FileTreeItem
+                    href={`#${to}`}
+                    onClick={(event) => {
+                      if (!isPlainClick(event)) return;
+                      event.preventDefault();
+                      open(to);
+                    }}
                   />
-                </FileTreeItem>
-              )}
+                );
+              }}
             </FileTree>
           </nav>
         </NavListFrame>
@@ -311,7 +326,7 @@ export function ConfigEditor() {
         onProceed={() => {
           setDrafts((was) => ({ ...was, [name]: before }));
           setRevision((count) => count + 1);
-          if (leavingTo !== null) setName(leavingTo);
+          if (leavingTo !== null) show(leavingTo);
           setLeavingTo(null);
         }}
       />

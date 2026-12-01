@@ -5,6 +5,7 @@ import { List, ListItem, ListLabel } from "@orz/ui/components/list";
 import { Pane } from "@orz/ui/components/pane";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import { Toggle } from "@orz/ui/components/toggle";
+import { isPlainClick } from "@orz/ui/lib/link";
 import { NotebookIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { NOTE_FOLDERS, snippetOf, titleOf } from "./notebook.ts";
 
@@ -28,10 +29,14 @@ function NoteRow({
   return (
     <li>
       <ListItem asChild current={selected}>
-        <button
-          type="button"
+        <a
+          href={`#${note.id}`}
           aria-current={selected ? "true" : undefined}
-          onClick={onOpen}
+          onClick={(event) => {
+            if (!isPlainClick(event)) return;
+            event.preventDefault();
+            onOpen();
+          }}
           className="grid w-full grid-cols-[1fr_auto] items-baseline gap-x-2 px-2.5 py-2 text-left touch:min-h-touch"
         >
           <span className="truncate font-medium text-ui">
@@ -45,7 +50,7 @@ function NoteRow({
           <span className="col-span-2 line-clamp-2 text-muted-foreground text-ui-sm md:line-clamp-1">
             {snippetOf(note.body)}
           </span>
-        </button>
+        </a>
       </ListItem>
     </li>
   );
