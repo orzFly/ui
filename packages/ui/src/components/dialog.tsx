@@ -351,8 +351,10 @@ function DialogContent({
           if (owner !== null) loopTab(event);
         }}
         onOpenAutoFocus={(event) => {
-          onOpenAutoFocus?.(event);
+          // Before the caller's handler, which may move the focus inside to
+          // pick the first one: the opener is read from where the focus is.
           rememberOpener(event);
+          onOpenAutoFocus?.(event);
           if (owner === null) return;
           holdFocus(event);
           // Radix finds no candidate there to take the focus, by asking this

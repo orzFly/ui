@@ -7,7 +7,12 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { Window } from "happy-dom";
-import { type ComponentProps, type ReactElement, useState } from "react";
+import {
+  type ComponentProps,
+  type ReactElement,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
@@ -38,7 +43,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "../src/components/popover.tsx";
-import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
+import {
+  Sheet,
+  SheetContent,
+  SheetTitle,
+  SheetTrigger,
+} from "../src/components/sheet.tsx";
 import { ToolbarButton } from "../src/components/toolbar.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -321,9 +331,21 @@ describe("overlay focus restore stands aside for an outside interaction", () => 
   });
 });
 
-/** A row that opens an overlay through `open` alone, with no Trigger. */
-function OpenedByState({ as }: { as: "dialog" | "sheet" }) {
+/**
+ * A row that opens an overlay through `open` alone, with no Trigger. With
+ * `pick`, the caller picks the first focus in `onOpenAutoFocus`, the way Radix
+ * documents: a field inside, or the content itself, as AttachmentViewer does
+ * over a title bar's search.
+ */
+function OpenedByState({
+  as,
+  pick,
+}: {
+  as: "dialog" | "sheet";
+  pick?: "field" | "content";
+}) {
   const [open, setOpen] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
   const Root = as === "dialog" ? Dialog : Sheet;
   const Content = as === "dialog" ? DialogContent : SheetContent;
   const Title = as === "dialog" ? DialogTitle : SheetTitle;
@@ -333,8 +355,20 @@ function OpenedByState({ as }: { as: "dialog" | "sheet" }) {
         notes.txt
       </button>
       <Root open={open} onOpenChange={setOpen}>
-        <Content aria-describedby={undefined}>
+        <Content
+          aria-describedby={undefined}
+          onOpenAutoFocus={
+            pick === undefined
+              ? undefined
+              : (event) => {
+                  event.preventDefault();
+                  if (pick === "field") field.current?.focus();
+                  else (event.currentTarget as HTMLElement).focus();
+                }
+          }
+        >
           <Title>notes.txt</Title>
+          {pick === "field" && <input ref={field} aria-label="Name" />}
         </Content>
       </Root>
     </>
@@ -392,6 +426,32 @@ describe.each(["dialog", "sheet"] as const)(
       await waitFor(() => expect(document.activeElement).toBe(row));
     });
 
+    // The opener is read while it still holds the focus: after the caller's
+    // handler it read the field, gone on close, and the focus fell on <body>.
+    it.each([
+      ["a field inside", "field"],
+      ["the content itself", "content"],
+    ] as const)(
+      "hands focus back to what opened it when the caller focuses %s first",
+      async (_name, pick) => {
+        render(<OpenedByState as={as} pick={pick} />);
+        const row = screen.getByRole("button", { name: "notes.txt" });
+        row.focus();
+        fireEvent.click(row);
+        await waitFor(() =>
+          expect(document.activeElement).toBe(
+            pick === "field"
+              ? screen.getByLabelText("Name")
+              : screen.getByRole("dialog"),
+          ),
+        );
+
+        fireEvent.keyDown(document, { key: "Escape" });
+
+        await waitFor(() => expect(document.activeElement).toBe(row));
+      },
+    );
+
     it("forgets a press once the focus has moved on", async () => {
       render(
         <>
@@ -433,6 +493,49 @@ it("still hands a dialog's focus to its trigger", async () => {
   fireEvent.keyDown(document, { key: "Escape" });
 
   await waitFor(() => expect(document.activeElement).toBe(trigger));
+});
+
+// The docs' header Search opens the site's nav sheet, whose Trigger is its
+// Menu button, and the sheet focuses its search box.
+it("hands a sheet's focus back to what opened it, not to its trigger, when it picks its first focus", async () => {
+  function SearchOrMenu() {
+    const [open, setOpen] = useState(false);
+    const field = useRef<HTMLInputElement>(null);
+    return (
+      <>
+        <button type="button" onClick={() => setOpen(true)}>
+          Search
+        </button>
+        <Sheet open={open} onOpenChange={setOpen}>
+          <SheetTrigger>Menu</SheetTrigger>
+          <SheetContent
+            aria-describedby={undefined}
+            onOpenAutoFocus={(event) => {
+              event.preventDefault();
+              field.current?.focus();
+            }}
+          >
+            <SheetTitle>Site</SheetTitle>
+            <input ref={field} aria-label="Search the site" />
+          </SheetContent>
+        </Sheet>
+      </>
+    );
+  }
+  render(<SearchOrMenu />);
+  const search = screen.getByRole("button", { name: "Search" });
+  search.focus();
+  fireEvent.click(search);
+  await waitFor(() =>
+    expect(document.activeElement).toBe(
+      screen.getByLabelText("Search the site"),
+    ),
+  );
+
+  fireEvent.keyDown(document, { key: "Escape" });
+
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() => expect(document.activeElement).toBe(search));
 });
 
 /** A menu whose item opens an overlay through `open` alone, as a ⋯'s "Delete forever…" does. */

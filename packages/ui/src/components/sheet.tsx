@@ -95,8 +95,10 @@ function SheetContent({
           className,
         )}
         onOpenAutoFocus={(event) => {
-          onOpenAutoFocus?.(event);
+          // Before the caller's handler, which may move the focus inside to
+          // pick the first one: the opener is read from where the focus is.
           rememberOpener(event);
+          onOpenAutoFocus?.(event);
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
