@@ -212,6 +212,15 @@ function iconHit(row: Element, x: number, y: number) {
   );
 }
 
+/** Whether the browser shows `el`'s focus; yes where it cannot say. */
+function focusShows(el: Element) {
+  try {
+    return el.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
+
 /** A real row's height, or 0 with none mounted or no layout. */
 const measureRow = (tree: HTMLElement) =>
   tree
@@ -309,7 +318,7 @@ function useTreeViewport(
  * sees no others. Typing a row's first letters jumps to it, read from `textValue` when given and
  * otherwise from the mounted rows' `TreeLabel`. `stickyBranches` pins the open branches above
  * the rows on screen to the top as copies for the pointer; the keyboard and a screen reader stay
- * on the real rows. `current` scrolls into sight in the scrolling ancestor, never the page,
+ * on the real rows, and a copy shows the focus of the row it covers. `current` scrolls into sight in the scrolling ancestor, never the page,
  * unless `revealCurrent` is false. `handle` takes a `TreeHandle` to scroll to a row, the page
  * included.
  *
@@ -546,6 +555,9 @@ function Tree<T extends TreeNode<T>>({
   // A Shift+F10 or menu key the browser follows with a contextmenu event.
   const keyMenu = React.useRef(false);
   const [hasFocus, setHasFocus] = React.useState(false);
+  // The row whose focus the browser shows (:focus-visible), which its
+  // pinned copy shows too while it covers the row.
+  const [shownFocus, setShownFocus] = React.useState<string>();
   // An id a rename or a move gave the row, which the focus waits for; not
   // pendingFocus, which moves to a row the tree already holds.
   const follow = React.useRef<{
@@ -1066,15 +1078,20 @@ function Tree<T extends TreeNode<T>>({
     for (const [id, el] of elements) {
       if (el === event.target) {
         if (id !== focusId) setFocusId(id);
+        setShownFocus(focusShows(el) ? id : undefined);
         return;
       }
     }
+    setShownFocus(undefined);
   };
 
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     onBlur?.(event);
     const to = event.relatedTarget;
-    if (!(to instanceof Node && root.current?.contains(to))) setHasFocus(false);
+    if (!(to instanceof Node && root.current?.contains(to))) {
+      setHasFocus(false);
+      setShownFocus(undefined);
+    }
   };
 
   const idAt = (target: EventTarget | null) => {
@@ -1245,13 +1262,14 @@ function Tree<T extends TreeNode<T>>({
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     keyMenu.current = false;
-    onKeyDown?.(event);
-    if (event.defaultPrevented) return;
     const index = itemRows.findIndex(
       (r) => elements.get(r.item.id) === event.target,
     );
     const row = itemRows[index];
-    if (!row) return;
+    // A key shows the focus a press gave the row, as the browser does.
+    if (row) setShownFocus(row.item.id);
+    onKeyDown?.(event);
+    if (event.defaultPrevented || !row) return;
     if (editKey(event, row) || (selectable && selectKey(event, index))) {
       event.preventDefault();
       return;
@@ -1615,6 +1633,8 @@ function Tree<T extends TreeNode<T>>({
         }}
         marks={{
           "data-focused": !pinned && hasFocus && id === focusId,
+          // A copy covering its focused row shows the ring the row cannot.
+          "data-focus-visible": pinned && id === shownFocus,
           "data-renaming": isRenaming,
           "data-icon-hover": id === iconHover,
           "data-cut": !pinned && cut?.includes(id) === true,
@@ -1971,11 +1991,12 @@ function ItemRow({
       className={cn(
         ROW,
         virtual && "h-(--tree-row)",
-        // The rename field draws its own ring.
-        "text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue",
+        // The rename field draws its own ring; a pinned copy draws its
+        // row's.
+        "text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue",
         // Under raymond a tree view's rows: black on the well with no hover
         // and no fill, the highlight and focus rectangle on the label alone.
-        "raymond:text-foreground raymond:transition-none raymond:hover:bg-transparent raymond:hover:text-foreground raymond:has-focus-visible:outline-none raymond:data-current:bg-transparent raymond:data-current:bg-none raymond:data-current:font-normal raymond:data-current:text-foreground",
+        "raymond:text-foreground raymond:transition-none raymond:hover:bg-transparent raymond:hover:text-foreground raymond:has-focus-visible:outline-none raymond:data-focus-visible:outline-none raymond:data-current:bg-transparent raymond:data-current:bg-none raymond:data-current:font-normal raymond:data-current:text-foreground",
         // A selected row takes a primary wash, deeper under the pointer,
         // that the current row's own look overrides; raymond's only ticks
         // its box, a tree view's highlight staying on the current row.
@@ -2487,7 +2508,7 @@ function TreeItem({
         "group-data-cut/tree-row:[&_svg]:opacity-50 group-data-dragging/tree-row:[&_svg]:opacity-50",
         // A row drawn without a TreeLabel takes raymond's highlight and focus
         // rectangle across its item instead.
-        "raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:bg-primary raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:text-primary-foreground raymond:not-has-data-[slot=tree-label]:group-has-focus-visible/tree-row:focus-ring-inset raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
+        "raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:bg-primary raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:text-primary-foreground raymond:not-has-data-[slot=tree-label]:group-has-focus-visible/tree-row:focus-ring-inset raymond:not-has-data-[slot=tree-label]:group-data-focus-visible/tree-row:focus-ring-inset raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
         context.selectable && SELECTABLE_ITEM,
         className,
       )}
@@ -2505,7 +2526,7 @@ function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="tree-label"
       className={cn(
-        "truncate raymond:px-0.5 raymond:[--focus-offset:-1px] raymond:[--ring:var(--foreground)] raymond:group-has-focus-visible/tree-row:focus-ring raymond:group-data-current/tree-row:bg-primary raymond:group-data-current/tree-row:text-primary-foreground raymond:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
+        "truncate raymond:px-0.5 raymond:[--focus-offset:-1px] raymond:[--ring:var(--foreground)] raymond:group-has-focus-visible/tree-row:focus-ring raymond:group-data-focus-visible/tree-row:focus-ring raymond:group-data-current/tree-row:bg-primary raymond:group-data-current/tree-row:text-primary-foreground raymond:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
         // Hidden under the rename field so it cannot show through; faded
         // while cut or dragged, which raymond leaves to the icon. raymond's
         // drop target is its label, highlighted.
