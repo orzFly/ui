@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
-import { FieldError } from "@orz/ui/components/field";
+import { FieldDescription, FieldError } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
@@ -605,13 +605,11 @@ export function ProfileSection({
           }
         />
         {error ? (
-          <p id="settings-email-error" className="text-destructive text-ui">
-            {error}
-          </p>
+          <FieldError id="settings-email-error">{error}</FieldError>
         ) : (
-          <p id="settings-email-hint" className="text-muted-foreground text-ui">
-            Notifications go here.
-          </p>
+          <FieldDescription id="settings-email-hint">
+            Like name@example.com.
+          </FieldDescription>
         )}
       </div>
       <div className="grid gap-2">

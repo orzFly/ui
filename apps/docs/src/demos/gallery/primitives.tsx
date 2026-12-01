@@ -414,7 +414,7 @@ function FieldDescriptionBody() {
         aria-describedby="gs-email-hint"
       />
       <FieldDescription id="gs-email-hint">
-        Where receipts go. Nobody else sees it.
+        Like name@example.com.
       </FieldDescription>
     </div>
   );

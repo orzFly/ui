@@ -10,7 +10,7 @@ const meta = {
   parameters: { guidelines: "/guidelines/patterns/forms/" },
   args: {
     id: "email-hint",
-    children: "Where we send receipts. Nobody else sees it.",
+    children: "Like name@example.com.",
   },
   decorators: [withWidth("max-w-sm")],
 } satisfies Meta<typeof FieldDescription>;

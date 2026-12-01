@@ -46,7 +46,7 @@ export function ProfileEmail() {
           <FieldError id="a11y-email-error">{error}</FieldError>
         ) : (
           <FieldDescription id="a11y-email-hint">
-            Notifications go here.
+            Like name@example.com.
           </FieldDescription>
         )}
       </div>
