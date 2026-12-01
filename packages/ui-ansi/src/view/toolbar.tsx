@@ -196,8 +196,10 @@ export function SearchBox({
     <div
       data-slot="ansi-search"
       // Under raymond the input and its buttons sit in one sunken field on
-      // the window colour.
-      className="flex h-control-sm w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent]"
+      // the window colour. Its icons, the glass's and the buttons', move
+      // down to the well's lit middle, below the box's; the words stay on
+      // the line their height gives them.
+      className="flex h-control-sm w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent] [&_svg]:translate-y-(--sunken-centre)"
     >
       <SearchIcon
         aria-hidden

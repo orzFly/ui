@@ -207,7 +207,7 @@ export function SearchBox({
     >
       <PopoverAnchor asChild>
         <div ref={field} className={cn("relative", className)}>
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <SearchIcon className="pointer-events-none absolute top-sunken-centre left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             {...input}
             ref={setRefs}
@@ -221,7 +221,7 @@ export function SearchBox({
             }}
           />
           {shortcut && query === "" && (
-            <Kbd className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2">
+            <Kbd className="pointer-events-none absolute top-sunken-centre right-2 -translate-y-1/2">
               /
             </Kbd>
           )}
@@ -262,7 +262,7 @@ export function SheetSearch({
   return (
     <>
       <div className="relative mx-1 mt-2">
-        <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+        <SearchIcon className="pointer-events-none absolute top-sunken-centre left-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           {...input}
           ref={inputRef}

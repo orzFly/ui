@@ -60,3 +60,18 @@ describe("theme.css baseline", () => {
     }
   });
 });
+
+describe("theme.css sunken centre", () => {
+  // What is drawn on a well lines up with its lit middle, which the well's
+  // shadow under its top edge puts below the box's.
+  it("sets the well's centre a pixel below the box's, and a utility that places by it", () => {
+    const depth = STYLES.slice(STYLES.indexOf("@layer theme {\n  :root {"));
+    expect(depth.slice(0, depth.indexOf("\n  }"))).toMatch(
+      /--sunken-centre:\s*1px;/,
+    );
+    const utility = /@utility top-sunken-centre \{([^}]*)\}/.exec(STYLES);
+    expect(utility?.[1]).toMatch(
+      /top:\s*calc\(50% \+ var\(--sunken-centre\)\);/,
+    );
+  });
+});

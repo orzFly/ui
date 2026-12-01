@@ -706,6 +706,22 @@ describe("ToolbarSearch", () => {
     );
   }
 
+  // The well's lit middle sits below the box's: the glass moves down to it,
+  // and the clear button, which fills the well's inside, moves its icon.
+  it("draws its glass and its clear button's icon on the well's lit middle", async () => {
+    render(<Search initial="bug" />);
+    await settle();
+    const input = screen.getByRole("searchbox", { name: "Search issues" });
+    const glass = input.parentElement?.querySelector(":scope > svg");
+    const glassClasses = glass?.getAttribute("class")?.split(/\s+/) ?? [];
+    expect(glassClasses).toContain("top-sunken-centre");
+    expect(glassClasses).not.toContain("top-1/2");
+    const clear = screen.getByRole("button", { name: "Clear" });
+    expect(clear.className.split(/\s+/)).toContain(
+      "[&_svg]:translate-y-(--sunken-centre)",
+    );
+  });
+
   it("gives way to its icon while empty, and opens again on the same field", async () => {
     render(<Search />);
     await settle();

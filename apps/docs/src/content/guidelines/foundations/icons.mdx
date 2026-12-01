@@ -49,6 +49,11 @@ grid. An icon from another set, even a better one, looks foreign beside the rest
 Icons draw in `currentColor`, so they take the text colour around them. Set `text-muted-foreground`
 on an icon that is decoration beside a label; leave it alone on an icon that is the control.
 
+An icon drawn on a field, as a search box's glass is, is placed with `top-sunken-centre` and
+`-translate-y-1/2`, not `top-1/2`: a field is a well, shaded under its top edge, and that puts the
+middle of its lit part, and of the words in it, below the middle of its box. The utility follows
+each style's well, so the icon lines up with the words in all of them.
+
 In a `Button`, mark an icon before or after the label with `data-icon="inline-start"` or
 `"inline-end"`, and the button trims its padding on that side so the icon sits optically centred.
 Each `icon` size draws its icon as large as the text size of its height does, `icon-sm` at

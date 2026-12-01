@@ -120,7 +120,8 @@ it is shown where the action is: in the button's tooltip, or as `DropdownMenuSho
 item.
 
 - **`/` reaches search** from anywhere on the page, through `useSlashShortcut`. It stands down
-  while the focus is in a field, so typing a `/` still types one.
+  while the focus is in a field, so typing a `/` still types one. An empty search box shows the key
+  as a `Kbd` at its end, placed with `top-sunken-centre` as the box's glass is.
 - **A single-character shortcut can be turned off.** Speech input and a stray key press fire them
   by accident, so WCAG asks for a setting
   ([2.1.4](https://www.w3.org/WAI/WCAG22/Understanding/character-key-shortcuts.html)); wire it to

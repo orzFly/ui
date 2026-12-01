@@ -105,6 +105,10 @@ describe("raymond.css", () => {
     expect(placeholder?.[0]).not.toContain("@slot");
   });
 
+  it("puts a well's centre at its box's, its bevel as deep on every side", () => {
+    expect(tokenBlock?.declarations["--sunken-centre"]).toBe("0px");
+  });
+
   it("falls back for every colour its palettes supply", () => {
     for (const token of raymondStyle.tokens ?? []) {
       expect(tokenBlock?.declarations, token).toHaveProperty(`--${token}`);

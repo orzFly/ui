@@ -337,6 +337,10 @@
     --shadow-sunken:
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent),
       0 1px 0 color-mix(in oklab, #fff 85%, transparent);
+    /* The well darkens only under its top edge, so the lit part of it, and
+       the middle of the words in it, sit this far below the box's middle:
+       what is drawn on a well (a search's glass, a key cap) lines up there. */
+    --sunken-centre: 1px;
     --shadow-pressed: inset 0 1px 2px
       color-mix(in oklab, var(--shadow-tint) 28%, transparent);
     /* What stands on another part rather than in it casts a short drop: a
@@ -461,6 +465,11 @@
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+/* For what is drawn on a well, in place of `top-1/2` beside `-translate-y-1/2`:
+   the box's middle sits above the well's lit middle (`--sunken-centre`). */
+@utility top-sunken-centre {
+  top: calc(50% + var(--sunken-centre));
 }
 @utility shadow-pressed {
   --tw-shadow: var(--shadow-pressed);

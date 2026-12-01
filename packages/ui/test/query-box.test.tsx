@@ -1314,3 +1314,23 @@ describe("QueryBox · a submission the app refuses", () => {
     expect(box.listbox()).toBeNull();
   });
 });
+
+describe("QueryBox · leading", () => {
+  it("draws what leads the field on the well's lit middle, not the box's", () => {
+    const utils = render(
+      <QueryBox<Past>
+        schema={todouSchema}
+        providers={PROVIDERS}
+        value=""
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        inputProps={{ "aria-label": "Search" }}
+        leading={<svg data-glass="" />}
+      />,
+    );
+    const place = utils.container.querySelector("[data-glass]")?.parentElement;
+    const classes = place?.className.split(/\s+/) ?? [];
+    expect(classes).toContain("top-sunken-centre");
+    expect(classes).not.toContain("top-1/2");
+  });
+});

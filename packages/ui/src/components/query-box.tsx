@@ -705,9 +705,10 @@ export function QueryBox<R>({
   return (
     <search className={cn("relative", className)}>
       {leading !== undefined && (
+        // On the field's well, whose lit middle sits below the box's.
         <span
           aria-hidden
-          className="pointer-events-none absolute top-1/2 left-2 z-10 flex -translate-y-1/2 text-muted-foreground [&_svg]:size-3.5"
+          className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [&_svg]:size-3.5"
         >
           {leading}
         </span>

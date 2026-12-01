@@ -436,6 +436,14 @@ describe("search", () => {
     expect(document.activeElement).toBe(searchBox());
   });
 
+  it("draws its icons on the well's lit middle, below the box's", () => {
+    const { container } = renderLog();
+    const row = container.querySelector("[data-slot=ansi-search]");
+    expect(row?.className.split(/\s+/)).toContain(
+      "[&_svg]:translate-y-(--sunken-centre)",
+    );
+  });
+
   it("Ctrl+F in a pane is left to the browser", () => {
     render(<AnsiView chrome="pane" levels text={LOG} />);
     const region = screen.getByRole("region");

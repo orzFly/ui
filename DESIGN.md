@@ -353,7 +353,7 @@ Layered and light. The page sits a step darker than its modules, and every layer
 
 ### Shadow Vocabulary
 - **Raised** (`box-shadow: inset 0 1px 0 white/18%, inset 0 -1px 0 tint/16%`): every key, the default, outline, secondary and destructive buttons, a ghost button under the pointer, a select trigger, a toggle, a segment, a switch knob, a slider cap, and a block's lid and foot. Dark: white 7%, tint 50%.
-- **Sunken** (`box-shadow: inset 0 1px 2px tint/16%, 0 1px 0 white/85%`): wells, a field, a text area, a box to tick, a radio, a switch's and a slider's track. Dark: tint 55%, white 7%.
+- **Sunken** (`box-shadow: inset 0 1px 2px tint/16%, 0 1px 0 white/85%`): wells, a field, a text area, a box to tick, a radio, a switch's and a slider's track. Dark: tint 55%, white 7%. What is drawn in a well lines up with its lit part, not its box (Inputs / Fields).
 - **Pressed** (`box-shadow: inset 0 1px 2px tint/28%`): a key held down, open on its menu, or on (a toggle, a chosen segment, a ghost button that is on). Dark: `inset 0 1px 3px` tint 70%.
 - **Pressed cue** (`pressed-cue`): a ghost button that is on (`aria-pressed`), and a toolbar's toggle that is on, is the held key, the held fill and held edge with the pressed shade, drawn by the part itself at rest and under the pointer. The older ring, `--pressed-cue` (`inset 0 0 0 1px` the held edge, `inset 0 1px 2px tint/16%`, dark tint 55%), is left to ui-codemirror's toolbar, its last user.
 - **Lift** (`--shadow-lift`: `0 1px 1.5px tint/40%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter; and a `Frame` set in a region's flow, as a box shadow (`shadow-lift`). Dark: `0 1px 2px` tint 80%.
@@ -414,6 +414,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 - **Style:** 1px field-edge border on the white field well (a step under the card on dark), sunken, 2px radius, 28px high (32px with 16px text under touch).
 - **Focus:** 2px solid ring outline at 2px offset.
 - **Error / Disabled:** destructive border with a 1px destructive ring; disabled at 50% opacity.
+- **Inside:** what is drawn on a field (a search's glass, a `/` key cap, a button's icon) lines up with the middle of the well's lit part, 1px below the box's middle (`--sunken-centre`, half the inner shadow), where the words' own centre already sits; the words are placed by their line height and do not move. A button that fills the well's inside moves its icon alone. Under raymond the bevel is as deep on every side, and the offset is 0.
 
 ### Navigation
 - **Tabs:** a set of tabs and their panels is one `Frame` (`Tabs variant="framed"`), its strip on the lid, the raised grey band, the tabs filling its height. Tabs are 13px medium words in quiet ink with no rules between them. The current tab is cut out of the band into the panel below: the frame's ground, semibold ink, edged left and right in the key edge, reaching 1px over the band's rule to join the panel. Off a frame's lid there is no panel to cut it into, and a strip is drawn as line tabs. The tabs that do not fit wait in a ⋯ at the strip's end, itself a tab, as a tab nav's sections do. Tabs only switch panels; a switch with no panel is a segmented control.

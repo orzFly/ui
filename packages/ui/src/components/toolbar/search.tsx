@@ -194,9 +194,10 @@ export function ToolbarSearch({
 
   const input = children ?? (
     <>
+      {/* On the field's well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
-        className="pointer-events-none absolute start-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+        className="pointer-events-none absolute start-2.5 top-sunken-centre size-4 -translate-y-1/2 text-muted-foreground"
       />
       <Input
         type="search"
@@ -228,7 +229,9 @@ export function ToolbarSearch({
           variant="ghost"
           size="icon-xs"
           aria-label="Clear"
-          className="absolute end-1 top-1/2 -translate-y-1/2"
+          // The button fills the well's inside, so only its icon moves down
+          // to the well's lit middle; moved whole, it would sit on the foot.
+          className="absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre)"
           onFocus={() => {
             clearFocused.current = true;
           }}

@@ -131,6 +131,9 @@
     --shadow-sunken:
       inset 1px 1px var(--3d-shadow), inset -1px -1px var(--3d-highlight),
       inset 2px 2px var(--3d-dark-shadow), inset -2px -2px var(--3d-light);
+    /* The well's bevel is as deep on every side, so its lit middle is the
+       box's. */
+    --sunken-centre: 0px;
     --shadow-pressed:
       inset 0 0 0 1px var(--3d-dark-shadow), inset 0 0 0 2px var(--3d-shadow);
     --shadow-menu: var(--shadow-raised);
