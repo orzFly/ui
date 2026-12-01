@@ -455,7 +455,7 @@ The module's icon at the head of a card header, a block's header, the viewer's t
 - **Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.
 - **Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.
 - **Don't** round a row or a tab, or a part past `--radius`.
-- **Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title.
+- **Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its gap; it licenses no band on an ordinary module, a card's header or a dialog's title.
 - **Don't** let a block's name download it: **Download** is a command of its own.
 - **Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.
 - **Don't** set UI text below 11px.
