@@ -187,8 +187,10 @@ function Doc({ source }: { source: string }) {
   own, unless it is an image, which stays the `<img>`: an `<img>` of a PDF is a broken picture. A
   paragraph carrying a block embed becomes `div.markdown-paragraph`, decided from the markdown,
   `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip when the text
-  arrives. An image inside a link is a plain `<img>` of the file it resolves to, so a click on it
-  goes where the link does. Links are not touched. The image's alt goes to the renderer as the
+  arrives. A file drawn as a block where the markdown holds only text (in emphasis, a heading or a
+  link) is an `AttachmentLink`, and inside a link the same chip with no link of its own. An image
+  file inside a link is a plain `<img>` of the file it resolves to, so a click on it goes where
+  the link does. Links are not touched. The image's alt goes to the renderer as the
   source's `alt`, so a picture keeps the author's words, an empty alt included, except where the
   picture is all a link holds: a link needs a name, and the file's gives it one.
   `useSource(href, source)` is what the app knows of the file now, called as a hook by the element

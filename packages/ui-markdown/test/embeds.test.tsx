@@ -9,7 +9,7 @@ import {
   imageContent,
 } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   Markdown,
   type MarkdownPlugin,
@@ -320,9 +320,65 @@ describe("paragraphs carrying embeds", () => {
     const { container } = render(
       <Markdown plugins={PLUGINS}>{"See ![shot](files/shot.png)"}</Markdown>,
     );
-    expect(container.querySelector("p > img")?.getAttribute("src")).toBe(
-      "files/shot.png",
-    );
+    const img = container.querySelector("p > img");
+    expect(img?.getAttribute("src")).toBe("files/shot.png");
+    expect(img?.hasAttribute("data-embed-room")).toBe(false);
+  });
+});
+
+describe("a block embed with no room for a block", () => {
+  const draw = (markdown: string) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { container } = render(
+        <ContentRenderers renderers={RENDERERS}>
+          <Markdown plugins={PLUGINS}>{markdown}</Markdown>
+        </ContentRenderers>,
+      );
+      const nesting = error.mock.calls.filter((call) =>
+        /cannot (be a descendant|contain a nested|be a child)/.test(
+          String(call[0]),
+        ),
+      );
+      expect(nesting).toEqual([]);
+      return container;
+    } finally {
+      error.mockRestore();
+    }
+  };
+
+  it.each([
+    ["emphasis", "*![outer](files/outer.md)*", "p > em > a"],
+    ["a heading", "# ![outer](files/outer.md)", "h1 > a"],
+    [
+      "emphasis in a tight list item",
+      "- *![outer](files/outer.md)*",
+      "li > em > a",
+    ],
+  ])("is a link to the file in %s", (_, markdown, selector) => {
+    const container = draw(markdown);
+    const link = container.querySelector(selector);
+    expect(link?.getAttribute("href")).toBe("/files/outer.md");
+    expect(link?.textContent).toBe("outer.md");
+    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector(".markdown-paragraph")).toBeNull();
+  });
+
+  it("is the chip with no link of its own inside a link", () => {
+    const container = draw("[![outer](files/outer.md)](https://example.com/)");
+    const links = container.querySelectorAll("a");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("href")).toBe("https://example.com/");
+    expect(links[0]?.querySelector("span")?.textContent).toBe("outer.md");
+    expect(container.querySelector(".markdown-embed")).toBeNull();
+    expect(container.querySelector("p div")).toBeNull();
+  });
+
+  it("still embeds in a table cell, which may hold a block", async () => {
+    const container = draw("| a |\n| - |\n| ![outer](files/outer.md) |");
+    await settle();
+    const box = container.querySelector("td > div.markdown-embed");
+    expect(box?.textContent).toContain("Outer body.");
   });
 });
 
@@ -557,6 +613,7 @@ describe("an embedded image", () => {
     expect(img.getAttribute("src")).toBe("/files/a.png");
     expect(img.getAttribute("alt")).toBe("shot");
     expect(img.hasAttribute("data-linked-image")).toBe(false);
+    expect(img.hasAttribute("data-embed-room")).toBe(false);
     expect(container.querySelectorAll("a")).toHaveLength(1);
     expect(img.closest("a")?.getAttribute("href")).toBe("https://example.com/");
     expect(fireEvent.click(img)).toBe(true);
