@@ -37,8 +37,10 @@ import { KEYS } from "../src/demos/releases/keys.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
 import { Repository } from "../src/demos/repository/repository.tsx";
 import { Settings } from "../src/demos/settings/settings.tsx";
+import { SignIn } from "../src/demos/sign-in/sign-in.tsx";
 import { LATENCY_MS as TASKS_LATENCY_MS } from "../src/demos/tasks/board.ts";
 import { Tasks } from "../src/demos/tasks/tasks.tsx";
+import { hrefOf } from "../src/routes.ts";
 import { setShortcutsEnabled } from "../src/shortcuts.ts";
 import { until } from "./until.ts";
 
@@ -73,6 +75,7 @@ const DEMOS: Record<string, ComponentType> = {
   releases: Releases,
   repository: Repository,
   settings: Settings,
+  "sign-in": SignIn,
   tasks: Tasks,
 };
 
@@ -1946,6 +1949,215 @@ describe("releases", () => {
       );
       unmount();
     }
+  });
+});
+
+describe("sign-in", () => {
+  mountToaster();
+  afterEach(() => {
+    history.replaceState(null, "", "/demos/sign-in/");
+    vi.useRealTimers();
+  });
+
+  const click = (element: Element | null | undefined) =>
+    act(async () => {
+      if (!element) throw new Error("nothing to click");
+      (element as HTMLElement).click();
+    });
+  const byText = (root: ParentNode, selector: string, text: string) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find(
+      (each) => each.textContent?.trim() === text,
+    );
+  /** The field a label names, by the label's words. */
+  const field = (container: HTMLElement, label: string) => {
+    const name = byText(container, "label", label);
+    const id = name?.getAttribute("for");
+    const found = id
+      ? container.querySelector<HTMLInputElement>(`[id="${id}"]`)
+      : null;
+    if (!found) throw new Error(`no field labelled ${label}`);
+    return found;
+  };
+  const type = (input: HTMLInputElement, value: string) =>
+    act(async () => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const submit = (container: HTMLElement, name: string) =>
+    click(byText(container, "button[type=submit]", name));
+  const title = (container: HTMLElement) =>
+    container.querySelector("h2")?.textContent;
+  const errorOf = (input: HTMLInputElement) =>
+    document.getElementById(
+      (input.getAttribute("aria-describedby") ?? "").split(" ").at(-1) ?? "",
+    )?.textContent;
+
+  it("marks a wrong password under its field, and holds sign-in off after three", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    expect(title(container)).toBe("Sign in to Platform team");
+    for (const attempt of ["abcde", "abcdef", "abcdefg"]) {
+      await type(field(container, "Password"), attempt);
+      await submit(container, "Sign in");
+      const password = field(container, "Password");
+      expect(password.getAttribute("aria-invalid")).toBe("true");
+      expect(errorOf(password)).toContain("That password is not right");
+      expect(document.activeElement).toBe(password);
+    }
+    const alert = container.querySelector("[role=alert]");
+    expect(alert?.textContent).toContain("Too many attempts. Try again at");
+    expect(
+      byText(container, "button[type=submit]", "Sign in")?.matches(":disabled"),
+    ).toBe(true);
+    expect(
+      byText(container, "a", "Forgot password?")?.getAttribute("href"),
+    ).toBe("#forgot-password");
+  });
+
+  it("links to the whole form, which takes the focus to the first field left empty", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    const another = byText(container, "a", "Use another account");
+    expect(another?.getAttribute("href")).toBe("#another-account");
+    await click(another);
+    expect(location.hash).toBe("#another-account");
+    await submit(container, "Sign in");
+    const email = field(container, "Email");
+    expect(email.getAttribute("aria-invalid")).toBe("true");
+    expect(document.activeElement).toBe(email);
+    expect(errorOf(email)).toBe("Enter your email address.");
+  });
+
+  it("resets a forgotten password through a code in the mail", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await click(byText(container, "a", "Forgot password?"));
+    expect(title(container)).toBe("Reset your password");
+    await type(field(container, "Email"), "alice@example.com");
+    await submit(container, "Send code");
+    expect(location.hash).toBe("#check-email");
+    expect(container.textContent).toContain("alice@example.com");
+    await type(field(container, "Code"), "12345");
+    await submit(container, "Continue");
+    expect(field(container, "Code").getAttribute("aria-invalid")).toBe("true");
+    await type(field(container, "Code"), "123456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#new-password");
+    await type(field(container, "New password"), "correct horse");
+    await type(field(container, "Confirm password"), "correct house");
+    await submit(container, "Save password");
+    const confirm = field(container, "Confirm password");
+    expect(confirm.getAttribute("aria-invalid")).toBe("true");
+    expect(errorOf(confirm)).toBe("Type the same password again.");
+    expect(field(container, "New password").getAttribute("aria-invalid")).toBe(
+      "false",
+    );
+    await type(confirm, "correct horse");
+    await submit(container, "Save password");
+    expect(location.hash).toBe("");
+    expect(title(container)).toBe("Sign in to Platform team");
+    await toastsDrawn();
+    expect(document.body.textContent).toContain("Password changed");
+  });
+
+  it("goes through the second step to the admin", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await type(field(container, "Password"), "correct horse");
+    await submit(container, "Sign in");
+    expect(location.hash).toBe("#two-step");
+    await type(field(container, "Code from your authenticator app"), "123456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#signed-in");
+    expect(title(container)).toBe("Signed in as alice");
+    expect(
+      byText(container, "a", "Continue to Platform team")?.getAttribute("href"),
+    ).toBe(hrefOf("/demos/admin/", "/"));
+  });
+
+  it("says no time, place or device of an earlier sign-in on any step", async () => {
+    for (const step of [
+      "",
+      "another-account",
+      "create-account",
+      "forgot-password",
+      "check-email",
+      "new-password",
+      "sso",
+      "two-step",
+      "signed-in",
+    ]) {
+      history.replaceState(null, "", `/demos/sign-in/${step && `#${step}`}`);
+      const container = await draw(SignIn, WIDTHS.desktop);
+      expect(container.textContent, step).not.toMatch(
+        /last sign|last seen|device|\bago\b|\bfrom (a|an|the) /i,
+      );
+      unmount();
+    }
+  });
+
+  it("follows the code to a new password, or to a new account's first sign-in", async () => {
+    history.replaceState(null, "", "/demos/sign-in/#check-email");
+    let container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain("alice@example.com");
+    await type(field(container, "Code"), "123 456");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#new-password");
+    unmount();
+
+    history.replaceState(null, "", "/demos/sign-in/#create-account");
+    container = await draw(SignIn, WIDTHS.desktop);
+    await type(field(container, "Name"), "dave");
+    await type(field(container, "Email"), "dave@example.com");
+    await type(field(container, "Password"), "correct horse");
+    await submit(container, "Create account");
+    expect(location.hash).toBe("#check-email");
+    expect(container.textContent).toContain("dave@example.com");
+    expect(
+      byText(container, "a", "Use a different email")?.getAttribute("href"),
+    ).toBe("#create-account");
+    await type(field(container, "Code"), "654321");
+    await submit(container, "Continue");
+    expect(location.hash).toBe("#signed-in");
+    expect(title(container)).toBe("Signed in as dave");
+  });
+
+  it("waits thirty seconds before another code, and again after it", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    history.replaceState(null, "", "/demos/sign-in/#check-email");
+    const container = await draw(SignIn, WIDTHS.desktop);
+    const resend = () =>
+      [...container.querySelectorAll<HTMLButtonElement>("button")].find(
+        (each) => each.textContent?.startsWith("Resend code"),
+      );
+    expect(resend()?.disabled).toBe(true);
+    expect(resend()?.textContent).toBe("Resend code in 30s");
+    act(() => vi.advanceTimersByTime(12_000));
+    expect(resend()?.textContent).toBe("Resend code in 18s");
+    act(() => vi.advanceTimersByTime(18_000));
+    expect(resend()?.disabled).toBe(false);
+    expect(resend()?.textContent).toBe("Resend code");
+    await click(resend());
+    expect(resend()?.disabled).toBe(true);
+    expect(resend()?.textContent).toBe("Resend code in 30s");
+  });
+
+  it("says the account was signed out by its own hand, when it was", async () => {
+    let container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain(
+      "Signed out after 14 days without a visit",
+    );
+    unmount();
+    history.replaceState(null, "", "/demos/sign-in/?from=sign-out");
+    container = await draw(SignIn, WIDTHS.desktop);
+    expect(container.textContent).toContain("You signed out");
+  });
+
+  it("says above the buttons that this browser has no passkey", async () => {
+    const container = await draw(SignIn, WIDTHS.desktop);
+    await click(byText(container, "button", "Use a passkey instead"));
+    expect(container.querySelector("[role=alert]")?.textContent).toBe(
+      "This browser has no passkey for platform.app.example.",
+    );
   });
 });
 
