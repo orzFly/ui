@@ -105,6 +105,7 @@ import {
   type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
+  jsonTextOf,
   keysToOpen,
   PREVIEW_LIMIT,
   prettyJsonOf,
@@ -655,7 +656,7 @@ function JsonViewBody({
   const copySelection = async (compact: boolean) => {
     const current = selectionRef.current;
     if (!current) return;
-    const text = selectionTextOf(value, current, { compact });
+    const text = selectionTextOf(value, current, { compact, facts });
     if (text === null) {
       toast.error(labels.cannotSerialise);
       return;
@@ -687,7 +688,7 @@ function JsonViewBody({
         now - previous.at <= COPY_REPEAT_MS;
       const compact = fromKey?.compact ?? (repeat ? previous.compact : false);
       lastCopy.current = { at: now, compact };
-      const text = selectionTextOf(value, current, { compact });
+      const text = selectionTextOf(value, current, { compact, facts });
       if (text === null) {
         if (!repeat) toast.error(labels.cannotSerialise);
         return;
@@ -720,7 +721,10 @@ function JsonViewBody({
     const text =
       current.type === "key"
         ? JSON.stringify(String(found.key))
-        : prettyJsonOf(found.value, 2);
+        : jsonTextOf(found.value, {
+            facts,
+            own: facts?.(found.parent, found.key),
+          });
     if (text === null) {
       toast.error(labels.cannotSerialise);
       return;

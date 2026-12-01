@@ -13,6 +13,7 @@ import {
   type JsonBucketRow,
   type JsonNodeRow,
   type JsonRow,
+  jsonTextOf,
   keysOf,
   memberPositionOf,
   parentPathOf,
@@ -937,39 +938,37 @@ export function membersOf(
   return { parent, parentPath, members: out };
 }
 
-function stringify(value: unknown, compact: boolean): string | null {
-  try {
-    const text = compact
-      ? JSON.stringify(value)
-      : JSON.stringify(value, null, 2);
-    return text === undefined ? null : text;
-  } catch {
-    return null;
-  }
-}
-
 /**
  * The text Ctrl+C copies for a selection: a key's text; a string value raw and any other value
- * as JSON; an object's members as `"key": <json>,` lines and an array's items as `<json>,`
- * lines (one item alone, bare); the root, the whole document. `compact` writes the JSON on one
- * line. `null` when a value cannot be serialised (a cycle, a BigInt), or the selection names
- * nothing. `document` may be a `JsonDocument` or the bare value.
+ * as JSON, a number as written where that is JSON; an object's members as `"key": <json>,` lines
+ * and an array's items as `<json>,` lines (one item alone, bare); the root, the whole document.
+ * `compact` writes the JSON on one line. `null` when a value cannot be serialised (a cycle, a
+ * BigInt), or the selection names nothing. `document` may be a `JsonDocument` or the bare value.
  */
 export function selectionText(
   document: JsonDocument | unknown,
   selection: JsonSelection,
   options: { compact?: boolean } = {},
 ): string | null {
-  return selectionTextOf(asDocument(document).value, selection, options);
+  const { value, facts } = asDocument(document);
+  return selectionTextOf(value, selection, { ...options, facts });
 }
 
-/** `selectionText` over the value itself, for a caller that already holds it. */
+/**
+ * `selectionText` over the value itself, for a caller that already holds it; given the document's
+ * `facts`, a number copies as written where that is JSON.
+ */
 export function selectionTextOf(
   value: unknown,
   selection: JsonSelection,
-  options: { compact?: boolean } = {},
+  options: { compact?: boolean; facts?: JsonDocument["facts"] } = {},
 ): string | null {
-  const compact = options.compact ?? false;
+  const { compact = false, facts } = options;
+  const stringify = (
+    of: unknown,
+    holder: object | null,
+    key: string | number,
+  ) => jsonTextOf(of, { compact, facts, own: facts?.(holder, key) });
   if (selection.type === "key") {
     const found = resolvePath(value, selection.path);
     return found.found ? String(found.key) : null;
@@ -979,18 +978,19 @@ export function selectionTextOf(
     if (!found.found) return null;
     return typeof found.value === "string"
       ? found.value
-      : stringify(found.value, compact);
+      : stringify(found.value, found.parent, found.key);
   }
   const range = membersOf(value, selection);
   if (!range) return null;
-  if (range.parent === null) return stringify(value, compact);
+  if (range.parent === null) return stringify(value, null, ROOT_KEY);
   if (Array.isArray(range.parent)) {
     if (range.members.length === 1) {
-      return stringify((range.members[0] as { value: unknown }).value, compact);
+      const only = range.members[0] as { key: number; value: unknown };
+      return stringify(only.value, range.parent, only.key);
     }
     const lines: string[] = [];
     for (const member of range.members) {
-      const json = stringify(member.value, compact);
+      const json = stringify(member.value, range.parent, member.key);
       if (json === null) return null;
       lines.push(`${json},`);
     }
@@ -998,7 +998,7 @@ export function selectionTextOf(
   }
   const lines: string[] = [];
   for (const member of range.members) {
-    const json = stringify(member.value, compact);
+    const json = stringify(member.value, range.parent, member.key);
     if (json === null) return null;
     lines.push(`${JSON.stringify(String(member.key))}: ${json},`);
   }

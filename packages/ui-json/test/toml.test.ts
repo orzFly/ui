@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { selectionSource } from "../src/selection.ts";
+import { selectionSource, selectionTextOf } from "../src/selection.ts";
 import { readToml } from "../src/toml-reader.ts";
 import type { JsonDocument, NodeFacts } from "../src/types.ts";
 
@@ -445,5 +445,25 @@ describe("Copy source over TOML", () => {
     expect(selectionSource(document, { type: "value", path: "$.server" })).toBe(
       '[server]\nhost = "0.0.0.0"\nport = 8080\n\n[server.tls]\nenabled = false',
     );
+  });
+});
+
+describe("Ctrl+C over TOML", () => {
+  it("copies a 64-bit integer as written, and other notations as their value", () => {
+    const { value, facts } = parsed(
+      "max = 9223372036854775807\nsep = 1_000\nhex = 0x1F\n",
+    );
+    const copy = (path: string) =>
+      selectionTextOf(value, { type: "value", path }, { facts });
+    expect(copy("$.max")).toBe("9223372036854775807");
+    expect(copy("$.sep")).toBe("1000");
+    expect(copy("$.hex")).toBe("31");
+    expect(
+      selectionTextOf(
+        value,
+        { type: "value", path: "$" },
+        { compact: true, facts },
+      ),
+    ).toBe('{"max":9223372036854775807,"sep":1000,"hex":31}');
   });
 });
