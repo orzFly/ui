@@ -633,17 +633,16 @@ class Engine {
   }
 
   key(id: string, step: BoardStep) {
-    if (this.drag || !this.movable(id)) return false;
+    if (this.drag || !this.movable(id)) return;
     const { columns, onMove } = this.rules;
     const ids = this.carried(id);
     const to = stepCards(columns, id, ids, step);
-    if (!to) return true;
+    if (!to) return;
     const next = moveCards(columns, ids, to);
-    if (sameBoard(columns, next)) return true;
+    if (sameBoard(columns, next)) return;
     this.focusing = id;
     this.saying = { ids };
     onMove({ ids, to });
-    return true;
   }
 
   /** The board's data changed: say where a move landed, and give the focus back. */
@@ -1052,7 +1051,10 @@ function BoardCard({
           event.shiftKey
         )
           return;
-        if (engine.key(id, step)) event.preventDefault();
+        // Alt and an arrow on a card are the board's, as its link's aria-keyshortcuts says,
+        // whether or not the card can move now: let through, Alt+← would take the browser Back.
+        event.preventDefault();
+        engine.key(id, step);
       }}
       // A link would start the browser's own drag of its address.
       onDragStart={(event) => {

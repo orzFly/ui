@@ -37,10 +37,14 @@ const NAMES: Record<string, string> = {
 function Example({
   onMove,
   initialSelected = [],
+  disabled,
+  canMove,
   inside,
 }: {
   onMove?: (move: BoardMove) => void;
   initialSelected?: string[];
+  disabled?: boolean;
+  canMove?: (id: string) => boolean;
   /** More for a card to hold, after its box. */
   inside?: (id: string) => ReactNode;
 }) {
@@ -52,6 +56,8 @@ function Example({
       columns={columns}
       selected={selected}
       onSelectedChange={setSelected}
+      disabled={disabled}
+      canMove={canMove}
       onMove={(move) => {
         onMove?.(move);
         setColumns((now) => moveCards(now, move.ids, move.to));
@@ -124,9 +130,33 @@ describe("Board", () => {
   it("leaves a plain arrow and the board's ends alone", () => {
     const onMove = vi.fn();
     render(<Example onMove={onMove} />);
-    fireEvent.keyDown(link("a"), { key: "ArrowRight" });
-    fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true });
+    // fireEvent returns false once the event's default is prevented.
+    expect(fireEvent.keyDown(link("a"), { key: "ArrowRight" })).toBe(true);
+    expect(
+      fireEvent.keyDown(link("a"), {
+        key: "ArrowLeft",
+        altKey: true,
+        shiftKey: true,
+      }),
+    ).toBe(true);
+    expect(
+      fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true }),
+    ).toBe(false);
     fireEvent.keyDown(link("a"), { key: "ArrowUp", altKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("holds Alt and an arrow from the browser on a card that cannot move", () => {
+    const onMove = vi.fn();
+    const { unmount } = render(<Example onMove={onMove} disabled />);
+    expect(
+      fireEvent.keyDown(link("b"), { key: "ArrowLeft", altKey: true }),
+    ).toBe(false);
+    unmount();
+    render(<Example onMove={onMove} canMove={(id) => id !== "b"} />);
+    expect(
+      fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true }),
+    ).toBe(false);
     expect(onMove).not.toHaveBeenCalled();
   });
 
