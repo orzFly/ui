@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BinaryInspector } from "../src/demos/binary-inspector/binary-inspector.tsx";
 import { ConfigEditor } from "../src/demos/config-editor/config-editor.tsx";
+import { Gallery } from "../src/demos/gallery/gallery.tsx";
 import { Mail } from "../src/demos/mail/mail.tsx";
 import { LATENCY_MS, PAGE_SIZE } from "../src/demos/mail/mailbox.ts";
 import { tagsOf, titleOf } from "../src/demos/notes/notebook.ts";
@@ -45,6 +46,7 @@ vi.mock(
 const DEMOS: Record<string, ComponentType> = {
   "binary-inspector": BinaryInspector,
   "config-editor": ConfigEditor,
+  gallery: Gallery,
   mail: Mail,
   notes: Notes,
   "pull-request": PullRequest,
@@ -132,9 +134,14 @@ const openMenu = (trigger: Element | null | undefined) =>
     );
   });
 
-/** Shows each tab in turn, the way a reader would, and waits out what it loads. */
+/**
+ * Shows each tab in turn, the way a reader would, and waits out what it loads. A disabled tab
+ * takes no click, so it is passed over.
+ */
 async function visitTabs(container: HTMLElement) {
-  const tabs = [...container.querySelectorAll<HTMLElement>("[role=tab]")];
+  const tabs = [
+    ...container.querySelectorAll<HTMLElement>("[role=tab]"),
+  ].filter((tab) => !tab.matches(":disabled, [aria-disabled=true]"));
   for (const tab of tabs) {
     await act(async () => {
       tab.dispatchEvent(
