@@ -3,6 +3,7 @@ import { Toaster } from "@orz/ui/components/sonner";
 import { TextLink } from "@orz/ui/components/text-link";
 import { cn } from "@orz/ui/lib/utils";
 import { type ReactNode, useEffect } from "react";
+import { SiteBreadcrumb } from "./crumbs.tsx";
 import { documentTitle } from "./head.ts";
 import { ClientOnly } from "./hydrated.tsx";
 import { InTheDemos } from "./in-the-demos.tsx";
@@ -121,7 +122,6 @@ export function App() {
       </main>
     );
   } else {
-    const crumbs = chain.slice(1, -1);
     body = (
       <ReadingPage
         sidebar={
@@ -132,28 +132,13 @@ export function App() {
         after={section && <PageFooter section={section} route={route} />}
       >
         <article data-pagefind-body>
-          {crumbs.length > 0 && (
-            <p
-              className="mb-2 text-muted-foreground text-prose-sm"
-              data-pagefind-ignore
-            >
-              {crumbs.map((node, i) => (
-                <span key={node.route}>
-                  {i > 0 && " / "}
-                  {node.page ? (
-                    <Link
-                      to={node.route}
-                      className="hover:text-foreground outline-none focus-visible:focus-ring"
-                    >
-                      {node.title}
-                    </Link>
-                  ) : (
-                    node.title
-                  )}
-                </span>
-              ))}
-            </p>
-          )}
+          <SiteBreadcrumb
+            route={route}
+            end="parent"
+            size="sm"
+            flush
+            className="mb-1"
+          />
           <h1 className="font-semibold text-heading-1 tracking-tight md:text-heading-1-wide">
             {meta.title}
           </h1>

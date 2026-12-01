@@ -1,6 +1,14 @@
 import { REPOSITORY_PATHS, repositoryFile } from "@orz/fixtures/repository.ts";
 import { Badge } from "@orz/ui/components/badge";
 import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbMenu,
+  BreadcrumbMenuLink,
+  BreadcrumbPage,
+} from "@orz/ui/components/breadcrumb";
+import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -30,7 +38,6 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 import {
   Toolbar,
   ToolbarButton,
-  ToolbarFocusable,
   ToolbarItem,
 } from "@orz/ui/components/toolbar";
 import {
@@ -556,7 +563,7 @@ function Place({
           </a>
         </ToolbarButton>
         <ToolbarItem flex minWidth={PATH_MIN_WIDTH}>
-          <Breadcrumbs path={path} />
+          <Path path={path} nodes={nodes} />
         </ToolbarItem>
         {status && status !== "changes" && (
           <ToolbarItem>
@@ -665,13 +672,16 @@ function Viewed({ source }: { source: ReturnType<typeof repositoryFile> }) {
 }
 
 /**
- * The least width the path keeps in the file's bar, wrapping onto more lines inside it, before
+ * The least width the path keeps in the file's bar, its levels folded into its … inside it, before
  * the view switch gives up its room.
  */
 const PATH_MIN_WIDTH = 96;
 
-/** The way from the project down to `path`, each folder on it a link. */
-function Breadcrumbs({ path }: { path: string }) {
+/**
+ * The way from the project down to `path`, each folder on it a link with a menu of what it holds,
+ * listed as its `Listing` lists it.
+ */
+function Path({ path, nodes }: { path: string; nodes: readonly FileNode[] }) {
   const parts = path.split("/").filter(Boolean);
   const steps = [
     { name: PROJECT, to: "" },
@@ -683,37 +693,47 @@ function Breadcrumbs({ path }: { path: string }) {
     })),
   ];
   return (
-    <nav aria-label="Path" className="min-w-0 flex-1 px-1">
-      <ol className="flex min-w-0 flex-wrap items-center gap-x-1 text-ui">
-        {steps.map((step, i) => {
-          const last = i === steps.length - 1;
+    <Breadcrumb aria-label="Path">
+      {steps.map((step, i) => {
+        const next = steps[i + 1];
+        if (!next) {
           return (
-            <li key={step.to} className="flex min-w-0 items-center gap-1">
-              {i > 0 && (
-                <span aria-hidden className="text-muted-foreground">
-                  /
-                </span>
-              )}
-              {last ? (
-                <span aria-current="page" className="truncate font-medium">
-                  {step.name}
-                </span>
-              ) : (
-                <ToolbarFocusable link>
-                  <a
-                    href={hrefOf(step.to)}
-                    onClick={(event) => go(event, step.to)}
-                    className="truncate text-muted-foreground underline-offset-4 outline-none hover:text-foreground hover:underline focus-visible:focus-ring"
-                  >
-                    {step.name}
-                  </a>
-                </ToolbarFocusable>
-              )}
-            </li>
+            <BreadcrumbItem key={step.to}>
+              <BreadcrumbPage>{step.name}</BreadcrumbPage>
+            </BreadcrumbItem>
           );
-        })}
-      </ol>
-    </nav>
+        }
+        const items = findFolder(nodes, step.to) ?? [];
+        return (
+          <BreadcrumbItem key={step.to}>
+            <BreadcrumbLink
+              href={hrefOf(step.to)}
+              onClick={(event) => go(event, step.to)}
+            >
+              {step.name}
+            </BreadcrumbLink>
+            <BreadcrumbMenu label={`Pages in ${step.name}`}>
+              {items.map((item) => {
+                const Icon = item.directory
+                  ? FolderIcon
+                  : fileTypeIcon(item.name);
+                return (
+                  <BreadcrumbMenuLink
+                    key={item.id}
+                    href={`#${item.path}`}
+                    current={item.path === next.to}
+                    onClick={(event) => go(event, item.path)}
+                  >
+                    <Icon className="text-muted-foreground" />
+                    {item.name}
+                  </BreadcrumbMenuLink>
+                );
+              })}
+            </BreadcrumbMenu>
+          </BreadcrumbItem>
+        );
+      })}
+    </Breadcrumb>
   );
 }
 

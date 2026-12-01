@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
 import { DemoPage } from "../src/demos/demo-page.tsx";
+import { pages } from "../src/pages.ts";
 import { Router } from "../src/router.tsx";
 
 declare global {
@@ -55,4 +56,55 @@ it("draws every control on a demo's bar at one size", async () => {
   );
   expect(controls.length).toBeGreaterThanOrEqual(3);
   expect(new Set(controls.map(heightOf))).toEqual(new Set(["control-sm"]));
+});
+
+// The bar names the demo by the way down to it, and its separator goes to any other demo.
+it("leads a demo's bar with the way down to it, the demos in its menu", async () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  await act(async () =>
+    root.render(
+      <Router initial="/demos/mail/">
+        <DemoPage>
+          <p>The demo</p>
+        </DemoPage>
+      </Router>,
+    ),
+  );
+  unmount = () => {
+    act(() => root.unmount());
+    host.remove();
+  };
+  const crumbs = host.querySelector("nav[aria-label=Breadcrumb]");
+  if (!crumbs) throw new Error("no breadcrumb");
+  const demos = crumbs.querySelector("a");
+  expect(demos?.textContent).toBe("Demos");
+  expect(demos?.getAttribute("href")).toBe("/demos/");
+  const heading = crumbs.querySelector("h1");
+  expect(heading?.textContent).toBe("Mail");
+  expect(heading?.getAttribute("aria-current")).toBe("page");
+  const trigger = crumbs.querySelector("[aria-label='Pages in Demos']");
+  await act(async () => {
+    trigger?.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
+    );
+  });
+  const rows = [
+    ...document.querySelectorAll(
+      "[data-slot=breadcrumb-menu-content] [role=menuitem]",
+    ),
+  ];
+  const routes = pages
+    .map((page) => page.route)
+    .filter((route) => route.startsWith("/demos/") && route !== "/demos/");
+  expect(rows.map((row) => row.getAttribute("href")).sort()).toEqual(
+    routes.sort(),
+  );
+  expect(rows.every((row) => row.tagName === "A")).toBe(true);
+  expect(
+    rows
+      .filter((row) => row.getAttribute("aria-current") === "page")
+      .map((row) => row.getAttribute("href")),
+  ).toEqual(["/demos/mail/"]);
 });

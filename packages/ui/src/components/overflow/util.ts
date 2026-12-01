@@ -29,6 +29,19 @@ export function outerHeight(el: Element): number {
   );
 }
 
+/** Whether the box that lays `el` out is a flex column, past any `display: contents` between. */
+export function inColumn(el: HTMLElement): boolean {
+  let parent = el.parentElement;
+  while (parent && getComputedStyle(parent).display === "contents") {
+    parent = parent.parentElement;
+  }
+  if (!parent) return false;
+  const style = getComputedStyle(parent);
+  return (
+    style.display.includes("flex") && style.flexDirection.startsWith("column")
+  );
+}
+
 let context: CanvasRenderingContext2D | null | undefined;
 
 /** How wide `text` is in `el`'s font; `null` without a canvas to measure on. */

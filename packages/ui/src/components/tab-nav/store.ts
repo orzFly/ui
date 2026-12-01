@@ -4,7 +4,7 @@ import {
   type PartMeta,
   type PlanInput,
 } from "../overflow/store.ts";
-import { fontTextWidth, outerWidth } from "../overflow/util.ts";
+import { fontTextWidth, inColumn, outerWidth } from "../overflow/util.ts";
 import { solveTabNav, type TabNavLayout, type TabNavPart } from "./solve.ts";
 
 export interface TabNavMeta extends PartMeta {
@@ -50,19 +50,6 @@ const TAB_NAV: TabRowNames = {
 };
 
 const px = (value: string) => Number.parseFloat(value) || 0;
-
-/** Whether the box that lays `el` out is a flex column, past any `display: contents` between. */
-function inColumn(el: HTMLElement): boolean {
-  let parent = el.parentElement;
-  while (parent && getComputedStyle(parent).display === "contents") {
-    parent = parent.parentElement;
-  }
-  if (!parent) return false;
-  const style = getComputedStyle(parent);
-  return (
-    style.display.includes("flex") && style.flexDirection.startsWith("column")
-  );
-}
 
 /**
  * A link's width with all its words, and, when it has words of its own to

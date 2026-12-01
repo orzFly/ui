@@ -25,11 +25,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Use the component a guideline names for the job; read that page first and do what it says.
 - A `className` places a component (position, size in its parent, gaps) first of all.
 - Never hand-draw a control the library has (nav rows are `NavList`, a tree of places `Tree`,
-  a tree of files `FileTree`, sections `TabNav`, menus `DropdownMenu`, confirmations
-  `ConfirmDialog`, the count and actions over selected rows `SelectionBar`, a list ordered by hand
-  `Reorder`, a row of commands `Toolbar`). A `Toolbar` or a `TabNav` moves what does not fit
-  into its `⋯` in the order you give it: never hide a command or a section at a breakpoint by
-  hand.
+  a tree of files `FileTree`, sections `TabNav`, a path up to the page `Breadcrumb`, menus
+  `DropdownMenu`, confirmations `ConfirmDialog`, the count and actions over selected rows
+  `SelectionBar`, a list ordered by hand `Reorder`, a row of commands `Toolbar`). A `Toolbar`, a
+  `TabNav` or a `Breadcrumb` moves what does not fit into its `⋯` (a `Breadcrumb` into its `…`)
+  in the order you give it: never hide a command, a section or a level at a breakpoint by hand.
 - A block of content in a page (a code sample, a file, a diagram, a log) comes framed from its
   renderer: `Markdown`, `FenceFrame`, `attachmentCard`. A block of your own is a
   `ContentFrame` under a `ContentHeader`, inside a `ContentCollapse`, and its commands are the

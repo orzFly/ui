@@ -1,10 +1,11 @@
 export const meta = {
   title: "Navigation",
   description:
-    "TabNav, NavList, Tree and Tabs: where the reader is, and how they get somewhere else, drawn the same way in every app.",
+    "TabNav, Breadcrumb, NavList, Tree and Tabs: where the reader is, and how they get somewhere else, drawn the same way in every app.",
   order: 37,
   api: [
     "ui/Primitives/TabNav",
+    "ui/Primitives/Breadcrumb",
     "ui/Primitives/NavList",
     "ui/Primitives/Tree",
     "ui/FileTree",
@@ -16,6 +17,7 @@ export const meta = {
 };
 
 import { AppFrame } from "../../../examples/navigation/app-frame.tsx";
+import { BreadcrumbPath } from "../../../examples/navigation/breadcrumb-path.tsx";
 import { CollapsibleGroups } from "../../../examples/navigation/collapsible-groups.tsx";
 import { FolderTree } from "../../../examples/navigation/folder-tree.tsx";
 import { LineTabs } from "../../../examples/navigation/line-tabs.tsx";
@@ -42,6 +44,7 @@ row's leading edge.
 | Go between many places: folders, settings sections, files, a document's parts | `NavList`, a `NavListLink` for each, `NavListHeading` over each group |
 | Let the reader close a group of places they seldom need | `NavListGroup`, headed by a `NavListHeading` holding a `NavListGroupToggle`, or by a `NavListGroupRow` when the group has a page of its own |
 | Go between places in a hierarchy the reader opens and closes: folders, machines, a file's parts | `Tree`, a `TreeItem` for each place |
+| Show where a page sits in a hierarchy, and go up or across from it | `Breadcrumb`: a `BreadcrumbItem` for each level, its `BreadcrumbLink` then a `BreadcrumbMenu` of the pages under it, the last one `BreadcrumbPage` |
 | Go between a repository's files and folders, by path | `FileTree`, a `FileTreeItem` for each |
 | Go to a section of the page in view, from a column beside it | `NavList variant="rail"` |
 | Go to one of more places than a header has room for, by name: the project, repository or workspace the app is in | `FilterMenu` behind a button naming the current one, each row a link through `rowLink` |
@@ -121,6 +124,30 @@ A plain click or Enter goes there and closes the menu. A middle or modified clic
 in a new tab and leaves the menu open for the next one, and a row drags onto the bookmarks bar as
 any link does. A router's link, returned with no children, keeps its own handling, as one passed
 with `asChild` does. `onSelect` only hears that a row was picked: do not navigate there as well.
+
+## A path back up
+
+<Example of={BreadcrumbPath} />
+
+A `Breadcrumb` shows the way from the top of a hierarchy down to the page on screen, and goes up
+or across it in one step. Each level's separator is its menu: `Pages in <level>` lists the pages
+under that level, which are the next level and its siblings, the one the path goes through
+checked, and a folder among them opens into a submenu of its own pages. Every level is a link to
+its page and every row of a menu is a link, so a middle click, a modified click and the context
+menu work on them as on any link; the page on screen is words, not a link, and a level with no
+page of its own (a folder, a heading) is words whose separator still opens. Under the pointer, on
+the keyboard's focus and while its menu is open the › turns to ⌄, so the reader sees it opens.
+
+Put it in a bar, as above, or over a page's title as this site does over each guideline, with
+`flush`, so the first level's words line up with the title's. In a `Toolbar` it takes the bar's
+size and its links and separators join the bar's arrow keys.
+
+When the levels do not fit, they wait in a … from the second level on, the first and the last
+staying longest: the first is the hierarchy's top, the project or the section, and the last is
+where the reader is. The last level folded keeps its separator after the …, its menu still there.
+Only when the …, that separator and the page are all that is left is the page's name cut short.
+How many fit follows the widths the style and the pointer draw them at, so never hide a level by a
+breakpoint.
 
 ## Groups that open and close
 
@@ -235,8 +262,9 @@ figures (`NavListCount`).
 
 ### Touch & mobile
 
-Under a coarse pointer every row and tab makes room for a thumb by itself. On a phone, a few
-sections with no list of places each keep their `TabNav`, on a row of its own under the header,
-and what does not fit waits in its ⋯. Sections that each hold a list of places go in a `Sheet`
-opened from the header, as a `NavList` with each section a `NavListGroup` of its places, open on
-the section the reader is in, as this site does.
+Under a coarse pointer every row and tab makes room for a thumb by itself. A `Breadcrumb`'s
+separators stay ›, as nothing on a touch screen points at them; a tap opens one, its menu a sheet
+from the bottom on a phone. On a phone, a few sections with no list of places each keep their
+`TabNav`, on a row of its own under the header, and what does not fit waits in its ⋯. Sections
+that each hold a list of places go in a `Sheet` opened from the header, as a `NavList` with each
+section a `NavListGroup` of its places, open on the section the reader is in, as this site does.

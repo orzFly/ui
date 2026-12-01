@@ -29,6 +29,7 @@ import {
   MinimizeIcon,
 } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { SiteBreadcrumb } from "../crumbs.tsx";
 import {
   type Pointer,
   PointerSegments,
@@ -94,24 +95,15 @@ export function DemoPage({ children }: { children: ReactNode }) {
       )}
     >
       <div className="flex min-h-11 shrink-0 items-stretch gap-2 border-b bg-muted px-2 md:gap-3 md:px-4">
-        <div className="flex min-w-0 items-center gap-1.5 text-ui">
-          <ModuleMarker className="mr-0.5" />
-          <Link
-            to="/demos/"
-            className="hidden text-muted-foreground hover:text-foreground sm:inline"
-            data-pagefind-ignore
-          >
-            Demos
-          </Link>
-          <span
-            aria-hidden
-            data-pagefind-ignore
-            className="hidden text-muted-foreground sm:inline"
-          >
-            /
-          </span>
-          <h1 className="truncate font-semibold">{meta?.title}</h1>
-        </div>
+        {/* The way down to the demo stands in the bar itself, so it gives up its room, down
+            to its least, before the parts beside it shrink. */}
+        <ModuleMarker className="self-center" />
+        <SiteBreadcrumb
+          route={route}
+          end="heading"
+          size="sm"
+          className="self-center"
+        />
         <TabsList
           variant="line"
           data-pagefind-ignore
