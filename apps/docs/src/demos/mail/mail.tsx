@@ -254,7 +254,7 @@ function ThreadRow({
                 key={label}
                 variant="marker"
                 color={INBOX_LABEL_COLORS[label]}
-                className="mr-1 h-4 gap-1 px-1 align-[1px] text-ui-xs"
+                className="mr-1 h-4 gap-1 px-1 text-ui-xs"
               >
                 {label}
               </Badge>
