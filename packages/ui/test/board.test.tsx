@@ -5,7 +5,8 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
@@ -36,9 +37,12 @@ const NAMES: Record<string, string> = {
 function Example({
   onMove,
   initialSelected = [],
+  inside,
 }: {
   onMove?: (move: BoardMove) => void;
   initialSelected?: string[];
+  /** More for a card to hold, after its box. */
+  inside?: (id: string) => ReactNode;
 }) {
   const [columns, setColumns] = useState(START);
   const [selected, setSelected] = useState<string[]>(initialSelected);
@@ -66,6 +70,7 @@ function Example({
               <BoardCard key={id} id={id} data-testid={id}>
                 <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
                 <BoardCardSelect id={id} />
+                {inside?.(id)}
               </BoardCard>
             ))}
           </BoardCards>
@@ -311,6 +316,68 @@ describe("Board drag", () => {
       expect(onMove).not.toHaveBeenCalled();
     } finally {
       restore();
+    }
+  });
+
+  // A card's ⋯ menu renders on body, out of the card; React still hands its events to the card.
+  const menu = (id: string) =>
+    id === "a" &&
+    createPortal(<div data-testid="menu">Move to</div>, document.body);
+
+  it("does not lift a card from a menu it opened on body", async () => {
+    const restore = lay();
+    const onMove = vi.fn();
+    try {
+      render(<Example onMove={onMove} inside={menu} />);
+      fireEvent.pointerDown(screen.getByTestId("menu"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 100,
+        clientY: 70,
+      });
+      await pointer("pointermove", 320, 120);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      expect(document.querySelector("[data-slot=board-ghost]")).toBeNull();
+      await pointer("pointerup", 320, 120);
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not move a card for Alt and an arrow in a menu it opened on body", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} inside={menu} />);
+    fireEvent.keyDown(screen.getByTestId("menu"), {
+      key: "ArrowRight",
+      altKey: true,
+    });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("does not lift a card under a finger resting on a menu it opened on body", () => {
+    vi.useFakeTimers();
+    const restore = lay();
+    try {
+      render(<Example inside={menu} />);
+      fireEvent.pointerDown(screen.getByTestId("menu"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "touch",
+        clientX: 100,
+        clientY: 70,
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      expect(document.querySelector("[data-slot=board-ghost]")).toBeNull();
+    } finally {
+      restore();
+      vi.useRealTimers();
     }
   });
 });

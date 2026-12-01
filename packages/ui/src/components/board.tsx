@@ -81,7 +81,7 @@ const COLUMN_DWELL_MS = 250;
 const SETTLE_MS = 200;
 
 const NO_DRAG =
-  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [data-board-no-drag]";
+  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [data-board-no-drag]";
 
 const KEYS: Record<string, BoardStep> = {
   ArrowLeft: "left",
@@ -1037,11 +1037,12 @@ function BoardCard({
       className={cn(CARD, className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
-        if (!event.defaultPrevented) engine.pointerDown(id, event);
+        if (!event.defaultPrevented && within(event))
+          engine.pointerDown(id, event);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || !within(event)) return;
         const step = KEYS[event.key];
         if (
           !step ||
@@ -1061,6 +1062,14 @@ function BoardCard({
       {...props}
     />
   );
+}
+
+/**
+ * Whether an event on a card came from the card itself. React carries an event from a portal (a
+ * card's ⋯ menu, a dialog it opens) up to the card, but a press or a key there is not on the card.
+ */
+function within(event: React.SyntheticEvent<HTMLElement>) {
+  return event.currentTarget.contains(event.target as Node);
 }
 
 // The card stands in its lane as a module stands on the ground: the hairline and the surface
@@ -1135,7 +1144,7 @@ function BoardCardSelect({
 
 /**
  * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag
- * never starts on them.
+ * never starts on them, nor in a menu they open.
  */
 function BoardCardActions({
   className,
