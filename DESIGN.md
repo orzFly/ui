@@ -163,6 +163,12 @@ components:
     height: "6px"
   slider-run:
     backgroundColor: "{colors.primary}"
+  meter:
+    backgroundColor: "{colors.well}"
+    rounded: "{rounded.control}"
+    height: "6px"
+  meter-fill:
+    backgroundColor: "{colors.primary}"
   checkbox:
     backgroundColor: "{colors.surface}"
     size: "16px"
@@ -174,6 +180,12 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.control}"
     padding: "4px 10px"
+    height: "{spacing.control}"
+  password-input:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.control}"
+    padding: "0 2px 0 10px"
     height: "{spacing.control}"
   card:
     backgroundColor: "{colors.surface}"
@@ -347,6 +359,8 @@ Modules stand a module gap (8px) apart, each inside its own 1px border, and the 
 
 Under a coarse pointer (`touch:`) every part is drawn as the style draws it for a mouse; the touch spacing P (`--spacing-touch`, 36px, the same in every style) is all that changes. Each control gets a transparent P × P hit area that leaves its drawn size untouched, and no two small controls share one: an icon button reserves the rest of P beside it as margin (the `hit-xs`, `hit-sm`, `hit` and `hit-lg` spacing tokens), so a row or toolbar of them stands P apart, centre to centre; a chip and an `InfoPopover`'s (i) keep the room above and below; a short text button, a segment and a tab are at least P wide. A menu item, a tree row and a list row that holds a control or is one are P tall. A box that clips keeps those hit areas whole: a strip of small controls along its edge (a card header that holds an action or a link, a block's lid and foot, a viewer's bar, a toolbar or titlebar, a framed tab bar) is P tall on touch, and an icon button's own room keeps it in from the side. Fields take 16px text, at `--spacing-field-touch` (32px, or the style's control height if taller), and a default-size select trigger matches them. A `data-pointer` ancestor forces either branch.
 
+A rule that parts groups is the 1px hairline (`Separator`); one with a `label` puts a word in its middle, the "or" between two ways in, in 12px quiet ink 12px from each half, each half drawn as the whole rule is in every style. Under raymond the halves are the etched line and the word is in the window text with tighter gaps, as a group box's caption.
+
 ## Elevation & Depth
 
 Layered and light. The page sits a step darker than its modules, and every layer above it casts a two-part offset shadow: a sharp drop right under its edge, then a soft spread below that, each layer up dropping further. Controls are lit by the same light but drawn inside their own box, so a button, a select and a field side by side stand exactly as tall as one another: a key is raised (a highlight along its top, a shade along its foot), a well is sunken (shaded under its top, its lip lit below its foot), and a key held down, or open on its menu, sinks into a pressed shade without moving (`--translate-press` 0px). What stands on another part rather than in it, a knob on its track, casts a short drop as a filter. The shadow colour is mixed from the page's own background toward black in OKLab (`--shadow-tint`, the page at 25%), which keeps its hue: on a cream or blue-grey page the shadows stay warm or cool and never turn grey. A dark page is close to black already, so its shadows take far more of the tint to show. Modal overlays sit over a scrim of 10% black (45% on dark) with a light backdrop blur.
@@ -401,6 +415,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 ### Switches, Sliders, Boxes to Tick
 - **Switch:** a 36 × 20px sunken field, white as an input is, edged in the field edge, its 16px knob a raised key with a lift; on, the track and its edge are the primary.
 - **Slider:** a 6px sunken well edged in the key edge; the run up to the thumb in the primary; the cap a 10 × 18px raised key with a 1px grip line in the field edge and a lift.
+- **Meter:** a quantity against its limit that it only shows (`Meter`): the slider's 6px sunken well edged in the key edge, filled up to the value in the primary; `intent` warning or danger stands the status colour in for the primary, as a button's intent does. Under raymond a progress bar 14px tall, its face in a 1px sunken edge, filled a pixel in from the edge with whole 7px blocks of the highlight colour 2px apart.
 - **Checkbox / Radio:** a 16px white sunken field in the field edge; checked, the primary edged in the primary, its tick or dot in the primary's foreground.
 
 ### Cards / Containers
@@ -415,6 +430,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 - **Focus:** 2px solid ring outline at 2px offset.
 - **Error / Disabled:** destructive border with a 1px destructive ring; disabled at 50% opacity.
 - **Inside:** what is drawn on a field (a search's glass, a `/` key cap, a button's icon) lines up with the middle of the well's lit part, 1px below the box's middle (`--sunken-centre`, half the inner shadow), where the words' own centre already sits; the words are placed by their line height and do not move. A button that fills the well's inside moves its icon alone. Under raymond the bevel is as deep on every side, and the offset is 0.
+- **Password:** `PasswordInput` is the field's well, its height, edge, sunken shade, focus ring round the whole box and invalid edge and ring all a field's, with a 22px ghost icon button inside its trailing edge, its 12px eye on the well's lit middle; the button stays held down while the password shows. Under raymond the field is sunk on the window colour as a field is, the button an 18px-wide raised key inside the bevel, as a select's arrow, sunk while the password shows.
 
 ### Navigation
 - **Tabs:** a set of tabs and their panels is one `Frame` (`Tabs variant="framed"`), its strip on the lid, the raised grey band, the tabs filling its height. Tabs are 13px medium words in quiet ink with no rules between them. The current tab is cut out of the band into the panel below: the frame's ground, semibold ink, edged left and right in the key edge, reaching 1px over the band's rule to join the panel. Off a frame's lid there is no panel to cut it into, and a strip is drawn as line tabs. The tabs that do not fit wait in a ⋯ at the strip's end, itself a tab, as a tab nav's sections do. Tabs only switch panels; a switch with no panel is a segmented control.
