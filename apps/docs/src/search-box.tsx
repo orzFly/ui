@@ -140,7 +140,7 @@ function SearchResults({
         {options.map((option, index) => (
           <ListItem
             key={`${option.route}${option.hash}`}
-            selected={index === active}
+            highlighted={index === active}
             asChild
           >
             <Link

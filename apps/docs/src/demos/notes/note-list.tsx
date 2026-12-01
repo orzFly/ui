@@ -27,7 +27,7 @@ function NoteRow({
 }) {
   return (
     <li>
-      <ListItem asChild selected={selected}>
+      <ListItem asChild current={selected}>
         <button
           type="button"
           aria-current={selected ? "true" : undefined}

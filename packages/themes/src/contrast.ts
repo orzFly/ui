@@ -45,8 +45,9 @@ const NON_TEXT = 3;
  * hovered or current row, and on a sidebar and its accent.
  * The state cues are each style's own. The default style marks a highlighted
  * or selected row by a tick in its accent-foreground text on its accent fill,
- * in a menu, on the page or in a sidebar, and the current tab by a primary
- * edge on the page; raymond fills the item with primary, which must stand out from the surface and
+ * in a menu, on the page or in a sidebar, a list box's picked row by a primary
+ * bar on the page or a card, or on the accent of the row under the pointer,
+ * and the current tab by a primary edge on the page; raymond fills the item with primary, which must stand out from the surface and
  * carry its primary-foreground text. A chart's series sits on the page; a marker badge's text,
  * drawn in primary, on the marker fill. The default style draws a tag's name in its colour on its own
  * fill, that colour mixed into the page; raymond draws the colour as a swatch beside the page's
@@ -130,6 +131,8 @@ export const CONTRAST_CHECKS: readonly ContrastCheck[] = [
       ["accent-foreground", "accent"],
       ["sidebar-accent-foreground", "sidebar-accent"],
       ["primary", "background"],
+      ["primary", "card"],
+      ["primary", "accent"],
     ],
   },
   {

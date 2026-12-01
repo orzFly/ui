@@ -116,7 +116,7 @@ export function MailPanes() {
                 <ul className="min-h-0 flex-1 overflow-y-auto py-1">
                   {THREADS.map((each) => (
                     <li key={each.id}>
-                      <ListItem selected={each.id === open} asChild>
+                      <ListItem current={each.id === open} asChild>
                         <button
                           type="button"
                           aria-current={each.id === open ? "true" : undefined}

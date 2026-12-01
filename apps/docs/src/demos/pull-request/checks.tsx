@@ -33,7 +33,7 @@ function JobList({
         >
           {CI_RUN.jobs.map((job) => (
             <li key={job.id} className="shrink-0">
-              <ListItem selected={job.id === selected} asChild>
+              <ListItem current={job.id === selected} asChild>
                 <button
                   type="button"
                   aria-current={job.id === selected ? "true" : undefined}

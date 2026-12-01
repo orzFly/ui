@@ -373,6 +373,7 @@
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
     --tab-cue: inset 0 2px 0 0 var(--primary);
     --tab-line-cue: inset 0 -2px 0 0 var(--primary);
+    --pick-cue: linear-gradient(var(--primary), var(--primary));
     /* The steps the key colours (--color-key and the rest, below) take from
        the card: on light a key sits under it, on dark over it. */
     --step-key: -0.04;
@@ -533,6 +534,17 @@
   background-image: var(--state-cue);
   background-position: left center;
   background-size: 2px 50%;
+  background-repeat: no-repeat;
+}
+/* A list box's picked row, beside the one that is open: no fill, so the open
+   row's stands apart, and a 3px primary bar on its leading edge as its only
+   mark, held to 3:1 on the list by the state contrast check. The bar runs the
+   row's full height, so picked rows in a run read as one stroke, and it never
+   reads as the open row's tick. */
+@utility pick-cue {
+  background-image: var(--pick-cue);
+  background-position: left center;
+  background-size: 3px 100%;
   background-repeat: no-repeat;
 }
 /* A command that stays on (`aria-pressed:pressed-cue`), a bare one on a

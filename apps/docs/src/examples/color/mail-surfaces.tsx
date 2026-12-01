@@ -97,7 +97,7 @@ export function MailSurfaces() {
                 {ROWS.map(({ thread, last }) => (
                   <ListItem
                     key={thread.id}
-                    selected={thread.id === open}
+                    current={thread.id === open}
                     asChild
                   >
                     <li className="flex items-start">

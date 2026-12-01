@@ -15,7 +15,7 @@ export function TruncatedSubjects() {
         <ul aria-label="Conversations">
           {THREADS.map(({ id, subject, messages }) => (
             <li key={id}>
-              <ListItem selected={id === open} asChild>
+              <ListItem current={id === open} asChild>
                 <button
                   type="button"
                   aria-current={id === open ? "true" : undefined}

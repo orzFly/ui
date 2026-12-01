@@ -23,17 +23,25 @@ const ListContext = React.createContext<{
 // listbox's or a collection's well already is its frame, and drops the border.
 const FRAMED = "overflow-hidden rounded-frame border";
 
-// A listbox's picked row takes the accent fill, text and tick that every
-// highlighted or selected row takes, a menu's or a table's included.
-// Under raymond a listbox is a sunken white well whose picked rows fill with
-// the highlight, as a list box draws them, and its bevel stands in for any
-// border the caller gave the frame; a menu sits on the face, its rows filling
-// with the highlight only under the pointer. The highlight's
+// A listbox's open row and its highlighted one take the accent fill, text and
+// tick that a menu's or a table's highlighted row takes; the open row also
+// lifts off the list, its shadow laid over the row below. A picked row takes
+// no fill, so the open one stands apart among picked ones, only the pick cue's
+// bar; a row that is open or highlighted as well is drawn as that, its own
+// checkbox showing it picked.
+// Under raymond a listbox is a sunken white well whose open, highlighted and
+// picked rows fill with the highlight, as a list box draws them, and its
+// bevel stands in for any border the caller gave the frame. A picked row
+// beside a ticked box takes the face instead, as Windows draws a selection
+// that is not the focused one, and leaves the highlight to the open row: the
+// box already marks it, where the face alone barely parts from the well. A
+// menu sits on the face, its rows filling with the highlight only under the
+// pointer. The highlight's
 // text colour reaches a row's quiet text through --muted-foreground, and
 // inside the row primary and its text colour swap, so a mark drawn in
 // primary (an unread dot, a count) stays seen on the highlight; the swap
 // goes through --list-highlight, as two properties naming each other would
-// be a cycle and draw nothing. A picked row's focus rectangle takes the
+// be a cycle and draw nothing. A highlighted row's focus rectangle takes the
 // highlight's text colour, as the black one vanishes on it.
 // A collection's rows are parted by a rule; under raymond it is a list view,
 // a sunken white well whose rows sit on it unruled, their padding its own.
@@ -61,9 +69,9 @@ const FRAME: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
 const ITEM: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
   listbox: {
     vertical:
-      "rounded-item transition-colors hover:bg-accent/60 data-selected:bg-accent data-selected:text-accent-foreground data-selected:state-cue raymond:border-transparent raymond:transition-none raymond:not-data-selected:hover:bg-transparent raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--ring:var(--primary-foreground)] raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-selected:[--border:var(--primary-foreground)] raymond:data-selected:[--list-highlight:var(--primary)] raymond:data-selected:[--list-highlight-text:var(--primary-foreground)] raymond:data-selected:*:[--primary:var(--list-highlight-text)] raymond:data-selected:*:[--primary-foreground:var(--list-highlight)]",
+      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-current:shadow-surface data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue raymond:border-transparent raymond:transition-none raymond:hover:bg-transparent raymond:data-current:shadow-none raymond:data-selected:not-data-current:has-[[role=checkbox],[type=checkbox]]:bg-(--3d-face) raymond:data-current:bg-primary raymond:data-current:text-primary-foreground raymond:data-current:[--ring:var(--primary-foreground)] raymond:data-current:[--foreground:var(--primary-foreground)] raymond:data-current:[--muted-foreground:var(--primary-foreground)] raymond:data-current:[--border:var(--primary-foreground)] raymond:data-current:[--list-highlight:var(--primary)] raymond:data-current:[--list-highlight-text:var(--primary-foreground)] raymond:data-current:*:[--primary:var(--list-highlight-text)] raymond:data-current:*:[--primary-foreground:var(--list-highlight)] raymond:data-highlighted:bg-primary raymond:data-highlighted:text-primary-foreground raymond:data-highlighted:[--ring:var(--primary-foreground)] raymond:data-highlighted:[--foreground:var(--primary-foreground)] raymond:data-highlighted:[--muted-foreground:var(--primary-foreground)] raymond:data-highlighted:[--border:var(--primary-foreground)] raymond:data-highlighted:[--list-highlight:var(--primary)] raymond:data-highlighted:[--list-highlight-text:var(--primary-foreground)] raymond:data-highlighted:*:[--primary:var(--list-highlight-text)] raymond:data-highlighted:*:[--primary-foreground:var(--list-highlight)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:bg-primary raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:text-primary-foreground raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--ring:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--foreground:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--muted-foreground:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--border:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--list-highlight:var(--primary)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--list-highlight-text:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:*:[--primary:var(--list-highlight-text)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:*:[--primary-foreground:var(--list-highlight)]",
     horizontal:
-      "rounded-item transition-colors hover:bg-accent/60 data-selected:bg-accent data-selected:text-accent-foreground data-selected:state-cue raymond:border-transparent raymond:transition-none raymond:not-data-selected:hover:bg-transparent raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--ring:var(--primary-foreground)] raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-selected:[--border:var(--primary-foreground)] raymond:data-selected:[--list-highlight:var(--primary)] raymond:data-selected:[--list-highlight-text:var(--primary-foreground)] raymond:data-selected:*:[--primary:var(--list-highlight-text)] raymond:data-selected:*:[--primary-foreground:var(--list-highlight)]",
+      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-current:shadow-surface data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue raymond:border-transparent raymond:transition-none raymond:hover:bg-transparent raymond:data-current:shadow-none raymond:data-selected:not-data-current:has-[[role=checkbox],[type=checkbox]]:bg-(--3d-face) raymond:data-current:bg-primary raymond:data-current:text-primary-foreground raymond:data-current:[--ring:var(--primary-foreground)] raymond:data-current:[--foreground:var(--primary-foreground)] raymond:data-current:[--muted-foreground:var(--primary-foreground)] raymond:data-current:[--border:var(--primary-foreground)] raymond:data-current:[--list-highlight:var(--primary)] raymond:data-current:[--list-highlight-text:var(--primary-foreground)] raymond:data-current:*:[--primary:var(--list-highlight-text)] raymond:data-current:*:[--primary-foreground:var(--list-highlight)] raymond:data-highlighted:bg-primary raymond:data-highlighted:text-primary-foreground raymond:data-highlighted:[--ring:var(--primary-foreground)] raymond:data-highlighted:[--foreground:var(--primary-foreground)] raymond:data-highlighted:[--muted-foreground:var(--primary-foreground)] raymond:data-highlighted:[--border:var(--primary-foreground)] raymond:data-highlighted:[--list-highlight:var(--primary)] raymond:data-highlighted:[--list-highlight-text:var(--primary-foreground)] raymond:data-highlighted:*:[--primary:var(--list-highlight-text)] raymond:data-highlighted:*:[--primary-foreground:var(--list-highlight)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:bg-primary raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:text-primary-foreground raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--ring:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--foreground:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--muted-foreground:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--border:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--list-highlight:var(--primary)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:[--list-highlight-text:var(--primary-foreground)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:*:[--primary:var(--list-highlight-text)] raymond:data-selected:not-has-[[role=checkbox],[type=checkbox]]:*:[--primary-foreground:var(--list-highlight)]",
   },
   menu: {
     vertical:
@@ -128,18 +136,30 @@ function List({
 }
 
 /**
- * A row. `selected` marks a listbox's picked rows; the caller still sets
- * `aria-selected` or its own state for a screen reader. With `asChild` the
- * row is the caller's button or `li`; a collection's row is the `li`, the
- * rule between rows going on each one after the first.
+ * A row. In a listbox, `current` marks the row whose item is open beside the
+ * list, `selected` the rows ticked or picked, and `highlighted` the row the
+ * keys are on in a list whose focus stays in a field, as a search box's
+ * results; a row that is current or highlighted is drawn as that, whether or
+ * not it is picked too. None of them speaks to a screen reader: the caller
+ * still sets `aria-current` on the row's link or button, `aria-selected`, or a
+ * checkbox. With `asChild` the row is the caller's button or `li`; a
+ * collection's row is the `li`, the rule between rows going on each one after
+ * the first.
  */
 function ListItem({
+  current = false,
   selected = false,
+  highlighted = false,
   asChild = false,
   className,
   ...props
 }: React.ComponentProps<"div"> & {
+  /** The row whose item is open beside the list: the mail being read. */
+  current?: boolean;
+  /** A row ticked or picked. */
   selected?: boolean;
+  /** The row the keys are on while focus stays in a field. */
+  highlighted?: boolean;
   asChild?: boolean;
 }) {
   const { purpose, orientation } = React.useContext(ListContext);
@@ -147,7 +167,9 @@ function ListItem({
   return (
     <Comp
       data-slot="list-item"
+      data-current={current || undefined}
       data-selected={selected || undefined}
+      data-highlighted={highlighted || undefined}
       className={cn(
         "outline-none focus-visible:focus-ring-inset",
         ITEM[purpose][orientation],

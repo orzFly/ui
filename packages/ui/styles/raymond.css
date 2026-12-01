@@ -141,6 +141,9 @@
     /* A highlighted or selected item is filled with the highlight colour;
        nothing else marks it. */
     --state-cue: none;
+    /* A list box's picked row is filled too: with the highlight, or with the
+       face when a ticked box beside it already marks it. */
+    --pick-cue: none;
     /* A toggle button stays sunken while it is on. */
     --pressed-cue: var(--shadow-sunken);
     /* The current tab is a raised tab like the rest, only larger. */

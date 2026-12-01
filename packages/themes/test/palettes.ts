@@ -268,6 +268,8 @@ const EXEMPT: Record<string, Record<string, number>> = {
   },
   state: {
     "prohibitorum light citrus primary/background": 1.32,
+    "prohibitorum light citrus primary/card": 1.36,
+    "prohibitorum light citrus primary/accent": 1.18,
   },
   chart: {
     "catppuccin light default chart-2/background": 2.95,

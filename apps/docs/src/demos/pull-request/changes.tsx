@@ -15,7 +15,7 @@ export function Commits() {
           {COMMITS.map((commit) => (
             <ListItem
               key={commit.hash}
-              selected={commit.hash === picked}
+              current={commit.hash === picked}
               asChild
             >
               <li>

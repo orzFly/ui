@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { Checkbox } from "@orz/ui/components/checkbox";
 import { List, ListItem, ListLabel } from "@orz/ui/components/list";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileTextIcon, InboxIcon, SendIcon, StarIcon } from "lucide-react";
@@ -100,4 +101,57 @@ export const Collection: Story = {
 /** A list set in the flow of a page, rather than filling a column, draws its own frame. */
 export const Framed: Story = {
   args: { framed: true },
+};
+
+/** The row whose item is open beside the list, among rows ticked by their checkboxes. */
+export const Current: Story = {
+  render: (args) => (
+    <List {...args}>
+      <ul>
+        {ROWS.map(({ label, Icon }, i) => (
+          <ListItem
+            key={label}
+            asChild
+            current={i === 0}
+            selected={i === 2 || i === 3}
+          >
+            <li className="flex items-center gap-2 pl-2.5">
+              <Checkbox
+                checked={i === 2 || i === 3}
+                aria-label={`Select ${label}`}
+              />
+              <button
+                type="button"
+                aria-current={i === 0 ? "true" : undefined}
+                className={row}
+              >
+                <Icon className="size-4" />
+                {label}
+              </button>
+            </li>
+          </ListItem>
+        ))}
+      </ul>
+    </List>
+  ),
+};
+
+/** The row the keys are on while focus stays in a field, as a search box's results. */
+export const Highlighted: Story = {
+  render: (args) => (
+    <List {...args}>
+      <ul>
+        {ROWS.map(({ label, Icon }, i) => (
+          <li key={label}>
+            <ListItem asChild highlighted={i === 1}>
+              <button type="button" className={row}>
+                <Icon className="size-4" />
+                {label}
+              </button>
+            </ListItem>
+          </li>
+        ))}
+      </ul>
+    </List>
+  ),
 };

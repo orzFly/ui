@@ -169,7 +169,7 @@ function ThreadRow({
     }, LONG_PRESS_MS);
   };
   return (
-    <ListItem asChild selected={open || selected}>
+    <ListItem asChild current={open} selected={selected}>
       <li data-thread={thread.id} className="group relative flex items-stretch">
         <span className="flex items-center pl-3">
           <Checkbox
