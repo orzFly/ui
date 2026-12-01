@@ -17,10 +17,21 @@ import { LATENCY_MS, PAGE_SIZE } from "../src/demos/mail/mailbox.ts";
 import { tagsOf, titleOf } from "../src/demos/notes/notebook.ts";
 import { Notes } from "../src/demos/notes/notes.tsx";
 import { PullRequest } from "../src/demos/pull-request/pull-request.tsx";
+import {
+  FIRST_OPEN,
+  logOf,
+  matchesQuery,
+  patchOf,
+  previousOf,
+  RELEASES,
+} from "../src/demos/releases/data.ts";
+import { KEYS } from "../src/demos/releases/keys.tsx";
+import { Releases } from "../src/demos/releases/releases.tsx";
 import { Repository } from "../src/demos/repository/repository.tsx";
 import { Settings } from "../src/demos/settings/settings.tsx";
 import { LATENCY_MS as TASKS_LATENCY_MS } from "../src/demos/tasks/board.ts";
 import { Tasks } from "../src/demos/tasks/tasks.tsx";
+import { setShortcutsEnabled } from "../src/shortcuts.ts";
 
 // The asciinema player needs canvas and WASM, which happy-dom has neither of;
 // left loading, the recording draws its frame and nothing more.
@@ -50,6 +61,7 @@ const DEMOS: Record<string, ComponentType> = {
   mail: Mail,
   notes: Notes,
   "pull-request": PullRequest,
+  releases: Releases,
   repository: Repository,
   settings: Settings,
   tasks: Tasks,
@@ -1491,5 +1503,407 @@ describe("config-editor", () => {
     );
     expect(text(container)).toContain('"replicas": 13');
     expect(container.textContent).toContain("Unsaved");
+  });
+});
+
+describe("releases", () => {
+  mountToaster();
+
+  const at = (id: string) => {
+    const found = RELEASES.find((each) => each.id === id);
+    if (!found) throw new Error(`no release ${id}`);
+    return found;
+  };
+  const search = (query: string) =>
+    RELEASES.filter((each) => matchesQuery(each, query)).map((each) => each.id);
+
+  describe("its data", () => {
+    it("reads the search's qualifiers, aliases, negations, braces and @me", () => {
+      expect(search("env:prod is:failed")).toEqual(["api@v2.48.1"]);
+      expect(search("-tag:hotfix")).not.toContain("web@v5.11.2");
+      expect(search("-tag:hotfix").length).toBe(
+        RELEASES.filter((each) => !each.tags.includes("hotfix")).length,
+      );
+      expect(
+        new Set(search("service:{api,web}").map((id) => at(id).service)),
+      ).toEqual(new Set(["api", "web"]));
+      expect(search("by:@me").every((id) => at(id).author === "alice")).toBe(
+        true,
+      );
+      expect(search("by:@me").length).toBeGreaterThan(0);
+      expect(search("cursor")).toEqual(["api@v2.48.0"]);
+      expect(search("v2.48")).toEqual(["api@v2.48.1", "api@v2.48.0"]);
+      expect(search("7e6f")).toEqual(["api@v2.48.1"]);
+    });
+
+    it("finds the release before each one in its own service", () => {
+      for (const service of new Set(RELEASES.map((each) => each.service))) {
+        const own = RELEASES.filter((each) => each.service === service);
+        expect(previousOf(own.at(-1) as (typeof own)[number])).toBeUndefined();
+      }
+      expect(previousOf(at("api@v2.48.0"))?.id).toBe("api@v2.47.9");
+      expect(previousOf(at("web@v5.11.0"))?.id).toBe("web@v5.10.9");
+    });
+
+    it("gives only a failed release a failing job, and each its own commit's patch", () => {
+      for (const release of RELEASES) {
+        expect(
+          logOf(release).some((job) => job.status === "failed"),
+          release.id,
+        ).toBe(release.status === "failed");
+        expect(patchOf(release)).toMatch(
+          new RegExp(`^From ${release.commit} `, "m"),
+        );
+      }
+    });
+  });
+
+  const click = (element: Element | null | undefined) =>
+    act(async () => {
+      if (!element) throw new Error("nothing to click");
+      (element as HTMLElement).click();
+    });
+  const byText = <T extends Element = HTMLElement>(
+    root: ParentNode,
+    selector: string,
+    text: string,
+  ) =>
+    [...root.querySelectorAll<T & Element>(selector)].find(
+      (each) => each.textContent?.trim() === text,
+    );
+  /** A part whose words start with `text`, its count or shortcut after them. */
+  const byStart = (root: ParentNode, selector: string, text: string) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find((each) =>
+      each.textContent?.trim().startsWith(text),
+    );
+  const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
+  const row = (container: HTMLElement, id: string) =>
+    container.querySelector<HTMLElement>(`[data-release="${id}"]`);
+  const statusOf = (container: HTMLElement, id: string) =>
+    row(container, id)?.textContent ?? "";
+  const titleLink = (container: HTMLElement, id: string) =>
+    row(container, id)?.querySelector<HTMLAnchorElement>("a");
+  const detailTitle = (container: HTMLElement) =>
+    container.querySelector(
+      "section[aria-labelledby] h2, section[aria-labelledby] h3",
+    )?.textContent;
+  const type = (input: HTMLInputElement | null, value: string) =>
+    act(async () => {
+      if (!input) throw new Error("no field");
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      )?.set?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  const wait = (ms = 50) =>
+    act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  afterEach(() => history.replaceState(null, "", "/demos/releases/"));
+
+  describe("its place", () => {
+    it("keeps the open release in the address on its own page, and Back returns", async () => {
+      history.replaceState(null, "", "/demos/releases/");
+      const container = await draw(Releases, WIDTHS.desktop);
+      expect(detailTitle(container)).toBe(at(FIRST_OPEN).title);
+      await click(titleLink(container, "worker@v1.9.3"));
+      expect(location.search).toContain("release=worker@v1.9.3");
+      expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
+      await act(async () => {
+        history.back();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(detailTitle(container)).toBe(at(FIRST_OPEN).title);
+    });
+
+    it("keeps its place to itself when embedded, its links still the demo page's", async () => {
+      history.replaceState(null, "", "/");
+      const before = location.href;
+      const container = await draw(() => <Releases embedded />, WIDTHS.desktop);
+      await click(titleLink(container, "worker@v1.9.3"));
+      expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
+      await click(byStart(container, "a", "Failing"));
+      await click(byText(container, "nav[aria-label=Sections] a", "Services"));
+      expect(container.textContent).toContain("web.app.example");
+      expect(location.href).toBe(before);
+      await click(byText(container, "nav[aria-label=Sections] a", "Releases"));
+      await wait(500);
+      expect(titleLink(container, "api@v2.48.1")?.getAttribute("href")).toMatch(
+        /\/demos\/releases\/\?release=api@v2\.48\.1&view=failing$/,
+      );
+    });
+
+    it("draws no link to a bare # on its first screen", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      expect(
+        [...container.querySelectorAll("a[href^='#']")].map((a) =>
+          a.getAttribute("href"),
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  describe("its controls, linked", () => {
+    it("rolls back the rows picked once asked, and Undo puts them back", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      for (const id of ["worker@v1.9.3", "auth@v0.22.4"]) {
+        await click(row(container, id)?.querySelector("[role=checkbox]"));
+      }
+      await click(byText(container, "button", "Roll back 2 releases…"));
+      expect(dialog()?.textContent).toContain("Roll back 2 releases?");
+      await click(byText(dialog() ?? document, "button", "Roll back 2"));
+      expect(statusOf(container, "worker@v1.9.3")).toContain("Rolled back");
+      expect(statusOf(container, "auth@v0.22.4")).toContain("Rolled back");
+      await toastsDrawn();
+      await click(
+        [...document.querySelectorAll("button")].findLast(
+          (each) => each.textContent === "Undo",
+        ),
+      );
+      expect(statusOf(container, "worker@v1.9.3")).toContain("Live");
+    });
+
+    it("asks before a delete, in its own words, and Undo brings the release back", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      await openMenu(
+        [
+          ...container.querySelectorAll(
+            "[aria-label=Release] button[aria-label^='More actions']",
+          ),
+        ].find((each) => !each.closest("[data-toolbar-internal]")),
+      );
+      await click(byText(document, "[role=menuitem]", "Delete release…"));
+      expect(dialog()?.textContent).toContain("Delete api v2.48.1?");
+      await click(byText(dialog() ?? document, "button", "Delete"));
+      expect(row(container, "api@v2.48.1")).toBeNull();
+      await toastsDrawn();
+      await click(
+        [...document.querySelectorAll("button")].findLast(
+          (each) => each.textContent === "Undo",
+        ),
+      );
+      expect(row(container, "api@v2.48.1")).not.toBeNull();
+    });
+
+    it("promotes in the order Settings keeps, and not past its end", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const promote = async (id: string) => {
+        await openMenu(
+          row(container, id)?.querySelector(
+            "button[aria-label^='Actions for']",
+          ),
+        );
+        const item = [...document.querySelectorAll("[role=menuitem]")].find(
+          (each) => each.textContent?.startsWith("Promote to"),
+        );
+        const label = item?.textContent;
+        await click(item);
+        return label;
+      };
+      expect(await promote("web@v5.11.1")).toBe("Promote to staging");
+      expect(statusOf(container, "web@v5.11.1")).toContain("Queued");
+      await openMenu(container.querySelector("button[aria-label=Account]"));
+      await click(byStart(document, "[role=menuitem]", "Settings…"));
+      await click(
+        document.querySelector("button[aria-label='Move production up']"),
+      );
+      await act(async () =>
+        document.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        ),
+      );
+      expect(await promote("api@v2.47.7")).toBe("Promote to production");
+      await openMenu(
+        row(container, "worker@v1.9.3")?.querySelector(
+          "button[aria-label^='Actions for']",
+        ),
+      );
+      expect(
+        [...document.querySelectorAll("[role=menuitem]")].some((each) =>
+          each.textContent?.startsWith("Promote to"),
+        ),
+      ).toBe(false);
+    });
+
+    it("deploys to the environment the account menu sets", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      expect(container.textContent).toContain("Deploy to staging");
+      await openMenu(container.querySelector("button[aria-label=Account]"));
+      await openMenu(
+        byText(document, "[role=menuitem]", "Deploy to by default"),
+      );
+      await click(byText(document, "[role=menuitemradio]", "production"));
+      expect(container.textContent).toContain("Deploy to production");
+    });
+
+    it("guards the plan's unsaved edits, and a saved title reaches the list", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const title = container.querySelector<HTMLInputElement>(
+        "form input[id$='-title']",
+      );
+      await type(title, "Retry twice");
+      await click(titleLink(container, "worker@v1.9.3"));
+      expect(dialog()?.textContent).toContain("Leave with unsaved changes?");
+      await click(byText(dialog() ?? document, "button", "Keep editing"));
+      expect(detailTitle(container)).toBe(at(FIRST_OPEN).title);
+      await click(titleLink(container, "worker@v1.9.3"));
+      await click(byText(dialog() ?? document, "button", "Discard and leave"));
+      expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
+
+      await click(titleLink(container, FIRST_OPEN));
+      await type(
+        container.querySelector<HTMLInputElement>("form input[id$='-title']"),
+        "Retry twice",
+      );
+      await act(async () =>
+        container
+          .querySelector<HTMLFormElement>("section[aria-labelledby] form")
+          ?.requestSubmit(),
+      );
+      expect(titleLink(container, FIRST_OPEN)?.textContent).toBe("Retry twice");
+    });
+
+    it("badges Incidents only for an open one, and keeps Settings out of the sections", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const sections = container.querySelector("nav[aria-label=Sections]");
+      expect(byText(sections ?? document, "a", "Incidents")).toBeDefined();
+      expect(sections?.textContent).not.toContain("Settings");
+    });
+  });
+
+  describe("its keys", () => {
+    afterEach(() => setShortcutsEnabled(true));
+    const key = (target: Element | null, value: string) =>
+      act(async () => {
+        target?.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: value,
+            bubbles: true,
+            cancelable: true,
+          }),
+        );
+      });
+    const app = (container: HTMLElement) =>
+      container.querySelector<HTMLElement>("[data-purpose=app]");
+
+    it("moves, picks and opens a row, and lists the keys it answers to", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      app(container)?.focus();
+      await key(document.activeElement, "j");
+      const first =
+        document.activeElement?.closest<HTMLElement>("[data-release]")?.dataset
+          .release;
+      expect(first).toBe("worker@v1.9.3");
+      await key(document.activeElement, "x");
+      expect(row(container, "worker@v1.9.3")?.getAttribute("data-state")).toBe(
+        "selected",
+      );
+      await key(document.activeElement, "Enter");
+      expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
+      await key(app(container), "?");
+      expect(
+        [...(dialog()?.querySelectorAll("dt") ?? [])].map(
+          (dt) => dt.textContent,
+        ),
+      ).toEqual(Object.values(KEYS).map(({ label }) => label));
+    });
+
+    it("answers no key while the site's shortcuts are off", async () => {
+      setShortcutsEnabled(false);
+      const container = await draw(Releases, WIDTHS.desktop);
+      app(container)?.focus();
+      await key(app(container), "j");
+      expect(document.activeElement).toBe(app(container));
+      await key(app(container), "?");
+      expect(dialog()).toBeNull();
+    });
+
+    it("leaves a key typed into the search to the search, and / to the site", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const box = container.querySelector<HTMLInputElement>(
+        "input[aria-label='Search releases']",
+      );
+      box?.focus();
+      const typed = new KeyboardEvent("keydown", {
+        key: "j",
+        bubbles: true,
+        cancelable: true,
+      });
+      await act(async () => box?.dispatchEvent(typed));
+      expect(typed.defaultPrevented).toBe(false);
+      app(container)?.focus();
+      const slash = new KeyboardEvent("keydown", {
+        key: "/",
+        bubbles: true,
+        cancelable: true,
+      });
+      await act(async () => app(container)?.dispatchEvent(slash));
+      expect(slash.defaultPrevented).toBe(false);
+    });
+  });
+
+  describe("embedded", () => {
+    const top = (root: ParentNode) =>
+      Math.min(
+        ...[...root.querySelectorAll("h1, h2, h3, h4, h5, h6")]
+          .filter((h) => !h.closest("[role=dialog]"))
+          .map((h) => Number(h.tagName.slice(1))),
+      );
+
+    it("starts its headings a level down", async () => {
+      const own = await draw(Releases, WIDTHS.desktop);
+      expect(top(own)).toBe(2);
+      unmount();
+      const embedded = await draw(() => <Releases embedded />, WIDTHS.desktop);
+      expect(top(embedded)).toBe(3);
+    });
+
+    it("repeats no id when two are on one page", async () => {
+      const container = await draw(
+        () => (
+          <>
+            <Releases />
+            <Releases embedded />
+          </>
+        ),
+        WIDTHS.desktop,
+      );
+      const ids = [...container.querySelectorAll("[id]")].map((el) => el.id);
+      expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+    });
+
+    it("mounts the sidebar once: beside the list when wide, in the sheet when not", async () => {
+      const places = () =>
+        document.querySelectorAll("aside[aria-label=Places]");
+      await draw(Releases, 1280);
+      expect(places()).toHaveLength(1);
+      unmount();
+      const container = await draw(Releases, WIDTHS.phone);
+      expect(places()).toHaveLength(0);
+      await click(container.querySelector("button[aria-label=Places]"));
+      expect(places()).toHaveLength(1);
+    });
+  });
+
+  it("stands a skeleton row in every column the header has", async () => {
+    for (const width of [1280, WIDTHS.phone]) {
+      history.replaceState(null, "", "/demos/releases/");
+      const container = await draw(Releases, width);
+      if (!container.querySelector("aside[aria-label=Places]")) {
+        await click(container.querySelector("button[aria-label=Places]"));
+      }
+      await click(byStart(document, "aside[aria-label=Places] a", "Failing"));
+      const head = [...container.querySelectorAll("thead th")];
+      const skeleton = [
+        ...(container.querySelector("tr[data-skeleton]")?.children ?? []),
+      ];
+      expect(skeleton.length, String(width)).toBe(head.length);
+      expect(
+        skeleton.map((cell) => cell.className.includes("@max-[40rem]:hidden")),
+      ).toEqual(
+        head.map((cell) => cell.className.includes("@max-[40rem]:hidden")),
+      );
+      unmount();
+    }
   });
 });

@@ -1,0 +1,21 @@
+export const meta = {
+  title: "Releases",
+  description:
+    "A release console: releases narrowed from a sidebar and a search with qualifiers, picked in bulk and rolled out, and each one's plan, log, diff, recording, config, artifacts and notes beside the list.",
+  order: 0.75,
+  layout: "bare",
+  guidelines: [
+    {
+      route: "/guidelines/patterns/destructive-actions/",
+      where:
+        "Roll back… and Delete release… ask first, each naming what it does; Promote, Retry and Deploy act at once and offer Undo.",
+    },
+  ],
+};
+
+import { DemoPage } from "../../demos/demo-page.tsx";
+import { Releases } from "../../demos/releases/releases.tsx";
+
+<DemoPage>
+  <Releases />
+</DemoPage>
