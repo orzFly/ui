@@ -23,6 +23,7 @@ const VARIANTS = [
   "warning",
   "outline",
   "marker",
+  "dot",
   "ghost",
   "link",
 ] as const;
@@ -36,7 +37,6 @@ const meta = {
     color: {
       control: "select",
       options: [...TAG_COLORS, "#d73a4a"],
-      if: { arg: "variant", eq: "marker" },
     },
   },
 } satisfies Meta<typeof Badge>;
