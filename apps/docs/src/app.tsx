@@ -67,7 +67,9 @@ function ReadingPage({
       )}
       {/* The sheet spans the text and the gaps either side of it, which
           become its padding; below xl it stops a module gap short of the
-          window's edge. */}
+          window's edge. The padding is a layer in, since a style may give
+          the sheet's own edge a padding of its own, as raymond's sunken well
+          does. */}
       <main
         className={cn(
           "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:content-start md:pb-10 xl:col-end-5",
@@ -76,9 +78,11 @@ function ReadingPage({
       >
         <Pane
           purpose="document"
-          className="bg-card py-8 [--background:var(--card)] pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:px-10 md:py-10 md:shadow-surface xl:mr-0"
+          className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0"
         >
-          {children}
+          <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
+            {children}
+          </div>
         </Pane>
         {after && (
           <div className="px-[max(1.25rem,env(safe-area-inset-left))] pt-6 pb-8 md:col-start-2 md:col-end-5 md:mr-module md:px-0 md:pt-module md:pb-0 xl:mr-0">
