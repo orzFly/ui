@@ -7,6 +7,7 @@ import {
 } from "@testing-library/react";
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
@@ -107,6 +108,25 @@ describe("Board", () => {
     expect(order("todo")).toEqual(["a", "b", "c"]);
     expect(screen.getByTestId("done").textContent).toContain("Nothing");
     expect(link("a").getAttribute("href")).toBe("#a");
+    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
+  });
+
+  it("labels a card's box with the card's name from the first render, on the server too", () => {
+    const named = (
+      <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" name="Alpha" data-testid="a">
+              <BoardCardLink href="#a">Card a</BoardCardLink>
+              <BoardCardSelect id="a" />
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>
+    );
+    expect(renderToStaticMarkup(named)).toContain('aria-label="Select Alpha"');
+    render(named);
+    expect(box("a").getAttribute("aria-label")).toBe("Select Alpha");
   });
 
   it("is a group its label names, or the role its caller gives", () => {
@@ -177,7 +197,6 @@ describe("Board", () => {
     fireEvent.click(box("d"), { shiftKey: true });
     for (const id of ["a", "b", "c", "d"])
       expect(screen.getByTestId(id).hasAttribute("data-selected")).toBe(true);
-    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
     fireEvent.click(box("b"));
     expect(screen.getByTestId("b").hasAttribute("data-selected")).toBe(false);
   });

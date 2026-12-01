@@ -745,6 +745,9 @@ interface BoardContextValue {
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
+const CardContext = React.createContext<{ id: string; name?: string } | null>(
+  null,
+);
 
 function useBoard(part: string) {
   const context = React.useContext(BoardContext);
@@ -1011,6 +1014,7 @@ function BoardCard({
   onKeyDown,
   onDragStart,
   ref,
+  children,
   ...props
 }: React.ComponentProps<"li"> & {
   id: string;
@@ -1023,6 +1027,7 @@ function BoardCard({
     () => mergeRefs(engine.register(engine.cards, id, name), ref),
     [engine, id, name, ref],
   );
+  const card = React.useMemo(() => ({ id, name }), [id, name]);
   const lifted = drag?.ids.includes(id) ?? false;
   // While a drag is on, the cards are put in order around the open place by `order`, so the
   // tree stays as it is.
@@ -1064,7 +1069,9 @@ function BoardCard({
         event.preventDefault();
       }}
       {...props}
-    />
+    >
+      <CardContext.Provider value={card}>{children}</CardContext.Provider>
+    </li>
   );
 }
 
@@ -1112,7 +1119,8 @@ function BoardCardLink({
 /**
  * The card's box to tick, above its link. It shows on hover, on focus, ticked, and on every card
  * once any is ticked; a touch screen shows it throughout. Shift and a click ticks the cards
- * between it and the last one ticked, in the board's order.
+ * between it and the last one ticked, in the board's order. Its label is `labels.select` of
+ * `name`, by default its `BoardCard`'s, or else the link's text.
  */
 function BoardCardSelect({
   id,
@@ -1124,6 +1132,14 @@ function BoardCardSelect({
   "checked" | "onCheckedChange" | "id"
 > & { id: string; name?: string }) {
   const { engine, selected, labels } = useBoard("BoardCardSelect");
+  const card = React.useContext(CardContext);
+  const given = name ?? (card?.id === id ? card.name : undefined);
+  const [text, setText] = React.useState<string>();
+  // The link's text is read once the card's ref has registered it, which a layout effect here
+  // would run before; a server render has no text to read.
+  React.useEffect(() => {
+    if (given === undefined) setText(engine.nameOf(id));
+  });
   const on = selected.has(id);
   return (
     <span
@@ -1135,7 +1151,7 @@ function BoardCardSelect({
     >
       <Checkbox
         checked={on}
-        aria-label={labels.select(name ?? engine.nameOf(id))}
+        aria-label={labels.select(given ?? text ?? id)}
         onClick={(event) => {
           event.preventDefault();
           engine.select(id, !on, event.shiftKey);
