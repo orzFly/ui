@@ -6,6 +6,14 @@ import {
   AvatarGroupCount,
 } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbMenu,
+  BreadcrumbMenuLink,
+  BreadcrumbPage,
+} from "@orz/ui/components/breadcrumb";
 import { Button } from "@orz/ui/components/button";
 import {
   Card,
@@ -196,6 +204,36 @@ function BadgeBody() {
         bug
       </Badge>
     </div>
+  );
+}
+
+function BreadcrumbBody() {
+  return (
+    <Breadcrumb aria-label="File path">
+      <BreadcrumbItem>
+        <BreadcrumbLink href="#fetch-kit">fetch-kit</BreadcrumbLink>
+        <BreadcrumbMenu label="Folders in fetch-kit">
+          <BreadcrumbMenuLink href="#docs">docs</BreadcrumbMenuLink>
+          <BreadcrumbMenuLink href="#src" current>
+            src
+          </BreadcrumbMenuLink>
+          <BreadcrumbMenuLink href="#test">test</BreadcrumbMenuLink>
+        </BreadcrumbMenu>
+      </BreadcrumbItem>
+      <BreadcrumbItem>
+        <BreadcrumbLink href="#src">src</BreadcrumbLink>
+        <BreadcrumbMenu label="Files in src">
+          <BreadcrumbMenuLink href="#client.ts">client.ts</BreadcrumbMenuLink>
+          <BreadcrumbMenuLink href="#retry.ts" current>
+            retry.ts
+          </BreadcrumbMenuLink>
+          <BreadcrumbMenuLink href="#timeout.ts">timeout.ts</BreadcrumbMenuLink>
+        </BreadcrumbMenu>
+      </BreadcrumbItem>
+      <BreadcrumbItem>
+        <BreadcrumbPage>retry.ts</BreadcrumbPage>
+      </BreadcrumbItem>
+    </Breadcrumb>
   );
 }
 
@@ -1093,6 +1131,7 @@ function TreeBody() {
 export const PRIMITIVES: Tile[] = [
   { title: `${P}/Avatar`, Body: AvatarBody },
   { title: `${P}/Badge`, Body: BadgeBody },
+  { title: `${P}/Breadcrumb`, Body: BreadcrumbBody },
   { title: `${P}/Button`, Body: ButtonBody },
   { title: `${P}/Card`, Body: CardBody },
   { title: `${P}/Checkbox`, Body: CheckboxBody },
