@@ -114,7 +114,10 @@ function NumberInput({
         onPointerDown={(event) => {
           if (event.button !== 0) return;
           event.preventDefault();
-          field.current?.focus();
+          // A mouse's press puts the focus in the field, so the arrow keys
+          // go on stepping; a finger's or a pen's leaves it where it is, as
+          // focusing a field raises the on-screen keyboard over the page.
+          if (event.pointerType === "mouse") field.current?.focus();
           stepBy(direction * step);
           const repeat = (delay: number) => {
             timer.current = setTimeout(() => {

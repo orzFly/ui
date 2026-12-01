@@ -108,7 +108,7 @@ describe("NumberInput", () => {
     const onValueChange = vi.fn();
     render(<Controlled max={100} onValueChange={onValueChange} />);
     const increase = screen.getByRole("button", { name: "Increase" });
-    fireEvent.pointerDown(increase, { button: 0 });
+    fireEvent.pointerDown(increase, { button: 0, pointerType: "mouse" });
     expect(onValueChange).toHaveBeenLastCalledWith(6);
     expect(document.activeElement).toBe(field());
     act(() => vi.advanceTimersByTime(400 + 50 * 3));
@@ -118,6 +118,30 @@ describe("NumberInput", () => {
     fireEvent.click(increase, { detail: 1 });
     act(() => vi.advanceTimersByTime(1000));
     expect(onValueChange).toHaveBeenLastCalledWith(10);
+  });
+
+  it("leaves the focus where it is under a finger, so no keyboard rises", () => {
+    const onValueChange = vi.fn();
+    render(<Controlled max={100} onValueChange={onValueChange} />);
+    const increase = screen.getByRole("button", { name: "Increase" });
+    for (const pointerType of ["touch", "pen"]) {
+      const kept = fireEvent.pointerDown(increase, { button: 0, pointerType });
+      fireEvent.pointerUp(increase, { pointerType });
+      expect(kept).toBe(false);
+      expect(document.activeElement).not.toBe(field());
+    }
+    expect(onValueChange).toHaveBeenLastCalledWith(7);
+  });
+
+  it("keeps the focus in the field it is already in under a finger", () => {
+    const onValueChange = vi.fn();
+    render(<Controlled onValueChange={onValueChange} />);
+    act(() => field().focus());
+    const increase = screen.getByRole("button", { name: "Increase" });
+    fireEvent.pointerDown(increase, { button: 0, pointerType: "touch" });
+    fireEvent.pointerUp(increase, { pointerType: "touch" });
+    expect(onValueChange).toHaveBeenLastCalledWith(6);
+    expect(document.activeElement).toBe(field());
   });
 
   it("steps on a click with no pointer behind it", () => {
