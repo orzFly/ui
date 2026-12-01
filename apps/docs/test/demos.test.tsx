@@ -1912,7 +1912,14 @@ describe("releases", () => {
       if (!container.querySelector("aside[aria-label=Places]")) {
         await click(container.querySelector("button[aria-label=Places]"));
       }
-      await click(byStart(document, "aside[aria-label=Places] a", "Failing"));
+      // In one synchronous act: the skeleton stands 450ms, which a busy machine could let pass
+      // inside an awaited one before the rows are read.
+      const failing = byStart(
+        document,
+        "aside[aria-label=Places] a",
+        "Failing",
+      );
+      act(() => failing?.click());
       const head = [...container.querySelectorAll("thead th")];
       const skeleton = [
         ...(container.querySelector("tr[data-skeleton]")?.children ?? []),
