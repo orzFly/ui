@@ -276,6 +276,21 @@ const withCardOnGround: Decorator = (Story) => (
   </div>
 );
 
+const IN_CARD = `<Card>
+  <Tabs variant="pane" defaultValue="people">
+    <TabsList aria-label="Members">
+      <TabsTrigger value="people">People</TabsTrigger>
+      <TabsTrigger value="invitations">Invitations</TabsTrigger>
+    </TabsList>
+    <TabsContent value="people" className="p-3 text-ui">
+      Alice, Bob and Carol.
+    </TabsContent>
+    <TabsContent value="invitations" className="p-3 text-ui">
+      Two invitations waiting.
+    </TabsContent>
+  </Tabs>
+</Card>`;
+
 /**
  * `variant="pane"` as a card's whole content: a module whose tabs switch all it shows. The strip
  * is the card's head, the panel the rest of the card.
@@ -283,6 +298,7 @@ const withCardOnGround: Decorator = (Story) => (
 export const InCard: Story = {
   args: { variant: "pane", defaultValue: "people" },
   decorators: [withCardOnGround],
+  parameters: { docs: { source: { code: IN_CARD, language: "tsx" } } },
   render: (args) => (
     <Tabs {...args}>
       <TabsList aria-label="Members">
