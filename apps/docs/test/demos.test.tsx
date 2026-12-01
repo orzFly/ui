@@ -36,6 +36,8 @@ import {
   patchOf,
   previousOf,
   RELEASES,
+  STATUS_LABEL,
+  type Status,
 } from "../src/demos/releases/data.ts";
 import { KEYS } from "../src/demos/releases/keys.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
@@ -2098,6 +2100,109 @@ describe("releases", () => {
           ?.requestSubmit(),
       );
       expect(titleLink(container, FIRST_OPEN)?.textContent).toBe("Retry twice");
+    });
+
+    /** Narrows the list to nothing by a service and a status none of its releases has. */
+    const narrowToNone = async (container: HTMLElement) => {
+      const empty = [...new Set(RELEASES.map((each) => each.service))]
+        .flatMap((service) =>
+          (Object.keys(STATUS_LABEL) as Status[]).map((status) => ({
+            service,
+            status,
+          })),
+        )
+        .find(
+          ({ service, status }) =>
+            !RELEASES.some(
+              (each) => each.service === service && each.status === status,
+            ),
+        );
+      if (!empty) throw new Error("every service has every status");
+      await click(
+        byText(container, "aside button[aria-pressed]", empty.service),
+      );
+      await click(byStart(container, "button", "Status:"));
+      await click(
+        byText(document, "[role=option]", STATUS_LABEL[empty.status]),
+      );
+      expect(container.textContent).toContain("No releases match");
+      return empty.service;
+    };
+
+    it("clears the filters with a link to the list narrowed by none", async () => {
+      history.replaceState(null, "", "/demos/releases/?q=nothing-like-this");
+      const container = await draw(Releases, WIDTHS.desktop);
+      expect(container.textContent).toContain("No releases match");
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/releases/");
+      // A filter held in state as well, which only a click that stays in this tab clears.
+      const service =
+        container
+          .querySelector("aside button[aria-pressed]")
+          ?.textContent?.trim() ?? "";
+      const pressed = () =>
+        byText(container, "aside button[aria-pressed]", service)?.getAttribute(
+          "aria-pressed",
+        );
+      await click(byText(container, "aside button[aria-pressed]", service));
+      expect(pressed()).toBe("true");
+
+      // What reaches the window is the browser's to do; the test only notes it was left alone.
+      let leftAlone = false;
+      const note = (event: Event) => {
+        leftAlone = !event.defaultPrevented;
+        event.preventDefault();
+      };
+      addEventListener("click", note);
+      await act(async () => {
+        clear?.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+          }),
+        );
+      });
+      removeEventListener("click", note);
+      expect(leftAlone).toBe(true);
+      expect(location.search).toBe("?q=nothing-like-this");
+      expect(container.textContent).toContain("No releases match");
+      expect(pressed()).toBe("true");
+
+      const steps = history.length;
+      await click(clear);
+      expect(location.search).toBe("");
+      expect(history.length).toBe(steps + 1);
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
+      expect(pressed()).toBe("false");
+    });
+
+    it("clears the filters the address does not hold in place, adding no step for Back", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      // The list empties with the address still naming every release.
+      const service = await narrowToNone(container);
+
+      const steps = history.length;
+      await click(byText(container, "a", "Clear filters"));
+      expect(history.length).toBe(steps);
+      expect(location.search).toBe("");
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
+      expect(
+        byText(container, "aside button[aria-pressed=true]", service),
+      ).toBeUndefined();
+    });
+
+    it("clears the filters held in state without asking about the plan it leaves open", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const title = () =>
+        container.querySelector<HTMLInputElement>("form input[id$='-title']");
+      await type(title(), "Retry twice");
+      await narrowToNone(container);
+
+      await click(byText(container, "a", "Clear filters"));
+      expect(dialog()).toBeNull();
+      expect(title()?.value).toBe("Retry twice");
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
     });
 
     it("badges Incidents only for an open one, and keeps Settings out of the sections", async () => {

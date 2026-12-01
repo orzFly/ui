@@ -81,6 +81,7 @@ import {
   type Tag,
 } from "./data.ts";
 import { KEYS, printed } from "./keys.tsx";
+import type { Place } from "./location.ts";
 import {
   Author,
   PersonAvatar,
@@ -556,7 +557,7 @@ export function ReleaseTable({
   counts,
   actions,
   more,
-  onClear,
+  clear,
 }: {
   rows: readonly Release[];
   loading: boolean;
@@ -572,7 +573,8 @@ export function ReleaseTable({
     onLoadMore: () => void;
     focusRequested: RefObject<boolean>;
   };
-  onClear: () => void;
+  /** Where the empty list's Clear filters goes, and what else its plain click clears. */
+  clear: { to: Place; onShow: () => void };
 }) {
   if (!loading && rows.length === 0) {
     return (
@@ -581,8 +583,10 @@ export function ReleaseTable({
           icon={SearchXIcon}
           title="No releases match"
           action={
-            <Button variant="outline" size="sm" onClick={onClear}>
-              Clear filters
+            <Button asChild variant="outline" size="sm">
+              <PlaceLink to={clear.to} onShow={clear.onShow}>
+                Clear filters
+              </PlaceLink>
             </Button>
           }
         />
