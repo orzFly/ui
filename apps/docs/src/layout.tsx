@@ -40,6 +40,7 @@ import {
   SettingsIcon,
 } from "lucide-react";
 import {
+  Fragment,
   type MouseEvent,
   type RefObject,
   useEffect,
@@ -441,17 +442,26 @@ export function PageContents({
         </Sheet>
       )}
       {api.length > 0 && (
-        <p className="flex flex-wrap items-center gap-x-3" data-pagefind-ignore>
+        // A search for an export belongs where a page's text speaks of it, not on every page
+        // that lists it; an agent reading the page as Markdown looks the exports up from here.
+        <p
+          className="flex flex-wrap items-center gap-x-3"
+          data-pagefind-ignore
+          data-markdown-keep
+        >
           <span className="font-medium">API</span>
           {api.map((title) => (
-            <a
-              key={title}
-              href={storybookHref(BASE, title)}
-              className="inline-flex min-h-7 items-center text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
-            >
-              {title.split("/").at(-1)}
-              <ArrowUpRightIcon className="ml-0.5 size-3.5" />
-            </a>
+            // The space draws nothing between flex items, and keeps the links apart as text.
+            <Fragment key={title}>
+              {" "}
+              <a
+                href={storybookHref(BASE, title)}
+                className="inline-flex min-h-7 items-center text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
+              >
+                {title.split("/").at(-1)}
+                <ArrowUpRightIcon className="ml-0.5 size-3.5" />
+              </a>
+            </Fragment>
           ))}
         </p>
       )}

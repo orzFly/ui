@@ -53,7 +53,13 @@ function pageAt(route: string) {
 /** The route through the docs for an agent, numbered: each step's link, then what it holds. */
 export function ForAgents() {
   return (
-    <ol className="grid gap-3 leading-prose" data-pagefind-ignore>
+    // A search for a step's words belongs on the page or file it names, not here; an agent
+    // reading this page as Markdown follows the steps, so its Markdown keeps them.
+    <ol
+      className="grid gap-3 leading-prose"
+      data-pagefind-ignore
+      data-markdown-keep
+    >
       {STEPS.map((step, index) => {
         const { title, description } =
           step.kind === "page" ? pageAt(step.route) : step;
@@ -70,7 +76,7 @@ export function ForAgents() {
               ) : (
                 <TextLink href={step.href}>{title}</TextLink>
               )}{" "}
-              <span className="text-muted-foreground">{description}</span>
+              <span className="text-muted-foreground">{description}</span>{" "}
               {step.kind === "file" && step.command && (
                 <span className="mt-1 block font-mono">
                   <Command command={step.command} wrap />

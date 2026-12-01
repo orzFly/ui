@@ -1,5 +1,10 @@
+import demoApis from "virtual:orz-demo-api";
 import { describe, expect, it } from "vitest";
 import { pageMarkdown } from "../scripts/markdown.ts";
+import { render } from "../src/entry-server.tsx";
+import { installOf } from "../src/mdx.tsx";
+import { demosShowing, pages } from "../src/pages.ts";
+import { storybookHref } from "../src/routes.ts";
 
 const META = { title: "Forms", description: "A column of labelled fields." };
 
@@ -20,6 +25,48 @@ describe("pageMarkdown", () => {
     expect(md).not.toContain("Pointer");
     // The site's nav is outside the body.
     expect(md).not.toContain("[Start]");
+  });
+
+  it("keeps a part search skips when it is marked data-markdown-keep, without what is skipped inside it", async () => {
+    const md = await pageMarkdown(
+      page(
+        `<h1>Forms</h1><ol data-pagefind-ignore data-markdown-keep><li><span data-pagefind-ignore>Copy</span>Read the skill.</li></ol>`,
+      ),
+      META,
+      "/ui/",
+    );
+    expect(md).toContain("1. Read the skill.");
+    expect(md).not.toContain("Copy");
+  });
+
+  it("leaves out what aria-hidden hides from a screen reader", async () => {
+    const md = await pageMarkdown(
+      page(
+        `<h1>Forms</h1><p><span aria-hidden="true">7</span>Seven steps.</p><p aria-hidden="false">Shown.</p>`,
+      ),
+      META,
+      "/ui/",
+    );
+    expect(md).toContain("Seven steps.");
+    expect(md).not.toContain("7");
+    expect(md).toContain("Shown.");
+  });
+
+  it("links a card by its name, with the rest after it, and puts cards side by side on lines of their own", async () => {
+    const card = (route: string, title: string, badges = "") =>
+      `<a href="/ui${route}"><span>${title}</span><span>What ${title} holds.</span>${badges}</a>`;
+    const md = await pageMarkdown(
+      page(
+        `<h1>Forms</h1><ul><li>${card("/start/", "Start")}</li></ul><div>${card("/demos/mail/", "Mail", "<span><span>ui</span><span>ui-code</span></span>")}${card("/demos/notes/", "Notes")}</div><p><a href="/ui/start/"><code>Start</code></a></p>`,
+      ),
+      META,
+      "/ui/",
+    );
+    expect(md).toContain("- [Start](/ui/start/index.md): What Start holds.\n");
+    expect(md).toContain(
+      "\n[Mail](/ui/demos/mail/index.md): What Mail holds. ui, ui-code\n\n[Notes](/ui/demos/notes/index.md): What Notes holds.\n",
+    );
+    expect(md).toContain("[`Start`](/ui/start/index.md)");
   });
 
   it("writes a table as a GFM table", async () => {
@@ -95,5 +142,94 @@ describe("pageMarkdown", () => {
     expect(md).toContain("```\nconst a = 1;\n  b();\n```");
     expect(md).not.toContain("Show all");
     expect(md).not.toMatch(/^ts$/m);
+  });
+});
+
+describe("a page's Markdown, from the page as the build renders it", () => {
+  const metaOf = (route: string) => {
+    const page = pages.find((entry) => entry.route === route);
+    if (!page) throw new Error(`no page at ${route}`);
+    return page.meta;
+  };
+  const markdownOf = async (route: string) =>
+    pageMarkdown((await render(route)).html, metaOf(route), "/");
+  /** The section under `## heading`, up to the next heading of its level. */
+  const section = (md: string, heading: string) => {
+    expect(md).toContain(`\n## ${heading}\n`);
+    return md.split(`\n## ${heading}\n`)[1]?.split("\n## ")[0] ?? "";
+  };
+
+  it("keeps the home page's route for agents, in order, and leaves its cover's install line, buttons and window out", async () => {
+    const md = await markdownOf("/");
+    const steps = section(md, "For agents");
+    expect(
+      [...steps.matchAll(/^\d+\. \[[^\]]+\]\(([^)]+)\)/gm)].map(
+        ([, href]) => href,
+      ),
+    ).toEqual([
+      "/llms.txt",
+      "/skills/orz-ui/SKILL.md",
+      "/start/index.md",
+      "/guidelines/principles/index.md",
+      "/guidelines/index.md",
+      storybookHref("/"),
+      "/demos/index.md",
+    ]);
+    expect(steps).toMatch(/Install it: `curl -fsSL .+SKILL\.md`/);
+    expect(md).not.toContain(installOf("@orz/ui").command);
+    expect(md).not.toContain("Get started");
+    expect(md).not.toContain("Open the gallery");
+    expect(md).not.toContain(metaOf("/demos/releases/").description);
+  });
+
+  it("keeps a guideline's API line and the demos that show it", async () => {
+    const route = "/guidelines/patterns/search/";
+    const md = await markdownOf(route);
+    const api = (metaOf(route).api ?? []).map(
+      (title) => `[${title.split("/").at(-1)}](${storybookHref("/", title)})`,
+    );
+    expect(api).not.toEqual([]);
+    expect(md).toContain(`\nAPI ${api.join(" ")}\n`);
+    const shown = demosShowing(route).map(
+      (demo) => `- [${demo.meta.title}](${demo.route}index.md): ${demo.where}`,
+    );
+    expect(shown).not.toEqual([]);
+    expect(section(md, "In the demos").trim()).toBe(shown.join("\n"));
+  });
+
+  it("keeps the components a demo is built from", async () => {
+    const components = section(
+      await markdownOf("/demos/settings/"),
+      "Components",
+    );
+    const titles = demoApis.settings ?? [];
+    expect(titles).not.toEqual([]);
+    for (const title of titles) {
+      expect(components).toContain(`](${storybookHref("/", title)})`);
+    }
+  });
+
+  it("writes the index pages' cards as their name linked, then what is there", async () => {
+    const guidelines = await markdownOf("/guidelines/");
+    for (const route of [
+      "/guidelines/principles/",
+      "/guidelines/foundations/color/",
+    ]) {
+      const { title, description } = metaOf(route);
+      expect(guidelines).toContain(
+        `\n- [${title}](${route}index.md): ${description}\n`,
+      );
+    }
+    const demos = await markdownOf("/demos/");
+    const cards = pages.filter(
+      ({ route }) => route.startsWith("/demos/") && route !== "/demos/",
+    );
+    expect(cards).not.toEqual([]);
+    for (const { route, meta } of cards) {
+      // Each its own paragraph, the packages it is built from after its description.
+      expect(demos).toContain(
+        `\n\n[${meta.title}](${route}index.md): ${meta.description} ui`,
+      );
+    }
   });
 });

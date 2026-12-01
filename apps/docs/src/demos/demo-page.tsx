@@ -258,7 +258,9 @@ function About({
           <h2 id={`${id}-components`} className="mb-1 font-semibold">
             Components
           </h2>
-          <ul data-pagefind-ignore>
+          {/* A search for an export belongs on the pages that speak of it; an agent reading the
+              demo as Markdown learns from here what it is built from. */}
+          <ul data-pagefind-ignore data-markdown-keep>
             {api.map((title) => (
               <li key={title}>
                 {/* Several packages export a `Content` page, so a demo names the package too. */}

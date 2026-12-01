@@ -258,7 +258,12 @@ file per route.
 - Search is Pagefind over the prerendered pages, written to `pagefind/` by the build and served
   from memory by the dev server. It indexes a page's article (a bare page's `main`); text in there
   that answers no search — a control's labels, an example, a demo's fixture data — is marked
-  `data-pagefind-ignore`, as `Example` is.
+  `data-pagefind-ignore`, as `Example` is. A page's Markdown copy (its `index.md`, and the pages
+  `@orz/ui` ships in `docs/`) is that same article with the same parts left out, and what
+  `aria-hidden` hides too. A part kept out of search only because a search for its words belongs
+  on another page, yet which an agent reading the page acts on (the home page's route for agents,
+  a guideline's API line and its In the demos, a demo's Components), is marked
+  `data-markdown-keep` beside `data-pagefind-ignore`, and the copy keeps it.
 
 ## Sanitization
 

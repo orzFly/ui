@@ -1,6 +1,7 @@
 // A prerendered page as Markdown, for agents: the page's indexed body, with each live example
-// replaced by its source and every other part search skips (controls, demo chrome, heading
-// anchors) left out. Read from the HTML rather than the MDX, so the facts the site generates
+// replaced by its source, and every other part search skips (controls, demo chrome, heading
+// anchors) left out unless it is marked `data-markdown-keep`, as are the parts `aria-hidden` hides
+// from a screen reader. Read from the HTML rather than the MDX, so the facts the site generates
 // (sizes, install lines, the packages table) arrive filled in.
 import { readFileSync } from "node:fs";
 import { join, posix } from "node:path";
@@ -122,13 +123,21 @@ function clean(
   links: PageLinks,
 ): ElementContent[] {
   const out: ElementContent[] = [];
+  const alone =
+    children.filter((child) => child.type === "element").length === 1;
   for (const child of children) {
     if (child.type !== "element") {
       if (child.type === "text") out.push(child);
       continue;
     }
-    const { dataExample, dataFence, dataPagefindIgnore, href } =
-      child.properties;
+    const {
+      ariaHidden,
+      dataExample,
+      dataFence,
+      dataMarkdownKeep,
+      dataPagefindIgnore,
+      href,
+    } = child.properties;
     if (typeof dataExample === "string") {
       out.push(exampleCode(dataExample));
       continue;
@@ -137,7 +146,10 @@ function clean(
       out.push(fenceCode(child, dataFence));
       continue;
     }
-    if (dataPagefindIgnore !== undefined) continue;
+    if (dataPagefindIgnore !== undefined && dataMarkdownKeep === undefined) {
+      continue;
+    }
+    if (ariaHidden === "true") continue;
     if (child.tagName === "a" && typeof href === "string") {
       child.properties.href = pageLink(href, base, links);
     }
@@ -145,9 +157,49 @@ function clean(
     if (child.tagName === "td" || child.tagName === "th") {
       child.children = joinParagraphs(child.children);
     }
-    out.push(child);
+    const asCard = child.tagName === "a" ? card(child) : undefined;
+    if (asCard === undefined) out.push(child);
+    else if (alone) out.push(...asCard);
+    else out.push(element("p", asCard));
   }
   return out;
+}
+
+/**
+ * A link drawn as a card holds parts with no words between them: a name, then what is there
+ * (a LinkCard's title and description, past the label above them). As they stand they would run
+ * into one link text, so the name is the link and the other parts follow it as words. A card
+ * alone in its parent (a list item) is that parent's line; cards side by side are each a
+ * paragraph, or they would run into one line.
+ */
+function card(link: Element): ElementContent[] | undefined {
+  const words = link.children.some(
+    (child) => child.type === "text" && child.value.trim() !== "",
+  );
+  const parts = link.children.filter(
+    (child): child is Element =>
+      child.type === "element" &&
+      child.properties.dataSlot !== "link-card-label" &&
+      textOf(child).trim() !== "",
+  );
+  const [name, ...rest] = parts;
+  if (words || name === undefined || rest.length === 0) return undefined;
+  return [
+    { ...link, children: name.children },
+    text(`: ${rest.map(wordsOf).join(" ")}`),
+  ];
+}
+
+/** A part's words, with parts set side by side and nothing between them (badges) listed. */
+function wordsOf(node: ElementContent): string {
+  if (node.type === "text") return node.value.replace(/\s+/g, " ");
+  if (node.type !== "element") return "";
+  const listed = node.children.every((child) => child.type === "element");
+  return node.children
+    .map(wordsOf)
+    .filter((said) => !listed || said.trim() !== "")
+    .join(listed ? ", " : "")
+    .trim();
 }
 
 const processor = unified()

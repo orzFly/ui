@@ -26,8 +26,9 @@ export function InTheDemos({ route }: { route: string }) {
   const demos = demosShowing(route);
   if (demos.length === 0) return null;
   return (
-    // The demo pages answer for their own words; here they would turn a search for "archive" into a guideline.
-    <section aria-labelledby={ID} data-pagefind-ignore>
+    // The demo pages answer for their own words; here they would turn a search for "archive" into
+    // a guideline. An agent reading the guideline as Markdown still learns where to see it at work.
+    <section aria-labelledby={ID} data-pagefind-ignore data-markdown-keep>
       <h2
         id={ID}
         className="mt-12 scroll-mt-[calc(5rem+env(safe-area-inset-top))] pb-2 font-semibold text-heading-2 tracking-tight"
