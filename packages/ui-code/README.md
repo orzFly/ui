@@ -42,7 +42,8 @@ theme for its token colors, or is a theme object of its own, which is registered
 its `name` the first time it is picked; a palette without one uses that slot of pierre's own
 light/dark pair. Under `system` each slot comes from its own palette, so Solarized highlights as
 solarized-light by day and solarized-dark at night. A pinned mode or a one-palette theme fills both
-slots from the side on screen. Outside a provider, blocks use pierre's pair.
+slots from the side on screen. Outside a provider, blocks follow the default theme, as the page
+does.
 
 ## Entry points
 

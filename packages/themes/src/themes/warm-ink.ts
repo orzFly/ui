@@ -1,4 +1,5 @@
 import { amoled } from "../amoled.ts";
+import { pierreLightSyntax } from "../syntax.ts";
 import type { Palette, Theme } from "../types.ts";
 
 const lightPalette: Palette = {
@@ -163,6 +164,9 @@ const darkPalette: Palette = {
 export const warmInk: Theme = {
   id: "warm-ink",
   label: "Warm Ink",
-  light: lightPalette,
+  light: {
+    ...lightPalette,
+    syntax: pierreLightSyntax("orz-warm-ink-light", lightPalette.tokens),
+  },
   dark: { ...darkPalette, variants: { amoled: amoled(darkPalette) } },
 };

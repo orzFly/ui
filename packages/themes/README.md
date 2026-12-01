@@ -38,7 +38,11 @@ const theme: Theme = {
 - `syntax` is the shiki theme `@orz/ui-code` highlights with: the name of one in pierre's bundled
   collection, or a `TextMateTheme` object drawn for the palette, which `@orz/ui-code` registers
   under its `name`. `textMateTheme()` builds one from a page and a few role colours. Without
-  `syntax`, code uses pierre's own colours.
+  `syntax`, code uses pierre's own colours. A theme object drawn for a built-in palette holds
+  every colour to 4.5:1 on the page, cards and popovers code sits on, save a few
+  `test/palettes.ts` lists; the library's own light palettes, on which pierre-light's colours fall
+  short of that, draw pierre-light's own rules with each colour darkened, its hue kept, until it
+  holds there and on a diff's changed lines.
 - A variant is a partial override of one palette's tokens, and it is chosen for the whole theme:
   a palette without it shows its default. An id means the same on both sides of a theme, so both
   palettes give it the same label. A picker lists `default` first, under the theme's

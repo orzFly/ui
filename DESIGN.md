@@ -337,7 +337,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 
 **The Grey Key Rule.** A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.
 
-**The Held Floors Rule.** Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1.
+**The Held Floors Rule.** Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1. A syntax theme drawn for a palette holds every colour to 4.5:1 on the page, a card and a popover too, and on a changed line's tint where it names its diff colours: the library's own light palettes draw pierre-light's rules, each colour darkened with its hue kept until it holds, where pierre-light's own fell to under 3:1.
 
 ## Typography
 

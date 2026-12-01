@@ -2,6 +2,7 @@ import {
   AMOLED_VARIANT,
   builtinThemes,
   type ColorScheme,
+  type ResolvedPalette,
   resolvePalette,
   schemesOf,
   stylesOf,
@@ -19,6 +20,8 @@ import {
 export const resolvedPalettes: {
   name: string;
   tokens: Tokens;
+  styleTokens?: Record<string, string>;
+  syntax?: ResolvedPalette["syntax"];
   styles: readonly string[];
   scheme: ColorScheme;
 }[] = builtinThemes.flatMap((theme) =>
@@ -30,17 +33,19 @@ export const resolvedPalettes: {
         (scheme === "dark" ? [false, true] : [false]).map((amoled) => ({
           id: amoled ? `${id} amoled` : id,
           // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-          tokens: resolvePalette(theme, scheme, id, { amoled })!.tokens,
+          ...resolvePalette(theme, scheme, id, { amoled })!,
         })),
       );
-    return shown.flatMap(({ id, tokens }) => {
-      const key = JSON.stringify(tokens);
+    return shown.flatMap(({ id, tokens, styleTokens, syntax }) => {
+      const key = JSON.stringify([tokens, syntax]);
       if (seen.has(key)) return [];
       seen.add(key);
       return [
         {
           name: `${theme.id} ${scheme} ${id}`,
           tokens,
+          styleTokens,
+          syntax,
           styles: stylesOf(theme),
           scheme,
         },
@@ -277,6 +282,16 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin light mocha-gray chart-2/background": 2.95,
     "catppuccin light mocha-gray chart-3/background": 2.31,
     "prohibitorum light citrus chart-1/background": 1.32,
+  },
+  // Drawn for the page, these keep 4.5:1 there; a card or popover a step
+  // lighter takes a colour of them a hair under.
+  syntax: {
+    "prohibitorum dark nord constant.numeric/card": 4.4,
+    "prohibitorum dark nord constant.numeric/popover": 4.4,
+    "prohibitorum dark nord variable.parameter/card": 4.39,
+    "prohibitorum dark nord variable.parameter/popover": 4.39,
+    "prohibitorum dark matcha keyword/card": 4.38,
+    "prohibitorum dark matcha keyword/popover": 4.38,
   },
 };
 

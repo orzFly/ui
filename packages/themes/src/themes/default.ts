@@ -1,5 +1,6 @@
 import { amoled } from "../amoled.ts";
 import { markerOf } from "../marker.ts";
+import { pierreLightSyntax } from "../syntax.ts";
 import type { Palette, Theme, Variant } from "../types.ts";
 
 const lightPalette: Palette = {
@@ -239,7 +240,11 @@ export const defaultTheme: Theme = {
   id: "default",
   label: "Tessera",
   defaultVariantLabel: "Graphite",
-  light: { ...lightPalette, variants: accents(lightPalette, "light") },
+  light: {
+    ...lightPalette,
+    syntax: pierreLightSyntax("orz-default-light", lightPalette.tokens),
+    variants: accents(lightPalette, "light"),
+  },
   dark: {
     ...darkPalette,
     variants: {

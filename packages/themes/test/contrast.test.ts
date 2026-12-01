@@ -7,12 +7,13 @@ import {
   resolvePalette,
   variantsOf,
 } from "../src/index.ts";
-import { contrast, distance, painted, rgbOf } from "../src/rgb.ts";
+import { contrast, distance, painted, rgbOf, srgb } from "../src/rgb.ts";
 import { SELECTION_APART, SELECTION_SURFACES } from "../src/selection.ts";
 import {
   blendOf,
   labOfValue,
   lchOf,
+  mixOklab,
   onFill,
   TAG_COLORS,
   TAG_HUES,
@@ -39,6 +40,78 @@ describe.each([...floors])("%s contrast", (id, floor) => {
         })),
     );
     expect(failures(id, rows, floor)).toEqual([]);
+  });
+});
+
+// Code is drawn on the page, a card or a popover, each of which sets
+// --background for what it holds; under raymond, on the window. A syntax
+// named from pierre's collection is used as published and not measured.
+describe("syntax contrast", () => {
+  it("clears 4.5:1 for every colour of a syntax theme drawn for a palette", () => {
+    const rows = resolved.flatMap(
+      ({ name, tokens, styleTokens, styles, syntax }) => {
+        if (typeof syntax !== "object") return [];
+        const grounds: [string, string][] = [];
+        if (styles.includes(DEFAULT_STYLE)) {
+          grounds.push(
+            ["background", tokens.background],
+            ["card", tokens.card],
+            ["popover", tokens.popover],
+          );
+        }
+        if (styles.includes("raymond") && styleTokens?.window) {
+          grounds.push(["window", styleTokens.window]);
+        }
+        return syntax.tokenColors.flatMap((rule) =>
+          grounds.map(([ground, value]) => {
+            const under = rgbOf(value);
+            return {
+              name: `${name} ${rule.scope[0]}/${ground}`,
+              ratio: contrast(painted(rule.settings.foreground, under), under),
+            };
+          }),
+        );
+      },
+    );
+    expect(rows.length).toBeGreaterThan(0);
+    expect(failures("syntax", rows, 4.5)).toEqual([]);
+  });
+
+  // pierre tints an added or deleted line with the diff colour the syntax
+  // names, 12% of it on a light side and 20% on a dark one, mixed in Lab,
+  // which OKLab comes near enough to here; one that names none gets pierre's
+  // own pair, which this package cannot see.
+  it("clears 4.5:1 on the tint of a changed line, for a syntax that names its diff colours", () => {
+    const rows = resolved.flatMap(({ name, tokens, syntax }) => {
+      if (typeof syntax !== "object") return [];
+      const tints = [
+        syntax.colors["gitDecoration.addedResourceForeground"],
+        syntax.colors["gitDecoration.deletedResourceForeground"],
+      ].filter((tint) => tint !== undefined);
+      const amount = syntax.type === "light" ? 0.12 : 0.2;
+      return (["background", "card", "popover"] as const).flatMap((ground) =>
+        tints.flatMap((tint) => {
+          const under = srgb(
+            mixOklab(labOfValue(tokens[ground]), labOfValue(tint), amount),
+          );
+          return syntax.tokenColors.map((rule) => ({
+            name: `${name} ${rule.scope[0]}/${ground} under ${tint}`,
+            ratio: contrast(painted(rule.settings.foreground, under), under),
+          }));
+        }),
+      );
+    });
+    expect(rows.length).toBeGreaterThan(0);
+    expect(failures("syntax-tint", rows, 4.5)).toEqual([]);
+  });
+
+  it("draws the default style's own light palettes in syntax of their own", () => {
+    // Left to pierre-light, their numbers and properties fell to under 3:1
+    // on the page.
+    for (const id of ["default", "warm-ink", "kabushiki", "picotera"]) {
+      const theme = builtinThemes.find((t) => t.id === id);
+      expect(typeof theme?.light?.syntax, id).toBe("object");
+    }
   });
 });
 
