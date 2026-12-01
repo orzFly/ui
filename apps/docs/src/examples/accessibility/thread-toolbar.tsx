@@ -6,20 +6,15 @@ import {
 } from "@orz/fixtures/inbox.ts";
 import { Badge } from "@orz/ui/components/badge";
 import {
-  DropdownMenu,
   DropdownMenuCheckboxItem,
-  DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { Pane } from "@orz/ui/components/pane";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@orz/ui/components/tooltip";
+  Toolbar,
+  ToolbarButton,
+  ToolbarMenu,
+  ToolbarSpacer,
+} from "@orz/ui/components/toolbar";
 import {
   ArchiveIcon,
   InboxIcon,
@@ -27,26 +22,12 @@ import {
   StarIcon,
   TagIcon,
 } from "lucide-react";
-import { type ComponentProps, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 const thread = INBOX_THREADS.find(
   ({ id }) => id === "touch-sizes",
 ) as InboxThread;
-
-function IconButton({
-  label,
-  ...props
-}: ComponentProps<typeof ToolbarButton> & { label: string }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <ToolbarButton aria-label={label} {...props} />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 export function ThreadToolbar() {
   const [archived, setArchived] = useState(false);
@@ -59,75 +40,62 @@ export function ThreadToolbar() {
     });
   };
   return (
-    <TooltipProvider>
-      <div className="grid gap-3">
-        <Pane purpose="toolbar" className="flex items-center gap-0.5 px-1.5">
-          <IconButton
-            label={archived ? "Move to Inbox" : "Archive"}
-            onClick={() => move(!archived)}
-          >
-            {archived ? <InboxIcon /> : <ArchiveIcon />}
-          </IconButton>
-          <IconButton
-            label="Mark as unread"
-            onClick={() => toast("Conversation marked as unread")}
-          >
-            <MailIcon />
-          </IconButton>
-          <DropdownMenu>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <DropdownMenuTrigger asChild>
-                  <ToolbarButton aria-label="Labels">
-                    <TagIcon />
-                  </ToolbarButton>
-                </DropdownMenuTrigger>
-              </TooltipTrigger>
-              <TooltipContent>Labels</TooltipContent>
-            </Tooltip>
-            <DropdownMenuContent align="start" className="w-44">
-              <DropdownMenuLabel>Labels</DropdownMenuLabel>
-              {INBOX_LABELS.map((label) => (
-                <DropdownMenuCheckboxItem
-                  key={label}
-                  checked={labels.includes(label)}
-                  onCheckedChange={(on) =>
-                    setLabels((now) =>
-                      on ? [...now, label] : now.filter((x) => x !== label),
-                    )
-                  }
-                  onSelect={(event) => event.preventDefault()}
-                >
-                  <Badge variant="marker" color={INBOX_LABEL_COLORS[label]}>
-                    {label}
-                  </Badge>
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-          <IconButton
-            label="Star"
-            aria-pressed={starred}
-            className="ml-auto"
-            onClick={() => setStarred(!starred)}
-          >
-            <StarIcon className={starred ? "fill-current" : undefined} />
-          </IconButton>
-        </Pane>
-        <h3 className="font-semibold">{thread.subject}</h3>
-        <p className="flex flex-wrap gap-1">
-          {archived && <Badge>Archive</Badge>}
-          {labels.map((label) => (
-            <Badge
+    <div className="grid gap-3">
+      <Toolbar aria-label="Thread actions">
+        <ToolbarButton
+          aria-label={archived ? "Move to Inbox" : "Archive"}
+          onClick={() => move(!archived)}
+        >
+          {archived ? <InboxIcon /> : <ArchiveIcon />}
+        </ToolbarButton>
+        <ToolbarButton
+          aria-label="Mark as unread"
+          onClick={() => toast("Conversation marked as unread")}
+        >
+          <MailIcon />
+        </ToolbarButton>
+        <ToolbarMenu
+          icon={<TagIcon />}
+          label="Labels"
+          iconOnly
+          contentClassName="w-44"
+        >
+          <DropdownMenuLabel>Labels</DropdownMenuLabel>
+          {INBOX_LABELS.map((label) => (
+            <DropdownMenuCheckboxItem
               key={label}
-              variant="marker"
-              color={INBOX_LABEL_COLORS[label]}
+              checked={labels.includes(label)}
+              onCheckedChange={(on) =>
+                setLabels((now) =>
+                  on ? [...now, label] : now.filter((x) => x !== label),
+                )
+              }
+              onSelect={(event) => event.preventDefault()}
             >
-              {label}
-            </Badge>
+              <Badge variant="marker" color={INBOX_LABEL_COLORS[label]}>
+                {label}
+              </Badge>
+            </DropdownMenuCheckboxItem>
           ))}
-        </p>
-      </div>
-    </TooltipProvider>
+        </ToolbarMenu>
+        <ToolbarSpacer />
+        <ToolbarButton
+          aria-label="Star"
+          aria-pressed={starred}
+          onClick={() => setStarred(!starred)}
+        >
+          <StarIcon className={starred ? "fill-current" : undefined} />
+        </ToolbarButton>
+      </Toolbar>
+      <h3 className="font-semibold">{thread.subject}</h3>
+      <p className="flex flex-wrap gap-1">
+        {archived && <Badge>Archive</Badge>}
+        {labels.map((label) => (
+          <Badge key={label} variant="marker" color={INBOX_LABEL_COLORS[label]}>
+            {label}
+          </Badge>
+        ))}
+      </p>
+    </div>
   );
 }

@@ -14,6 +14,7 @@ export const meta = {
     "ui/Primitives/Toaster",
     "ui/FilterMenu",
     "ui/ThemeEditor",
+    "ui/Toolbar",
     "ui/Hooks/useScrollInsets",
     "ui/Hooks/useSlashShortcut",
     "ui-markdown/Markdown",
@@ -126,10 +127,11 @@ patterns, so an app keeps to these keys and adds no competing ones:
 
 <Example of={ThreadToolbar} />
 
-Do it without the mouse. Tab reaches each button once, and its tooltip says what it is. Enter or
-Space archives, and the button becomes **Move to Inbox** with the focus still on it. In **Labels**
-the arrow keys move, Space ticks a label and leaves the menu open, and Escape closes the menu and
-nothing else, with the focus back on its button. `/` here reaches this site's search.
+Do it without the mouse. Tab reaches the bar once and the arrow keys walk it, and each button's
+tooltip says what it is. Enter or Space archives, and the button becomes **Move to Inbox** with the
+focus still on it. In **Labels** the arrow keys move, Space ticks a label and leaves the menu open,
+and Escape closes the menu and nothing else, with the focus back on its button. `/` here reaches
+this site's search.
 
 **A single-key shortcut that acts can be turned off**
 ([SC 2.1.4](https://www.w3.org/TR/WCAG22/#character-key-shortcuts)): speech input types stray single
