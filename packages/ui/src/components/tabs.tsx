@@ -268,9 +268,10 @@ function TabsList({
                   ),
               pane
                 ? // The pane's row, which its tabs fold against; before it is
-                  // measured, cut off at the pane's edge.
+                  // measured, cut off at the pane's edge. As a card's head it
+                  // stands off the card's top edge as a header's words do.
                   cn(
-                    "w-full min-w-0",
+                    "w-full min-w-0 in-data-[slot=card]:pt-1",
                     (!folds || !measured) && "overflow-x-clip",
                   )
                 : !folds || !measured

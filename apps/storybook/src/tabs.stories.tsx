@@ -1,3 +1,4 @@
+import { Card } from "@orz/ui/components/card";
 import { FrameBar } from "@orz/ui/components/frame";
 import { Pane as PaneView } from "@orz/ui/components/pane";
 import {
@@ -261,6 +262,38 @@ export const Pane: Story = {
       </TabsContent>
       <TabsContent value="settings" className="p-3 text-ui">
         The settings panel.
+      </TabsContent>
+    </Tabs>
+  ),
+};
+
+/** A module on the page's ground, standing alone. */
+const withCardOnGround: Decorator = (Story) => (
+  <div className="max-w-md bg-ground p-4">
+    <Card>
+      <Story />
+    </Card>
+  </div>
+);
+
+/**
+ * `variant="pane"` as a card's whole content: a module whose tabs switch all it shows. The strip
+ * is the card's head, the panel the rest of the card.
+ */
+export const InCard: Story = {
+  args: { variant: "pane", defaultValue: "people" },
+  decorators: [withCardOnGround],
+  render: (args) => (
+    <Tabs {...args}>
+      <TabsList aria-label="Members">
+        <TabsTrigger value="people">People</TabsTrigger>
+        <TabsTrigger value="invitations">Invitations</TabsTrigger>
+      </TabsList>
+      <TabsContent value="people" className="p-3 text-ui">
+        Alice, Bob and Carol.
+      </TabsContent>
+      <TabsContent value="invitations" className="p-3 text-ui">
+        Two invitations waiting.
       </TabsContent>
     </Tabs>
   ),
