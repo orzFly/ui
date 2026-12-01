@@ -2,7 +2,15 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { EditorView } from "@codemirror/view";
+import { PROFILE } from "@orz/fixtures/account.ts";
 import { TASKS } from "@orz/fixtures/tasks.ts";
+import {
+  countByRole,
+  NOW,
+  PEOPLE,
+  WORKSPACES,
+  withoutTwoStep,
+} from "@orz/fixtures/workspace.ts";
 import { Toaster } from "@orz/ui/components/sonner";
 import type { Window as HappyWindow } from "happy-dom";
 import { act, type ComponentType } from "react";
@@ -1938,5 +1946,73 @@ describe("releases", () => {
       );
       unmount();
     }
+  });
+});
+
+describe("admin", () => {
+  describe("its data", () => {
+    const workspace = (id: string) => {
+      const found = WORKSPACES.find((each) => each.id === id);
+      if (!found) throw new Error(`no workspace ${id}`);
+      return found;
+    };
+    const DOCUMENTATION = /^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d{1,3}$/;
+
+    it("gives Platform team fourteen members and three invitations, one expired", () => {
+      const platform = workspace("platform-team");
+      expect(platform.members).toHaveLength(14);
+      expect(platform.invitations).toHaveLength(3);
+      expect(
+        platform.invitations.filter((each) => each.expiresAt <= NOW),
+      ).toHaveLength(1);
+      expect(countByRole(platform.members)).toEqual({
+        owner: 1,
+        admin: 2,
+        member: 9,
+        guest: 2,
+      });
+      expect(
+        withoutTwoStep(platform.members).map((each) => each.login),
+      ).toEqual(["bot-one", "erin", "heidi"]);
+    });
+
+    it("keeps alice as the account demos sign in as, and carol as Design guild's owner", () => {
+      expect(PEOPLE.alice.email).toBe(PROFILE.email);
+      expect(
+        workspace("design-guild").members.find((each) => each.role === "owner")
+          ?.login,
+      ).toBe("carol");
+      expect(
+        workspace("field-notes").members.map((each) => each.login),
+      ).toEqual(["alice"]);
+    });
+
+    it("names only documentation addresses, example.com mail and app.example hosts", () => {
+      for (const each of WORKSPACES) {
+        expect(each.host).toMatch(/^[a-z-]+\.app\.example$/);
+        for (const entry of each.audit) expect(entry.ip).toMatch(DOCUMENTATION);
+        for (const invitation of each.invitations) {
+          expect(invitation.email).toMatch(/@example\.com$/);
+        }
+        for (const member of each.members) {
+          expect(PEOPLE[member.login]?.email).toMatch(/@example\.com$/);
+        }
+      }
+    });
+
+    it("dates nothing after now but what expires and what renews", () => {
+      for (const each of WORKSPACES) {
+        const dates = [
+          each.createdAt,
+          ...each.members.flatMap((member) => member.lastActive ?? []),
+          ...each.invitations.map((invitation) => invitation.sentAt),
+          ...each.audit.map((entry) => entry.at),
+          ...each.invoices.map((invoice) => invoice.date),
+        ];
+        for (const date of dates) {
+          expect(date.getTime(), each.id).toBeLessThanOrEqual(NOW.getTime());
+        }
+      }
+    });
   });
 });
