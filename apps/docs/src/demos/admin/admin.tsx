@@ -62,7 +62,7 @@ export function Admin() {
   return (
     <TimestampProvider now={NOW}>
       <AdminContext.Provider value={value}>
-        <div className="flex h-full min-h-0 flex-col">
+        <div className="flex h-full min-h-0 flex-col text-ui">
           <TopBar />
           <Page
             draft={draft?.workspace === place.workspace ? draft.name : null}

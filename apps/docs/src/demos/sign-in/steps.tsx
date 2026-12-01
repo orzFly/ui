@@ -53,6 +53,23 @@ const ADMIN = hrefOf("/demos/admin/", import.meta.env.BASE_URL);
 const HOST = "platform.app.example";
 const NO_PASSKEY = `This browser has no passkey for ${HOST}.`;
 
+// Set when the reader moves to a step, so the step they reach takes the focus; the step the page
+// opens on, or is hydrated onto, does not.
+let moved = false;
+
+/** Whether the step on screen was reached by a move of the reader's; asks once. */
+export function takeMove(): boolean {
+  const was = moved;
+  moved = false;
+  return was;
+}
+
+/** Moves on to `next`: a link's plain click, or a step's form gone through. */
+export function advance(next: Step) {
+  moved = true;
+  setHash(next, { push: true });
+}
+
 /** A link to a step: a plain click moves there in place, any other opens it as a link does. */
 export function toStep(to: Step) {
   return {
@@ -60,13 +77,10 @@ export function toStep(to: Step) {
     onClick: (event: MouseEvent<HTMLAnchorElement>) => {
       if (!isPlainClick(event)) return;
       event.preventDefault();
-      setHash(to, { push: true });
+      advance(to);
     },
   };
 }
-
-/** Moves on to `next` once a step's form has gone through. */
-export const advance = (next: Step) => setHash(next, { push: true });
 
 /**
  * A field's value and the message under it. Once a message shows, each key checks again, so it
@@ -617,45 +631,45 @@ export function TwoStepStep({ onCode }: { onCode: () => void }) {
     onCode();
   };
   return (
-    <>
-      <form ref={form} noValidate onSubmit={submit} className="grid gap-4">
-        <div className="grid gap-2">
-          <Label htmlFor={field.id}>
-            {recovery ? "Recovery code" : "Code from your authenticator app"}
-          </Label>
-          {recovery ? (
-            <Input
-              {...backup.props}
-              name="recovery-code"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-            />
-          ) : (
-            <Input
-              {...app.props}
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              className="tabular-nums"
-            />
-          )}
-          {field.error && (
-            <FieldError id={field.errorId}>{field.error}</FieldError>
-          )}
-        </div>
+    <form ref={form} noValidate onSubmit={submit} className="grid gap-4">
+      <div className="grid gap-2">
+        <Label htmlFor={field.id}>
+          {recovery ? "Recovery code" : "Code from your authenticator app"}
+        </Label>
+        {recovery ? (
+          <Input
+            {...backup.props}
+            name="recovery-code"
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+          />
+        ) : (
+          <Input
+            {...app.props}
+            name="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            className="tabular-nums"
+          />
+        )}
+        {field.error && (
+          <FieldError id={field.errorId}>{field.error}</FieldError>
+        )}
+      </div>
+      <div className="grid gap-2">
         <Button type="submit">Continue</Button>
-      </form>
-      <Button
-        variant="link"
-        className="justify-self-center"
-        onClick={() => setRecovery(!recovery)}
-      >
-        {recovery
-          ? "Use your authenticator app instead"
-          : "Use a recovery code instead"}
-      </Button>
-    </>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setRecovery(!recovery)}
+        >
+          {recovery
+            ? "Use your authenticator app instead"
+            : "Use a recovery code instead"}
+        </Button>
+      </div>
+    </form>
   );
 }
 

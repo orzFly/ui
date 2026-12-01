@@ -327,7 +327,7 @@ export function Usage({ titleId }: { titleId: string }) {
           </>
         }
       />
-      <ModuleGrid className="@3xl:grid-cols-2">
+      <ModuleGrid className="items-start @3xl:grid-cols-2">
         <Seats link={false} />
         <Storage />
         <Billing />

@@ -8,7 +8,6 @@ import {
 } from "@orz/fixtures/workspace.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Card } from "@orz/ui/components/card";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import {
   DropdownMenu,
@@ -19,6 +18,7 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { EmptyState } from "@orz/ui/components/empty-state";
 import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+import { FrameBar } from "@orz/ui/components/frame";
 import {
   Table,
   TableBody,
@@ -431,18 +431,19 @@ export function Members({ titleId }: { titleId: string }) {
           )
         }
       />
-      <Card className="gap-0 py-0">
-        <Tabs
-          value={place.tab ?? "people"}
-          onValueChange={(tab) =>
-            go({
-              ...place,
-              tab: tab === "invitations" ? "invitations" : undefined,
-            })
-          }
-          className="gap-0"
-        >
-          <TabsList variant="line" className="w-full justify-start px-3">
+      {/* The tabs and their panels are one frame, the strip on its lid. */}
+      <Tabs
+        variant="framed"
+        value={place.tab ?? "people"}
+        onValueChange={(tab) =>
+          go({
+            ...place,
+            tab: tab === "invitations" ? "invitations" : undefined,
+          })
+        }
+      >
+        <FrameBar aria-label="Members">
+          <TabsList variant="line">
             <TabsTrigger value="people">
               People <Badge variant="outline">{ws.members.length}</Badge>
             </TabsTrigger>
@@ -451,14 +452,14 @@ export function Members({ titleId }: { titleId: string }) {
               <Badge variant="outline">{ws.invitations.length}</Badge>
             </TabsTrigger>
           </TabsList>
-          <TabsContent value="people">
-            <People />
-          </TabsContent>
-          <TabsContent value="invitations">
-            <Invitations onInvite={() => setInviting(true)} />
-          </TabsContent>
-        </Tabs>
-      </Card>
+        </FrameBar>
+        <TabsContent value="people">
+          <People />
+        </TabsContent>
+        <TabsContent value="invitations">
+          <Invitations onInvite={() => setInviting(true)} />
+        </TabsContent>
+      </Tabs>
       <InviteDialog open={inviting} onOpenChange={setInviting} />
     </>
   );

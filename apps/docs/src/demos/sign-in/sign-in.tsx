@@ -26,6 +26,7 @@ import {
   SsoStep,
   type Step,
   TwoStepStep,
+  takeMove,
 } from "./steps.tsx";
 
 const WORKSPACE = WORKSPACES[0];
@@ -80,12 +81,11 @@ export function SignIn() {
   const titleId = useId();
   const panel = useRef<HTMLElement>(null);
 
-  // A step reached from another one takes the focus to its first field, or to its title where
-  // it has none; the page's first step leaves the focus where the reader is.
-  const shown = useRef(step);
+  // A step the reader moves to takes the focus to its first field, or to its title where it has
+  // none; the step the page opens on leaves the focus where the reader is.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs as the step changes, which it reads from the DOM
   useEffect(() => {
-    if (shown.current === step) return;
-    shown.current = step;
+    if (!takeMove()) return;
     const target =
       panel.current?.querySelector<HTMLElement>(
         "input:not([hidden]):not([type=hidden])",
@@ -174,13 +174,13 @@ export function SignIn() {
           moves its top, and a short box scrolls it. */}
       <Pane
         purpose="app"
-        className="h-full overflow-y-auto md:flex md:flex-col md:items-center md:py-12"
+        className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center"
       >
         <Pane purpose="panel" asChild>
           <section
             ref={panel}
             aria-labelledby={titleId}
-            className="grid min-h-full content-start gap-6 px-4 py-6 md:min-h-0 md:w-[26rem] md:shrink-0 md:p-8"
+            className="grid min-h-full content-start gap-6 px-4 py-6 md:my-12 md:min-h-0 md:w-[26rem] md:shrink-0 md:p-8"
           >
             <header className="flex items-center gap-3">
               <WorkspaceMark name={WORKSPACE.name} size="lg" />

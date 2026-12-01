@@ -2026,6 +2026,7 @@ describe("sign-in", () => {
     expect(another?.getAttribute("href")).toBe("#another-account");
     await click(another);
     expect(location.hash).toBe("#another-account");
+    expect(document.activeElement).toBe(field(container, "Email"));
     await submit(container, "Sign in");
     const email = field(container, "Email");
     expect(email.getAttribute("aria-invalid")).toBe("true");
@@ -2097,6 +2098,13 @@ describe("sign-in", () => {
       );
       unmount();
     }
+  });
+
+  it("leaves the focus where it was on the step the page opens on", async () => {
+    history.replaceState(null, "", "/demos/sign-in/#another-account");
+    const container = await draw(SignIn, WIDTHS.desktop);
+    expect(title(container)).toBe("Sign in to Platform team");
+    expect(container.contains(document.activeElement)).toBe(false);
   });
 
   it("follows the code to a new password, or to a new account's first sign-in", async () => {

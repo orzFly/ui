@@ -306,7 +306,7 @@ function SetUp() {
   ];
   const done = steps.filter((step) => step.done).length;
   return (
-    <Card className="@3xl:col-span-2">
+    <Card className="@4xl:col-span-2">
       <CardHeader icon={<ListChecksIcon />}>
         <CardTitle>
           <h3>Set up {ws.name}</h3>
@@ -358,13 +358,13 @@ export function Overview({ titleId }: { titleId: string }) {
         facts={`${ws.name} · ${ws.host}`}
       />
       {isNew(ws) ? (
-        <ModuleGrid className="@3xl:grid-cols-3">
+        <ModuleGrid className="items-start @2xl:grid-cols-2 @4xl:grid-cols-3">
           <SetUp />
           <Seats />
         </ModuleGrid>
       ) : (
-        <ModuleGrid className="@3xl:grid-cols-3">
-          <ModuleGrid className="@3xl:col-span-2">
+        <ModuleGrid className="@2xl:grid-cols-2 @4xl:grid-cols-3">
+          <ModuleGrid className="@4xl:col-span-2">
             <RecentActivity />
             <MembersByRole />
           </ModuleGrid>
