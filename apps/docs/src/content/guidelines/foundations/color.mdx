@@ -9,6 +9,7 @@ export const meta = {
     "ui/Primitives/Badge",
     "ui/Primitives/Button",
     "ui/Primitives/DropdownMenu",
+    "ui/Primitives/Pane",
   ],
 };
 
@@ -59,7 +60,7 @@ the contrast of the pair in the theme you are looking at.
 | A card, a panel set off from the page | `bg-card` | `text-card-foreground` |
 | A menu, popover, dialog or sheet | `bg-popover` | `text-popover-foreground` |
 | A well, a code span, a quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
-| The app's side navigation, where it meets the window's edge | `bg-sidebar` | `text-sidebar-foreground` |
+| A sidebar set beside the rest on one sheet, as an app's is below `md` | `bg-sidebar` | `text-sidebar-foreground` |
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as current: a nav's current place | `bg-tint`, the primary's tint | `text-tint-ink` |
@@ -76,12 +77,14 @@ fill.
 
 <Example of={MailSurfaces} />
 
-The Mail demo in miniature, on the surfaces in the table: the folders on `sidebar`, **Compose** on
-`primary`, the current folder in the primary's tint, the open conversation on `accent`, names and dates on the page's
-`foreground` and `muted-foreground`, a code span on `muted`, and **More actions** opening on
+The Mail demo in miniature, on the surfaces in the table: the folders on the app's ground with no
+fill of their own (on `sidebar` below `md`, where the app is one sheet), **Compose** on `primary`,
+the current folder in the primary's tint, the open conversation on `accent`, names and dates on the
+page's `foreground` and `muted-foreground`, a code span on `muted`, and **More actions** opening on
 `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
-The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`.
+The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`, and
+a `Pane` decides when a sidebar is `bg-sidebar` ([Surfaces](/guidelines/foundations/surfaces/#panes)).
 Reach for the tokens yourself for the surfaces you build.
 
 ## Selected text
