@@ -309,8 +309,8 @@ describe("gallery", () => {
     const container = await draw();
     await type(filter(container), "hex");
     expect(shownNames(container)).toEqual([
-      "HexView",
       "HexEditor",
+      "HexView",
       "HexInspector",
     ]);
     expect(container.querySelector("#pkg-ui")).toBeNull();

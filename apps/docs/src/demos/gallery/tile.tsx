@@ -35,9 +35,11 @@ export type Span = "wide" | "tall" | "big";
 
 /**
  * How a tile's body holds its sample: centred in the cell, filling it from the top with the
- * cell's padding, or edge to edge in a box the cell sizes, which a viewer scrolls inside.
+ * cell's padding, edge to edge in a box the cell sizes, which a viewer scrolls inside, or edge to
+ * edge at its own height, which its row grows to (a player, whose picture's height follows the
+ * tile's width).
  */
-export type Fit = "center" | "fill" | "flush";
+export type Fit = "center" | "fill" | "flush" | "flow";
 
 export interface Tile {
   /** Its Storybook page's title, `ui-hex/HexEditor`: the tile's name and link come from it. */
@@ -75,6 +77,7 @@ const FIT: Record<Fit, string> = {
   center: "flex flex-wrap content-center items-center justify-center gap-2 p-3",
   fill: "grid content-start gap-2 p-3",
   flush: "",
+  flow: "",
 };
 
 function Fallback() {

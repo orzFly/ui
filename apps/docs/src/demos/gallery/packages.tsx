@@ -338,7 +338,7 @@ function AttachmentViewerProviderBody() {
 }
 
 function AudioPlayerBody() {
-  return <AudioPlayer src={toneUrl} title="tone.ogg" />;
+  return <AudioPlayer src={toneUrl} title="tone.ogg" className="w-full" />;
 }
 
 function ContentBody() {
@@ -418,7 +418,7 @@ function HexViewBody() {
   return (
     <HexView
       source={PNG}
-      rows={10}
+      rows={3}
       columns={16}
       groupSize={8}
       frame={false}
@@ -570,25 +570,25 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-content/AttachmentList", "tall", AttachmentListBody),
   viewer("ui-content/Content", "tall", ContentBody),
   viewer("ui-content/DocumentCard", "tall", DocumentCardBody),
-  viewer("ui-content/VideoPlayer", "tall", VideoPlayerBody),
-  viewer("ui-content/AudioPlayer", "wide", AudioPlayerBody, { fit: "fill" }),
-  viewer("ui-content/ContentFrame", "wide", ContentFrameBody),
   viewer("ui-content/ContentTitleBar", "wide", ContentTitleBarBody, {
     lends: true,
   }),
-  viewer("ui-content/AttachmentLink", undefined, AttachmentLinkBody, {
+  viewer("ui-content/AudioPlayer", "wide", AudioPlayerBody, { fit: "center" }),
+  viewer("ui-content/ContentFrame", "wide", ContentFrameBody),
+  viewer("ui-content/AttachmentLink", "wide", AttachmentLinkBody, {
     fit: "center",
   }),
+  viewer("ui-content/VideoPlayer", undefined, VideoPlayerBody, { fit: "flow" }),
   viewer(
     "ui-content/AttachmentViewerProvider",
     undefined,
     AttachmentViewerProviderBody,
     { fit: "center" },
   ),
-  viewer("ui-hex/HexView", "big", HexViewBody),
   viewer("ui-hex/HexEditor", "big", HexEditorBody),
-  viewer("ui-hex/Content", undefined, HexContentBody),
-  viewer("ui-hex/HexInspector", undefined, HexInspectorBody),
+  viewer("ui-hex/HexView", "wide", HexViewBody),
+  viewer("ui-hex/Content", "tall", HexContentBody),
+  viewer("ui-hex/HexInspector", "wide", HexInspectorBody),
   viewer("ui-json/JsonView", "big", JsonViewBody, { lends: true }),
   viewer("ui-json/Content", "tall", JsonContentBody),
   viewer("ui-mail/MailMessage", "big", MailMessageBody),

@@ -36,10 +36,15 @@ const COLUMNS: Record<string, number> = {
   "ui-mermaid": 5,
 };
 
+const wide = (tile: Tile) => tile.span === "wide" || tile.span === "big";
+const tall = (tile: Tile) => tile.span === "tall" || tile.span === "big";
+
 /**
  * A section's share of its line, as wide as its columns and growing with the rest to fill it,
  * and its grid, which keeps to those columns however wide it grows, so the tiles widen rather
- * than leave a column empty.
+ * than leave a column empty. The columns are as few as fill the rows the tiles need: a filter
+ * that leaves eight cells of a five-column package draws them as two rows of four, not as two
+ * rows of five with a hole.
  */
 function layoutOf(
   dir: string,
@@ -52,11 +57,14 @@ function layoutOf(
       columns: "repeat(auto-fill, minmax(15rem, 1fr))",
     };
   }
+  const across = tiles.reduce((sum, tile) => sum + (wide(tile) ? 2 : 1), 0);
   const cells = tiles.reduce(
-    (sum, tile) => sum + (tile.span === "wide" || tile.span === "big" ? 2 : 1),
+    (sum, tile) => sum + (wide(tile) ? 2 : 1) * (tall(tile) ? 2 : 1),
     0,
   );
-  const k = Math.max(1, Math.min(wanted, cells));
+  const most = Math.max(1, Math.min(wanted, across));
+  const rows = Math.ceil(cells / most);
+  const k = Math.max(tiles.some(wide) ? 2 : 1, Math.ceil(cells / rows));
   const gaps = `${k - 1} * var(--spacing-module)`;
   return {
     flex: `${k} 1 calc(${k} * 15rem + ${gaps})`,
