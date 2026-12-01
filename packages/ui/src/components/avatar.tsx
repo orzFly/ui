@@ -18,6 +18,17 @@ function Avatar({
       data-slot="avatar"
       data-size={size}
       data-shape={shape}
+      // ARIA allows no name on a role-less span, and a reader that drops it
+      // reads the initials instead. As an image the initials and the badge
+      // are presentational, so the name is read on its own. An unnamed
+      // avatar keeps no role: a nameless image is worse than its initials.
+      // One drawn as another element (`asChild`, a link) keeps that
+      // element's role, which the name then labels.
+      role={
+        !props.asChild && (props["aria-label"] || props["aria-labelledby"])
+          ? "img"
+          : undefined
+      }
       className={cn(
         "group/avatar relative flex size-8 shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
         "data-[shape=circle]:rounded-full data-[shape=circle]:after:rounded-full data-[shape=square]:rounded-item data-[shape=square]:after:rounded-item raymond:rounded-none raymond:after:rounded-none raymond:after:border-0 raymond:after:mix-blend-normal raymond:after:shadow-sunken raymond:data-[size=sm]:size-4",

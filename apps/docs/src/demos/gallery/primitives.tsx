@@ -176,8 +176,12 @@ function AvatarBody() {
         </AvatarBadge>
       </Avatar>
       <AvatarGroup>
-        {["BO", "NE", "CA"].map((initials) => (
-          <Avatar key={initials}>
+        {[
+          ["BO", "bob"],
+          ["NE", "newcomer"],
+          ["CA", "carol"],
+        ].map(([initials, name]) => (
+          <Avatar key={initials} aria-label={name}>
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         ))}

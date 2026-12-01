@@ -91,8 +91,12 @@ export const Group: Story = {
     <div className="flex flex-col gap-3">
       {SIZES.map((size) => (
         <AvatarGroup key={size}>
-          {["AL", "BO", "NE"].map((initials) => (
-            <Avatar {...args} key={initials} size={size}>
+          {[
+            ["AL", "alice"],
+            ["BO", "bob"],
+            ["NE", "newcomer"],
+          ].map(([initials, name]) => (
+            <Avatar {...args} key={initials} size={size} aria-label={name}>
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
           ))}
