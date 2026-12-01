@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   formatTime,
@@ -30,6 +30,36 @@ function renderBar(props: Partial<MediaControlsProps> = {}) {
 }
 
 const seekThumb = () => screen.getByRole("slider", { name: "Seek" });
+
+/**
+ * The bar's widths, `touch:` marking the touch one, below which `el`'s
+ * classes set `display`. The geometry itself needs a browser; this holds the
+ * classes that make it.
+ */
+function foldsBelow(el: Element, display: string): string[] {
+  const end = `/media-controls:${display}`;
+  return el.className
+    .split(/\s+/)
+    .filter((name) => name.endsWith(end))
+    .map((name) => name.slice(0, -end.length).replace("@max-", ""))
+    .sort();
+}
+
+/** The widths, in rem, below which `el` hides on a fine pointer and on touch. */
+function hiddenBelow(el: Element) {
+  const [fine, touch] = foldsBelow(el, "hidden").map((width) =>
+    Number(/\[([\d.]+)rem\]/.exec(width)?.[1]),
+  );
+  return { fine, touch };
+}
+
+function openMore() {
+  fireEvent.pointerDown(screen.getByRole("button", { name: "More controls" }), {
+    button: 0,
+    pointerType: "mouse",
+  });
+  return screen.findByRole("menu");
+}
 
 /** Radix reads the pointer against the root's box, which happy-dom leaves empty. */
 function sizeSeekTrack(width: number) {
@@ -115,7 +145,7 @@ describe("MediaControls", () => {
     expect(pictureInPicture.onToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("names play, picture in picture and full screen in a tooltip each", () => {
+  it("names play, picture in picture, the ⋯ and full screen in a tooltip each", () => {
     renderBar({
       fullscreen: { active: false, onToggle: vi.fn() },
       pictureInPicture: { active: false, onToggle: vi.fn() },
@@ -124,7 +154,12 @@ describe("MediaControls", () => {
       [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
         (tooltip) => tooltip.firstChild?.textContent,
       );
-    for (const name of ["Play", "Picture in picture", "Full screen"]) {
+    for (const name of [
+      "Play",
+      "Picture in picture",
+      "More controls",
+      "Full screen",
+    ]) {
       act(() => screen.getByRole("button", { name }).focus());
       expect(tooltips()).toContain(name);
     }
@@ -248,6 +283,118 @@ describe("MediaControls", () => {
     expect(options).toEqual(["0.5×", "1×", "1.5×", "2×", "3×", "4×"]);
   });
 
+  describe("narrow", () => {
+    const ends = () => ({
+      fullscreen: { active: false, onToggle: vi.fn() },
+      pictureInPicture: { active: true, onToggle: vi.fn() },
+    });
+
+    it("folds the speed and picture in picture into the ⋯ at the widths it shows at, and never full screen", () => {
+      renderBar(ends());
+      const more = screen.getByRole("button", { name: "More controls" });
+      expect(more.className.split(/\s+/)).toContain("hidden");
+      const shown = foldsBelow(more, "inline-flex");
+      expect(shown).toHaveLength(2);
+      expect(shown.filter((width) => width.startsWith("touch:"))).toHaveLength(
+        1,
+      );
+      for (const inline of [
+        screen.getByRole("combobox", { name: "Speed" }),
+        screen.getByRole("button", { name: "Picture in picture" }),
+      ]) {
+        expect(foldsBelow(inline, "hidden")).toEqual(shown);
+      }
+      expect(
+        foldsBelow(
+          screen.getByRole("button", { name: "Full screen" }),
+          "hidden",
+        ),
+      ).toEqual([]);
+    });
+
+    it("folds the volume first, then the speed, and drops the length last, each wider on touch", () => {
+      renderBar({
+        ...ends(),
+        volume: { level: 1, muted: false, onLevel: vi.fn(), onMute: vi.fn() },
+      });
+      const volume = hiddenBelow(
+        document.querySelector('[data-slot="media-volume"]') as Element,
+      );
+      const speed = hiddenBelow(
+        screen.getByRole("combobox", { name: "Speed" }),
+      );
+      const length = hiddenBelow(screen.getByText("/ 1:00"));
+      for (const pointer of ["fine", "touch"] as const) {
+        expect(volume[pointer]).toBeGreaterThan(speed[pointer]);
+        expect(speed[pointer]).toBeGreaterThan(length[pointer]);
+      }
+      for (const part of [volume, speed, length]) {
+        expect(part.touch).toBeGreaterThan(part.fine);
+      }
+    });
+
+    it("folds a bar with one key beside the speed, as an audio player's, narrower than a video's", () => {
+      const speed = () =>
+        hiddenBelow(screen.getByRole("combobox", { name: "Speed" }));
+      const volume = {
+        level: 1,
+        muted: false,
+        onLevel: vi.fn(),
+        onMute: vi.fn(),
+      };
+      const audioBar = renderBar({ volume });
+      const audio = speed();
+      audioBar.unmount();
+      renderBar({ ...ends(), volume });
+      const video = speed();
+      for (const pointer of ["fine", "touch"] as const) {
+        expect(video[pointer]).toBeGreaterThan(audio[pointer]);
+      }
+    });
+
+    it("offers the speeds in the ⋯, checks the current one and picks another", async () => {
+      const host = document.createElement("div");
+      document.body.append(host);
+      const { onSpeed } = renderBar({ speed: 3, portal: host });
+      const menu = await openMore();
+      expect(host.contains(menu)).toBe(true);
+      const speeds = within(menu).getByRole("group", { name: "Speed" });
+      expect(
+        within(speeds)
+          .getAllByRole("menuitemradio")
+          .map((item) => item.textContent),
+      ).toEqual(["0.5×", "1×", "1.5×", "2×", "3×", "4×"]);
+      expect(
+        within(speeds)
+          .getByRole("menuitemradio", { name: "3×" })
+          .getAttribute("aria-checked"),
+      ).toBe("true");
+      fireEvent.click(
+        within(speeds).getByRole("menuitemradio", { name: "2×" }),
+      );
+      expect(onSpeed).toHaveBeenCalledWith(2);
+      host.remove();
+    });
+
+    it("offers picture in picture in the ⋯, checked while on", async () => {
+      const props = ends();
+      renderBar(props);
+      const menu = await openMore();
+      const pip = within(menu).getByRole("menuitemcheckbox", {
+        name: "Picture in picture",
+      });
+      expect(pip.getAttribute("aria-checked")).toBe("true");
+      fireEvent.click(pip);
+      expect(props.pictureInPicture.onToggle).toHaveBeenCalledTimes(1);
+    });
+
+    it("leaves picture in picture out of the ⋯ when the bar has none", async () => {
+      renderBar();
+      const menu = await openMore();
+      expect(within(menu).queryByRole("menuitemcheckbox")).toBeNull();
+    });
+  });
+
   describe("volume", () => {
     const volume = (
       over: Partial<NonNullable<MediaControlsProps["volume"]>>,
@@ -261,14 +408,17 @@ describe("MediaControls", () => {
 
     it("renders the inline group and the popover trigger, one for each width", () => {
       renderBar({ volume: volume({}) });
-      const inline = document.querySelector('[data-slot="media-volume"]');
-      expect(inline?.className).toMatch(/\bhidden\b/);
-      expect(inline?.className).toMatch(/@sm\/media-controls:flex/);
+      const inline = document.querySelector(
+        '[data-slot="media-volume"]',
+      ) as Element;
       expect(
-        inline?.querySelector('[role="slider"][aria-label="Volume"]'),
+        inline.querySelector('[role="slider"][aria-label="Volume"]'),
       ).not.toBeNull();
       const trigger = screen.getByRole("button", { name: "Volume" });
-      expect(trigger.className).toMatch(/@sm\/media-controls:hidden/);
+      expect(trigger.className.split(/\s+/)).toContain("hidden");
+      const folded = foldsBelow(trigger, "inline-flex");
+      expect(folded).toHaveLength(2);
+      expect(foldsBelow(inline, "hidden")).toEqual(folded);
     });
 
     it("reports a new level and a mute from the inline group", () => {

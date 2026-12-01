@@ -363,8 +363,14 @@ function DropdownMenuContent({
   avoidCollisions,
   onCloseAutoFocus,
   onPointerDownOutside,
+  container,
   ...props
-}: React.ComponentProps<typeof DropdownMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
+  /** Where the menu is portalled. Default `document.body`; an element in fullscreen needs its own. */
+  container?: React.ComponentProps<
+    typeof DropdownMenuPrimitive.Portal
+  >["container"];
+}) {
   const menu = useContext(OpenContext);
   const sheet = menu?.sheet ?? false;
   const titleId = useId();
@@ -435,7 +441,7 @@ function DropdownMenuContent({
       })
     : null;
   return (
-    <DropdownMenuPrimitive.Portal>
+    <DropdownMenuPrimitive.Portal container={container}>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         ref={surfaceRef}

@@ -59,9 +59,11 @@ const BUTTON_KEYS = new Set([" ", "Enter"]);
 
 function ownsKey(target: EventTarget, key: string): boolean {
   if (!(target instanceof Element)) return false;
+  // The ⋯ menu and the speed list by their surfaces too: on a phone each is a
+  // sheet, whose title bar and its Close sit outside the menu or the list.
   if (
     target.closest(
-      "input, textarea, [role=combobox], [role=listbox], [role=option]",
+      "input, textarea, [role=combobox], [role=listbox], [role=option], [role=menu], [data-slot=dropdown-menu-content], [data-slot=select-content]",
     ) !== null
   ) {
     return true;

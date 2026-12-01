@@ -51,6 +51,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   for (const name of [
     "fullscreenEnabled",
     "pictureInPictureEnabled",
@@ -240,6 +241,61 @@ describe("VideoPlayer", () => {
       expect(fireEvent.keyDown(mute, { key: " " })).toBe(true);
       expect(play).not.toHaveBeenCalled();
     });
+
+    it("leaves keys to the bar's open ⋯ menu", async () => {
+      const { video } = setup();
+      fireEvent.pointerDown(
+        screen.getByRole("button", { name: "More controls" }),
+        { button: 0, pointerType: "mouse" },
+      );
+      const item = await screen.findByRole("menuitemradio", { name: "2×" });
+      for (const key of ["k", "m", "7", "ArrowLeft"]) {
+        fireEvent.keyDown(item, { key });
+      }
+      expect(play).not.toHaveBeenCalled();
+      expect(video.muted).toBe(false);
+      expect(video.currentTime).toBe(20);
+    });
+
+    it.each([
+      [
+        "⋯ menu",
+        () =>
+          fireEvent.pointerDown(
+            screen.getByRole("button", { name: "More controls" }),
+            { button: 0, pointerType: "mouse" },
+          ),
+      ],
+      [
+        "speed list",
+        () =>
+          fireEvent.keyDown(screen.getByRole("combobox", { name: "Speed" }), {
+            key: "Enter",
+          }),
+      ],
+    ])(
+      "leaves keys to the %s's sheet on a phone, its Close included",
+      async (_, open) => {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+          matches: false,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }));
+        const { video, requestFullscreen } = setup();
+        open();
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet.getAttribute("data-form")).toBe("sheet");
+        const close = screen.getByRole("button", { name: "Close" });
+        for (const key of ["k", "m", "7", "f"]) {
+          fireEvent.keyDown(close, { key });
+        }
+        expect(play).not.toHaveBeenCalled();
+        expect(video.muted).toBe(false);
+        expect(video.currentTime).toBe(20);
+        expect(requestFullscreen).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it("offers picture-in-picture and fullscreen only where the document does", () => {

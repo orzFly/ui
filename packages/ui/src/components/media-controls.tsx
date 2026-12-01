@@ -1,4 +1,5 @@
 import {
+  EllipsisIcon,
   Maximize,
   Minimize,
   Pause,
@@ -10,6 +11,16 @@ import {
 import { useState } from "react";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "./dropdown-menu.tsx";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover.tsx";
 import {
   Select,
@@ -31,6 +42,46 @@ export const MEDIA_SPEEDS = [0.5, 1, 1.5, 2, 4] as const;
 
 /** Seconds per step of the seek track, an arrow key's worth. */
 const STEP = 0.1;
+
+/**
+ * Where the bar folds, so full screen never runs off its end: first the
+ * volume to one key, then the speed and picture in picture into a ⋯, then the
+ * length after the time. Each pair renders both forms and a container query
+ * shows one, so the bar never measures itself and the first paint is already
+ * right; the hidden one is display: none, out of the tab order and the
+ * accessibility tree. The widths are what the bar needs with an hour-long
+ * duration, wider on touch, where every key keeps its touch room, and grow
+ * with the keys beside the speed: one, as an audio player or a recording has,
+ * or a video's volume, picture in picture and full screen.
+ */
+const FOLDS = {
+  one: {
+    volumeWide:
+      "@max-[24rem]/media-controls:hidden touch:@max-[24.75rem]/media-controls:hidden",
+    volumeKey:
+      "hidden @max-[24rem]/media-controls:inline-flex touch:@max-[24.75rem]/media-controls:inline-flex",
+    inline:
+      "@max-[19rem]/media-controls:hidden touch:@max-[20.5rem]/media-controls:hidden",
+    folded:
+      "hidden @max-[19rem]/media-controls:inline-flex touch:@max-[20.5rem]/media-controls:inline-flex",
+    length:
+      "@max-[17rem]/media-controls:hidden touch:@max-[19.5rem]/media-controls:hidden",
+  },
+  three: {
+    volumeWide:
+      "@max-[27rem]/media-controls:hidden touch:@max-[30.5rem]/media-controls:hidden",
+    volumeKey:
+      "hidden @max-[27rem]/media-controls:inline-flex touch:@max-[30.5rem]/media-controls:inline-flex",
+    inline:
+      "@max-[23rem]/media-controls:hidden touch:@max-[26.5rem]/media-controls:hidden",
+    folded:
+      "hidden @max-[23rem]/media-controls:inline-flex touch:@max-[26.5rem]/media-controls:inline-flex",
+    length:
+      "@max-[19rem]/media-controls:hidden touch:@max-[22rem]/media-controls:hidden",
+  },
+} as const;
+
+type Folds = (typeof FOLDS)[keyof typeof FOLDS];
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -71,7 +122,7 @@ export type MediaControlsProps = {
   onSeek: (time: number) => void;
   onSpeed: (speed: number) => void;
   disabled?: boolean;
-  /** Where the popovers, the speed list and the tooltips portal: the frame, while it fills the screen. */
+  /** Where the popovers, the speed list, the ⋯ menu and the tooltips portal: the frame, while it fills the screen. */
   portal?: HTMLElement | null;
   /** Ticks over the seek track; each seeks to its time. */
   markers?: readonly MediaMarker[];
@@ -95,7 +146,8 @@ export type MediaControlsProps = {
 /**
  * The control bar under a media frame: play, time, seek, volume, speed, picture-in-picture and
  * full screen. It holds no media of its own; the player passes the values in and acts on the
- * callbacks.
+ * callbacks. Narrow, it folds rather than run past its end: the volume to one key, then the speed
+ * and picture-in-picture into a ⋯ before full screen, then the length after the time.
  */
 export function MediaControls({
   playing,
@@ -126,6 +178,10 @@ export function MediaControls({
     : [...MEDIA_SPEEDS, speed].sort((a, b) => a - b);
   const play = playing ? "Pause" : "Play";
   const screenName = fullscreen?.active ? "Exit full screen" : "Full screen";
+  const keys = [volume, pictureInPicture, fullscreen].filter(
+    (key) => key !== undefined,
+  ).length;
+  const folds = keys > 1 ? FOLDS.three : FOLDS.one;
   return (
     <TooltipProvider>
       <div
@@ -158,7 +214,7 @@ export function MediaControls({
         <span className="shrink-0 tabular-nums">
           {formatTime(shown, long)}
           {known && (
-            <span className="text-muted-foreground">
+            <span className={cn("text-muted-foreground", folds.length)}>
               {` / ${formatTime(duration, long)}`}
             </span>
           )}
@@ -228,7 +284,12 @@ export function MediaControls({
             ))}
         </div>
         {volume !== undefined && (
-          <VolumeControl volume={volume} disabled={disabled} portal={portal} />
+          <VolumeControl
+            volume={volume}
+            disabled={disabled}
+            portal={portal}
+            folds={folds}
+          />
         )}
         <Select
           value={String(speed)}
@@ -238,7 +299,10 @@ export function MediaControls({
           <SelectTrigger
             size="sm"
             aria-label="Speed"
-            className="h-control-sm px-2 text-ui-sm tabular-nums"
+            className={cn(
+              "h-control-sm px-2 text-ui-sm tabular-nums",
+              folds.inline,
+            )}
           >
             <SelectValue />
           </SelectTrigger>
@@ -259,12 +323,60 @@ export function MediaControls({
               disabled={disabled}
               aria-label="Picture in picture"
               aria-pressed={pictureInPicture.active}
+              className={folds.inline}
               onClick={pictureInPicture.onToggle}
             >
               <PictureInPicture2 />
             </Button>
           </CommandTooltip>
         )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <CommandTooltip enabled text="More controls" container={portal}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                disabled={disabled}
+                aria-label="More controls"
+                data-slot="media-more"
+                className={folds.folded}
+              >
+                <EllipsisIcon />
+              </Button>
+            </CommandTooltip>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent
+            container={portal}
+            side="top"
+            align="end"
+            className="w-auto min-w-44"
+          >
+            <DropdownMenuLabel>Speed</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              aria-label="Speed"
+              value={String(speed)}
+              onValueChange={(value) => onSpeed(Number(value))}
+            >
+              {speeds.map((s) => (
+                <DropdownMenuRadioItem key={s} value={String(s)}>
+                  {s}×
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            {pictureInPicture !== undefined && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuCheckboxItem
+                  checked={pictureInPicture.active}
+                  onCheckedChange={() => pictureInPicture.onToggle()}
+                >
+                  Picture in picture
+                </DropdownMenuCheckboxItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {fullscreen !== undefined && (
           <CommandTooltip enabled text={screenName} container={portal}>
             <Button
@@ -288,10 +400,12 @@ function VolumeControl({
   volume,
   disabled,
   portal,
+  folds,
 }: {
   volume: NonNullable<MediaControlsProps["volume"]>;
   disabled: boolean;
   portal?: HTMLElement | null;
+  folds: Folds;
 }) {
   const silent = volume.muted || volume.level === 0;
   const level = volume.muted ? 0 : volume.level;
@@ -310,14 +424,11 @@ function VolumeControl({
   const onValueChange = ([value]: number[]) => {
     if (value !== undefined) volume.onLevel(value);
   };
-  // Both groups render and a container query shows one, so the bar never
-  // measures itself and the first paint is already right; the hidden one is
-  // display: none, out of the tab order and the accessibility tree.
   return (
     <>
       <div
         data-slot="media-volume"
-        className="hidden shrink-0 items-center gap-1 @sm/media-controls:flex"
+        className={cn("flex shrink-0 items-center gap-1", folds.volumeWide)}
       >
         {mute}
         <Slider
@@ -341,7 +452,7 @@ function VolumeControl({
             disabled={disabled}
             aria-label="Volume"
             data-slot="media-volume-trigger"
-            className="@sm/media-controls:hidden"
+            className={folds.volumeKey}
           >
             {silent ? <VolumeX /> : <Volume2 />}
           </Button>

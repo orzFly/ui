@@ -465,6 +465,25 @@ describe("AsciinemaPlayer", () => {
       expect(second.keys).toEqual([" ", "]"]);
       expect(player.keys).toEqual([]);
     });
+
+    it("leaves keys pressed in the bar's ⋯ menu to the menu", async () => {
+      mount(<AsciinemaPlayer cast={CAST} />);
+      await built();
+      fireEvent.pointerDown(
+        await screen.findByRole("button", { name: "More controls" }),
+        { button: 0, pointerType: "mouse" },
+      );
+      const item = await screen.findByRole("menuitemradio", { name: "2×" });
+      const reached: string[] = [];
+      item.addEventListener("keydown", (event) => reached.push(event.key));
+      for (const key of ["f", "?", "k", "m"]) {
+        await act(async () => {
+          fireEvent.keyDown(item, { key });
+        });
+      }
+      expect(fullscreenElement).toBeNull();
+      expect(reached).toEqual(["f", "?", "k", "m"]);
+    });
   });
 
   it("hides the fullscreen button where fullscreen is not available", async () => {
