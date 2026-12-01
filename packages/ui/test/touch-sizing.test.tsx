@@ -205,10 +205,23 @@ describe("touch sizes", () => {
     // What a 16px radio leaves of the spacing; under raymond a 12px one.
     expect(classesOf(screen.getByRole("radiogroup"))).toEqual(
       expect.arrayContaining([
-        "touch:gap-[calc(var(--spacing-touch)-1rem)]",
-        "raymond:touch:gap-[calc(var(--spacing-touch)-0.75rem)]",
+        "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
+        "raymond:touch:gap-y-[calc(var(--spacing-touch)-0.75rem)]",
       ]),
     );
+  });
+
+  // A style's or a pointer's gap outranks a caller's plain one, so on both
+  // axes it would stand a row of radios each against the label before it.
+  it("RadioGroup leaves the gap between options in a row to its caller", () => {
+    render(
+      <RadioGroup aria-label="R" className="flex gap-x-4">
+        <RadioGroupItem value="a" aria-label="A" />
+      </RadioGroup>,
+    );
+    const classes = classesOf(screen.getByRole("radiogroup"));
+    expect(classes).toContain("gap-x-4");
+    expect(classes.filter((c) => /:gap-(?!y-)/.test(c))).toEqual([]);
   });
 
   it("Input draws its 16px text, which iOS does not zoom, in a field tall enough for it", () => {

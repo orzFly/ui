@@ -74,6 +74,12 @@ describe("sizes", () => {
     expect(
       gap("grid gap-3 touch:gap-[calc(var(--spacing-touch)-1rem)]", coarse),
     ).toBe(20);
+    expect(
+      gap("grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)]", coarse),
+    ).toBe(20);
+    expect(
+      gap("grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)]"),
+    ).toBe(12);
     expect(ms("animate-in duration-200")).toBe(200);
     expect(ms("data-open:animate-in fade-in-0")).toBe(
       css.animateDefault * 1000,
