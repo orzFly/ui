@@ -74,6 +74,18 @@ describe("VideoPlayer", () => {
     expect(play).toHaveBeenCalledTimes(1);
   });
 
+  it("stands its picture on black under every style", () => {
+    render(<VideoPlayer src="clip.webm" title="clip.webm" />);
+    const frame = document.querySelector<HTMLElement>(
+      '[data-slot="video-player"]',
+    );
+    expect(frame?.classList).toContain("bg-black");
+    // Raymond's window-coloured well gives way to it, or a picture filling
+    // the screen would stand between bars of the window's colour.
+    expect(frame?.classList).toContain("raymond:bg-black");
+    expect(frame?.classList).not.toContain("raymond:bg-(--window)");
+  });
+
   it("follows play and pause", () => {
     render(<VideoPlayer src="clip.webm" title="clip.webm" />);
     const video = media();
@@ -278,6 +290,18 @@ describe("VideoPlayer", () => {
     fire(media(), "error");
     expect(screen.getByText("This browser can't play this file.")).toBeTruthy();
     expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("stands the message for a file it can't play on the frame's own ground", () => {
+    render(<VideoPlayer src="clip.avi" title="clip.avi" />);
+    fire(media(), "error");
+    const frame = document.querySelector<HTMLElement>(
+      '[data-slot="video-player"]',
+    );
+    // With no picture there is nothing to stand on black, and muted text on
+    // black would barely read, under raymond least of all.
+    expect(frame?.classList).not.toContain("bg-black");
+    expect(frame?.classList).not.toContain("raymond:bg-black");
   });
 });
 

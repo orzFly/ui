@@ -269,6 +269,9 @@ describe("AsciinemaPlayer", () => {
     expect(frame?.dataset.slot).toBe("content-frame");
     expect(frame?.classList).toContain("bg-terminal-background");
     expect(frame?.classList).not.toContain("bg-card");
+    // Under every style: raymond's window-coloured well gives way to it.
+    expect(frame?.classList).toContain("raymond:bg-terminal-background");
+    expect(frame?.classList).not.toContain("raymond:bg-(--window)");
   });
 
   it("rebuilds on a new terminal theme, at the same time and still playing", async () => {

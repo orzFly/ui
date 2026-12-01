@@ -199,14 +199,17 @@ function MediaFrame({
   return (
     // A block in a document as any other is, and the keys reach it from the
     // controls and the picture inside, which carry the roles. A video's
-    // picture stands on black; filling the screen, the frame has no edge.
+    // picture stands on black under every style, raymond's window-coloured
+    // well included; a video it cannot play has no picture, and its message
+    // reads on the frame's own ground, where muted text holds its contrast.
+    // Filling the screen, the frame has no edge.
     <ContentFrame
       ref={frameRef}
       data-slot={video ? "video-player" : "audio-player"}
       title={title}
       className={cn(
         "[&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
-        video && "bg-black",
+        video && !media.failed && "bg-black raymond:bg-black",
         fullscreen && "flex flex-col",
         className,
       )}

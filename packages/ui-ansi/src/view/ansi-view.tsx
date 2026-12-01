@@ -1100,11 +1100,12 @@ export function AnsiView({
       </ContentHeader>
     );
     // A block like any other: the terminal's ground is inside the frame,
-    // under the header's band.
+    // under the header's band, under every style; raymond's well would
+    // otherwise take the window's colour behind the terminal's text.
     return (
       <ContentFrame
         className={cn(
-          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground",
+          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground raymond:bg-terminal-background",
           TERMINAL_TEXT,
           className,
         )}

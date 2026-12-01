@@ -739,6 +739,11 @@ describe("AnsiView chrome details", () => {
     const root = container.firstElementChild as HTMLElement;
     expect(root.dataset.slot).toBe("content-frame");
     expect(root.className).toContain("ansi-view");
+    // On the terminal's ground under every style: raymond's window-coloured
+    // well gives way to it.
+    expect(root.classList).toContain("bg-terminal-background");
+    expect(root.classList).toContain("raymond:bg-terminal-background");
+    expect(root.classList).not.toContain("raymond:bg-(--window)");
     const header = screen.getByRole("toolbar", { name: "build.log" });
     expect(header.dataset.slot).toBe("content-header");
     // The view's data size is not the bar's.
