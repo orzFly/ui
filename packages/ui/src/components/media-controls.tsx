@@ -122,7 +122,7 @@ export function MediaControls({
         // around the bar clips; its end buttons' own margins leave the room
         // at its sides.
         className={cn(
-          "@container/media-controls flex items-center gap-2 border-t border-key-edge bg-key px-2 py-1 text-foreground text-ui-sm shadow-raised [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--media-band)] touch:min-h-touch raymond:bg-card raymond:text-card-foreground",
+          "@container/media-controls flex items-center gap-2 border-t border-border bg-key px-2 py-1 text-foreground text-ui-sm shadow-raised [--media-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--media-band)] touch:min-h-touch raymond:bg-card raymond:text-card-foreground",
           className,
         )}
       >

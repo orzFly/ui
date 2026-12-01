@@ -47,6 +47,11 @@ export interface FileTreeOptions {
   flatten?: boolean;
   /** false keeps the order given; default is folders first, then names in natural order. */
   sort?: false | ((a: FileNode, b: FileNode) => number);
+  /**
+   * Folders that each head a section, in this order, after the paths under none: headed by the
+   * folder's path, it holds what lies under that folder and under no deeper section's.
+   */
+  sections?: readonly string[];
 }
 
 /** "/a//b" and "./a/b" are "a/b"; a trailing "/" stays; undefined for an empty path. */
@@ -71,19 +76,37 @@ interface Folder {
 
 /**
  * The roots of a tree of `paths`: a folder for each path that ends in "/" and for each that
- * holds another, a file for the rest. Empty paths are skipped and repeated ones count once.
+ * holds another, a file for the rest, and with `sections` a root for each section, its id the
+ * folder's path and its `section` that path without the last "/". Empty paths are skipped and
+ * repeated ones count once.
  */
 export function fileTreeNodes(
   paths: readonly string[],
-  { flatten = true, sort = byKind }: FileTreeOptions = {},
+  { flatten = true, sort = byKind, sections = [] }: FileTreeOptions = {},
 ): FileNode[] {
-  const root: Folder = { entries: new Map() };
+  const folders = [
+    ...new Set(
+      sections.flatMap((each) => {
+        const path = normalizePath(each);
+        return path === undefined
+          ? []
+          : [path.endsWith("/") ? path : `${path}/`];
+      }),
+    ),
+  ];
+  // Longest first, so a path goes to the deepest section holding it.
+  const deepest = [...folders].sort((a, b) => b.length - a.length);
+  const roots = new Map<string, Folder>(
+    ["", ...folders].map((folder) => [folder, { entries: new Map() }]),
+  );
   for (const raw of paths) {
-    const path = normalizePath(raw);
-    if (path === undefined) continue;
+    const full = normalizePath(raw);
+    if (full === undefined || roots.has(full)) continue;
+    const prefix = deepest.find((folder) => full.startsWith(folder)) ?? "";
+    const path = full.slice(prefix.length);
     const directory = path.endsWith("/");
     const names = (directory ? path.slice(0, -1) : path).split("/");
-    let folder = root;
+    let folder = roots.get(prefix) as Folder;
     names.forEach((name, index) => {
       if (index === names.length - 1 && !directory) {
         if (!folder.entries.has(name)) folder.entries.set(name, null);
@@ -117,7 +140,22 @@ export function fileTreeNodes(
     if (sort) nodes.sort(sort);
     return flatten ? nodes.map(merge) : nodes;
   };
-  return build(root, "");
+  const loose = build(roots.get("") as Folder, "");
+  return [
+    ...loose,
+    ...folders.map((path): FileNode => {
+      const name = path.slice(0, -1);
+      return {
+        id: path,
+        path,
+        name,
+        segments: [name],
+        directory: true,
+        section: name,
+        children: build(roots.get(path) as Folder, path),
+      };
+    }),
+  ];
 }
 
 /** A folder and the chain of lone folders below it, as one row. */

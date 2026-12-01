@@ -166,6 +166,32 @@ export const Flatten: Story = {
 };
 
 /**
+ * `sections` heads a section with each folder's path, holding what lies under it; the paths under
+ * none stay above the first. The rows run on as one list from section to section.
+ */
+export const Sections: Story = {
+  args: {
+    sections: ["packages/client/", "docs/"],
+    status: STATUS,
+    defaultExpanded: ["packages/client/src"],
+  },
+  parameters: {
+    docs: {
+      source: {
+        code: `<FileTree
+  aria-label="Files"
+  paths={paths}
+  sections={["packages/client/", "docs/"]}
+  current="packages/client/src/retry.ts"
+>
+  ${ROW}
+</FileTree>`,
+      },
+    },
+  },
+};
+
+/**
  * `query` filters by path, the matching text marked; `filterMode` says what becomes of the rest:
  * `hide` leaves the matches and their folders, `expand` keeps every row and opens the folders on
  * the way to a match, `collapse` opens only those.

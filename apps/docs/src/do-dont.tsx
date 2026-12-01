@@ -16,18 +16,27 @@ function Verdict({
   Icon,
   tone,
   show,
+  ground = false,
   children,
 }: {
   label: string;
   Icon: LucideIcon;
   tone: string;
   show?: ReactNode;
+  ground?: boolean;
   children: ReactNode;
 }) {
   return (
     <figure className="m-0 flex flex-col overflow-hidden rounded-surface border">
       {show !== undefined && (
-        <div className="grid flex-1 content-center gap-3 p-5">{show}</div>
+        <div
+          className={cn(
+            "grid flex-1 content-center gap-3 p-5",
+            ground && "bg-ground [--background:var(--ground)]",
+          )}
+        >
+          {show}
+        </div>
       )}
       <figcaption
         className={cn(
@@ -52,14 +61,23 @@ function Verdict({
 
 /**
  * What to do. `show` is a live stage above the caption; without it the
- * caption stands alone, for a rule that is words only.
+ * caption stands alone, for a rule that is words only. `ground` lays the stage
+ * on the page's ground, for modules that stand on it.
  */
-export function Do(props: { show?: ReactNode; children: ReactNode }) {
+export function Do(props: {
+  show?: ReactNode;
+  ground?: boolean;
+  children: ReactNode;
+}) {
   return <Verdict label="Do" Icon={CheckIcon} tone="text-success" {...props} />;
 }
 
-/** What not to do, and why; `show` as on `Do`. */
-export function Dont(props: { show?: ReactNode; children: ReactNode }) {
+/** What not to do, and why; `show` and `ground` as on `Do`. */
+export function Dont(props: {
+  show?: ReactNode;
+  ground?: boolean;
+  children: ReactNode;
+}) {
   return (
     <Verdict label="Don't" Icon={XIcon} tone="text-destructive" {...props} />
   );

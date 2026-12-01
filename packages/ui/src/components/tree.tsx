@@ -9,8 +9,10 @@ import {
   matchAncestors,
   moveTarget,
   outermost,
+  type TreeAnyRow,
   type TreeDropZone,
   type TreeFilterMode,
+  type TreeHeadingRow,
   type TreeLoadingRow,
   type TreeMoveTarget,
   type TreeNode,
@@ -22,6 +24,7 @@ import {
   mountedSegments,
   pinnedRows,
   revealTop,
+  segmentsWithin,
   TREE_INITIAL_ROWS,
   TREE_VIRTUALIZE_ABOVE,
   type TreeSegment,
@@ -295,6 +298,12 @@ function useTreeViewport(
  * branches for the search alone, and clearing the filter brings back the branches from before.
  * Each new `filter` function is a new search, so memoize it.
  *
+ * A root with `section` set heads a section: the tree draws its text over the section's
+ * children, which stand as roots, in a group a screen reader hears by that name. The keyboard,
+ * type-ahead and a selection run across sections as one list and pass over the headings; a
+ * section with no row to show draws no heading, and under `stickyBranches` the heading pins
+ * over its branches.
+ *
  * The tree scrolls in its nearest scrolling ancestor, or the page. `virtualize` mounts only the
  * rows near the screen, by default once a few hundred rows show; the browser's find in page
  * sees no others. Typing a row's first letters jumps to it, read from `textValue` when given and
@@ -462,6 +471,21 @@ function Tree<T extends TreeNode<T>>({
     });
     return map;
   }, [rows]);
+  // The sections' headings by id, and the runs of rows each section holds,
+  // drawn inside its group; the roots in no section run first, in none.
+  const { headingAt, parts } = React.useMemo(() => {
+    const headingAt = new Map<string, number>();
+    const parts: { section: string | undefined; start: number; end: number }[] =
+      [];
+    rows.forEach((r, i) => {
+      if (r.kind === "heading") headingAt.set(r.section, i);
+      const last = parts.at(-1);
+      if (last && last.section === r.section) last.end = i + 1;
+      else parts.push({ section: r.section, start: i, end: i + 1 });
+    });
+    return { headingAt, parts };
+  }, [rows]);
+  const sectioned = items.some((item) => item.section !== undefined);
 
   const [innerSelected, setInnerSelected] = React.useState<ReadonlySet<string>>(
     () => new Set(defaultSelected),
@@ -738,7 +762,10 @@ function Tree<T extends TreeNode<T>>({
     const scroller = scrollerOf(el);
     if (!scroller && !page) return;
     const view = viewOf(el, scroller);
-    const ancestors = (rows[index]?.level ?? 1) - 1;
+    // A section's heading pins over its branches.
+    const row = rows[index];
+    const ancestors =
+      (row?.level ?? 1) - 1 + (row?.section === undefined ? 0 : 1);
     const inset = stickyBranches
       ? Math.min(ancestors, maxPins(height, view.height)) * height
       : 0;
@@ -773,7 +800,8 @@ function Tree<T extends TreeNode<T>>({
   // once the row shows.
   const startRename = (id: string) => {
     const item = nodeOf(items, id);
-    if (!item || !renamable(item)) return;
+    if (!item || (item.section !== undefined && items.includes(item))) return;
+    if (!renamable(item)) return;
     setMenuFor(undefined);
     if (indexOf.has(id)) {
       reveal(id, "nearest", true);
@@ -948,7 +976,11 @@ function Tree<T extends TreeNode<T>>({
       scrollToItem(id, align = "nearest") {
         const { items, expanded, commit, indexOf, reveal } = latest.current;
         const ancestors = ancestorsOf(items, id);
-        if (!ancestors) return;
+        // A section is no row to scroll to.
+        const section = items.some(
+          (item) => item.id === id && item.section !== undefined,
+        );
+        if (!ancestors || section) return;
         const missing = ancestors.filter((a) => !expanded.has(a));
         if (missing.length === 0 && indexOf.has(id)) {
           reveal(id, align, true);
@@ -1303,11 +1335,14 @@ function Tree<T extends TreeNode<T>>({
     const session = drag.current;
     const source = itemsOf(session?.sources);
     const el =
-      target instanceof Element ? target.closest("[data-slot=tree-row]") : null;
+      target instanceof Element
+        ? target.closest("[data-slot=tree-row], [data-slot=tree-heading]")
+        : null;
     if (!source || !el || !root.current?.contains(el)) return undefined;
     if (el.hasAttribute("data-pinned")) {
       const id = rowIds.get(el);
-      const index = id === undefined ? undefined : indexOf.get(id);
+      const index =
+        id === undefined ? undefined : (indexOf.get(id) ?? headingAt.get(id));
       if (index === undefined) return undefined;
       const found = moveTarget(
         rows,
@@ -1545,12 +1580,12 @@ function Tree<T extends TreeNode<T>>({
     drop?.target.position === "into" ? drop.target.parentId : undefined;
   const inside = new Set<string>();
   if (dropInto !== undefined) {
-    const at = indexOf.get(dropInto);
+    const at = indexOf.get(dropInto) ?? headingAt.get(dropInto);
     const level = at === undefined ? 0 : (rows[at]?.level ?? 0);
     for (let i = (at ?? rows.length) + 1; i < rows.length; i++) {
       const r = rows[i];
       if (!r || r.level <= level) break;
-      inside.add(r.kind === "item" ? r.item.id : `loading:${r.parentId}`);
+      inside.add(r.kind === "loading" ? `loading:${r.parentId}` : r.item.id);
     }
   }
   const lineBefore =
@@ -1659,7 +1694,20 @@ function Tree<T extends TreeNode<T>>({
     );
   };
 
-  const renderRow = (row: TreeRow<T> | TreeLoadingRow, index: number) =>
+  const renderHeading = (row: TreeHeadingRow<T>, index?: number) => (
+    <HeadingRow
+      key={`heading:${row.section}`}
+      title={row.item.section ?? ""}
+      index={index}
+      virtual={virtual}
+      dropTarget={row.section === dropInto}
+      rowRef={(el) => {
+        if (el) rowIds.set(el, row.section);
+      }}
+    />
+  );
+
+  const renderRow = (row: TreeAnyRow<T>, index: number) =>
     row.kind === "loading" ? (
       <LoadingRow
         key={`loading:${row.parentId}`}
@@ -1669,6 +1717,8 @@ function Tree<T extends TreeNode<T>>({
         label={loadingLabel}
         dropInside={inside.has(`loading:${row.parentId}`)}
       />
+    ) : row.kind === "heading" ? (
+      renderHeading(row, index)
     ) : (
       renderItem(row)
     );
@@ -1699,10 +1749,38 @@ function Tree<T extends TreeNode<T>>({
   }
   const pins =
     stickyBranches && view && rowHeight
-      ? pinnedRows(rows, rowHeight, view, maxPins(rowHeight, view.height))
+      ? pinnedRows(
+          rows,
+          rowHeight,
+          view,
+          maxPins(rowHeight, view.height),
+          sectioned,
+        )
       : [];
   const lastPin = pins.at(-1);
   pinsBottom.current = lastPin && rowHeight ? lastPin.top + rowHeight : 0;
+
+  // A run of rows as mounted: in one flat list, so a gap appearing before a
+  // run of rows does not remount them.
+  const renderRun = (start: number, end: number) =>
+    segments
+      ? segmentsWithin(segments, start, end).flatMap((segment, i) =>
+          segment.kind === "gap" ? (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: a gap is only a height
+              key={`gap:${i}`}
+              aria-hidden
+              data-slot="tree-gap"
+              className="shrink-0"
+              style={{ height: `calc(var(--tree-row) * ${segment.rows})` }}
+            />
+          ) : (
+            rows
+              .slice(segment.start, segment.end)
+              .map((row, j) => renderRow(row, segment.start + j))
+          ),
+        )
+      : rows.slice(start, end).map((row, j) => renderRow(row, start + j));
 
   return (
     <div
@@ -1748,7 +1826,7 @@ function Tree<T extends TreeNode<T>>({
           className="sticky top-0 z-20 h-0"
         >
           {pins.map((pin, k) => {
-            const row = rows[pin.index] as TreeRow<T>;
+            const row = rows[pin.index] as TreeRow<T> | TreeHeadingRow<T>;
             return (
               <div
                 key={row.item.id}
@@ -1762,32 +1840,32 @@ function Tree<T extends TreeNode<T>>({
                     "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border raymond:after:bg-(--3d-shadow)",
                 )}
               >
-                {renderItem(row, pin.top)}
+                {row.kind === "heading"
+                  ? renderHeading(row)
+                  : renderItem(row, pin.top)}
               </div>
             );
           })}
         </div>
       )}
-      {segments
-        ? // One flat list, so a gap appearing before a run of rows does not
-          // remount them.
-          segments.flatMap((segment, i) =>
-            segment.kind === "gap" ? (
-              <div
-                // biome-ignore lint/suspicious/noArrayIndexKey: a gap is only a height
-                key={`gap:${i}`}
-                aria-hidden
-                data-slot="tree-gap"
-                className="shrink-0"
-                style={{ height: `calc(var(--tree-row) * ${segment.rows})` }}
-              />
-            ) : (
-              rows
-                .slice(segment.start, segment.end)
-                .map((row, j) => renderRow(row, segment.start + j))
-            ),
-          )
-        : rows.map(renderRow)}
+      {parts.map(({ section, start, end }) =>
+        section === undefined ? (
+          <React.Fragment key="roots">{renderRun(start, end)}</React.Fragment>
+        ) : (
+          // Named by its heading's text, which a virtual tree may not have
+          // mounted, rather than pointing at the heading.
+          // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a tree
+          <div
+            key={`section:${section}`}
+            role="group"
+            aria-label={items.find((item) => item.id === section)?.section}
+            data-slot="tree-section"
+            className="flex flex-col"
+          >
+            {renderRun(start, end)}
+          </div>
+        ),
+      )}
     </div>
   );
 }
@@ -1978,6 +2056,49 @@ function LoadingRow({
         <span className="sr-only raymond:not-sr-only raymond:text-muted-foreground">
           {label}
         </span>
+      </span>
+    </div>
+  );
+}
+
+/**
+ * A section's heading: one row tall, so a virtual tree's rows keep their places, its text over
+ * the column its roots' icons start in. Hidden from a screen reader, which hears the section's
+ * name on its group. A drag over it drops into the section, which it shows as a branch shows a
+ * drop into it; raymond highlights its text as a tree view's label.
+ */
+function HeadingRow({
+  title,
+  index,
+  virtual,
+  dropTarget,
+  rowRef,
+}: {
+  title: string;
+  /** Its place among the visible rows; none for a pinned copy. */
+  index: number | undefined;
+  virtual: boolean;
+  dropTarget: boolean;
+  rowRef: (el: HTMLDivElement | null) => void;
+}) {
+  return (
+    <div
+      ref={rowRef}
+      aria-hidden
+      data-slot="tree-heading"
+      data-index={index}
+      data-pinned={index === undefined ? "" : undefined}
+      data-drop-target={dropTarget ? "" : undefined}
+      className={cn(
+        "group/tree-heading flex min-h-(--tree-row) items-end pr-3 pb-1 pl-[calc(var(--tree-inset)+var(--tree-toggle))] text-ui-sm font-semibold text-foreground select-none",
+        virtual && "h-(--tree-row)",
+        "data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary",
+        // raymond's rows are dense: the caption sits on them, in bold.
+        "raymond:pb-0 raymond:font-bold raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0",
+      )}
+    >
+      <span className="truncate raymond:px-0.5 raymond:group-data-drop-target/tree-heading:bg-primary raymond:group-data-drop-target/tree-heading:text-primary-foreground">
+        {title}
       </span>
     </div>
   );

@@ -33,7 +33,7 @@ same components and tokens, so a style the user picks redraws it too.** A theme 
 each role is; a style says what shape it takes. Together they are the look, and both are the
 user's.
 
-<Example of={StyleSwitch} clientOnly />
+<Example of={StyleSwitch} clientOnly ground />
 
 The buttons above call `setStyle`, and the whole page redraws, this text included: the card's
 header, the tabs, the field and the buttons change their corners, edges, type and height, and the
@@ -124,9 +124,10 @@ the window's face around them; each style draws each of those its own way. Say w
   bar across the top of a site that its pages scroll under is `"banner"`, which keeps the height
   you give it, since what sticks below it is offset by that height. The
   pane draws its own look in every style: name the side that meets its neighbour with `edge`
-  rather than a border of your own. A box set in a pane's flow rather than filling it, a comment
-  or a sample, is a `Frame`, its heading line and its closing actions on `FrameBar`s
-  ([Layout & spacing](/guidelines/foundations/layout-and-spacing/#panes-and-frames)).
+  rather than a border of your own. A box that stands on the ground on its own, a module or a
+  comment, is a `Card`; a box set in a pane's flow rather than filling it, a block or a sample, is
+  a `Frame`, its heading line and its closing actions on `FrameBar`s
+  ([Surfaces](/guidelines/foundations/surfaces/)).
 - **An editor** is `CodeEditor` or `MarkdownEditor` with `purpose="field"`, the default, when it
   is one input among others on a form or under a message, and `"document"` when it is the file or
   text its pane exists to edit and fills that pane, which draws the edges.

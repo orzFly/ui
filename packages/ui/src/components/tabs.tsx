@@ -22,9 +22,11 @@ import { ownText, ownWords } from "./tab-nav/words.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 import { useToolbarUnit } from "./toolbar/store.ts";
 
-// A panel reads its own set's variant: a set nested in a framed one's panel
-// is not framed.
-const TabsVariantContext = React.createContext<"default" | "framed">("default");
+type TabsVariant = "default" | "framed" | "pane";
+
+// A strip and a panel read their own set's variant: a set nested in a framed
+// or a pane's panel is neither.
+const TabsVariantContext = React.createContext<TabsVariant>("default");
 
 // A tab reads its own strip's variant: a default strip's tabs nested in a
 // panel under a line are still a default strip's.
@@ -68,6 +70,11 @@ class TabsStore extends TabNavStore {
  * Tabs and their panels. `variant="framed"` draws the set as one `Frame`: the strip on a
  * `FrameBar`, its lid, which may carry the module's marker, its name and its own controls beside
  * the tabs, and the panels below it: a live example and its source, a sample's states.
+ *
+ * `variant="pane"` is a set that switches what a whole pane shows, set in the pane's column under
+ * its header: the set fills the rest of the column, its strip a line across the pane's full row,
+ * its rule meeting the pane's sides, and the current panel fills what is left and scrolls on its
+ * own, flush with those sides. What a panel holds pads itself as the pane's content does.
  */
 function Tabs({
   className,
@@ -78,7 +85,7 @@ function Tabs({
   orientation,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Root> & {
-  variant?: "default" | "framed";
+  variant?: TabsVariant;
 }) {
   // Held here, not left to Radix, so the ⋯ menu can read the value and set it.
   const [own, setOwn] = React.useState(defaultValue);
@@ -118,7 +125,11 @@ function Tabs({
           <TabsPrimitive.Root
             data-slot="tabs"
             data-variant={variant}
-            className={cn("group/tabs flex flex-col gap-2", className)}
+            className={cn(
+              "group/tabs flex flex-col",
+              variant === "pane" ? "min-h-0 flex-1 gap-0" : "gap-2",
+              className,
+            )}
             {...root}
           />
         )}
@@ -133,7 +144,8 @@ function Tabs({
  * below. Anywhere else there is no panel to cut it into, and the strip is a line: no band, the
  * current tab underlined on the strip's rule. `variant="line"` asks for the line on a bar too,
  * for tabs whose panel does not lie directly under them, as in a toolbar over a pane with its
- * own surface.
+ * own surface. In `Tabs variant="pane"` the line is the pane's whole row, its rule running from
+ * side to side, and the first tab's words stand a card's padding in from the pane's edge.
  *
  * Tabs that do not fit go into a ⋯ at the strip's end, from the last one back, as a TabNav's
  * links do. The current one stays, cutting its words short down to two letters and an ellipsis,
@@ -162,6 +174,7 @@ function TabsList({
   // panel: off a frame's lid the strip is a line.
   const onLid = React.useContext(FrameBarContext);
   const variant = onLid ? asked : "line";
+  const set = React.useContext(TabsVariantContext);
   const tabs = React.useContext(TabsValueContext);
   const [store] = React.useState(() => new TabsStore());
   useOverflowRoot(store);
@@ -198,6 +211,9 @@ function TabsList({
   });
   const toolbar = unit.internal?.store;
   const onBar = unit.registered;
+  // A pane's strip stands in the set itself, across the pane; one a caller
+  // sets on a bar is the bar's part, as any strip there is.
+  const pane = set === "pane" && !onLid && !onBar;
   React.useLayoutEffect(() => {
     if (onBar && least > 0) toolbar?.schedule();
   }, [onBar, least, toolbar]);
@@ -244,22 +260,39 @@ function TabsList({
               // Under raymond the panel's top edge is the rule.
               variant === "default"
                 ? "in-data-frame-bar:-my-0.5 in-data-frame-bar:self-stretch in-data-frame-bar:rounded-none in-data-frame-bar:border-0 in-data-frame-bar:bg-transparent in-data-frame-bar:shadow-none raymond:in-data-frame-bar:-mb-0.5 raymond:in-data-frame-bar:z-1"
-                : "-mb-px self-stretch border-b in-data-frame-bar:border-b-0",
-              !folds || !measured
-                ? // Not measured yet (a prerendered page): one line, as
-                  // wide as its tabs, cut off at its edge. The clip is
-                  // sideways only: the current tab reaches over the rule.
-                  "w-fit max-w-full min-w-0 overflow-x-clip"
-                : onBar
-                  ? // Its least is the bar's floor for it.
-                    "min-w-0 grow-1000 basis-0 max-w-(--tabs-full)"
-                  : // As wide as its tabs, down to its least; a parent
-                    // sized by its content reads the full width.
-                    "w-(--tabs-full) max-w-[min(var(--tabs-full),100%)] min-w-[min(var(--tabs-least),100%)]",
+                : cn(
+                    "self-stretch border-b in-data-frame-bar:border-b-0",
+                    // A line lays its rule on the rule of the bar it stands
+                    // in; a pane's is the only rule there, its panel under it.
+                    pane ? "shrink-0" : "-mb-px",
+                  ),
+              pane
+                ? // The pane's row, which its tabs fold against; before it is
+                  // measured, cut off at the pane's edge.
+                  cn(
+                    "w-full min-w-0",
+                    (!folds || !measured) && "overflow-x-clip",
+                  )
+                : !folds || !measured
+                  ? // Not measured yet (a prerendered page): one line, as
+                    // wide as its tabs, cut off at its edge. The clip is
+                    // sideways only: the current tab reaches over the rule.
+                    "w-fit max-w-full min-w-0 overflow-x-clip"
+                  : onBar
+                    ? // Its least is the bar's floor for it.
+                      "min-w-0 grow-1000 basis-0 max-w-(--tabs-full)"
+                    : // As wide as its tabs, down to its least; a parent
+                      // sized by its content reads the full width.
+                      "w-(--tabs-full) max-w-[min(var(--tabs-full),100%)] min-w-[min(var(--tabs-least),100%)]",
               // Its room in a flex row: none to start from, so a shortfall
               // falls on the parts beside it first, down to its least, and
               // first claim on what is spare.
-              folds && measured && !onBar && !column && "grow-1000 basis-0",
+              folds &&
+                measured &&
+                !onBar &&
+                !column &&
+                !pane &&
+                "grow-1000 basis-0",
               className,
             )}
             style={
@@ -327,13 +360,13 @@ const TAB =
 const LINE_TAB = "data-current:tab-line-cue";
 
 // The tabs are words on the band, the frame's bar. The current one is cut out
-// of it: the frame's ground, which is its card, edged in the key's edge, and
-// reaching over the bar's rule so it joins the panel. Each tab keeps the
-// edges' width when it is not current, so none moves. They are as tall as the
-// bar, the touch spacing on touch, which the pixel each reaches over its rule
-// fits them into.
+// of it: the frame's ground, which is its card, edged in the frame's
+// hairline, and reaching over the bar's rule so it joins the panel. Each tab
+// keeps the edges' width when it is not current, so none moves. They are as
+// tall as the bar, the touch spacing on touch, which the pixel each reaches
+// over its rule fits them into.
 const BAND_TAB =
-  "border-x border-transparent data-current:z-1 data-current:border-key-edge data-current:font-semibold in-data-frame-bar:data-current:bg-background in-data-frame-bar:min-h-row in-data-frame-bar:touch:min-h-touch";
+  "border-x border-transparent data-current:z-1 data-current:border-border data-current:font-semibold in-data-frame-bar:data-current:bg-background in-data-frame-bar:min-h-row in-data-frame-bar:touch:min-h-touch";
 
 // Under raymond each tab, of either strip, is raised from the strip with
 // rounded top corners, and the current one stands two pixels larger every way
@@ -467,15 +500,20 @@ function TabsContent({
   className,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Content>) {
-  const framed = React.useContext(TabsVariantContext) === "framed";
+  const variant = React.useContext(TabsVariantContext);
   return (
     <TabsPrimitive.Content
       data-slot="tabs-content"
       className={cn(
-        "flex-1 rounded-item outline-none focus-visible:focus-ring",
+        "flex-1 outline-none",
+        variant === "pane"
+          ? // The rest of the pane, which it scrolls on its own. Flush with
+            // the pane's sides, which clip, so its ring is drawn inside.
+            "min-h-0 overflow-y-auto focus-visible:focus-ring-inset"
+          : "rounded-item focus-visible:focus-ring",
         // Under raymond a framed set's panel is raised, its top edge the
         // strip's rule.
-        framed && "rounded-none raymond:shadow-raised",
+        variant === "framed" && "rounded-none raymond:shadow-raised",
         className,
       )}
       {...props}

@@ -1405,6 +1405,116 @@ describe("tasks", () => {
     expect(document.body.textContent).toContain("Deleted T-60");
   });
 
+  describe("on the board", () => {
+    const columns = (container: HTMLElement) =>
+      [...container.querySelectorAll("[data-slot=board-column-header]")].map(
+        (header) => header.textContent,
+      );
+    const tiles = (container: HTMLElement) =>
+      [
+        ...container.querySelectorAll<HTMLElement>(
+          "[data-slot=board-card][data-task]",
+        ),
+      ].map((card) => `T-${card.dataset.task}`);
+    const column = (container: HTMLElement, i: number) =>
+      [
+        ...(container
+          .querySelectorAll("[data-slot=board-column]")
+          [i]?.querySelectorAll<HTMLElement>("[data-slot=board-card]") ?? []),
+      ].map((card) => `T-${card.dataset.task}`);
+    const tile = (container: HTMLElement, key: string) =>
+      container.querySelector<HTMLElement>(
+        `[data-slot=board-card][data-task='${key.slice(2)}'] [data-slot=board-card-link]`,
+      );
+    const altKey = async (el: HTMLElement | null, key: string) => {
+      await act(async () => {
+        el?.dispatchEvent(
+          new KeyboardEvent("keydown", { key, altKey: true, bubbles: true }),
+        );
+      });
+    };
+
+    it("lays the open tasks out a column to a status, every one at once, and keeps the view in the URL", async () => {
+      const container = await draw(Tasks, WIDTHS.desktop);
+      await click(button(container, "Board"));
+      expect(location.search).toBe("?view=board");
+      const open = TASKS.filter((task) => task.status !== "closed");
+      expect(columns(container)).toEqual([
+        `To do${open.filter((task) => task.status === "todo").length}`,
+        `In progress${open.filter((task) => task.status === "in-progress").length}`,
+        `In review${open.filter((task) => task.status === "review").length}`,
+      ]);
+      expect(tiles(container)).toHaveLength(open.length);
+      expect(keys(container)).toEqual([]);
+      expect(container.textContent).toContain(`${open.length} tasks`);
+      await click(button(container, "List"));
+      expect(location.search).toBe("");
+      expect(keys(container)).toHaveLength(20);
+    });
+
+    it("narrows its columns to the status picked", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      await pick(container, "Status", "Closed");
+      const closed = TASKS.filter((task) => task.status === "closed");
+      expect(columns(container)).toEqual([`Closed${closed.length}`]);
+      expect(tiles(container)).toHaveLength(closed.length);
+    });
+
+    it("opens a task's details beside the board from its tile, which it marks", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      const t60 = tile(container, "T-60");
+      expect(t60?.getAttribute("href")).toContain("view=board&task=60");
+      await click(t60);
+      expect(location.search).toBe("?view=board&task=60");
+      expect(container.querySelector("aside")?.textContent).toContain(
+        "Keyboard help for the demos",
+      );
+      expect(tile(container, "T-60")?.getAttribute("aria-current")).toBe(
+        "true",
+      );
+      await click(container.querySelector("[aria-label='Close details']"));
+      await wait(50);
+      expect(location.search).toBe("?view=board");
+    });
+
+    it("moves a card a column over with Alt and an arrow, which changes its status and keeps the focus", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      expect(column(container, 0)[0]).toBe("T-60");
+      tile(container, "T-60")?.focus();
+      await altKey(tile(container, "T-60"), "ArrowRight");
+      expect(column(container, 0)).not.toContain("T-60");
+      expect(column(container, 1)[0]).toBe("T-60");
+      expect(document.activeElement).toBe(tile(container, "T-60"));
+      await toastsDrawn();
+      expect(document.body.textContent).toContain("Moved T-60 to In progress");
+      await altKey(tile(container, "T-60"), "ArrowDown");
+      expect(column(container, 1)[1]).toBe("T-60");
+    });
+
+    it("carries the ticked cards together, and acts on them from the bar", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      const [first, second] = column(container, 0);
+      for (const key of [first, second]) {
+        await click(
+          container.querySelector(
+            `[role=checkbox][aria-label='Select ${key}']`,
+          ),
+        );
+      }
+      expect(button(container, "Close 2 tasks")).toBeTruthy();
+      await altKey(tile(container, first ?? ""), "ArrowRight");
+      expect(column(container, 1).slice(0, 2)).toEqual([first, second]);
+      await toastsDrawn();
+      expect(document.body.textContent).toContain(
+        "Moved 2 tasks to In progress",
+      );
+    });
+  });
+
   it("creates a task on top of the list, and shows it", async () => {
     const container = await draw(Tasks, WIDTHS.desktop);
     await click(button(container, "New task…"));
@@ -1439,7 +1549,7 @@ describe("config-editor", () => {
   const file = (container: HTMLElement, name: string) =>
     [
       ...container.querySelectorAll<HTMLElement>(
-        "nav[aria-label=Files] button",
+        "nav[aria-label=Config] button[role=treeitem]",
       ),
     ].find((each) => each.textContent?.startsWith(name));
   const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
@@ -1490,17 +1600,17 @@ describe("config-editor", () => {
   it("asks before switching away from unsaved edits", async () => {
     const container = await draw(ConfigEditor, WIDTHS.desktop);
     await edit(container, '"replicas": ', "1");
-    expect(file(container, "deploy.json")?.textContent).toContain("unsaved");
+    expect(file(container, "deploy.json")?.textContent).toContain("Unsaved");
 
     await click(file(container, "alerts.json"));
     expect(dialog()?.textContent).toContain("Leave with unsaved changes?");
     await click(button(dialog() ?? document, "Keep editing"));
-    expect(title(container)).toBe("deploy.json");
+    expect(title(container)).toBe("config/deploy.json");
     expect(text(container)).toContain('"replicas": 13');
 
     await click(file(container, "alerts.json"));
     await click(button(dialog() ?? document, "Discard and leave"));
-    expect(title(container)).toBe("alerts.json");
+    expect(title(container)).toBe("config/alerts.json");
     await click(file(container, "deploy.json"));
     expect(dialog()).toBeNull();
     expect(text(container)).toContain('"replicas": 3,');

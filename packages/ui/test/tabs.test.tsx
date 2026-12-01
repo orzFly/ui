@@ -19,9 +19,17 @@ const settle = () => act(async () => {});
 const VIEWS = ["List", "Board", "Insights", "Settings"];
 
 /** List 28, Board 35, Insights 56, Settings 56: 175 in all; the ⋯ 16. */
-function Views({ value, disabled }: { value?: string; disabled?: string }) {
+function Views({
+  value,
+  disabled,
+  variant,
+}: {
+  value?: string;
+  disabled?: string;
+  variant?: "pane";
+}) {
   return (
-    <Tabs defaultValue={value ?? "board"}>
+    <Tabs variant={variant} defaultValue={value ?? "board"}>
       <TabsList aria-label="Views">
         {VIEWS.map((name) => (
           <TabsTrigger
@@ -161,5 +169,97 @@ describe("TabsList short of room", () => {
         .getAllByRole("tab")
         .map((each) => each.textContent),
     ).toEqual(["List", "Board"]);
+  });
+});
+
+const classes = (el: Element | null) =>
+  (el?.getAttribute("class") ?? "").split(/\s+/);
+const stripOf = (list: Element) => list.closest("[data-slot=tabs-strip]");
+
+describe("Tabs filling a pane", () => {
+  it("fills the rest of its column, its strip a line across the whole row with its panel flush under it", async () => {
+    render(
+      <Tabs variant="pane" defaultValue="a" data-testid="tabs">
+        <TabsList aria-label="Views">
+          <TabsTrigger value="a">A</TabsTrigger>
+          <TabsTrigger value="b">B</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">panel</TabsContent>
+      </Tabs>,
+    );
+    await settle();
+    const set = screen.getByTestId("tabs");
+    expect(set.dataset.variant).toBe("pane");
+    expect(classes(set)).toEqual(
+      expect.arrayContaining(["min-h-0", "flex-1", "gap-0"]),
+    );
+    const list = screen.getByRole("tablist");
+    expect(list.dataset.variant).toBe("line");
+    const strip = classes(stripOf(list));
+    expect(strip).toEqual(
+      expect.arrayContaining(["w-full", "border-b", "shrink-0"]),
+    );
+    // Its rule is the only one there: it lays it on no bar's, and is not
+    // sized to its tabs.
+    expect(strip).not.toContain("-mb-px");
+    expect(strip).not.toContain("w-(--tabs-full)");
+    expect(classes(screen.getByRole("tab", { name: "A" }))).toContain(
+      "data-current:tab-line-cue",
+    );
+  });
+
+  it("scrolls the current panel on its own, its ring drawn inside the pane's edges", () => {
+    render(
+      <Tabs variant="pane" defaultValue="a">
+        <TabsList aria-label="Views">
+          <TabsTrigger value="a">A</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">panel</TabsContent>
+      </Tabs>,
+    );
+    const panel = classes(screen.getByRole("tabpanel"));
+    expect(panel).toEqual(
+      expect.arrayContaining([
+        "min-h-0",
+        "flex-1",
+        "overflow-y-auto",
+        "focus-visible:focus-ring-inset",
+      ]),
+    );
+    expect(panel).not.toContain("rounded-item");
+    expect(panel).not.toContain("focus-visible:focus-ring");
+  });
+
+  it("folds its tabs against the pane's row as any strip does", async () => {
+    render(<Views variant="pane" />);
+    await settle();
+    await layout.resize(120);
+    expect(VIEWS.map(folded)).toEqual([false, false, true, true]);
+    await layout.resize(1000);
+    expect(VIEWS.map(folded)).toEqual([false, false, false, false]);
+  });
+
+  it("leaves a set nested in its panel a set of its own", () => {
+    render(
+      <Tabs variant="pane" defaultValue="a">
+        <TabsList aria-label="Outer">
+          <TabsTrigger value="a">A</TabsTrigger>
+        </TabsList>
+        <TabsContent value="a">
+          <Tabs defaultValue="x">
+            <TabsList aria-label="Inner">
+              <TabsTrigger value="x">X</TabsTrigger>
+            </TabsList>
+            <TabsContent value="x">inner panel</TabsContent>
+          </Tabs>
+        </TabsContent>
+      </Tabs>,
+    );
+    const inner = screen.getByRole("tablist", { name: "Inner" });
+    expect(classes(stripOf(inner))).not.toContain("w-full");
+    expect(classes(stripOf(inner))).toContain("-mb-px");
+    const panel = screen.getByText("inner panel");
+    expect(classes(panel)).not.toContain("overflow-y-auto");
+    expect(classes(panel)).toContain("rounded-item");
   });
 });

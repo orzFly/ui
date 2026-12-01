@@ -26,7 +26,7 @@ const meta = {
   args: { size: "default" },
   argTypes: { size: { control: "inline-radio", options: ["default", "sm"] } },
   parameters: {
-    guidelines: "/guidelines/foundations/layout-and-spacing/",
+    guidelines: "/guidelines/foundations/surfaces/",
   },
   render: (args) => (
     <Card {...args}>

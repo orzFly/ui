@@ -40,7 +40,7 @@ function tagOf(lang: string | undefined): string {
 const STRIP =
   "flex items-center text-muted-foreground select-none print:hidden";
 const STRIP_HEADER =
-  "no-hover:min-h-row no-hover:gap-2 no-hover:border-b no-hover:border-key-edge no-hover:bg-key no-hover:py-0.5 no-hover:pr-1 no-hover:pl-2 no-hover:text-ui-sm no-hover:shadow-raised no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] no-hover:*:[--card:var(--content-band)] no-hover:touch:min-h-touch";
+  "no-hover:min-h-row no-hover:gap-2 no-hover:border-b no-hover:border-border no-hover:bg-key no-hover:py-0.5 no-hover:pr-1 no-hover:pl-2 no-hover:text-ui-sm no-hover:shadow-raised no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] no-hover:*:[--card:var(--content-band)] no-hover:touch:min-h-touch";
 // bg-popover rather than the block's own ground: on dark it stands a step
 // above the code it floats over.
 const STRIP_CHIP =

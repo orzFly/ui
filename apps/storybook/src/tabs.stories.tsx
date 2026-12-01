@@ -1,4 +1,5 @@
 import { FrameBar } from "@orz/ui/components/frame";
+import { Pane as PaneView } from "@orz/ui/components/pane";
 import {
   Tabs,
   TabsContent,
@@ -10,7 +11,7 @@ import {
   ToolbarLabel,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { DownloadIcon, RotateCcwIcon } from "lucide-react";
 import { withResizable, withWidth } from "./decorators.tsx";
 
@@ -23,6 +24,21 @@ const SEVEN = [
   "Logs",
   "Settings",
 ];
+
+/** More builds than the pane is tall, so the panel scrolls. */
+const BUILDS = Array.from({ length: 24 }, (_, i) => `Build ${140 - i}`);
+
+/** A details pane of an app's frame, the item's title above the set. */
+const withDetailsPane: Decorator = (Story) => (
+  <PaneView purpose="app" className="flex h-96 flex-col">
+    <PaneView purpose="panel" className="flex min-h-0 flex-1 flex-col">
+      <p className="px-3 pt-2.5 pb-2 font-semibold text-title">
+        Release v2.48.1
+      </p>
+      <Story />
+    </PaneView>
+  </PaneView>
+);
 
 const meta = {
   title: "ui/Primitives/Tabs",
@@ -210,6 +226,40 @@ export const Framed: Story = {
         The activity panel.
       </TabsContent>
       <TabsContent value="settings" className="p-4">
+        The settings panel.
+      </TabsContent>
+    </Tabs>
+  ),
+};
+
+/**
+ * `variant="pane"`: tabs that switch what a whole pane shows, under the item's header. The strip
+ * runs the pane's row from side to side, the first tab's words in line with the header's, and the
+ * current panel fills the rest of the pane and scrolls on its own; what it holds pads itself.
+ */
+export const Pane: Story = {
+  args: { variant: "pane", defaultValue: "builds" },
+  decorators: [withDetailsPane],
+  render: (args) => (
+    <Tabs {...args}>
+      <TabsList aria-label="Release views">
+        <TabsTrigger value="overview">Overview</TabsTrigger>
+        <TabsTrigger value="builds">Builds</TabsTrigger>
+        <TabsTrigger value="settings" disabled>
+          Settings
+        </TabsTrigger>
+      </TabsList>
+      <TabsContent value="overview" className="p-3 text-ui">
+        The overview panel.
+      </TabsContent>
+      <TabsContent value="builds" className="p-3 text-ui">
+        <ul className="grid gap-2">
+          {BUILDS.map((build) => (
+            <li key={build}>{build} passed</li>
+          ))}
+        </ul>
+      </TabsContent>
+      <TabsContent value="settings" className="p-3 text-ui">
         The settings panel.
       </TabsContent>
     </Tabs>

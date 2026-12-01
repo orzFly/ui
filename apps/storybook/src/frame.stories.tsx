@@ -17,7 +17,7 @@ import { withWidth } from "./decorators.tsx";
 const meta = {
   title: "ui/Primitives/Frame",
   component: Frame,
-  parameters: { guidelines: "/guidelines/foundations/layout-and-spacing/" },
+  parameters: { guidelines: "/guidelines/foundations/surfaces/" },
   args: {
     className: "p-3 text-ui",
     children:

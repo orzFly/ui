@@ -14,7 +14,7 @@ const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 const strip = (list: Element) => list.closest("[data-slot=tabs-strip]");
 
 describe("Frame", () => {
-  it("draws the card's colour in a key's edge, lifted, handing the card down as the ground", () => {
+  it("draws the card's colour in the hairline rule, lifted, handing the card down as the ground", () => {
     render(
       <Frame data-testid="frame" className="marked">
         body
@@ -27,7 +27,7 @@ describe("Frame", () => {
         "rounded-frame",
         "bg-card",
         "ring-1",
-        "ring-key-edge",
+        "ring-border",
         "shadow-lift",
         "overflow-hidden",
         "[--background:var(--card)]",
@@ -60,7 +60,7 @@ describe("Frame", () => {
     );
     const article = screen.getByRole("article", { name: "Comment" });
     expect(article.dataset.slot).toBe("frame");
-    expect(classes(article)).toContain("ring-key-edge");
+    expect(classes(article)).toContain("ring-border");
   });
 
   it("takes a caller's data-slot", () => {
@@ -83,7 +83,7 @@ describe("FrameBar", () => {
     expect(classes(bar)).toEqual(
       expect.arrayContaining([
         "border-b",
-        "border-key-edge",
+        "border-border",
         "bg-key",
         "shadow-raised",
         "text-muted-foreground",
@@ -142,7 +142,7 @@ describe("Tabs on a Frame", () => {
     expect(set.dataset.slot).toBe("tabs");
     expect(set.dataset.variant).toBe("framed");
     expect(classes(set)).toEqual(
-      expect.arrayContaining(["ring-key-edge", "bg-card", "gap-0"]),
+      expect.arrayContaining(["ring-border", "bg-card", "gap-0"]),
     );
     const list = screen.getByRole("tablist");
     expect(list.closest("[data-frame-bar]")).not.toBeNull();
@@ -157,7 +157,7 @@ describe("Tabs on a Frame", () => {
     );
   });
 
-  it("cuts the current tab out of the frame's bar into the panel's ground, in a key's edge", () => {
+  it("cuts the current tab out of the frame's bar into the panel's ground, in the frame's hairline", () => {
     render(
       <Tabs variant="framed" defaultValue="a">
         <FrameBar aria-label="Views">
@@ -175,7 +175,7 @@ describe("Tabs on a Frame", () => {
         "border-x",
         "border-transparent",
         "-mb-px",
-        "data-current:border-key-edge",
+        "data-current:border-border",
         "in-data-frame-bar:data-current:bg-background",
         "data-current:font-semibold",
       ]),
@@ -200,7 +200,7 @@ describe("Tabs on a Frame", () => {
     expect(classes(strip(list))).not.toContain("bg-key");
     const tab = screen.getByRole("tab");
     expect(classes(tab)).toContain("data-current:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-current:border-key-edge");
+    expect(classes(tab)).not.toContain("data-current:border-border");
   });
 
   it("leaves a line's tabs underlined, with no band", () => {
@@ -214,7 +214,7 @@ describe("Tabs on a Frame", () => {
     expect(classes(strip(screen.getByRole("tablist")))).not.toContain("bg-key");
     const tab = screen.getByRole("tab");
     expect(classes(tab)).toContain("data-current:tab-line-cue");
-    expect(classes(tab)).not.toContain("data-current:border-key-edge");
+    expect(classes(tab)).not.toContain("data-current:border-border");
   });
 
   it("draws a line on a frame's bar when asked", () => {

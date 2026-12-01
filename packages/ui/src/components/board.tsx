@@ -1,0 +1,1166 @@
+"use client";
+
+import { Slot } from "radix-ui";
+import * as React from "react";
+
+import {
+  type BoardColumnPlaces,
+  type BoardMove,
+  type BoardPlace,
+  type BoardStep,
+  boardOrder,
+  columnAt,
+  dropIndex,
+  moveCards,
+  placeOf,
+  sameBoard,
+  stepCards,
+} from "../lib/board-places.ts";
+import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
+import { cn, mergeRefs } from "../lib/utils.ts";
+import { Checkbox } from "./checkbox.tsx";
+
+export {
+  type BoardColumnPlaces,
+  type BoardMove,
+  type BoardPlace,
+  moveCards,
+} from "../lib/board-places.ts";
+
+export interface BoardLabels {
+  /**
+   * Said once a move lands. Default `${name} moved to ${column}, ${position} of ${count}`;
+   * `name` is the card's, or `cards(n)` for several.
+   */
+  moved: (
+    name: string,
+    column: string,
+    position: number,
+    count: number,
+  ) => string;
+  /** Several cards at once. Default `${count} cards`. */
+  cards: (count: number) => string;
+  /** A card's box to tick. Default `Select ${name}`. */
+  select: (name: string) => string;
+}
+
+const LABELS: BoardLabels = {
+  moved: (name, column, position, count) =>
+    `${name} moved to ${column}, ${position} of ${count}`,
+  cards: (count) => `${count} cards`,
+  select: (name) => `Select ${name}`,
+};
+
+export type BoardProps = React.ComponentProps<"div"> & {
+  /** The columns, in order, each with its cards' ids. */
+  columns: readonly BoardColumnPlaces[];
+  /** Called once for each drop somewhere new and each Alt+arrow press. `moveCards` applies it. */
+  onMove: (move: BoardMove) => void;
+  /** The cards ticked: grabbing one of them carries them all. */
+  selected?: readonly string[];
+  /** Hears each tick and untick of a `BoardCardSelect`, with the ids in the board's order. */
+  onSelectedChange?: (selected: string[]) => void;
+  /** Default: every card moves. */
+  canMove?: (id: string) => boolean;
+  /** No card moves for now, while a move is being saved say. */
+  disabled?: boolean;
+  labels?: Partial<BoardLabels>;
+};
+
+/** How far a mouse goes before a press on a card becomes a drag. */
+const START_PX = 4;
+/** How long a finger rests on a card before it lifts; moving first scrolls instead. */
+const HOLD_MS = 400;
+/** How far a resting finger may wander before the hold gives way to a scroll. */
+const HOLD_SLOP_PX = 8;
+/** How long a drag rests at the board's end between one column's scroll and the next. */
+const COLUMN_REST_MS = 1000;
+/** How long a drag stays near the board's end before the first column's scroll. */
+const COLUMN_DWELL_MS = 250;
+/** When a glide is over, past its 150ms, with room for a late frame. */
+const SETTLE_MS = 200;
+
+const NO_DRAG =
+  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [data-board-no-drag]";
+
+const KEYS: Record<string, BoardStep> = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+};
+
+interface DragState {
+  ids: readonly string[];
+  /** The grabbed card's height, which the place it would land keeps open. */
+  height: number;
+  to: BoardPlace | null;
+}
+
+interface Registered {
+  el: HTMLElement;
+  name?: string;
+}
+
+interface Press {
+  id: string;
+  pointerId: number;
+  touch: boolean;
+  x: number;
+  y: number;
+  timer?: ReturnType<typeof setTimeout>;
+}
+
+interface Drag {
+  ids: readonly string[];
+  own: BoardPlace;
+  to: BoardPlace;
+  x: number;
+  y: number;
+  /** Where the pointer holds the card, from its corner. */
+  dx: number;
+  dy: number;
+  ghost: HTMLElement;
+  height: number;
+  frame?: number;
+}
+
+interface Rules {
+  columns: readonly BoardColumnPlaces[];
+  selected: readonly string[];
+  onMove: (move: BoardMove) => void;
+  onSelectedChange?: (selected: string[]) => void;
+  canMove?: (id: string) => boolean;
+  disabled: boolean;
+  labels: BoardLabels;
+  setDrag: (drag: DragState | null) => void;
+}
+
+/**
+ * What a `Board` keeps outside React: its columns' and cards' elements, the press and the drag
+ * under way. A drag moves a copy of the card on `body` and renders only when the place it would
+ * land changes.
+ */
+class Engine {
+  rules!: Rules;
+  root: HTMLElement | null = null;
+  region: HTMLElement | null = null;
+  readonly cards = new Map<string, Registered>();
+  readonly columns = new Map<string, Registered>();
+  readonly lists = new Map<string, HTMLElement>();
+  press: Press | undefined;
+  drag: Drag | undefined;
+  /** A card moved by key, to take the focus back once it stands in its new place. */
+  focusing: string | undefined;
+  /** What to say once the move it names shows. */
+  saying: { ids: readonly string[] } | undefined;
+  anchor: string | undefined;
+  /** When the board last scrolled a column over under a drag. */
+  private stepped = Number.NEGATIVE_INFINITY;
+  /** When the pointer came to rest near the board's end, so passing by it scrolls nothing. */
+  private entered: number | undefined;
+  /** Where the cards were laid out before the render that moves the open place. */
+  private first: Map<string, number> | undefined;
+  private shifting: ReturnType<typeof setTimeout> | undefined;
+  private unlisten: (() => void) | undefined;
+
+  register(map: Map<string, Registered>, id: string, name?: string) {
+    return (el: HTMLElement | null) => {
+      if (!el) return;
+      const entry = { ...map.get(id), el, name };
+      map.set(id, entry);
+      return () => {
+        if (map.get(id) === entry) map.delete(id);
+      };
+    };
+  }
+
+  registerList(id: string) {
+    return (el: HTMLElement | null) => {
+      if (!el) return;
+      this.lists.set(id, el);
+      return () => {
+        if (this.lists.get(id) === el) this.lists.delete(id);
+      };
+    };
+  }
+
+  nameOf(id: string) {
+    const card = this.cards.get(id);
+    if (card?.name) return card.name;
+    const link = card?.el.querySelector("[data-slot=board-card-link]");
+    return (link ?? card?.el)?.textContent?.trim() ?? id;
+  }
+
+  columnName(id: string) {
+    const column = this.columns.get(id);
+    if (column?.name) return column.name;
+    return (
+      column?.el
+        .querySelector("[data-slot=board-column-title]")
+        ?.textContent?.trim() ?? id
+    );
+  }
+
+  /** The ids a move from `id` carries: the selection, when `id` is in it. */
+  carried(id: string) {
+    const { selected, columns } = this.rules;
+    if (!selected.includes(id)) return [id];
+    return boardOrder(columns).filter((each) => selected.includes(each));
+  }
+
+  movable(id: string) {
+    const { disabled, canMove } = this.rules;
+    return !disabled && (!canMove || canMove(id));
+  }
+
+  pointerDown(id: string, event: React.PointerEvent<HTMLElement>) {
+    if (this.press || this.drag) return;
+    if (!event.isPrimary || event.button !== 0) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as Element;
+    if (target.closest(NO_DRAG)) return;
+    if (!this.movable(id)) return;
+    const touch = event.pointerType === "touch";
+    const press: Press = {
+      id,
+      pointerId: event.pointerId,
+      touch,
+      x: event.clientX,
+      y: event.clientY,
+    };
+    this.press = press;
+    if (touch) press.timer = setTimeout(() => this.begin(), HOLD_MS);
+    this.listen();
+  }
+
+  private listen() {
+    const win = this.root?.ownerDocument.defaultView;
+    if (!win) return;
+    const move = (e: PointerEvent) => this.pointerMove(e);
+    const up = (e: PointerEvent) => this.pointerUp(e);
+    const cancel = (e: PointerEvent) => {
+      if (e.pointerId !== this.press?.pointerId) return;
+      if (this.drag) this.cancel();
+      else this.release();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || !this.drag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.cancel();
+    };
+    // A finger that has lifted a card drags it, not the page under it.
+    const touchMove = (e: TouchEvent) => {
+      if (this.drag) e.preventDefault();
+    };
+    const menu = (e: Event) => {
+      if (this.press?.touch) e.preventDefault();
+    };
+    const scroll = () => this.retarget();
+    win.addEventListener("pointermove", move, true);
+    win.addEventListener("pointerup", up, true);
+    win.addEventListener("pointercancel", cancel, true);
+    win.addEventListener("keydown", key, true);
+    win.addEventListener("touchmove", touchMove, {
+      capture: true,
+      passive: false,
+    });
+    win.addEventListener("contextmenu", menu, true);
+    this.root?.addEventListener("scroll", scroll, true);
+    const root = this.root;
+    this.unlisten = () => {
+      win.removeEventListener("pointermove", move, true);
+      win.removeEventListener("pointerup", up, true);
+      win.removeEventListener("pointercancel", cancel, true);
+      win.removeEventListener("keydown", key, true);
+      win.removeEventListener("touchmove", touchMove, true);
+      win.removeEventListener("contextmenu", menu, true);
+      root?.removeEventListener("scroll", scroll, true);
+    };
+  }
+
+  private release() {
+    if (this.press?.timer) clearTimeout(this.press.timer);
+    this.press = undefined;
+    this.unlisten?.();
+    this.unlisten = undefined;
+  }
+
+  private pointerMove(e: PointerEvent) {
+    const press = this.press;
+    if (!press || e.pointerId !== press.pointerId) return;
+    if (!this.drag) {
+      const far = Math.hypot(e.clientX - press.x, e.clientY - press.y);
+      if (press.touch) {
+        // Moved before the hold: a scroll, which the browser has taken over.
+        if (far > HOLD_SLOP_PX) this.release();
+        return;
+      }
+      if (far <= START_PX) return;
+      this.begin();
+      if (!this.drag) return;
+    }
+    const drag = this.drag;
+    drag.x = e.clientX;
+    drag.y = e.clientY;
+    this.place();
+    this.retarget();
+    this.scrollLoop();
+  }
+
+  private pointerUp(e: PointerEvent) {
+    if (e.pointerId !== this.press?.pointerId) return;
+    if (this.drag) this.drop();
+    else this.release();
+  }
+
+  /** Lifts the pressed card, and the selection with it when it is ticked. */
+  private begin() {
+    const press = this.press;
+    const root = this.root;
+    const card = press && this.cards.get(press.id)?.el;
+    if (!press || !root || !card) return this.release();
+    if (press.timer) clearTimeout(press.timer);
+    this.entered = undefined;
+    this.stepped = Number.NEGATIVE_INFINITY;
+    const ids = this.carried(press.id);
+    const own = placeOf(this.rules.columns, press.id, ids);
+    if (!own) return this.release();
+    const rect = card.getBoundingClientRect();
+    const ghost = this.ghostOf(card, rect, ids.length);
+    // The place it would land is as tall as everything it carries, so nothing jumps on the drop.
+    const list = this.lists.get(own.column);
+    const gap = list
+      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
+      : 0;
+    const height =
+      ids.reduce(
+        (sum, id) =>
+          sum + (this.cards.get(id)?.el.getBoundingClientRect().height ?? 0),
+        0,
+      ) +
+      gap * (ids.length - 1);
+    this.drag = {
+      ids,
+      own,
+      to: own,
+      x: press.x,
+      y: press.y,
+      dx: press.x - rect.left,
+      dy: press.y - rect.top,
+      ghost,
+      height,
+    };
+    root.ownerDocument.getSelection()?.removeAllRanges();
+    root.setAttribute("data-dragging", "");
+    this.swallowClick();
+    this.place();
+    this.first = this.layout();
+    this.rules.setDrag({ ids, height, to: own });
+  }
+
+  /** Where each card on the board is laid out, less any slide it is in the middle of. */
+  private layout() {
+    const tops = new Map<string, number>();
+    for (const [id, { el }] of this.cards) {
+      if (!el.isConnected || el.hasAttribute("data-dragging")) continue;
+      tops.set(id, el.getBoundingClientRect().top - slidOf(el));
+    }
+    return tops;
+  }
+
+  /**
+   * Slides the cards the open place moved from where they were laid out before (`first`) to
+   * where they are now. Under reduced motion and raymond the class that eases it is off, and
+   * they are there at once.
+   */
+  slide() {
+    const first = this.first;
+    this.first = undefined;
+    if (!first) return;
+    const moving: HTMLElement[] = [];
+    for (const [id, { el }] of this.cards) {
+      const from = first.get(id);
+      if (from === undefined || el.hasAttribute("data-dragging")) continue;
+      el.removeAttribute("data-shifting");
+      el.style.removeProperty("transform");
+      const by = from - el.getBoundingClientRect().top;
+      if (Math.abs(by) < 0.5) continue;
+      el.style.setProperty("transform", `translateY(${by}px)`);
+      moving.push(el);
+    }
+    if (moving.length === 0) return;
+    // Lays the cards out where they were before the slide back toward none begins.
+    this.root?.getBoundingClientRect();
+    for (const el of moving) {
+      el.setAttribute("data-shifting", "");
+      el.style.removeProperty("transform");
+    }
+    clearTimeout(this.shifting);
+    this.shifting = setTimeout(() => {
+      for (const el of moving) el.removeAttribute("data-shifting");
+    }, SETTLE_MS);
+  }
+
+  /** A copy of the card that follows the pointer, stacked when it stands for several. */
+  private ghostOf(card: HTMLElement, rect: DOMRect, count: number) {
+    const doc = card.ownerDocument;
+    const ghost = doc.createElement("ul");
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.setAttribute("data-slot", "board-ghost");
+    ghost.className = GHOST;
+    ghost.style.width = `${rect.width}px`;
+    const copy = card.cloneNode(true) as HTMLElement;
+    copy.setAttribute("data-lifted", "");
+    // Two more cards' edges peek out behind it; written here, as a class could not take the
+    // overlay's shadow after them.
+    if (count > 1)
+      copy.style.boxShadow =
+        "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
+    copy.style.removeProperty("order");
+    // A copy, not the card: nothing in it answers for the card's id or a test's handle on it.
+    for (const el of [copy, ...copy.querySelectorAll("*")]) {
+      el.removeAttribute("id");
+      el.removeAttribute("data-testid");
+    }
+    ghost.append(copy);
+    if (count > 1) {
+      const badge = doc.createElement("span");
+      badge.className = GHOST_COUNT;
+      badge.textContent = String(count);
+      ghost.append(badge);
+    }
+    doc.body.append(ghost);
+    return ghost;
+  }
+
+  private place() {
+    const drag = this.drag;
+    if (!drag) return;
+    drag.ghost.style.transform = `translate(${drag.x - drag.dx}px, ${drag.y - drag.dy}px)`;
+  }
+
+  /** Works out where the cards would land under the pointer, and shows it when it changed. */
+  retarget() {
+    const drag = this.drag;
+    if (!drag) return;
+    const { columns } = this.rules;
+    const spans = columns.map((column) => {
+      const el = this.columns.get(column.id)?.el;
+      const r = el?.getBoundingClientRect();
+      return { left: r?.left ?? 0, right: r?.right ?? 0 };
+    });
+    let at = columnAt(spans, drag.x);
+    // Near the board's end, where it scrolls on to the next column, a column peeking in at the
+    // edge is not the target yet: the one nearest that end at least half in view is, so a finger
+    // resting there drops into the column the scroll has just brought in.
+    const box = this.root?.getBoundingClientRect();
+    if (box && (drag.x < box.left + EDGE_PX || drag.x > box.right - EDGE_PX)) {
+      const inView = (i: number) => {
+        const span = spans[i];
+        if (!span || span.right <= span.left) return false;
+        const seen =
+          Math.min(span.right, box.right) - Math.max(span.left, box.left);
+        return seen / (span.right - span.left) >= 0.5;
+      };
+      const order = spans.map((_, i) => i);
+      if (drag.x > box.right - EDGE_PX) order.reverse();
+      const nearest = order.find(inView);
+      if (!inView(at) && nearest !== undefined) at = nearest;
+    }
+    const column = columns[at];
+    if (!column) return;
+    const stay = column.items.filter((id) => !drag.ids.includes(id));
+    // The open place pushes the cards after it down; their middles are read where they stood
+    // without it, so the place does not chase the pointer.
+    const open =
+      drag.to.column === column.id ? drag.to.index : Number.POSITIVE_INFINITY;
+    const list = this.lists.get(column.id);
+    const gap = list
+      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
+      : 0;
+    const mids = stay.map((id, i) => {
+      const el = this.cards.get(id)?.el;
+      if (!el) return Number.POSITIVE_INFINITY;
+      const r = el.getBoundingClientRect();
+      const mid = r.top - slidOf(el) + r.height / 2;
+      return i >= open ? mid - drag.height - gap : mid;
+    });
+    const to = { column: column.id, index: dropIndex(mids, drag.y) };
+    if (to.column === drag.to.column && to.index === drag.to.index) return;
+    drag.to = to;
+    this.first = this.layout();
+    this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
+  }
+
+  /**
+   * Scrolls the board a column over while the pointer rests near either end, with a rest
+   * between columns so a held finger lands in the next one rather than running past it; and the
+   * column under the pointer steadily while it rests near its top or foot.
+   */
+  private scrollLoop() {
+    const drag = this.drag;
+    const root = this.root;
+    if (!drag || !root || drag.frame !== undefined) return;
+    const win = root.ownerDocument.defaultView;
+    const step = (now: number) => {
+      const d = this.drag;
+      if (!d) return;
+      d.frame = undefined;
+      const box = root.getBoundingClientRect();
+      const across = edgeScrollBy(d.x, box.left, box.right);
+      let waiting = false;
+      if (across !== 0) {
+        const room =
+          across < 0
+            ? root.scrollLeft > 0
+            : root.scrollLeft + root.clientWidth < root.scrollWidth - 1;
+        this.entered ??= now;
+        const rested =
+          now - this.entered >= COLUMN_DWELL_MS &&
+          now - this.stepped >= COLUMN_REST_MS;
+        if (room && rested) {
+          this.stepped = now;
+          const column = this.columns.values().next().value?.el;
+          const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
+          const by = (column?.getBoundingClientRect().width ?? box.width) + gap;
+          const still = win?.matchMedia(
+            "(prefers-reduced-motion: reduce)",
+          ).matches;
+          root.scrollBy({
+            left: across < 0 ? -by : by,
+            behavior: still ? "instant" : "smooth",
+          });
+        }
+        waiting ||= room;
+      } else this.entered = undefined;
+      const list = this.lists.get(d.to.column);
+      if (list) {
+        const r = list.getBoundingClientRect();
+        const down = edgeScrollBy(d.y, r.top, r.bottom);
+        if (down !== 0) {
+          const before = list.scrollTop;
+          list.scrollTop += down;
+          if (list.scrollTop !== before) {
+            waiting = true;
+            this.retarget();
+          }
+        }
+      }
+      if (waiting) d.frame = win?.requestAnimationFrame(step);
+    };
+    drag.frame = win?.requestAnimationFrame(step);
+  }
+
+  /** The click a drag's release would fire on what lies under it. */
+  private swallowClick() {
+    const win = this.root?.ownerDocument.defaultView;
+    if (!win) return;
+    const swallow = (e: MouseEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    win.addEventListener("click", swallow, true);
+    const off = () => win.removeEventListener("click", swallow, true);
+    const end = () => {
+      win.removeEventListener("pointerup", end, true);
+      win.removeEventListener("pointercancel", end, true);
+      setTimeout(off, 0);
+    };
+    win.addEventListener("pointerup", end, true);
+    win.addEventListener("pointercancel", end, true);
+  }
+
+  private drop() {
+    const drag = this.drag;
+    if (!drag) return;
+    const { columns, onMove } = this.rules;
+    const next = moveCards(columns, drag.ids, drag.to);
+    if (!sameBoard(columns, next)) {
+      this.saying = { ids: drag.ids };
+      onMove({ ids: [...drag.ids], to: drag.to });
+    }
+    this.settle();
+  }
+
+  private cancel() {
+    const drag = this.drag;
+    if (!drag) return;
+    drag.to = drag.own;
+    this.first = this.layout();
+    this.rules.setDrag({ ids: drag.ids, height: drag.height, to: drag.own });
+    this.settle();
+  }
+
+  /** Glides the copy into the open place, then puts the cards back on the board. */
+  private settle() {
+    const drag = this.drag;
+    if (!drag) return;
+    if (drag.frame !== undefined)
+      this.root?.ownerDocument.defaultView?.cancelAnimationFrame(drag.frame);
+    this.release();
+    const { ghost } = drag;
+    const finish = () => {
+      ghost.remove();
+      if (this.drag === drag) {
+        this.drag = undefined;
+        this.root?.removeAttribute("data-dragging");
+        this.rules.setDrag(null);
+      }
+    };
+    // After the render that puts the open place where the cards land.
+    requestAnimationFrame(() => {
+      const slot = this.root?.querySelector<HTMLElement>(
+        "[data-slot=board-placeholder]",
+      );
+      const r = slot?.getBoundingClientRect();
+      ghost.setAttribute("data-settling", "");
+      if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      const slides =
+        r !== undefined &&
+        Number.parseFloat(getComputedStyle(ghost).transitionDuration) > 0;
+      if (!slides) return finish();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const done = () => {
+        clearTimeout(timer);
+        ghost.removeEventListener("transitionend", done);
+        finish();
+      };
+      ghost.addEventListener("transitionend", done);
+      timer = setTimeout(done, SETTLE_MS);
+    });
+  }
+
+  key(id: string, step: BoardStep) {
+    if (this.drag || !this.movable(id)) return false;
+    const { columns, onMove } = this.rules;
+    const ids = this.carried(id);
+    const to = stepCards(columns, id, ids, step);
+    if (!to) return true;
+    const next = moveCards(columns, ids, to);
+    if (sameBoard(columns, next)) return true;
+    this.focusing = id;
+    this.saying = { ids };
+    onMove({ ids, to });
+    return true;
+  }
+
+  /** The board's data changed: say where a move landed, and give the focus back. */
+  changed() {
+    const saying = this.saying;
+    this.saying = undefined;
+    if (saying) {
+      const [first] = saying.ids;
+      const at = first && placeOf(this.rules.columns, first, saying.ids);
+      const column = at && this.rules.columns.find((c) => c.id === at.column);
+      if (at && column) {
+        const { labels } = this.rules;
+        const name =
+          saying.ids.length === 1
+            ? this.nameOf(first)
+            : labels.cards(saying.ids.length);
+        this.announce(
+          labels.moved(
+            name,
+            this.columnName(column.id),
+            column.items.indexOf(first) + 1,
+            column.items.length,
+          ),
+        );
+      }
+    }
+    const id = this.focusing;
+    this.focusing = undefined;
+    const card = id && this.cards.get(id)?.el;
+    if (!card) return;
+    const target =
+      card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
+    target.focus({ preventScroll: false });
+    target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
+  announce(text: string) {
+    const region = this.region;
+    if (!region) return;
+    region.textContent = "";
+    // A new node each time, so the same words twice are said twice.
+    const span = region.ownerDocument.createElement("span");
+    span.textContent = text;
+    region.append(span);
+  }
+
+  /** Ticks or unticks `id`; with `extend`, every card from the last one ticked takes its state. */
+  select(id: string, on: boolean, extend: boolean) {
+    const { selected, columns, onSelectedChange } = this.rules;
+    if (!onSelectedChange) return;
+    const order = boardOrder(columns);
+    const picked = new Set(selected);
+    const from = extend && this.anchor ? order.indexOf(this.anchor) : -1;
+    const to = order.indexOf(id);
+    const span =
+      from >= 0 && to >= 0
+        ? order.slice(Math.min(from, to), Math.max(from, to) + 1)
+        : [id];
+    for (const each of span) {
+      if (on) picked.add(each);
+      else picked.delete(each);
+    }
+    this.anchor = id;
+    onSelectedChange(order.filter((each) => picked.has(each)));
+  }
+
+  destroy() {
+    if (this.drag) {
+      this.drag.ghost.remove();
+      this.drag = undefined;
+    }
+    this.release();
+  }
+}
+
+/** How far a slide has an element from where it is laid out, read from its transform now. */
+function slidOf(el: HTMLElement) {
+  const { transform } = getComputedStyle(el);
+  if (!transform || transform === "none") return 0;
+  const m = /matrix\(([^)]+)\)/.exec(transform);
+  return m ? Number(m[1]?.split(",")[5] ?? 0) || 0 : 0;
+}
+
+// Literal, not built from shared strings: Tailwind only generates the classes it finds written
+// out. The copy floats as a menu does; it glides into place only once it is let go.
+const GHOST =
+  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-transform data-settling:duration-150 data-settling:ease-out motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
+
+const GHOST_COUNT =
+  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised raymond:rounded-none raymond:shadow-none";
+
+interface BoardContextValue {
+  engine: Engine;
+  drag: DragState | null;
+  columns: readonly BoardColumnPlaces[];
+  selected: ReadonlySet<string>;
+  selecting: boolean;
+  labels: BoardLabels;
+}
+
+const BoardContext = React.createContext<BoardContextValue | null>(null);
+const ColumnContext = React.createContext<string | null>(null);
+
+function useBoard(part: string) {
+  const context = React.useContext(BoardContext);
+  if (!context) throw new Error(`${part} must be inside a Board.`);
+  return context;
+}
+
+/**
+ * Cards in columns, moved between them by hand: each column a `BoardColumn` with its
+ * `BoardCards`, each card a `BoardCard`. A card is dragged anywhere but its controls, lifted by a
+ * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
+ * card carries the others ticked with it. The component changes no data: `onMove` hears each
+ * move, which `moveCards` applies.
+ */
+function Board({
+  columns,
+  onMove,
+  selected = [],
+  onSelectedChange,
+  canMove,
+  disabled = false,
+  labels,
+  className,
+  ref,
+  children,
+  ...props
+}: BoardProps) {
+  const [engine] = React.useState(() => new Engine());
+  const [drag, setDrag] = React.useState<DragState | null>(null);
+  const merged = { ...LABELS, ...labels };
+  const picked = React.useMemo(() => new Set(selected), [selected]);
+
+  // Runs before any handler can: the handlers read the rules from here.
+  React.useLayoutEffect(() => {
+    engine.rules = {
+      columns,
+      selected,
+      onMove,
+      onSelectedChange,
+      canMove,
+      disabled,
+      labels: merged,
+      setDrag,
+    };
+  });
+
+  // After the render that moved the open place, before it is painted.
+  React.useLayoutEffect(() => engine.slide());
+
+  const shape = JSON.stringify(columns.map((c) => [c.id, c.items]));
+  const last = React.useRef(shape);
+  React.useLayoutEffect(() => {
+    if (last.current === shape) return;
+    last.current = shape;
+    engine.changed();
+  }, [engine, shape]);
+
+  React.useEffect(() => {
+    const root = engine.root;
+    if (!root) return;
+    const region = root.ownerDocument.createElement("span");
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    region.className = "sr-only";
+    root.after(region);
+    engine.region = region;
+    return () => {
+      engine.destroy();
+      region.remove();
+      if (engine.region === region) engine.region = null;
+    };
+  }, [engine]);
+
+  const rootRef = React.useMemo(
+    () =>
+      mergeRefs((el: HTMLElement | null) => {
+        engine.root = el;
+      }, ref),
+    [engine, ref],
+  );
+
+  const context: BoardContextValue = {
+    engine,
+    drag,
+    columns,
+    selected: picked,
+    selecting: selected.length > 0,
+    labels: merged,
+  };
+
+  return (
+    <BoardContext.Provider value={context}>
+      <div
+        ref={rootRef}
+        data-slot="board"
+        data-selecting={selected.length > 0 ? "" : undefined}
+        className={cn(
+          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+      </div>
+    </BoardContext.Provider>
+  );
+}
+
+/**
+ * A column of the board: a lane sunk to the page's ground, which its cards stand in. `name`
+ * is what a move is said to land in; by default its `BoardColumnTitle`'s text.
+ */
+function BoardColumn({
+  id,
+  name,
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"section"> & { id: string; name?: string }) {
+  const { engine, drag } = useBoard("BoardColumn");
+  const register = React.useMemo(
+    () => mergeRefs(engine.register(engine.columns, id, name), ref),
+    [engine, id, name, ref],
+  );
+  return (
+    <ColumnContext.Provider value={id}>
+      <section
+        ref={register}
+        data-slot="board-column"
+        data-target={drag?.to?.column === id ? "" : undefined}
+        className={cn(
+          "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken",
+          className,
+        )}
+        {...props}
+      />
+    </ColumnContext.Provider>
+  );
+}
+
+/** The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions. */
+function BoardColumnHeader({
+  className,
+  ...props
+}: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="board-column-header"
+      className={cn(
+        // Its text starts where a card's does: the lane's padding, the card's edge and its own.
+        "flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** The column's name; an `h3` unless `asChild` makes it the heading the page needs. */
+function BoardColumnTitle({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"h3"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "h3";
+  return (
+    <Comp
+      data-slot="board-column-title"
+      className={cn(
+        "flex min-w-0 items-center gap-2 font-semibold text-foreground",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** How many cards the column holds. */
+function BoardColumnCount({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="board-column-count"
+      className={cn("text-muted-foreground tabular-nums", className)}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The column's cards, which scroll on their own. While a drag hangs over the column it holds
+ * the place the cards would land, as tall as the card grabbed.
+ */
+function BoardCards({
+  className,
+  children,
+  ref,
+  ...props
+}: React.ComponentProps<"ul">) {
+  const { engine, drag } = useBoard("BoardCards");
+  const column = React.useContext(ColumnContext);
+  if (column === null)
+    throw new Error("BoardCards must be inside a BoardColumn.");
+  const register = React.useMemo(
+    () => mergeRefs(engine.registerList(column), ref),
+    [engine, column, ref],
+  );
+  const to = drag?.to?.column === column ? drag.to : null;
+  return (
+    <ul
+      ref={register}
+      data-slot="board-cards"
+      data-open={to ? "" : undefined}
+      className={cn(
+        // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
+        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-0.5",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      {to && drag && (
+        <li
+          aria-hidden
+          data-slot="board-placeholder"
+          style={{ order: 2 * to.index, height: drag.height }}
+          className="shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted"
+        />
+      )}
+    </ul>
+  );
+}
+
+/** What an empty column shows; it gives way to the place a drag would land. */
+function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
+  return (
+    <li
+      data-slot="board-column-empty"
+      className={cn(
+        "px-1 py-2 text-muted-foreground text-ui-sm group-data-open/board-cards:hidden",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * A card on the board: a raised box standing in its column's lane. Put its title in a
+ * `BoardCardLink`, which takes a click anywhere on the card; controls in it (a `BoardCardSelect`,
+ * a menu) keep their own. `name` is what a move says; by default the link's text.
+ */
+function BoardCard({
+  id,
+  name,
+  current = false,
+  className,
+  style,
+  onPointerDown,
+  onKeyDown,
+  onDragStart,
+  ref,
+  ...props
+}: React.ComponentProps<"li"> & {
+  id: string;
+  name?: string;
+  /** The card whose details are open. */
+  current?: boolean;
+}) {
+  const { engine, drag, columns, selected } = useBoard("BoardCard");
+  const register = React.useMemo(
+    () => mergeRefs(engine.register(engine.cards, id, name), ref),
+    [engine, id, name, ref],
+  );
+  const lifted = drag?.ids.includes(id) ?? false;
+  // While a drag is on, the cards are put in order around the open place by `order`, so the
+  // tree stays as it is.
+  const at = drag ? placeOf(columns, id, drag.ids) : undefined;
+  return (
+    <li
+      ref={register}
+      data-slot="board-card"
+      data-selected={selected.has(id) || undefined}
+      data-current={current ? "" : undefined}
+      data-dragging={lifted ? "" : undefined}
+      style={at && !lifted ? { ...style, order: 2 * at.index + 1 } : style}
+      className={cn(CARD, className)}
+      onPointerDown={(event) => {
+        onPointerDown?.(event);
+        if (!event.defaultPrevented) engine.pointerDown(id, event);
+      }}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (event.defaultPrevented) return;
+        const step = KEYS[event.key];
+        if (
+          !step ||
+          !event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey
+        )
+          return;
+        if (engine.key(id, step)) event.preventDefault();
+      }}
+      // A link would start the browser's own drag of its address.
+      onDragStart={(event) => {
+        onDragStart?.(event);
+        event.preventDefault();
+      }}
+      {...props}
+    />
+  );
+}
+
+// The card stands in its lane as a module stands on the ground: the hairline and the surface
+// shadow, lifted a step on hover. The one whose details are open takes the primary's tint, as a
+// nav marks the place you are in; a ticked one takes the primary's edge. Lifted, the copy floats
+// as a menu does. Under raymond a card is a raised face, and a ticked one the highlight, as a
+// picked icon in Explorer.
+const CARD =
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-lifted:scale-[1.02] data-lifted:shadow-overlay data-lifted:transition-transform data-lifted:duration-150 group-data-settling/board-ghost:scale-100 motion-reduce:data-lifted:scale-100 raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:bg-(--3d-face) raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-lifted:scale-100 raymond:data-lifted:shadow-raised";
+
+/**
+ * The card's title as a link to what it stands for. Its hit area covers the whole card; a
+ * plain click handled in place (opening details beside the board) keeps the `href` and checks
+ * `isPlainClick`.
+ */
+function BoardCardLink({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"a"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "a";
+  return (
+    <Comp
+      data-slot="board-card-link"
+      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+      draggable={false}
+      className={cn(
+        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * The card's box to tick, above its link. It shows on hover, on focus, ticked, and on every card
+ * once any is ticked; a touch screen shows it throughout. Shift and a click ticks the cards
+ * between it and the last one ticked, in the board's order.
+ */
+function BoardCardSelect({
+  id,
+  name,
+  className,
+  ...props
+}: Omit<
+  React.ComponentProps<typeof Checkbox>,
+  "checked" | "onCheckedChange" | "id"
+> & { id: string; name?: string }) {
+  const { engine, selected, labels } = useBoard("BoardCardSelect");
+  const on = selected.has(id);
+  return (
+    <span
+      data-slot="board-card-select"
+      className={cn(
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 group-data-lifted/board-card:opacity-100 raymond:transition-none",
+        className,
+      )}
+    >
+      <Checkbox
+        checked={on}
+        aria-label={labels.select(name ?? engine.nameOf(id))}
+        onClick={(event) => {
+          event.preventDefault();
+          engine.select(id, !on, event.shiftKey);
+        }}
+        {...props}
+      />
+    </span>
+  );
+}
+
+/**
+ * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag
+ * never starts on them.
+ */
+function BoardCardActions({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="board-card-actions"
+      data-board-no-drag=""
+      className={cn("relative z-1 flex shrink-0 items-center gap-1", className)}
+      {...props}
+    />
+  );
+}
+
+export {
+  Board,
+  BoardCard,
+  BoardCardActions,
+  BoardCardLink,
+  BoardCardSelect,
+  BoardCards,
+  BoardColumn,
+  BoardColumnCount,
+  BoardColumnEmpty,
+  BoardColumnHeader,
+  BoardColumnTitle,
+};

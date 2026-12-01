@@ -2,6 +2,7 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
+import { cn } from "@orz/ui/lib/utils";
 import { FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
   ContentCollapse,
@@ -90,13 +91,17 @@ export function useOverlaysFollow(
  *
  * `clientOnly` keeps an example that reads the theme store or `matchMedia`
  * while it renders out of the prerendered page, which cannot know either.
+ * `ground` lays the preview on the page's ground rather than the frame's card,
+ * for an example whose modules stand on the ground in an app.
  */
 export function Example({
   of: Component,
   clientOnly = false,
+  ground = false,
 }: {
   of: ComponentType;
   clientOnly?: boolean;
+  ground?: boolean;
 }) {
   const source = exampleSource(Component);
   const [pointer, setPointer] = useState<Pointer>();
@@ -149,7 +154,10 @@ export function Example({
             ref={preview}
             hidden={code}
             data-pointer={pointer}
-            className="grid gap-3 p-6"
+            className={cn(
+              "grid gap-3 p-6",
+              ground && "bg-ground p-4 [--background:var(--ground)]",
+            )}
           >
             {clientOnly ? (
               <ClientOnly fallback={<div className="min-h-9" />}>

@@ -212,7 +212,7 @@ describe("MediaCompare", () => {
     const frame = container.firstElementChild as HTMLElement;
     expect(frame.dataset.slot).toBe("media-compare");
     expect(frame.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["rounded-frame", "ring-1", "ring-key-edge"]),
+      expect.arrayContaining(["rounded-frame", "ring-1", "ring-border"]),
     );
     const header = screen.getByRole("toolbar", { name: "settings.svg" });
     expect(header.dataset.slot).toBe("content-header");

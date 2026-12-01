@@ -59,7 +59,7 @@ export function LogTab({ release }: { release: Release }) {
     );
   }
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-3">
       <SegmentedControl
         aria-label="Job"
         size="sm"
@@ -95,7 +95,7 @@ export function LogTab({ release }: { release: Release }) {
 export function DiffTab({ release }: { release: Release }) {
   const text = useMemo(() => patchOf(release), [release]);
   return (
-    <div className="p-2">
+    <div className="p-3">
       <PatchView filename={`${release.commit}.patch`} text={text} />
     </div>
   );
@@ -103,7 +103,7 @@ export function DiffTab({ release }: { release: Release }) {
 
 export function RecordingTab() {
   return (
-    <div className="p-2">
+    <div className="p-3">
       <AsciinemaPlayer cast={CI_RUN.cast} fit="width" />
     </div>
   );
@@ -132,7 +132,7 @@ export function ConfigTab({
   const [mode, setMode] = useState<ConfigMode>("tree");
   const [text, setText] = useState(config.text);
   return (
-    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-2">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-3">
       <SegmentedControl
         aria-label="Show the config as"
         size="sm"
@@ -199,7 +199,7 @@ export function ArtifactsTab() {
         toast(`Attached ${file.name}`);
       }}
     >
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-2">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 p-3">
         <Frame>
           <FrameBar aria-label="Artifacts">
             <ToolbarItem className="gap-1.5">

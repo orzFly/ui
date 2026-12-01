@@ -986,7 +986,7 @@ describe("video and audio", () => {
     const { container } = draw(file(name), "document");
     const frame = container.querySelector(`[data-slot="${tag}-player"]`);
     expect(frame?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["rounded-frame", "ring-1", "ring-key-edge"]),
+      expect.arrayContaining(["rounded-frame", "ring-1", "ring-border"]),
     );
     expect(frame?.querySelector("[data-slot=content-header]")).not.toBeNull();
   });

@@ -100,10 +100,12 @@ type TreeProps = React.ComponentProps<typeof Tree<FileNode>>;
  * natural order, a chain of lone folders merged into one row unless `flatten` is false. A path
  * ending in "/" is a folder, listed even when empty. `children` renders a `FileTreeItem` for each
  * row. `status` marks files by path, a folder holding a change takes a dot, and an ignored folder
- * passes ignored down. `query` filters by path as `filterMode` says. `current`, `expanded` and
+ * passes ignored down. `sections` makes each of its folders a section of the tree, headed by the
+ * folder's path and holding what lies under it, after the paths under none; a move into one is a
+ * move into its folder. `query` filters by path as `filterMode` says. `current`, `expanded` and
  * `defaultExpanded` take paths, a merged folder's standing for its row; `onExpandedChange`
  * hands back row ids, and `handle`'s `scrollToItem` and `rename` take a path. Typing jumps to a
- * row by its name. Memoize `paths`.
+ * row by its name. Memoize `paths` and `sections`.
  *
  * `onRename` hands over the path before and after, a folder's ending in "/", and `onMove` a
  * `[from, to]` pair for each path a move takes; apply them to `paths` and `status` with
@@ -119,6 +121,7 @@ function FileTree({
   query = "",
   flatten = true,
   sort,
+  sections,
   statusLabels,
   current,
   expanded,
@@ -157,6 +160,7 @@ function FileTree({
   query?: string;
   flatten?: boolean;
   sort?: FileTreeOptions["sort"];
+  sections?: readonly string[];
   statusLabels?: Partial<FileStatusLabels>;
   onRename?: (from: string, to: string) => void;
   onMove?: (moves: readonly (readonly [from: string, to: string])[]) => void;
@@ -170,8 +174,8 @@ function FileTree({
   labels?: Partial<TreeLabels & FileTreeLabels>;
 }) {
   const nodes = React.useMemo(
-    () => fileTreeNodes(paths, { flatten, sort }),
-    [paths, flatten, sort],
+    () => fileTreeNodes(paths, { flatten, sort, sections }),
+    [paths, flatten, sort, sections],
   );
   const statuses = React.useMemo(
     () => fileStatuses(nodes, status ?? {}),

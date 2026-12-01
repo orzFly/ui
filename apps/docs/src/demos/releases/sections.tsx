@@ -1,20 +1,16 @@
 import { Button } from "@orz/ui/components/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  ModuleGrid,
-} from "@orz/ui/components/card";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import {
-  LinkCard,
-  LinkCardDescription,
-  LinkCardTitle,
-} from "@orz/ui/components/link-card";
 import { LoadFailure } from "@orz/ui/components/load-failure";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import { ServerIcon, ShieldCheckIcon, SirenIcon } from "lucide-react";
+import { ShieldCheckIcon } from "lucide-react";
 import { useState } from "react";
 import {
   type Incident,
@@ -23,7 +19,6 @@ import {
   SERVICES,
   UNREACHABLE,
 } from "./data.ts";
-import { Heading } from "./headings.tsx";
 import {
   PlaceLink,
   ServiceBadge,
@@ -32,7 +27,13 @@ import {
   useNavigation,
 } from "./parts.tsx";
 
-/** Each service with what it runs now, a link to its releases; one whose status page will not answer. */
+const LINK =
+  "font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring";
+
+/**
+ * Each service a row of the pane: its name a link to its releases, then what it runs now; one
+ * whose status page will not answer says so in its row.
+ */
 export function ServicesSection({
   releases,
 }: {
@@ -40,54 +41,60 @@ export function ServicesSection({
 }) {
   const [retrying, setRetrying] = useState(false);
   return (
-    <ModuleGrid className="sm:grid-cols-2 xl:grid-cols-3">
-      {SERVICES.map((service) => {
-        if (service === UNREACHABLE) {
+    <Table>
+      <TableHeader className="sticky top-0 z-10">
+        <TableRow>
+          <TableHead className="pl-3">Service</TableHead>
+          <TableHead>Address</TableHead>
+          <TableHead className="w-full pr-3">Running</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {SERVICES.map((service) => {
+          const latest = releases.find((each) => each.service === service);
           return (
-            <Card key={service}>
-              <CardHeader icon={<ServerIcon />}>
-                <CardTitle>
-                  <Heading>{service}</Heading>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <LoadFailure
-                  message={`Couldn't reach ${service}'s status page.`}
-                  detail="503 Service Unavailable"
-                  retrying={retrying}
-                  onRetry={() => {
-                    setRetrying(true);
-                    setTimeout(() => setRetrying(false), 900);
-                  }}
-                />
-              </CardContent>
-            </Card>
-          );
-        }
-        const latest = releases.find((each) => each.service === service);
-        return (
-          <LinkCard key={service} asChild>
-            <PlaceLink to={searchFor(`service:${service}`)}>
-              <LinkCardTitle>{service}</LinkCardTitle>
-              <LinkCardDescription className="flex flex-wrap items-center gap-2">
-                <span>{service}.app.example</span>
-                {latest && (
-                  <>
-                    <span className="font-mono">{latest.version}</span>
-                    <StatusBadge release={latest} />
-                    <Timestamp value={latest.at} format="relative" />
-                  </>
+            <TableRow key={service}>
+              <TableCell className="pl-3">
+                <PlaceLink
+                  to={searchFor(`service:${service}`)}
+                  className={LINK}
+                >
+                  {service}
+                </PlaceLink>
+              </TableCell>
+              <TableCell className="text-muted-foreground">
+                {service}.app.example
+              </TableCell>
+              <TableCell className="pr-3">
+                {service === UNREACHABLE ? (
+                  <LoadFailure
+                    message={`Couldn't reach ${service}'s status page.`}
+                    detail="503 Service Unavailable"
+                    retrying={retrying}
+                    onRetry={() => {
+                      setRetrying(true);
+                      setTimeout(() => setRetrying(false), 900);
+                    }}
+                  />
+                ) : (
+                  latest && (
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono">{latest.version}</span>
+                      <StatusBadge release={latest} />
+                      <Timestamp value={latest.at} format="relative" />
+                    </span>
+                  )
                 )}
-              </LinkCardDescription>
-            </PlaceLink>
-          </LinkCard>
-        );
-      })}
-    </ModuleGrid>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
-/** The incidents still open, each a card; none, and the one closed last. */
+/** The incidents still open, a row each; none, and the one closed last. */
 export function IncidentsSection({
   incidents,
 }: {
@@ -127,20 +134,27 @@ export function IncidentsSection({
     );
   }
   return (
-    <ModuleGrid className="sm:grid-cols-2">
-      {open.map((incident) => (
-        <Card key={incident.id}>
-          <CardHeader icon={<SirenIcon />}>
-            <CardTitle>
-              <Heading>{incident.title}</Heading>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap items-center gap-2 text-muted-foreground text-ui-sm">
-            <ServiceBadge service={incident.service} />
-            Opened <Timestamp value={incident.opened} format="relative" />
-          </CardContent>
-        </Card>
-      ))}
-    </ModuleGrid>
+    <Table>
+      <TableHeader className="sticky top-0 z-10">
+        <TableRow>
+          <TableHead className="w-full pl-3">Incident</TableHead>
+          <TableHead>Service</TableHead>
+          <TableHead className="pr-3">Opened</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {open.map((incident) => (
+          <TableRow key={incident.id}>
+            <TableCell className="pl-3 font-medium">{incident.title}</TableCell>
+            <TableCell>
+              <ServiceBadge service={incident.service} />
+            </TableCell>
+            <TableCell className="pr-3 text-muted-foreground">
+              <Timestamp value={incident.opened} format="relative" />
+            </TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

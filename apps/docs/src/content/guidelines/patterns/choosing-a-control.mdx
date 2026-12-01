@@ -87,7 +87,7 @@ one, and the box above them turns partly checked; press it to select none.
 | A value along a range, where the exact number matters less than the feel | Either | `Slider` |
 | None: a quantity read against its limit, seats taken or storage used | Read only | `Meter`, not a disabled `Slider` |
 | A colour | Either | `ColorPickerPopover`, with the app's palette as `swatches` |
-| One of a few panels of the same thing, each shown under the tabs in turn | Immediately | `Tabs`, framed with their panels: they switch what is shown, not a value that is saved |
+| One of a few panels of the same thing, each shown under the tabs in turn | Immediately | `Tabs`: they switch what is shown, not a value that is saved. Framed with their panels where the set is one block among others; `variant="pane"` where it switches everything a pane shows |
 | One of a few ways to draw what is already on screen, with no panel of its own: a message as plain text or as HTML | Immediately | `SegmentedControl` |
 | A block's drawing or its text as written: a diagram, a patch, rendered Markdown, an HTML page, a message, a tree | Immediately | `ContentSourceToggle` in its header, held down while the text shows |
 
@@ -180,15 +180,22 @@ one's own. Pass
 
 The tabs above show a pull request's conversation, commits and checks in turn, in a box on a page
 about something else. Nothing is saved by picking one. Tabs are for switching panels: each tab has
-one, and the current tab is cut out of the strip into it. Draw the strip and the panels as one
-`Frame` with `Tabs variant="framed"`, the strip on the frame's lid, its `FrameBar`, beside
-whatever else names or acts on the set. Where each would be a page of its own, with an address a
-reader sends to someone and Back leaves, as the same parts of a pull request are in the
-[Pull request demo](/demos/pull-request/), they are places: a `TabNav` of links
-([Navigation](/guidelines/patterns/navigation/)). A switch with no panel under it, one that
-redraws what is already on screen, is a `SegmentedControl`. A block's text as written is not one
-of its views in this sense: the drawing and the text are one thing read two ways, so the block's
-header holds **Source**, a toggle held down while the text shows, rather than a pair of tabs.
+one. A set that is one block among others in a surface's flow, as this one is, is drawn with its
+panels as one `Frame` by `Tabs variant="framed"`: the strip on the frame's lid, its `FrameBar`,
+beside whatever else names or acts on the set, and the current tab cut out of the strip into its
+panel. Where each would be a page of its own, with an address a reader sends to someone and Back
+leaves, as the same parts of a pull request are in the [Pull request demo](/demos/pull-request/),
+they are places: a `TabNav` of links ([Navigation](/guidelines/patterns/navigation/)). A switch
+with no panel under it, one that redraws what is already on screen, is a `SegmentedControl`. A
+block's text as written is not one of its views in this sense: the drawing and the text are one
+thing read two ways, so the block's header holds **Source**, a toggle held down while the text
+shows, rather than a pair of tabs.
+
+Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
+do in the [Releases demo](/demos/releases/), are the pane's own rather than a block in it:
+`Tabs variant="pane"` runs the strip across the pane's row, its rule meeting the pane's sides,
+and the current panel fills the rest of the pane and scrolls on its own. Framed, the set would
+draw a second edge inside the pane's and take a gutter from every panel.
 
 ## On each platform
 

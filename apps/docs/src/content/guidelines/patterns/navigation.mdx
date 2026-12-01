@@ -28,7 +28,7 @@ import { SectionsHeader } from "../../../examples/navigation/sections-header.tsx
 **Build navigation from these and leave their look alone. A hand-made row or tab draws its
 own current state, and an app's places then read differently from screen to screen.**
 
-<Example of={AppFrame} />
+<Example of={AppFrame} ground />
 
 The header's `TabNav` holds the app's sections; the sidebar's `NavList` holds the places inside
 the one that is open, under a heading for each group. Pick a section or a folder: the current one
@@ -49,9 +49,10 @@ row's leading edge.
 | Go to a section of the page in view, from a column beside it | `NavList variant="rail"` |
 | Go to one of more places than a header has room for, by name: the project, repository or workspace the app is in | `FilterMenu` behind a button naming the current one, each row a link through `rowLink` |
 | Point at one thing (a card, a file, a page) from inside a sentence, with its icon | `LinkChip`; `wrap` where it sits in running text and its label may be long |
-| Send the reader to another page from inside the prose, saying what is there | `LinkCard`, with a `LinkCardTitle` and a `LinkCardDescription`; `variant="row"` for a list of pages |
-| Show one of a few views of the same thing, in place, framed with their panels as one module | `Tabs variant="framed"`, the strip on the frame's lid, a `FrameBar`, with any other controls beside the tabs |
-| The same, where the panels fill a region of their own: a bar over a pane that has a surface of its own | `Tabs`, its strip a line laid flush on the bar's bottom rule |
+| Send the reader to another place, saying what is there | `LinkCard`, with a `LinkCardTitle` and a `LinkCardDescription`: a card on the ground, `variant="tile"` inside a card, a pane or a sheet, `variant="row"` for a list of pages ([Surfaces](/guidelines/foundations/surfaces/#links-to-other-places)) |
+| Show one of a few views of one block among others in a surface's flow: a sample's states, a group of code files | `Tabs variant="framed"`, the strip on the frame's lid, a `FrameBar`, with any other controls beside the tabs |
+| Switch everything a pane shows below its header: a release's overview, log and diff | `Tabs variant="pane"`: the strip a line across the pane's row, the current panel filling the rest and scrolling on its own |
+| The same, where the strip shares a bar with other parts over a region with a surface of its own | `Tabs`, its strip a line laid flush on the bar's bottom rule |
 
 A `LinkChip` with `wrap` is text in the line: its label breaks between words with the sentence
 around it, and a sentence copied across it pastes as the words on screen, with no line break
@@ -77,6 +78,8 @@ On a frame's lid the current tab is cut out of the bar into the panel below it. 
 strip of tabs is a line, the current one underlined on its rule: there is no panel under it to cut
 the tab into, and a cut-out would hang over whatever lies there, as it would over a demo's own
 sidebar under the bar above. `TabsList variant="line"` asks for the line on a frame's lid too.
+In a pane's set the line is the pane's whole row, its rule from side to side, and the first tab's
+words stand a card's padding in from the pane's edge, in line with a header padded as a card is.
 
 ## When the sections do not fit
 
@@ -184,6 +187,18 @@ rest: give it a filter box. Give a deep one, a file tree above all, a scroller o
 always see where they are. The tree scrolls `current` into sight as it changes; an app that keeps
 the scroll position itself turns that off with `revealCurrent={false}`, and scrolls with the
 `scrollToItem` of the tree's `handle` when it means to.
+
+### Sections
+
+When a tree's places come from a few sources the reader tells apart, such as the folders of a
+workspace, or a demo's own files and the fixtures it reads, head each source with a section: a
+root with `section` set draws that text over its children, which stand as roots under it. Keep
+them in one tree rather than a tree under each `NavListHeading`: the arrows, typing a name and a
+selection run on from one section into the next, where separate trees would each be a stop of
+their own. A heading is no place: nothing goes to it, it never closes, and it goes when a filter
+leaves its section empty. Under `stickyBranches` it pins above the section's folders. A
+`FileTree` takes `sections` as folders, each headed by its path, as every demo's Code view and
+the [Config editor](/demos/config-editor/) list their files.
 
 ### Renaming, moving and a row's menu
 

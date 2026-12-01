@@ -323,6 +323,10 @@
        keeps its hue, so a tinted page's shadows never turn grey. Worked out
        here, from the page's background: a subtree themed apart keeps them. */
     --shadow-tint: color-mix(in oklab, var(--background) 25%, #000);
+    /* The page's own colour, kept where a surface hands its colour down as
+       --background: what is sunk through a surface to the page, a board's
+       lane, reads it. Taken here, as the shadows are. */
+    --ground: var(--background);
     /* Controls are lit from the same light, and drawn inside their own box:
        what is pressed is raised, a highlight along its top and a shade along
        its foot; what takes a value, a field, a box to tick, a track, is
@@ -720,6 +724,7 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-ground: var(--ground);
   --color-terminal-background: var(--terminal-background);
   --color-terminal-foreground: var(--terminal-foreground);
   --color-terminal-cursor: var(--terminal-cursor);

@@ -1,9 +1,19 @@
-import { TASK_LABELS, TASKS, type Task } from "@orz/fixtures/tasks.ts";
+import {
+  TASK_LABELS,
+  TASKS,
+  type Task,
+  type TaskStatus,
+} from "@orz/fixtures/tasks.ts";
+import type { BoardMove } from "@orz/ui/components/board";
 import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { EmptyState } from "@orz/ui/components/empty-state";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane } from "@orz/ui/components/pane";
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@orz/ui/components/segmented-control";
 import { Separator } from "@orz/ui/components/separator";
 import {
   Sheet,
@@ -24,10 +34,17 @@ import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
-import { ListTodoIcon, PlusIcon, XIcon } from "lucide-react";
+import {
+  KanbanIcon,
+  ListIcon,
+  ListTodoIcon,
+  PlusIcon,
+  XIcon,
+} from "lucide-react";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { toast } from "sonner";
 import {
+  boardColumns,
   changeTasks,
   createTask,
   DEFAULT_FILTERS,
@@ -37,6 +54,7 @@ import {
   isOpen,
   labelTask,
   matches,
+  moveTasks,
   type Page,
   personOf,
   searchTasks,
@@ -47,9 +65,18 @@ import {
 } from "./board.ts";
 import { type DetailActions, TaskDetails } from "./details.tsx";
 import { FilterBar } from "./filters.tsx";
-import { closeTask, openTask, taskHref, useOpenTask } from "./location.ts";
+import {
+  closeTask,
+  openTask,
+  showView,
+  type TaskView,
+  taskHref,
+  useOpenTask,
+  useView,
+} from "./location.ts";
 import { NewTaskDialog } from "./new-task.tsx";
 import { IconButton } from "./parts.tsx";
+import { TaskBoard } from "./task-board.tsx";
 import { type RowActions, TaskTable } from "./task-table.tsx";
 
 /** Tailwind's `lg`: from here the details sit beside the list, below it they slide over it. */
@@ -98,6 +125,7 @@ export function Tasks() {
   const [confirming, setConfirming] = useState(false);
   const [creating, setCreating] = useState(false);
   const openId = useOpenTask();
+  const view = useView();
   const wide = useWide();
 
   const tasksRef = useRef(tasks);
@@ -137,8 +165,14 @@ export function Tasks() {
     .filter(
       (task): task is Task => task !== undefined && matches(task, filters),
     );
-  // A task that leaves the list leaves the selection with it.
-  const selection = useSelection(rows.map((task) => task.id));
+  // The board holds every match at once, read from the tasks as they stand: a task whose status
+  // changes moves to its column there and then.
+  const columns = view === "board" ? boardColumns(tasks, filters) : [];
+  const boardTasks = columns.flatMap((column) => column.tasks);
+  const onBoard = boardTasks.length;
+  const shown = view === "board" ? boardTasks : rows;
+  // A task that leaves the list or the board leaves the selection with it.
+  const selection = useSelection(shown.map((task) => task.id));
   const sweep = useSweepSelect({
     isSelected: selection.isSelected,
     paint: selection.paint,
@@ -174,6 +208,27 @@ export function Tasks() {
         ? `Unassigned ${taskKey(id)}`
         : `Assigned ${taskKey(id)} to ${personOf(login)?.name ?? login}`,
     );
+  /** A drop or an Alt+arrow on the board: the status changes, and says so where it does. */
+  const move = ({ ids, to }: BoardMove) => {
+    const moved = ids.map(Number);
+    const status = to.column as TaskStatus;
+    const leaving = tasksRef.current.some(
+      (each) => moved.includes(each.id) && each.status !== status,
+    );
+    const [next, undo] = moveTasks(
+      tasksRef.current,
+      moved,
+      status,
+      to.index,
+      filters,
+    );
+    tasksRef.current = next;
+    setTasks(next);
+    if (!leaving) return;
+    toast(`Moved ${tasksNamed(moved)} to ${statusLabel(status)}`, {
+      action: { label: "Undo", onClick: () => setTasks(undo) },
+    });
+  };
   const copyLink = (id: number) => {
     void copyToClipboard(
       new URL(taskHref(id), location.href).href,
@@ -226,11 +281,12 @@ export function Tasks() {
     onOpen: openTask,
   };
 
-  const pickedRows = rows.filter((each) => selection.isSelected(each.id));
+  const pickedRows = shown.filter((each) => selection.isSelected(each.id));
   const picked = pickedRows.map((each) => each.id);
   const allClosed =
     pickedRows.length > 0 && pickedRows.every((each) => !isOpen(each));
   const pickedName = picked.length === 1 ? "1 task" : `${picked.length} tasks`;
+  const empty = view === "board" ? onBoard === 0 : rows.length === 0;
 
   return (
     <TooltipProvider>
@@ -253,6 +309,25 @@ export function Tasks() {
               <h2 id="tasks-title" className="mr-2 font-semibold">
                 Tasks
               </h2>
+              <SegmentedControl
+                aria-label="View"
+                value={view}
+                onValueChange={(next) => {
+                  selection.clear();
+                  showView(next as TaskView);
+                }}
+                priority={1}
+                toolbarActive={view !== "list"}
+              >
+                <SegmentedControlItem value="list">
+                  <ListIcon />
+                  List
+                </SegmentedControlItem>
+                <SegmentedControlItem value="board">
+                  <KanbanIcon />
+                  Board
+                </SegmentedControlItem>
+              </SegmentedControl>
               <ToolbarSearch
                 label="Search tasks"
                 placeholder="Search…"
@@ -273,7 +348,7 @@ export function Tasks() {
               </ToolbarButton>
             </Toolbar>
             <div className="flex min-h-0 flex-1 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1 *:data-[slot=table-container]:overflow-auto">
-              {rows.length === 0 ? (
+              {empty ? (
                 <Pane purpose="document" className="flex-1 px-4 py-12">
                   <EmptyState
                     icon={ListTodoIcon}
@@ -291,6 +366,18 @@ export function Tasks() {
                     Try another filter, or fewer words.
                   </EmptyState>
                 </Pane>
+              ) : view === "board" ? (
+                <TaskBoard
+                  columns={columns}
+                  openId={openId}
+                  actions={actions}
+                  selected={selection.selected}
+                  onSelectedChange={(ids) => {
+                    selection.clear();
+                    selection.paint(ids, true);
+                  }}
+                  onMove={move}
+                />
               ) : (
                 <TaskTable
                   tasks={rows}
@@ -360,7 +447,9 @@ export function Tasks() {
                 ) : (
                   // As tall as the buttons it stands for, so the bar keeps its height.
                   <span className="flex min-h-control items-center text-muted-foreground tabular-nums">
-                    {rows.length} of {first.total} tasks
+                    {view === "board"
+                      ? `${onBoard} ${onBoard === 1 ? "task" : "tasks"}`
+                      : `${rows.length} of ${first.total} tasks`}
                   </span>
                 )}
               </Pane>

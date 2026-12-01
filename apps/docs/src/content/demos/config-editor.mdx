@@ -26,6 +26,11 @@ export const meta = {
         "Review changes opens the diff in a Dialog, with the actions that answer it in its footer. Switching files over unsaved edits asks in UnsavedChangesDialog.",
     },
     {
+      route: "/guidelines/patterns/navigation/",
+      where:
+        "The files are a FileTree beside the open one, under a section headed by their folder. The Code view beside the demo lays out its own files the same way, a section for each folder they come from.",
+    },
+    {
       route: "/guidelines/platforms/desktop-and-pointer/",
       where:
         "⌘ or Ctrl and S saves the file, and the Save button carries the same keys in aria-keyshortcuts, so a screen reader announces them.",
@@ -33,7 +38,7 @@ export const meta = {
     {
       route: "/guidelines/platforms/touch-and-mobile/",
       where:
-        "On a phone the files become a row of buttons above the editor, each at a thumb's size, and the error line under the editor grows to one too.",
+        "On a phone the file tree folds into a Select in the file's heading line, its rows at a thumb's size, and the error line under the editor grows to one too.",
     },
   ],
 };

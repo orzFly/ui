@@ -566,4 +566,42 @@ describe("LinkCard", () => {
       "text-muted-foreground",
     );
   });
+
+  it("draws a card on the ground in its own edge and shadow, and a tile inside a surface in neither", () => {
+    const { container } = render(
+      <>
+        <LinkCard href="#card">Card</LinkCard>
+        <LinkCard href="#tile" variant="tile">
+          Tile
+        </LinkCard>
+      </>,
+    );
+    const [card, tile] = [
+      ...container.querySelectorAll('[data-slot="link-card"]'),
+    ].map((el) => el.className.split(" "));
+    expect(card).toEqual(
+      expect.arrayContaining(["border", "bg-card", "shadow-surface"]),
+    );
+    expect(tile).toContain("bg-muted");
+    expect(tile).not.toContain("border");
+    expect(tile).not.toContain("shadow-surface");
+  });
+
+  it("sets an app's UI text at size sm, and marks the one open beside it as a nav marks the current place", () => {
+    const { container } = render(
+      <LinkCard href="#task" variant="tile" size="sm" aria-current="true">
+        <LinkCardTitle>Task</LinkCardTitle>
+      </LinkCard>,
+    );
+    const link = container.querySelector('[data-slot="link-card"]');
+    const classes = link?.className.split(" ") ?? [];
+    expect(classes).toContain("text-ui");
+    expect(classes).not.toContain("text-prose");
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "aria-[current=true]:bg-tint",
+        "aria-[current=true]:state-cue",
+      ]),
+    );
+  });
 });

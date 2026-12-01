@@ -376,7 +376,7 @@ describe("its own header", () => {
     const { container } = renderLog();
     const lid = container.querySelector<HTMLElement>("[data-slot=ansi-lid]");
     expect(lid?.className).toContain("bg-key");
-    expect(lid?.className).toContain("border-key-edge");
+    expect(lid?.className).toContain("border-border");
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(header.parentElement).toBe(lid);
     // The lid draws the band once; the header's own rule is the hairline.

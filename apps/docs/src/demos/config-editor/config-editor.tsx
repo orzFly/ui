@@ -10,17 +10,27 @@ import {
   DialogTitle,
 } from "@orz/ui/components/dialog";
 import {
-  NavList,
-  NavListFrame,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+  FileStatusMark,
+  FileTree,
+  FileTreeItem,
+} from "@orz/ui/components/file-tree";
+import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
+import {
+  Select,
+  SelectContent,
+  SelectGroup,
+  SelectItem,
+  SelectLabel,
+  SelectTrigger,
+  SelectValue,
+} from "@orz/ui/components/select";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
+import type { FileStatus } from "@orz/ui/lib/file-tree";
 import { CodeDiffBlock } from "@orz/ui-code";
 import { CodeEditor } from "@orz/ui-codemirror/components/code-editor";
 import { jsonSupport } from "@orz/ui-codemirror/extensions/json";
-import { CircleAlertIcon, CircleCheckIcon, FileJsonIcon } from "lucide-react";
+import { CircleAlertIcon, CircleCheckIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { configExtensions, PROBLEM_ID } from "./editor.ts";
@@ -34,8 +44,16 @@ const initialTexts = (): Texts =>
     CONFIG_FILES.map(({ name, contents }) => [name, contents]),
   );
 
+/** The folder the files are in, which heads the list of them. */
+const FOLDER = "config/";
+const SECTIONS = [FOLDER];
+const PATHS = CONFIG_FILES.map(({ name }) => FOLDER + name);
+const UNSAVED = { modified: "Unsaved" };
+/** In the tree's order, for the Select that stands in for it on a phone. */
+const BY_NAME = [...CONFIG_FILES].sort((a, b) => a.name.localeCompare(b.name));
+
 /**
- * A JSON config editor: a file list beside the open file, its first syntax error named by line
+ * A JSON config editor: a file tree beside the open file, its first syntax error named by line
  * under the editor, the edits reviewed as a diff before they are saved, and a prompt before
  * switching away from unsaved ones. Saves last as long as the page.
  */
@@ -53,8 +71,13 @@ export function ConfigEditor() {
   const before = saved[name] ?? "";
   const dirty = draft !== before;
   const problem = checkJson(draft);
-  const anyDirty = CONFIG_FILES.some(
+  const unsaved = CONFIG_FILES.filter(
     (file) => drafts[file.name] !== saved[file.name],
+  ).map((file) => file.name);
+  const anyDirty = unsaved.length > 0;
+  // An unsaved file is marked as the tree marks a modified one, named "Unsaved".
+  const status: Record<string, FileStatus> = Object.fromEntries(
+    unsaved.map((each) => [FOLDER + each, "modified"]),
   );
 
   useEffect(() => {
@@ -119,35 +142,33 @@ export function ConfigEditor() {
   };
 
   return (
-    <Pane purpose="app" className="flex h-full overflow-hidden max-md:flex-col">
+    <Pane purpose="app" className="flex h-full overflow-hidden">
+      {/* A file's row is a button: the open file is the editor's state, which a switch away
+          from unsaved edits asks about first. */}
       <Pane
         purpose="sidebar"
-        edge={{ initial: "bottom", md: "end" }}
-        className="flex shrink-0 flex-col p-2 md:w-56 md:p-3"
+        edge="end"
+        className="hidden w-64 shrink-0 flex-col md:flex"
       >
         <NavListFrame className="flex min-h-0 flex-1 flex-col">
-          <nav aria-label="Files" className="min-h-0 flex-1 md:overflow-y-auto">
-            {/* Three across on a phone, where a column would push the editor down. */}
-            <NavList className="max-md:grid max-md:grid-cols-3">
-              {CONFIG_FILES.map((file) => {
-                const unsaved = drafts[file.name] !== saved[file.name];
-                return (
-                  <NavListItem key={file.name} className="min-w-0">
-                    <NavListLink current={file.name === name} asChild>
-                      <button type="button" onClick={() => open(file.name)}>
-                        <FileJsonIcon className="max-md:hidden" />
-                        <span className="truncate font-mono">{file.name}</span>
-                        {unsaved && (
-                          <span className="ml-auto size-2 shrink-0 rounded-full bg-primary">
-                            <span className="sr-only">, unsaved</span>
-                          </span>
-                        )}
-                      </button>
-                    </NavListLink>
-                  </NavListItem>
-                );
-              })}
-            </NavList>
+          <nav aria-label="Config" className="min-h-0 flex-1 overflow-y-auto">
+            <FileTree
+              aria-label="Files"
+              paths={PATHS}
+              sections={SECTIONS}
+              current={FOLDER + name}
+              status={status}
+              statusLabels={UNSAVED}
+            >
+              {(file) => (
+                <FileTreeItem asChild>
+                  <button
+                    type="button"
+                    onClick={() => open(file.path.slice(FOLDER.length))}
+                  />
+                </FileTreeItem>
+              )}
+            </FileTree>
           </nav>
         </NavListFrame>
       </Pane>
@@ -157,25 +178,46 @@ export function ConfigEditor() {
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
           <Pane purpose="toolbar" edge="bottom" asChild>
-            <header className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 md:px-4">
-              <div className="flex min-w-0 items-baseline gap-2">
-                <h2
-                  id="config-file-title"
-                  className="truncate font-mono font-semibold text-ui"
+            <header className="flex shrink-0 items-center gap-3 px-3 py-2 md:px-4">
+              {/* The tree folds into a Select on a phone, where a column would take the editor's room. */}
+              <Select value={name} onValueChange={open}>
+                <SelectTrigger
+                  aria-label="File"
+                  className="min-w-0 flex-1 font-mono md:hidden"
                 >
-                  {name}
-                </h2>
-                {dirty && (
-                  <span className="flex items-center gap-1.5 text-muted-foreground text-ui-sm">
-                    <span
-                      aria-hidden
-                      className="size-2 rounded-full bg-primary"
-                    />
-                    Unsaved
-                  </span>
-                )}
-              </div>
-              <div className="ml-auto flex gap-2">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectLabel>{FOLDER.slice(0, -1)}</SelectLabel>
+                    {BY_NAME.map((file) => (
+                      <SelectItem key={file.name} value={file.name}>
+                        {file.name}
+                        {unsaved.includes(file.name) && (
+                          <>
+                            <span className="sr-only">
+                              , {UNSAVED.modified}
+                            </span>
+                            <FileStatusMark status="modified" />
+                          </>
+                        )}
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+              <h2
+                id="config-file-title"
+                className="min-w-0 truncate font-mono font-semibold text-ui-sm max-md:sr-only"
+              >
+                {FOLDER + name}
+              </h2>
+              {dirty && (
+                <span className="shrink-0 text-muted-foreground text-ui-sm max-md:hidden">
+                  Unsaved
+                </span>
+              )}
+              <div className="ml-auto flex shrink-0 gap-2">
                 <Button
                   variant="outline"
                   size="sm"

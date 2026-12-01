@@ -96,7 +96,7 @@ region by the same amount; the page writes no spacing of its own between modules
 keeps its own rule on every side and a light shadow under it, and the page's ground shows between
 them.
 
-<Example of={ModuleRegion} />
+<Example of={ModuleRegion} ground />
 
 Columns and spans go in the grid's `className` (`md:grid-cols-4`, `col-span-full`). An aside of
 stacked modules is a `ModuleGrid` inside the grid: a grid inside another adds no padding of its
@@ -107,23 +107,19 @@ A reader that fills the height beside a rail gives the grid one row, `grid-rows-
 and lets the reader's body (`min-h-0 overflow-y-auto`) and the rail scroll on their own.
 
 Figures that read as one, such as the cells of a single stat strip, are cells ruled off inside one
-`Card`, never cards set edge to edge. A `Pane` is the app's frame rather than a module: panes meet
-along their edges, and a grid of modules sits inside one.
+`Card`, never cards set edge to edge.
 
 ## Panes and frames
 
-**A `Pane` is a region of the app, filling its place in the app's frame. What stands in a region
-on its own, read as a unit, is a `Card`: a module in a grid, a comment in a conversation and the
-box a reply is written in. A box set among what a region holds rather than standing on its own, a
-block of code, a file embedded in a document, a set of tabs with its panels, is a `Frame`.** A card
-carries its own header and casts the module shadow; a frame is lifted a hair, its controls on grey
-bands.
-
-A line that heads a frame, a block's name, goes on its lid, a `FrameBar`. The actions that close it
-go on its foot, a `FrameBar side="bottom"`. What lies between them runs edge to edge. Both bars are toolbars, so the commands on them give way
-as a toolbar's do when the frame narrows. A sample shown on its own, such as a preview of an
-editor's text, is a `Frame inset`, a quieter ground that does not stand off the page. The pull
-request demo's comments, its checks and its reply box are cards; every block of code in a document
+A `Pane` is a region of the app's frame rather than a module: panes meet along their edges, and
+from `md` up the app draws each one that is read or worked on as a card. A box set among what a
+surface holds, a block of code, a file, a set of tabs that is one block among others, is a
+`Frame`, its heading line on its lid and its closing actions on its foot, both toolbars that give
+way as the frame narrows. Tabs that switch everything a pane shows are no box in it:
+`Tabs variant="pane"` runs their strip across the pane under its header, and the current panel
+fills the rest of the pane and scrolls on its own, padded as the pane's content is. What stands on the ground and what goes inside what, cards, panes, frames and the links
+between them, is on [Surfaces](/guidelines/foundations/surfaces/). The pull request demo's
+comments, its checks and its reply box are cards on the ground; every block of code in a document
 is a frame ([Long content](/guidelines/patterns/long-content/)).
 
 ## Breakpoints
@@ -148,7 +144,7 @@ import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
 const wide = useMediaQuery(MD_UP);
 ```
 
-<Example of={MailPanes} />
+<Example of={MailPanes} ground />
 
 Narrow the window to walk the table. From `lg` up the folders sit in a pane of their own; below it
 they move into a `Sheet` behind **Folders**. From `md` up the conversation opens beside the list;

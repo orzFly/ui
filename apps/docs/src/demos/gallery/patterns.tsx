@@ -7,6 +7,17 @@ import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import { type CompletionValue, defineQuerySchema } from "@orz/query";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import {
+  Board,
+  BoardCard,
+  BoardCardLink,
+  BoardCards,
+  BoardColumn,
+  BoardColumnCount,
+  BoardColumnHeader,
+  BoardColumnTitle,
+  moveCards,
+} from "@orz/ui/components/board";
 import { Button } from "@orz/ui/components/button";
 import { ColorPicker } from "@orz/ui/components/color-picker";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
@@ -368,6 +379,50 @@ function ReorderBody() {
   );
 }
 
+const STAGES: Record<string, string> = {
+  review: "In review",
+  merging: "Merging",
+};
+const PULLS: Record<string, string> = {
+  "81": "Retry a failed fetch once",
+  "79": "Fold diacritics in the filter",
+  "77": "Smaller font files",
+};
+
+function BoardBody() {
+  const [columns, setColumns] = useState([
+    { id: "review", items: ["81", "79"] },
+    { id: "merging", items: ["77"] },
+  ]);
+  return (
+    <Board
+      aria-label="Pull requests"
+      className="h-full p-2 md:p-2"
+      columns={columns}
+      onMove={(move) => setColumns((now) => moveCards(now, move.ids, move.to))}
+    >
+      {columns.map((column) => (
+        <BoardColumn key={column.id} id={column.id} className="md:min-w-0">
+          <BoardColumnHeader>
+            <BoardColumnTitle>{STAGES[column.id]}</BoardColumnTitle>
+            <BoardColumnCount>{column.items.length}</BoardColumnCount>
+          </BoardColumnHeader>
+          <BoardCards>
+            {column.items.map((id) => (
+              <BoardCard key={id} id={id} name={`#${id}`}>
+                <BoardCardLink href={`#pull-${id}`}>{PULLS[id]}</BoardCardLink>
+                <span className="font-mono text-muted-foreground text-ui-sm">
+                  #{id}
+                </span>
+              </BoardCard>
+            ))}
+          </BoardCards>
+        </BoardColumn>
+      ))}
+    </Board>
+  );
+}
+
 const QUOTED =
   "The retry loop backs off twice as long each time, up to a minute. A job that still fails is parked.";
 
@@ -545,6 +600,7 @@ function UnsavedChangesDialogBody() {
 }
 
 export const PATTERNS: Tile[] = [
+  { title: "ui/Board", span: "wide", fit: "flush", Body: BoardBody },
   {
     title: "ui/ColorPicker",
     span: "tall",

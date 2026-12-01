@@ -1,0 +1,316 @@
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from "@testing-library/react";
+import { useState } from "react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  Board,
+  BoardCard,
+  BoardCardLink,
+  BoardCardSelect,
+  BoardCards,
+  BoardColumn,
+  BoardColumnEmpty,
+  BoardColumnHeader,
+  type BoardColumnPlaces,
+  BoardColumnTitle,
+  type BoardMove,
+  moveCards,
+} from "../src/components/board.tsx";
+
+const START: BoardColumnPlaces[] = [
+  { id: "todo", items: ["a", "b", "c"] },
+  { id: "doing", items: ["d"] },
+  { id: "done", items: [] },
+];
+const NAMES: Record<string, string> = {
+  todo: "To do",
+  doing: "Doing",
+  done: "Done",
+};
+
+function Example({
+  onMove,
+  initialSelected = [],
+}: {
+  onMove?: (move: BoardMove) => void;
+  initialSelected?: string[];
+}) {
+  const [columns, setColumns] = useState(START);
+  const [selected, setSelected] = useState<string[]>(initialSelected);
+  return (
+    <Board
+      aria-label="Board"
+      columns={columns}
+      selected={selected}
+      onSelectedChange={setSelected}
+      onMove={(move) => {
+        onMove?.(move);
+        setColumns((now) => moveCards(now, move.ids, move.to));
+      }}
+    >
+      {columns.map((column) => (
+        <BoardColumn key={column.id} id={column.id} data-testid={column.id}>
+          <BoardColumnHeader>
+            <BoardColumnTitle>{NAMES[column.id]}</BoardColumnTitle>
+          </BoardColumnHeader>
+          <BoardCards>
+            {column.items.length === 0 && (
+              <BoardColumnEmpty>Nothing</BoardColumnEmpty>
+            )}
+            {column.items.map((id) => (
+              <BoardCard key={id} id={id} data-testid={id}>
+                <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
+                <BoardCardSelect id={id} />
+              </BoardCard>
+            ))}
+          </BoardCards>
+        </BoardColumn>
+      ))}
+    </Board>
+  );
+}
+
+const order = (column: string) =>
+  [
+    ...screen
+      .getByTestId(column)
+      .querySelectorAll<HTMLElement>("[data-slot=board-card]"),
+  ].map((card) => card.dataset.testid);
+const link = (id: string) =>
+  screen
+    .getByTestId(id)
+    .querySelector("[data-slot=board-card-link]") as HTMLElement;
+const box = (id: string) =>
+  screen.getByTestId(id).querySelector("[role=checkbox]") as HTMLElement;
+
+afterEach(cleanup);
+
+describe("Board", () => {
+  it("draws its columns and cards, and what an empty column shows", () => {
+    render(<Example />);
+    expect(order("todo")).toEqual(["a", "b", "c"]);
+    expect(screen.getByTestId("done").textContent).toContain("Nothing");
+    expect(link("a").getAttribute("href")).toBe("#a");
+  });
+
+  it("moves a card a column over with Alt and an arrow, keeps the focus on it, and says where it went", async () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} />);
+    link("b").focus();
+    fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["b"],
+      to: { column: "doing", index: 1 },
+    });
+    expect(order("doing")).toEqual(["d", "b"]);
+    expect(document.activeElement).toBe(link("b"));
+    expect(document.querySelector("[role=status]")?.textContent).toBe(
+      "Card b moved to Doing, 2 of 2",
+    );
+    fireEvent.keyDown(link("b"), { key: "ArrowUp", altKey: true });
+    expect(order("doing")).toEqual(["b", "d"]);
+  });
+
+  it("leaves a plain arrow and the board's ends alone", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} />);
+    fireEvent.keyDown(link("a"), { key: "ArrowRight" });
+    fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true });
+    fireEvent.keyDown(link("a"), { key: "ArrowUp", altKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("ticks cards, a range with Shift, in the board's order", () => {
+    render(<Example />);
+    fireEvent.click(box("a"));
+    expect(screen.getByTestId("a").hasAttribute("data-selected")).toBe(true);
+    fireEvent.click(box("d"), { shiftKey: true });
+    for (const id of ["a", "b", "c", "d"])
+      expect(screen.getByTestId(id).hasAttribute("data-selected")).toBe(true);
+    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
+    fireEvent.click(box("b"));
+    expect(screen.getByTestId("b").hasAttribute("data-selected")).toBe(false);
+  });
+
+  it("carries the ticked cards with the one moved", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} initialSelected={["c", "a"]} />);
+    fireEvent.keyDown(link("c"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["a", "c"],
+      to: { column: "doing", index: 1 },
+    });
+    expect(order("doing")).toEqual(["d", "a", "c"]);
+    expect(document.querySelector("[role=status]")?.textContent).toBe(
+      "2 cards moved to Doing, 2 of 3",
+    );
+  });
+});
+
+describe("Board drag", () => {
+  // Columns 200 wide and 12 apart; cards 40 tall and 8 apart, from 50 down.
+  function lay() {
+    const proto = HTMLElement.prototype;
+    const real = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const slot = this.dataset.slot;
+      const columnEl = this.closest<HTMLElement>("[data-slot=board-column]");
+      const columns = [
+        ...document.querySelectorAll("[data-slot=board-column]"),
+      ];
+      const ci = columnEl ? columns.indexOf(columnEl) : 0;
+      const left = ci * 212;
+      if (slot === "board-column")
+        return {
+          left,
+          right: left + 200,
+          top: 0,
+          bottom: 600,
+          width: 200,
+          height: 600,
+          x: left,
+          y: 0,
+        } as DOMRect;
+      if (slot === "board-card") {
+        const shown = [
+          ...(columnEl?.querySelectorAll<HTMLElement>(
+            "[data-slot=board-card]:not([data-dragging]), [data-slot=board-placeholder]",
+          ) ?? []),
+        ].sort(
+          (a, b) => Number(a.style.order || 0) - Number(b.style.order || 0),
+        );
+        const i = shown.indexOf(this);
+        const top = 50 + Math.max(0, i) * 48;
+        return {
+          left,
+          right: left + 200,
+          top,
+          bottom: top + 40,
+          width: 200,
+          height: 40,
+          x: left,
+          y: top,
+        } as DOMRect;
+      }
+      return real.call(this);
+    };
+    return () => {
+      proto.getBoundingClientRect = real;
+    };
+  }
+
+  const pointer = (
+    type: string,
+    x: number,
+    y: number,
+    target: EventTarget = window,
+  ) =>
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId: 1,
+          isPrimary: true,
+          button: 0,
+          pointerType: "mouse",
+          clientX: x,
+          clientY: y,
+          bubbles: true,
+        }),
+      );
+    });
+
+  it("lifts a card past 4px, opens its place where it would land, and moves it there on release", async () => {
+    const restore = lay();
+    const onMove = vi.fn();
+    try {
+      render(<Example onMove={onMove} />);
+      // Card a: 50–90 in the first column.
+      fireEvent.pointerDown(screen.getByTestId("a"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 100,
+        clientY: 70,
+      });
+      await pointer("pointermove", 102, 72);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      await pointer("pointermove", 320, 120);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(true);
+      expect(document.querySelector("[data-slot=board-ghost]")).not.toBeNull();
+      const slot = screen
+        .getByTestId("doing")
+        .querySelector<HTMLElement>("[data-slot=board-placeholder]");
+      // Below d's middle (50–90 → 70): after it.
+      expect(slot?.style.order).toBe("2");
+      // The release and the click the browser fires right after it, which lands nowhere.
+      const clicked = vi.fn();
+      link("b").addEventListener("click", clicked);
+      act(() => {
+        window.dispatchEvent(
+          new PointerEvent("pointerup", {
+            pointerId: 1,
+            isPrimary: true,
+            button: 0,
+            pointerType: "mouse",
+            clientX: 320,
+            clientY: 120,
+            bubbles: true,
+          }),
+        );
+        fireEvent.click(link("b"));
+      });
+      expect(onMove).toHaveBeenCalledWith({
+        ids: ["a"],
+        to: { column: "doing", index: 1 },
+      });
+      expect(clicked).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not start on a card's box to tick, and Escape puts a lifted card back", async () => {
+    const restore = lay();
+    const onMove = vi.fn();
+    try {
+      render(<Example onMove={onMove} />);
+      fireEvent.pointerDown(box("a"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 180,
+        clientY: 60,
+      });
+      await pointer("pointermove", 320, 120);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      await pointer("pointerup", 320, 120);
+
+      fireEvent.pointerDown(screen.getByTestId("a"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 100,
+        clientY: 70,
+      });
+      await pointer("pointermove", 320, 120);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(true);
+      await act(() => {
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+      });
+      await pointer("pointerup", 320, 120);
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+});

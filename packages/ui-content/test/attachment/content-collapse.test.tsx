@@ -310,7 +310,7 @@ describe("ContentCollapse", () => {
     expect(classes(bar())).toEqual(
       expect.arrayContaining([
         "border-t",
-        "border-key-edge",
+        "border-border",
         "bg-key",
         "shadow-raised",
         "hover:bg-key-hover",

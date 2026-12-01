@@ -218,6 +218,53 @@ export const Controlled: Story = {
   },
 };
 
+/** A section of a workspace: its children's ids under its own. */
+const section = (id: string, children: FileNode[]): FileNode => ({
+  id,
+  name: id,
+  section: id,
+  children: children.map((c) => rebase(c, id)),
+});
+
+const WORKSPACE: FileNode[] = [
+  section("web", [
+    dir("src", [file("app.tsx"), file("routes.tsx")]),
+    file("package.json"),
+  ]),
+  section("api", [
+    dir("src", [file("db.ts"), file("server.ts")]),
+    dir("test", [file("server.test.ts")]),
+    file("package.json"),
+  ]),
+];
+
+/**
+ * A root with `section` heads the rows under it: its children stand as roots below a heading
+ * that reads its text, as a workspace of several folders lists each. The arrows, typing a name
+ * and Shift's range run across the sections and pass over the headings.
+ */
+export const Sections: Story = {
+  args: {
+    items: WORKSPACE,
+    current: "web/src/app.tsx",
+    defaultExpanded: ["api/src"],
+  },
+  parameters: {
+    docs: {
+      source: {
+        code: `const workspace = [
+  { id: "web", section: "web", children: webFiles },
+  { id: "api", section: "api", children: apiFiles },
+];
+
+<Tree aria-label="Files" items={workspace} current="web/src/app.tsx">
+  ${FILE_ROW}
+</Tree>`,
+      },
+    },
+  },
+};
+
 const LAZY: FileNode[] = [
   dir("src", [file("index.ts")]),
   { id: "node_modules", name: "node_modules", hasChildren: true },

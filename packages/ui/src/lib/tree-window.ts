@@ -72,9 +72,34 @@ export function mountedSegments(
   return segments;
 }
 
-/** The rows the pins are worked out from: the fields of `TreeRow` / `TreeLoadingRow` they read. */
+/** The part of `segments`, which cover every row from the first, in rows `[start, end)`. */
+export function segmentsWithin(
+  segments: readonly TreeSegment[],
+  start: number,
+  end: number,
+): TreeSegment[] {
+  const within: TreeSegment[] = [];
+  let at = 0;
+  for (const segment of segments) {
+    const length =
+      segment.kind === "gap" ? segment.rows : segment.end - segment.start;
+    const from = Math.max(at, start);
+    const to = Math.min(at + length, end);
+    if (to > from)
+      within.push(
+        segment.kind === "gap"
+          ? { kind: "gap", rows: to - from }
+          : { kind: "rows", start: from, end: to },
+      );
+    at += length;
+  }
+  return within;
+}
+
+/** The rows the pins are worked out from: the fields of `TreeAnyRow` they read. */
 export interface TreePinSource {
-  kind: "item" | "loading";
+  kind: "item" | "loading" | "heading";
+  /** A section's heading stands at 0, over its roots at 1. */
   level: number;
   expanded?: boolean;
 }
@@ -106,27 +131,39 @@ export function maxPins(rowHeight: number, viewHeight: number): number {
  * The pins for `view`, outermost first, at most `maxPins`. Pin k is the branch at level k + 1
  * whose subtree holds the row in the k-th row slot below the viewport's top, as long as that
  * branch is open and its parent is pin k − 1; it slides up out of its slot while the last row
- * of its subtree passes under it.
+ * of its subtree passes under it. With `sections`, the heading of the section that row stands
+ * in comes first, a pin over its branches.
  */
 export function pinnedRows(
   rows: readonly TreePinSource[],
   rowHeight: number,
   view: TreeView,
   maxPins: number,
+  sections = false,
 ): TreePin[] {
   const pins: TreePin[] = [];
   if (view.top <= 0 || !(rowHeight > 0)) return pins;
   let parentEnd = rows.length - 1;
   let parentIndex = -1;
+  // The level pin k stands at: a heading's 0 under one, a root's 1 above
+  // the first, where the roots in no section stand.
+  let base = 1;
+  if (sections) {
+    const first = Math.floor(view.top / rowHeight);
+    let index = Math.min(first, rows.length - 1);
+    while (index >= 0 && (rows[index]?.level ?? 0) > 0) index--;
+    if (index >= 0) base = 0;
+  }
   for (let k = 0; k < maxPins; k++) {
+    const level = k + base;
     const slot = Math.floor((view.top + k * rowHeight) / rowHeight);
     if (slot >= rows.length || slot > parentEnd) break;
     // The slot's row, or its ancestor at this level.
     let index = slot;
-    while (index > parentIndex && (rows[index]?.level ?? 0) > k + 1) index--;
+    while (index > parentIndex && (rows[index]?.level ?? 0) > level) index--;
     const row = rows[index];
-    if (index <= parentIndex || !row || row.level !== k + 1) break;
-    if (row.kind !== "item" || !row.expanded) break;
+    if (index <= parentIndex || !row || row.level !== level) break;
+    if (row.kind === "loading" || (row.kind === "item" && !row.expanded)) break;
     const end = subtreeEnd(rows, index);
     const top = Math.min(
       k * rowHeight,

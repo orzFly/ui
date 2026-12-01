@@ -139,7 +139,7 @@ const CONTENT_PADDING = 8;
 const RAYMOND_WELL = "raymond:p-0.5 raymond:shadow-sunken raymond:ring-0";
 
 // A block's header band, a key's colour stepped from its card, raised.
-const BAND = "border-b border-key-edge bg-key shadow-raised";
+const BAND = "border-b border-border bg-key shadow-raised";
 // What stands on a band steps its keys from the band rather than the card, so
 // a chip under the pointer still rises out of it, and one held sinks into it.
 // The spaces around the `+` are CSS's: calc() without them is invalid, and
@@ -149,7 +149,7 @@ const ON_BAND =
 // The band's second row: the chips under a header of the caller's, which
 // draws the band's light and the rule above them, so this row only carries
 // the band on to its foot.
-const BAND_ROW = "border-b border-key-edge bg-key";
+const BAND_ROW = "border-b border-border bg-key";
 
 // The hex grid's and the JSON tree's data size, set here rather than taken
 // from the page: a page's body or prose size drew the log larger than the

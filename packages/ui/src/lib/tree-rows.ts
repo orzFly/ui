@@ -7,6 +7,13 @@ export interface TreeNode<T> {
    * while open, until `children` arrives.
    */
   hasChildren?: boolean;
+  /**
+   * On a root, makes it a section: this heading over its `children`, which stand as roots of
+   * their own. A section is always open, and is no row of the tree's: the keyboard, a
+   * selection, a filter and a move pass over it, and it shows only while a row of its own does.
+   * Roots in no section go first, under no heading.
+   */
+  section?: string;
 }
 
 /**
@@ -36,6 +43,8 @@ export interface TreeRow<T> {
   parentId: string | undefined;
   /** `filter` matches this node; false with no filter. */
   match: boolean;
+  /** The id of the section the row stands in. */
+  section?: string;
 }
 
 /** The row an open branch shows until its children arrive. */
@@ -44,32 +53,52 @@ export interface TreeLoadingRow {
   parentId: string;
   level: number;
   continues: readonly boolean[];
+  section?: string;
 }
+
+/** A section's heading, over its rows. */
+export interface TreeHeadingRow<T> {
+  kind: "heading";
+  /** The section's node. */
+  item: T;
+  /** One above its roots, which stand at 1. */
+  level: 0;
+  /** The section's id. */
+  section: string;
+}
+
+/** A row a tree shows. */
+export type TreeAnyRow<T> = TreeRow<T> | TreeLoadingRow | TreeHeadingRow<T>;
 
 const isBranch = (node: TreeNode<unknown>) =>
   node.children !== undefined || node.hasChildren === true;
+
+const isSection = (node: TreeNode<unknown>) => node.section !== undefined;
 
 /**
  * The rows a tree shows, in order: every root, and the children of each open branch. With
  * `filter`, the nodes it matches and their ancestors, each ancestor open whatever `expanded`
  * holds, so clearing the filter brings back the reader's own branches. In the `"expand"` and
  * `"collapse"` modes every row shows, opened as `expanded` holds, which the caller works out
- * for the search (`matchAncestors`); the filter only marks the matches.
+ * for the search (`matchAncestors`); the filter only marks the matches. The roots in no section
+ * come first, then each section with a row to show: its heading, then its rows, placed among
+ * the section's own.
  */
 export function visibleRows<T extends TreeNode<T>>(
   items: readonly T[],
   expanded: ReadonlySet<string>,
   filter?: (item: T) => boolean,
   mode: TreeFilterMode = "hide",
-): (TreeRow<T> | TreeLoadingRow)[] {
+): TreeAnyRow<T>[] {
   const shown = filter && mode === "hide" ? matching(items, filter) : undefined;
-  const rows: (TreeRow<T> | TreeLoadingRow)[] = [];
+  const rows: TreeAnyRow<T>[] = [];
 
   const walk = (
     nodes: readonly T[],
     level: number,
     continues: readonly boolean[],
     parentId: string | undefined,
+    section: string | undefined,
   ) => {
     const siblings = shown ? nodes.filter((n) => shown.has(n.id)) : nodes;
     siblings.forEach((item, index) => {
@@ -91,39 +120,63 @@ export function visibleRows<T extends TreeNode<T>>(
         continues,
         parentId,
         match: filter?.(item) ?? false,
+        section,
       });
       if (!open) return;
       const below = [...continues, !last];
-      if (children) walk(children, level + 1, below, item.id);
+      if (children) walk(children, level + 1, below, item.id, section);
       else
         rows.push({
           kind: "loading",
           parentId: item.id,
           level: level + 1,
           continues: below,
+          section,
         });
     });
   };
 
-  walk(items, 1, [], undefined);
+  const sections = items.filter(isSection);
+  if (sections.length === 0) {
+    walk(items, 1, [], undefined, undefined);
+    return rows;
+  }
+  walk(
+    items.filter((item) => !isSection(item)),
+    1,
+    [],
+    undefined,
+    undefined,
+  );
+  for (const section of sections) {
+    const children = section.children ?? [];
+    if (!children.some((child) => !shown || shown.has(child.id))) continue;
+    rows.push({
+      kind: "heading",
+      item: section,
+      level: 0,
+      section: section.id,
+    });
+    walk(children, 1, [], section.id, section.id);
+  }
   return rows;
 }
 
-/** The ids of the nodes `filter` matches and of every ancestor of one. */
+/** The ids of the nodes `filter` matches and of every ancestor of one; a section never matches. */
 function matching<T extends TreeNode<T>>(
   items: readonly T[],
   filter: (item: T) => boolean,
 ): Set<string> {
   const shown = new Set<string>();
-  const visit = (node: T): boolean => {
-    let keep = filter(node);
+  const visit = (node: T, root: boolean): boolean => {
+    let keep = !(root && isSection(node)) && filter(node);
     for (const child of node.children ?? []) {
-      if (visit(child)) keep = true;
+      if (visit(child, false)) keep = true;
     }
     if (keep) shown.add(node.id);
     return keep;
   };
-  for (const item of items) visit(item);
+  for (const item of items) visit(item, true);
   return shown;
 }
 
@@ -149,19 +202,26 @@ export function matchAncestors<T extends TreeNode<T>>(
 }
 
 /**
- * The ids from the root down to the node's parent, or `undefined` when no node has `id`. An app
- * holding `expanded` itself opens these before its first render, so the current place shows
- * without a frame of the tree closed.
+ * The ids from the root down to the node's parent, a section left out since it is always open,
+ * or `undefined` when no node has `id`. An app holding `expanded` itself opens these before its
+ * first render, so the current place shows without a frame of the tree closed.
  */
 export function ancestorsOf<T extends TreeNode<T>>(
   items: readonly T[],
   id: string,
 ): string[] | undefined {
+  const below = (nodes: readonly T[]): string[] | undefined => {
+    for (const node of nodes) {
+      if (node.id === id) return [];
+      const found = node.children && below(node.children);
+      if (found) return [node.id, ...found];
+    }
+    return undefined;
+  };
   for (const item of items) {
     if (item.id === id) return [];
-    if (!item.children) continue;
-    const below = ancestorsOf(item.children, id);
-    if (below) return [item.id, ...below];
+    const found = item.children && below(item.children);
+    if (found) return isSection(item) ? found : [item.id, ...found];
   }
   return undefined;
 }
@@ -233,10 +293,11 @@ export function outermost<T extends TreeNode<T>>(moved: readonly T[]): T[] {
  * position, then into the row when it is a branch, then into the row's parent after it. Refuses
  * a target inside any moved item and one that leaves the group where it is; `canDrop` is asked
  * for each item and must pass for all. `zone` undefined tries the paste order: a branch into it
- * then after it, a leaf after it then into its parent.
+ * then after it, a leaf after it then into its parent. A section's heading takes a move into
+ * the section, at its end; a move into a section has the section's id as its `parentId`.
  */
 export function moveTarget<T extends TreeNode<T>>(
-  rows: readonly (TreeRow<T> | TreeLoadingRow)[],
+  rows: readonly TreeAnyRow<T>[],
   items: readonly T[],
   moved: readonly T[],
   overIndex: number,
@@ -244,6 +305,26 @@ export function moveTarget<T extends TreeNode<T>>(
   canDrop: (item: T, target: TreeMoveTarget, group: readonly T[]) => boolean,
 ): TreeMoveTarget | undefined {
   let row = rows[overIndex];
+  if (row?.kind === "heading") {
+    const section = row.item;
+    if (moved.length === 0 || moved.some((m) => !placeOf(items, m.id)))
+      return undefined;
+    const ids = new Set(moved.map((m) => m.id));
+    const rest = (section.children ?? []).filter((n) => !ids.has(n.id));
+    const target: TreeMoveTarget = {
+      parentId: section.id,
+      index: rest.length,
+      over: section.id,
+      position: "into",
+    };
+    const after = [...rest, ...moved];
+    const now = section.children ?? [];
+    const unchanged =
+      after.length === now.length && after.every((n, i) => n.id === now[i]?.id);
+    return !unchanged && moved.every((m) => canDrop(m, target, moved))
+      ? target
+      : undefined;
+  }
   if (row?.kind === "loading") {
     // A loading row stands for the middle of the branch it loads.
     const parentId = row.parentId;
@@ -306,7 +387,9 @@ export function moveTarget<T extends TreeNode<T>>(
       // among them: the line sits between the branch and its first child.
       const next = rows[overIndex + 1];
       candidates.push(
-        over.expanded && next?.parentId === over.item.id
+        over.expanded &&
+          next?.kind !== "heading" &&
+          next?.parentId === over.item.id
           ? into(true)
           : beside(true),
       );

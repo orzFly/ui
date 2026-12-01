@@ -1,5 +1,10 @@
 import { Button } from "@orz/ui/components/button";
-import { Frame, FrameBar } from "@orz/ui/components/frame";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@orz/ui/components/card";
 import {
   LinkCard,
   LinkCardLabel,
@@ -28,7 +33,6 @@ import {
 } from "@orz/ui/components/sheet";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
-import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
 import {
   ArrowLeftIcon,
@@ -478,31 +482,31 @@ export function ApiLinks({
   className?: string;
 }) {
   const id = useId();
+  // A module of its own on the ground beside the sheet, so a card rather than a frame, which is
+  // set in a surface's flow.
   return (
-    <Frame asChild className={className}>
-      <section aria-labelledby={id} data-pagefind-ignore>
-        <FrameBar aria-labelledby={id}>
-          <ToolbarItem flex>
-            <ToolbarItemText id={id} className="font-medium text-foreground">
-              API
-            </ToolbarItemText>
-          </ToolbarItem>
-        </FrameBar>
-        <ul className="px-3 py-2">
-          {titles.map((title) => (
-            <li key={title}>
-              <a
-                href={storybookHref(BASE, title)}
-                className="inline-flex items-center py-0.5 text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
-              >
-                {title.split("/").at(-1)}
-                <ArrowUpRightIcon className="ml-0.5 size-3.5" />
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </Frame>
+    <section aria-labelledby={id} data-pagefind-ignore className={className}>
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle id={id}>API</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul>
+            {titles.map((title) => (
+              <li key={title}>
+                <a
+                  href={storybookHref(BASE, title)}
+                  className="inline-flex items-center py-0.5 text-muted-foreground hover:text-foreground touch:min-h-touch outline-none focus-visible:focus-ring"
+                >
+                  {title.split("/").at(-1)}
+                  <ArrowUpRightIcon className="ml-0.5 size-3.5" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+    </section>
   );
 }
 

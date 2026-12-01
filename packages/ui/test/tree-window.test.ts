@@ -4,6 +4,7 @@ import {
   mountedSegments,
   pinnedRows,
   revealTop,
+  segmentsWithin,
   subtreeEnd,
   type TreePinSource,
   windowRange,
@@ -11,7 +12,7 @@ import {
 
 /**
  * Rows from a line of `<level><kind>` words: `b` an open branch, `c` a closed
- * one, `l` a leaf, `x` a loading row.
+ * one, `l` a leaf, `x` a loading row, `h` a section's heading.
  */
 const rowsOf = (spec: string): TreePinSource[] =>
   spec.split(" ").map((word) => {
@@ -19,7 +20,9 @@ const rowsOf = (spec: string): TreePinSource[] =>
     const kind = word.at(-1);
     return kind === "x"
       ? { kind: "loading", level }
-      : { kind: "item", level, expanded: kind === "b" };
+      : kind === "h"
+        ? { kind: "heading", level }
+        : { kind: "item", level, expanded: kind === "b" };
   });
 
 // 0 a            11 b
@@ -89,6 +92,32 @@ describe("mountedSegments", () => {
       { kind: "gap", rows: 10 },
     ]);
     expect(mountedSegments(0, { start: 0, end: 0 }, [0])).toEqual([]);
+  });
+});
+
+describe("segmentsWithin", () => {
+  const segments = mountedSegments(100, { start: 20, end: 30 }, [5, 50]);
+
+  it("cuts the runs and gaps that cross the range's ends", () => {
+    expect(segmentsWithin(segments, 3, 25)).toEqual([
+      { kind: "gap", rows: 2 },
+      { kind: "rows", start: 5, end: 6 },
+      { kind: "gap", rows: 14 },
+      { kind: "rows", start: 20, end: 25 },
+    ]);
+    expect(segmentsWithin(segments, 25, 100)).toEqual([
+      { kind: "rows", start: 25, end: 30 },
+      { kind: "gap", rows: 20 },
+      { kind: "rows", start: 50, end: 51 },
+      { kind: "gap", rows: 49 },
+    ]);
+  });
+
+  it("is one gap for a range nothing is mounted in, and nothing for an empty one", () => {
+    expect(segmentsWithin(segments, 60, 70)).toEqual([
+      { kind: "gap", rows: 10 },
+    ]);
+    expect(segmentsWithin(segments, 40, 40)).toEqual([]);
   });
 });
 
@@ -167,6 +196,33 @@ describe("pinnedRows", () => {
     expect(pins(15, 5, rowsOf("1b 2x 2l 2l 2l 1l"))).toEqual([
       { index: 0, top: 0 },
     ]);
+  });
+
+  describe("with sections", () => {
+    // 0 a root in no section, 1 a heading, 2 a branch, 3–6 its leaves,
+    // 7 a leaf root, 8 a heading, 9–20 leaves.
+    const SECTIONS = rowsOf(
+      "1l 0h 1b 2l 2l 2l 2l 1l 0h 1l 1l 1l 1l 1l 1l 1l 1l 1l 1l 1l 1l",
+    );
+    const sectioned = (top: number, max = 5) =>
+      pinnedRows(SECTIONS, H, at(top), max, true);
+
+    it("pins the heading of the section on screen, over its branches", () => {
+      expect(sectioned(25)).toEqual([
+        { index: 1, top: 0 },
+        { index: 2, top: 10 },
+      ]);
+      expect(sectioned(95)).toEqual([{ index: 8, top: 0 }]);
+    });
+
+    it("pushes a heading out as its section's last row passes", () => {
+      expect(sectioned(70)).toEqual([{ index: 1, top: 0 }]);
+      expect(sectioned(75)).toEqual([{ index: 1, top: -5 }]);
+    });
+
+    it("pins nothing over the roots in no section", () => {
+      expect(sectioned(3)).toEqual([]);
+    });
   });
 });
 

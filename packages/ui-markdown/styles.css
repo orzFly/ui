@@ -328,15 +328,14 @@
   }
 
   /* A fence no renderer draws is still a block in the document, so it takes
-     the frame the others have: the card's colour, in a key's edge (@orz/ui's
-     --color-key-edge, which Tailwind inlines rather than declares), lifted
-     a hair. Only the fence's own <pre>: a code view's are drawn in a frame
-     already, and reset no shadow. */
+     the frame the others have: the card's colour, in the hairline rule,
+     lifted a hair. Only the fence's own <pre>: a code view's are drawn in a
+     frame already, and reset no shadow. */
   .markdown-body .markdown-fence > pre {
     border-radius: var(--radius-frame);
     background-color: var(--card);
     box-shadow:
-      0 0 0 1px oklch(from var(--input) calc(l + var(--step-key-edge)) c h),
+      0 0 0 1px var(--border),
       var(--shadow-lift);
   }
 }

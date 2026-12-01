@@ -1,10 +1,20 @@
 export const meta = {
   title: "Tasks",
   description:
-    "A task list: a table filtered from menus you can search, a menu on every row, details beside the list or in a sheet on a phone, and bulk actions that close with Undo and ask only before they delete.",
+    "A task list: a table filtered from menus you can search with a menu on every row, or the same tasks as a board with a column for each status that you drag them across, one or several at once; details beside them or in a sheet on a phone, and bulk actions that close with Undo and ask only before they delete.",
   order: 1.5,
   layout: "bare",
   guidelines: [
+    {
+      route: "/guidelines/foundations/surfaces/",
+      where:
+        "Switch to Board: each column is a lane sunk through the pane to the page's ground, and each task a card raised in it, standing on the lane rather than on the pane; the details still open as a pane beside it.",
+    },
+    {
+      route: "/guidelines/patterns/reordering/",
+      where:
+        "Switch to Board and drag a task to another column, or focus its title and press Alt and an arrow: it takes that column's status, with Undo in the toast. Tick two and drag one, and the other comes too. Each card's ⋯ moves it without a drag.",
+    },
     {
       route: "/guidelines/patterns/destructive-actions/",
       where:
@@ -23,7 +33,7 @@ export const meta = {
     {
       route: "/guidelines/patterns/toolbars/",
       where:
-        "Narrow the window: the search gives way to its icon, then the filters move into the toolbar's ⋯, the last first, while New task… keeps its place. A filter set from there is counted on the ⋯, and marked in its menu.",
+        "Narrow the window: List and Board fold into a menu of the view, the search gives way to its icon, then the filters move into the toolbar's ⋯, the last first, while New task… keeps its place. A filter set from there is counted on the ⋯, and marked in its menu.",
     },
     {
       route: "/guidelines/patterns/overlays/",
@@ -33,7 +43,7 @@ export const meta = {
     {
       route: "/guidelines/patterns/choosing-a-control/",
       where:
-        "Each filter is a menu you can search, picking one status, person or label, and it applies at once. Rows are picked with Checkboxes for the bulk bar, and New task picks its assignee and label from Selects.",
+        "Each filter is a menu you can search, picking one status, person or label, and it applies at once. List and Board is a SegmentedControl: two ways to show the same tasks, switched in place. Rows are picked with Checkboxes for the bulk bar, and New task picks its assignee and label from Selects.",
     },
     {
       route: "/guidelines/patterns/forms/",
@@ -48,7 +58,7 @@ export const meta = {
     {
       route: "/guidelines/foundations/color/",
       where:
-        "Each label takes the colour the board stores for it: in the table, in a task's details, and where a label is picked, the Label filter's menu and New task's Select, so a label is found by its colour wherever it is chosen.",
+        "Each label takes the colour stored for it: in the table and on the board, in a task's details, and where a label is picked, the Label filter's menu and New task's Select, so a label is found by its colour wherever it is chosen.",
     },
     {
       route: "/guidelines/foundations/density/",
@@ -58,12 +68,12 @@ export const meta = {
     {
       route: "/guidelines/platforms/desktop-and-pointer/",
       where:
-        "The row's ⋯ never waits for hover, a task's title is a link that opens in a new tab, and the HoverCard on an assignee only repeats what the Assignee filter offers.",
+        "The ⋯ on a row and on a card never waits for hover, a task's title, on the board too, is a link that opens in a new tab, and the HoverCard on an assignee only repeats what the Assignee filter offers.",
     },
     {
       route: "/guidelines/platforms/touch-and-mobile/",
       where:
-        "On a phone the filters that do not fit wait in the toolbar's ⋯, and a task opens as a Sheet that fills the screen.",
+        "On a phone the filters that do not fit wait in the toolbar's ⋯, the board shows a column at a time with the next at the edge and lifts a card held still under a finger, and a task opens as a Sheet that fills the screen.",
     },
   ],
 };

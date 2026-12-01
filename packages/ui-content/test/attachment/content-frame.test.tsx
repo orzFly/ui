@@ -10,7 +10,7 @@ const header = (container: HTMLElement) =>
   container.querySelector("[data-slot=content-header]") as HTMLElement;
 
 describe("ContentFrame", () => {
-  it("draws the card's colour in a key's edge, handing it down, and a sunken well under raymond", () => {
+  it("draws the card's colour in the hairline rule, handing it down, and a sunken well under raymond", () => {
     const { container } = render(
       <ContentFrame className="marked" data-testid="frame">
         body
@@ -22,7 +22,7 @@ describe("ContentFrame", () => {
     expect(classes(frame)).toEqual(
       expect.arrayContaining([
         "ring-1",
-        "ring-key-edge",
+        "ring-border",
         "bg-card",
         "[--background:var(--card)]",
         "overflow-hidden",
@@ -231,7 +231,7 @@ describe("ContentHeader", () => {
     expect(classes(header(container))).toEqual(
       expect.arrayContaining([
         "bg-key",
-        "border-key-edge",
+        "border-border",
         "shadow-raised",
         "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
         "*:[--card:var(--frame-band)]",

@@ -374,37 +374,41 @@ export function Overview({
           />
         </Field>
       </div>
-      <Toolbar
-        aria-label="Plan"
-        size="sm"
-        edge="top"
-        className="sticky bottom-0 mt-auto bg-background px-3 py-2"
-      >
-        {dirty && (
-          <ToolbarItem>
-            <span className="text-muted-foreground text-ui-sm">
-              Unsaved changes
-            </span>
-          </ToolbarItem>
-        )}
-        <ToolbarSpacer />
-        <ToolbarButton
-          type="button"
-          variant="outline"
-          disabled={!dirty}
-          onClick={onDiscard}
+      {/* Held at the foot of the panel that scrolls. The box sticks rather than the bar, whose
+          position a style may set for what it draws. */}
+      <div className="sticky bottom-0 mt-auto">
+        <Toolbar
+          aria-label="Plan"
+          size="sm"
+          edge="top"
+          className="bg-background px-3 py-2"
         >
-          Discard
-        </ToolbarButton>
-        <ToolbarButton
-          type="submit"
-          variant="default"
-          priority="pin"
-          disabled={!dirty}
-        >
-          Save plan
-        </ToolbarButton>
-      </Toolbar>
+          {dirty && (
+            <ToolbarItem>
+              <span className="text-muted-foreground text-ui-sm">
+                Unsaved changes
+              </span>
+            </ToolbarItem>
+          )}
+          <ToolbarSpacer />
+          <ToolbarButton
+            type="button"
+            variant="outline"
+            disabled={!dirty}
+            onClick={onDiscard}
+          >
+            Discard
+          </ToolbarButton>
+          <ToolbarButton
+            type="submit"
+            variant="default"
+            priority="pin"
+            disabled={!dirty}
+          >
+            Save plan
+          </ToolbarButton>
+        </Toolbar>
+      </div>
     </form>
   );
 }

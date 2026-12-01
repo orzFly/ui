@@ -5,6 +5,7 @@ import {
   moveNodes,
   moveTarget,
   outermost,
+  type TreeAnyRow,
   type TreeDropZone,
   type TreeLoadingRow,
   type TreeMoveTarget,
@@ -42,8 +43,15 @@ const ITEMS: Node[] = [
   node("lazy", undefined, true),
 ];
 
-const ids = (rows: ReturnType<typeof visibleRows<Node>>) =>
-  rows.map((r) => (r.kind === "item" ? r.item.id : `loading:${r.parentId}`));
+/** A row's id, a loading row's as `loading:<parent>` and a heading's as `heading:<section>`. */
+const rowKey = (r: TreeAnyRow<Node>) =>
+  r.kind === "loading"
+    ? `loading:${r.parentId}`
+    : r.kind === "heading"
+      ? `heading:${r.section}`
+      : r.item.id;
+
+const ids = (rows: ReturnType<typeof visibleRows<Node>>) => rows.map(rowKey);
 
 const row = (rows: ReturnType<typeof visibleRows<Node>>, id: string) =>
   rows.find((r) => r.kind === "item" && r.item.id === id) as TreeRow<Node>;
@@ -188,7 +196,7 @@ describe("visibleRows", () => {
   it("matches nothing and gives the same rows when called without a filter", () => {
     const open = new Set(["src", "components", "lazy"]);
     const rows = visibleRows(ITEMS, open);
-    expect(rows.every((r) => r.kind === "loading" || !r.match)).toBe(true);
+    expect(rows.every((r) => r.kind !== "item" || !r.match)).toBe(true);
     expect(visibleRows(ITEMS, open, undefined, "collapse")).toEqual(rows);
     expect(visibleRows(ITEMS, open, undefined, "expand")).toEqual(rows);
   });
@@ -253,9 +261,7 @@ describe("moveTarget", () => {
   ) => {
     const group = [moved].flat().map((id) => find(id) as Node);
     const rows = visibleRows(TREE, new Set(open));
-    const index = rows.findIndex((r) =>
-      r.kind === "item" ? r.item.id === over : `loading:${r.parentId}` === over,
-    );
+    const index = rows.findIndex((r) => rowKey(r) === over);
     return moveTarget(rows, TREE, group, index, zone, canDrop);
   };
   const onlyInto = (_: Node, t: TreeMoveTarget) => t.position === "into";
@@ -562,5 +568,163 @@ describe("moveNodes", () => {
     expect(moved[1]).toBe(t[1]);
     expect(moved[2]).toBe(t[2]);
     expect(moved[0]).not.toBe(t[0]);
+  });
+});
+
+describe("sections", () => {
+  const section = (id: string, children: Node[]): Node => ({
+    id,
+    name: id,
+    section: `Section ${id}`,
+    children,
+  });
+  // loose (a root in no section)
+  // [mine]
+  //   docs
+  //     guide
+  //   notes
+  // [shared]
+  //   team
+  // [empty]
+  const SECTIONED: Node[] = [
+    section("mine", [node("docs", [node("guide")]), node("notes")]),
+    node("loose"),
+    section("shared", [node("team")]),
+    section("empty", []),
+  ];
+
+  it("puts the roots in no section first, then each section's heading over its rows", () => {
+    const rows = visibleRows(SECTIONED, new Set(["docs"]));
+    expect(ids(rows)).toEqual([
+      "loose",
+      "heading:mine",
+      "docs",
+      "guide",
+      "notes",
+      "heading:shared",
+      "team",
+    ]);
+    expect(rows[1]).toMatchObject({ kind: "heading", level: 0 });
+  });
+
+  it("places a section's roots among their own, at level 1, in the section", () => {
+    const rows = visibleRows(SECTIONED, new Set(["docs"]));
+    expect(row(rows, "docs")).toMatchObject({
+      level: 1,
+      posinset: 1,
+      setsize: 2,
+      last: false,
+      continues: [],
+      parentId: "mine",
+      section: "mine",
+    });
+    expect(row(rows, "notes")).toMatchObject({ posinset: 2, last: true });
+    expect(row(rows, "guide")).toMatchObject({
+      level: 2,
+      continues: [true],
+      section: "mine",
+    });
+    expect(row(rows, "team")).toMatchObject({ posinset: 1, setsize: 1 });
+    expect(row(rows, "loose")).toMatchObject({
+      setsize: 1,
+      section: undefined,
+    });
+  });
+
+  it("keeps a section open whatever `expanded` holds", () => {
+    expect(ids(visibleRows(SECTIONED, new Set(["mine"])))).toEqual(
+      ids(visibleRows(SECTIONED, new Set())),
+    );
+  });
+
+  it("draws a section's heading only while a row of it shows, and never matches one", () => {
+    const filter = (n: Node) => n.name === "guide" || n.name === "mine";
+    expect(ids(visibleRows(SECTIONED, new Set(), filter))).toEqual([
+      "heading:mine",
+      "docs",
+      "guide",
+    ]);
+    const none = (n: Node) => n.name.startsWith("Section") || n.id === "shared";
+    expect(ids(visibleRows(SECTIONED, new Set(), none))).toEqual([]);
+    expect(
+      ids(visibleRows(SECTIONED, new Set(), (n) => n.id === "team", "expand")),
+    ).toContain("heading:mine");
+  });
+
+  it("leaves a section out of a node's ancestors", () => {
+    expect(ancestorsOf(SECTIONED, "guide")).toEqual(["docs"]);
+    expect(ancestorsOf(SECTIONED, "notes")).toEqual([]);
+    expect(ancestorsOf(SECTIONED, "loose")).toEqual([]);
+  });
+
+  describe("moveTarget", () => {
+    const rows = visibleRows(SECTIONED, new Set(["docs"]));
+    const at = (id: string) => rows.findIndex((r) => rowKey(r) === id);
+    const pick = (id: string) =>
+      (rows.find((r) => r.kind === "item" && r.item.id === id) as TreeRow<Node>)
+        .item;
+
+    it("takes a drop on a heading into its section, last", () => {
+      expect(
+        moveTarget(
+          rows,
+          SECTIONED,
+          [pick("notes")],
+          at("heading:shared"),
+          "top",
+          () => true,
+        ),
+      ).toEqual({
+        parentId: "shared",
+        index: 1,
+        over: "shared",
+        position: "into",
+      });
+    });
+
+    it("refuses a drop on a heading that leaves the rows where they are", () => {
+      expect(
+        moveTarget(
+          rows,
+          SECTIONED,
+          [pick("notes")],
+          at("heading:mine"),
+          undefined,
+          () => true,
+        ),
+      ).toBeUndefined();
+    });
+
+    it("places a drop beside a section's root in that section", () => {
+      expect(
+        moveTarget(
+          rows,
+          SECTIONED,
+          [pick("loose")],
+          at("team"),
+          "top",
+          () => true,
+        ),
+      ).toEqual({
+        parentId: "shared",
+        index: 0,
+        over: "team",
+        position: "before",
+      });
+      const moved = moveNodes(SECTIONED, [pick("loose")], {
+        parentId: "shared",
+        index: 0,
+        over: "team",
+        position: "before",
+      });
+      expect(ids(visibleRows(moved, new Set()))).toEqual([
+        "heading:mine",
+        "docs",
+        "notes",
+        "heading:shared",
+        "loose",
+        "team",
+      ]);
+    });
   });
 });

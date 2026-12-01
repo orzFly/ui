@@ -69,7 +69,7 @@ describe("FenceFrame", () => {
         "can-hover:group-focus-within/fence:opacity-100",
         // Elsewhere nothing would, so it is the band a header is.
         "no-hover:border-b",
-        "no-hover:border-key-edge",
+        "no-hover:border-border",
         "no-hover:bg-key",
         "no-hover:shadow-raised",
         "no-hover:touch:min-h-touch",

@@ -67,6 +67,33 @@ export function matches(task: Task, filters: Filters): boolean {
   );
 }
 
+/** A column of the board: a status, and the tasks in it that match, in the list's order. */
+export interface Column {
+  status: TaskStatus;
+  tasks: Task[];
+}
+
+/**
+ * The board's columns: one for each status the status filter lets through, each holding every
+ * task in it that the other filters match.
+ */
+export function boardColumns(
+  tasks: readonly Task[],
+  filters: Filters,
+): Column[] {
+  const { status } = filters;
+  const shown = STATUSES.filter(({ value }) => {
+    if (status === "any") return true;
+    if (status === "open") return value !== "closed";
+    return value === status;
+  });
+  const rest: Filters = { ...filters, status: "any" };
+  return shown.map(({ value }) => ({
+    status: value,
+    tasks: tasks.filter((task) => task.status === value && matches(task, rest)),
+  }));
+}
+
 /** How many rows a page brings. */
 export const PAGE_SIZE = 20;
 
@@ -132,6 +159,60 @@ export function changeTasks(
       const was = before.get(task.id);
       return was ? { ...task, ...was } : task;
     });
+  return [next, undo];
+}
+
+/**
+ * The tasks in `ids` moved to `status`, standing before the task at `index` among those the
+ * column shows under `filters`, or after its last; and the function that takes it back. The
+ * board's order within a status is the tasks' own order, which the list follows too. The undo
+ * puts back each task's status and place, and leaves alone whatever else changed meanwhile.
+ */
+export function moveTasks(
+  tasks: readonly Task[],
+  ids: readonly number[],
+  status: TaskStatus,
+  index: number,
+  filters: Filters,
+): [Task[], (later: readonly Task[]) => Task[]] {
+  const rest: Filters = { ...filters, status: "any" };
+  const now = new Date().toISOString();
+  const was = new Map<number, { at: number; status: TaskStatus }>();
+  tasks.forEach((task, at) => {
+    if (ids.includes(task.id)) was.set(task.id, { at, status: task.status });
+  });
+  const moving = tasks
+    .filter((task) => ids.includes(task.id))
+    .map((task) =>
+      task.status === status ? task : { ...task, status, updated: now },
+    );
+  const others = tasks.filter((task) => !ids.includes(task.id));
+  const shown = others.filter(
+    (task) => task.status === status && matches(task, rest),
+  );
+  const before = shown[index];
+  const after = shown.at(-1);
+  const at = before
+    ? others.indexOf(before)
+    : after
+      ? others.indexOf(after) + 1
+      : others.length;
+  const next = [...others.slice(0, at), ...moving, ...others.slice(at)];
+  const undo = (later: readonly Task[]) => {
+    const back = later.filter((task) => !was.has(task.id));
+    const returning = later
+      .filter((task) => was.has(task.id))
+      .map((task) => {
+        const old = was.get(task.id);
+        return old ? { ...task, status: old.status } : task;
+      })
+      .sort((a, b) => (was.get(a.id)?.at ?? 0) - (was.get(b.id)?.at ?? 0));
+    for (const task of returning) {
+      const place = Math.min(was.get(task.id)?.at ?? back.length, back.length);
+      back.splice(place, 0, task);
+    }
+    return back;
+  };
   return [next, undo];
 }
 

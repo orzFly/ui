@@ -1,15 +1,16 @@
 export const meta = {
   title: "Reordering",
   description:
-    "A list ordered by hand: a drag handle and a pair of move buttons on every row, the app's rules for where a row may go, and one move handed over each time.",
+    "A list ordered by hand: a drag handle and a pair of move buttons on every row, the app's rules for where a row may go, and one move handed over each time; and a board, whose cards move between its columns.",
   order: 38,
-  api: ["ui/Reorder", "ui/Primitives/List", "ui/Primitives/Table"],
+  api: ["ui/Reorder", "ui/Board", "ui/Primitives/List", "ui/Primitives/Table"],
 };
 
 import { ChannelTiers } from "../../../examples/reordering/channel-tiers.tsx";
 import { HandleAndButtons } from "../../../examples/reordering/handle-and-buttons.tsx";
 import { HandleOnly } from "../../../examples/reordering/handle-only.tsx";
 import { NotificationChannels } from "../../../examples/reordering/notification-channels.tsx";
+import { ReviewBoard } from "../../../examples/reordering/review-board.tsx";
 import { RouteTable } from "../../../examples/reordering/route-table.tsx";
 
 **Every row of a list ordered by hand has a drag handle and a pair of move buttons. Neither one
@@ -81,6 +82,36 @@ When the group is something else about the row, its owner or its state, give eac
 `Reorder` of its own: a row moves only within its group, and changing the group is an edit of the
 row, from its menu or its form.
 
+## Boards
+
+<Example of={ReviewBoard} ground />
+
+When the group a thing is in is the stage it moves through, a review's or a task's status, and
+the reader works across the stages at once, lay them side by side as a `Board`: a `BoardColumn`
+for each stage, its cards in `BoardCards`, each card a `BoardCard`. The board fills a pane. Its
+columns are lanes sunk through the pane to the page's ground, and its cards stand in them as
+modules stand on the ground ([Surfaces](/guidelines/foundations/surfaces/#boards)). A handful of
+columns at most; more is a table with a status column.
+
+- **A card moves whole.** It has no handle: a pointer drags it from anywhere but its controls,
+  and a click that barely moves is still a click. With the focus on its link, Alt and ← or → (⌥ on a Mac) moves it a column
+  over, Alt and ↑ or ↓ a place up or down. A drag is never the only way: give each card a way to
+  move without one, a **Move to** in a ⋯ menu drawn on every card in `BoardCardActions`, or its
+  status in its details ([WCAG 2.5.7](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)).
+- **Ticked cards go together.** A `BoardCardSelect` ticks a card, and Shift ticks the run from
+  the last one ticked, in the board's order. Grab one ticked card and the rest come with it,
+  stacked under it; the bar that acts on a list's selection acts on the board's.
+- **Its title is a link.** `BoardCardLink` takes a click anywhere on the card. One handled in
+  place, the details beside the board, keeps its `href` for a middle click, and the card whose
+  details are open is `current`.
+- **What a move changes.** A move to another column changes the card's stage, a field like any
+  other: say so as a change to that field is said, with Undo when it is one the page can take back.
+  A move within its column changes the order alone, which moving it back undoes.
+
+`onMove` hears each drop and each key press once: the cards, in the board's order, and the column
+and index they land at, counting the cards that stay. `moveCards` applies it to an array of
+columns.
+
 ## Filtering and saving
 
 - While a filter or a search hides some rows, draw no handles and no buttons: a place between rows
@@ -94,4 +125,6 @@ row, from its menu or its form.
   The handle is no Tab stop: the keyboard has the buttons.
 - **Touch.** A finger on the handle drags the row at once, with no long press; a finger anywhere
   else on the row scrolls the page. The buttons keep their size, take hit areas, and stand far
-  enough apart that a thumb meant for one never presses the other.
+  enough apart that a thumb meant for one never presses the other. A board's card has no handle:
+  a finger held still on it lifts it, and one that moves at once scrolls the board. Its box to tick
+  shows throughout, as there is no hover to bring it out.

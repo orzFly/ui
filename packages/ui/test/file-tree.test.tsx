@@ -148,6 +148,27 @@ describe("FileTree", () => {
     ]);
   });
 
+  it("heads a section with its folder's path, holding what lies under it", () => {
+    render(
+      renderFiles({ sections: ["src/", "docs/"], current: "src/retry.ts" }),
+    );
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual([
+      "src",
+      "docs",
+    ]);
+    expect(labels()).toEqual([
+      ".github / workflows",
+      "dist",
+      "README.md",
+      "fetch-task.ts",
+      "retry.ts",
+      "old-guide.md",
+    ]);
+    expect(item("retry.ts, Added").getAttribute("aria-current")).toBe("page");
+    expect(item("retry.ts, Added").getAttribute("aria-level")).toBe("1");
+  });
+
   it("puts the icon, name and mark inside the link given with asChild", () => {
     render(
       <FileTree aria-label="Files" paths={PATHS} status={STATUS}>
@@ -368,6 +389,20 @@ describe("FileTree, edited", () => {
     expect(item("lib").getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(item("lib"));
     expect(labels()).toContain("retry.ts");
+  });
+
+  it("moves a row pasted into a section into its folder", () => {
+    const onMove = vi.fn();
+    render(
+      renderFiles({
+        onMove,
+        sections: ["src/"],
+        current: "src/retry.ts",
+      }),
+    );
+    key(item("README.md"), "x", { ctrlKey: true });
+    key(item("retry.ts, Added"), "v", { ctrlKey: true });
+    expect(onMove).toHaveBeenCalledWith([["README.md", "src/README.md"]]);
   });
 
   it("moves a row pasted on a file into that file's folder", () => {

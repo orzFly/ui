@@ -1986,3 +1986,247 @@ describe("Tree, selected", () => {
     });
   });
 });
+
+describe("Tree, in sections", () => {
+  const section = (id: string, title: string, children: Node[]): Node => ({
+    id,
+    name: id,
+    section: title,
+    children,
+  });
+  // inbox (in no section)
+  // [My files] docs > guide, notes
+  // [Shared] team, news
+  // [Empty]
+  const SECTIONED: Node[] = [
+    section("mine", "My files", [n("docs", [n("guide")]), n("notes")]),
+    n("inbox"),
+    section("shared", "Shared", [n("team"), n("news")]),
+    section("empty", "Empty", []),
+  ];
+  const headings = () =>
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-slot=tree-heading]:not([data-pinned])",
+      ),
+    ].map((el) => el.textContent);
+  const focused = () => document.activeElement as HTMLElement;
+  const press = (k: string, init: Partial<KeyboardEventInit> = {}) =>
+    fireEvent.keyDown(focused(), { key: k, ...init });
+
+  it("draws each section as a group its heading names, the roots in none first", () => {
+    render(renderTree({ items: SECTIONED }));
+    expect(headings()).toEqual(["My files", "Shared"]);
+    const groups = screen.getAllByRole("group");
+    expect(groups.map((g) => g.getAttribute("aria-label"))).toEqual([
+      "My files",
+      "Shared",
+    ]);
+    expect(
+      [...(groups[1]?.querySelectorAll("[role=treeitem]") ?? [])].map(
+        (el) => el.textContent,
+      ),
+    ).toEqual(["team", "news"]);
+    expect(item("inbox").closest("[role=group]")).toBeNull();
+    expect(items()).toEqual(["inbox", "docs", "notes", "team", "news"]);
+    for (const heading of document.querySelectorAll("[data-slot=tree-heading]"))
+      expect(heading.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("places a section's roots at level 1 among their own", () => {
+    render(renderTree({ items: SECTIONED }));
+    expect(item("notes").getAttribute("aria-level")).toBe("1");
+    expect(item("notes").getAttribute("aria-posinset")).toBe("2");
+    expect(item("notes").getAttribute("aria-setsize")).toBe("2");
+    expect(item("inbox").getAttribute("aria-setsize")).toBe("1");
+    expect(rowOf("team").hasAttribute("data-first")).toBe(true);
+    expect(rowOf("notes").hasAttribute("data-last")).toBe(true);
+  });
+
+  it("runs the keyboard across sections, past the headings", () => {
+    render(renderTree({ items: SECTIONED, defaultExpanded: ["mine"] }));
+    act(() => item("notes").focus());
+    press("ArrowDown");
+    expect(focused()).toBe(item("team"));
+    press("ArrowUp");
+    expect(focused()).toBe(item("notes"));
+    press("End");
+    expect(focused()).toBe(item("news"));
+    press("Home");
+    expect(focused()).toBe(item("inbox"));
+    // A section's root has no parent to go to.
+    act(() => item("team").focus());
+    press("ArrowLeft");
+    expect(focused()).toBe(item("team"));
+    // Its siblings are the section's own.
+    act(() => item("notes").focus());
+    press("*");
+    expect(item("docs 1").getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("types ahead across sections", () => {
+    render(renderTree({ items: SECTIONED }));
+    act(() => item("inbox").focus());
+    press("n");
+    expect(focused()).toBe(item("notes"));
+    press("e");
+    expect(focused()).toBe(item("news"));
+  });
+
+  it("never types ahead to a heading", () => {
+    render(renderTree({ items: SECTIONED }));
+    act(() => item("inbox").focus());
+    press("s");
+    expect(focused()).toBe(item("inbox"));
+  });
+
+  it("selects across sections, never a heading", () => {
+    const onSelectedChange = vi.fn();
+    render(
+      renderTree({ items: SECTIONED, selectable: true, onSelectedChange }),
+    );
+    act(() => item("notes").focus());
+    press(" ");
+    press("ArrowDown", { shiftKey: true });
+    expect(onSelectedChange).toHaveBeenLastCalledWith(["notes", "team"]);
+    press("a", { ctrlKey: true });
+    expect(onSelectedChange).toHaveBeenLastCalledWith([
+      "inbox",
+      "docs",
+      "notes",
+      "team",
+      "news",
+    ]);
+  });
+
+  it("draws a heading only while its section shows a row", () => {
+    const filter = (node: Node) => node.id === "guide";
+    render(renderTree({ items: SECTIONED, filter }));
+    expect(headings()).toEqual(["My files"]);
+    expect(screen.getAllByRole("group")).toHaveLength(1);
+  });
+
+  it("hands over no section among the open branches", () => {
+    const onExpandedChange = vi.fn();
+    const { rerender } = render(
+      renderTree({ items: SECTIONED, onExpandedChange }),
+    );
+    rerender(
+      renderTree({ items: SECTIONED, onExpandedChange, current: "guide" }),
+    );
+    expect(onExpandedChange).toHaveBeenLastCalledWith(["docs"]);
+  });
+
+  it("renders its groups and headings on the server", () => {
+    const html = renderToString(renderTree({ items: SECTIONED }));
+    expect(html).toContain('role="group" aria-label="My files"');
+    expect(html).toContain(">Shared</span>");
+    expect(html).not.toContain("Empty");
+  });
+
+  describe("scrolled", () => {
+    let layout: Layout;
+    let data: FakeDataTransfer;
+    beforeEach(() => {
+      layout = stubLayout();
+      data = new FakeDataTransfer();
+    });
+    afterEach(() => {
+      const tree = document.querySelector("[data-slot=tree]");
+      if (tree) fireDrag("dragEnd", tree, data);
+      layout.restore();
+    });
+
+    // Three sections of a branch holding 99 files, all open: 101 rows each,
+    // a heading at 0, 101 and 202.
+    const LONG: Node[] = ["a", "b", "c"].map((s) =>
+      section(s, `Section ${s}`, [
+        n(
+          `${s}.f`,
+          Array.from({ length: 99 }, (_, i) => n(`${s}.f.${i}`)),
+          { name: `folder ${s}` },
+        ),
+      ]),
+    );
+    const LONG_OPEN = ["a.f", "b.f", "c.f"];
+    const long = (props: Props = {}) => (
+      <div data-scroller="" style={{ overflowY: "auto" }}>
+        <Tree
+          aria-label="Files"
+          items={LONG}
+          defaultExpanded={LONG_OPEN}
+          {...props}
+        >
+          {(node) => (
+            <TreeItem href={`#${node.id}`}>
+              <TreeLabel>{node.name}</TreeLabel>
+            </TreeItem>
+          )}
+        </Tree>
+      </div>
+    );
+    const scrollTo = (top: number) => {
+      act(() => {
+        layout.state.scrollTop = top;
+        fireEvent.scroll(
+          document.querySelector("[data-scroller]") as HTMLElement,
+        );
+      });
+    };
+    const groupGaps = () =>
+      screen
+        .getAllByRole("group")
+        .map((g) =>
+          [...g.querySelectorAll<HTMLElement>("[data-slot=tree-gap]")].map(
+            (el) => Number(/\*\s*(\d+)/.exec(el.style.height)?.[1]),
+          ),
+        );
+
+    it("keeps a group for every section, each gap inside the one it stands for", () => {
+      render(long({ virtualize: true }));
+      scrollTo(1500);
+      // Rows 140–169 on screen with the overscan, and the tab stop at 1.
+      expect(groupGaps()).toEqual([[1, 99], [39, 32], [101]]);
+      expect(
+        screen
+          .getAllByRole("group")
+          .map((g) => g.querySelectorAll("[data-slot=tree-row]").length),
+      ).toEqual([1, 30, 0]);
+    });
+
+    it("pins a section's heading over its branches", () => {
+      render(long({ stickyBranches: true }));
+      scrollTo(1505);
+      const pins = [
+        ...document.querySelectorAll<HTMLElement>("[data-slot=tree-pin]"),
+      ].map((el) => el.textContent);
+      expect(pins).toEqual(["Section b", "folder b"]);
+      const pinned = document.querySelector(
+        "[data-slot=tree-pin] [data-slot=tree-heading]",
+      );
+      expect(pinned?.hasAttribute("data-pinned")).toBe(true);
+    });
+
+    it("takes a drag over a heading into its section", () => {
+      const onMove = vi.fn();
+      render(renderTree({ items: SECTIONED, onMove }));
+      fireDrag("dragStart", item("inbox"), data);
+      const heading = [
+        ...document.querySelectorAll<HTMLElement>("[data-slot=tree-heading]"),
+      ].find((el) => el.textContent === "Shared") as HTMLElement;
+      expect(fireDrag("dragOver", heading, data, { clientY: 45 })).toBe(false);
+      expect(heading.hasAttribute("data-drop-target")).toBe(true);
+      expect(rowOf("team").hasAttribute("data-drop-inside")).toBe(true);
+      fireDrag("drop", heading, data, { clientY: 45 });
+      expect(onMove).toHaveBeenCalledWith(
+        [expect.objectContaining({ id: "inbox" })],
+        {
+          parentId: "shared",
+          index: 2,
+          over: "shared",
+          position: "into",
+        },
+      );
+    });
+  });
+});

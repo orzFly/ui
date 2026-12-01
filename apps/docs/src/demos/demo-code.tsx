@@ -1,12 +1,6 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
-import {
-  NavList,
-  NavListCount,
-  NavListFrame,
-  NavListHeading,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
+import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Select,
@@ -17,36 +11,44 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@orz/ui/components/select";
+import { TreeCount } from "@orz/ui/components/tree";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { CodeBlock } from "@orz/ui-code";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { sourceHref } from "./demo-page-state.ts";
 import { type DemoFile, loadDemoFiles } from "./demo-source.ts";
 
-const GROUPS: { group: DemoFile["group"]; title: (dir: string) => string }[] = [
-  { group: "demo", title: (dir) => `demos/${dir}` },
-  { group: "shared", title: () => "demos" },
-  { group: "fixtures", title: () => "@orz/fixtures" },
-];
+/** Each group's folder in the site's source, which heads its section. */
+const GROUPS: { group: DemoFile["group"]; folder: (dir: string) => string }[] =
+  [
+    { group: "demo", folder: (dir) => `demos/${dir}/` },
+    { group: "shared", folder: () => "demos/" },
+    { group: "fixtures", folder: () => "@orz/fixtures/" },
+  ];
 
-/** A file's name under its group's heading. */
-const shortName = (file: DemoFile) =>
-  file.group === "fixtures"
-    ? file.name.replace(/^@orz\/fixtures\//, "")
-    : file.group === "shared"
-      ? file.name.replace(/^\.\.\//, "")
-      : file.name;
-
-/** Where a file lives in the site's source, as the bar above it names it. */
+/** Where a file lives in the site's source, as its row and the bar above it name it. */
 const pathOf = (dir: string, file: DemoFile) =>
   file.group === "fixtures"
     ? file.name
-    : `demos/${file.group === "demo" ? `${dir}/` : ""}${shortName(file)}`;
+    : file.group === "shared"
+      ? `demos/${file.name.replace(/^\.\.\//, "")}`
+      : `demos/${dir}/${file.name}`;
+
+/** Every folder on the way to each path, so the tree starts with them all open. */
+const foldersOf = (paths: readonly string[]) =>
+  paths.flatMap((path) =>
+    path
+      .split("/")
+      .slice(0, -1)
+      .map((_, i, parts) => `${parts.slice(0, i + 1).join("/")}/`),
+  );
 
 const lineCount = (contents: string) => contents.trimEnd().split("\n").length;
 
 /**
- * A demo's files beside the one picked: a list past md, a Select on a phone. The files load when
+ * A demo's files beside the one picked, the way an app lays out a column of files beside the
+ * open one: the files a tree on the ground, a section for each group, and the file a card headed
+ * by its path. On a phone the tree folds into a Select in that heading line. The files load when
  * the view first opens; `source` names the one shown, the first when it names none of them.
  */
 export function DemoCode({
@@ -58,6 +60,7 @@ export function DemoCode({
   source: string | null;
   onSource: (name: string) => void;
 }) {
+  const titleId = useId();
   const [files, setFiles] = useState<DemoFile[]>();
   useEffect(() => {
     let live = true;
@@ -67,7 +70,19 @@ export function DemoCode({
     };
   }, [dir]);
 
-  if (files === undefined) {
+  const tree = useMemo(() => {
+    if (files === undefined) return undefined;
+    const byPath = new Map(files.map((each) => [pathOf(dir, each), each]));
+    const paths = [...byPath.keys()];
+    return {
+      byPath,
+      paths,
+      folders: foldersOf(paths),
+      sections: GROUPS.map(({ folder }) => folder(dir)),
+    };
+  }, [dir, files]);
+
+  if (files === undefined || tree === undefined) {
     return (
       <p className="p-4 text-muted-foreground text-ui" role="status">
         Loading the source…
@@ -78,99 +93,110 @@ export function DemoCode({
   if (file === undefined) return null;
   const path = pathOf(dir, file);
   return (
-    <div className="flex h-full min-h-0">
+    <Pane purpose="app" className="flex h-full overflow-hidden">
       <Pane
         purpose="sidebar"
         edge="end"
-        className="hidden w-60 shrink-0 flex-col p-2 md:flex"
+        className="hidden w-64 shrink-0 flex-col md:flex"
       >
         <NavListFrame className="flex min-h-0 flex-1 flex-col">
-          <nav aria-label="Files" className="min-h-0 flex-1 overflow-y-auto">
-            {GROUPS.map(({ group, title }) => {
-              const members = files.filter((each) => each.group === group);
-              if (members.length === 0) return null;
-              return (
-                <Fragment key={group}>
-                  <NavListHeading asChild>
-                    <h3>{title(dir)}</h3>
-                  </NavListHeading>
-                  <NavList>
-                    {members.map((each) => (
-                      <NavListItem key={each.name}>
-                        <NavListLink current={each === file} asChild>
-                          <a
-                            href={sourceHref(each.name)}
-                            onClick={(event) => {
-                              if (!isPlainClick(event)) return;
-                              event.preventDefault();
-                              onSource(each.name);
-                            }}
-                          >
-                            <span className="truncate">{shortName(each)}</span>
-                            <NavListCount>
-                              {lineCount(each.contents)}
-                            </NavListCount>
-                          </a>
-                        </NavListLink>
-                      </NavListItem>
-                    ))}
-                  </NavList>
-                </Fragment>
-              );
-            })}
+          <nav aria-label="Source" className="min-h-0 flex-1 overflow-y-auto">
+            <FileTree
+              // Opened afresh for each demo, every folder open.
+              key={dir}
+              aria-label="Files"
+              paths={tree.paths}
+              sections={tree.sections}
+              defaultExpanded={tree.folders}
+              current={path}
+              stickyBranches
+            >
+              {(node) => {
+                const each = tree.byPath.get(node.path);
+                return each === undefined ? (
+                  <FileTreeItem />
+                ) : (
+                  <FileTreeItem
+                    href={sourceHref(each.name)}
+                    onClick={(event) => {
+                      if (!isPlainClick(event)) return;
+                      event.preventDefault();
+                      onSource(each.name);
+                    }}
+                  >
+                    <TreeCount>{lineCount(each.contents)}</TreeCount>
+                  </FileTreeItem>
+                );
+              }}
+            </FileTree>
           </nav>
         </NavListFrame>
       </Pane>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-11 shrink-0 items-center gap-2 border-b px-2 md:px-4">
-          <Select value={file.name} onValueChange={onSource}>
-            <SelectTrigger
-              aria-label="File"
-              className="min-w-0 flex-1 font-mono md:hidden"
-            >
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {GROUPS.map(({ group, title }) => {
-                const members = files.filter((each) => each.group === group);
-                if (members.length === 0) return null;
-                return (
-                  <SelectGroup key={group}>
-                    <SelectLabel>{title(dir)}</SelectLabel>
-                    {members.map((each) => (
-                      <SelectItem key={each.name} value={each.name}>
-                        {shortName(each)}
-                      </SelectItem>
-                    ))}
-                  </SelectGroup>
-                );
-              })}
-            </SelectContent>
-          </Select>
-          <span className="hidden truncate font-mono text-ui md:inline">
-            {path}
-          </span>
-          <span className="hidden shrink-0 text-muted-foreground text-ui md:inline">
-            {lineCount(file.contents)} lines
-          </span>
-          <CopyButton
-            key={file.name}
-            text={file.contents}
-            size="sm"
-            className="ml-auto"
-          >
-            Copy
-          </CopyButton>
-        </div>
-        <div className="min-h-0 flex-1 overflow-auto">
-          <CodeBlock
-            filename={path}
-            contents={file.contents}
-            lineNumbers
-            copy={false}
-          />
-        </div>
-      </div>
-    </div>
+      <Pane purpose="panel" asChild>
+        <section
+          aria-labelledby={titleId}
+          className="flex min-h-0 min-w-0 flex-1 flex-col"
+        >
+          <Pane purpose="toolbar" edge="bottom" asChild>
+            <header className="flex shrink-0 items-center gap-3 px-3 py-2 md:px-4">
+              <Select value={file.name} onValueChange={onSource}>
+                <SelectTrigger
+                  aria-label="File"
+                  className="min-w-0 flex-1 font-mono md:hidden"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {GROUPS.map(({ group, folder }) => {
+                    const members = files.filter(
+                      (each) => each.group === group,
+                    );
+                    if (members.length === 0) return null;
+                    const prefix = folder(dir);
+                    return (
+                      <SelectGroup key={group}>
+                        <SelectLabel>{prefix.slice(0, -1)}</SelectLabel>
+                        {members.map((each) => (
+                          <SelectItem key={each.name} value={each.name}>
+                            {pathOf(dir, each).slice(prefix.length)}
+                          </SelectItem>
+                        ))}
+                      </SelectGroup>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+              <h2
+                id={titleId}
+                className="min-w-0 truncate font-mono font-semibold text-ui-sm max-md:sr-only"
+              >
+                {path}
+              </h2>
+              <span className="shrink-0 text-muted-foreground text-ui-sm max-md:hidden">
+                {lineCount(file.contents)} lines
+              </span>
+              <CopyButton
+                key={file.name}
+                text={file.contents}
+                size="sm"
+                className="ml-auto"
+              >
+                Copy
+              </CopyButton>
+            </header>
+          </Pane>
+          <Pane purpose="document" className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 overflow-auto">
+              <CodeBlock
+                filename={path}
+                contents={file.contents}
+                lineNumbers
+                copy={false}
+              />
+            </div>
+          </Pane>
+        </section>
+      </Pane>
+    </Pane>
   );
 }

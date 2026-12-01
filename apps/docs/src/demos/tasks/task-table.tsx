@@ -55,7 +55,19 @@ export interface RowActions {
   onShowTheirs: (login: string) => void;
 }
 
-function RowMenu({ task, actions }: { task: Task; actions: RowActions }) {
+/** A task's menu; `children` go after Show details, as what a view adds of its own. */
+export function RowMenu({
+  task,
+  actions,
+  className,
+  children,
+}: {
+  task: Task;
+  actions: RowActions;
+  /** The ⋯ button's. */
+  className?: string;
+  children?: ReactNode;
+}) {
   const key = taskKey(task.id);
   return (
     <DropdownMenu>
@@ -66,6 +78,7 @@ function RowMenu({ task, actions }: { task: Task; actions: RowActions }) {
               variant="ghost"
               size="icon-sm"
               aria-label={`Actions for ${key}`}
+              className={className}
             >
               <EllipsisIcon />
             </Button>
@@ -78,6 +91,7 @@ function RowMenu({ task, actions }: { task: Task; actions: RowActions }) {
           <PanelRightOpenIcon />
           Show details
         </DropdownMenuItem>
+        {children}
         {isOpen(task) ? (
           <DropdownMenuItem onSelect={() => actions.onClose([task.id])}>
             <CircleCheckIcon />

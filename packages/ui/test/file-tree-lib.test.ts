@@ -142,6 +142,57 @@ describe("fileTreeNodes", () => {
     ]);
   });
 
+  describe("with sections", () => {
+    const PATHS = [
+      "demos/notes/notes.tsx",
+      "demos/notes/parts/list.tsx",
+      "demos/notes/",
+      "demos/state.ts",
+      "@orz/fixtures/config/b.json",
+      "@orz/fixtures/config/a.json",
+      "README.md",
+    ];
+    const SECTIONS = ["demos/notes", "demos/", "@orz/fixtures/", "empty/"];
+
+    it("puts the paths under no section first, then a root for each section, in order", () => {
+      const nodes = fileTreeNodes(PATHS, { sections: SECTIONS });
+      expect(outline(nodes)).toEqual([
+        "README.md",
+        "demos/notes/",
+        "  parts/",
+        "    list.tsx",
+        "  notes.tsx",
+        "demos/",
+        "  state.ts",
+        "@orz/fixtures/",
+        "  config/",
+        "    a.json",
+        "    b.json",
+        "empty/",
+      ]);
+      expect(nodes[1]).toMatchObject({
+        id: "demos/notes/",
+        path: "demos/notes/",
+        name: "demos/notes",
+        section: "demos/notes",
+        directory: true,
+      });
+    });
+
+    it("keeps every row's id its whole path", () => {
+      const nodes = fileTreeNodes(PATHS, { sections: SECTIONS });
+      expect(nodes[1]?.children?.[0]?.children?.[0]?.id).toBe(
+        "demos/notes/parts/list.tsx",
+      );
+      expect(resolveFileRow(nodes, "@orz/fixtures/config/a.json")).toBe(
+        "@orz/fixtures/config/a.json",
+      );
+      expect(resolveFileRow(nodes, "@orz/fixtures/config")).toBe(
+        "@orz/fixtures/config/",
+      );
+    });
+  });
+
   it("builds a few thousand paths quickly", () => {
     const paths = Array.from(
       { length: 3000 },

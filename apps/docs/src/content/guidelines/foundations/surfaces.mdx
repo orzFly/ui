@@ -1,0 +1,158 @@
+export const meta = {
+  title: "Surfaces",
+  description:
+    "The page's ground, the cards that stand on it, the panes an app is built from and the frames set in their flow: what each holds, and what never goes inside what.",
+  order: 12.5,
+  api: [
+    "ui/Primitives/Card",
+    "ui/Primitives/Pane",
+    "ui/Primitives/Frame",
+    "ui/Primitives/LinkCard",
+    "ui/Primitives/List",
+    "ui/Primitives/Table",
+    "ui/Primitives/Tabs",
+    "ui-content/ContentFrame",
+    "ui-code/FenceFrame",
+    "ui/Board",
+  ],
+};
+
+import { CardInCard } from "../../../examples/surfaces/card-in-card.tsx";
+import { Layers } from "../../../examples/surfaces/layers.tsx";
+import { LinkCardsInCard } from "../../../examples/surfaces/link-cards-in-card.tsx";
+import { RowsInCard } from "../../../examples/surfaces/rows-in-card.tsx";
+import { TilesInCard } from "../../../examples/surfaces/tiles-in-card.tsx";
+
+**Every box on screen is one of three things: a card standing on the page's ground, a frame set in
+the flow of a surface, or a row inside either. A card never stands on another card.** What fills a
+card is text, fields, rows, tiles and frames, so the ground shows between the cards and nowhere
+inside them.
+
+<Example of={Layers} ground />
+
+The release and its runbooks are two cards on the ground. The release's checks are rows of a
+list, and the command that rolls it back is a block of code in its frame. Each runbook is a link
+set inside a card, so it is a tile: a quiet fill with no edge of its own.
+
+## The layers
+
+| Layer | What draws it | Stands on | Holds |
+|---|---|---|---|
+| Ground | The page; an app's frame, between its panes (`Pane purpose="app"`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, an app's panes, a sidebar, a page's title line |
+| Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
+| Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
+| Lane | A `Board`'s `BoardColumn`, sunk to the ground's colour | A pane, which it cuts through | `BoardCard`s, raised on it |
+
+## What goes inside what
+
+| Inside | Put | Never put |
+|---|---|---|
+| The ground | `Card`, `LinkCard`, an app's panes, a sidebar | A frame on its own, a tile |
+| A card, a pane drawn as one, the reading sheet, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card |
+| A frame | One block: code, a file, a diagram, a log, a set of tabs' panels | A card, a tile, another frame |
+| A board's lane | Its cards, each a `BoardCard` | A `Card`, a tile, a frame |
+
+The one frame inside a frame is a document's own block: a Markdown file or a message shown in a
+frame keeps the frames of the code it holds, since they are its content.
+
+## Cards stand on the ground
+
+**A card is a module: it stands on the ground in a `ModuleGrid`, inside its own rule and over its
+own shadow.** What it holds is drawn on its face, so a card inside it would stand on white: two
+rules and two shadows where one edge was meant, and headers stacked with nothing to say which box
+each belongs to. What reads as parts of one module is parts of one card: the rows of a `List` or a
+`Table`, groups parted by space or a `Separator`, or cells ruled off inside it
+([Layout & spacing](/guidelines/foundations/layout-and-spacing/#modules)).
+
+<DoDont>
+  <Do show={<RowsInCard />} ground>
+    Set the parts of one module as rows inside its card.
+  </Do>
+  <Dont show={<CardInCard />} ground>
+    Lay a card on a card. Its rule and its shadow double the edge it sits inside, and the eye has
+    two boxes to tell apart where there was one thing to read.
+  </Dont>
+</DoDont>
+
+A box that stands on its own on the ground, such as a column of links beside a page, is a card
+with a header. A frame's grey band is the lid of a block in a surface's flow; standing on the
+ground it reads as a block with its content missing.
+
+## Panes
+
+**An app's frame is `Pane purpose="app"`, and between its panes it is ground: from `md` up it lays
+them a module gap apart, each pane that is read or worked on drawn as a card, and the sidebar
+standing on the ground with no fill of its own.** A pane is a surface, then, and holds what a card
+holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
+`ModuleGrid` on the page's ground under the app's banner, as the Admin demo's sections are. On a
+phone the app is one sheet, the screen, and its panes are regions of it, ruled off where they meet.
+
+A toolbar, a status bar and a titlebar are strips along a pane's edge rather than boxes: they take
+the pane's ground and a rule of their own ([Styles](/guidelines/foundations/styles/) names each
+`purpose`).
+
+Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
+do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`
+runs the strip across the pane's row, its rule meeting the pane's sides, and the current panel
+fills the rest and scrolls on its own. Framed, the same set would be a box round the pane's whole
+content, its edge doubling the pane's and its gutter taken from every panel.
+
+## Frames sit in a surface's flow
+
+**A box set among what a surface holds, a block of code, a file embedded in a document, a set of
+tabs that is one block among others, is a `Frame`.** Its heading line goes on its lid, a `FrameBar`; the actions
+that close it go on its foot, a `FrameBar side="bottom"`; what lies between runs edge to edge. Every
+block a document holds is one: a fenced block of code is a `FenceFrame`, an embedded file a
+`ContentFrame` ([Code blocks](/guidelines/patterns/code-blocks/),
+[Long content](/guidelines/patterns/long-content/)). A sample shown on its own, such as a preview
+of an editor's text, is a `Frame inset`, a quieter ground that does not stand off the page.
+
+Frames stand on the ground in one place: a contact sheet of live samples, such as the
+[Gallery](/demos/gallery/), where each cell is a sample under its name and shows its export as it
+is, a card as a card.
+
+## Links to other places
+
+**A `LinkCard` takes the look of where it stands.** On the ground it is a card,
+`variant="card"`, that lifts under the pointer: the page before and after this one. Inside a
+surface it is a tile, `variant="tile"`: a quiet fill with no edge or shadow, its title underlined
+under the pointer. In a list of pages it is a row, `variant="row"`. `size="sm"` sets it in an app's
+UI text rather than the prose of a page that is read, and `aria-current="true"` marks the one
+whose place is open beside it.
+
+<DoDont>
+  <Do show={<TilesInCard />} ground>
+    Inside a card, draw each link as a tile.
+  </Do>
+  <Dont show={<LinkCardsInCard />} ground>
+    Lay link cards inside a card. Each stands on the card's face as if on the ground: a box in a
+    box.
+  </Dont>
+</DoDont>
+
+## Boards
+
+**A board's columns are lanes sunk through its pane to the page's ground, and its cards stand in
+them as modules stand on the ground.** A `Board` fills a pane. Each `BoardColumn` takes the
+ground's colour, so the pane reads as cut through where its lanes run, and each `BoardCard` is
+raised in its lane: the hairline and the surface shadow, a step higher under the pointer, a box
+that can be picked up. It is the one raised box inside a surface, and it keeps the rule: the card
+stands on ground, the lane's, not on the pane. What a board card holds is text and its own
+controls, never a tile or a frame. The Tasks demo's board is one, and a task's details open as a
+pane of their own beside it ([Reordering](/guidelines/patterns/reordering/#boards)).
+
+## Edges
+
+Every box takes one edge, the hairline rule: a card's, a pane's, a frame's, and the line that rules
+a frame's lid off from its block. The darker edge of a key belongs to what is pressed or typed
+into, a button, a select, a field, where it shows where the control is; round a block of code it
+would outweigh the code. A line is drawn once: a pane's edge where it meets its neighbour is the
+pane's `edge`, and a rule a card's header already draws needs no `Separator` under it.
+
+## Under other styles
+
+A style redraws each layer where it stands. Under raymond a card is a group box, a document pane
+and a block are sunken wells in the window colour, and a link to another place has no fill, its
+title underlined in the link colour. What holds what is the same in every style, so a screen built
+by these rules reads right in each of them ([Styles](/guidelines/foundations/styles/)).

@@ -36,10 +36,10 @@ export function InTheDemos({ route }: { route: string }) {
         {HEADING}
       </h2>
       <Separator className="mb-4" />
-      <ul className="grid gap-3">
+      <ul className="grid gap-2">
         {demos.map(({ route: demo, meta, where }) => (
           <li key={demo}>
-            <LinkCard asChild>
+            <LinkCard variant="tile" asChild>
               <Link to={demo}>
                 <LinkCardTitle>{meta.title}</LinkCardTitle>
                 <LinkCardDescription>{where}</LinkCardDescription>

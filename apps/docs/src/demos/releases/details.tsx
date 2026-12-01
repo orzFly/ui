@@ -4,7 +4,6 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@orz/ui/components/dropdown-menu";
-import { FrameBar } from "@orz/ui/components/frame";
 import {
   Tabs,
   TabsContent,
@@ -132,7 +131,9 @@ export function Details({
           </Heading>
         </div>
       </div>
-      <Toolbar aria-label="Release" size="sm" edge="bottom" className="px-2">
+      {/* The release's own commands, under its title. No rule of their own: the strip's rule
+          below parts the release's head from what it shows. */}
+      <Toolbar aria-label="Release" size="sm" className="px-2">
         {release.status === "failed" && (
           <ToolbarButton
             variant="default"
@@ -186,54 +187,51 @@ export function Details({
           </DropdownMenuItem>
         </ToolbarOverflow>
       </Toolbar>
-      <div className="flex min-h-0 flex-1 flex-col p-2">
-        <Tabs
-          variant="framed"
-          value={tab}
-          onValueChange={(value) => onTab(value as Tab)}
-          className="min-h-0 flex-1"
-        >
-          <FrameBar aria-label="Release views">
-            <TabsList>
-              {TABS.map(({ id, label }) => (
-                <TabsTrigger key={id} value={id}>
-                  {label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
-          </FrameBar>
-          <TabsContent value="overview" className="min-h-0 overflow-y-auto">
-            <Overview
-              release={release}
-              plan={plan}
-              saved={saved}
-              envColor={envColor}
-              onChange={actions.onPlan}
-              onSave={actions.onSave}
-              onDiscard={actions.onDiscard}
-              authorCount={authorCount}
-            />
-          </TabsContent>
-          <TabsContent value="log" className="min-h-0 overflow-y-auto">
-            <LogTab key={release.id} release={release} />
-          </TabsContent>
-          <TabsContent value="diff" className="min-h-0 overflow-y-auto">
-            <DiffTab release={release} />
-          </TabsContent>
-          <TabsContent value="recording" className="min-h-0 overflow-y-auto">
-            <RecordingTab />
-          </TabsContent>
-          <TabsContent value="config" className="min-h-0 overflow-y-auto">
-            <ConfigTab key={release.id} release={release} releases={releases} />
-          </TabsContent>
-          <TabsContent value="artifacts" className="min-h-0 overflow-y-auto">
-            <ArtifactsTab />
-          </TabsContent>
-          <TabsContent value="notes" className="min-h-0 overflow-y-auto">
-            <NotesTab release={release} />
-          </TabsContent>
-        </Tabs>
-      </div>
+      {/* The tabs switch what the whole pane shows, so they are the pane's: a strip across its
+          row, the current panel filling the rest and scrolling on its own. */}
+      <Tabs
+        variant="pane"
+        value={tab}
+        onValueChange={(value) => onTab(value as Tab)}
+      >
+        <TabsList aria-label="Release views">
+          {TABS.map(({ id, label }) => (
+            <TabsTrigger key={id} value={id}>
+              {label}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        <TabsContent value="overview">
+          <Overview
+            release={release}
+            plan={plan}
+            saved={saved}
+            envColor={envColor}
+            onChange={actions.onPlan}
+            onSave={actions.onSave}
+            onDiscard={actions.onDiscard}
+            authorCount={authorCount}
+          />
+        </TabsContent>
+        <TabsContent value="log">
+          <LogTab key={release.id} release={release} />
+        </TabsContent>
+        <TabsContent value="diff">
+          <DiffTab release={release} />
+        </TabsContent>
+        <TabsContent value="recording">
+          <RecordingTab />
+        </TabsContent>
+        <TabsContent value="config">
+          <ConfigTab key={release.id} release={release} releases={releases} />
+        </TabsContent>
+        <TabsContent value="artifacts">
+          <ArtifactsTab />
+        </TabsContent>
+        <TabsContent value="notes">
+          <NotesTab release={release} />
+        </TabsContent>
+      </Tabs>
     </>
   );
 }
