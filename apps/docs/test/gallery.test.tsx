@@ -11,6 +11,7 @@ import { Gallery } from "../src/demos/gallery/gallery.tsx";
 import { nameOf } from "../src/demos/gallery/tile.tsx";
 import { GROUPS, TILES } from "../src/demos/gallery/tiles.ts";
 import { storybookHref } from "../src/routes.ts";
+import { until } from "./until.ts";
 
 // Apart from demos.test.tsx, which draws the gallery at each width with the other demos: each
 // test here draws every tile again, which takes seconds, so these run in a worker of their own.
@@ -167,13 +168,6 @@ describe("gallery", () => {
     if (!tile) throw new Error(`no tile for ${title}`);
     return tile;
   };
-  /** Waits for `found` to hold, a few seconds at most: renderers fetch their views first. */
-  async function until(found: () => boolean, what: string) {
-    for (let tries = 0; tries < 100 && !found(); tries++) {
-      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
-    }
-    expect(found(), what).toBe(true);
-  }
   const click = (element: Element | null | undefined) =>
     act(async () => {
       if (!element) throw new Error("nothing to click");

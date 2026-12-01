@@ -32,6 +32,7 @@ import { Settings } from "../src/demos/settings/settings.tsx";
 import { LATENCY_MS as TASKS_LATENCY_MS } from "../src/demos/tasks/board.ts";
 import { Tasks } from "../src/demos/tasks/tasks.tsx";
 import { setShortcutsEnabled } from "../src/shortcuts.ts";
+import { until } from "./until.ts";
 
 // The asciinema player needs canvas and WASM, which happy-dom has neither of;
 // left loading, the recording draws its frame and nothing more.
@@ -1054,8 +1055,13 @@ describe("binary-inspector", () => {
 
   async function open(width = WIDTHS.desktop) {
     const container = await draw(BinaryInspector, width);
-    await wait();
-    await wait();
+    // The sample is fetched, and its structure read, after the first render.
+    await until(
+      () =>
+        container.querySelector("nav[aria-label=Structure] [role=tree]") !==
+        null,
+      "the sample's structure",
+    );
     return container;
   }
 
