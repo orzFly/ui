@@ -1,6 +1,7 @@
+import type { FileDiffMetadata, ParsedPatch } from "@pierre/diffs";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CodeBlock, CodeDiffBlock } from "../src/code-block.tsx";
+import { CodeBlock, CodeDiffBlock, PatchFiles } from "../src/code-block.tsx";
 
 const STACK = "InternalError: too much recursion\n  at regexConstructor@bundle";
 
@@ -66,20 +67,20 @@ vi.mock("@pierre/diffs/react", () => {
       options,
       containerRef,
     }: {
-      items: Array<{ file: { contents: string } }>;
+      // A patch's diff items carry no file.
+      items: Array<{ file?: { contents: string } }>;
       options: Options;
       containerRef?: (node: HTMLDivElement | null) => void;
     }) => {
       if (mock.mode === "throws") throw new Error("chunk boom");
+      const text = items.map((item) => item.file?.contents ?? "").join("\n");
       const attach = (node: HTMLDivElement | null) => {
         containerRef?.(node);
-        renderShadow(node, options, [
-          items.map((item) => item.file.contents).join("\n"),
-        ]);
+        renderShadow(node, options, [text]);
       };
       return (
         <div ref={attach} data-testid="code-view">
-          {items.map((item) => item.file.contents).join("\n")}
+          {text}
         </div>
       );
     },
@@ -353,6 +354,40 @@ describe("CodeBlock highlighting failures", () => {
       const lines = container.querySelector("pre")?.parentElement;
       expect(lines?.className).not.toContain("bg-muted");
       expect(lines?.className).toContain("--diffs-font-size");
+    },
+  );
+});
+
+describe("PatchFiles highlighting failures", () => {
+  const TEXT = "--- a.ts\n+++ a.ts\n@@ -1 +1 @@\n-old\n+new\n";
+  // The mock draws no line of it, so the file's shape is never read.
+  const PATCHES = [
+    { files: [{ name: "a.ts" } as FileDiffMetadata] },
+  ] as ParsedPatch[];
+
+  // Uncapped, the plain text grows to the whole patch and lays every line out.
+  it.each(["paints-error", "throws"] as const)(
+    "keeps the patch's plain text in the view's box (%s)",
+    async (mode) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.spyOn(console, "warn").mockImplementation(() => {});
+      mock.mode = mode;
+      const { container } = render(
+        <PatchFiles
+          patches={PATCHES}
+          messages={[null]}
+          text={TEXT}
+          className="max-h-96 overflow-auto"
+          renderHeader={() => null}
+        />,
+      );
+      await waitFor(() => {
+        expect(screen.queryByTestId("code-view")).toBeNull();
+        expect(container.querySelector("pre code")?.textContent).toBe(TEXT);
+      });
+      expect(
+        container.querySelector("pre code")?.closest(".max-h-96"),
+      ).not.toBeNull();
     },
   );
 });

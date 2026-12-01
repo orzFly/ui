@@ -1198,9 +1198,10 @@ export function PatchFiles({
     pointer?.addEventListener("change", readHeader);
     return () => pointer?.removeEventListener("change", readHeader);
   }, []);
-  if (degraded) return <PlainCodeFallback contents={text} />;
+  if (degraded)
+    return <PlainCodeFallback contents={text} className={className} />;
   return (
-    <CodeViewBoundary contents={text}>
+    <CodeViewBoundary contents={text} className={className}>
       <LazyCodeView
         fallback={<LoadingCodeFallback contents={text} className={className} />}
         ref={viewRef}
