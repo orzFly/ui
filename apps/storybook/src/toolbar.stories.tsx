@@ -17,6 +17,7 @@ import { Kbd } from "@orz/ui/components/kbd";
 import {
   SegmentedControl,
   SegmentedControlItem,
+  SegmentedControlMenu,
 } from "@orz/ui/components/segmented-control";
 import {
   SplitButton,
@@ -60,6 +61,8 @@ import {
   LinkIcon,
   ListIcon,
   MailIcon,
+  MonitorIcon,
+  MoonIcon,
   PlusIcon,
   ReplyAllIcon,
   ReplyIcon,
@@ -67,6 +70,7 @@ import {
   Rows3Icon,
   SendIcon,
   StarIcon,
+  SunIcon,
   TableIcon,
   TagIcon,
   Trash2Icon,
@@ -452,6 +456,67 @@ export const Intents: Story = {
   },
   args: { "aria-label": "Pull request" },
   decorators: [withResizable(720)],
+};
+
+/**
+ * A disabled `SegmentedControl` keeps its `SegmentedControlMenu`'s settings
+ * disabled in the ⋯, beside its disabled choices, and so does a
+ * `SegmentedControlMenu` disabled on its own. The bar starts too narrow for
+ * either: open the ⋯, or widen it until each is a dropdown.
+ */
+export const DisabledInOverflow: Story = {
+  render: function Render(args) {
+    const [mode, setMode] = useState("system");
+    const [amoled, setAmoled] = useState(false);
+    const [numbers, setNumbers] = useState(true);
+    return (
+      <Toolbar {...args}>
+        <SegmentedControl
+          aria-label="Mode"
+          value={mode}
+          onValueChange={setMode}
+          collapse="overflow"
+          disabled
+        >
+          <SegmentedControlItem value="system">
+            <MonitorIcon />
+            Auto
+          </SegmentedControlItem>
+          <SegmentedControlItem value="light">
+            <SunIcon />
+            Light
+          </SegmentedControlItem>
+          <SegmentedControlItem value="dark">
+            <MoonIcon />
+            Dark
+          </SegmentedControlItem>
+          <SegmentedControlMenu aria-label="Mode options">
+            <DropdownMenuCheckboxItem
+              checked={amoled}
+              onCheckedChange={setAmoled}
+            >
+              Use AMOLED
+            </DropdownMenuCheckboxItem>
+          </SegmentedControlMenu>
+        </SegmentedControl>
+        <SegmentedControl aria-label="Long lines" defaultValue="wrap">
+          <SegmentedControlItem value="wrap">Wrap</SegmentedControlItem>
+          <SegmentedControlItem value="scroll">Scroll</SegmentedControlItem>
+          <SegmentedControlMenu aria-label="Line options" disabled>
+            <DropdownMenuCheckboxItem
+              checked={numbers}
+              onCheckedChange={setNumbers}
+            >
+              Line numbers
+            </DropdownMenuCheckboxItem>
+          </SegmentedControlMenu>
+        </SegmentedControl>
+      </Toolbar>
+    );
+  },
+  args: { "aria-label": "View" },
+  tags: ["edge", "!autodocs"],
+  decorators: [withResizable(160)],
 };
 
 /**

@@ -22,6 +22,7 @@ import {
 } from "./dropdown-menu/filter-box.tsx";
 import { FilterStatus, resultCount } from "./dropdown-menu/filter-status.tsx";
 import { ChoiceMark, MARK_ROOM, MarkPlace } from "./dropdown-menu/mark.tsx";
+import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { nameOf, type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
@@ -271,6 +272,13 @@ function DropdownMenuTrigger({
       onPointerDown={(event) => {
         onPointerDown?.(event);
         deferred.current = null;
+        // A trigger disabled by its fieldset rather than its own prop still
+        // gets a mouse's pointerdown, on which Radix, reading only the prop,
+        // opens. A key and a click never reach it.
+        if (event.currentTarget.matches(":disabled")) {
+          event.preventDefault();
+          return;
+        }
         if (event.defaultPrevented || context === null) return;
         // Radix opens on pointerdown, and a finger lands on a trigger at the
         // start of every scroll that crosses one. Wait for the click, which
@@ -500,7 +508,8 @@ function DropdownMenuItem({
   intent?: MenuIntent;
 }) {
   const context = useContext(OpenContext);
-  const row = useRowProps(props);
+  const disabled = useContext(ItemsOffContext) || props.disabled;
+  const row = useRowProps({ ...props, disabled });
   const tone = intent ?? (variant === "destructive" ? "danger" : undefined);
   // Whether the click being handled is a plain one on a link: set in the
   // click, read in the select Radix dispatches from inside that same click.
@@ -538,6 +547,7 @@ function DropdownMenuItem({
       }}
       {...props}
       {...row}
+      disabled={disabled}
     />
   );
 }
@@ -554,7 +564,8 @@ function DropdownMenuCheckboxItem({
   /** A status colour, as `DropdownMenuItem`'s `intent`. */
   intent?: MenuIntent;
 }) {
-  const row = useRowProps(props);
+  const disabled = useContext(ItemsOffContext) || props.disabled;
+  const row = useRowProps({ ...props, disabled });
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
@@ -569,6 +580,7 @@ function DropdownMenuCheckboxItem({
       checked={checked}
       {...props}
       {...row}
+      disabled={disabled}
     >
       <span
         className="pointer-events-none absolute right-2 flex items-center justify-center raymond:right-auto raymond:left-1.5"
@@ -607,7 +619,8 @@ function DropdownMenuRadioItem({
   /** A status colour, as `DropdownMenuItem`'s `intent`. */
   intent?: MenuIntent;
 }) {
-  const row = useRowProps(props);
+  const disabled = useContext(ItemsOffContext) || props.disabled;
+  const row = useRowProps({ ...props, disabled });
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
@@ -622,6 +635,7 @@ function DropdownMenuRadioItem({
       )}
       {...props}
       {...row}
+      disabled={disabled}
     >
       <MarkPlace slot="dropdown-menu-radio-item-indicator">
         <DropdownMenuPrimitive.ItemIndicator>
@@ -778,6 +792,7 @@ function DropdownMenuSubTrigger({
 }) {
   const sub = useContext(SubContext);
   const menu = useContext(OpenContext);
+  const disabled = useContext(ItemsOffContext) || props.disabled;
   // The pointerType of the press the coming click ends; null after a key.
   const pressedWith = useRef<string | null>(null);
   // Whether the click being handled is a tap the capture phase took over.
@@ -794,6 +809,7 @@ function DropdownMenuSubTrigger({
         className,
       )}
       {...props}
+      disabled={disabled}
       // Only while it filters: Radix spreads these props after its own
       // aria-haspopup="menu", so an undefined one would remove it.
       {...(sub?.filtered ? { "aria-haspopup": "dialog" as const } : {})}
@@ -809,7 +825,7 @@ function DropdownMenuSubTrigger({
         if (
           (by !== "touch" && by !== "pen") ||
           sub === null ||
-          props.disabled ||
+          disabled ||
           event.defaultPrevented ||
           isModifiedClick(event) ||
           !event.currentTarget.matches("a[href]")
@@ -830,7 +846,7 @@ function DropdownMenuSubTrigger({
         const tap = tapped.current;
         tapped.current = false;
         pressedWith.current = null;
-        if (tap || props.disabled || !event.currentTarget.matches("a[href]")) {
+        if (tap || disabled || !event.currentTarget.matches("a[href]")) {
           return;
         }
         // Radix closes nothing from a trigger's click.

@@ -3,6 +3,7 @@ import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
+import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -88,6 +89,12 @@ const WITH_MENU = "grid-cols-[repeat(var(--segments),auto)_min-content]";
 const keyType = (inToolbar: boolean, size: ToolbarSize) =>
   inToolbar ? [textType(size), ICON[size]] : OFF_BAR_TYPE[size];
 
+/** A run's menu as a toolbar draws it: its items, and whether they are disabled. */
+interface RunMenu {
+  items: React.ReactNode;
+  disabled: boolean;
+}
+
 interface Segment {
   label: React.ReactNode;
   disabled: boolean;
@@ -105,21 +112,24 @@ const SegmentedControlContext = React.createContext<{
   /** On a toolbar: a segment takes the bar's type. */
   inToolbar: boolean;
   size: ToolbarSize;
+  /** The whole run is disabled. */
+  disabled: boolean;
   /** Writes a segment in, or its latest label and state. */
   register: (value: string, segment: Segment) => void;
   unregister: (value: string) => void;
   /**
    * Tells the run it ends in a menu, `null` once the menu is gone. On a
-   * toolbar it hands over the menu's items, for the dropdown and the ⋯ menu
-   * the run may collapse to; off one, `true`.
+   * toolbar it hands over the menu's items and whether the menu is disabled,
+   * for the dropdown and the ⋯ menu the run may collapse to; off one, `true`.
    */
-  setMenu: (items: React.ReactNode) => void;
+  setMenu: (menu: RunMenu | true | null) => void;
 }>({
   value: undefined,
   onPress: () => {},
   roving: false,
   inToolbar: false,
   size: "default",
+  disabled: false,
   register: () => {},
   unregister: () => {},
   setMenu: () => {},
@@ -198,7 +208,21 @@ function SegmentedControl({
   const unregister = React.useCallback((key: string) => {
     if (segments.current.delete(key)) setVersion((v) => v + 1);
   }, []);
-  const [menu, setMenu] = React.useState<React.ReactNode>(null);
+  const [menu, setMenuState] = React.useState<RunMenu | true | null>(null);
+  // Called in every layout effect of the menu's: a menu that has not changed
+  // keeps its object, so the run does not render again for it.
+  const setMenu = React.useCallback((next: RunMenu | true | null) => {
+    setMenuState((was) =>
+      next !== null &&
+      next !== true &&
+      was !== null &&
+      was !== true &&
+      was.items === next.items &&
+      was.disabled === next.disabled
+        ? was
+        : next,
+    );
+  }, []);
 
   const item = React.useContext(ToolbarItemContext);
   const name = props["aria-label"];
@@ -216,13 +240,17 @@ function SegmentedControl({
         {segment.label}
       </DropdownMenuRadioItem>
     ));
-  // The run's menu follows its choices, wherever the run has collapsed to.
+  // The run's menu follows its choices, wherever the run has collapsed to,
+  // disabled with the run or on its own: its items, like the choices, stand
+  // outside the fieldset there.
   const menuItems = () =>
     menu !== null &&
     menu !== true && (
       <>
         <DropdownMenuSeparator />
-        {menu}
+        <ItemsOffContext.Provider value={off || menu.disabled}>
+          {menu.items}
+        </ItemsOffContext.Provider>
       </>
     );
   const probe = React.useRef<HTMLButtonElement>(null);
@@ -274,11 +302,22 @@ function SegmentedControl({
       roving: inToolbar && !dropdown,
       inToolbar,
       size,
+      disabled: off,
       register,
       unregister,
       setMenu,
     }),
-    [value, onPress, inToolbar, dropdown, size, register, unregister],
+    [
+      value,
+      onPress,
+      inToolbar,
+      dropdown,
+      size,
+      off,
+      register,
+      unregister,
+      setMenu,
+    ],
   );
   const current = value === undefined ? undefined : segments.current.get(value);
   const currentText = current?.text ?? "";
@@ -333,7 +372,9 @@ function SegmentedControl({
           {dropdown && (
             <DropdownMenu>
               <RovingItem>
-                <DropdownMenuTrigger asChild>
+                {/* Said outright as well as by the fieldset, which Radix
+                    does not read. */}
+                <DropdownMenuTrigger asChild disabled={off}>
                   <CommandTooltip enabled={name !== undefined} text={name}>
                     <Button
                       variant="ghost"
@@ -449,7 +490,8 @@ function SegmentedControlItem({
  * that changes one of the choices rather than being one (Use AMOLED beside Auto / Light / Dark).
  * It is no choice itself; its key is held while its menu is open. Name it with `aria-label`; its
  * children are DropdownMenu items. In a Toolbar, collapsed to a dropdown or in the ⋯, its items
- * follow the choices after a separator.
+ * follow the choices after a separator. Disabled, or in a disabled run, its items are disabled
+ * there too, each keeping its checked state in sight.
  */
 function SegmentedControlMenu({
   className,
@@ -464,13 +506,16 @@ function SegmentedControlMenu({
 }) {
   const context = React.useContext(SegmentedControlContext);
   const { setMenu, inToolbar } = context;
+  const off = disabled === true || context.disabled;
   React.useLayoutEffect(() => {
-    setMenu(inToolbar ? children : true);
+    setMenu(
+      inToolbar ? { items: children, disabled: disabled === true } : true,
+    );
   });
   React.useLayoutEffect(() => () => setMenu(null), [setMenu]);
   const menu = (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild disabled={disabled}>
+      <DropdownMenuTrigger asChild disabled={off}>
         <button
           {...props}
           ref={ref}
@@ -491,7 +536,7 @@ function SegmentedControlMenu({
     </DropdownMenu>
   );
   if (!context.roving) return menu;
-  return <RovingItem disabled={disabled}>{menu}</RovingItem>;
+  return <RovingItem disabled={off}>{menu}</RovingItem>;
 }
 
 export { SegmentedControl, SegmentedControlItem, SegmentedControlMenu };

@@ -93,6 +93,29 @@ describe("DropdownMenuTrigger on touch", () => {
   });
 });
 
+// A browser gives a disabled button a mouse's pointerdown, and Radix opens
+// on it unless the trigger's own prop says disabled.
+describe("DropdownMenuTrigger disabled by its element", () => {
+  it("stays shut on a mouse's pointerdown", async () => {
+    const view = render(
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button type="button" disabled>
+            Actions
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Rename</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    const trigger = view.getByRole("button", { name: "Actions" });
+    fireEvent.pointerDown(trigger, { button: 0, pointerType: "mouse" });
+    await act(async () => {});
+    expect(view.queryByRole("menu")).toBeNull();
+  });
+});
+
 describe("DropdownMenuCheckboxItem", () => {
   it("draws a minus, not a check, for a mixed item", async () => {
     const view = render(

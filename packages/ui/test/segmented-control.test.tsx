@@ -164,17 +164,25 @@ describe("SegmentedControlMenu", () => {
   function Mode({
     onAmoled = () => {},
     inBar = false,
+    disabled = false,
+    menuDisabled = false,
   }: {
     onAmoled?: (on: boolean) => void;
     inBar?: boolean;
+    disabled?: boolean;
+    menuDisabled?: boolean;
   }) {
     const [amoled, setAmoled] = useState(false);
     const control = (
-      <SegmentedControl aria-label="Mode" defaultValue="system">
+      <SegmentedControl
+        aria-label="Mode"
+        defaultValue="system"
+        disabled={disabled}
+      >
         <SegmentedControlItem value="system">Auto</SegmentedControlItem>
         <SegmentedControlItem value="light">Light</SegmentedControlItem>
         <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
-        <SegmentedControlMenu aria-label="Mode options">
+        <SegmentedControlMenu aria-label="Mode options" disabled={menuDisabled}>
           <DropdownMenuCheckboxItem
             checked={amoled}
             onCheckedChange={(on) => {
@@ -259,6 +267,84 @@ describe("SegmentedControlMenu", () => {
     expect(
       await open(screen.getByRole("button", { name: "Mode: Auto" })),
     ).toEqual(["Auto", "Light", "Dark", "—", "Use AMOLED"]);
+  });
+
+  /** Each item's text and whether it is disabled, in a menu `open` has opened. */
+  const items = () =>
+    [...document.querySelectorAll("[role=menu] [role^=menuitem]")].map(
+      (item) => [item.textContent, item.hasAttribute("data-disabled")],
+    );
+
+  const more = () => {
+    const trigger = document.querySelector<HTMLElement>(
+      "[data-slot=toolbar-overflow-trigger]",
+    );
+    if (!trigger) throw new Error("no ⋯");
+    return trigger;
+  };
+
+  /** A mouse's press, which reaches a button its fieldset disables. */
+  const press = async (trigger: HTMLElement) => {
+    fireEvent.pointerDown(trigger, {
+      button: 0,
+      ctrlKey: false,
+      pointerType: "mouse",
+    });
+    await settle();
+  };
+
+  it("disabled with its run, opens nothing when pressed", async () => {
+    render(<Mode disabled />);
+    await press(key());
+    expect(document.querySelector("[role=menu]")).toBeNull();
+    expect(key().getAttribute("data-state")).toBe("closed");
+  });
+
+  it("disabled with its run, its items are disabled in the ⋯ menu", async () => {
+    render(<Mode inBar disabled />);
+    await settle();
+    await layout.resize(40);
+    await open(more());
+    expect(items()).toEqual([
+      ["Auto", true],
+      ["Light", true],
+      ["Dark", true],
+      ["Use AMOLED", true],
+    ]);
+  });
+
+  it("disabled with its run, its dropdown opens nothing when pressed", async () => {
+    render(<Mode inBar disabled />);
+    await settle();
+    await layout.resize(80);
+    await press(screen.getByRole("button", { name: "Mode: Auto" }));
+    expect(document.querySelector("[role=menu]")).toBeNull();
+  });
+
+  it("disabled on its own, its items are disabled in a Toolbar's dropdown", async () => {
+    render(<Mode inBar menuDisabled />);
+    await settle();
+    await layout.resize(80);
+    await open(screen.getByRole("button", { name: "Mode: Auto" }));
+    expect(items()).toEqual([
+      ["Auto", false],
+      ["Light", false],
+      ["Dark", false],
+      ["Use AMOLED", true],
+    ]);
+  });
+
+  it("disabled on its own, its items are disabled in the ⋯ menu", async () => {
+    render(<Mode inBar menuDisabled />);
+    await settle();
+    await layout.resize(40);
+    await open(more());
+    expect(items()).toEqual([
+      ["Auto", false],
+      ["Light", false],
+      ["Dark", false],
+      ["Use AMOLED", true],
+    ]);
   });
 
   it("in the ⋯ menu, follows the choices after a separator", async () => {
