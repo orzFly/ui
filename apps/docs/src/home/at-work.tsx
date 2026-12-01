@@ -35,8 +35,8 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { taskKey } from "../demos/tasks/board.ts";
 import { StatusDot } from "../demos/tasks/parts.tsx";
 import { ClientOnly } from "../hydrated.tsx";
-import { Link } from "../router.tsx";
 import { useFirstInView } from "../in-view.ts";
+import { Link } from "../router.tsx";
 import { HomeModule } from "./module.tsx";
 
 /**

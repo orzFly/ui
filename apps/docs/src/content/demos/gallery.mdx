@@ -1,0 +1,21 @@
+export const meta = {
+  title: "Gallery",
+  description:
+    "Every component page as one live tile, a package to a group. Filter them by name, or jump to a package.",
+  order: 0.5,
+  layout: "bare",
+  guidelines: [
+    {
+      route: "/guidelines/foundations/styles/",
+      where:
+        "Pick another style from the site's Theme menu: every tile redraws in place, and none of them moves.",
+    },
+  ],
+};
+
+import { DemoPage } from "../../demos/demo-page.tsx";
+import { Gallery } from "../../demos/gallery/gallery.tsx";
+
+<DemoPage>
+  <Gallery />
+</DemoPage>
