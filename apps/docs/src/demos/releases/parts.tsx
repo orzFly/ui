@@ -172,7 +172,7 @@ export function Author({
           aria-label={withName ? undefined : person.name}
           className="flex w-fit max-w-full items-center gap-1.5 rounded-full outline-none focus-visible:focus-ring"
         >
-          <PersonAvatar login={login} online={login !== "newcomer"} />
+          <PersonAvatar login={login} />
           {withName && <span className="truncate">{login}</span>}
         </PlaceLink>
       </HoverCardTrigger>

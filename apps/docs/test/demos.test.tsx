@@ -1662,6 +1662,27 @@ describe("releases", () => {
       expect(statusOf(container, "worker@v1.9.3")).toContain("Live");
     });
 
+    it("undoes only the change its toast names, keeping a later one", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const menuItem = async (id: string, text: string) => {
+        await openMenu(
+          row(container, id)?.querySelector(
+            "button[aria-label^='Actions for']",
+          ),
+        );
+        await click(byStart(document, "[role=menuitem]", text));
+      };
+      await menuItem("worker@v1.9.3", "Roll back");
+      await menuItem("web@v5.11.1", "Promote to");
+      await toastsDrawn();
+      const rolledBack = [
+        ...document.querySelectorAll("[data-sonner-toast]"),
+      ].find((each) => each.textContent?.includes("Rolled back"));
+      await click(byText(rolledBack ?? document, "button", "Undo"));
+      expect(statusOf(container, "worker@v1.9.3")).toContain("Live");
+      expect(statusOf(container, "web@v5.11.1")).toContain("Queued");
+    });
+
     it("asks before a delete, which no Undo follows", async () => {
       const container = await draw(Releases, WIDTHS.desktop);
       await openMenu(

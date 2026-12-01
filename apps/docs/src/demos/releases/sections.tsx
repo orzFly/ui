@@ -10,7 +10,6 @@ import { EmptyState } from "@orz/ui/components/empty-state";
 import {
   LinkCard,
   LinkCardDescription,
-  LinkCardLabel,
   LinkCardTitle,
 } from "@orz/ui/components/link-card";
 import { LoadFailure } from "@orz/ui/components/load-failure";
@@ -69,17 +68,17 @@ export function ServicesSection({
         return (
           <LinkCard key={service} asChild>
             <PlaceLink to={searchFor(`service:${service}`)}>
-              <LinkCardLabel>
-                <ServiceBadge service={service} />
-              </LinkCardLabel>
-              <LinkCardTitle>{service}.app.example</LinkCardTitle>
-              {latest && (
-                <LinkCardDescription className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono">{latest.version}</span>
-                  <StatusBadge release={latest} />
-                  <Timestamp value={latest.at} format="relative" />
-                </LinkCardDescription>
-              )}
+              <LinkCardTitle>{service}</LinkCardTitle>
+              <LinkCardDescription className="flex flex-wrap items-center gap-2">
+                <span>{service}.app.example</span>
+                {latest && (
+                  <>
+                    <span className="font-mono">{latest.version}</span>
+                    <StatusBadge release={latest} />
+                    <Timestamp value={latest.at} format="relative" />
+                  </>
+                )}
+              </LinkCardDescription>
             </PlaceLink>
           </LinkCard>
         );

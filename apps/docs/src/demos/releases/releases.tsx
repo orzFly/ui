@@ -245,22 +245,28 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
 
   const change = (
     ids: readonly string[],
-    patch: (r: Release) => Release | null,
+    patch: (r: Release) => Release,
     message: string,
     /** Keep the rows picked, for a change that leaves them where they were (a tag). */
     keep = false,
   ) => {
-    const before = releasesRef.current;
-    setReleases(
-      before.flatMap((each) => {
-        if (!ids.includes(each.id)) return [each];
-        const next = patch(each);
-        return next ? [next] : [];
-      }),
+    // What the touched releases were: Undo puts back these alone, so a change made since to
+    // another release, or Live's progress, stands.
+    const before = new Map(
+      releasesRef.current
+        .filter((each) => ids.includes(each.id))
+        .map((each) => [each.id, each] as const),
+    );
+    setReleases((all) =>
+      all.map((each) => (before.has(each.id) ? patch(each) : each)),
     );
     if (!keep) selection.clear();
     toast(message, {
-      action: { label: "Undo", onClick: () => setReleases(before) },
+      action: {
+        label: "Undo",
+        onClick: () =>
+          setReleases((all) => all.map((each) => before.get(each.id) ?? each)),
+      },
     });
   };
 
@@ -307,13 +313,18 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
       commit: release.commit,
       tags: [],
     };
-    const before = releasesRef.current;
-    setReleases([fresh, ...before]);
+    setReleases((all) => [fresh, ...all]);
     toast(
       at
         ? `Scheduled ${release.service} ${version} for ${env}`
         : `Deploying ${release.service} ${version} to ${env}`,
-      { action: { label: "Undo", onClick: () => setReleases(before) } },
+      {
+        action: {
+          label: "Undo",
+          onClick: () =>
+            setReleases((all) => all.filter((each) => each.id !== fresh.id)),
+        },
+      },
     );
   };
 
@@ -622,7 +633,9 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
                     className="col-span-full flex items-center gap-3 px-3 py-1 tabular-nums"
                   >
                     <footer>
-                      <span>{live ? "Live" : "Paused"}</span>
+                      <span>
+                        {live ? "Live updates on" : "Live updates off"}
+                      </span>
                       <span className="max-sm:hidden">
                         {rolling} rolling · {failing} failed
                       </span>

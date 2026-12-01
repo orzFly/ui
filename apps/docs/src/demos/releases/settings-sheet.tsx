@@ -98,7 +98,10 @@ export function SettingsSheet({
       <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
         <SheetHeader>
           <SheetTitle>Settings</SheetTitle>
-          <SheetDescription>For everyone on the team</SheetDescription>
+          <SheetDescription className="sr-only">
+            The promotion order, alerts and webhook the team shares, and your
+            theme
+          </SheetDescription>
         </SheetHeader>
         <Separator />
         <SheetBody className="grid content-start gap-5 p-4">

@@ -1,7 +1,6 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { file, textFile } from "@orz/fixtures/files.ts";
 import { ColorPickerPopover } from "@orz/ui/components/color-picker";
-import { FieldDescription } from "@orz/ui/components/field";
 import { HighlightedInput } from "@orz/ui/components/highlighted-input";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { InlineCode } from "@orz/ui/components/inline-code";
@@ -325,19 +324,15 @@ export function Overview({
         <Field
           id={id("gate")}
           label="Promote when"
-          info="Read every minute while the release bakes. A broken gate rolls the release back."
+          info="Read every minute while the release bakes, over the last 5 minutes of the canary's traffic. A broken gate rolls the release back."
         >
           <HighlightedInput
             id={id("gate")}
             value={plan.gate}
             onValueChange={(gate) => onChange({ gate })}
             render={gateText}
-            aria-describedby={id("gate-hint")}
             className="font-mono"
           />
-          <FieldDescription id={id("gate-hint")}>
-            Metrics from the last 5 minutes of the canary's traffic.
-          </FieldDescription>
         </Field>
         <Field id={id("color")} label="Environment colour">
           <ColorPickerPopover
