@@ -15,7 +15,6 @@ import {
   type TokenName,
 } from "@orz/themes";
 import { type Dispatch, type ReactNode, useId, useRef, useState } from "react";
-import { cn } from "../../lib/utils.ts";
 import { Button } from "../button.tsx";
 import { FrameBar } from "../frame.tsx";
 import { InfoPopover } from "../info-popover.tsx";
@@ -189,22 +188,31 @@ const NEXT_KEYS: Record<string, number> = {
  */
 function ModeControl<M extends string>({
   label,
+  info,
   value,
   options,
   onChange,
 }: {
   label: string;
+  /**
+   * What the modes mean. Given, the label shows above the control and this
+   * goes behind an (i) after it; an (i) beside the keys would take their room
+   * and cut their words on a phone.
+   */
+  info?: ReactNode;
   value: M | null;
   options: ModeOption<M>[];
   onChange: (value: M) => void;
 }) {
+  const labelId = useId();
   const enabled = options.filter((o) => !o.disabled);
   const tabStop =
     enabled.find((o) => o.value === value)?.value ?? enabled[0]?.value;
-  return (
+  const group = (
     <div
       role="radiogroup"
-      aria-label={label}
+      aria-label={info ? undefined : label}
+      aria-labelledby={info ? labelId : undefined}
       className="grid h-control auto-cols-fr grid-flow-col"
       onKeyDown={(event) => {
         const step = NEXT_KEYS[event.key];
@@ -240,6 +248,18 @@ function ModeControl<M extends string>({
           {option.label}
         </button>
       ))}
+    </div>
+  );
+  if (!info) return group;
+  return (
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center gap-1">
+        <Label id={labelId} className="text-ui-sm">
+          {label}
+        </Label>
+        <InfoPopover label={`About ${label.toLowerCase()}`}>{info}</InfoPopover>
+      </div>
+      {group}
     </div>
   );
 }
@@ -684,6 +704,12 @@ function TerminalTab({
       )}
       <ModeControl
         label="Terminal colours"
+        info={
+          <>
+            <strong>Follow the base</strong> shows the base theme's own terminal
+            colours; a colour you change pins it on top of them.
+          </>
+        }
         value={mode}
         onChange={(next) =>
           dispatch({
@@ -700,12 +726,6 @@ function TerminalTab({
           { value: "detached", label: "Fully custom" },
         ]}
       />
-      {mode === "follow" && (
-        <p className={MUTED_NOTE}>
-          Shows the base theme's own terminal colours. A colour you change pins
-          it on top of them.
-        </p>
-      )}
       {mode === "based" && (
         <TerminalBaseControls
           draft={draft}
@@ -804,7 +824,17 @@ function TerminalBaseControls({
   return (
     <>
       <div className="group/fields flex gap-2">
-        <Field label="Palette">
+        <Field
+          label="Palette"
+          info={
+            palette && (
+              <>
+                Colours you change override <em>{palette.label}</em>; the rest
+                keep following it.
+              </>
+            )
+          }
+        >
           {(id) => (
             <Select
               value={palette ? palette.id : ""}
@@ -885,11 +915,7 @@ function TerminalBaseControls({
         </Field>
       </div>
       {palette ? (
-        <div className="flex items-start gap-2">
-          <p className={cn(MUTED_NOTE, "flex-1")}>
-            Colours you change override <em>{palette.label}</em>; the rest keep
-            following it.
-          </p>
+        <div className="flex justify-end">
           <Button
             type="button"
             variant="outline"

@@ -611,6 +611,25 @@ describe("ThemeEditor: sides", () => {
     ).toBe("true");
   });
 
+  it("keeps what the terminal modes and a palette mean behind an (i)", () => {
+    setup({ customs: [sunrise], themeId: sunrise.id });
+    showTab("Terminal");
+    expect(
+      radio("Terminal colours", "Follow the base").getAttribute("aria-checked"),
+    ).toBe("true");
+    expect(screen.queryByText(/pins it on top/)).toBeNull();
+    fireEvent.click(button("About terminal colours"));
+    expect(screen.getByText(/pins it on top/)).toBeTruthy();
+    fireEvent.click(button("About terminal colours"));
+    fireEvent.click(radio("Terminal colours", "Based on a palette"));
+    choose("Palette", "Nord");
+    expect(screen.queryByText(/Colours you change override/)).toBeNull();
+    fireEvent.click(button("About palette"));
+    expect(screen.getByText(/Colours you change override/).textContent).toBe(
+      "Colours you change override Nord; the rest keep following it.",
+    );
+  });
+
   it("edits both terminals from one control until split", () => {
     const shared: CustomTheme = {
       ...sunrise,
@@ -842,9 +861,9 @@ describe("ThemeEditor: terminal themes", () => {
     expect(
       radio("Dark side", "Based on a palette").getAttribute("aria-checked"),
     ).toBe("true");
-    expect(
-      screen.getByText(/Colours you change override/).textContent,
-    ).toContain("Dracula");
+    expect(screen.getByRole("combobox", { name: "Palette" }).textContent).toBe(
+      "Dracula",
+    );
   });
 
   it("previews through the terminal slot and leaves the UI slot alone", () => {
