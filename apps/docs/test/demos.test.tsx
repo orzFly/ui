@@ -17,6 +17,7 @@ import { act, type ComponentType } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Admin } from "../src/demos/admin/admin.tsx";
 import { BinaryInspector } from "../src/demos/binary-inspector/binary-inspector.tsx";
 import { ConfigEditor } from "../src/demos/config-editor/config-editor.tsx";
 import { Gallery } from "../src/demos/gallery/gallery.tsx";
@@ -66,6 +67,7 @@ vi.mock(
 
 /** Every page under content/demos/, by its file name, and the component it shows. */
 const DEMOS: Record<string, ComponentType> = {
+  admin: Admin,
   "binary-inspector": BinaryInspector,
   "config-editor": ConfigEditor,
   gallery: Gallery,
@@ -2162,6 +2164,125 @@ describe("sign-in", () => {
 });
 
 describe("admin", () => {
+  mountToaster();
+  afterEach(() => history.replaceState(null, "", "/demos/admin/"));
+
+  const click = (element: Element | null | undefined) =>
+    act(async () => {
+      if (!element) throw new Error("nothing to click");
+      (element as HTMLElement).click();
+    });
+  const byText = (root: ParentNode, selector: string, text: string) =>
+    [...root.querySelectorAll<HTMLElement>(selector)].find(
+      (each) => each.textContent?.trim() === text,
+    );
+  const section = (container: HTMLElement, name: string) =>
+    byText(container, "nav[aria-label=Sections] a", name);
+  const heading = (container: HTMLElement) =>
+    container.querySelector("section[aria-labelledby] h2")?.textContent;
+  const wait = (ms = 50) =>
+    act(() => new Promise((resolve) => setTimeout(resolve, ms)));
+
+  describe("its place", () => {
+    it("links each section by the address, and goes there in place", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(heading(container)).toBe("Overview");
+      expect(section(container, "Overview")?.getAttribute("aria-current")).toBe(
+        "page",
+      );
+      expect(
+        [...container.querySelectorAll("nav[aria-label=Sections] a")].map(
+          (link) => link.getAttribute("href"),
+        ),
+      ).toEqual([
+        "/demos/admin/",
+        "/demos/admin/?section=members",
+        "/demos/admin/?section=usage",
+        "/demos/admin/?section=audit-log",
+        "/demos/admin/?section=settings",
+      ]);
+      await click(section(container, "Members"));
+      expect(location.search).toBe("?section=members");
+      expect(heading(container)).toBe("Members");
+      expect(section(container, "Members")?.getAttribute("aria-current")).toBe(
+        "page",
+      );
+    });
+
+    it("says a section or a workspace is not there, with a way back", async () => {
+      history.replaceState(null, "", "/demos/admin/?section=nope");
+      let container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain('No section called "nope"');
+      expect(
+        container.querySelector("nav[aria-label=Sections] [aria-current]"),
+      ).toBeNull();
+      await click(byText(container, "a", "Go to Overview"));
+      expect(location.search).toBe("");
+      expect(heading(container)).toBe("Overview");
+      unmount();
+
+      history.replaceState(null, "", "/demos/admin/?workspace=nope");
+      container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain('No workspace called "nope"');
+      const home = byText(container, "a", "Go to Platform team");
+      expect(home?.getAttribute("href")).toBe("/demos/admin/");
+    });
+
+    it("draws no link to a bare # on its first screen", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(
+        [...container.querySelectorAll("a")]
+          .map((a) => a.getAttribute("href") ?? "")
+          .filter((href) => href.startsWith("#")),
+      ).toEqual([]);
+    });
+
+    it("leaves a modified click to the browser, and Back steps through the sections", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      // What reaches the window is the browser's to do; the test only notes it was left alone.
+      let leftAlone = false;
+      const note = (event: Event) => {
+        leftAlone = !event.defaultPrevented;
+        event.preventDefault();
+      };
+      addEventListener("click", note);
+      await act(async () => {
+        section(container, "Audit log")?.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+          }),
+        );
+      });
+      removeEventListener("click", note);
+      expect(leftAlone).toBe(true);
+      expect(location.search).toBe("");
+
+      await click(section(container, "Members"));
+      await click(section(container, "Audit log"));
+      expect(heading(container)).toBe("Audit log");
+      await act(async () => {
+        history.back();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(location.search).toBe("?section=members");
+      expect(heading(container)).toBe("Members");
+    });
+
+    it("links the account's menu to the profile and to signing out", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      await openMenu(container.querySelector("[aria-label=Account]"));
+      expect(byText(document, "a", "Sign out")?.getAttribute("href")).toBe(
+        `${hrefOf("/demos/sign-in/", "/")}?from=sign-out`,
+      );
+      expect(byText(document, "a", "Your profile")?.getAttribute("href")).toBe(
+        "/demos/settings/#profile",
+      );
+      await wait();
+    });
+  });
+
   describe("its data", () => {
     const workspace = (id: string) => {
       const found = WORKSPACES.find((each) => each.id === id);
