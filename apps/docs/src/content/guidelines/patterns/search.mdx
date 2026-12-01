@@ -7,6 +7,7 @@ export const meta = {
 };
 
 import { IssueSearch } from "../../../examples/search/issue-search.tsx";
+import { classes, delay } from "../../../sizes.ts";
 
 **A box people search from keeps the queries they ran and offers them back. `QueryBox` turns the
 browser's own input history off, so a box given no `history` offers none.**
@@ -62,7 +63,8 @@ Record a query that ran, whichever way it came; it moves back to the top.
 Sometimes `onSubmit` cannot tell at once where a query goes: a pasted reference has to be looked
 up before the app knows whether it names one thing. Set `busy` until it knows. The box marks its
 input busy for a screen reader and draws nothing, because the wait is usually shorter than the
-half second under which [Loading](/guidelines/patterns/loading-empty-and-error/) adds nothing new.
+{delay(classes.delayedSkeleton)}ms under which [Loading](/guidelines/patterns/loading-empty-and-error/)
+adds nothing new.
 
 ## Linking the results
 
