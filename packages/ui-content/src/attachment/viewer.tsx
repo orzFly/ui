@@ -465,15 +465,17 @@ function ViewerPane({
   return (
     <DialogBody
       // Inset as the title row and footer are: a renderer draws to its own
-      // edges, and the scrollbar sits by it rather than on the frame. A
-      // renderer in "viewer" placement no longer knows the pane it is drawn
-      // in, so the pane hands down the height it may fill; maximized, that
-      // is its content box, which a rule or a bevel is already outside of.
+      // edges, and the scrollbar sits by it rather than on the frame. It
+      // gives up the body's room above and below as well, which would come
+      // out of the height it hands down. A renderer in "viewer" placement no
+      // longer knows the pane it is drawn in, so the pane hands down the
+      // height it may fill; maximized, that is its content box, which a rule
+      // or a bevel is already outside of.
       // A flush pane never scrolls, so there it is a container's height: a
       // percentage resolves to no cap through a view's wrappers of auto
       // height, and a code file would run past the pane's foot.
       className={cn(
-        "mx-0 overflow-auto px-0",
+        "m-0 overflow-auto p-0",
         FLUSH,
         maximized
           ? "flex-1 [--attachment-pane-height:100%] has-[>[data-content-flush]]:[container-type:size] has-[>[data-content-flush]]:[--attachment-pane-height:100cqh]"

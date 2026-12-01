@@ -455,12 +455,14 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="dialog-body"
       className={cn(
-        // Out to the dialog's edges, so the scrollbar sits on the frame and a
-        // focus ring inside is not clipped. A sliver of body scrolls nothing
-        // usefully, so below a few lines the dialog scrolls whole instead;
-        // calc-size() keeps a shorter body at its own height, and a browser
-        // without it lets the body shrink as far as it must.
-        "-mx-4 min-h-[calc-size(max-content,min(size,4rem))] overflow-y-auto px-4",
+        // Out to the dialog's edges, so the scrollbar sits on the frame, and
+        // into its gaps above and below, so a focus ring drawn round a field
+        // at the body's first or last line is not clipped on any side; the
+        // padding puts the content back where it was. A sliver of body
+        // scrolls nothing usefully, so below a few lines the dialog scrolls
+        // whole instead; calc-size() keeps a shorter body at its own height,
+        // and a browser without it lets the body shrink as far as it must.
+        "-mx-4 -my-1 min-h-[calc-size(max-content,min(size,4rem))] overflow-y-auto px-4 py-1",
         className,
       )}
       {...props}

@@ -18,6 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog } from "../src/components/confirm-dialog.tsx";
 import {
   Dialog,
+  DialogBody,
   DialogCloseButton,
   DialogContent,
   DialogTitle,
@@ -45,6 +46,7 @@ import {
 } from "../src/components/popover.tsx";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetTitle,
   SheetTrigger,
@@ -1004,6 +1006,55 @@ describe("overlay contents hand their fill down as the ground", () => {
       );
     });
   }
+});
+
+// A field's focus ring is drawn outside it, which a scroller clips: a body
+// leaves it room at its first and last lines. happy-dom lays nothing out, so
+// the classes that make the room are what is read.
+describe("overlay bodies leave a focus ring room above and below", () => {
+  const body = (slot: string) => {
+    const el = document.querySelector(`[data-slot="${slot}"]`);
+    if (el === null) throw new Error(`no ${slot}`);
+    return el.classList;
+  };
+
+  it("pads a dialog's body into the dialog's gaps, so its content stays put", async () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Rename</DialogTitle>
+          <DialogBody>
+            <input aria-label="Name" />
+          </DialogBody>
+        </DialogContent>
+      </Dialog>,
+    );
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+
+    expect(body("dialog-body").contains("py-1")).toBe(true);
+    expect(body("dialog-body").contains("-my-1")).toBe(true);
+  });
+
+  // A sheet has no padding for a margin to reach into, and a caller that
+  // sets its parts edge to edge would have it overlap the part above.
+  it("pads a sheet's body with no margin out", async () => {
+    render(
+      <Sheet defaultOpen>
+        <SheetContent aria-describedby={undefined} className="gap-0">
+          <SheetTitle>Rename</SheetTitle>
+          <SheetBody>
+            <input aria-label="Name" />
+          </SheetBody>
+        </SheetContent>
+      </Sheet>,
+    );
+    await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
+
+    expect(body("sheet-body").contains("py-1")).toBe(true);
+    expect(
+      [...body("sheet-body")].some((name) => /^-?m[tby]?-/.test(name)),
+    ).toBe(false);
+  });
 });
 
 describe("a DialogTitleBar short of room", () => {
