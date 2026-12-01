@@ -329,13 +329,20 @@
 
   /* A fence no renderer draws is still a block in the document, so it takes
      the frame the others have: the card's colour, in the hairline rule,
-     lifted a hair. Only the fence's own <pre>: a code view's are drawn in a
-     frame already, and reset no shadow. */
+     lifted a hair, and under raymond the sunken well on the window colour
+     that ContentFrame and CodeBlock draw. Only the fence's own <pre>: a code
+     view's are drawn in a frame already, and reset no shadow. */
   .markdown-body .markdown-fence > pre {
     border-radius: var(--radius-frame);
     background-color: var(--card);
     box-shadow:
       0 0 0 1px var(--border),
       var(--shadow-lift);
+  }
+  .markdown-body .markdown-fence > pre {
+    @variant raymond {
+      background-color: var(--window);
+      box-shadow: var(--shadow-sunken);
+    }
   }
 }
