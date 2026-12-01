@@ -95,7 +95,10 @@ export function SignIn() {
 
   const password = {
     lockedUntil,
-    onWrongPassword: () => setAttempts((count) => count + 1),
+    onWrongPassword: () => {
+      setAttempts(attempts + 1);
+      return attempts + 1 >= MAX_ATTEMPTS;
+    },
     onRightPassword: (who: string) => {
       setAttempts(0);
       setAccount(who);

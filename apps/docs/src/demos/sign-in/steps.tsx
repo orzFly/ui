@@ -163,7 +163,8 @@ function LockedOut({ until }: { until: Date }) {
 interface PasswordProps {
   /** Set while too many wrong passwords hold sign-in off. */
   lockedUntil: Date | null;
-  onWrongPassword: () => void;
+  /** Counts a wrong password; true when it was the last one allowed. */
+  onWrongPassword: () => boolean;
   /** The account the right password was for. */
   onRightPassword: (account: string) => void;
 }
@@ -184,8 +185,8 @@ export function RememberedStep({
     setFormError(undefined);
     if (!password.validate()) return failed();
     if (checkPassword(password.value) === "wrong") {
-      password.setError(<WrongPassword />);
-      onWrongPassword();
+      // The attempt that locks sign-in is said above the buttons alone.
+      if (!onWrongPassword()) password.setError(<WrongPassword />);
       return failed();
     }
     onRightPassword(alice.login);
@@ -275,8 +276,7 @@ export function AnotherAccountStep({
     const passwordOk = password.validate();
     if (!emailOk || !passwordOk) return failed();
     if (checkPassword(password.value) === "wrong") {
-      password.setError(<WrongPassword />);
-      onWrongPassword();
+      if (!onWrongPassword()) password.setError(<WrongPassword />);
       return failed();
     }
     onRightPassword(email.value.trim());
@@ -580,7 +580,7 @@ export function SsoStep() {
         <>
           {HOST} has no single sign-on for {domain}.{" "}
           <TextLink {...toStep("another-account")}>
-            Sign in with your password
+            Sign in with a password
           </TextLink>{" "}
           instead.
         </>,
@@ -605,9 +605,15 @@ export function SsoStep() {
         </div>
         <Button type="submit">Continue</Button>
       </form>
-      <TextLink {...toStep("another-account")} className="justify-self-center">
-        Sign in with a password
-      </TextLink>
+      {/* Once the message offers the password, the way out is said there alone. */}
+      {email.error === undefined && (
+        <TextLink
+          {...toStep("another-account")}
+          className="justify-self-center"
+        >
+          Sign in with a password
+        </TextLink>
+      )}
     </>
   );
 }

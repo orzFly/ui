@@ -145,11 +145,15 @@ function WithoutTwoStep() {
         <CardTitle>
           <h3>Without two-step sign-in</h3>
         </CardTitle>
-        <CardAction>
-          <Badge variant={without.length > 0 ? "warning" : "outline"}>
-            {without.length}
-          </Badge>
-        </CardAction>
+        {without.length > 0 && (
+          <CardAction>
+            <HeaderLink
+              to={{ workspace: ws.id, section: "members", twoStep: "off" }}
+            >
+              All {without.length}
+            </HeaderLink>
+          </CardAction>
+        )}
       </CardHeader>
       <CardContent className="grid gap-2">
         {without.length === 0 ? (

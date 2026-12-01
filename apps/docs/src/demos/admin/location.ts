@@ -22,6 +22,8 @@ export const SECTIONS = [
 
 export type MembersTab = "people" | "invitations";
 
+export type TwoStepFilter = "on" | "off";
+
 /**
  * Where the reader is in the admin: what the address of the demo page names. `workspace` and
  * `section` are kept as written, so one that names nothing reaches the page, which says so.
@@ -31,6 +33,8 @@ export interface Place {
   section: string;
   /** Members narrowed to one role. */
   role?: Role;
+  /** Members narrowed to who signs in with a second step, or without. */
+  twoStep?: TwoStepFilter;
   /** Members' tab; People unless set. */
   tab?: MembersTab;
 }
@@ -48,6 +52,7 @@ export function placeHref(place: Place): string {
   }
   if (place.section !== DEFAULT_SECTION) params.set("section", place.section);
   if (place.role) params.set("role", place.role);
+  if (place.twoStep) params.set("two-step", place.twoStep);
   if (place.tab === "invitations") params.set("tab", place.tab);
   const query = params.toString();
   return query === "" ? PAGE : `${PAGE}?${query}`;
@@ -56,12 +61,14 @@ export function placeHref(place: Place): string {
 export function parsePlace(search: string): Place {
   const params = new URLSearchParams(search);
   const role = params.get("role");
+  const twoStep = params.get("two-step");
   return {
     workspace: params.get("workspace") ?? DEFAULT_WORKSPACE,
     section: params.get("section") ?? DEFAULT_SECTION,
     ...((ROLES as readonly string[]).includes(role ?? "") && {
       role: role as Role,
     }),
+    ...((twoStep === "on" || twoStep === "off") && { twoStep }),
     ...(params.get("tab") === "invitations" && {
       tab: "invitations" as const,
     }),

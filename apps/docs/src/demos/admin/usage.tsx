@@ -320,14 +320,19 @@ export function Usage({ titleId }: { titleId: string }) {
       <PageHead
         id={titleId}
         title="Usage and billing"
+        // The plan is billing's, which only the owner sees.
         facts={
-          <>
-            {ws.plan.name} plan, renews{" "}
-            <Timestamp value={ws.plan.renewsOn} format="date" />
-          </>
+          myRole(ws) === "owner" ? (
+            <>
+              {ws.plan.name} plan, renews{" "}
+              <Timestamp value={ws.plan.renewsOn} format="date" />
+            </>
+          ) : (
+            `${ws.members.length} of ${ws.plan.seats} seats`
+          )
         }
       />
-      <ModuleGrid className="items-start @3xl:grid-cols-2">
+      <ModuleGrid className="@3xl:grid-cols-2">
         <Seats link={false} />
         <Storage />
         <Billing />

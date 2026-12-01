@@ -17,7 +17,11 @@ import {
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+import {
+  FilterMenu,
+  MatchedText,
+  matchText,
+} from "@orz/ui/components/filter-menu";
 import { FrameBar } from "@orz/ui/components/frame";
 import {
   Table,
@@ -48,6 +52,7 @@ import {
   MailIcon,
   RotateCcwKeyIcon,
   SearchXIcon,
+  ShieldOffIcon,
   UserMinusIcon,
   UserPlusIcon,
 } from "lucide-react";
@@ -55,6 +60,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { download, membersCsv } from "./csv.ts";
 import { InviteDialog } from "./invite-dialog.tsx";
+import type { Place } from "./location.ts";
 import {
   PageHead,
   Person,
@@ -76,54 +82,63 @@ function matches(member: Member, query: string) {
   );
 }
 
-interface RoleRow {
-  id: Role | "any";
+interface FilterRow {
+  /** "any" for the row that narrows nothing. */
+  id: string;
   label: string;
 }
 
-const ROLE_ROWS: RoleRow[] = [
+const ROLE_ROWS: FilterRow[] = [
   { id: "any", label: "Any role" },
   ...ROLES.map((role) => ({ id: role, label: ROLE_LABEL[role] })),
 ];
 
-/** The Role filter: each role a link to Members narrowed to it, kept in the address. */
-function RoleFilter() {
-  const { place } = useAdmin();
+const TWO_STEP_ROWS: FilterRow[] = [
+  { id: "any", label: "On or off" },
+  { id: "on", label: "On" },
+  { id: "off", label: "Off" },
+];
+
+/** A filter kept in the address: each row a link to Members narrowed by it. */
+function PlaceFilter({
+  name,
+  rows,
+  value,
+  to,
+}: {
+  name: string;
+  rows: FilterRow[];
+  value: string;
+  to: (id: string) => Place;
+}) {
   const [query, setQuery] = useState("");
-  const value = place.role ?? "any";
-  const to = (row: RoleRow) => ({
-    ...place,
-    role: row.id === "any" ? undefined : row.id,
-  });
-  const label = ROLE_ROWS.find((row) => row.id === value)?.label;
+  const label = rows.find((row) => row.id === value)?.label;
   return (
     <FilterMenu
       query={query}
       onQueryChange={setQuery}
       sections={[
         {
-          id: "roles",
-          rows: ROLE_ROWS.filter((row) =>
-            row.label.toLowerCase().includes(query.trim().toLowerCase()),
-          ),
+          id: name,
+          rows: rows.filter((row) => matchText(row.label, query)),
         },
       ]}
       selectedId={value}
-      rowLink={(row) => <PlaceLink to={to(row)} />}
+      rowLink={(row) => <PlaceLink to={to(row.id)} />}
       renderRow={(row, state) => (
         <MatchedText text={row.label} query={state.query} />
       )}
-      placeholder="Filter roles…"
-      inputLabel="Filter roles"
-      listLabel="Role"
+      placeholder={`Filter ${name.toLowerCase()}…`}
+      inputLabel={`Filter ${name.toLowerCase()}`}
+      listLabel={name}
       align="start"
       className="w-48"
-      toolbarLabel="Role"
+      toolbarLabel={name}
       toolbarValue={label}
       toolbarActive={value !== "any"}
     >
       <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">Role:</span>
+        <span className="text-muted-foreground">{name}:</span>
         {value === "any" ? "Any" : label}
         <ChevronDownIcon className="text-muted-foreground" />
       </Button>
@@ -212,7 +227,9 @@ function People() {
   const [query, setQuery] = useState("");
   const shown = ws.members.filter(
     (member) =>
-      (!place.role || member.role === place.role) && matches(member, query),
+      (!place.role || member.role === place.role) &&
+      (!place.twoStep || member.twoStep === (place.twoStep === "on")) &&
+      matches(member, query),
   );
   const mine = myRole(ws);
   const canManage = mine === "owner" || mine === "admin";
@@ -233,7 +250,24 @@ function People() {
           value={query}
           onValueChange={setQuery}
         />
-        <RoleFilter />
+        <PlaceFilter
+          name="Role"
+          rows={ROLE_ROWS}
+          value={place.role ?? "any"}
+          to={(id) => ({
+            ...place,
+            role: id === "any" ? undefined : (id as Role),
+          })}
+        />
+        <PlaceFilter
+          name="Two-step"
+          rows={TWO_STEP_ROWS}
+          value={place.twoStep ?? "any"}
+          to={(id) => ({
+            ...place,
+            twoStep: id === "any" ? undefined : (id as "on" | "off"),
+          })}
+        />
         <ToolbarSpacer />
         <ToolbarButton
           onClick={() => download(`${ws.id}-members.csv`, membersCsv(shown))}
@@ -251,7 +285,9 @@ function People() {
               variant="outline"
               onClick={() => {
                 setQuery("");
-                if (place.role) go({ ...place, role: undefined });
+                if (place.role || place.twoStep) {
+                  go({ ...place, role: undefined, twoStep: undefined });
+                }
               }}
             >
               Clear filters
@@ -281,8 +317,18 @@ function People() {
                 (member.role === "owner" && (soleOwner || mine !== "owner"));
               return (
                 <TableRow key={member.login}>
-                  <TableCell className="w-full max-w-0">
-                    <Person login={member.login} />
+                  <TableCell className="w-1/2 max-w-0 @max-2xl:w-full">
+                    <span className="flex min-w-0 items-center gap-2">
+                      <Person login={member.login} />
+                      {/* Where the Two-step column gives way, an Off still shows. */}
+                      {!member.twoStep && (
+                        <span className="ml-auto inline-flex shrink-0 items-center gap-1 text-warning @2xl:hidden">
+                          <ShieldOffIcon className="size-4" aria-hidden />
+                          Off
+                          <span className="sr-only">: two-step sign-in</span>
+                        </span>
+                      )}
+                    </span>
                   </TableCell>
                   <TableCell>
                     <RoleSelect
@@ -366,7 +412,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
       <TableBody>
         {ws.invitations.map((invitation) => (
           <TableRow key={invitation.id}>
-            <TableCell className="w-full max-w-0">
+            <TableCell className="w-1/2 max-w-0 @max-xl:w-full">
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{invitation.email}</span>
                 {isExpired(invitation) && (

@@ -2002,7 +2002,7 @@ describe("sign-in", () => {
   it("marks a wrong password under its field, and holds sign-in off after three", async () => {
     const container = await draw(SignIn, WIDTHS.desktop);
     expect(title(container)).toBe("Sign in to Platform team");
-    for (const attempt of ["abcde", "abcdef", "abcdefg"]) {
+    for (const attempt of ["abcde", "abcdef"]) {
       await type(field(container, "Password"), attempt);
       await submit(container, "Sign in");
       const password = field(container, "Password");
@@ -2010,6 +2010,11 @@ describe("sign-in", () => {
       expect(errorOf(password)).toContain("That password is not right");
       expect(document.activeElement).toBe(password);
     }
+    await type(field(container, "Password"), "abcdefg");
+    await submit(container, "Sign in");
+    expect(field(container, "Password").getAttribute("aria-invalid")).toBe(
+      "false",
+    );
     const alert = container.querySelector("[role=alert]");
     expect(alert?.textContent).toContain("Too many attempts. Try again at");
     expect(
@@ -2553,6 +2558,14 @@ describe("admin", () => {
       expect(container.textContent).toContain(
         "Platform crew · platform.app.example",
       );
+    });
+
+    it("leads from the Overview's count to the members without a second step", async () => {
+      const container = await draw(Admin, WIDTHS.desktop);
+      await click(byText(container, "a", "All 3"));
+      expect(new URLSearchParams(location.search).get("two-step")).toBe("off");
+      expect(heading(container)).toBe("Members");
+      expect(logins(container)).toEqual(["bot-one", "erin", "heidi"]);
     });
 
     it("narrows Members to a role from the Overview", async () => {

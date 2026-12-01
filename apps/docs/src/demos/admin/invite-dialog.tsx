@@ -137,7 +137,9 @@ export function InviteDialog({
                 error === undefined ? `${id}-hint` : `${id}-hint ${id}-error`
               }
             />
-            <FieldDescription id={`${id}-hint`}>One a line.</FieldDescription>
+            <FieldDescription id={`${id}-hint`}>
+              One address per line.
+            </FieldDescription>
             {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
           </div>
           <div className="grid gap-2">
