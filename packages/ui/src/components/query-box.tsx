@@ -7,7 +7,13 @@ import {
   type SourceResult,
   type ValueProviders,
 } from "@orz/query";
-import { ClockIcon, FilterIcon, TagIcon, XIcon } from "lucide-react";
+import {
+  ClockIcon,
+  FilterIcon,
+  SquareSlashIcon,
+  TagIcon,
+  XIcon,
+} from "lucide-react";
 import type {
   ComponentProps,
   KeyboardEvent,
@@ -176,12 +182,13 @@ function historyResults<R>(
 
 /**
  * One glyph per kind of offer. A row is a short run of monospace and a few
- * grey words, so the icon carries the whole distinction between a key and a
- * value.
+ * grey words, so the icon carries the whole distinction between a key, a
+ * value and a command.
  */
 const COMPLETION_ICON = {
   key: FilterIcon,
   value: TagIcon,
+  command: SquareSlashIcon,
 } satisfies Record<CompletionRow["icon"], typeof FilterIcon>;
 
 /**

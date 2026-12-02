@@ -5,7 +5,12 @@
  * slot.
  */
 
-import { type CommandRegistry, foldRest, rawWord } from "./commands.ts";
+import {
+  type CommandDef,
+  type CommandRegistry,
+  foldRest,
+  rawWord,
+} from "./commands.ts";
 import {
   type CompiledQuerySchema,
   type QueryPart,
@@ -17,7 +22,13 @@ import {
   segmentValue,
   shellWords,
 } from "./shell-words.ts";
-import type { ValueOption, ValueProvider, ValueSpec } from "./values.ts";
+import {
+  providerOf,
+  type ValueOption,
+  type ValueProvider,
+  type ValueProviders,
+  type ValueSpec,
+} from "./values.ts";
 
 /** Offsets are into the query, or into the line for the command kinds. */
 export type CompletionSlot =
@@ -91,7 +102,7 @@ export type CompletionRow = {
   text: string;
   /** A few words at most, on the same line. */
   hint?: string;
-  icon: "key" | "value";
+  icon: "key" | "value" | "command";
   /** The whole query after accepting this, and where the caret lands. */
   apply: { value: string; caret: number };
   /** A value row's value, for an app that draws it as it does elsewhere. */
@@ -341,6 +352,14 @@ export function commandCompletionSlot<T>(
   };
 }
 
+/** The values a spec spells itself: the enum's set, then the specials. */
+function builtinOptions(spec: ValueSpec): ValueOption[] {
+  return [
+    ...(spec.kind === "enum" ? spec.values : []),
+    ...(spec.special ?? []),
+  ].map((value) => ({ value }));
+}
+
 /**
  * The values a slot can take: the enum's set, the specials, and the
  * provider's snapshot, in that order, a provider's option restating one of
@@ -353,11 +372,7 @@ export function slotValues(
   provider?: ValueProvider,
   fetched?: readonly ValueOption[],
 ): readonly ValueOption[] | "fetch" {
-  const spec = slot.spec;
-  const builtins: ValueOption[] = [
-    ...(spec.kind === "enum" ? spec.values : []),
-    ...(spec.special ?? []),
-  ].map((value) => ({ value }));
+  const builtins = builtinOptions(slot.spec);
   if (provider === undefined) return builtins;
   if ("search" in provider) {
     return fetched === undefined ? "fetch" : mergeOptions(builtins, fetched);
@@ -399,6 +414,41 @@ export function filterOptions(
 ): ValueOption[] {
   const lower = typed.toLowerCase();
   return options.filter((o) => o.value.toLowerCase().startsWith(lower));
+}
+
+/** A hint's words, lowercased: `Windows Standard` is `windows`, `standard`. */
+function hintWords(hint: string | undefined): string[] {
+  if (hint === undefined) return [];
+  return hint.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+}
+
+/** Whether `lower` begins the hint or one of its words. */
+function hintBegins(hint: string | undefined, lower: string): boolean {
+  if (hint === undefined) return false;
+  return (
+    hint.toLowerCase().startsWith(lower) ||
+    hintWords(hint).some((word) => word.startsWith(lower))
+  );
+}
+
+/**
+ * Options for a command's argument: those `typed` prefixes, then those
+ * whose hint it begins, or begins a word of, case-insensitively; each band
+ * in the order given. A command names a thing by its name as often as by
+ * its value: `/theme drac` and `/theme windows` both find what they mean.
+ */
+export function filterArgumentOptions(
+  options: readonly ValueOption[],
+  typed: string,
+): ValueOption[] {
+  const lower = typed.toLowerCase();
+  const byValue: ValueOption[] = [];
+  const byHint: ValueOption[] = [];
+  for (const option of options) {
+    if (option.value.toLowerCase().startsWith(lower)) byValue.push(option);
+    else if (hintBegins(option.hint, lower)) byHint.push(option);
+  }
+  return [...byValue, ...byHint];
 }
 
 /** Splice `text` over `[start, end)` and put the caret after it. */
@@ -513,6 +563,139 @@ export function valueRows(
       };
     }),
   };
+}
+
+/**
+ * Command names, offered against the word after the slash. A bare slash
+ * lists every command and counts as a match, as asking which commands there
+ * are is all it can mean; past it, only the names it begins are offered. A
+ * row's text names the arguments to come (`/theme <theme>`, an optional one
+ * in brackets), and taking it writes the name, with a space after it when
+ * an argument follows, so the argument can just be typed.
+ */
+export function commandRows<T>(
+  registry: CommandRegistry<T>,
+  line: string,
+  slot: CompletionSlot | null,
+): SourceResult<CompletionRow> {
+  if (slot?.kind !== "command") return EMPTY;
+  const typed = slot.typed.toLowerCase();
+  // The rest of the name past the caret is replaced too, not left behind.
+  const to =
+    slot.to + (/^[a-z0-9-]*/.exec(line.slice(slot.to))?.[0] ?? "").length;
+  const rows = registry.commands
+    .filter((command) => command.name.startsWith(typed))
+    .map((command): CompletionRow => {
+      const name = `/${command.name}`;
+      const args = command.args.map((arg) =>
+        arg.optional ? `[<${arg.name}>]` : `<${arg.name}>`,
+      );
+      return {
+        id: `command:${command.name}`,
+        text: [name, ...args].join(" "),
+        ...(command.detail === "" ? {} : { hint: command.detail }),
+        icon: "command",
+        apply:
+          command.args.length === 0
+            ? splice(line, slot.from, to, name)
+            : spliceThenSpace(line, slot.from, to, name),
+      };
+    });
+  return { matched: rows.length > 0, rows };
+}
+
+/**
+ * A command's argument values, offered wherever the caret stands in one:
+ * always a match, as `valueRows` is. `options` are offered as given; narrow
+ * them with `filterArgumentOptions` first. A value is spelled as
+ * `quoteArgument` spells it. Taking one ends the word when an argument
+ * follows, so the next can be typed; after the last one, or inside a brace
+ * group, nothing is added. Each row's `value` names the command as its key.
+ */
+export function argumentRows(
+  line: string,
+  slot: CompletionSlot | null,
+  options: readonly ValueOption[],
+): SourceResult<CompletionRow> {
+  if (slot?.kind !== "argument") return EMPTY;
+  const ends = slot.last || slot.inBraces;
+  return {
+    matched: true,
+    rows: options.map((o): CompletionRow => {
+      const text = quoteArgument(slot, o.value);
+      return {
+        id: `argument:${slot.command}:${slot.index}:${o.value}`,
+        text,
+        ...(o.hint === undefined ? {} : { hint: o.hint }),
+        icon: "value",
+        apply: ends
+          ? splice(line, slot.from, slot.to, text)
+          : spliceThenSpace(line, slot.from, slot.to, text),
+        value: { option: o, key: slot.command, spec: slot.spec },
+      };
+    }),
+  };
+}
+
+/** A command a word names, as the whole line that runs it. */
+export type WordCommand<T> = {
+  /** `/dark`, `/theme dracula`. */
+  line: string;
+  command: CommandDef<T>;
+  /** The argument's value the word named, as its provider gave it. */
+  option?: ValueOption;
+};
+
+/** Shorter words name a value only by being it: `vs`, never `da`. */
+const WORD_COMMAND_MIN = 3;
+
+/**
+ * The commands a word names, each as the line that runs it, for a box that
+ * finds them without the slash being typed: a command that needs no argument
+ * whose name the word begins (`dar` → `/dark`), then a command whose one
+ * argument has a value the word begins (`drac` → `/theme dracula`), then one
+ * whose value's hint it begins or begins a word of (`stand` →
+ * `/theme windows-standard`, hinted Windows Standard); each band in the
+ * registry's order. A word under three characters counts only where it is a
+ * name or a value whole.
+ *
+ * Values come from the spec and from an `options` provider's snapshot; a
+ * `search` provider is never asked, as the word is not the reader's request
+ * to it. The lines are not compiled here: whether one would run is the
+ * caller's to find out (`recognizeCommandLine`).
+ */
+export function commandsForWord<T>(
+  registry: CommandRegistry<T>,
+  word: string,
+  providers?: ValueProviders,
+): WordCommand<T>[] {
+  const lower = word.toLowerCase();
+  if (lower === "") return [];
+  const whole = Array.from(lower).length < WORD_COMMAND_MIN;
+  const begins = (text: string) =>
+    whole ? text === lower : text.startsWith(lower);
+  const byName: WordCommand<T>[] = [];
+  const byValue: WordCommand<T>[] = [];
+  const byHint: WordCommand<T>[] = [];
+  for (const command of registry.commands) {
+    if (command.args.every((arg) => arg.optional) && begins(command.name)) {
+      byName.push({ line: `/${command.name}`, command });
+    }
+    const [arg] = command.args;
+    if (arg === undefined || command.args.length !== 1) continue;
+    const provider = providerOf(arg.value, providers);
+    const snapshot =
+      provider !== undefined && "options" in provider
+        ? (provider.options ?? [])
+        : [];
+    for (const option of mergeOptions(builtinOptions(arg.value), snapshot)) {
+      const spelled = arg.rest ? option.value : quoteShellWord(option.value);
+      const found = { line: `/${command.name} ${spelled}`, command, option };
+      if (begins(option.value.toLowerCase())) byValue.push(found);
+      else if (!whole && hintBegins(option.hint, lower)) byHint.push(found);
+    }
+  }
+  return [...byName, ...byValue, ...byHint];
 }
 
 /**
