@@ -2,7 +2,7 @@ import { formatTimestamp } from "@orz/ui/components/timestamp";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -493,9 +493,13 @@ describe("a selectable attachment list", () => {
     });
     const rows = [...container.querySelectorAll("li")];
     // No layout here: the pointer's y picks the row, 30px each.
-    const spy = vi
-      .spyOn(document, "elementFromPoint")
-      .mockImplementation((_x, y) => rows[Math.floor(y / 30)] ?? null);
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (_x: number, y: number) => {
+        const row = rows[Math.floor(y / 30)];
+        return row ? [row] : [];
+      },
+    });
     fireEvent.pointerDown(box("select shot-1.png"), {
       pointerId: 1,
       pointerType: "mouse",
@@ -513,7 +517,7 @@ describe("a selectable attachment list", () => {
       );
       window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
     });
-    spy.mockRestore();
+    Reflect.deleteProperty(document, "elementsFromPoint");
     expect(changes.at(-1)).toEqual([1, 2, 3]);
     expect(status()).toBe("3 selected");
   });

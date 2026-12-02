@@ -5,6 +5,7 @@ import {
   edgeScrollBy,
   scrollerEdges,
   scrollerOf,
+  tallScrollerOf,
 } from "../src/lib/edge-scroll.ts";
 
 const TOP = 100;
@@ -58,5 +59,29 @@ describe("scrollerOf and scrollerEdges", () => {
       bottom: window.innerHeight,
     });
     el.remove();
+  });
+});
+
+describe("tallScrollerOf", () => {
+  it("passes over a scroller that holds no more than it shows", () => {
+    const sized = (scrollHeight: number) => {
+      const el = document.createElement("div");
+      el.style.overflowY = "auto";
+      Object.defineProperty(el, "clientHeight", { value: 100 });
+      Object.defineProperty(el, "scrollHeight", { value: scrollHeight });
+      return el;
+    };
+    const outer = sized(400);
+    // A table's sideways scroller: its overflow up and down computes to auto.
+    const inner = sized(100);
+    const el = document.createElement("div");
+    inner.append(el);
+    outer.append(inner);
+    document.body.append(outer);
+    expect(scrollerOf(el)).toBe(inner);
+    expect(tallScrollerOf(el)).toBe(outer);
+    outer.style.overflowY = "visible";
+    expect(tallScrollerOf(el)).toBeUndefined();
+    outer.remove();
   });
 });

@@ -22,6 +22,26 @@ export function scrollerOf(el: HTMLElement): HTMLElement | undefined {
 }
 
 /**
+ * The nearest ancestor of `el` that scrolls up and down and holds more than it shows, or none
+ * when only the page is left. A table's sideways scroller counts for `scrollerOf`, its overflow
+ * up and down computing to `auto` as well, though it never scrolls that way.
+ */
+export function tallScrollerOf(el: Element): HTMLElement | undefined {
+  const body = el.ownerDocument.body;
+  for (let up = el.parentElement; up && up !== body; up = up.parentElement) {
+    if (up.scrollHeight <= up.clientHeight) continue;
+    const { overflowY } = getComputedStyle(up);
+    if (
+      overflowY === "auto" ||
+      overflowY === "scroll" ||
+      overflowY === "overlay"
+    )
+      return up;
+  }
+  return undefined;
+}
+
+/**
  * The top and bottom of what `scroller` shows, inside its border, in the
  * viewport's coordinates; the window's when there is no scroller.
  */
