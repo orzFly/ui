@@ -1,8 +1,15 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { findChromium } from "../../../scripts/chromium.ts";
+import { serve } from "../../../scripts/static-server.ts";
 import {
   type DemoPage,
   demoPages,
@@ -72,6 +79,41 @@ describe("findChromium", () => {
       expect(findChromium({ PATH: plain })).toBeNull();
     } finally {
       rmSync(plain, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("serve", () => {
+  it("answers under its base only, as the site built for it is served", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "orz-wall-site-"));
+    mkdirSync(join(dir, "demos/mail"), { recursive: true });
+    writeFileSync(join(dir, "demos/mail/index.html"), "<p>mail</p>");
+    writeFileSync(join(dir, "demos/mail.svg"), "<svg/>");
+    const { url, server } = await serve(dir, { port: 0, base: "/ui/" });
+    try {
+      const get = (path: string) =>
+        fetch(url + path, { redirect: "manual" }).then(async (res) => [
+          res.status,
+          res.headers.get("content-type") ?? res.headers.get("location"),
+          res.status === 200 ? await res.text() : "",
+        ]);
+      expect(url).toMatch(/^http:\/\/127\.0\.0\.1:\d+$/);
+      expect(await get("/ui/demos/mail/")).toEqual([
+        200,
+        "text/html",
+        "<p>mail</p>",
+      ]);
+      expect(await get("/ui/demos/mail.svg")).toEqual([
+        200,
+        "image/svg+xml",
+        "<svg/>",
+      ]);
+      expect(await get("/ui/demos/mail")).toEqual([301, "/ui/demos/mail/", ""]);
+      expect((await get("/demos/mail/"))[0]).toBe(404);
+      expect((await get("/ui/../etc/passwd"))[0]).toBe(404);
+    } finally {
+      server.close();
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });
