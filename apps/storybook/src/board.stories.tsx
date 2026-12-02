@@ -5,6 +5,7 @@ import {
   BoardCardLink,
   BoardCardSelect,
   BoardCards,
+  BoardCardsFooter,
   BoardColumn,
   BoardColumnCount,
   BoardColumnEmpty,
@@ -12,9 +13,10 @@ import {
   BoardColumnTitle,
   moveCards,
 } from "@orz/ui/components/board";
+import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane } from "@orz/ui/components/pane";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { argsUpdater } from "./args.ts";
 
 /** Pull requests waiting on someone, a column for each stage. */
@@ -55,6 +57,47 @@ const COLUMNS = [
   { id: "review", items: ["pr-74", "pr-70"] },
   { id: "merging", items: ["pr-66"] },
 ];
+/** Everything shipped, read three at a time. */
+const SHIPPED = LONG.find((column) => column.id === "shipped")?.items ?? [];
+const PAGE = 3;
+
+const LOAD_MORE_SOURCE = `import {
+  Board,
+  BoardCard,
+  BoardCards,
+  BoardCardsFooter,
+  BoardColumn,
+  BoardColumnCount,
+  BoardColumnHeader,
+  BoardColumnTitle,
+} from "@orz/ui/components/board";
+import { LoadMoreFooter } from "@orz/ui/components/load-more";
+
+// Shipped holds the cards read so far; its count, how many it holds in all.
+<Board columns={columns} onMove={onMove} aria-label="Pull requests">
+  …
+  <BoardColumn id="shipped">
+    <BoardColumnHeader>
+      <BoardColumnTitle>Shipped</BoardColumnTitle>
+      <BoardColumnCount>{shipped.count}</BoardColumnCount>
+    </BoardColumnHeader>
+    <BoardCards>
+      {shipped.items.map((id) => (
+        <BoardCard key={id} id={id}>…</BoardCard>
+      ))}
+      {shipped.items.length < shipped.count && (
+        <BoardCardsFooter>
+          <LoadMoreFooter
+            pending={pending}
+            error={error}
+            onLoadMore={loadMore}
+            focusRequested={focusRequested}
+          />
+        </BoardCardsFooter>
+      )}
+    </BoardCards>
+  </BoardColumn>
+</Board>`;
 
 /** The board fills a pane, as it does in an app; its lanes are sunk to the ground below. */
 const withPane: Decorator = (Story) => (
@@ -148,6 +191,107 @@ export const Selected: Story = {
   args: { selected: ["pr-81", "pr-77"] },
 };
 
+/**
+ * Columns that keep their own order, the latest change first: a card dragged into another
+ * column lands at its top wherever it is let go, and neither a drag within a column nor Alt and
+ * ↑ or ↓ moves it.
+ */
+export const SortedColumns: Story = {
+  args: { columns: COLUMNS.map((column) => ({ ...column, landsAt: 0 })) },
+};
+
+/**
+ * A column read a page at a time keeps its Load more at its foot, after its cards and the place
+ * a drag opens there.
+ */
+export const LoadMore: Story = {
+  args: {
+    columns: [...COLUMNS, { id: "shipped", items: SHIPPED.slice(0, PAGE) }],
+  },
+  parameters: {
+    docs: { source: { code: LOAD_MORE_SOURCE, language: "tsx" } },
+  },
+  render: function Render(args, context) {
+    const [columns, setColumns] = useState(args.columns);
+    useEffect(() => setColumns(args.columns), [args.columns]);
+    const [pending, setPending] = useState(false);
+    const focusRequested = useRef(false);
+    const update = argsUpdater(context);
+    const read = new Set(columns.flatMap((column) => column.items));
+    const unread = SHIPPED.filter((id) => !read.has(id));
+    const loadMore = () => {
+      focusRequested.current = true;
+      setPending(true);
+      setTimeout(() => {
+        setColumns((now) =>
+          now.map((column) =>
+            column.id === "shipped"
+              ? {
+                  ...column,
+                  items: [...column.items, ...unread.slice(0, PAGE)],
+                }
+              : column,
+          ),
+        );
+        setPending(false);
+      }, 600);
+    };
+    const counted = columns.map((column) =>
+      column.id === "shipped"
+        ? { ...column, count: column.items.length + unread.length }
+        : column,
+    );
+    return (
+      <Board
+        {...args}
+        className="flex-1"
+        columns={counted}
+        onMove={(move) =>
+          setColumns((now) => moveCards(now, move.ids, move.to))
+        }
+        onSelectedChange={(selected) => update({ selected })}
+      >
+        {counted.map((column) => (
+          <BoardColumn key={column.id} id={column.id}>
+            <BoardColumnHeader>
+              <BoardColumnTitle>{STAGES[column.id]}</BoardColumnTitle>
+              <BoardColumnCount>
+                {column.count ?? column.items.length}
+              </BoardColumnCount>
+            </BoardColumnHeader>
+            <BoardCards>
+              {column.items.map((id) => (
+                <BoardCard key={id} id={id}>
+                  <div className="flex items-start gap-2">
+                    <BoardCardLink href={`#${id}`} className="flex-1">
+                      {CARDS[id]?.title}
+                    </BoardCardLink>
+                    <BoardCardSelect id={id} className="mt-0.5" />
+                  </div>
+                  <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
+                    <span className="font-mono">#{id.slice(3)}</span>
+                    <Badge variant="dot">{CARDS[id]?.label}</Badge>
+                  </div>
+                </BoardCard>
+              ))}
+              {column.id === "shipped" && unread.length > 0 && (
+                <BoardCardsFooter>
+                  <LoadMoreFooter
+                    pending={pending}
+                    error={null}
+                    onLoadMore={loadMore}
+                    focusRequested={focusRequested}
+                  />
+                </BoardCardsFooter>
+              )}
+            </BoardCards>
+          </BoardColumn>
+        ))}
+      </Board>
+    );
+  },
+};
+
 /** An empty column says so, and gives way to the place a card dragged over it would land. */
 export const EmptyColumn: Story = {
   args: {
@@ -167,4 +311,13 @@ export const EmptyColumn: Story = {
 export const LongColumns: Story = {
   tags: ["edge", "!autodocs"],
   args: { columns: LONG },
+};
+
+/**
+ * Long columns that keep their own order: scroll one down, then drag a card in from another, and
+ * the column scrolls to its top once the drag rests over it.
+ */
+export const SortedLongColumns: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { columns: LONG.map((column) => ({ ...column, landsAt: 0 })) },
 };
