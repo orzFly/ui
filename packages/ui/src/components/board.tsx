@@ -2,7 +2,7 @@
 
 import { Slot } from "radix-ui";
 import * as React from "react";
-
+import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import {
   type BoardColumnPlaces,
   type BoardMove,
@@ -80,8 +80,9 @@ const COLUMN_DWELL_MS = 250;
 /** When a glide is over, past its 150ms, with room for a late frame. */
 const SETTLE_MS = 200;
 
+// The box's room around it as well as the box: a press there sweeps, never drags.
 const NO_DRAG =
-  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [data-board-no-drag]";
+  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [data-slot=board-card-select], [data-board-no-drag]";
 
 const KEYS: Record<string, BoardStep> = {
   ArrowLeft: "left",
@@ -157,6 +158,12 @@ class Engine {
   /** What to say once the move it names shows. */
   saying: { ids: readonly string[] } | undefined;
   anchor: string | undefined;
+  /**
+   * The ticks as last reported, ahead of the render that shows them: a sweep paints on every
+   * pointer move, and two moves can land before the next render. Each render puts it back to
+   * what is shown, which the app may have turned down.
+   */
+  pending: ReadonlySet<string> = new Set();
   /** When the board last scrolled a column over under a drag. */
   private stepped = Number.NEGATIVE_INFINITY;
   /** When the pointer came to rest near the board's end, so passing by it scrolls nothing. */
@@ -708,22 +715,36 @@ class Engine {
 
   /** Ticks or unticks `id`; with `extend`, every card from the last one ticked takes its state. */
   select(id: string, on: boolean, extend: boolean) {
-    const { selected, columns, onSelectedChange } = this.rules;
-    if (!onSelectedChange) return;
-    const order = boardOrder(columns);
-    const picked = new Set(selected);
+    const order = boardOrder(this.rules.columns);
     const from = extend && this.anchor ? order.indexOf(this.anchor) : -1;
     const to = order.indexOf(id);
     const span =
       from >= 0 && to >= 0
         ? order.slice(Math.min(from, to), Math.max(from, to) + 1)
         : [id];
-    for (const each of span) {
+    this.anchor = id;
+    this.tick(span, on);
+  }
+
+  /** Sets the cards a sweep crossed to `on`; a Shift-click then runs from the last of them. */
+  paint(ids: readonly string[], on: boolean) {
+    const last = ids.at(-1);
+    if (last === undefined) return;
+    this.anchor = last;
+    this.tick(ids, on);
+  }
+
+  private tick(ids: readonly string[], on: boolean) {
+    const { columns, onSelectedChange } = this.rules;
+    if (!onSelectedChange) return;
+    const picked = new Set(this.pending);
+    for (const each of ids) {
       if (on) picked.add(each);
       else picked.delete(each);
     }
-    this.anchor = id;
-    onSelectedChange(order.filter((each) => picked.has(each)));
+    const next = boardOrder(columns).filter((each) => picked.has(each));
+    this.pending = new Set(next);
+    onSelectedChange(next);
   }
 
   destroy() {
@@ -776,8 +797,11 @@ function useBoard(part: string) {
  * Cards in columns, moved between them by hand: each column a `BoardColumn` with its
  * `BoardCards`, each card a `BoardCard`. A card is dragged anywhere but its controls, lifted by a
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
- * card carries the others ticked with it. The component changes no data: `onMove` hears each
- * move, which `moveCards` applies. The board is a group, named by its `aria-label`.
+ * card carries the others ticked with it. With `onSelectedChange`, a press on a card's box
+ * dragged across other cards ticks them all, across columns, or unticks them from a ticked box;
+ * the board scrolls a column at its top and foot and itself at its ends on the way. The
+ * component changes no data: `onMove` hears each move, which `moveCards` applies. The board is
+ * a group, named by its `aria-label`.
  */
 function Board({
   columns,
@@ -790,15 +814,22 @@ function Board({
   className,
   ref,
   children,
+  onPointerDownCapture,
   ...props
 }: BoardProps) {
   const [engine] = React.useState(() => new Engine());
   const [drag, setDrag] = React.useState<DragState | null>(null);
   const merged = { ...LABELS, ...labels };
   const picked = React.useMemo(() => new Set(selected), [selected]);
+  const sweep = useSweepSelect({
+    isSelected: (id) => picked.has(id),
+    paint: (ids, on) => engine.paint(ids, on),
+    scrollSideways: true,
+  });
 
   // Runs before any handler can: the handlers read the rules from here.
   React.useLayoutEffect(() => {
+    engine.pending = picked;
     engine.rules = {
       columns,
       selected,
@@ -864,9 +895,17 @@ function Board({
         data-selecting={selected.length > 0 ? "" : undefined}
         role="group"
         className={cn(
-          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
+          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
           className,
         )}
+        onPointerDownCapture={
+          onSelectedChange
+            ? (event) => {
+                onPointerDownCapture?.(event);
+                sweep.onPointerDownCapture(event);
+              }
+            : onPointerDownCapture
+        }
         {...props}
       >
         {children}
@@ -1057,6 +1096,7 @@ function BoardCard({
     <li
       ref={register}
       data-slot="board-card"
+      data-sweep-key={id}
       data-selected={selected.has(id) || undefined}
       data-current={current ? "" : undefined}
       data-dragging={lifted ? "" : undefined}
@@ -1151,8 +1191,10 @@ function BoardCardLink({
 /**
  * The card's box to tick, above its link. It shows on hover, on focus, ticked, and on every card
  * once any is ticked; a touch screen shows it throughout. Shift and a click ticks the cards
- * between it and the last one ticked, in the board's order. Its label is `labels.select` of
- * `name`, by default its `BoardCard`'s, or else the link's text.
+ * between it and the last one ticked, in the board's order; a press on it dragged across other
+ * cards ticks every card it crosses, in any column, or unticks them from a ticked box, where a
+ * drag from the card's body moves the card. A finger on it scrolls as anywhere else. Its label
+ * is `labels.select` of `name`, by default its `BoardCard`'s, or else the link's text.
  */
 function BoardCardSelect({
   id,
@@ -1176,6 +1218,7 @@ function BoardCardSelect({
   return (
     <span
       data-slot="board-card-select"
+      data-sweep-start=""
       // On touch the box keeps below it the room its hit area reaches past it (a 16px box, 13px
       // under raymond), so a control on the line under it, a card's ⋯, stands the touch spacing
       // apart. None above: the box stays on the title's first line, and the link it overlaps

@@ -151,9 +151,10 @@ export function useSweepSelect<K = string>(
       remember(first);
       scrolled.set(doc, positionOf(doc));
 
-      // Through whatever lies over the rows, as a sticky header or a pinned copy does.
+      // Through whatever lies over the rows, as a sticky header or a pinned copy does. A DOM
+      // with no layout, an app's tests', may have no hit testing at all.
       const rowAt = (px: number, py: number) => {
-        for (const el of doc.elementsFromPoint(px, py)) {
+        for (const el of doc.elementsFromPoint?.(px, py) ?? []) {
           const row = el.closest(`[${SWEEP_KEY}]`);
           if (row && root.contains(row)) return row;
         }
