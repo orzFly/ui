@@ -111,6 +111,7 @@
     "react-dom": "^19.2.8",
     "shadcn": "^4.16.2",
     "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.3",
     "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }

@@ -98,36 +98,9 @@ function expectHitAreaOnly(el: Element) {
   expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
 }
 
+// How touch:, can-hover: and no-hover: read the pointer and the nearest
+// data-pointer is pointer-variants.test.ts's, compiled and evaluated.
 describe("theme.css touch variant", () => {
-  it("follows the primary pointer and a data-pointer ancestor", () => {
-    const block = THEME.slice(
-      THEME.indexOf("@custom-variant touch"),
-      THEME.indexOf("@utility hit-area"),
-    );
-    expect(block).toContain("@media (pointer: coarse)");
-    expect(block).toContain('&:not([data-pointer="fine"] *)');
-    expect(block).toContain('&:where([data-pointer="coarse"] *)');
-  });
-
-  it("defines can-hover by the hover media query, which data-pointer overrides", () => {
-    const start = THEME.indexOf("@custom-variant can-hover");
-    const block = THEME.slice(start, THEME.indexOf("\n}", start));
-    expect(block).toContain("@media (hover: hover)");
-    expect(block).toContain('&:not([data-pointer="coarse"] *)');
-    expect(block).toContain('&:where([data-pointer="fine"] *)');
-  });
-
-  it("defines no-hover as can-hover's complement, which data-pointer overrides the same way", () => {
-    const start = THEME.indexOf("@custom-variant no-hover");
-    expect(start).toBeGreaterThan(-1);
-    const block = THEME.slice(start, THEME.indexOf("\n}", start));
-    expect(block).toContain("@media (hover: none)");
-    expect(block).toContain('&:not([data-pointer="fine"] *)');
-    expect(block).toContain(
-      '&:where([data-pointer="coarse"] *):where(:not([data-pointer="fine"] *))',
-    );
-  });
-
   it("defines hit-area as a centred ::after of at least the touch spacing", () => {
     const start = THEME.indexOf("@utility hit-area");
     const block = THEME.slice(start, THEME.indexOf("\n}", start));
