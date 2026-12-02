@@ -8,6 +8,7 @@ export const meta = {
     "ui/Foundations/Terminal",
     "ui/Primitives/Badge",
     "ui/Primitives/Button",
+    "ui/Primitives/Card",
     "ui/Primitives/DropdownMenu",
     "ui/Primitives/Pane",
   ],
@@ -29,8 +30,8 @@ of the palettes they can pick.
 
 <Example of={MergeBox} ground />
 
-The pull request demo's merge box. Nothing in it names a colour: the card, the failed check and the
-passed ones all read a token. Pick another theme from the top bar and the box follows, as does
+A merge box like the pull request demo's, its card in the `danger` intent. Nothing in it names a
+colour: the card, the failed check and the passed ones all read a token. Pick another theme from the top bar and the box follows, as does
 every swatch on this page, values and contrast included.
 
 ## Surfaces and their text
@@ -134,9 +135,12 @@ where the grouping reads without one.
 />
 
 - `success` is for what finished as it should: a passed run, a saved change, a check that holds.
-  `warning` is for what still works but needs a look: stale data, a value that passes only for large
-  text, an input the app guessed at. Like `destructive`, each is drawn as text, an icon or a border,
-  or as a tint of itself (`Badge variant="success"`). The one solid fill of a status colour is a
+  `warning` is for what wants the reader before it can go on: a question waiting on their answer,
+  or what still works but needs a look, such as stale data, a value that passes only for large text
+  or an input the app guessed at. Like `destructive`, each is drawn as text, an icon or a border,
+  or as a tint of itself (`Badge intent="success"`). A frame or a card in an `intent` is edged in
+  it, its lid or header takes the tint and what it holds a fainter wash, under words in the
+  colour's ink ([Surfaces](/guidelines/foundations/surfaces/)). The one solid fill of a status colour is a
   button's whose `intent` makes a verdict the action its view is for, as
   [Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour) describes.
 - `diff-addition` and `diff-deletion` are the added and removed lines of a diff, the colours a

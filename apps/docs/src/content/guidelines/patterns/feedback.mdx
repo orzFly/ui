@@ -7,6 +7,7 @@ export const meta = {
     "ui/Primitives/Toaster",
     "ui/LoadFailure",
     "ui/Primitives/Dialog",
+    "ui/Primitives/Frame",
     "ui/Primitives/Input",
     "ui/Primitives/Label",
     "ui/Primitives/Button",
@@ -70,6 +71,7 @@ control that can fix it.
 | A surface failed to load and has nothing to show | Retry | `LoadFailure` in its place |
 | A refresh failed but older data is still shown | Know the data is stale, retry | `RefreshFailure` above the data |
 | An action failed and the work is not saved | Decide what to do with it | `toast.error()` with a retry, or inline if the place is on screen |
+| A question waits in the flow of the page, or a run there ended | Answer it, or see how it ended | A `Frame` with an `intent`, its lid saying the status, see [Surfaces](/guidelines/foundations/surfaces/) |
 | Nothing may continue until a question is answered | Choose | `Dialog`, see [Overlays](/guidelines/patterns/overlays/) |
 
 <Example of={ToastKinds} />
