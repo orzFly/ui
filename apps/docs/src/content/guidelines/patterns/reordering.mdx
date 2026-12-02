@@ -12,6 +12,7 @@ import { HandleOnly } from "../../../examples/reordering/handle-only.tsx";
 import { NotificationChannels } from "../../../examples/reordering/notification-channels.tsx";
 import { ReviewBoard } from "../../../examples/reordering/review-board.tsx";
 import { RouteTable } from "../../../examples/reordering/route-table.tsx";
+import { SupportQueue } from "../../../examples/reordering/support-queue.tsx";
 
 **Every row of a list ordered by hand has a drag handle and a pair of move buttons. Neither one
 replaces the other.**
@@ -111,11 +112,27 @@ columns at most; more is a table with a status column.
   details are open is `current`.
 - **What a move changes.** A move to another column changes the card's stage, a field like any
   other: say so as a change to that field is said, with Undo when it is one the page can take back.
-  A move within its column changes the order alone, which moving it back undoes.
+  A move within its column changes the order alone, which moving it back undoes. A column a field
+  orders has no such move.
+- **A column a field orders keeps that order.** When a column follows a field, the latest change
+  first or the date a card is due, the reader cannot order its cards, as a list that follows a
+  field is sorted by it and its rows carry no handle. Give the column `landsAt`, and a card moved
+  into it lands there: a drag into it opens that place wherever the pointer is, and scrolls the
+  column to it once the drag rests there. A drag within it, and Alt with ↑ or ↓, leave the card
+  where it is.
 
-`onMove` hears each drop and each key press once: the cards, in the board's order, and the column
-and index they land at, counting the cards that stay. `moveCards` applies it to an array of
-columns.
+`onMove` hears each drop and each key press that moves a card, once: the cards, in the board's
+order, and the column and index they land at, counting the cards that stay; into a column a field
+orders, the index is its `landsAt`. `moveCards` applies it to an array of columns.
+
+A column read a page at a time ends in **Load more**
+([Loading, empty and error](/guidelines/patterns/loading-empty-and-error/)). Put it in a
+`BoardCardsFooter`, which keeps it at the foot of the cards while a card is dragged over them. A
+column hundreds of cards long draws only the cards near its view: lay out the rows `useBoardRows`
+gives, draw the place a drag opens as a `BoardPlaceholder`, and give `BoardCards` a `scrollToRow`,
+through which a card moved where nothing is drawn still takes the focus.
+
+<Example of={SupportQueue} ground />
 
 ## Filtering and saving
 

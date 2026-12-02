@@ -11,10 +11,11 @@ import {
   type BoardStep,
   boardOrder,
   columnAt,
+  columnOf,
   dropIndex,
-  moveCards,
+  isMove,
+  landingOf,
   placeOf,
-  sameBoard,
   stepCards,
 } from "../lib/board-places.ts";
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
@@ -30,8 +31,9 @@ export {
 
 export interface BoardLabels {
   /**
-   * Said once a move lands. Default `${name} moved to ${column}, ${position} of ${count}`;
-   * `name` is the card's, or `cards(n)` for several.
+   * Said once the board shows a move. Default `${name} moved to ${column}, ${position} of
+   * ${count}`; `name` is the card's, or `cards(n)` for several, and `count` the column's
+   * `count`, or else how many cards it has.
    */
   moved: (
     name: string,
@@ -55,7 +57,10 @@ const LABELS: BoardLabels = {
 export type BoardProps = React.ComponentProps<"div"> & {
   /** The columns, in order, each with its cards' ids. */
   columns: readonly BoardColumnPlaces[];
-  /** Called once for each drop somewhere new and each Alt+arrow press. `moveCards` applies it. */
+  /**
+   * Called once for each drop that moves a card and each Alt+arrow that does: a drop where the
+   * cards stood, or within a column with `landsAt`, is none. `moveCards` applies it.
+   */
   onMove: (move: BoardMove) => void;
   /** The cards ticked: grabbing one of them carries them all. */
   selected?: readonly string[];
@@ -124,7 +129,23 @@ interface Drag {
   dy: number;
   ghost: HTMLElement;
   height: number;
+  /** The card's name as it was lifted, which a column that draws only some may then drop. */
+  name: string;
   frame?: number;
+  /**
+   * The column the drag is over, from when, and whether the place it would land there has
+   * been scrolled into view since.
+   */
+  over?: { column: string; since: number; shown: boolean };
+}
+
+interface Saying {
+  ids: readonly string[];
+  to: BoardPlace;
+  /** Taken as the move is made, while the card is drawn: once moved, it may not be. */
+  name: string;
+  /** Where each card stood in its column as it moved. */
+  places: readonly BoardPlace[];
 }
 
 interface Rules {
@@ -150,14 +171,26 @@ class Engine {
   readonly cards = new Map<string, Registered>();
   readonly columns = new Map<string, Registered>();
   readonly lists = new Map<string, HTMLElement>();
+  /** The `scrollToRow` of each column that draws only the rows near its view. */
+  readonly reveal = new Map<string, (index: number) => void>();
+  /**
+   * The place the board last drew open, which the cards' layout shows: the lifted cards' own
+   * until the render that opens it.
+   */
+  drawn: BoardPlace | null = null;
   press: Press | undefined;
   drag: Drag | undefined;
-  /** A card moved by key, to take the focus back once it stands in its new place. */
-  focusing: string | undefined;
+  /** A card moved by key, to take the focus back once the board shows the move. */
+  focusing: { id: string } | undefined;
   /** The card the focus was last in, and the element in it or in its menu that had it. */
   held: { id: string; el: Element } | undefined;
-  /** What to say once the move it names shows. */
-  saying: { ids: readonly string[] } | undefined;
+  /** The last move handed to `onMove`, to say once the board shows it. */
+  saying: Saying | undefined;
+  /**
+   * A card to give the focus to once its column draws it, and how to stop listening for the
+   * reader's own moves, which call it off.
+   */
+  private awaiting: { id: string; off: () => void } | undefined;
   anchor: string | undefined;
   /**
    * The ticks as last reported, ahead of the render that shows them: a sweep paints on every
@@ -179,6 +212,7 @@ class Engine {
       if (!el) return;
       const entry = { ...map.get(id), el, name };
       map.set(id, entry);
+      if (map === this.cards && this.awaiting?.id === id) this.arrived(el);
       return () => {
         if (map.get(id) === entry) map.delete(id);
       };
@@ -200,6 +234,44 @@ class Engine {
     if (card?.name) return card.name;
     const link = card?.el.querySelector("[data-slot=board-card-link]");
     return (link ?? card?.el)?.textContent?.trim() ?? id;
+  }
+
+  /** What a move of `ids` is said to move: the card's name, or `cards(n)` for several. */
+  nameFor(ids: readonly string[]) {
+    const [only] = ids;
+    return ids.length === 1 && only !== undefined
+      ? this.nameOf(only)
+      : this.rules.labels.cards(ids.length);
+  }
+
+  /** Hands a move to `onMove`, keeping what to say once the board shows it. */
+  private hand(move: BoardMove, name: string, focus?: string) {
+    const { columns, onMove } = this.rules;
+    const places = move.ids.map((id) => {
+      const column = columns.find((each) => each.items.includes(id));
+      return {
+        column: column?.id ?? "",
+        index: column?.items.indexOf(id) ?? -1,
+      };
+    });
+    this.saying = { ids: move.ids, to: move.to, name, places };
+    this.focusing = focus === undefined ? undefined : { id: focus };
+    onMove(move);
+  }
+
+  /**
+   * Whether `columns` show the move `saying` names: every card in the column it went to, and
+   * not every one where it stood. A move the app turned down never shows.
+   */
+  private shown(saying: Saying, columns: readonly BoardColumnPlaces[]) {
+    const column = columns.find((each) => each.id === saying.to.column);
+    if (!column) return false;
+    const now = saying.ids.map((id) => column.items.indexOf(id));
+    if (now.some((index) => index < 0)) return false;
+    return now.some((index, i) => {
+      const was = saying.places[i];
+      return was?.column !== column.id || was.index !== index;
+    });
   }
 
   columnName(id: string) {
@@ -339,17 +411,20 @@ class Engine {
     if (!own) return this.release();
     const rect = card.getBoundingClientRect();
     const ghost = this.ghostOf(card, rect, ids.length);
-    // The place it would land is as tall as everything it carries, so nothing jumps on the drop.
+    // The place it would land is as tall as everything it carries, so nothing jumps on the drop;
+    // a card its column has not drawn is taken to be as tall as the one grabbed.
     const list = this.lists.get(own.column);
     const gap = list
       ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
       : 0;
     const height =
-      ids.reduce(
-        (sum, id) =>
-          sum + (this.cards.get(id)?.el.getBoundingClientRect().height ?? 0),
-        0,
-      ) +
+      ids.reduce((sum, id) => {
+        const el = this.cards.get(id)?.el;
+        return (
+          sum +
+          (el?.isConnected ? el.getBoundingClientRect().height : rect.height)
+        );
+      }, 0) +
       gap * (ids.length - 1);
     this.drag = {
       ids,
@@ -361,7 +436,9 @@ class Engine {
       dy: press.y - rect.top,
       ghost,
       height,
+      name: this.nameFor(ids),
     };
+    this.drawn = own;
     root.ownerDocument.getSelection()?.removeAllRanges();
     root.setAttribute("data-dragging", "");
     this.swallowClick();
@@ -394,10 +471,11 @@ class Engine {
       const from = first.get(id);
       if (from === undefined || el.hasAttribute("data-dragging")) continue;
       el.removeAttribute("data-shifting");
-      el.style.removeProperty("transform");
+      // `translate`, which composes with a `transform` the app places the card by.
+      el.style.removeProperty("translate");
       const by = from - el.getBoundingClientRect().top;
       if (Math.abs(by) < 0.5) continue;
-      el.style.setProperty("transform", `translateY(${by}px)`);
+      el.style.setProperty("translate", `0 ${by}px`);
       moving.push(el);
     }
     if (moving.length === 0) return;
@@ -405,7 +483,7 @@ class Engine {
     this.root?.getBoundingClientRect();
     for (const el of moving) {
       el.setAttribute("data-shifting", "");
-      el.style.removeProperty("transform");
+      el.style.removeProperty("translate");
     }
     clearTimeout(this.shifting);
     this.shifting = setTimeout(() => {
@@ -429,6 +507,15 @@ class Engine {
       copy.style.boxShadow =
         "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
     copy.style.removeProperty("order");
+    // Wherever the app places the card, its copy stands in the overlay under the pointer.
+    // `relative` is the card's own, which its link's hit area stretches over.
+    Object.assign(copy.style, {
+      position: "relative",
+      inset: "auto",
+      transform: "none",
+      translate: "none",
+      margin: "0",
+    });
     // A copy, not the card: nothing in it answers for the card's id or a test's handle on it.
     for (const el of [copy, ...copy.querySelectorAll("*")]) {
       el.removeAttribute("id");
@@ -481,33 +568,86 @@ class Engine {
     }
     const column = columns[at];
     if (!column) return;
-    const stay = column.items.filter((id) => !drag.ids.includes(id));
-    // The open place pushes the cards after it down; their middles are read where they stood
-    // without it, so the place does not chase the pointer.
-    const open =
-      drag.to.column === column.id ? drag.to.index : Number.POSITIVE_INFINITY;
-    const list = this.lists.get(column.id);
-    const gap = list
-      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
-      : 0;
-    const mids = stay.map((id, i) => {
-      const el = this.cards.get(id)?.el;
-      if (!el) return Number.POSITIVE_INFINITY;
-      const r = el.getBoundingClientRect();
-      const mid = r.top - slidOf(el) + r.height / 2;
-      return i >= open ? mid - drag.height - gap : mid;
-    });
-    const to = { column: column.id, index: dropIndex(mids, drag.y) };
-    if (to.column === drag.to.column && to.index === drag.to.index) return;
+    const to = this.landing(column) ?? {
+      column: column.id,
+      index: dropIndex(this.middles(column), drag.y),
+    };
+    if (samePlace(to, drag.to)) return;
+    const entered = to.column !== drag.to.column;
     drag.to = to;
     this.first = this.layout();
     this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
+    // A column the board's own scroll brought under a still pointer starts its rest too.
+    if (entered) this.scrollLoop();
+  }
+
+  /**
+   * Where a drag over a column that keeps its own order lands, whatever the pointer's height:
+   * its `landsAt` for cards coming in, where the card was for a drag within it. Undefined for a
+   * column ordered by hand.
+   */
+  private landing(column: BoardColumnPlaces): BoardPlace | undefined {
+    const drag = this.drag;
+    if (!drag) return undefined;
+    const index = landingOf(column, drag.ids);
+    if (index === undefined) return undefined;
+    const within = drag.ids.every((id) => column.items.includes(id));
+    return within ? drag.own : { column: column.id, index };
+  }
+
+  /** The middles of the cards that stay in `column`, top to bottom, as a drop reads them. */
+  private middles(column: BoardColumnPlaces) {
+    const drag = this.drag;
+    if (!drag) return [];
+    const stay = column.items.filter((id) => !drag.ids.includes(id));
+    // The open place pushes the cards after it down; their middles are read where they stood
+    // without it, so the place does not chase the pointer. The cards stand where the last
+    // render put them, around the place it drew, which a newer target may not have reached.
+    const drawn = this.drawn;
+    const open =
+      drawn?.column === column.id ? drawn.index : Number.POSITIVE_INFINITY;
+    const by = open < stay.length ? this.opened(column.id, stay[open]) : 0;
+    // A column may draw only the cards near its view, and the pointer is in view: a card not
+    // drawn before the first drawn one lies above it, and any other below.
+    const first = stay.findIndex((id) => this.cards.get(id)?.el.isConnected);
+    return stay.map((id, i) => {
+      const el = this.cards.get(id)?.el;
+      if (!el?.isConnected)
+        return i < first ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
+      const r = el.getBoundingClientRect();
+      const mid = r.top - slidOf(el) + r.height / 2;
+      return i >= open ? mid - by : mid;
+    });
+  }
+
+  /**
+   * How far the open place in `column` pushes down `next`, the card after it: from the place's
+   * top to the card's as laid out, which takes in a gap the app sets apart from the column's
+   * own; the place's height and the column's gap while it is not drawn there.
+   */
+  private opened(column: string, next: string | undefined) {
+    const list = this.lists.get(column);
+    const slot = list?.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    const card = next === undefined ? undefined : this.cards.get(next)?.el;
+    if (slot && card)
+      return (
+        card.getBoundingClientRect().top -
+        slidOf(card) -
+        slot.getBoundingClientRect().top
+      );
+    const gap = list
+      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
+      : 0;
+    return (this.drag?.height ?? 0) + gap;
   }
 
   /**
    * Scrolls the board a column over while the pointer rests near either end, with a rest
-   * between columns so a held finger lands in the next one rather than running past it; and the
-   * column under the pointer steadily while it rests near its top or foot.
+   * between columns so a held finger lands in the next one rather than running past it; the
+   * column under the pointer steadily while it rests near its top or foot; and a column that
+   * keeps its own order to the place the cards would land, once the drag has stayed over it.
    */
   private scrollLoop() {
     const drag = this.drag;
@@ -520,6 +660,7 @@ class Engine {
       d.frame = undefined;
       const box = root.getBoundingClientRect();
       const across = edgeScrollBy(d.x, box.left, box.right);
+      const still = win?.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let waiting = false;
       if (across !== 0) {
         const room =
@@ -535,9 +676,6 @@ class Engine {
           const column = this.columns.values().next().value?.el;
           const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
           const by = (column?.getBoundingClientRect().width ?? box.width) + gap;
-          const still = win?.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
           root.scrollBy({
             left: across < 0 ? -by : by,
             behavior: still ? "instant" : "smooth",
@@ -545,7 +683,24 @@ class Engine {
         }
         waiting ||= room;
       } else this.entered = undefined;
-      const list = this.lists.get(d.to.column);
+      if (d.over?.column !== d.to.column)
+        d.over = { column: d.to.column, since: now, shown: false };
+      const target = this.rules.columns.find((c) => c.id === d.to.column);
+      // Out of view, the place the cards land is brought in once, after a rest long enough
+      // that a drag only passing over the column scrolls nothing.
+      if (
+        target?.landsAt !== undefined &&
+        !d.over.shown &&
+        !samePlace(d.to, d.own)
+      ) {
+        if (now - d.over.since >= COLUMN_DWELL_MS) {
+          d.over.shown = true;
+          this.showPlace(still ? "instant" : "smooth");
+        } else waiting = true;
+      }
+      // Over a column that keeps its own order, the pointer's height decides nothing.
+      const list =
+        target?.landsAt === undefined ? this.lists.get(d.to.column) : undefined;
       if (list) {
         const r = list.getBoundingClientRect();
         const down = edgeScrollBy(d.y, r.top, r.bottom);
@@ -558,9 +713,29 @@ class Engine {
           }
         }
       }
-      if (waiting) d.frame = win?.requestAnimationFrame(step);
+      if (waiting && d.frame === undefined)
+        d.frame = win?.requestAnimationFrame(step);
     };
     drag.frame = win?.requestAnimationFrame(step);
+  }
+
+  /**
+   * Scrolls the column the cards would land in, nearest, until the place they would land shows
+   * whole.
+   */
+  private showPlace(behavior: ScrollBehavior) {
+    const drag = this.drag;
+    const list = drag && this.lists.get(drag.to.column);
+    if (!drag || !list) return;
+    const slot = list.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    const by = slot ? offView(list, slot) : undefined;
+    // A column the app lays out scrolls itself, to the place's row; one not drawn is out of view.
+    const reveal = this.reveal.get(drag.to.column);
+    if (reveal) {
+      if (by !== 0) reveal(drag.to.index);
+    } else if (by) list.scrollTo({ top: list.scrollTop + by, behavior });
   }
 
   /** The click a drag's release would fire on what lies under it. */
@@ -585,13 +760,13 @@ class Engine {
   private drop() {
     const drag = this.drag;
     if (!drag) return;
-    const { columns, onMove } = this.rules;
-    const next = moveCards(columns, drag.ids, drag.to);
-    if (!sameBoard(columns, next)) {
-      this.saying = { ids: drag.ids };
-      onMove({ ids: [...drag.ids], to: drag.to });
-    }
-    this.settle();
+    const { columns } = this.rules;
+    const moves = isMove(columns, drag.ids, drag.to);
+    if (moves) this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
+    // A column that keeps its own order may have opened the place out of view.
+    const sorted =
+      columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined;
+    this.settle(moves && sorted);
   }
 
   private cancel() {
@@ -604,7 +779,7 @@ class Engine {
   }
 
   /** Glides the copy into the open place, then puts the cards back on the board. */
-  private settle() {
+  private settle(reveal = false) {
     const drag = this.drag;
     if (!drag) return;
     if (drag.frame !== undefined)
@@ -619,8 +794,11 @@ class Engine {
         this.rules.setDrag(null);
       }
     };
-    // After the render that puts the open place where the cards land.
+    // After the render that puts the open place where the cards land, which a quick release
+    // can come before.
     requestAnimationFrame(() => {
+      // So the copy glides into a place in view.
+      if (reveal) this.showPlace("instant");
       const slot = this.root?.querySelector<HTMLElement>(
         "[data-slot=board-placeholder]",
       );
@@ -644,62 +822,121 @@ class Engine {
 
   key(id: string, step: BoardStep) {
     if (this.drag || !this.movable(id)) return;
-    const { columns, onMove } = this.rules;
+    const { columns } = this.rules;
     const ids = this.carried(id);
     const to = stepCards(columns, id, ids, step);
-    if (!to) return;
-    const next = moveCards(columns, ids, to);
-    if (sameBoard(columns, next)) return;
-    this.focusing = id;
-    this.saying = { ids };
-    onMove({ ids, to });
+    if (!to || !isMove(columns, ids, to)) return;
+    this.hand({ ids, to }, this.nameFor(ids), id);
   }
 
-  /** The board's data changed: say where a move landed, and give the focus back. */
-  changed() {
+  /**
+   * The board's data changed: once it shows the last move handed over, say where it landed and
+   * give the focus back. A change that does not show it, the app's own or someone else's, says
+   * nothing and keeps the focus where the reader left it.
+   */
+  changed(before: readonly BoardColumnPlaces[]) {
+    const { columns, labels } = this.rules;
     const saying = this.saying;
-    this.saying = undefined;
-    if (saying) {
+    let id: string | undefined;
+    if (saying && this.shown(saying, columns)) {
+      this.saying = undefined;
       const [first] = saying.ids;
-      const at = first && placeOf(this.rules.columns, first, saying.ids);
-      const column = at && this.rules.columns.find((c) => c.id === at.column);
-      if (at && column) {
-        const { labels } = this.rules;
-        const name =
-          saying.ids.length === 1
-            ? this.nameOf(first)
-            : labels.cards(saying.ids.length);
+      const column = columns.find((c) => c.id === saying.to.column);
+      if (first !== undefined && column)
         this.announce(
           labels.moved(
-            name,
+            saying.name,
             this.columnName(column.id),
             column.items.indexOf(first) + 1,
-            column.items.length,
+            column.count ?? column.items.length,
           ),
         );
-      }
+      const focusing = this.focusing;
+      this.focusing = undefined;
+      if (focusing && this.focusFree(focusing.id)) id = focusing.id;
     }
-    const id = this.focusing ?? this.dropped();
-    this.focusing = undefined;
-    const card = id && this.cards.get(id)?.el;
-    if (!card) return;
-    const target =
-      card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
-    target.focus({ preventScroll: false });
-    target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    id ??= this.dropped(before);
+    if (id !== undefined) this.giveFocus(id);
+  }
+
+  /**
+   * Gives the focus to card `id`'s link. A card its column has not drawn takes it once the app,
+   * asked through the column's `scrollToRow`, draws it, if the reader has not acted meanwhile.
+   */
+  private giveFocus(id: string) {
+    const card = this.cards.get(id)?.el;
+    if (card?.isConnected) return focusCard(card);
+    const doc = this.root?.ownerDocument;
+    if (!doc || (doc.activeElement && doc.activeElement !== doc.body)) return;
+    const column = this.rules.columns.find((each) => each.items.includes(id));
+    const reveal = column && this.reveal.get(column.id);
+    if (!column || !reveal) return;
+    this.await(id);
+    // Not dragging, a column's rows are its cards, one for one.
+    reveal(column.items.indexOf(id));
+  }
+
+  /** Waits for card `id` to be drawn, until the reader presses, types or puts the focus elsewhere. */
+  private await(id: string) {
+    this.forget();
+    const doc = this.root?.ownerDocument;
+    if (!doc) return;
+    const forget = () => this.forget();
+    const focusin = (e: FocusEvent) => {
+      const to = e.target as Node | null;
+      if (to === doc.body || (to && this.cards.get(id)?.el.contains(to)))
+        return;
+      this.forget();
+    };
+    doc.addEventListener("pointerdown", forget, true);
+    doc.addEventListener("keydown", forget, true);
+    doc.addEventListener("focusin", focusin, true);
+    this.awaiting = {
+      id,
+      off: () => {
+        doc.removeEventListener("pointerdown", forget, true);
+        doc.removeEventListener("keydown", forget, true);
+        doc.removeEventListener("focusin", focusin, true);
+      },
+    };
+  }
+
+  private forget() {
+    this.awaiting?.off();
+    this.awaiting = undefined;
+  }
+
+  /** The card awaited has been drawn: it takes the focus, still on the page. */
+  private arrived(card: HTMLElement) {
+    this.forget();
+    const doc = card.ownerDocument;
+    if (doc.activeElement && doc.activeElement !== doc.body) return;
+    focusCard(card);
+  }
+
+  /** Whether the focus is still the card's to take: on the page, or in the card itself. */
+  private focusFree(id: string) {
+    const doc = this.root?.ownerDocument;
+    const active = doc?.activeElement;
+    if (!doc || !active || active === doc.body) return true;
+    return this.cards.get(id)?.el.contains(active) ?? false;
   }
 
   /**
    * The card whose focus this change dropped to the page: a control in it, a menu's Move to say,
    * moved it to another column, which takes the card down with the element focused in it and
-   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays.
+   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays. A
+   * card only scrolled out of a column that draws the rows near its view took the focus with
+   * it, which is no move, and the column is not scrolled back to it.
    */
-  private dropped() {
+  private dropped(before: readonly BoardColumnPlaces[]) {
     const held = this.held;
     if (!held || held.el.isConnected) return;
     const doc = held.el.ownerDocument;
     if (doc.activeElement && doc.activeElement !== doc.body) return;
-    if (!this.cards.get(held.id)?.el.isConnected) return;
+    const drawn = this.cards.get(held.id)?.el.isConnected;
+    const now = columnOf(this.rules.columns, held.id);
+    if (!drawn && (!now || now.id === columnOf(before, held.id)?.id)) return;
     this.held = undefined;
     return held.id;
   }
@@ -749,6 +986,7 @@ class Engine {
   }
 
   destroy() {
+    this.forget();
     if (this.drag) {
       this.drag.ghost.remove();
       this.drag = undefined;
@@ -757,12 +995,42 @@ class Engine {
   }
 }
 
-/** How far a slide has an element from where it is laid out, read from its transform now. */
+/** Puts the focus on a card's link, and the card in view. */
+function focusCard(card: HTMLElement) {
+  const target =
+    card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
+  target.focus({ preventScroll: false });
+  target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+}
+
+const samePlace = (a: BoardPlace, b: BoardPlace) =>
+  a.column === b.column && a.index === b.index;
+
+/**
+ * How far `list` scrolls, nearest, to show `el` whole inside its padding: 0 when it shows, and
+ * to its top when it is taller than the room.
+ */
+function offView(list: HTMLElement, el: HTMLElement) {
+  const style = getComputedStyle(list);
+  const box = list.getBoundingClientRect();
+  const top =
+    box.top + list.clientTop + (Number.parseFloat(style.paddingTop) || 0);
+  const bottom =
+    box.top +
+    list.clientTop +
+    list.clientHeight -
+    (Number.parseFloat(style.paddingBottom) || 0);
+  const r = el.getBoundingClientRect();
+  if (r.top < top) return r.top - top;
+  if (r.bottom > bottom) return Math.min(r.bottom - bottom, r.top - top);
+  return 0;
+}
+
+/** How far a slide has an element from where it is laid out, read from its `translate` now. */
 function slidOf(el: HTMLElement) {
-  const { transform } = getComputedStyle(el);
-  if (!transform || transform === "none") return 0;
-  const m = /matrix\(([^)]+)\)/.exec(transform);
-  return m ? Number(m[1]?.split(",")[5] ?? 0) || 0 : 0;
+  const { translate } = getComputedStyle(el);
+  if (!translate || translate === "none") return 0;
+  return Number.parseFloat(translate.split(" ")[1] ?? "0") || 0;
 }
 
 // Literal, not built from shared strings: Tailwind only generates the classes it finds written
@@ -784,6 +1052,8 @@ interface BoardContextValue {
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
+/** Whether the cards stand in rows the app lays out, which the board puts in no order. */
+const RowsContext = React.createContext(false);
 const CardContext = React.createContext<{ id: string; name?: string } | null>(
   null,
 );
@@ -800,9 +1070,10 @@ function useBoard(part: string) {
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
  * card carries the others ticked with it. With `onSelectedChange`, a press on a card's box
  * dragged across other cards ticks them all, across columns, or unticks them from a ticked box;
- * the board scrolls a column at its top and foot and itself at its ends on the way. The
- * component changes no data: `onMove` hears each move, which `moveCards` applies. The board is
- * a group, named by its `aria-label`.
+ * the board scrolls a column at its top and foot and itself at its ends on the way. A column
+ * with `landsAt` keeps its own order: cards move into it, never within it. The component
+ * changes no data: `onMove` hears each move, which `moveCards` applies. The board is a group,
+ * named by its `aria-label`.
  */
 function Board({
   columns,
@@ -844,15 +1115,19 @@ function Board({
   });
 
   // After the render that moved the open place, before it is painted.
-  React.useLayoutEffect(() => engine.slide());
+  React.useLayoutEffect(() => {
+    engine.drawn = drag?.to ?? null;
+    engine.slide();
+  });
 
   const shape = JSON.stringify(columns.map((c) => [c.id, c.items]));
-  const last = React.useRef(shape);
+  const last = React.useRef({ shape, columns });
   React.useLayoutEffect(() => {
-    if (last.current === shape) return;
-    last.current = shape;
-    engine.changed();
-  }, [engine, shape]);
+    if (last.current.shape === shape) return;
+    const before = last.current.columns;
+    last.current = { shape, columns };
+    engine.changed(before);
+  }, [engine, shape, columns]);
 
   React.useEffect(() => {
     const root = engine.root;
@@ -1003,11 +1278,20 @@ function BoardColumnCount({
  * the place the cards would land, as tall as the card grabbed.
  */
 function BoardCards({
+  scrollToRow,
   className,
   children,
   ref,
   ...props
-}: React.ComponentProps<"ul">) {
+}: React.ComponentProps<"ul"> & {
+  /**
+   * For a column that draws only the rows near its view: brings row `index` of
+   * `useBoardRows` into view, so a card moved there can take the focus. With it the column
+   * lays out the rows `useBoardRows` gives, the place a drag opens as a `BoardPlaceholder`,
+   * and the board draws no place and orders no card in it.
+   */
+  scrollToRow?: (index: number) => void;
+}) {
   const { engine, drag } = useBoard("BoardCards");
   const column = React.useContext(ColumnContext);
   if (column === null)
@@ -1016,30 +1300,85 @@ function BoardCards({
     () => mergeRefs(engine.registerList(column), ref),
     [engine, column, ref],
   );
+  React.useLayoutEffect(() => {
+    if (!scrollToRow) return;
+    engine.reveal.set(column, scrollToRow);
+    return () => {
+      if (engine.reveal.get(column) === scrollToRow)
+        engine.reveal.delete(column);
+    };
+  });
+  const rows = scrollToRow !== undefined;
   const to = drag?.to?.column === column ? drag.to : null;
   return (
-    <ul
-      ref={register}
-      data-slot="board-cards"
-      data-open={to ? "" : undefined}
+    <RowsContext.Provider value={rows}>
+      <ul
+        ref={register}
+        data-slot="board-cards"
+        data-open={to ? "" : undefined}
+        className={cn(
+          // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
+          "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        {to && !rows && <BoardPlaceholder style={{ order: 2 * to.index }} />}
+      </ul>
+    </RowsContext.Provider>
+  );
+}
+
+/**
+ * The place a drag would land, as tall as what it carries: a `BoardCards` draws its own, and
+ * one with `scrollToRow` leaves it to the app to lay out among its rows.
+ */
+function BoardPlaceholder({
+  className,
+  style,
+  ...props
+}: React.ComponentProps<"li">) {
+  const { drag } = useBoard("BoardPlaceholder");
+  return (
+    <li
+      aria-hidden
+      data-slot="board-placeholder"
+      style={{ ...style, height: drag?.height ?? 0 }}
       className={cn(
-        // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
-        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
+        "shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted",
         className,
       )}
       {...props}
-    >
-      {children}
-      {to && drag && (
-        <li
-          aria-hidden
-          data-slot="board-placeholder"
-          style={{ order: 2 * to.index, height: drag.height }}
-          className="shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted"
-        />
-      )}
-    </ul>
+    />
   );
+}
+
+/** A row of a column's cards as `useBoardRows` gives it: a card, or the place a drag opens. */
+export type BoardRow =
+  | { type: "card"; id: string }
+  | { type: "place"; height: number };
+
+/**
+ * The rows of the `BoardColumn` it is called in, for a `BoardCards` with `scrollToRow`: the
+ * column's cards in order, less those a drag has lifted, and the place the drag would land
+ * among them, as tall as what it carries.
+ */
+function useBoardRows(): readonly BoardRow[] {
+  const board = React.useContext(BoardContext);
+  const column = React.useContext(ColumnContext);
+  if (!board || column === null)
+    throw new Error("useBoardRows must be inside a BoardColumn.");
+  const items = board.columns.find((each) => each.id === column)?.items;
+  const { drag } = board;
+  return React.useMemo(() => {
+    const rows: BoardRow[] = (items ?? [])
+      .filter((id) => !drag?.ids.includes(id))
+      .map((id) => ({ type: "card", id }));
+    if (drag?.to?.column === column)
+      rows.splice(drag.to.index, 0, { type: "place", height: drag.height });
+    return rows;
+  }, [items, drag, column]);
 }
 
 /** What an empty column shows; it gives way to the place a drag would land. */
@@ -1051,6 +1390,26 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
         "px-1 py-2 text-muted-foreground text-ui-sm group-data-open/board-cards:hidden",
         className,
       )}
+      {...props}
+    />
+  );
+}
+
+/**
+ * What stays at the foot of a column's cards, after every card and the place a drag opens: a
+ * `LoadMoreFooter`, say.
+ */
+function BoardCardsFooter({ style, ...props }: React.ComponentProps<"li">) {
+  const { columns } = useBoard("BoardCardsFooter");
+  const column = React.useContext(ColumnContext);
+  if (column === null)
+    throw new Error("BoardCardsFooter must be inside a BoardColumn.");
+  const count = columns.find((each) => each.id === column)?.items.length ?? 0;
+  // After the last card's order and the open place's, which a drag gives them.
+  return (
+    <li
+      data-slot="board-cards-footer"
+      style={{ ...style, order: 2 * count + 2 }}
       {...props}
     />
   );
@@ -1092,7 +1451,8 @@ function BoardCard({
   const lifted = drag?.ids.includes(id) ?? false;
   // While a drag is on, the cards are put in order around the open place by `order`, so the
   // tree stays as it is.
-  const at = drag ? placeOf(columns, id, drag.ids) : undefined;
+  const rows = React.useContext(RowsContext);
+  const at = drag && !rows ? placeOf(columns, id, drag.ids) : undefined;
   return (
     <li
       ref={register}
@@ -1175,10 +1535,19 @@ function BoardCardLink({
   ...props
 }: React.ComponentProps<"a"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "a";
+  const board = React.useContext(BoardContext);
+  const column = React.useContext(ColumnContext);
+  // A column that keeps its own order takes no step up or down.
+  const sorted =
+    board?.columns.find((each) => each.id === column)?.landsAt !== undefined;
   return (
     <Comp
       data-slot="board-card-link"
-      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+      aria-keyshortcuts={
+        sorted
+          ? "Alt+ArrowLeft Alt+ArrowRight"
+          : "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+      }
       draggable={false}
       className={cn(
         "min-w-0 font-semibold text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
@@ -1270,9 +1639,12 @@ export {
   BoardCardLink,
   BoardCardSelect,
   BoardCards,
+  BoardCardsFooter,
   BoardColumn,
   BoardColumnCount,
   BoardColumnEmpty,
   BoardColumnHeader,
   BoardColumnTitle,
+  BoardPlaceholder,
+  useBoardRows,
 };
