@@ -455,6 +455,11 @@
     --color-tint-held: --theme(--color-tint-held inline);
     --color-tint-chosen: --theme(--color-tint-chosen inline);
     --color-reversed: --theme(--color-reversed inline);
+    --color-intent-edge: --theme(--color-intent-edge inline);
+    --color-intent-tint: --theme(--color-intent-tint inline);
+    --color-intent-wash: --theme(--color-intent-wash inline);
+    --color-intent-ink: --theme(--color-intent-ink inline);
+    --color-intent-reversed: --theme(--color-intent-reversed inline);
     --color-sidebar-ring: --theme(--color-sidebar-ring inline);
     --color-sidebar-border: --theme(--color-sidebar-border inline);
     --color-sidebar-accent-foreground: --theme(
@@ -685,6 +690,11 @@
     --share-tint-hover: 20%;
     --share-tint-held: 26%;
     --share-tint-chosen: 22%;
+    /* How much of its status colour a frame or a card in an intent lays
+       under what it holds: a wash, fainter than the tint its lid or header
+       takes, so what is read inside keeps the contrast it has on a card.
+       The same on dark. */
+    --share-wash: 5%;
     --tint-ink-least: 0;
     --tint-ink-most: 0.4;
     /* How the primary's face moves under the pointer and held down. */
@@ -968,6 +978,32 @@
      colour parts from it by 4.5:1 or more. */
   --color-reversed: oklch(
     from var(--primary) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+  );
+  /* A frame or a card in an intent (`Frame`, `Card`), drawn from the status
+     colour it sets as --intent by the primary's own mixes: its edge, the
+     tint of its lid or header, the wash under what it holds, the ink of the
+     words on the tint, and words reversed out of the colour. The colour is
+     the part's own, not the primary, which the buttons and links inside
+     keep. Worked out where --intent is set, so only through a utility:
+     declared on a root of its own, below, it is worked out where no
+     --intent is, and a var() of it draws nothing. */
+  --color-intent-edge: color-mix(in oklab, var(--intent) 45%, var(--card));
+  --color-intent-tint: color-mix(
+    in oklab,
+    var(--intent) var(--share-tint),
+    var(--card)
+  );
+  --color-intent-wash: color-mix(
+    in oklab,
+    var(--intent) var(--share-wash),
+    var(--card)
+  );
+  --color-intent-ink: oklch(
+    from color-mix(in oklab, var(--intent), var(--foreground) 35%)
+      clamp(var(--tint-ink-least), l, var(--tint-ink-most)) c h
+  );
+  --color-intent-reversed: oklch(
+    from var(--intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
   );
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
