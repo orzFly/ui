@@ -5,7 +5,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { type ReactNode, useState } from "react";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,6 +42,7 @@ function Example({
   landsAt,
   count,
   drawn,
+  card,
   initialSelected = [],
   onSelectedChange,
   selectable = true,
@@ -60,6 +61,8 @@ function Example({
   count?: Record<string, number>;
   /** Whether a column draws a card, as one that draws only those near its view does not. */
   drawn?: (column: string, id: string) => boolean;
+  /** More props for a card, as an app that places its cards itself gives them. */
+  card?: (id: string) => { className?: string; style?: CSSProperties };
   initialSelected?: string[];
   /** Hears each change of the ticks, which the example holds. */
   onSelectedChange?: (selected: string[]) => void;
@@ -117,7 +120,7 @@ function Example({
             {column.items
               .filter((id) => drawn?.(column.id, id) ?? true)
               .map((id) => (
-                <BoardCard key={id} id={id} data-testid={id}>
+                <BoardCard key={id} id={id} data-testid={id} {...card?.(id)}>
                   <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
                   <BoardCardSelect id={id} />
                   {inside?.(id, move)}
@@ -753,6 +756,70 @@ describe("Board saying a move", () => {
     render(<Example count={{ doing: 729 }} />);
     fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
     expect(said()).toBe("Card a moved to Doing, 1 of 729");
+  });
+});
+
+describe("Board slide", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+
+  it("slides the cards the open place moves on their translate, leaving the app's transform be", async () => {
+    const set = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+    render(
+      <Example
+        card={(id) =>
+          id === "c" ? { style: { transform: "translateY(120px)" } } : {}
+        }
+      />,
+    );
+    grab("a", 100, 70);
+    // Past c's middle: b and c move up a place.
+    await pointer("pointermove", 100, 200);
+    const c = screen.getByTestId("c");
+    expect(placeholder("todo")?.style.order).toBe("4");
+    expect(set).toHaveBeenCalledWith("translate", "0 48px");
+    expect(c.hasAttribute("data-shifting")).toBe(true);
+    expect(c.style.transform).toBe("translateY(120px)");
+    act(() => {
+      vi.advanceTimersByTime(200);
+    });
+    expect(c.hasAttribute("data-shifting")).toBe(false);
+    expect(c.style.transform).toBe("translateY(120px)");
+    await pointer("pointerup", 100, 200);
+  });
+
+  it("lifts a copy that stands under the pointer, wherever the app placed the card", async () => {
+    render(
+      <Example
+        card={(id) =>
+          id === "a"
+            ? {
+                className: "absolute",
+                style: { position: "absolute", transform: "translateY(300px)" },
+              }
+            : {}
+        }
+      />,
+    );
+    grab("a", 100, 70);
+    await pointer("pointermove", 100, 200);
+    const copy = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost] [data-slot=board-card]",
+    );
+    expect(copy?.style.position).toBe("relative");
+    expect(copy?.style.transform).toBe("none");
+    await pointer("pointerup", 100, 200);
   });
 });
 

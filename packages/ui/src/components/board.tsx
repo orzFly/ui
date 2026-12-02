@@ -170,6 +170,11 @@ class Engine {
   readonly cards = new Map<string, Registered>();
   readonly columns = new Map<string, Registered>();
   readonly lists = new Map<string, HTMLElement>();
+  /**
+   * The place the board last drew open, which the cards' layout shows: the lifted cards' own
+   * until the render that opens it.
+   */
+  drawn: BoardPlace | null = null;
   press: Press | undefined;
   drag: Drag | undefined;
   /** A card moved by key, to take the focus back once the board shows the move. */
@@ -421,6 +426,7 @@ class Engine {
       height,
       name: this.nameFor(ids),
     };
+    this.drawn = own;
     root.ownerDocument.getSelection()?.removeAllRanges();
     root.setAttribute("data-dragging", "");
     this.swallowClick();
@@ -453,10 +459,11 @@ class Engine {
       const from = first.get(id);
       if (from === undefined || el.hasAttribute("data-dragging")) continue;
       el.removeAttribute("data-shifting");
-      el.style.removeProperty("transform");
+      // `translate`, which composes with a `transform` the app places the card by.
+      el.style.removeProperty("translate");
       const by = from - el.getBoundingClientRect().top;
       if (Math.abs(by) < 0.5) continue;
-      el.style.setProperty("transform", `translateY(${by}px)`);
+      el.style.setProperty("translate", `0 ${by}px`);
       moving.push(el);
     }
     if (moving.length === 0) return;
@@ -464,7 +471,7 @@ class Engine {
     this.root?.getBoundingClientRect();
     for (const el of moving) {
       el.setAttribute("data-shifting", "");
-      el.style.removeProperty("transform");
+      el.style.removeProperty("translate");
     }
     clearTimeout(this.shifting);
     this.shifting = setTimeout(() => {
@@ -488,6 +495,15 @@ class Engine {
       copy.style.boxShadow =
         "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
     copy.style.removeProperty("order");
+    // Wherever the app places the card, its copy stands in the overlay under the pointer.
+    // `relative` is the card's own, which its link's hit area stretches over.
+    Object.assign(copy.style, {
+      position: "relative",
+      inset: "auto",
+      transform: "none",
+      translate: "none",
+      margin: "0",
+    });
     // A copy, not the card: nothing in it answers for the card's id or a test's handle on it.
     for (const el of [copy, ...copy.querySelectorAll("*")]) {
       el.removeAttribute("id");
@@ -573,20 +589,42 @@ class Engine {
     if (!drag) return [];
     const stay = column.items.filter((id) => !drag.ids.includes(id));
     // The open place pushes the cards after it down; their middles are read where they stood
-    // without it, so the place does not chase the pointer.
+    // without it, so the place does not chase the pointer. The cards stand where the last
+    // render put them, around the place it drew, which a newer target may not have reached.
+    const drawn = this.drawn;
     const open =
-      drag.to.column === column.id ? drag.to.index : Number.POSITIVE_INFINITY;
-    const list = this.lists.get(column.id);
-    const gap = list
-      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
-      : 0;
+      drawn?.column === column.id ? drawn.index : Number.POSITIVE_INFINITY;
+    const by = open < stay.length ? this.opened(column.id, stay[open]) : 0;
     return stay.map((id, i) => {
       const el = this.cards.get(id)?.el;
       if (!el) return Number.POSITIVE_INFINITY;
       const r = el.getBoundingClientRect();
       const mid = r.top - slidOf(el) + r.height / 2;
-      return i >= open ? mid - drag.height - gap : mid;
+      return i >= open ? mid - by : mid;
     });
+  }
+
+  /**
+   * How far the open place in `column` pushes down `next`, the card after it: from the place's
+   * top to the card's as laid out, which takes in a gap the app sets apart from the column's
+   * own; the place's height and the column's gap while it is not drawn there.
+   */
+  private opened(column: string, next: string | undefined) {
+    const list = this.lists.get(column);
+    const slot = list?.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    const card = next === undefined ? undefined : this.cards.get(next)?.el;
+    if (slot && card)
+      return (
+        card.getBoundingClientRect().top -
+        slidOf(card) -
+        slot.getBoundingClientRect().top
+      );
+    const gap = list
+      ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
+      : 0;
+    return (this.drag?.height ?? 0) + gap;
   }
 
   /**
@@ -904,12 +942,11 @@ function offView(list: HTMLElement, el: HTMLElement) {
   return 0;
 }
 
-/** How far a slide has an element from where it is laid out, read from its transform now. */
+/** How far a slide has an element from where it is laid out, read from its `translate` now. */
 function slidOf(el: HTMLElement) {
-  const { transform } = getComputedStyle(el);
-  if (!transform || transform === "none") return 0;
-  const m = /matrix\(([^)]+)\)/.exec(transform);
-  return m ? Number(m[1]?.split(",")[5] ?? 0) || 0 : 0;
+  const { translate } = getComputedStyle(el);
+  if (!translate || translate === "none") return 0;
+  return Number.parseFloat(translate.split(" ")[1] ?? "0") || 0;
 }
 
 // Literal, not built from shared strings: Tailwind only generates the classes it finds written
@@ -992,7 +1029,10 @@ function Board({
   });
 
   // After the render that moved the open place, before it is painted.
-  React.useLayoutEffect(() => engine.slide());
+  React.useLayoutEffect(() => {
+    engine.drawn = drag?.to ?? null;
+    engine.slide();
+  });
 
   const shape = JSON.stringify(columns.map((c) => [c.id, c.items]));
   const last = React.useRef(shape);
