@@ -19,6 +19,7 @@ export const meta = {
     "ui/Primitives/SegmentedControl",
     "ui/Primitives/InfoPopover",
     "ui/Primitives/List",
+    "ui/Primitives/Table",
     "ui/FilterMenu",
     "ui/QueryBox",
     "ui/Reorder",
@@ -145,7 +146,8 @@ comes first in the DOM decides nothing.
   apart, and is at least {touchSpacing}px wide.
 - An `InfoPopover`'s (i) keeps the room above and below it, so the line of the label it stands after
   is {touchSpacing}px tall.
-- A `ListItem` that holds a control or is one, a menu's item and a tree's row are at least
+- A `ListItem` that holds a control or is one, a `Table` row that holds one (a box, a select, a
+  button, a field, a `TableRowLink`), a menu's item and a tree's row are at least
   {touchSpacing}px tall, so their targets stand that far from the next row's; a `RadioGroup` spaces
   its rows the same.
 - A strip of small controls along the edge of a box that clips, such as a `Card` header that

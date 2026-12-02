@@ -277,13 +277,16 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
       className={cn(
         // Under raymond a row is as tight as what it holds. A checkbox or
         // radio alone in the cell sits on a line no taller than itself, which
-        // the row centres as it would the box. On touch a row it is in is as
-        // tall as its hit area, and at the table's edge a control sits in by
-        // the rest of one, what the style's box leaves of the touch spacing,
-        // since the table's scroller clips: picking rows is what such a
-        // table is for. An icon button's own margin leaves that room. A row
-        // whose name is a TableRowLink is as tall as that link's hit area.
-        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:has-[[data-slot=table-row-link]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",
+        // the row centres as it would the box. On touch a row that holds a
+        // control (a box, a select, a button, a field, a TableRowLink) is at
+        // least as tall as the control's hit area, so the hit areas of rows
+        // one above the other never meet: a cell's height is its least, so
+        // the row still grows with what it holds, as a list's min-h-touch
+        // lets it. At the table's edge a box sits in by the rest of its hit
+        // area, what the style's box leaves of the touch spacing, since the
+        // table's scroller clips: picking rows is what such a table is for.
+        // An icon button's own margin leaves that room.
+        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",
         "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:align-top group-data-[purpose=prose]/table:whitespace-normal raymond:group-data-[purpose=prose]/table:py-1",
         className,
       )}

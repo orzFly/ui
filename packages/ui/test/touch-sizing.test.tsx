@@ -521,7 +521,7 @@ describe("touch sizes", () => {
     // words' width as its least and never be cut at all.
     expect(classes).toContain("touch:min-w-0");
     expect(classesOf(link.closest("td") as Element)).toContain(
-      "touch:has-[[data-slot=table-row-link]]:h-touch",
+      "touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch",
     );
   });
 

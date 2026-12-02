@@ -1,6 +1,14 @@
 import { Badge } from "@orz/ui/components/badge";
+import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@orz/ui/components/select";
 import {
   Table,
   TableBody,
@@ -16,6 +24,7 @@ import {
 } from "@orz/ui/components/table";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { EllipsisIcon } from "lucide-react";
 import { withHeight, withWidth } from "./decorators.tsx";
 
 const ROWS = [
@@ -438,6 +447,54 @@ export const RadiosInAForm: Story = {
             </TableCell>
             <TableCell>{row.name}</TableCell>
             <TableCell>{row.status}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
+
+/**
+ * A small select and a `⋯` in each row, beside a one-line name: on touch each row is as tall as
+ * its controls' hit areas, so the selects of rows one above the other never share a tap.
+ */
+export const ControlsInRows: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <Table {...args}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+          <TableHead>
+            <span className="sr-only">Actions</span>
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {ROWS.map((row) => (
+          <TableRow key={row.name}>
+            <TableCell className="w-full">{row.name}</TableCell>
+            <TableCell>
+              <Select defaultValue={row.status}>
+                <SelectTrigger size="sm" aria-label={`Status of ${row.name}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Ready">Ready</SelectItem>
+                  <SelectItem value="Planned">Planned</SelectItem>
+                </SelectContent>
+              </Select>
+            </TableCell>
+            <TableCell className="text-right">
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Actions for ${row.name}`}
+              >
+                <EllipsisIcon />
+              </Button>
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>

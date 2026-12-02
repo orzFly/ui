@@ -26,6 +26,13 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "../src/components/segmented-control.tsx";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "../src/components/select.tsx";
 import { SelectionBar } from "../src/components/selection-bar.tsx";
 import {
   Table,
@@ -60,6 +67,9 @@ function touchTokens(): string {
     .replace(/ \)/g, ")");
 }
 
+// What makes a table row holding a control, of any kind, a hit area tall on touch.
+const CONTROL_ROW =
+  "touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch";
 describe("touch tokens", () => {
   it("make P, the touch spacing, 36px, in px and in no style's hands", () => {
     const start = THEME.indexOf("@theme static {");
@@ -316,15 +326,56 @@ describe("room on touch", () => {
         </TableBody>
       </Table>,
     );
-    for (const name of ["Select all", "Select one"]) {
+    for (const [name, tall] of [
+      ["Select all", "touch:has-[>[role=checkbox],>[role=radio]]:h-touch"],
+      ["Select one", CONTROL_ROW],
+    ]) {
       const cell = screen.getByRole("checkbox", { name }).parentElement;
       expect(classesOf(cell as Element), name).toEqual(
         expect.arrayContaining([
-          "touch:has-[>[role=checkbox],>[role=radio]]:h-touch",
+          tall,
           "touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)]",
           "raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         ]),
       );
+    }
+  });
+
+  // A small select in a row of one line drew rows shorter than its hit area,
+  // so the selects of rows one above the other shared a tap.
+  it("makes a Table row with any control a hit area tall, and leaves a row of text as it is", () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell data-testid="text">Ready</TableCell>
+            <TableCell data-testid="select">
+              <Select defaultValue="a">
+                <SelectTrigger size="sm" aria-label="Status">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="a">A</SelectItem>
+                </SelectContent>
+              </Select>
+            </TableCell>
+            <TableCell data-testid="button">
+              <Button size="icon-sm" aria-label="Actions" />
+            </TableCell>
+            <TableCell data-testid="link-button">
+              <Button asChild size="sm">
+                <a href="#open">Open</a>
+              </Button>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const has = /^touch:has-\[(.*)\]:h-touch$/.exec(CONTROL_ROW)?.[1];
+    for (const id of ["text", "select", "button", "link-button"]) {
+      const cell = screen.getByTestId(id);
+      expect(classesOf(cell), id).toContain(CONTROL_ROW);
+      expect(cell.matches(`:has(${has})`), id).toBe(id !== "text");
     }
   });
 
