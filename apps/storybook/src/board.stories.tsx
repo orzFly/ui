@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { argsUpdater } from "./args.ts";
 
 /** Pull requests waiting on someone, a column for each stage. */
-const CARDS: Record<string, { title: string; label: string }> = {
+const PULLS: Record<string, { title: string; label: string }> = {
   "pr-81": { title: "Retry a failed fetch once", label: "bug" },
   "pr-79": { title: "Fold diacritics in the filter menu", label: "feature" },
   "pr-77": { title: "Smaller font files", label: "perf" },
@@ -27,9 +27,28 @@ const CARDS: Record<string, { title: string; label: string }> = {
   "pr-66": { title: "Tag a release from the mirror", label: "chore" },
 };
 const STAGES: Record<string, string> = {
+  triage: "Triage",
   draft: "Draft",
   review: "In review",
+  testing: "Testing",
   merging: "Merging",
+  shipped: "Shipped",
+};
+
+/** Six stages of eight pull requests each: taller than the pane, and wider. */
+const LONG = Object.keys(STAGES).map((stage, s) => ({
+  id: stage,
+  items: Array.from({ length: 8 }, (_, i) => `pr-${200 + s * 8 + i}`),
+}));
+const PULLED = Object.values(PULLS);
+const CARDS: Record<string, { title: string; label: string }> = {
+  ...PULLS,
+  ...Object.fromEntries(
+    LONG.flatMap((column) => column.items).map((id, i) => [
+      id,
+      PULLED[i % PULLED.length] ?? { title: id, label: "chore" },
+    ]),
+  ),
 };
 const COLUMNS = [
   { id: "draft", items: ["pr-81", "pr-79", "pr-77"] },
@@ -120,7 +139,11 @@ type Story = StoryObj<typeof meta>;
  */
 export const Playground: Story = {};
 
-/** Ticked cards go together: grab one of them and the rest follow, stacked under it. */
+/**
+ * Ticked cards go together: grab one of them and the rest follow, stacked under it. Press a
+ * card's box and drag across others to tick each one the pointer crosses, in any column; from a
+ * ticked box, the drag unticks them.
+ */
 export const Selected: Story = {
   args: { selected: ["pr-81", "pr-77"] },
 };
@@ -134,4 +157,14 @@ export const EmptyColumn: Story = {
       { id: "merging", items: [] },
     ],
   },
+};
+
+/**
+ * Columns taller than the pane, and a board wider: a sweep held at a column's foot scrolls it
+ * down, and one resting at the board's end scrolls the board sideways, ticking the cards they
+ * bring in.
+ */
+export const LongColumns: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { columns: LONG },
 };

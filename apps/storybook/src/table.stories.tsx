@@ -9,9 +9,12 @@ import {
   TableFooter,
   TableHead,
   TableHeader,
+  TableHeadSelect,
   TableRow,
   TableRowLink,
+  TableRowSelect,
 } from "@orz/ui/components/table";
+import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 
 const ROWS = [
@@ -95,6 +98,121 @@ export const CurrentAndSelected: Story = {
       </TableBody>
     </Table>
   ),
+};
+
+const SELECTION = `import { useSelection } from "@orz/ui/hooks/use-selection";
+
+function Packages({ rows }: { rows: Row[] }) {
+  const selection = useSelection(rows.map((row) => row.name));
+  return (
+    <Table selection={selection}>
+      <TableHeader>
+        <TableRow>
+          <TableHead className="w-8">
+            <TableHeadSelect />
+          </TableHead>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((row) => (
+          <TableRow key={row.name} value={row.name}>
+            <TableCell>
+              <TableRowSelect aria-label={\`Select \${row.name}\`} />
+            </TableCell>
+            <TableCell>{row.name}</TableCell>
+            <TableCell>{row.status}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  );
+}`;
+
+/**
+ * `selection` from `useSelection`, a `value` on each row and its `TableRowSelect`: click a box,
+ * Shift-click another for the run between, or press a box and drag down the others to tick each
+ * row the pointer crosses, from a ticked box to untick them. The header's `TableHeadSelect`
+ * ticks the rest, then none.
+ */
+export const Selection: Story = {
+  parameters: { docs: { source: { code: SELECTION, language: "tsx" } } },
+  render: function Render(args) {
+    const selection = useSelection(ROWS.map((row) => row.name));
+    return (
+      <Table {...args} selection={selection}>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-8">
+              <TableHeadSelect />
+            </TableHead>
+            <TableHead>Package</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {ROWS.map((row) => (
+            <TableRow key={row.name} value={row.name}>
+              <TableCell>
+                <TableRowSelect aria-label={`Select ${row.name}`} />
+              </TableCell>
+              <TableCell>{row.name}</TableCell>
+              <TableCell>{row.status}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  },
+};
+
+const MANY = Array.from({ length: 40 }, (_, i) => ({
+  name: `@orz/ui-${String(i + 1).padStart(2, "0")}`,
+  status: i % 3 === 0 ? "Ready" : "Planned",
+}));
+
+// The table's own container scrolls, as one filling an app's pane does, so its header sticks.
+const inAScroller: Decorator = (Story) => (
+  <div className="flex h-72 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1 *:data-[slot=table-container]:overflow-auto">
+    <Story />
+  </div>
+);
+
+/**
+ * A sweep held at the scroller's foot scrolls it on, ticking the rows it brings in; held at its
+ * top, the rows passing under the sticky header are ticked too.
+ */
+export const SelectionInScroller: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [inAScroller],
+  render: function Render(args) {
+    const selection = useSelection(MANY.map((row) => row.name));
+    return (
+      <Table {...args} selection={selection}>
+        <TableHeader className="sticky top-0 z-10">
+          <TableRow>
+            <TableHead className="w-8">
+              <TableHeadSelect />
+            </TableHead>
+            <TableHead>Package</TableHead>
+            <TableHead>Status</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {MANY.map((row) => (
+            <TableRow key={row.name} value={row.name}>
+              <TableCell>
+                <TableRowSelect aria-label={`Select ${row.name}`} />
+              </TableCell>
+              <TableCell>{row.name}</TableCell>
+              <TableCell>{row.status}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    );
+  },
 };
 
 /**

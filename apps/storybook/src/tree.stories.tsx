@@ -670,9 +670,10 @@ export const Menu: Story = {
 
 /**
  * `selectable`: the pointer on a row's icon draws a checkbox there, and a click on it selects the
- * row; Space toggles the focused row and Shift with the arrows extends from it. Dragging a
- * selected row takes the whole selection along, and so do Ctrl+X and the row's menu, whose
- * Select is how a touch screen starts.
+ * row; a press on it dragged down the icons selects every row it crosses, from a selected row
+ * deselects them. Space toggles the focused row and Shift with the arrows extends from it.
+ * Dragging a selected row takes the whole selection along, and so do Ctrl+X and the row's menu,
+ * whose Select is how a touch screen starts.
  */
 export const Selection: Story = {
   args: {
