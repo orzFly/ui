@@ -63,13 +63,67 @@ const RAYMOND_CLASSES = [
   ),
 ];
 const PLAIN_CLASSES = ["bg-muted", "flex", "dark:bg-input/30"];
+/** Every class in the packages and the apps that names a scroll bar part, under any variant. */
+const SCROLL_BAR_CLASSES = [
+  ...new Set(
+    globSync("{packages,apps}/*/src/**/*.{ts,tsx}", { cwd: ROOT }).flatMap(
+      (file) =>
+        [
+          ...readFileSync(join(ROOT, file), "utf8").matchAll(
+            /[^\s"'`]*::-webkit-scrollbar[^\s"'`]*/g,
+          ),
+        ].map(([name]) => name),
+    ),
+  ),
+];
 
 async function build(raymond: "none" | "after-ui" | "last") {
   const compiler = await compile(siteImports(raymond), {
     base: dirname(SITE_CSS),
     loadStylesheet,
   });
-  return compiler.build([...RAYMOND_CLASSES, ...PLAIN_CLASSES]);
+  return compiler.build([
+    ...RAYMOND_CLASSES,
+    ...PLAIN_CLASSES,
+    ...SCROLL_BAR_CLASSES,
+  ]);
+}
+
+/** Every style rule whose selector names a scroll bar part, with the preludes around it. */
+function scrollBarRules(css: string) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const around: string[] = [];
+  const rules: { selector: string; around: string[] }[] = [];
+  let head = "";
+  let quote = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "\\") {
+      // An escape, a class's `\'` among them, in a string or out of one.
+      head += c + text[++i];
+    } else if (quote) {
+      head += c;
+      if (c === quote) quote = "";
+    } else if (c === '"' || c === "'") {
+      quote = c;
+      head += c;
+    } else if (c === "{") {
+      const prelude = head.trim().replace(/\s+/g, " ");
+      if (prelude.includes("::-webkit-scrollbar")) {
+        rules.push({ selector: prelude, around: [...around] });
+      }
+      around.push(prelude);
+      head = "";
+    } else if (c === "}") {
+      around.pop();
+      head = "";
+    } else if (c === ";") {
+      head = "";
+    } else {
+      head += c;
+    }
+  }
+  return rules;
 }
 
 /** A class name as a selector, as Tailwind escapes it. */
@@ -116,6 +170,25 @@ describe("raymond opt-in", () => {
     expect(css).not.toContain("::before:is(");
     expect(css).not.toContain("::after:is(");
     expect(css).not.toContain(":scope:is(");
+  });
+
+  it("keeps the scroll bars off any root not wearing raymond", async () => {
+    // Chromium draws a bar of its own, at no width, on every element a
+    // ::-webkit-scrollbar selector matches, a style query around it unmet or
+    // not. So no such rule is under a style query, a variant's included, and
+    // raymond's own hold only within the nearest root wearing it.
+    const rules = scrollBarRules(await build("after-ui"));
+    expect(rules.length).toBeGreaterThanOrEqual(10);
+    for (const { selector, around } of rules) {
+      expect(around.join(" / "), selector).not.toContain("@container");
+      expect(
+        around.map((p) => p.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")")),
+        selector,
+      ).toContain(
+        '@scope ([data-style="raymond"]) to ([data-style]:not([data-style="raymond"]))',
+      );
+    }
+    expect(scrollBarRules(await build("none"))).toEqual([]);
   });
 
   it("keys raymond rules only through the variant", () => {

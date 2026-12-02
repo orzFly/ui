@@ -105,10 +105,19 @@ describe("raymond.css", () => {
       if (rule === tokenBlock) continue;
       // A part's look is its component's own raymond: classes. What is left
       // belongs to no component: the page's own text, a root of its own's
-      // included, and the scroll bars, under the variant as a part's look is.
-      // Selected text is the palette's selection pair.
-      if (rule.selector === "*") {
-        expect(rule.body).toMatch(/^@variant raymond \{ &::-webkit-scrollbar/);
+      // included, and the scroll bars. Selected text is the palette's
+      // selection pair.
+      if (rule.selector.startsWith("@scope")) {
+        // Never under the variant's style query: Chromium draws a bar of its
+        // own, at no width, wherever a ::-webkit-scrollbar selector matches,
+        // the query unmet or not. Scoped instead to the nearest raymond root,
+        // up to the next root wearing another style.
+        expect(
+          rule.selector.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"),
+        ).toBe(
+          '@scope ([data-style="raymond"]) to ([data-style]:not([data-style="raymond"]))',
+        );
+        expect(rule.body).toMatch(/^:scope, \* \{ &::-webkit-scrollbar \{/);
         for (const [, nested] of rule.body.matchAll(/(?:\{|\}) ([^{}]+) \{/g)) {
           expect(nested).toMatch(/^&::-webkit-scrollbar/);
         }

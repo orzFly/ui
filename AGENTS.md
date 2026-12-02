@@ -191,7 +191,10 @@ beside the theme. It is not a redesign of every surface.
   `[data-style]` selector. A new style adds the same three: the empty variant in `theme.css`, the
   real one atop its stylesheet (a style query on `--orz-style`, which its `[data-style="<id>"]`
   block sets, as raymond's is, so the nearest theme root decides), and its `<id>:` classes and
-  `@variant <id>` blocks. Apps and demos never
+  `@variant <id>` blocks. A scroll bar (`::-webkit-scrollbar`) is never under a variant or any
+  style query: Chromium draws a bar of its own, at no width, on every element such a selector
+  matches, the query unmet included. The style's stylesheet scopes it by selector instead, to the
+  nearest root wearing the style, as raymond.css does with `@scope`. Apps and demos never
   write a style's variant or `[data-style]` themselves: a look they need is a purpose in the
   library.
 - A surface sizes from what it holds: padding around its controls, not a fixed height (`py-2.5`,

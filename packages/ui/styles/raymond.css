@@ -195,12 +195,21 @@
    and its highlight, a raised thumb, and raised arrow buttons that sink
    while held. The arrows are drawn in black, as Windows 2000 draws them: an
    image cannot read a palette's colours. An element that sets
-   scrollbar-width or scrollbar-color keeps the browser's own. Under the
-   variant, as a part's raymond: classes are, so a default root of its own
-   inside a raymond page keeps the browser's. */
+   scrollbar-width or scrollbar-color keeps the browser's own.
+
+   Not under the variant: Chromium draws a scroll bar of its own on any
+   element a ::-webkit-scrollbar rule's selector matches, even where the
+   variant's style query is unmet, and there, with no width set, it draws none
+   at all. So the selector itself holds only under raymond: scoped to a root
+   wearing it, up to the next root wearing another, so a default root of its
+   own inside a raymond page keeps the browser's, and a raymond one inside
+   that draws raymond's again, as the variant would. */
 @layer base {
-  * {
-    @variant raymond {
+  @scope ([data-style="raymond"]) to (
+    [data-style]:not([data-style="raymond"])
+  ) {
+    :scope,
+    * {
       &::-webkit-scrollbar {
         width: 16px;
         height: 16px;
