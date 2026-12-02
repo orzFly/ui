@@ -3,6 +3,8 @@ import {
   boardOrder,
   columnAt,
   dropIndex,
+  isMove,
+  landingOf,
   moveCards,
   placeOf,
   sameBoard,
@@ -46,6 +48,78 @@ describe("moveCards", () => {
     expect(
       sameBoard(moveCards(BOARD, ["a"], { column: "nope", index: 0 }), BOARD),
     ).toBe(true);
+  });
+});
+
+describe("moveCards in columns with their own order", () => {
+  it("keeps a column's landsAt and count on the column it returns", () => {
+    const sorted = [
+      { id: "todo", items: ["a", "b"] },
+      { id: "done", items: ["c"], landsAt: 0, count: 40 },
+    ];
+    expect(moveCards(sorted, ["a"], { column: "done", index: 0 })[1]).toEqual({
+      id: "done",
+      items: ["a", "c"],
+      landsAt: 0,
+      count: 40,
+    });
+  });
+});
+
+describe("landingOf", () => {
+  const done = (landsAt?: number | ((ids: readonly string[]) => number)) => ({
+    id: "done",
+    items: ["x", "y", "z"],
+    landsAt,
+  });
+
+  it("takes a number, or what a function of the cards moved returns", () => {
+    expect(landingOf(done(1), ["a"])).toBe(1);
+    const at = (ids: readonly string[]) => ids.length;
+    const heard: (readonly string[])[] = [];
+    expect(
+      landingOf(
+        done((ids) => {
+          heard.push(ids);
+          return at(ids);
+        }),
+        ["a", "b"],
+      ),
+    ).toBe(2);
+    expect(heard).toEqual([["a", "b"]]);
+  });
+
+  it("holds the index to the cards that stay", () => {
+    expect(landingOf(done(9), ["a"])).toBe(3);
+    expect(landingOf(done(9), ["x"])).toBe(2);
+    expect(landingOf(done(-2), ["a"])).toBe(0);
+  });
+
+  it("is undefined for a column ordered by hand", () => {
+    expect(landingOf(done(), ["a"])).toBeUndefined();
+  });
+});
+
+describe("isMove", () => {
+  const SORTED = [
+    { id: "todo", items: ["a", "b", "c"] },
+    { id: "done", items: ["x", "y", "z"], landsAt: 0 },
+  ];
+
+  it("counts only a card coming in from outside a column with landsAt", () => {
+    expect(isMove(SORTED, ["z"], { column: "done", index: 0 })).toBe(false);
+    expect(isMove(SORTED, ["x", "z"], { column: "done", index: 0 })).toBe(
+      false,
+    );
+    expect(isMove(SORTED, ["a", "x"], { column: "done", index: 0 })).toBe(true);
+    expect(isMove(SORTED, ["a"], { column: "done", index: 0 })).toBe(true);
+  });
+
+  it("counts any change of place in a column ordered by hand", () => {
+    expect(isMove(SORTED, ["a"], { column: "todo", index: 0 })).toBe(false);
+    expect(isMove(SORTED, ["a"], { column: "todo", index: 2 })).toBe(true);
+    expect(isMove(SORTED, ["x"], { column: "todo", index: 0 })).toBe(true);
+    expect(isMove(SORTED, ["a"], { column: "nope", index: 0 })).toBe(false);
   });
 });
 
@@ -93,6 +167,41 @@ describe("stepCards", () => {
       column: "todo",
       index: 1,
     });
+  });
+});
+
+describe("stepCards in columns with their own order", () => {
+  const SORTED = [
+    { id: "todo", items: ["a", "b", "c"] },
+    { id: "doing", items: ["d", "e"], landsAt: 0 },
+    {
+      id: "done",
+      items: ["x", "y"],
+      landsAt: (ids: readonly string[]) => ids.length,
+    },
+  ];
+
+  it("goes a column over to where the column says cards land", () => {
+    expect(stepCards(SORTED, "c", ["c"], "right")).toEqual({
+      column: "doing",
+      index: 0,
+    });
+    expect(stepCards(SORTED, "e", ["e"], "right")).toEqual({
+      column: "done",
+      index: 1,
+    });
+    expect(stepCards(SORTED, "d", ["d"], "left")).toEqual({
+      column: "todo",
+      index: 0,
+    });
+  });
+
+  it("goes neither up nor down in a column with landsAt, gathered or not", () => {
+    expect(stepCards(SORTED, "d", ["d"], "down")).toBeUndefined();
+    expect(stepCards(SORTED, "e", ["e"], "up")).toBeUndefined();
+    const spread = [{ id: "doing", items: ["d", "e", "f"], landsAt: 0 }];
+    expect(stepCards(spread, "d", ["d", "f"], "up")).toBeUndefined();
+    expect(stepCards(spread, "d", ["d", "f"], "down")).toBeUndefined();
   });
 });
 

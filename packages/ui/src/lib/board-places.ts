@@ -2,6 +2,15 @@
 export interface BoardColumnPlaces {
   id: string;
   items: readonly string[];
+  /**
+   * Where cards moved into the column land, counting the cards that stay, or a function of the
+   * cards moved, in the board's order, that says. Set, the column keeps its own order: a drag
+   * into it opens that place wherever the pointer is, and scrolls it into view once the drag
+   * rests there; a drag within it keeps the card where it was, and Alt with ↑ or ↓ moves nothing.
+   */
+  landsAt?: number | ((ids: readonly string[]) => number);
+  /** How many cards the column holds in all, where `items` holds only those read so far. */
+  count?: number;
 }
 
 /** Where cards land: a column, and the index there counting the cards that stay. */
@@ -65,6 +74,21 @@ export function moveCards<C extends BoardColumnPlaces>(
   });
 }
 
+/**
+ * Where cards moved into a column that keeps its own order land, from its `landsAt`, held to
+ * the cards that stay; undefined for a column ordered by hand.
+ */
+export function landingOf(
+  column: BoardColumnPlaces,
+  ids: readonly string[],
+): number | undefined {
+  const { landsAt } = column;
+  if (landsAt === undefined) return undefined;
+  const at = typeof landsAt === "function" ? landsAt(ids) : landsAt;
+  const stay = column.items.filter((item) => !ids.includes(item)).length;
+  return Math.max(0, Math.min(at, stay));
+}
+
 /** Whether two boards hold the same cards in the same places. */
 export const sameBoard = (
   a: readonly BoardColumnPlaces[],
@@ -78,11 +102,27 @@ export const sameBoard = (
       column.items.every((item, k) => item === b[i]?.items[k]),
   );
 
+/**
+ * Whether taking `ids` to `to` moves anything: into a column with `landsAt`, only a card from
+ * outside it does, as the column keeps its own order.
+ */
+export function isMove(
+  columns: readonly BoardColumnPlaces[],
+  ids: readonly string[],
+  to: BoardPlace,
+) {
+  const target = columns.find((column) => column.id === to.column);
+  if (target?.landsAt !== undefined)
+    return ids.some((id) => !target.items.includes(id));
+  return !sameBoard(columns, moveCards(columns, ids, to));
+}
+
 export type BoardStep = "left" | "right" | "up" | "down";
 
 /**
  * Where a key press sends `ids` from the card `id`: a column over, at the index `id` holds
- * now, or a place up or down in its own column. Undefined at the board's or the column's end.
+ * now or the column's `landsAt`, or a place up or down in its own column. Undefined at the
+ * board's or the column's end, and up or down in a column with `landsAt`.
  */
 export function stepCards(
   columns: readonly BoardColumnPlaces[],
@@ -96,9 +136,12 @@ export function stepCards(
   if (step === "left" || step === "right") {
     const next = columns[at + (step === "left" ? -1 : 1)];
     if (!next) return undefined;
+    const landing = landingOf(next, ids);
+    if (landing !== undefined) return { column: next.id, index: landing };
     const stay = next.items.filter((item) => !ids.includes(item));
     return { column: next.id, index: Math.min(own.index, stay.length) };
   }
+  if (columns[at]?.landsAt !== undefined) return undefined;
   const stay = (columns[at]?.items ?? []).filter((item) => !ids.includes(item));
   // A selection spread over the column gathers at the card's place before it steps.
   const gathered =
