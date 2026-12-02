@@ -251,6 +251,9 @@ components:
   link-tile-current:
     backgroundColor: "{colors.tint}"
     textColor: "{colors.tint-ink}"
+  preview-card-picture:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.surface}"
   block:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.frame}"
@@ -379,8 +382,8 @@ Layered and light. The page sits a step darker than its modules, and every layer
 - **Pressed cue** (`pressed-cue`): a ghost button that is on (`aria-pressed`), and a toolbar's toggle that is on, is the held key, the held fill and held edge with the pressed shade, drawn by the part itself at rest and under the pointer. The older ring, `--pressed-cue` (`inset 0 0 0 1px` the held edge, `inset 0 1px 2px tint/16%`, dark tint 55%), is left to ui-codemirror's toolbar, its last user.
 - **Lift** (`--shadow-lift`: `0 1px 1.5px tint/40%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter; and a `Frame` set in a surface's flow, as a box shadow (`shadow-lift`). Dark: `0 1px 2px` tint 80%.
 - **Place** (`box-shadow: 0 1px 3px tint/10%`): a nav's current place, lifted a hair off its column. Dark: tint 40%.
-- **Surface** (`box-shadow: 0 2px 0 tint/9%, 0 4px 10px -2px tint/10%`): a card, an app's pane and a link card on the ground. A box set in a pane's flow is a `Frame` and casts only the lift.
-- **Surface hover** (`box-shadow: 0 3px 0 tint/12%, 0 7px 16px -2px tint/14%`): a link card under the pointer, lifted 1px.
+- **Surface** (`box-shadow: 0 2px 0 tint/9%, 0 4px 10px -2px tint/10%`): a card, an app's pane, a link card on the ground and a preview card's picture. A box set in a pane's flow is a `Frame` and casts only the lift.
+- **Surface hover** (`box-shadow: 0 3px 0 tint/12%, 0 7px 16px -2px tint/14%`): a link card, or a preview card's picture, under the pointer, lifted 1px.
 - **Menu** (`box-shadow: 0 3px 0 tint/10%, 0 8px 20px -4px tint/18%`): menus, selects, a row being dragged, an unnamed code block's floating chip.
 - **Overlay** (`box-shadow: 0 4px 0 tint/10%, 0 16px 36px -8px tint/24%`): dialogs, sheets, popovers, hover cards, toasts, a floating window and a completion list.
 
@@ -391,7 +394,7 @@ Here `tint/N%` is `color-mix(in oklab, var(--shadow-tint) N%, transparent)` and 
 
 **The Module Gap Rule.** A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module. A block in a document is a figure inside its module, not a module: it is lifted a hair, never cast on a surface shadow.
 
-**The Ground Rule.** A card stands on the ground, the page or an app's frame between its panes, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages. A board's lanes are the ground again, cut through their pane, so its cards stand on them.
+**The Ground Rule.** A card stands on the ground, the page or an app's frame between its panes, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages; one whose look is the point is a picture of the place, itself a card on the ground, its name under it. A board's lanes are the ground again, cut through their pane, so its cards stand on them.
 
 **The Page's Own Shadow Rule.** A shadow is never black or grey: it is the page's colour taken toward black, so it belongs to the theme it falls on.
 
@@ -434,6 +437,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 - **Intent:** a module whose point is how something stands takes `intent` (success, warning, danger), drawn as a block's: its edge 45% of the status colour, its header and footer the colour's tint (14%, 18% on dark) ruled off in that edge, its body a 5% wash of it handed down as the ground, the title, the marker and any quiet ink in the header and footer in the colour's ink. Raymond keeps the group box as it is and writes the legend and its marker in the status colour.
 - **Shadow Strategy:** the surface shadow (see Elevation & Depth); a link card lifts 1px to the surface-hover shadow under the pointer, over 100ms, and stays put under reduced motion.
 - **Link tile:** inside a surface a link to another place (`LinkCard variant="tile"`) is no card: the quiet fill, the surface's 2px corner, no edge or shadow; under the pointer its fill steps as a key's does and its title is underlined; the one open beside it takes the primary's tint and the tick in tint ink, as a nav's current place, since the state fill sits too close to the quiet fill to mark it.
+- **Preview card:** a link to another place whose look is the point (`PreviewCard`) is a picture of it standing on the ground: the picture a card, white in the rule with the 2px corner and the surface shadow, clipped to its corner and as tall as the picture at its own proportions; 8px under it the name in 13px medium ink, a few words on the look it wears beside the name in 12px quiet ink (going under it when the two do not fit), and one line of what the place is below in 12px quiet ink. The name is the link and its hit area covers the whole card. Under the pointer the picture lifts 1px to the surface-hover shadow over 100ms, staying put under reduced motion, and the name is underlined; the keyboard focus ring goes round the picture. Where what the place looks like is not what there is to say, the link is a link card. Under raymond it is Explorer's thumbnails view: the picture square in a 1px edge of the 3D shadow colour with no shadow, nothing lifts, the dotted focus rectangle goes round the name, and the words are in the window text, the name in regular weight.
 - **Board:** a board fills a pane, its columns lanes in the page's own colour with the surface's 2px corner and no edge, each headed by its name in semibold and its count in quiet ink. A card on it is a module in small: white, the rule, the 2px corner and the surface shadow, the surface-hover shadow under the pointer; 10 × 12px inside, its title a link in semibold ink and its tags dots, so the title leads. The one whose details are open stays white, lifted a step, with the tint's edge and the ink tick a nav marks its current place with; a tinted fill would sink it below the lane's grey; a ticked one the primary's edge, doubled by a 1px ring in it. Lifted, it floats a hair larger on the overlay shadow under the pointer, several stacked 5px and 10px behind it with their count in a primary pill, and the place it would land is held open by a dashed field-edge outline as tall as the card, into which it glides over 150ms when let go, the cards around it sliding as the place moves. Lanes share a wide pane up to 448px each before they leave room beside them. Under raymond a lane is a sunken well in the window colour, a card a raised face, a ticked one the highlight and the open one a dotted focus rectangle inside its bevel, and nothing glides.
 - **Border:** 1px rule, its own on every side.
 - **Internal Padding:** 12px, 8px small; the header pads to the same, so its title lines up with the content.
