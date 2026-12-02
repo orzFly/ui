@@ -21,7 +21,17 @@ export interface PageMeta {
    * page lists the demos that name it, so the link is written once, here.
    */
   guidelines?: DemoGuideline[];
+  /**
+   * A demo's: the look its picture on /demos/ wears; "site" for the one that leads, in the site's
+   * default theme, light and dark.
+   */
+  look?: DemoLook;
 }
+
+/** A demo picture's theme, its side and its style (`raymond`), or "site": see `PageMeta.look`. */
+export type DemoLook =
+  | "site"
+  | { theme: string; mode: "light" | "dark"; style?: string };
 
 /** A guideline a demo puts into practice, and where in the demo to see it. */
 export interface DemoGuideline {
