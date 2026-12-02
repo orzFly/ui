@@ -3,6 +3,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import { useQueryCompletion } from "../src/hooks/use-query-completion.ts";
+import { LOOK, LOOK_PROVIDERS } from "./command-fixture.ts";
 
 type Props = { value: string; providers: ValueProviders; enabled?: boolean };
 
@@ -222,5 +223,124 @@ describe("useQueryCompletion", () => {
     rerender({ value: "assignee:al", providers: { member: provider } });
     await act(() => vi.advanceTimersByTimeAsync(50));
     expect(search).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("useQueryCompletion · commands", () => {
+  function mountCommands(initial: Props & { caret?: number }) {
+    return renderHook(
+      ({ value, providers, enabled, caret }: Props & { caret?: number }) =>
+        useQueryCompletion({
+          schema: todouSchema,
+          value,
+          caret: caret ?? value.length,
+          providers,
+          commands: LOOK,
+          ...(enabled === undefined ? {} : { enabled }),
+        }),
+      { initialProps: initial },
+    );
+  }
+
+  it("offers the commands' names after a slash, and no keys", () => {
+    const { result } = mountCommands({ value: "/", providers: {} });
+    expect(texts(result)).toEqual([
+      "/theme <theme>",
+      "/mode <mode>",
+      "/note <text>",
+      "/dark",
+      "/light",
+    ]);
+    const narrowed = mountCommands({ value: "/th", providers: {} });
+    expect(texts(narrowed.result)).toEqual(["/theme <theme>"]);
+    // `harness:` would be a key's completion for `/ha`; a command line has none.
+    expect(
+      texts(mountCommands({ value: "/ha", providers: {} }).result),
+    ).toEqual([]);
+  });
+
+  it("offers an argument's values, narrowed by value and then by name", () => {
+    const { result } = mountCommands({
+      value: "/theme w",
+      providers: LOOK_PROVIDERS,
+    });
+    expect(texts(result)).toEqual(["windows-standard"]);
+    const byName = mountCommands({
+      value: "/theme stand",
+      providers: LOOK_PROVIDERS,
+    });
+    expect(texts(byName.result)).toEqual(["windows-standard"]);
+    expect(
+      texts(mountCommands({ value: "/mode ", providers: {} }).result),
+    ).toEqual(["auto", "light", "dark"]);
+  });
+
+  it("asks a search provider for an argument as it does for a value", async () => {
+    const { provider, search, calls } = searchProvider();
+    const { result } = mountCommands({
+      value: "/note sh",
+      providers: { note: provider },
+    });
+    expect(result.current.loading).toBe(true);
+    await act(() => vi.advanceTimersByTimeAsync(150));
+    expect(search).toHaveBeenCalledWith("sh", expect.any(AbortSignal));
+    await act(async () => calls[0]?.resolve([{ value: "ship it" }]));
+    expect(result.current.loading).toBe(false);
+    expect(texts(result)).toEqual(["ship it"]);
+    expect(result.current.completions[0]?.rows[0]?.apply).toEqual({
+      value: "/note ship it",
+      caret: 13,
+    });
+  });
+
+  it("reads the line's verdict, with the panel closed too", () => {
+    const { result } = mountCommands({
+      value: "/theme nord",
+      providers: LOOK_PROVIDERS,
+      enabled: false,
+    });
+    expect(result.current.command?.compiled).toEqual({
+      kind: "theme",
+      theme: "nord",
+    });
+    const broken = mountCommands({
+      value: "/theme nrod",
+      providers: LOOK_PROVIDERS,
+    });
+    expect(broken.result.current.command).toMatchObject({
+      compiled: null,
+      reason: '/theme: nothing named "nrod" (did you mean "nord"?)',
+    });
+    expect(
+      mountCommands({ value: "dark", providers: {} }).result.current.command,
+    ).toBeNull();
+  });
+
+  it("finds the commands the word at the caret names, outside a command line", () => {
+    const { result } = mountCommands({
+      value: "drac theme",
+      caret: 2,
+      providers: LOOK_PROVIDERS,
+    });
+    expect(result.current.wordCommands.map((c) => c.line)).toEqual([
+      "/theme dracula",
+    ]);
+    const after = mountCommands({ value: "dark ", providers: {} });
+    expect(after.result.current.wordCommands).toEqual([]);
+    const onDark = mountCommands({ value: "dark", providers: {} });
+    expect(onDark.result.current.wordCommands.map((c) => c.line)).toEqual([
+      "/dark",
+      "/mode dark",
+    ]);
+    expect(
+      mountCommands({ value: "/dark", providers: {} }).result.current
+        .wordCommands,
+    ).toEqual([]);
+  });
+
+  it("leaves a slash alone without commands", () => {
+    const { result } = mount({ value: "/ha", providers: {} });
+    expect(result.current.command).toBeNull();
+    expect(result.current.wordCommands).toEqual([]);
   });
 });

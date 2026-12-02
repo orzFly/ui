@@ -107,7 +107,11 @@ only the current alternative. `slotValues` lists what fits (or answers `"fetch"`
 provider), and a provider's option that restates an enum value or a special takes its place rather
 than adding a second row (`mergeOptions`). `keyRows` and `valueRows` turn a query slot into rows that
 carry the rewritten query; a value row also carries, in `value`, the option it offers as it was
-given, with its key and spec, so an app can draw it as it draws that value elsewhere. `orderRows`
+given, with its key and spec, so an app can draw it as it draws that value elsewhere. `commandRows`
+and `argumentRows` do the same for a command line's slot, the command's name standing as an
+argument value's key; `filterArgumentOptions` narrows an argument's options by value, then by a
+word of their hint. `commandsForWord` finds the commands a bare word names, each as the whole line
+that runs it (`drac` → `/theme dracula`), for a box that offers them without the slash. `orderRows`
 keeps the submit row first unless something is genuinely being completed; `bandRows` gives the two
 bands it goes between, for a box with no submit row.
 

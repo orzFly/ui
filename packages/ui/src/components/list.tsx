@@ -6,7 +6,7 @@ import * as React from "react";
 import type { Selection } from "../hooks/use-selection.ts";
 import { cn } from "../lib/utils.ts";
 import { Checkbox } from "./checkbox.tsx";
-import { GROUP_LABEL } from "./group-label.ts";
+import { GROUP_LABEL, LISTBOX_GROUP_LABEL } from "./group-label.ts";
 import {
   chain,
   RowSelectionContext,
@@ -99,7 +99,7 @@ const ITEM: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
 };
 
 const LABEL: Record<ListPurpose, string> = {
-  listbox: `${GROUP_LABEL} raymond:font-bold raymond:text-foreground`,
+  listbox: LISTBOX_GROUP_LABEL,
   menu: `${GROUP_LABEL} raymond:text-foreground`,
   collection: `${GROUP_LABEL} raymond:font-bold raymond:text-foreground`,
 };

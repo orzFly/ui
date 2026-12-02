@@ -154,7 +154,19 @@ function paletteHit(theme: TerminalTheme, query: string): string | undefined {
 const menuVariantsOf = (theme: TerminalTheme) =>
   variantsOf(theme).filter((v) => v.id !== AMOLED_VARIANT);
 
-function UiSwatch({ theme, variant }: { theme: Theme; variant?: string }) {
+/**
+ * A theme's swatch, as its row in the theme menu draws it: a slice per scheme
+ * it paints (light, dark), on its background with a dot of its primary.
+ * Hidden from a screen reader; the theme's name beside it says which.
+ */
+export function ThemeSwatch({
+  theme,
+  variant,
+}: {
+  theme: Theme;
+  /** One of the theme's variants, drawn in place of its own palette. */
+  variant?: string;
+}) {
   return (
     <span
       aria-hidden
@@ -643,7 +655,7 @@ export function ThemeMenu({
   );
 
   const renderRow = (row: Row): ReactNode => {
-    const Swatch = slot === "ui" ? UiSwatch : TerminalSwatch;
+    const Swatch = slot === "ui" ? ThemeSwatch : TerminalSwatch;
     if (row.kind === "customize") {
       return (
         <>

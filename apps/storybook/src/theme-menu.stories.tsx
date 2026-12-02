@@ -8,7 +8,10 @@ import {
 } from "@orz/fixtures/themes.tsx";
 import { builtinThemes } from "@orz/themes";
 import { ThemeEditor } from "@orz/ui/components/theme-editor";
-import { ThemeMenu } from "@orz/ui/components/theme-menu";
+import {
+  ThemeMenu,
+  ThemeSwatch as ThemeSwatchView,
+} from "@orz/ui/components/theme-menu";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { fn } from "storybook/test";
@@ -110,4 +113,42 @@ export const CustomThemes: Story = {
       </>
     );
   },
+};
+
+const SWATCH_THEMES = ["default", "dracula", "nord", "windows-standard"];
+
+/**
+ * A theme as the menu draws it, for an app to draw one the same way
+ * elsewhere (a `QueryBox`'s theme values, say): a slice for each scheme the
+ * theme paints, light and dark, on its background with a dot of its primary.
+ * Windows Standard has no dark palette, so it is whole. A screen reader
+ * skips it; the name beside it says which theme it is.
+ */
+export const ThemeSwatch: Story = {
+  parameters: {
+    docs: {
+      story: { inline: true },
+      source: {
+        code: `import { ThemeSwatch } from "@orz/ui/components/theme-menu";
+
+<span className="flex items-center gap-2">
+  <ThemeSwatch theme={theme} />
+  {theme.label}
+</span>`,
+        language: "tsx",
+      },
+    },
+  },
+  render: () => (
+    <div className="flex flex-wrap gap-4 text-ui">
+      {builtinThemes
+        .filter((theme) => SWATCH_THEMES.includes(theme.id))
+        .map((theme) => (
+          <span key={theme.id} className="flex items-center gap-2">
+            <ThemeSwatchView theme={theme} />
+            {theme.label}
+          </span>
+        ))}
+    </div>
+  ),
 };

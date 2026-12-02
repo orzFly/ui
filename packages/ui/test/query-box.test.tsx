@@ -1,11 +1,12 @@
 import {
   type CompiledQuerySchema,
   type CompletionValue,
+  createCommandRegistry,
   defineQuerySchema,
   type ValueProviders,
 } from "@orz/query";
 import { act, fireEvent, render } from "@testing-library/react";
-import { type FormEvent, useState } from "react";
+import { type ComponentProps, type FormEvent, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import {
@@ -16,6 +17,7 @@ import {
   type ValueRowContent,
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
+import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -72,6 +74,8 @@ function Harness({
   queryHref?: (query: string) => string;
   renderValue?: (value: CompletionValue) => ValueRowContent | undefined;
   busy?: boolean;
+  /** The rest of the box's props, as given. */
+  extra?: Partial<ComponentProps<typeof QueryBox<Past>>>;
 }) {
   const [value, setValue] = useState(initial);
   const [entries, setEntries] = useState<readonly QueryHistoryEntry[]>(() =>
@@ -132,6 +136,7 @@ function Harness({
         ? {}
         : { renderValue: props.renderValue })}
       {...(props.busy === undefined ? {} : { busy: props.busy })}
+      {...props.extra}
     />
   );
 }
@@ -1058,6 +1063,22 @@ describe("QueryBox · value rows the app draws", () => {
     expect(row.querySelector(".font-mono")?.textContent).toBe("open");
     expect(row.querySelector("[data-slot=query-value-leading]")).toBeNull();
   });
+
+  it("ends the row with what the app draws after the hint, read as part of it", () => {
+    const box = mount({
+      renderValue: ({ option }) =>
+        option.value === "closed"
+          ? { trailing: <svg role="img" aria-label="current" /> }
+          : undefined,
+    });
+    box.type("state:");
+    const [open, closed] = box.options() as HTMLElement[];
+    expect(open?.querySelector("[data-slot=query-value-trailing]")).toBeNull();
+    const trailing = closed?.querySelector("[data-slot=query-value-trailing]");
+    expect(trailing?.previousElementSibling?.textContent).not.toBe("");
+    expect(closed?.lastElementChild).toBe(trailing);
+    expect(trailing?.querySelector("[aria-label=current]")).not.toBeNull();
+  });
 });
 
 describe("QueryBox · app rows that complete", () => {
@@ -1354,5 +1375,672 @@ describe("QueryBox · leading", () => {
     expect(place.className.split(/\s+/)).toContain(
       "group-has-[input:disabled]/query-box:opacity-50",
     );
+  });
+});
+
+/** An app's rows under a heading: each a page whose title holds the value. */
+function pages(
+  id: string,
+  label: string | undefined,
+  titles: readonly string[],
+): (value: string) => RowSource<Past> {
+  return (value) => {
+    const rows = value.trim() === "" ? [] : titles.map((q): Past => ({ q }));
+    return {
+      id,
+      ...(label === undefined ? {} : { label }),
+      matched: rows.length > 0,
+      rows,
+      key: (row) => row.q,
+      render: (row, option) => (
+        <div {...option} data-row={id}>
+          {row.q}
+        </div>
+      ),
+    };
+  };
+}
+
+const both =
+  (...each: ((value: string) => RowSource<Past>)[]) =>
+  (value: string) =>
+    each.map((source) => source(value));
+
+describe("QueryBox · groups", () => {
+  const nameOf = (group: Element, root: HTMLElement) =>
+    root.querySelector(`[id="${group.getAttribute("aria-labelledby")}"]`)
+      ?.textContent;
+
+  it("heads each labelled source's rows, and names the group by it", () => {
+    const box = mount({
+      noSubmitRow: true,
+      sources: both(
+        pages("pages", "Pages", ["Theming", "Themes"]),
+        pages("text", "In the text", ["Styles"]),
+      ),
+    });
+    box.type("them");
+    const groups = [...box.container.querySelectorAll('[role="group"]')];
+    expect(groups.map((g) => nameOf(g, box.container))).toEqual([
+      "Pages",
+      "In the text",
+    ]);
+    expect(
+      groups.map((g) => [...g.querySelectorAll('[role="option"]')].length),
+    ).toEqual([2, 1]);
+    const headings = box.container.querySelectorAll(
+      "[data-slot=query-group-heading]",
+    );
+    expect([...headings].map((h) => h.getAttribute("role"))).toEqual([
+      "presentation",
+      "presentation",
+    ]);
+  });
+
+  it("draws a heading even for the only group, and none for a group with no rows", () => {
+    const box = mount({
+      noSubmitRow: true,
+      sources: both(pages("pages", "Pages", ["Theming"]), () => ({
+        ...pages("text", "In the text", [])("x"),
+        rows: [],
+      })),
+    });
+    box.type("them");
+    const headings = [
+      ...box.container.querySelectorAll("[data-slot=query-group-heading]"),
+    ].map((h) => h.textContent);
+    expect(headings).toEqual(["Pages"]);
+  });
+
+  it("heads the history only after a labelled group", () => {
+    const empty = mount({
+      noSubmitRow: true,
+      past: ["theming", "nord"],
+      extra: { historyLabel: "Recent" },
+    });
+    empty.type("");
+    expect(empty.texts().slice(0, 2)).toEqual(["theming", "nord"]);
+    expect(empty.container.querySelector('[role="group"]')).toBeNull();
+    empty.unmount();
+
+    const box = mount({
+      noSubmitRow: true,
+      past: ["theming tokens"],
+      sources: both(pages("pages", "Pages", ["Theming"])),
+      extra: { historyLabel: "Recent" },
+    });
+    box.type("them");
+    const groups = [...box.container.querySelectorAll('[role="group"]')];
+    expect(groups.map((g) => nameOf(g, box.container))).toEqual([
+      "Pages",
+      "Recent",
+    ]);
+    expect(groups[1]?.textContent).toContain("theming tokens");
+  });
+
+  it("scrolls a row in a group into view, its heading along with the first", () => {
+    const scroll = vi.fn();
+    const original = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scroll;
+    try {
+      const box = mount({
+        noSubmitRow: true,
+        sources: both(
+          pages("pages", "Pages", ["Theming"]),
+          pages("text", "In the text", ["Styles", "Surfaces"]),
+        ),
+      });
+      box.type("s");
+      box.key("ArrowDown");
+      box.key("ArrowDown");
+      const second = box.options()[1] as HTMLElement;
+      expect(second.parentElement?.getAttribute("role")).toBe("group");
+      const heading = second.previousElementSibling;
+      expect(scroll.mock.contexts.slice(-2)).toEqual([heading, second]);
+      box.key("ArrowDown");
+      expect(scroll.mock.contexts.at(-1)).toBe(box.options()[2]);
+    } finally {
+      Element.prototype.scrollIntoView = original;
+    }
+  });
+});
+
+describe("QueryBox · status", () => {
+  it("opens the panel on its words alone, and puts them after any rows", () => {
+    const status = (value: string) =>
+      value.trim() === "" ? undefined : `Nothing matches “${value}”.`;
+    function Box({ titles }: { titles: string[] }) {
+      const [value, setValue] = useState("");
+      return (
+        <QueryBox<Past>
+          schema={todouSchema}
+          providers={PROVIDERS}
+          value={value}
+          onValueChange={setValue}
+          onSubmit={() => {}}
+          sources={[pages("pages", "Pages", titles)(value)]}
+          status={status(value)}
+          inputProps={{ "aria-label": "Search" }}
+        />
+      );
+    }
+    const utils = render(<Box titles={[]} />);
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "xyzzy" } });
+    const listbox = utils.container.querySelector('[role="listbox"]');
+    expect(listbox?.textContent).toBe("Nothing matches “xyzzy”.");
+    utils.rerender(<Box titles={["Theming"]} />);
+    const last = utils.container.querySelector('[role="listbox"]')
+      ?.lastElementChild as HTMLElement;
+    expect(last.getAttribute("data-slot")).toBe("query-status");
+    expect(last.previousElementSibling?.getAttribute("role")).toBe("group");
+  });
+
+  it("speaks the count and its words from a region kept outside the panel", () => {
+    vi.useFakeTimers();
+    try {
+      const box = mount({
+        noSubmitRow: true,
+        sources: both(pages("pages", "Pages", ["Theming", "Themes"])),
+        extra: {
+          countLabel: (n) => `${n} results`,
+          status: "Search is unavailable right now.",
+        },
+      });
+      const regions = () => [
+        ...box.container.querySelectorAll('[role="status"]'),
+      ];
+      expect(regions().length).toBe(2);
+      expect(regions().every((r) => !box.listbox()?.contains(r))).toBe(true);
+      box.type("them");
+      act(() => vi.advanceTimersByTime(500));
+      expect(
+        regions()
+          .map((r) => r.textContent)
+          .join(""),
+      ).toBe("2 results. Search is unavailable right now.");
+      box.key("Escape");
+      expect(box.listbox()).toBeNull();
+      expect(regions().length).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("speaks its words alone when there are no rows", () => {
+    vi.useFakeTimers();
+    try {
+      const box = mount({
+        noSubmitRow: true,
+        extra: { status: "Searching…", countLabel: (n) => `${n} results` },
+      });
+      box.type("xyzzy");
+      act(() => vi.advanceTimersByTime(500));
+      expect(
+        [...box.container.querySelectorAll('[role="status"]')]
+          .map((r) => r.textContent)
+          .join(""),
+      ).toBe("Searching…");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe("QueryBox · highlightFirst", () => {
+  const box = () =>
+    mount({
+      noSubmitRow: true,
+      sources: both(pages("pages", "Pages", ["Theming", "Themes"])),
+      extra: { highlightFirst: true },
+    });
+  const selected = (b: ReturnType<typeof mount>) =>
+    b.options().map((o) => o.getAttribute("aria-selected"));
+
+  it("highlights the first row while a word is typed, and Enter takes it", () => {
+    const onSubmit = vi.fn();
+    const b = mount({
+      onSubmit,
+      noSubmitRow: true,
+      sources: both(pages("pages", "Pages", ["Theming", "Themes"])),
+      extra: { highlightFirst: true },
+    });
+    b.type("them");
+    expect(selected(b)).toEqual(["true", "false"]);
+    expect(b.input.getAttribute("aria-activedescendant")).toBe(
+      b.options()[0]?.id,
+    );
+    b.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("them", {
+      from: "row",
+      row: { q: "Theming" },
+    });
+  });
+
+  it("stays on the first row on Up", () => {
+    const b = box();
+    b.type("them");
+    b.key("ArrowUp");
+    expect(selected(b)).toEqual(["true", "false"]);
+    b.key("ArrowDown");
+    b.key("ArrowUp");
+    b.key("ArrowUp");
+    expect(selected(b)).toEqual(["true", "false"]);
+  });
+
+  it("highlights nothing in an empty box or after a space", () => {
+    const b = mount({
+      noSubmitRow: true,
+      past: ["theming"],
+      sources: both(pages("pages", "Pages", ["Theming", "Themes"])),
+      extra: { highlightFirst: true },
+    });
+    b.type("");
+    expect(b.texts()[0]).toBe("theming");
+    expect(selected(b)).not.toContain("true");
+    b.type("them ");
+    expect(selected(b)).not.toContain("true");
+  });
+});
+
+describe("QueryBox · opening again", () => {
+  it("opens on Down after Escape closed it", () => {
+    const box = mount();
+    box.type("label:");
+    box.key("Escape");
+    expect(box.listbox()).toBeNull();
+    box.key("ArrowDown");
+    expect(box.listbox()).not.toBeNull();
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+  });
+
+  it("opens on a click in the box after a submit closed it", () => {
+    const box = mount();
+    box.type("部署");
+    box.key("Enter");
+    expect(box.listbox()).toBeNull();
+    fireEvent.click(box.input);
+    expect(box.listbox()).not.toBeNull();
+  });
+});
+
+describe("QueryBox · where the panel goes", () => {
+  it("grows back from the box's right edge with listAlign end", () => {
+    const box = mount({ extra: { listAlign: "end" } });
+    box.type("label:");
+    const classes = box.listbox()?.className.split(/\s+/) ?? [];
+    expect(classes).toContain("right-0");
+    expect(classes).not.toContain("left-1/2");
+  });
+
+  it("sits in the flow with no measured height when inline", () => {
+    const box = mount({ extra: { panel: "inline" } });
+    box.type("label:");
+    const panel = box.listbox() as HTMLElement;
+    expect(panel.style.maxHeight).toBe("");
+    expect(panel.className.split(/\s+/)).not.toContain("absolute");
+  });
+
+  it("stands the leading icon against the input, not the whole box", () => {
+    const box = mount({
+      extra: { panel: "inline", leading: <svg data-glass="" /> },
+    });
+    box.type("label:");
+    const place = box.container.querySelector("[data-glass]")
+      ?.parentElement as HTMLElement;
+    const field = place.parentElement as HTMLElement;
+    expect(field.contains(box.input)).toBe(true);
+    expect(field.contains(box.listbox())).toBe(false);
+    expect(field.className.split(/\s+/)).toContain("relative");
+  });
+
+  it("hands the app its input through inputProps' ref", () => {
+    let held: HTMLInputElement | null = null;
+    const box = mount({
+      extra: {
+        inputProps: {
+          "aria-label": "Search",
+          ref: (el: HTMLInputElement | null) => {
+            held = el;
+          },
+        },
+      },
+    });
+    expect(held).toBe(box.input);
+  });
+});
+
+/** A box that runs commands, as a site's header box does. */
+function CommandBox({
+  onCommand,
+  onSubmit = () => {},
+  past = [],
+  withCommands = true,
+}: {
+  onCommand?: (command: LookCommand, line: string) => unknown;
+  onSubmit?: (query: string) => unknown;
+  past?: readonly string[];
+  withCommands?: boolean;
+}) {
+  const [value, setValue] = useState("");
+  return (
+    <QueryBox<Past, LookCommand>
+      schema={todouSchema}
+      providers={LOOK_PROVIDERS}
+      value={value}
+      onValueChange={setValue}
+      onSubmit={onSubmit}
+      highlightFirst
+      {...(withCommands ? { commands: LOOK, commandsLabel: "Commands" } : {})}
+      {...(onCommand === undefined ? {} : { onCommand })}
+      history={{
+        entries: past.map((q, i) => ({ q, t: -i })),
+        remove: () => {},
+      }}
+      inputProps={{ "aria-label": "Search" }}
+    />
+  );
+}
+
+function mountCommands(props: Parameters<typeof CommandBox>[0] = {}) {
+  const utils = render(<CommandBox {...props} />);
+  const input = utils.getByLabelText("Search") as HTMLInputElement;
+  const options = () => [
+    ...utils.container.querySelectorAll('[role="option"]'),
+  ];
+  const type = (value: string) => {
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value } });
+    input.setSelectionRange(value.length, value.length);
+    fireEvent.select(input);
+  };
+  const key = (k: string) => fireEvent.keyDown(input, { key: k });
+  const status = () =>
+    utils.container.querySelector("[data-slot=query-status]")?.textContent;
+  return { ...utils, input, options, type, key, status };
+}
+
+describe("QueryBox · commands", () => {
+  it("lists the commands on a slash, and highlights none", () => {
+    const box = mountCommands();
+    box.type("/");
+    expect(box.options().map((o) => o.textContent)).toEqual([
+      "/theme <theme>Current",
+      "/mode <mode>Auto",
+      "/note <text>",
+      "/dark" + "Dark mode",
+      "/light" + "Light mode",
+    ]);
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+  });
+
+  it("writes in a command that waits for an argument, and runs none", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/th");
+    box.key("Enter");
+    expect(box.input.value).toBe("/theme ");
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it("runs a whole command on Enter, and empties the box", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/dark");
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "mode", mode: "dark" },
+      "/dark",
+    );
+    expect(box.input.value).toBe("");
+    expect(box.container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it("runs the value Enter takes, and only writes in the one Tab takes", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme dra");
+    box.key("Tab");
+    expect(box.input.value).toBe("/theme dracula");
+    expect(onCommand).not.toHaveBeenCalled();
+    box.type("/theme dra");
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "dracula" },
+      "/theme dracula",
+    );
+  });
+
+  it("picks no value after the command's space, and says what is missing", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme ");
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.input.value).toBe("/theme ");
+    expect(box.status()).toBe("Type a <theme> after /theme.");
+  });
+
+  it("says why an argument that names nothing cannot run", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme zzz");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.input.value).toBe("/theme zzz");
+    expect(box.status()).toBe('/theme: nothing named "zzz".');
+    box.type("/theme zzzz");
+    expect(box.status()).toBeUndefined();
+  });
+
+  it("says a command would change nothing, from its own reason", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme current");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.status()).toBe("Theme is already current.");
+  });
+
+  it("names the nearest command for one that does not exist", () => {
+    const box = mountCommands({ onCommand: vi.fn() });
+    box.type("/thme");
+    box.key("Enter");
+    expect(box.status()).toBe("No command /thme. Did you mean /theme?");
+  });
+
+  it("does nothing for a bare slash", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.status()).toBeUndefined();
+    expect(box.input.value).toBe("/");
+  });
+
+  it("leaves the box as it was when onCommand refuses", () => {
+    const box = mountCommands({ onCommand: () => false });
+    box.type("/dark");
+    box.key("Enter");
+    expect(box.input.value).toBe("/dark");
+  });
+
+  it("draws a past command as a command, and runs it when picked", () => {
+    const onCommand = vi.fn();
+    const onSubmit = vi.fn();
+    const box = mountCommands({ onCommand, onSubmit, past: ["/theme nord"] });
+    box.type("");
+    const row = box.options()[0] as HTMLElement;
+    const name = [...row.querySelectorAll("span")].find(
+      (s) => s.textContent === "/theme",
+    );
+    expect(name?.className).toBe("text-primary");
+    fireEvent.click(row);
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "nord" },
+      "/theme nord",
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("offers the commands a word names, under their heading, and runs one picked", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("drac");
+    const group = box.container.querySelector('[role="group"]');
+    const heading = group?.querySelector("[data-slot=query-group-heading]");
+    expect(heading?.textContent).toBe("Commands");
+    expect(group?.querySelector('[role="option"]')?.textContent).toBe(
+      "/theme draculatheme dracula",
+    );
+    // Not preselected: a word typed is no aim at a command.
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+    box.key("ArrowDown");
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "dracula" },
+      "/theme dracula",
+    );
+  });
+
+  it("writes a command a word names into the box on Tab", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("dark");
+    box.key("ArrowDown");
+    box.key("Tab");
+    expect(box.input.value).toBe("/dark");
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it("runs a whole command on a click, as on Enter", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/");
+    const dark = box
+      .options()
+      .find((o) => o.textContent?.startsWith("/dark")) as HTMLElement;
+    fireEvent.click(dark);
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "mode", mode: "dark" },
+      "/dark",
+    );
+    box.type("/theme ");
+    const nord = box
+      .options()
+      .find((o) => o.textContent?.startsWith("nord")) as HTMLElement;
+    fireEvent.click(nord);
+    expect(onCommand).toHaveBeenLastCalledWith(
+      { kind: "theme", theme: "nord" },
+      "/theme nord",
+    );
+  });
+
+  it("says beside a command that takes nothing why it would run nothing", () => {
+    const registry = createCommandRegistry<LookCommand>([
+      ...LOOK.commands.filter((c) => c.name !== "dark"),
+      {
+        name: "dark",
+        detail: "Dark mode",
+        args: [],
+        summarize: () => "dark",
+        compile: () => null,
+        invalidReason: () => "This theme has no dark palette.",
+      },
+    ]);
+    const utils = render(
+      <QueryBox<Past, LookCommand>
+        schema={todouSchema}
+        providers={LOOK_PROVIDERS}
+        value="/da"
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        commands={registry}
+        inputProps={{ "aria-label": "Search" }}
+      />,
+    );
+    act(() => (utils.getByLabelText("Search") as HTMLInputElement).focus());
+    const row = utils.container.querySelector('[role="option"]');
+    expect(row?.textContent).toBe("/darkThis theme has no dark palette.");
+    expect(row?.getAttribute("aria-disabled")).toBe("true");
+    // Taken, it runs nothing and says nothing more than the row does.
+    const input = utils.getByLabelText("Search");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(
+      utils.container.querySelector("[data-slot=query-status]"),
+    ).toBeNull();
+  });
+
+  it("offers two lines that do the same once", () => {
+    const registry = createCommandRegistry<LookCommand>([
+      ...LOOK.commands,
+      {
+        name: "dark-mode",
+        detail: "Dark mode",
+        args: [],
+        summarize: () => "dark",
+        compile: () => ({ kind: "mode", mode: "dark" }),
+      },
+    ]);
+    function Box() {
+      const [value, setValue] = useState("");
+      return (
+        <QueryBox<Past, LookCommand>
+          schema={todouSchema}
+          providers={LOOK_PROVIDERS}
+          value={value}
+          onValueChange={setValue}
+          onSubmit={() => {}}
+          commands={registry}
+          inputProps={{ "aria-label": "Search" }}
+        />
+      );
+    }
+    const utils = render(<Box />);
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "dark" } });
+    const lines = [...utils.container.querySelectorAll('[role="option"]')].map(
+      (o) => o.textContent,
+    );
+    // `/dark` and `/dark-mode` both summarize as "dark": one is offered.
+    expect(lines).toEqual(["/darkdark", "/mode darkmode dark"]);
+  });
+
+  it("offers no command that would change nothing", () => {
+    const box = mountCommands();
+    box.type("curr");
+    expect(box.container.querySelector('[role="group"]')).toBeNull();
+  });
+
+  it("draws a command line in the input as its command reads it", () => {
+    const box = mountCommands();
+    box.type("/theme drakula");
+    const mirror = box.container.querySelector(
+      "[data-slot=highlighted-input] [aria-hidden]",
+    ) as HTMLElement;
+    const spans = [...mirror.querySelectorAll("span span")];
+    expect(spans.map((s) => s.textContent)).toEqual(["/theme", " ", "drakula"]);
+    expect(spans[2]?.className).toContain("text-warning");
+  });
+
+  it("reads a slash as a query without commands", () => {
+    const onSubmit = vi.fn();
+    const box = mountCommands({ onSubmit, withCommands: false });
+    box.type("/th");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("/th", expect.anything());
   });
 });

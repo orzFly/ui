@@ -1,9 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createCommandRegistry } from "../src/commands.ts";
 import {
+  argumentRows,
   bandRows,
   type CompletionRow,
   commandCompletionSlot,
+  commandRows,
+  commandsForWord,
+  filterArgumentOptions,
   filterOptions,
   keyRows,
   mergeOptions,
@@ -763,5 +767,257 @@ describe("argument quoting", () => {
     expect(quoteArgument(argument("/label "), "In Progress")).toBe(
       "In Progress",
     );
+  });
+});
+
+const SITE = createCommandRegistry<string>([
+  {
+    name: "theme",
+    detail: "Dracula",
+    args: [{ name: "theme", value: { kind: "named", source: "theme" } }],
+    summarize: () => "",
+    compile: ([theme]) => `theme ${theme}`,
+  },
+  {
+    name: "mode",
+    detail: "Auto",
+    args: [
+      {
+        name: "mode",
+        value: { kind: "enum", values: ["auto", "light", "dark"] },
+      },
+    ],
+    summarize: () => "",
+    compile: ([mode]) => `mode ${mode}`,
+  },
+  {
+    name: "sizes",
+    detail: "",
+    args: [
+      {
+        name: "sizes",
+        value: { kind: "enum", values: ["auto", "pointer", "touch"] },
+      },
+    ],
+    summarize: () => "",
+    compile: ([sizes]) => `sizes ${sizes}`,
+  },
+  {
+    name: "note",
+    detail: "",
+    args: [
+      { name: "text", value: { kind: "free", source: "notes" }, rest: true },
+    ],
+    summarize: () => "",
+    compile: () => "note",
+  },
+  {
+    name: "dark",
+    detail: "Dark mode",
+    args: [],
+    summarize: () => "",
+    compile: () => "dark",
+  },
+  {
+    name: "touch",
+    detail: "Touch sizes",
+    args: [],
+    summarize: () => "",
+    compile: () => "touch",
+  },
+]);
+
+const THEMES: ValueProviders = {
+  theme: {
+    options: [
+      { value: "default", hint: "Tessera" },
+      { value: "dracula" },
+      { value: "vs", hint: "Visual Studio" },
+      { value: "windows-standard", hint: "Windows Standard" },
+    ],
+  },
+  notes: { search: async () => [{ value: "touching words" }] },
+};
+
+describe("command rows", () => {
+  const rows = (line: string) =>
+    commandRows(SITE, line, commandCompletionSlot(SITE, line));
+
+  it("lists every command on a bare slash, and calls that a match", () => {
+    const result = rows("/");
+    expect(result.matched).toBe(true);
+    expect(result.rows.map((r) => r.text)).toEqual([
+      "/theme <theme>",
+      "/mode <mode>",
+      "/sizes <sizes>",
+      "/note <text>",
+      "/dark",
+      "/touch",
+    ]);
+    expect(result.rows[0]).toMatchObject({
+      id: "command:theme",
+      hint: "Dracula",
+      icon: "command",
+    });
+    expect(result.rows[2]?.hint).toBeUndefined();
+  });
+
+  it("keeps only the names the word begins", () => {
+    expect(rows("/th").rows.map((r) => r.text)).toEqual(["/theme <theme>"]);
+    expect(rows("/zz")).toEqual({ matched: false, rows: [] });
+  });
+
+  it("leaves a space after a name an argument follows, and none otherwise", () => {
+    const [theme] = rows("/th").rows;
+    expect(theme?.apply).toEqual({ value: "/theme ", caret: 7 });
+    const [dark] = rows("/da").rows;
+    expect(dark?.apply).toEqual({ value: "/dark", caret: 5 });
+  });
+
+  it("brackets an optional argument", () => {
+    const registry = createCommandRegistry([
+      {
+        name: "hide",
+        detail: "",
+        args: [
+          {
+            name: "how",
+            value: { kind: "enum", values: ["force"] },
+            optional: true,
+          },
+        ],
+        summarize: () => "",
+        compile: () => 1,
+      },
+    ]);
+    const line = "/h";
+    expect(
+      commandRows(registry, line, commandCompletionSlot(registry, line)).rows[0]
+        ?.text,
+    ).toBe("/hide [<how>]");
+  });
+
+  it("offers nothing past the command word", () => {
+    expect(rows("/theme ")).toEqual({ matched: false, rows: [] });
+  });
+});
+
+describe("argument rows", () => {
+  const rows = (line: string, options: { value: string; hint?: string }[]) =>
+    argumentRows(line, commandCompletionSlot(SITE, line), options);
+
+  it("always matches where an argument goes, even with nothing typed", () => {
+    expect(rows("/theme ", [{ value: "dracula" }])).toMatchObject({
+      matched: true,
+      rows: [{ text: "dracula", icon: "value" }],
+    });
+  });
+
+  it("writes the last argument in with nothing after it", () => {
+    const [row] = rows("/theme dra", [
+      { value: "dracula", hint: "Dracula" },
+    ]).rows;
+    expect(row).toMatchObject({
+      id: "argument:theme:0:dracula",
+      hint: "Dracula",
+      apply: { value: "/theme dracula", caret: 14 },
+    });
+  });
+
+  it("quotes a value as one shell word, but not in a rest argument", () => {
+    expect(rows("/theme ", [{ value: "In Progress" }]).rows[0]?.apply).toEqual({
+      value: "/theme 'In Progress'",
+      caret: 20,
+    });
+    expect(rows("/note ", [{ value: "In Progress" }]).rows[0]?.apply).toEqual({
+      value: "/note In Progress",
+      caret: 17,
+    });
+  });
+
+  it("carries the option with the command's name as its key", () => {
+    const option = { value: "dracula", hint: "Dracula" };
+    expect(rows("/theme d", [option]).rows[0]?.value).toEqual({
+      option,
+      key: "theme",
+      spec: { kind: "named", source: "theme" },
+    });
+  });
+
+  it("offers nothing where no argument goes", () => {
+    expect(rows("/th", [{ value: "dracula" }])).toEqual({
+      matched: false,
+      rows: [],
+    });
+  });
+});
+
+describe("filtering argument options", () => {
+  const options = [
+    { value: "default", hint: "Tessera" },
+    { value: "windows-standard", hint: "Windows Standard" },
+    { value: "dracula", hint: "Dracula" },
+    { value: "solarized", hint: "Solarized Dark" },
+    { value: "dark-plus", hint: "Dark+" },
+  ];
+  const values = (typed: string) =>
+    filterArgumentOptions(options, typed).map((o) => o.value);
+
+  it("puts the values the word begins before those whose hint it does", () => {
+    expect(values("dar")).toEqual(["dark-plus", "solarized"]);
+    expect(values("D")).toEqual([
+      "default",
+      "dracula",
+      "dark-plus",
+      "solarized",
+    ]);
+  });
+
+  it("finds a hint by any of its words, or from its start", () => {
+    expect(values("stan")).toEqual(["windows-standard"]);
+    expect(values("tess")).toEqual(["default"]);
+    expect(values("windows st")).toEqual(["windows-standard"]);
+  });
+
+  it("keeps everything for nothing typed", () => {
+    expect(values("")).toEqual(options.map((o) => o.value));
+  });
+});
+
+describe("commands for a word", () => {
+  const lines = (word: string) =>
+    commandsForWord(SITE, word, THEMES).map((found) => found.line);
+
+  it("finds a command that needs no argument by its name", () => {
+    expect(lines("dar")).toEqual(["/dark", "/mode dark"]);
+  });
+
+  it("finds a command by its one argument's value, from the provider too", () => {
+    expect(lines("drac")).toEqual(["/theme dracula"]);
+    expect(commandsForWord(SITE, "drac", THEMES)[0]).toMatchObject({
+      command: { name: "theme" },
+      option: { value: "dracula" },
+    });
+  });
+
+  it("puts names first, then values, then the values whose hint it begins", () => {
+    expect(lines("touc")).toEqual(["/touch", "/sizes touch"]);
+    expect(lines("stand")).toEqual(["/theme windows-standard"]);
+    expect(lines("tess")).toEqual(["/theme default"]);
+  });
+
+  it("takes a short word only where it is a value whole", () => {
+    expect(lines("da")).toEqual([]);
+    expect(lines("vs")).toEqual(["/theme vs"]);
+    expect(lines("v")).toEqual([]);
+  });
+
+  it("never asks a search provider", () => {
+    expect(lines("touching")).toEqual([]);
+  });
+
+  it("finds nothing for nothing", () => {
+    expect(lines("")).toEqual([]);
+    expect(lines("xyzzy")).toEqual([]);
   });
 });

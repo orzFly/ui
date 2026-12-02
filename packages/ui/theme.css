@@ -24,14 +24,31 @@
    touchscreen laptop driven by a mouse keeps the desktop sizes. A
    data-pointer ancestor forces either branch, which a media query alone
    cannot, so a docs example or a Storybook toggle can preview touch sizing on
-   a desktop. */
+   a desktop. The nearest one says, not any: a Pointer example on a page set
+   to Touch is drawn for a pointer. It says so through --orz-pointer, which
+   data-pointer declares (below) and every element inherits; a style query
+   reads it off the element's parent, so an element's own data-pointer
+   answers for what is inside it, as `[data-pointer] *` does.
+
+   Outside any data-pointer the media query decides on its own, in a branch
+   of its own, so a browser without style queries on custom properties
+   (before Chrome 111, Safari 18, Firefox 151), which drops the style-query
+   blocks whole, as it drops dark:'s, still sizes for its pointer; there it
+   only loses the forcing. The media branches weigh one attribute more than
+   the class, as dark:'s `:is(:root *)` weighs one class more, and the
+   forced branch nothing more, as each always has. */
 @custom-variant touch {
   @media (pointer: coarse) {
-    &:not([data-pointer="fine"] *) {
+    &:not([data-pointer] *) {
       @slot;
     }
+    @container not style(--orz-pointer: fine) {
+      &:is([data-pointer] *) {
+        @slot;
+      }
+    }
   }
-  &:where([data-pointer="coarse"] *) {
+  @container style(--orz-pointer: coarse) {
     @slot;
   }
 }
@@ -39,31 +56,39 @@
 /* Where the primary pointer can hover, for a control that waits for hover
    to show. Not the opposite of touch: a fine pointer that cannot hover (some
    styluses, a headless browser) never brings a hover-only control up
-   either, so the control has to stay shown there too. A data-pointer
-   ancestor forces either branch, as it does for touch. */
+   either, so the control has to stay shown there too. The nearest
+   data-pointer forces either branch, as it does for touch. */
 @custom-variant can-hover {
   @media (hover: hover) {
-    &:not([data-pointer="coarse"] *) {
+    &:not([data-pointer] *) {
       @slot;
     }
+    @container not style(--orz-pointer: coarse) {
+      &:is([data-pointer] *) {
+        @slot;
+      }
+    }
   }
-  &:where([data-pointer="fine"] *) {
+  @container style(--orz-pointer: fine) {
     @slot;
   }
 }
 
 /* Where can-hover does not hold, for the form a hover-only control takes
    instead, so that exactly one of the two applies under any pointer and any
-   data-pointer ancestors. A fine ancestor wins over a coarse one here as it
-   does there, and the forced branch adds no weight, as can-hover's does
-   not. */
+   data-pointer ancestors: the nearest decides both. */
 @custom-variant no-hover {
   @media (hover: none) {
-    &:not([data-pointer="fine"] *) {
+    &:not([data-pointer] *) {
       @slot;
     }
+    @container not style(--orz-pointer: fine) {
+      &:is([data-pointer] *) {
+        @slot;
+      }
+    }
   }
-  &:where([data-pointer="coarse"] *):where(:not([data-pointer="fine"] *)) {
+  @container style(--orz-pointer: coarse) {
     @slot;
   }
 }
@@ -300,6 +325,22 @@
   }
   .dark {
     --orz-scheme: dark;
+  }
+}
+
+/* What touch, can-hover and no-hover ask (see touch, above): the pointer the
+   nearest data-pointer names. Nothing declares it outside one, so a style
+   query for either value fails there and the media query decides. A root of
+   its own, unlike the scheme and the style, leaves it as it is: the pointer
+   is the reader's, not the look's, so a window on a page set to touch sizes
+   is drawn for touch, with the root's own touch tokens (below), unless it or
+   something inside it says otherwise. */
+@layer theme {
+  [data-pointer="coarse"] {
+    --orz-pointer: coarse;
+  }
+  [data-pointer="fine"] {
+    --orz-pointer: fine;
   }
 }
 

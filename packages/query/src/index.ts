@@ -18,11 +18,15 @@ export {
   summarizeCommands,
 } from "./commands.ts";
 export {
+  argumentRows,
   bandRows,
   type CompletionRow,
   type CompletionSlot,
   type CompletionValue,
   commandCompletionSlot,
+  commandRows,
+  commandsForWord,
+  filterArgumentOptions,
   filterOptions,
   keyRows,
   mergeOptions,
@@ -35,6 +39,7 @@ export {
   spliceThenSpace,
   type ValueSlot,
   valueRows,
+  type WordCommand,
 } from "./completion.ts";
 export { diagnoseQuery, type QueryDiagnostic } from "./diagnostics.ts";
 export {

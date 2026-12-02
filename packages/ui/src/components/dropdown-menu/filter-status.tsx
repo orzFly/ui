@@ -16,7 +16,9 @@ export const resultCount = (count: number) =>
  * or while rows are still on their way `loadingLabel`. It says nothing
  * until the box is typed in, so opening a menu reads only the box. Rows
  * that arrive late, from a filter that lags the query, are waited for in
- * the same way, and spoken once they are in.
+ * the same way, and spoken once they are in. A `note`, the box's own words
+ * about what it searched, is spoken after the count, or alone in place of
+ * the empty state's.
  *
  * Two regions take turns: a region given the words it already holds has not
  * changed, and a screen reader would stay silent after a letter that leaves
@@ -29,6 +31,7 @@ export function FilterStatus({
   countLabel,
   loading = false,
   loadingLabel = "",
+  note = "",
 }: {
   /** Changes the user made in the box since it opened; none means silence. */
   edits: number;
@@ -39,6 +42,8 @@ export function FilterStatus({
   /** More rows are on their way; `loadingLabel` is spoken in place of the count. */
   loading?: boolean;
   loadingLabel?: string;
+  /** Spoken after the count, or with no rows in place of the empty state. */
+  note?: string;
 }) {
   const [said, setSaid] = useState({ text: "", turn: 0 });
   const label = useRef(countLabel);
@@ -54,12 +59,12 @@ export function FilterStatus({
       const text = loading
         ? waiting.current
         : count === 0
-          ? (empty.current?.textContent?.trim() ?? "")
-          : label.current(count);
+          ? note || (empty.current?.textContent?.trim() ?? "")
+          : [label.current(count), note].filter(Boolean).join(". ");
       setSaid((now) => ({ text, turn: 1 - now.turn }));
     }, FILTER_STATUS_MS);
     return () => clearTimeout(timer);
-  }, [edits, count, empty, loading]);
+  }, [edits, count, empty, loading, note]);
   return (
     <>
       <span role="status" className="sr-only">
