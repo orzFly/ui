@@ -99,6 +99,7 @@ type MarkdownPlugin = {
   inherited?: boolean; // false: a document embedded in this one is drawn without it
   remarkPlugins?: PluggableList; // after the fixed syntax chain
   rehypePlugins?: PluggableList; // after rehypeDetails and rehypeHeadingLevels
+  finalRehypePlugins?: PluggableList; // after every plugin's rehypePlugins
   components?: { [Tag]?: ComponentType<ElementProps<Tag> & { Next }> }; // any tag but pre
   fence?: ComponentType<FenceProps & { Next: ComponentType<FenceProps> }>;
 };
@@ -108,6 +109,10 @@ The first plugin in the list is outermost: its wrapper renders first, and its `N
 element the way the plugins after it would. The bottom of every element chain is the plain element;
 the bottom of the fence chain is the registry. A heading reaches the wrapper for the level it is
 drawn at, after `headingLevel` has moved it.
+
+A pass that marks where an element is drawn, as `markdownEmbeds` marks whether an image's parent has
+room for a block, goes in `finalRehypePlugins`: in `rehypePlugins`, a pass of a plugin listed after
+it could still add the element or move it.
 
 ```tsx
 import { rehypeSourceLines } from "@orz/ui-markdown/lib/rehype-source-lines";

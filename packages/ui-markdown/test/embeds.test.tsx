@@ -382,6 +382,127 @@ describe("a block embed with no room for a block", () => {
   });
 });
 
+describe("a block embed a later plugin's pass puts in (UI-437)", () => {
+  type Parent = import("hast").Root | import("hast").Element;
+  /** A pass in a plugin listed after the embeds', as an app's own: what each pass below does. */
+  const later = (
+    pass: (tree: import("hast").Root) => void,
+  ): MarkdownPlugin => ({
+    name: "later",
+    rehypePlugins: [() => pass],
+  });
+  const embed = (): import("hast").Element => ({
+    type: "element",
+    tagName: "img",
+    properties: { src: "files/outer.md", alt: "old" },
+    children: [],
+  });
+  /** Puts an embed where the text says `@@`, in whatever holds that text. */
+  const inserts = later((tree) => {
+    const visit = (node: Parent) => {
+      node.children = node.children.flatMap((child) => {
+        if (child.type === "element") visit(child);
+        if (child.type !== "text" || !child.value.includes("@@"))
+          return [child];
+        const [before = "", after = ""] = child.value.split("@@");
+        return [
+          { type: "text" as const, value: before },
+          embed(),
+          { type: "text" as const, value: after },
+        ];
+      }) as typeof node.children;
+    };
+    visit(tree);
+  });
+  /** Wraps each image the markdown wrote in emphasis, which holds text alone. */
+  const emphasises = later((tree) => {
+    const visit = (node: Parent) => {
+      node.children = node.children.map((child) => {
+        if (child.type !== "element") return child;
+        if (child.tagName !== "img") {
+          visit(child);
+          return child;
+        }
+        return {
+          type: "element",
+          tagName: "em",
+          properties: {},
+          children: [child],
+        };
+      }) as typeof node.children;
+    };
+    visit(tree);
+  });
+
+  const draw = (markdown: string, plugin: MarkdownPlugin) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const { container } = render(
+        <ContentRenderers renderers={RENDERERS}>
+          <Markdown plugins={[markdownEmbeds({ resolve }), plugin]}>
+            {markdown}
+          </Markdown>
+        </ContentRenderers>,
+      );
+      const nesting = error.mock.calls.filter((call) =>
+        /cannot (be a descendant|contain a nested|be a child)/.test(
+          String(call[0]),
+        ),
+      );
+      expect(nesting).toEqual([]);
+      return container;
+    } finally {
+      error.mockRestore();
+    }
+  };
+
+  it.each([
+    [
+      "a paragraph",
+      "Read @@ here.",
+      "div.markdown-paragraph > .markdown-embed",
+    ],
+    ["a tight list item", "- Read @@ here", "li > .markdown-embed"],
+    ["a table cell", "| a |\n| - |\n| Read @@ |", "td > .markdown-embed"],
+    [
+      "a table's heading cell",
+      "| Read @@ |\n| - |\n| a |",
+      "th > .markdown-embed",
+    ],
+  ])("is drawn as a block in %s", async (_, markdown, selector) => {
+    const container = draw(markdown, inserts);
+    await settle();
+    expect(container.querySelector(selector)?.textContent).toContain(
+      "Outer body.",
+    );
+    expect(container.querySelector("[data-slot=link-chip]")).toBeNull();
+  });
+
+  it("is a link to the file in emphasis", () => {
+    const container = draw("*Read @@ here*", inserts);
+    expect(container.querySelector("em > a")?.getAttribute("href")).toBe(
+      "/files/outer.md",
+    );
+    expect(container.querySelector(".markdown-embed")).toBeNull();
+  });
+
+  it("is the chip with no link of its own inside a link", () => {
+    const container = draw("[Read @@ here](https://example.com/)", inserts);
+    const links = container.querySelectorAll("a");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.querySelector("span")?.textContent).toBe("outer.md");
+    expect(container.querySelector(".markdown-embed")).toBeNull();
+  });
+
+  it("is a link to the file once a pass moves it out of its paragraph", () => {
+    const container = draw("Read ![old](files/outer.md) here.", emphasises);
+    expect(container.querySelector("p > em > a")?.getAttribute("href")).toBe(
+      "/files/outer.md",
+    );
+    expect(container.querySelector(".markdown-embed")).toBeNull();
+  });
+});
+
 describe("a block embed under breaks (UI-233)", () => {
   const chip: ContentRenderer = {
     name: "chip",

@@ -368,8 +368,9 @@ export const Markdown = memo(function Markdown({
   // `rehypeDetails` goes first so that every later pass walks the tree the
   // reader will get, rather than one where a fold is still a pair of raw HTML
   // strings; for the same reason a plugin's pass sees the headings at the
-  // levels they are drawn at. The memos are the identity rule above, applied
-  // to the plugin lists react-markdown compares.
+  // levels they are drawn at, and the final passes see what every plugin's
+  // own pass has left. The memos are the identity rule above, applied to the
+  // plugin lists react-markdown compares.
   const remarkPlugins = useMemo<PluggableList>(
     () => [
       ...(breaks ? MESSAGE_SYNTAX_PLUGINS : MARKDOWN_SYNTAX_PLUGINS),
@@ -382,6 +383,7 @@ export const Markdown = memo(function Markdown({
       rehypeDetails,
       [rehypeHeadingLevels, { level }],
       ...plugins.flatMap((plugin) => plugin.rehypePlugins ?? []),
+      ...plugins.flatMap((plugin) => plugin.finalRehypePlugins ?? []),
     ],
     [plugins, level],
   );

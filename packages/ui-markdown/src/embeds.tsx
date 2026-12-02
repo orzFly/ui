@@ -32,6 +32,9 @@ const LINKED_ATTR = "data-linked-image";
  * Marks an `<img>` whose parent can hold a block once the wrappers below make room: a `<p>`, which
  * becomes `div.markdown-paragraph`, a tight `<li>`, and a table cell. The parents are an allowlist:
  * any other (emphasis, a heading, a link, a plugin's own phrasing) holds text alone.
+ *
+ * Both marks are set by a final pass, after every plugin's own: a pass listed after the embeds may
+ * add an image or move one, and it is marked where it ends up (UI-437).
  */
 const ROOM_ATTR = "data-embed-room";
 const ROOM_PARENTS = new Set(["p", "li", "td", "th"]);
@@ -219,7 +222,7 @@ export function markdownEmbeds({
 
   return {
     name: "embeds",
-    rehypePlugins: [rehypeLinkedImages],
+    finalRehypePlugins: [rehypeLinkedImages],
     components: {
       img: function EmbedImage({ Next, node, ...marked }) {
         const {

@@ -156,6 +156,27 @@ describe("plugin passes", () => {
     );
     expect(tags).toEqual(["h2"]);
   });
+
+  it("runs the final passes after every plugin's own, each in list order", () => {
+    const ran: string[] = [];
+    const pass = (name: string) => () => () => {
+      ran.push(name);
+    };
+    const plugins: MarkdownPlugin[] = [
+      {
+        name: "a",
+        rehypePlugins: [pass("a")],
+        finalRehypePlugins: [pass("a final")],
+      },
+      {
+        name: "b",
+        rehypePlugins: [pass("b")],
+        finalRehypePlugins: [pass("b final")],
+      },
+    ];
+    render(<Markdown plugins={plugins}>{"Body."}</Markdown>);
+    expect(ran).toEqual(["a", "b", "a final", "b final"]);
+  });
 });
 
 describe("heading levels", () => {

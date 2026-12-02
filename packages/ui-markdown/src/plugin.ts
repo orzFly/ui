@@ -40,6 +40,12 @@ export type MarkdownPlugin = {
   /** Appended, in list order, after `rehypeDetails` and `rehypeHeadingLevels`. */
   rehypePlugins?: PluggableList;
   /**
+   * Appended, in list order, after every plugin's `rehypePlugins`. A pass that marks where an
+   * element is drawn belongs here: run any earlier, a plugin's pass listed after it may still
+   * add the element, or move it.
+   */
+  finalRehypePlugins?: PluggableList;
+  /**
    * Wrap any element. `Next` renders it the way the plugins after this one would. A heading is
    * keyed by the level it is drawn at (`headingLevel`), not by the `#`s it was written with.
    */
