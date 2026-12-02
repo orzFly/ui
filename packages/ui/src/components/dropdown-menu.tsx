@@ -316,8 +316,15 @@ function DropdownMenuTrigger({
 // utilities collapse to one in cn(), and two max-height declarations would
 // settle by cascade order rather than by value. dvh, because the term that
 // matters is the one the mobile address bar moves.
+//
+// A menu of actions is as wide as its trigger. One people pick from, holding
+// radio or check items, is as wide as a FilterMenu beside it, and its rows
+// widen it rather than wrap, up to the room there is: two pickers side by side
+// open alike, and one under a short button is not squeezed to the button. The
+// width goes through variables so that a className's own width or min-width
+// (the ⋯ menu's, an app's) still replaces it, whatever the menu holds.
 const FLOATING_MENU =
-  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--radix-dropdown-menu-trigger-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none raymond:ring-0 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
+  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--dropdown-menu-width) min-w-(--dropdown-menu-min-width) max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] [--dropdown-menu-width:var(--radix-dropdown-menu-trigger-width)] [--dropdown-menu-min-width:--spacing(32)] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-width:max-content] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-min-width:max(var(--radix-dropdown-menu-trigger-width),--spacing(72))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none raymond:ring-0 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
 
 /**
  * What a menu's or a submenu's content lays over its props as a sheet: a

@@ -2150,6 +2150,10 @@ export function FilterMenu<R extends FilterMenuRow>({
           className={cn(
             // Under raymond nothing slides, as nothing did in Windows 2000.
             "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s] raymond:[--filter-menu-slide:0s]",
+            // As wide as a DropdownMenu people pick from, never narrower than
+            // its trigger; not its rows' width, which a filter would change
+            // with every key.
+            "w-[max(var(--radix-popover-trigger-width),--spacing(72))]",
             className,
           )}
           {...(sheet && {

@@ -98,6 +98,37 @@ export const Playground: Story = {
   },
 };
 
+/**
+ * Choices under a short button: radio items open the menu wider than the
+ * button, its rows whole.
+ */
+export const Choices: Story = {
+  render: function Render(args) {
+    const [sort, setSort] = useState("updated");
+    return (
+      <DropdownMenu {...args}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm">
+            Sort
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent aria-label="Sort">
+          <DropdownMenuRadioGroup value={sort} onValueChange={setSort}>
+            <DropdownMenuRadioItem value="updated">
+              Recently updated
+            </DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="newest">Newest</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="oldest">Oldest</DropdownMenuRadioItem>
+            <DropdownMenuRadioItem value="commented">
+              Most commented
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  },
+};
+
 export const FilteredSubmenu: Story = {
   render: function Render(args) {
     const [query, setQuery] = useState("");
