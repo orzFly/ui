@@ -1,5 +1,5 @@
 import { fireEvent, render } from "@testing-library/react";
-import { createElement, useRef } from "react";
+import { createElement, StrictMode, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   blockFor,
@@ -173,6 +173,32 @@ describe("useScrollInsets (T-299)", () => {
     expect(insets()).toEqual({ top: "105px", bottom: "93px" });
 
     view.unmount();
+    expect(insets()).toEqual({ top: "", bottom: "" });
+  });
+
+  it("keeps one set of listeners through StrictMode's second mount", () => {
+    stubHeights();
+    const added = vi.spyOn(window, "addEventListener");
+    const removed = vi.spyOn(window, "removeEventListener");
+    const view = render(
+      createElement(
+        StrictMode,
+        null,
+        createElement(Harness, { composer: "mounted" }),
+      ),
+    );
+    const presses = (spy: typeof added) =>
+      spy.mock.calls.filter(([type]) => type === "pointerdown").length;
+    expect(presses(added) - presses(removed)).toBe(1);
+    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+    // A press on the page outside every overlay leaves them counted.
+    const outside = view.getByText("elsewhere");
+    fireEvent.pointerDown(outside, { pointerType: "mouse" });
+    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+    fireEvent.pointerUp(outside, { pointerType: "mouse" });
+
+    view.unmount();
+    expect(presses(added) - presses(removed)).toBe(0);
     expect(insets()).toEqual({ top: "", bottom: "" });
   });
 

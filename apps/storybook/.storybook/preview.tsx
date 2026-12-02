@@ -41,6 +41,7 @@ import {
   withUrlGlobals,
 } from "./globals.ts";
 import { jsxSourceOptions } from "./jsx-source.ts";
+import { withOneRender } from "./one-render.tsx";
 import { storybookTheme } from "./storybook-theme.ts";
 import { STYLES } from "./styles.ts";
 import {
@@ -421,7 +422,7 @@ const preview: Preview = {
       },
     },
   },
-  decorators: [withCodeWorker, withTheme, withPointer],
+  decorators: [withCodeWorker, withTheme, withPointer, withOneRender],
   tags: ["autodocs"],
 };
 
