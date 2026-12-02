@@ -8,6 +8,7 @@ export const meta = {
     "ui/Primitives/Pane",
     "ui/Primitives/Frame",
     "ui/Primitives/LinkCard",
+    "ui/Primitives/PreviewCard",
     "ui/Primitives/List",
     "ui/Primitives/Table",
     "ui/Primitives/Tabs",
@@ -39,7 +40,7 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 
 | Layer | What draws it | Stands on | Holds |
 |---|---|---|---|
-| Ground | The page; an app's frame, between its panes (`Pane purpose="app"`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, an app's panes, a sidebar, a page's title line |
+| Ground | The page; an app's frame, between its panes (`Pane purpose="app"`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes, a sidebar, a page's title line |
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
 | Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
@@ -49,8 +50,8 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 
 | Inside | Put | Never put |
 |---|---|---|
-| The ground | `Card`, `LinkCard`, an app's panes, a sidebar | A frame on its own, a tile |
-| A card, a pane drawn as one, the reading sheet, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card |
+| The ground | `Card`, `LinkCard`, `PreviewCard`, an app's panes, a sidebar | A frame on its own, a tile |
+| A card, a pane drawn as one, the reading sheet, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card, a `PreviewCard` |
 | A frame | One block: code, a file, a diagram, a log, a set of tabs' panels, a list's rows | A card, a tile, another frame |
 | A board's lane | Its cards, each a `BoardCard` | A `Card`, a tile, a frame |
 
@@ -163,6 +164,12 @@ whose place is open beside it.
     box.
   </Dont>
 </DoDont>
+
+**Where what the place looks like is what there is to say, as on the [Demos](/demos/) wall, the link
+is a `PreviewCard`.** Its `PreviewCardPicture` is a card on the ground holding a picture of the
+place at the picture's own proportions, and the name, a label and one line stand under it on the
+ground, the name a link that covers the whole card. A place told by its name and a sentence is a
+`LinkCard`: a wall of pictures there would show nothing the words do not.
 
 ## Boards
 

@@ -12,6 +12,7 @@ export const meta = {
     "ui/Primitives/Tabs",
     "ui/Primitives/LinkChip",
     "ui/Primitives/LinkCard",
+    "ui/Primitives/PreviewCard",
     "ui/FilterMenu",
     "ui/Primitives/Table",
   ],
@@ -51,6 +52,7 @@ row's leading edge.
 | Go to one of more places than a header has room for, by name: the project, repository or workspace the app is in | `FilterMenu` behind a button naming the current one, each row a link through `rowLink` |
 | Point at one thing (a card, a file, a page) from inside a sentence, with its icon | `LinkChip`; `wrap` where it sits in running text and its label may be long |
 | Send the reader to another place, saying what is there | `LinkCard`, with a `LinkCardTitle` and a `LinkCardDescription`: a card on the ground, `variant="tile"` inside a card, a pane or a sheet, `variant="row"` for a list of pages ([Surfaces](/guidelines/foundations/surfaces/#links-to-other-places)) |
+| Send the reader to another place whose look is what there is to say: a wall of demos | `PreviewCard` on the ground: a `PreviewCardPicture` of the place, its `PreviewCardTitle` holding the `PreviewCardLink`, a `PreviewCardLabel` and a `PreviewCardDescription` ([Surfaces](/guidelines/foundations/surfaces/#links-to-other-places)) |
 | Show one of a few views of one block among others in a surface's flow: a sample's states, a group of code files | `Tabs variant="framed"`, the strip on the frame's lid, a `FrameBar`, with any other controls beside the tabs |
 | Switch everything a pane shows below its header: a release's overview, log and diff | `Tabs variant="pane"`: the strip a line across the pane's row, the current panel filling the rest and scrolling on its own |
 | Switch everything a module on the ground shows: a workspace's members and invitations | A `Card` holding `Tabs variant="pane"`: the strip the card's head, the panel the rest of the card |
