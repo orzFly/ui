@@ -38,6 +38,7 @@ const NAMES: Record<string, string> = {
 
 function Example({
   onMove,
+  landsAt,
   initialSelected = [],
   onSelectedChange,
   selectable = true,
@@ -48,6 +49,8 @@ function Example({
   beside,
 }: {
   onMove?: (move: BoardMove) => void;
+  /** The columns that keep their own order, by id: where cards moved into each land. */
+  landsAt?: Record<string, BoardColumnPlaces["landsAt"]>;
   initialSelected?: string[];
   /** Hears each change of the ticks, which the example holds. */
   onSelectedChange?: (selected: string[]) => void;
@@ -62,7 +65,13 @@ function Example({
   /** What stands beside the board, out of it. */
   beside?: (move: (move: BoardMove) => void) => ReactNode;
 }) {
-  const [columns, setColumns] = useState(START);
+  const [columns, setColumns] = useState(() =>
+    START.map((column) =>
+      landsAt?.[column.id] === undefined
+        ? column
+        : { ...column, landsAt: landsAt[column.id] },
+    ),
+  );
   const [selected, setSelected] = useState<string[]>(initialSelected);
   const move = (move: BoardMove) =>
     setColumns((now) => moveCards(now, move.ids, move.to));
@@ -296,7 +305,8 @@ describe("Board", () => {
   });
 });
 
-// Columns 200 wide and 12 apart; cards 40 tall and 8 apart, from 50 down.
+// Columns 200 wide and 12 apart, their cards shown from 40 down to 600; cards and the open
+// place 40 tall and 8 apart, from 50 down, less how far the column has scrolled.
 function lay() {
   const proto = HTMLElement.prototype;
   const real = proto.getBoundingClientRect;
@@ -306,25 +316,29 @@ function lay() {
     const columns = [...document.querySelectorAll("[data-slot=board-column]")];
     const ci = columnEl ? columns.indexOf(columnEl) : 0;
     const left = ci * 212;
-    if (slot === "board-column")
+    if (slot === "board-column" || slot === "board-cards") {
+      const top = slot === "board-column" ? 0 : 40;
       return {
         left,
         right: left + 200,
-        top: 0,
+        top,
         bottom: 600,
         width: 200,
-        height: 600,
+        height: 600 - top,
         x: left,
-        y: 0,
+        y: top,
       } as DOMRect;
-    if (slot === "board-card") {
+    }
+    if (slot === "board-card" || slot === "board-placeholder") {
       const shown = [
         ...(columnEl?.querySelectorAll<HTMLElement>(
           "[data-slot=board-card]:not([data-dragging]), [data-slot=board-placeholder]",
         ) ?? []),
       ].sort((a, b) => Number(a.style.order || 0) - Number(b.style.order || 0));
       const i = shown.indexOf(this);
-      const top = 50 + Math.max(0, i) * 48;
+      const scrolled =
+        columnEl?.querySelector("[data-slot=board-cards]")?.scrollTop ?? 0;
+      const top = 50 + Math.max(0, i) * 48 - scrolled;
       return {
         left,
         right: left + 200,
@@ -512,6 +526,137 @@ describe("Board drag", () => {
       expect(document.querySelector("[data-slot=board-ghost]")).toBeNull();
     } finally {
       restore();
+      vi.useRealTimers();
+    }
+  });
+});
+
+/** Presses card `id` at a point, as a mouse does before it drags. */
+const grab = (id: string, x: number, y: number) =>
+  fireEvent.pointerDown(screen.getByTestId(id), {
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    pointerType: "mouse",
+    clientX: x,
+    clientY: y,
+  });
+const placeholder = (column: string) =>
+  screen
+    .getByTestId(column)
+    .querySelector<HTMLElement>("[data-slot=board-placeholder]");
+const said = () => document.querySelector("[role=status]")?.textContent ?? "";
+const listOf = (column: string) =>
+  screen
+    .getByTestId(column)
+    .querySelector("[data-slot=board-cards]") as HTMLElement;
+
+describe("Board column a field orders", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+  });
+  afterEach(() => restore());
+
+  it("opens the place a card dragged in lands at its landsAt, wherever the pointer is", async () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} landsAt={{ doing: 0 }} />);
+    grab("a", 100, 70);
+    // Below d's middle, where a column ordered by hand would open its place after d.
+    await pointer("pointermove", 320, 120);
+    expect(placeholder("doing")?.style.order).toBe("0");
+    await pointer("pointerup", 320, 120);
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["a"],
+      to: { column: "doing", index: 0 },
+    });
+  });
+
+  it("asks a landsAt function with the cards dragged", async () => {
+    const heard: (readonly string[])[] = [];
+    render(
+      <Example
+        landsAt={{
+          doing: (ids) => {
+            heard.push(ids);
+            return 1;
+          },
+        }}
+      />,
+    );
+    grab("a", 100, 70);
+    // Above d's middle.
+    await pointer("pointermove", 320, 55);
+    expect(placeholder("doing")?.style.order).toBe("2");
+    expect(heard.at(-1)).toEqual(["a"]);
+    await pointer("pointerup", 320, 55);
+  });
+
+  it("keeps a card dragged within the column where it was, and moves nothing on the drop", async () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} landsAt={{ todo: 0 }} />);
+    // c, the third, dragged to the top and back down past b.
+    grab("c", 100, 160);
+    await pointer("pointermove", 100, 55);
+    expect(placeholder("todo")?.style.order).toBe("4");
+    await pointer("pointermove", 100, 110);
+    expect(placeholder("todo")?.style.order).toBe("4");
+    await pointer("pointerup", 100, 110);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(order("todo")).toEqual(["a", "b", "c"]);
+    expect(said()).toBe("");
+  });
+
+  it("takes no step up or down for Alt and ↑ or ↓, and lands Alt and → at the next column's landsAt", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} landsAt={{ todo: 0, doing: 0 }} />);
+    expect(fireEvent.keyDown(link("b"), { key: "ArrowUp", altKey: true })).toBe(
+      false,
+    );
+    expect(
+      fireEvent.keyDown(link("b"), { key: "ArrowDown", altKey: true }),
+    ).toBe(false);
+    expect(onMove).not.toHaveBeenCalled();
+    expect(said()).toBe("");
+    fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["b"],
+      to: { column: "doing", index: 0 },
+    });
+    expect(order("doing")).toEqual(["b", "d"]);
+  });
+
+  it("names only ← and → as its cards' shortcuts", () => {
+    render(<Example landsAt={{ doing: 0 }} />);
+    expect(link("d").getAttribute("aria-keyshortcuts")).toBe(
+      "Alt+ArrowLeft Alt+ArrowRight",
+    );
+    expect(link("a").getAttribute("aria-keyshortcuts")).toBe(
+      "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown",
+    );
+  });
+
+  it("does not scroll at its foot under a drag, where a column ordered by hand does", async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Example landsAt={{ doing: 0 }} />);
+      grab("a", 100, 70);
+      await pointer("pointermove", 320, 590);
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(listOf("doing").scrollTop).toBe(0);
+      await pointer("pointermove", 532, 590);
+      act(() => {
+        vi.advanceTimersByTime(200);
+      });
+      expect(listOf("done").scrollTop).toBeGreaterThan(0);
+      await pointer("pointerup", 532, 590);
+      // The guard against the release's click comes down on a timer.
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+    } finally {
       vi.useRealTimers();
     }
   });

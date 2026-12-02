@@ -12,9 +12,9 @@ import {
   boardOrder,
   columnAt,
   dropIndex,
-  moveCards,
+  isMove,
+  landingOf,
   placeOf,
-  sameBoard,
   stepCards,
 } from "../lib/board-places.ts";
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
@@ -55,7 +55,10 @@ const LABELS: BoardLabels = {
 export type BoardProps = React.ComponentProps<"div"> & {
   /** The columns, in order, each with its cards' ids. */
   columns: readonly BoardColumnPlaces[];
-  /** Called once for each drop somewhere new and each Alt+arrow press. `moveCards` applies it. */
+  /**
+   * Called once for each drop that moves a card and each Alt+arrow that does: a drop where the
+   * cards stood, or within a column with `landsAt`, is none. `moveCards` applies it.
+   */
   onMove: (move: BoardMove) => void;
   /** The cards ticked: grabbing one of them carries them all. */
   selected?: readonly string[];
@@ -481,6 +484,34 @@ class Engine {
     }
     const column = columns[at];
     if (!column) return;
+    const to = this.landing(column) ?? {
+      column: column.id,
+      index: dropIndex(this.middles(column), drag.y),
+    };
+    if (to.column === drag.to.column && to.index === drag.to.index) return;
+    drag.to = to;
+    this.first = this.layout();
+    this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
+  }
+
+  /**
+   * Where a drag over a column that keeps its own order lands, whatever the pointer's height:
+   * its `landsAt` for cards coming in, where the card was for a drag within it. Undefined for a
+   * column ordered by hand.
+   */
+  private landing(column: BoardColumnPlaces): BoardPlace | undefined {
+    const drag = this.drag;
+    if (!drag) return undefined;
+    const index = landingOf(column, drag.ids);
+    if (index === undefined) return undefined;
+    const within = drag.ids.every((id) => column.items.includes(id));
+    return within ? drag.own : { column: column.id, index };
+  }
+
+  /** The middles of the cards that stay in `column`, top to bottom, as a drop reads them. */
+  private middles(column: BoardColumnPlaces) {
+    const drag = this.drag;
+    if (!drag) return [];
     const stay = column.items.filter((id) => !drag.ids.includes(id));
     // The open place pushes the cards after it down; their middles are read where they stood
     // without it, so the place does not chase the pointer.
@@ -490,18 +521,13 @@ class Engine {
     const gap = list
       ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
       : 0;
-    const mids = stay.map((id, i) => {
+    return stay.map((id, i) => {
       const el = this.cards.get(id)?.el;
       if (!el) return Number.POSITIVE_INFINITY;
       const r = el.getBoundingClientRect();
       const mid = r.top - slidOf(el) + r.height / 2;
       return i >= open ? mid - drag.height - gap : mid;
     });
-    const to = { column: column.id, index: dropIndex(mids, drag.y) };
-    if (to.column === drag.to.column && to.index === drag.to.index) return;
-    drag.to = to;
-    this.first = this.layout();
-    this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
   }
 
   /**
@@ -545,7 +571,10 @@ class Engine {
         }
         waiting ||= room;
       } else this.entered = undefined;
-      const list = this.lists.get(d.to.column);
+      // Over a column that keeps its own order, the pointer's height decides nothing.
+      const target = this.rules.columns.find((c) => c.id === d.to.column);
+      const list =
+        target?.landsAt === undefined ? this.lists.get(d.to.column) : undefined;
       if (list) {
         const r = list.getBoundingClientRect();
         const down = edgeScrollBy(d.y, r.top, r.bottom);
@@ -586,8 +615,7 @@ class Engine {
     const drag = this.drag;
     if (!drag) return;
     const { columns, onMove } = this.rules;
-    const next = moveCards(columns, drag.ids, drag.to);
-    if (!sameBoard(columns, next)) {
+    if (isMove(columns, drag.ids, drag.to)) {
       this.saying = { ids: drag.ids };
       onMove({ ids: [...drag.ids], to: drag.to });
     }
@@ -647,9 +675,7 @@ class Engine {
     const { columns, onMove } = this.rules;
     const ids = this.carried(id);
     const to = stepCards(columns, id, ids, step);
-    if (!to) return;
-    const next = moveCards(columns, ids, to);
-    if (sameBoard(columns, next)) return;
+    if (!to || !isMove(columns, ids, to)) return;
     this.focusing = id;
     this.saying = { ids };
     onMove({ ids, to });
@@ -800,9 +826,10 @@ function useBoard(part: string) {
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
  * card carries the others ticked with it. With `onSelectedChange`, a press on a card's box
  * dragged across other cards ticks them all, across columns, or unticks them from a ticked box;
- * the board scrolls a column at its top and foot and itself at its ends on the way. The
- * component changes no data: `onMove` hears each move, which `moveCards` applies. The board is
- * a group, named by its `aria-label`.
+ * the board scrolls a column at its top and foot and itself at its ends on the way. A column
+ * with `landsAt` keeps its own order: cards move into it, never within it. The component
+ * changes no data: `onMove` hears each move, which `moveCards` applies. The board is a group,
+ * named by its `aria-label`.
  */
 function Board({
   columns,
@@ -1175,10 +1202,19 @@ function BoardCardLink({
   ...props
 }: React.ComponentProps<"a"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "a";
+  const board = React.useContext(BoardContext);
+  const column = React.useContext(ColumnContext);
+  // A column that keeps its own order takes no step up or down.
+  const sorted =
+    board?.columns.find((each) => each.id === column)?.landsAt !== undefined;
   return (
     <Comp
       data-slot="board-card-link"
-      aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+      aria-keyshortcuts={
+        sorted
+          ? "Alt+ArrowLeft Alt+ArrowRight"
+          : "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+      }
       draggable={false}
       className={cn(
         "min-w-0 font-semibold text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
