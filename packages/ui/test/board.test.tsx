@@ -38,7 +38,10 @@ const NAMES: Record<string, string> = {
 
 function Example({
   onMove,
+  apply = true,
   landsAt,
+  count,
+  drawn,
   initialSelected = [],
   onSelectedChange,
   selectable = true,
@@ -49,8 +52,14 @@ function Example({
   beside,
 }: {
   onMove?: (move: BoardMove) => void;
+  /** Without it a move the board hands over changes nothing, as one the app turns down. */
+  apply?: boolean;
   /** The columns that keep their own order, by id: where cards moved into each land. */
   landsAt?: Record<string, BoardColumnPlaces["landsAt"]>;
+  /** How many cards a column holds in all, by id. */
+  count?: Record<string, number>;
+  /** Whether a column draws a card, as one that draws only those near its view does not. */
+  drawn?: (column: string, id: string) => boolean;
   initialSelected?: string[];
   /** Hears each change of the ticks, which the example holds. */
   onSelectedChange?: (selected: string[]) => void;
@@ -66,11 +75,11 @@ function Example({
   beside?: (move: (move: BoardMove) => void) => ReactNode;
 }) {
   const [columns, setColumns] = useState(() =>
-    START.map((column) =>
-      landsAt?.[column.id] === undefined
-        ? column
-        : { ...column, landsAt: landsAt[column.id] },
-    ),
+    START.map((column) => ({
+      ...column,
+      landsAt: landsAt?.[column.id],
+      count: count?.[column.id],
+    })),
   );
   const [selected, setSelected] = useState<string[]>(initialSelected);
   const move = (move: BoardMove) =>
@@ -92,7 +101,7 @@ function Example({
       canMove={canMove}
       onMove={(each) => {
         onMove?.(each);
-        move(each);
+        if (apply) move(each);
       }}
     >
       {columns.map((column) => (
@@ -105,13 +114,15 @@ function Example({
             {column.items.length === 0 && (
               <BoardColumnEmpty>Nothing</BoardColumnEmpty>
             )}
-            {column.items.map((id) => (
-              <BoardCard key={id} id={id} data-testid={id}>
-                <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
-                <BoardCardSelect id={id} />
-                {inside?.(id, move)}
-              </BoardCard>
-            ))}
+            {column.items
+              .filter((id) => drawn?.(column.id, id) ?? true)
+              .map((id) => (
+                <BoardCard key={id} id={id} data-testid={id}>
+                  <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
+                  <BoardCardSelect id={id} />
+                  {inside?.(id, move)}
+                </BoardCard>
+              ))}
           </BoardCards>
         </BoardColumn>
       ))}
@@ -668,6 +679,80 @@ describe("Board column a field orders", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Board saying a move", () => {
+  // What the app does once it hears a move, as a server's answer would, and someone else's
+  // change to another card.
+  const later = (move: (move: BoardMove) => void) => (
+    <>
+      <button
+        type="button"
+        onClick={() => move({ ids: ["b"], to: { column: "doing", index: 1 } })}
+      >
+        Saved
+      </button>
+      <button
+        type="button"
+        onClick={() => move({ ids: ["d"], to: { column: "done", index: 0 } })}
+      >
+        Elsewhere
+      </button>
+    </>
+  );
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole("button", { name }));
+
+  it("says nothing of a move the app turned down, and leaves the focus be, when the board changes otherwise", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} apply={false} beside={later} />);
+    link("b").focus();
+    fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenCalledOnce();
+    press("Elsewhere");
+    expect(order("done")).toEqual(["d"]);
+    expect(said()).toBe("");
+    expect(document.activeElement).toBe(link("b"));
+  });
+
+  it("says a move once the board shows it, but leaves the focus where the reader has since put it", () => {
+    render(<Example apply={false} beside={later} />);
+    link("b").focus();
+    fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true });
+    link("a").focus();
+    press("Saved");
+    expect(order("doing")).toEqual(["d", "b"]);
+    expect(said()).toBe("Card b moved to Doing, 2 of 2");
+    expect(document.activeElement).toBe(link("a"));
+  });
+
+  it("says a move that shows late, after a change that did not show it, and gives the focus back then", () => {
+    render(<Example apply={false} beside={later} />);
+    link("b").focus();
+    fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true });
+    press("Elsewhere");
+    expect(said()).toBe("");
+    press("Saved");
+    expect(order("doing")).toEqual(["b"]);
+    expect(said()).toBe("Card b moved to Doing, 1 of 1");
+    expect(document.activeElement).toBe(link("b"));
+  });
+
+  it("names the card as it was when it moved, though its new column does not draw it", () => {
+    render(
+      <Example drawn={(column, id) => !(column === "doing" && id === "a")} />,
+    );
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    expect(screen.queryByTestId("a")).toBeNull();
+    expect(said()).toBe("Card a moved to Doing, 1 of 2");
+  });
+
+  it("counts a column's cards from its count", () => {
+    render(<Example count={{ doing: 729 }} />);
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    expect(said()).toBe("Card a moved to Doing, 1 of 729");
   });
 });
 

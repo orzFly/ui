@@ -30,8 +30,9 @@ export {
 
 export interface BoardLabels {
   /**
-   * Said once a move lands. Default `${name} moved to ${column}, ${position} of ${count}`;
-   * `name` is the card's, or `cards(n)` for several.
+   * Said once the board shows a move. Default `${name} moved to ${column}, ${position} of
+   * ${count}`; `name` is the card's, or `cards(n)` for several, and `count` the column's
+   * `count`, or else how many cards it has.
    */
   moved: (
     name: string,
@@ -127,12 +128,23 @@ interface Drag {
   dy: number;
   ghost: HTMLElement;
   height: number;
+  /** The card's name as it was lifted, which a column that draws only some may then drop. */
+  name: string;
   frame?: number;
   /**
    * The column the drag is over, from when, and whether the place it would land there has
    * been scrolled into view since.
    */
   over?: { column: string; since: number; shown: boolean };
+}
+
+interface Saying {
+  ids: readonly string[];
+  to: BoardPlace;
+  /** Taken as the move is made, while the card is drawn: once moved, it may not be. */
+  name: string;
+  /** Where each card stood in its column as it moved. */
+  places: readonly BoardPlace[];
 }
 
 interface Rules {
@@ -160,12 +172,12 @@ class Engine {
   readonly lists = new Map<string, HTMLElement>();
   press: Press | undefined;
   drag: Drag | undefined;
-  /** A card moved by key, to take the focus back once it stands in its new place. */
-  focusing: string | undefined;
+  /** A card moved by key, to take the focus back once the board shows the move. */
+  focusing: { id: string } | undefined;
   /** The card the focus was last in, and the element in it or in its menu that had it. */
   held: { id: string; el: Element } | undefined;
-  /** What to say once the move it names shows. */
-  saying: { ids: readonly string[] } | undefined;
+  /** The last move handed to `onMove`, to say once the board shows it. */
+  saying: Saying | undefined;
   anchor: string | undefined;
   /**
    * The ticks as last reported, ahead of the render that shows them: a sweep paints on every
@@ -208,6 +220,44 @@ class Engine {
     if (card?.name) return card.name;
     const link = card?.el.querySelector("[data-slot=board-card-link]");
     return (link ?? card?.el)?.textContent?.trim() ?? id;
+  }
+
+  /** What a move of `ids` is said to move: the card's name, or `cards(n)` for several. */
+  nameFor(ids: readonly string[]) {
+    const [only] = ids;
+    return ids.length === 1 && only !== undefined
+      ? this.nameOf(only)
+      : this.rules.labels.cards(ids.length);
+  }
+
+  /** Hands a move to `onMove`, keeping what to say once the board shows it. */
+  private hand(move: BoardMove, name: string, focus?: string) {
+    const { columns, onMove } = this.rules;
+    const places = move.ids.map((id) => {
+      const column = columns.find((each) => each.items.includes(id));
+      return {
+        column: column?.id ?? "",
+        index: column?.items.indexOf(id) ?? -1,
+      };
+    });
+    this.saying = { ids: move.ids, to: move.to, name, places };
+    this.focusing = focus === undefined ? undefined : { id: focus };
+    onMove(move);
+  }
+
+  /**
+   * Whether `columns` show the move `saying` names: every card in the column it went to, and
+   * not every one where it stood. A move the app turned down never shows.
+   */
+  private shown(saying: Saying, columns: readonly BoardColumnPlaces[]) {
+    const column = columns.find((each) => each.id === saying.to.column);
+    if (!column) return false;
+    const now = saying.ids.map((id) => column.items.indexOf(id));
+    if (now.some((index) => index < 0)) return false;
+    return now.some((index, i) => {
+      const was = saying.places[i];
+      return was?.column !== column.id || was.index !== index;
+    });
   }
 
   columnName(id: string) {
@@ -369,6 +419,7 @@ class Engine {
       dy: press.y - rect.top,
       ghost,
       height,
+      name: this.nameFor(ids),
     };
     root.ownerDocument.getSelection()?.removeAllRanges();
     root.setAttribute("data-dragging", "");
@@ -651,14 +702,13 @@ class Engine {
   private drop() {
     const drag = this.drag;
     if (!drag) return;
-    const { columns, onMove } = this.rules;
+    const { columns } = this.rules;
     if (isMove(columns, drag.ids, drag.to)) {
       // So the copy glides into a place in view, where a column that keeps its own order may
       // open it out of view.
       if (columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined)
         this.showPlace("instant");
-      this.saying = { ids: drag.ids };
-      onMove({ ids: [...drag.ids], to: drag.to });
+      this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
     }
     this.settle();
   }
@@ -713,47 +763,54 @@ class Engine {
 
   key(id: string, step: BoardStep) {
     if (this.drag || !this.movable(id)) return;
-    const { columns, onMove } = this.rules;
+    const { columns } = this.rules;
     const ids = this.carried(id);
     const to = stepCards(columns, id, ids, step);
     if (!to || !isMove(columns, ids, to)) return;
-    this.focusing = id;
-    this.saying = { ids };
-    onMove({ ids, to });
+    this.hand({ ids, to }, this.nameFor(ids), id);
   }
 
-  /** The board's data changed: say where a move landed, and give the focus back. */
+  /**
+   * The board's data changed: once it shows the last move handed over, say where it landed and
+   * give the focus back. A change that does not show it, the app's own or someone else's, says
+   * nothing and keeps the focus where the reader left it.
+   */
   changed() {
+    const { columns, labels } = this.rules;
     const saying = this.saying;
-    this.saying = undefined;
-    if (saying) {
+    let id: string | undefined;
+    if (saying && this.shown(saying, columns)) {
+      this.saying = undefined;
       const [first] = saying.ids;
-      const at = first && placeOf(this.rules.columns, first, saying.ids);
-      const column = at && this.rules.columns.find((c) => c.id === at.column);
-      if (at && column) {
-        const { labels } = this.rules;
-        const name =
-          saying.ids.length === 1
-            ? this.nameOf(first)
-            : labels.cards(saying.ids.length);
+      const column = columns.find((c) => c.id === saying.to.column);
+      if (first !== undefined && column)
         this.announce(
           labels.moved(
-            name,
+            saying.name,
             this.columnName(column.id),
             column.items.indexOf(first) + 1,
-            column.items.length,
+            column.count ?? column.items.length,
           ),
         );
-      }
+      const focusing = this.focusing;
+      this.focusing = undefined;
+      if (focusing && this.focusFree(focusing.id)) id = focusing.id;
     }
-    const id = this.focusing ?? this.dropped();
-    this.focusing = undefined;
+    id ??= this.dropped();
     const card = id && this.cards.get(id)?.el;
     if (!card) return;
     const target =
       card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
     target.focus({ preventScroll: false });
     target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
+  /** Whether the focus is still the card's to take: on the page, or in the card itself. */
+  private focusFree(id: string) {
+    const doc = this.root?.ownerDocument;
+    const active = doc?.activeElement;
+    if (!doc || !active || active === doc.body) return true;
+    return this.cards.get(id)?.el.contains(active) ?? false;
   }
 
   /**
