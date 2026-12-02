@@ -128,6 +128,11 @@ interface Drag {
   ghost: HTMLElement;
   height: number;
   frame?: number;
+  /**
+   * The column the drag is over, from when, and whether the place it would land there has
+   * been scrolled into view since.
+   */
+  over?: { column: string; since: number; shown: boolean };
 }
 
 interface Rules {
@@ -488,10 +493,13 @@ class Engine {
       column: column.id,
       index: dropIndex(this.middles(column), drag.y),
     };
-    if (to.column === drag.to.column && to.index === drag.to.index) return;
+    if (samePlace(to, drag.to)) return;
+    const entered = to.column !== drag.to.column;
     drag.to = to;
     this.first = this.layout();
     this.rules.setDrag({ ids: drag.ids, height: drag.height, to });
+    // A column the board's own scroll brought under a still pointer starts its rest too.
+    if (entered) this.scrollLoop();
   }
 
   /**
@@ -532,8 +540,9 @@ class Engine {
 
   /**
    * Scrolls the board a column over while the pointer rests near either end, with a rest
-   * between columns so a held finger lands in the next one rather than running past it; and the
-   * column under the pointer steadily while it rests near its top or foot.
+   * between columns so a held finger lands in the next one rather than running past it; the
+   * column under the pointer steadily while it rests near its top or foot; and a column that
+   * keeps its own order to the place the cards would land, once the drag has stayed over it.
    */
   private scrollLoop() {
     const drag = this.drag;
@@ -546,6 +555,7 @@ class Engine {
       d.frame = undefined;
       const box = root.getBoundingClientRect();
       const across = edgeScrollBy(d.x, box.left, box.right);
+      const still = win?.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let waiting = false;
       if (across !== 0) {
         const room =
@@ -561,9 +571,6 @@ class Engine {
           const column = this.columns.values().next().value?.el;
           const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
           const by = (column?.getBoundingClientRect().width ?? box.width) + gap;
-          const still = win?.matchMedia(
-            "(prefers-reduced-motion: reduce)",
-          ).matches;
           root.scrollBy({
             left: across < 0 ? -by : by,
             behavior: still ? "instant" : "smooth",
@@ -571,8 +578,22 @@ class Engine {
         }
         waiting ||= room;
       } else this.entered = undefined;
-      // Over a column that keeps its own order, the pointer's height decides nothing.
+      if (d.over?.column !== d.to.column)
+        d.over = { column: d.to.column, since: now, shown: false };
       const target = this.rules.columns.find((c) => c.id === d.to.column);
+      // Out of view, the place the cards land is brought in once, after a rest long enough
+      // that a drag only passing over the column scrolls nothing.
+      if (
+        target?.landsAt !== undefined &&
+        !d.over.shown &&
+        !samePlace(d.to, d.own)
+      ) {
+        if (now - d.over.since >= COLUMN_DWELL_MS) {
+          d.over.shown = true;
+          this.showPlace(still ? "instant" : "smooth");
+        } else waiting = true;
+      }
+      // Over a column that keeps its own order, the pointer's height decides nothing.
       const list =
         target?.landsAt === undefined ? this.lists.get(d.to.column) : undefined;
       if (list) {
@@ -587,9 +608,25 @@ class Engine {
           }
         }
       }
-      if (waiting) d.frame = win?.requestAnimationFrame(step);
+      if (waiting && d.frame === undefined)
+        d.frame = win?.requestAnimationFrame(step);
     };
     drag.frame = win?.requestAnimationFrame(step);
+  }
+
+  /**
+   * Scrolls the column the cards would land in, nearest, until the place they would land shows
+   * whole.
+   */
+  private showPlace(behavior: ScrollBehavior) {
+    const drag = this.drag;
+    const list = drag && this.lists.get(drag.to.column);
+    const slot = list?.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    if (!list || !slot) return;
+    const by = offView(list, slot);
+    if (by !== 0) list.scrollTo({ top: list.scrollTop + by, behavior });
   }
 
   /** The click a drag's release would fire on what lies under it. */
@@ -616,6 +653,10 @@ class Engine {
     if (!drag) return;
     const { columns, onMove } = this.rules;
     if (isMove(columns, drag.ids, drag.to)) {
+      // So the copy glides into a place in view, where a column that keeps its own order may
+      // open it out of view.
+      if (columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined)
+        this.showPlace("instant");
       this.saying = { ids: drag.ids };
       onMove({ ids: [...drag.ids], to: drag.to });
     }
@@ -781,6 +822,29 @@ class Engine {
     }
     this.release();
   }
+}
+
+const samePlace = (a: BoardPlace, b: BoardPlace) =>
+  a.column === b.column && a.index === b.index;
+
+/**
+ * How far `list` scrolls, nearest, to show `el` whole inside its padding: 0 when it shows, and
+ * to its top when it is taller than the room.
+ */
+function offView(list: HTMLElement, el: HTMLElement) {
+  const style = getComputedStyle(list);
+  const box = list.getBoundingClientRect();
+  const top =
+    box.top + list.clientTop + (Number.parseFloat(style.paddingTop) || 0);
+  const bottom =
+    box.top +
+    list.clientTop +
+    list.clientHeight -
+    (Number.parseFloat(style.paddingBottom) || 0);
+  const r = el.getBoundingClientRect();
+  if (r.top < top) return r.top - top;
+  if (r.bottom > bottom) return Math.min(r.bottom - bottom, r.top - top);
+  return 0;
 }
 
 /** How far a slide has an element from where it is laid out, read from its transform now. */

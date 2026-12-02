@@ -305,11 +305,19 @@ describe("Board", () => {
   });
 });
 
-// Columns 200 wide and 12 apart, their cards shown from 40 down to 600; cards and the open
+// Columns 200 wide and 12 apart, their cards shown from 50 down to 600; cards and the open
 // place 40 tall and 8 apart, from 50 down, less how far the column has scrolled.
 function lay() {
   const proto = HTMLElement.prototype;
   const real = proto.getBoundingClientRect;
+  const tall = Object.getOwnPropertyDescriptor(proto, "clientHeight");
+  Object.defineProperty(proto, "clientHeight", {
+    configurable: true,
+    get(this: HTMLElement) {
+      if (this.dataset.slot === "board-cards") return 550;
+      return tall?.get?.call(this) ?? 0;
+    },
+  });
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const slot = this.dataset.slot;
     const columnEl = this.closest<HTMLElement>("[data-slot=board-column]");
@@ -317,7 +325,7 @@ function lay() {
     const ci = columnEl ? columns.indexOf(columnEl) : 0;
     const left = ci * 212;
     if (slot === "board-column" || slot === "board-cards") {
-      const top = slot === "board-column" ? 0 : 40;
+      const top = slot === "board-column" ? 0 : 50;
       return {
         left,
         right: left + 200,
@@ -354,6 +362,7 @@ function lay() {
   };
   return () => {
     proto.getBoundingClientRect = real;
+    if (tall) Object.defineProperty(proto, "clientHeight", tall);
   };
 }
 
@@ -659,6 +668,80 @@ describe("Board column a field orders", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Board column a field orders, scrolled past where cards land", () => {
+  /** The board's COLUMN_DWELL_MS: how long a drag stays over a column before it scrolls. */
+  const DWELL_MS = 250;
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    // The guard against the release's click comes down on a timer.
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  it("brings the place into view once the drag has stayed over the column, and only once", async () => {
+    render(<Example landsAt={{ doing: 0 }} />);
+    const list = listOf("doing");
+    list.scrollTop = 200;
+    const scrollTo = vi.spyOn(list, "scrollTo");
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 300);
+    rest(DWELL_MS - 50);
+    expect(scrollTo).not.toHaveBeenCalled();
+    rest(100);
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: "smooth" });
+    list.scrollTop = 200;
+    await pointer("pointermove", 330, 400);
+    rest(DWELL_MS * 2);
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
+  it("brings it into view at once on a drop before the rest, then moves the card", async () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} landsAt={{ doing: 0 }} />);
+    const list = listOf("doing");
+    list.scrollTop = 200;
+    const scrollTo = vi.spyOn(list, "scrollTo");
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 300);
+    rest(DWELL_MS / 2);
+    await pointer("pointerup", 320, 300);
+    expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
+      top: 0,
+      behavior: "instant",
+    });
+    expect(scrollTo.mock.invocationCallOrder[0]).toBeLessThan(
+      onMove.mock.invocationCallOrder[0] ?? 0,
+    );
+  });
+
+  it("scrolls nothing when the place is in view, or the column is ordered by hand", async () => {
+    render(<Example landsAt={{ doing: 0 }} />);
+    const doing = vi.spyOn(listOf("doing"), "scrollTo");
+    listOf("done").scrollTop = 200;
+    const done = vi.spyOn(listOf("done"), "scrollTo");
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 300);
+    rest(DWELL_MS * 2);
+    await pointer("pointermove", 532, 300);
+    rest(DWELL_MS * 2);
+    await pointer("pointerup", 532, 300);
+    expect(doing).not.toHaveBeenCalled();
+    expect(done).not.toHaveBeenCalled();
+    expect(listOf("done").scrollTop).toBe(200);
   });
 });
 
