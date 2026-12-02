@@ -13,7 +13,7 @@ import {
 } from "@orz/fixtures/workspace.ts";
 import { Toaster } from "@orz/ui/components/sonner";
 import type { Window as HappyWindow } from "happy-dom";
-import { act, type ComponentType } from "react";
+import { act, type ComponentType, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -39,6 +39,7 @@ import {
   STATUS_LABEL,
   type Status,
 } from "../src/demos/releases/data.ts";
+import type { Tab } from "../src/demos/releases/details.tsx";
 import { KEYS } from "../src/demos/releases/keys.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
 import { Repository } from "../src/demos/repository/repository.tsx";
@@ -1974,7 +1975,13 @@ describe("releases", () => {
   const wait = (ms = 50) =>
     act(() => new Promise((resolve) => setTimeout(resolve, ms)));
 
-  afterEach(() => history.replaceState(null, "", "/demos/releases/"));
+  afterEach(() => {
+    history.replaceState(null, "", "/demos/releases/");
+    vi.restoreAllMocks();
+  });
+  /** happy-dom lays nothing out: the width every element reports, as an embedded console reads its own. */
+  const ownWidth = (px: number) =>
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(px);
 
   describe("its place", () => {
     it("keeps the open release in the address on its own page, and Back returns", async () => {
@@ -1994,6 +2001,7 @@ describe("releases", () => {
     it("keeps its place to itself when embedded, its links still the demo page's", async () => {
       history.replaceState(null, "", "/");
       const before = location.href;
+      ownWidth(1200);
       const container = await draw(() => <Releases embedded />, WIDTHS.desktop);
       await click(titleLink(container, "worker@v1.9.3"));
       expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
@@ -2347,6 +2355,50 @@ describe("releases", () => {
           .filter((h) => !h.closest("[role=dialog]"))
           .map((h) => Number(h.tagName.slice(1))),
       );
+
+    it("keeps its places in a sidebar by its own width, not the screen's", async () => {
+      const places = () =>
+        document.querySelectorAll("aside[aria-label=Places]");
+      const button = (container: Element) =>
+        container.querySelector("button[aria-label=Places]");
+      ownWidth(900);
+      const narrow = await draw(() => <Releases embedded />, 1440);
+      expect(places()).toHaveLength(0);
+      expect(button(narrow)).not.toBeNull();
+      unmount();
+      ownWidth(1000);
+      const wide = await draw(() => <Releases embedded />, 1024);
+      expect(places()).toHaveLength(1);
+      expect(button(wide)).toBeNull();
+    });
+
+    it("opens on the tab its page gives, switches when that changes, and still takes a click", async () => {
+      let show: (tab: Tab) => void = () => {};
+      function Host() {
+        const [tab, setTab] = useState<Tab>("log");
+        show = setTab;
+        return <Releases embedded tab={tab} />;
+      }
+      const container = await draw(Host, WIDTHS.desktop);
+      const selected = () =>
+        [...container.querySelectorAll("[role=tab][aria-selected=true]")].map(
+          (tab) => tab.textContent?.trim(),
+        );
+      expect(selected()).toContain("Log");
+      await act(async () => show("diff"));
+      expect(selected()).toContain("Diff");
+      expect(selected()).not.toContain("Log");
+      const overview = byText(container, "[role=tab]", "Overview");
+      await act(async () => {
+        overview?.dispatchEvent(
+          new PointerEvent("pointerdown", { bubbles: true, button: 0 }),
+        );
+        overview?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+        overview?.click();
+      });
+      expect(selected()).toContain("Overview");
+      expect(selected()).not.toContain("Diff");
+    });
 
     it("starts its headings a level down", async () => {
       const own = await draw(Releases, WIDTHS.desktop);

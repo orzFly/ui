@@ -6,16 +6,23 @@ import {
 } from "@orz/ui/components/link-card";
 import { Pane } from "@orz/ui/components/pane";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
-import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
+import { useMediaQuery } from "@orz/ui/hooks/use-media-query";
+import { cn } from "@orz/ui/lib/utils";
+import { type ThemePref, useTheme } from "@orz/ui/theme";
 import { Maximize2Icon } from "lucide-react";
 import { lazy, type RefObject, Suspense, useId, useRef, useState } from "react";
+import type { Tab } from "../demos/releases/details.tsx";
 import { ClientOnly } from "../hydrated.tsx";
 import { useFirstInView } from "../in-view.ts";
+import { OwnTheme } from "../own-theme.tsx";
 import { pages } from "../pages.ts";
 import { Link } from "../router.tsx";
 
 /** The demo the window holds: its page names the window, and Open goes there. */
 const ROUTE = "/demos/releases/";
+
+/** Tailwind's `xl`, from which the tour has its two columns and the window is drawn. */
+const XL_UP = "(min-width: 1280px)";
 
 // Its own chunk, so the home page's code carries none of it and a phone never fetches it.
 const Releases = lazy(() =>
@@ -43,8 +50,14 @@ function Waiting() {
  * The demo, mounted once the window is wide enough to show and first nears the view, and kept
  * from then on: a window narrowed out of sight keeps its state for when it widens again.
  */
-function WindowBody({ frame }: { frame: RefObject<HTMLElement | null> }) {
-  const wide = useMediaQuery(MD_UP);
+function WindowBody({
+  frame,
+  tab,
+}: {
+  frame: RefObject<HTMLElement | null>;
+  tab: Tab;
+}) {
+  const wide = useMediaQuery(XL_UP);
   const near = useFirstInView(frame, { rootMargin: "50% 0px" });
   const [opened, setOpened] = useState(false);
   if (!opened && wide && near) setOpened(true);
@@ -52,29 +65,46 @@ function WindowBody({ frame }: { frame: RefObject<HTMLElement | null> }) {
   return (
     <Suspense fallback={<Waiting />}>
       <div className="absolute inset-0">
-        <Releases embedded />
+        <Releases embedded tab={tab} />
       </div>
     </Suspense>
   );
 }
 
 /**
- * The page's one demo, as a window of its own on the page's ground from md up, named after the
- * demo's page with Open to go there. A phone draws no window and fetches no demo: a link card to
- * the page stands in its place.
+ * The tour's window from xl up: the Releases console in a window of its own, named after the
+ * demo's page with Open to go there, wearing the theme and the pointer's sizes the tour gives it.
+ * `pref` left out is the visitor's own pick; `pointer` left out is the device's own.
  */
-export function HomeWindow() {
-  const { title, description } = pageAt(ROUTE);
+export function HomeWindow({
+  pref,
+  pointer,
+  tab,
+  className,
+}: {
+  pref?: ThemePref;
+  pointer?: "fine" | "coarse";
+  tab: Tab;
+  className?: string;
+}) {
+  const { title } = pageAt(ROUTE);
   const titleId = useId();
   const frame = useRef<HTMLElement>(null);
+  const { pref: visitors } = useTheme();
   return (
-    <>
+    <OwnTheme
+      eager
+      pref={pref ?? visitors}
+      pointer={pointer}
+      data-pagefind-ignore
+      // Its root paints its theme's ground, square behind the window's rounded corners.
+      className={cn("max-xl:hidden bg-transparent", className)}
+    >
       <Pane purpose="window" asChild>
         <section
           ref={frame}
           aria-labelledby={titleId}
-          data-pagefind-ignore
-          className="flex h-[44rem] min-h-0 flex-col overflow-hidden max-md:hidden"
+          className="flex h-full min-h-0 flex-col overflow-hidden"
         >
           <Pane purpose="titlebar" asChild>
             <header className="flex shrink-0 items-center gap-2 py-1 pr-1 pl-3">
@@ -94,17 +124,28 @@ export function HomeWindow() {
           </Pane>
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<Waiting />}>
-              <WindowBody frame={frame} />
+              <WindowBody frame={frame} tab={tab} />
             </ClientOnly>
           </div>
         </section>
       </Pane>
-      <LinkCard asChild className="mx-5 md:hidden" data-pagefind-ignore>
-        <Link to={ROUTE}>
-          <LinkCardTitle>{title}</LinkCardTitle>
-          <LinkCardDescription>{description}</LinkCardDescription>
-        </Link>
-      </LinkCard>
-    </>
+    </OwnTheme>
+  );
+}
+
+/** The window's stand-in below xl, where no window is drawn and no demo fetched: its page, linked. */
+export function HomeWindowCard({ className }: { className?: string }) {
+  const { title, description } = pageAt(ROUTE);
+  return (
+    <LinkCard
+      asChild
+      className={cn("xl:hidden", className)}
+      data-pagefind-ignore
+    >
+      <Link to={ROUTE}>
+        <LinkCardTitle>{title}</LinkCardTitle>
+        <LinkCardDescription>{description}</LinkCardDescription>
+      </Link>
+    </LinkCard>
   );
 }

@@ -4,6 +4,7 @@ import { Command, installOf, LinkButton } from "../mdx.tsx";
 /**
  * What the library is, how to install it and where to start, standing on the page's ground rather
  * than in a card: the page's heading, `children` as its lede, the install line and the two ways in.
+ * From xl it heads the tour's narrow column, so the heading steps down to the display size.
  */
 export function HomeCover({
   title,
@@ -13,8 +14,8 @@ export function HomeCover({
   children: ReactNode;
 }) {
   return (
-    <div className="min-w-0 px-5 pt-10 pb-6 md:px-10 lg:pt-14">
-      <h1 className="max-w-[20ch] text-balance font-semibold text-display tracking-tight md:text-display-wide">
+    <div className="min-w-0">
+      <h1 className="max-w-[20ch] text-balance font-semibold text-display tracking-tight md:text-display-wide xl:text-display">
         {title}
       </h1>
       <p className="mt-4 max-w-[60ch] text-pretty text-muted-foreground text-prose-lg leading-prose">

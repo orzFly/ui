@@ -182,6 +182,21 @@ describe("a page's Markdown, from the page as the build renders it", () => {
     expect(md).not.toContain(metaOf("/demos/releases/").description);
   });
 
+  it("keeps the home page's claims, and leaves the controls that drive its window out", async () => {
+    const md = await markdownOf("/");
+    for (const title of [
+      "Dense with a mouse, generous with a thumb.",
+      "The theme is the user's.",
+      "Viewers for what tools produce.",
+    ]) {
+      expect(md).toContain(`\n## ${title}\n`);
+    }
+    expect(md).toContain("An app writes one layout for both.");
+    for (const label of ["Mouse", "Touch", "Yours", "Recording"]) {
+      expect(md).not.toMatch(new RegExp(`\\b${label}\\b`));
+    }
+  });
+
   it("keeps a guideline's API line and the demos that show it", async () => {
     const route = "/guidelines/patterns/search/";
     const md = await markdownOf(route);

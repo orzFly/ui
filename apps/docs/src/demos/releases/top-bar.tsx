@@ -190,6 +190,7 @@ export function TopBar({
   onMenu,
   onSettings,
   onShortcuts,
+  sidebar,
   className,
 }: {
   releases: readonly Release[];
@@ -200,6 +201,11 @@ export function TopBar({
   onMenu: () => void;
   onSettings: () => void;
   onShortcuts: () => void;
+  /**
+   * Whether the places stand in a sidebar beside the list, so Places has nothing to open. Left
+   * out, the screen decides: from xl up.
+   */
+  sidebar?: boolean;
   className?: string;
 }) {
   const { place } = useNavigation();
@@ -211,9 +217,15 @@ export function TopBar({
       className={cn("flex items-center gap-2 px-2 md:gap-4 md:px-3", className)}
     >
       <header>
-        <IconButton label="Places" className="xl:hidden" onClick={onMenu}>
-          <PanelLeftIcon />
-        </IconButton>
+        {sidebar !== true && (
+          <IconButton
+            label="Places"
+            className={cn(sidebar === undefined && "xl:hidden")}
+            onClick={onMenu}
+          >
+            <PanelLeftIcon />
+          </IconButton>
+        )}
         <TabNav aria-label="Sections" className="min-w-0">
           {SECTIONS.map(({ id, label }) => (
             <TabNavLink key={id} current={id === place.section} asChild>

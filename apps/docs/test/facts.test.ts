@@ -592,3 +592,31 @@ describe("package READMEs", () => {
     ).toEqual([shown]);
   });
 });
+
+describe("the home page", () => {
+  /** Each viewer the viewers claim names, as it names it, and the package that draws it. */
+  const VIEWERS = {
+    "ANSI logs": "@orz/ui-ansi",
+    diffs: "@orz/ui-code",
+    "terminal recordings": "@orz/ui-asciinema",
+    hex: "@orz/ui-hex",
+    JSON: "@orz/ui-json",
+    mail: "@orz/ui-mail",
+    markdown: "@orz/ui-markdown",
+  };
+
+  it("names in its viewers claim only viewers that have a package of their own", () => {
+    const matches = [
+      ...read("apps/docs/src/content/index.mdx").matchAll(
+        /<HomeClaim shows="viewers"[^>]*>(.+?) each have a package of their own/g,
+      ),
+    ];
+    expect(matches).toHaveLength(1);
+    const names = (matches[0]?.[1] ?? "").split(/, | and /);
+    expect(names).toEqual(Object.keys(VIEWERS));
+    const published = workspaces();
+    for (const pkg of Object.values(VIEWERS)) {
+      expect(published.has(pkg), pkg).toBe(true);
+    }
+  });
+});

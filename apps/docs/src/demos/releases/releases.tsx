@@ -29,8 +29,10 @@ import { jsonContent } from "@orz/ui-json/content";
 import { mermaidContent } from "@orz/ui-mermaid";
 import {
   type ReactNode,
+  type RefObject,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -111,12 +113,41 @@ function WhenWide({ children }: { children: ReactNode }) {
 }
 
 /**
+ * How wide an embedded console must be to keep its places in a sidebar: room for the list between
+ * the sidebar and the details. The page that embeds it decides its width, not the screen.
+ */
+const SIDEBAR_FROM = 960;
+
+/** Whether the element is at least `min` wide, measured before paint and on every resize. */
+function useAtLeast(target: RefObject<HTMLElement | null>, min: number) {
+  const [wide, setWide] = useState(false);
+  useLayoutEffect(() => {
+    const element = target.current;
+    if (element === null || !Number.isFinite(min)) return;
+    const measure = () => setWide(element.clientWidth >= min);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [target, min]);
+  return wide;
+}
+
+/**
  * A release console: every release of every service, filtered from the sidebar, the search and
  * the list's bar, with the open one's plan, run, diff, recording, config, artifacts and notes
  * beside it. `embedded` draws it inside another page: its place stays in the component rather
- * than the address, and its headings start a level down.
+ * than the address, and its headings start a level down. `tab` is the details tab a page that
+ * embeds it shows: the console opens on it and switches to it whenever it changes, and the
+ * visitor's own clicks on the tabs still switch them.
  */
-export function Releases({ embedded = false }: { embedded?: boolean }) {
+export function Releases({
+  embedded = false,
+  tab: given,
+}: {
+  embedded?: boolean;
+  tab?: Tab;
+}) {
   const { place, hrefOf, go } = useReleasesPlace(embedded);
   const [releases, setReleases] = useState<readonly Release[]>(RELEASES);
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
@@ -125,7 +156,13 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   const [live, setLive] = useState(false);
   const [loading, setLoading] = useState(false);
   const [phoneOpen, setPhoneOpen] = useState(false);
-  const [tab, setTab] = useState<Tab>("overview");
+  const [tab, setTab] = useState<Tab>(given ?? "overview");
+  // Adjusted while rendering rather than in an effect, so the new tab is drawn in the same pass.
+  const [lastGiven, setLastGiven] = useState(given);
+  if (lastGiven !== given) {
+    setLastGiven(given);
+    if (given !== undefined) setTab(given);
+  }
   const [plans, setPlans] = useState<Record<string, Plan>>({});
   const [draft, setDraft] = useState<{ id: string; plan: Plan } | null>(null);
   const [envColors, setEnvColors] = useState(ENV_COLORS);
@@ -141,6 +178,11 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   const [synced, setSynced] = useState(NOW);
   const titleId = useId();
   const root = useRef<HTMLDivElement>(null);
+  // Only an embedded console measures itself; on its own page the screen decides (WhenWide).
+  const ownWide = useAtLeast(
+    root,
+    embedded ? SIDEBAR_FROM : Number.POSITIVE_INFINITY,
+  );
 
   const releasesRef = useRef(releases);
   releasesRef.current = releases;
@@ -504,7 +546,12 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
                   purpose="app"
                   tabIndex={-1}
                   onKeyDown={onKeyDown}
-                  className="grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden outline-none md:grid-cols-[minmax(0,1fr)_30rem] xl:grid-cols-[12rem_minmax(0,1fr)_32rem]"
+                  className={cn(
+                    "grid h-full min-h-0 grid-cols-1 grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden outline-none md:grid-cols-[minmax(0,1fr)_30rem]",
+                    embedded
+                      ? ownWide && "md:grid-cols-[12rem_minmax(0,1fr)_32rem]"
+                      : "xl:grid-cols-[12rem_minmax(0,1fr)_32rem]",
+                  )}
                 >
                   <TopBar
                     releases={releases}
@@ -514,10 +561,11 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
                     onMenu={() => setMenu(true)}
                     onSettings={() => setSettings(true)}
                     onShortcuts={() => setShortcuts(true)}
+                    sidebar={embedded ? ownWide : undefined}
                     className="col-span-full"
                   />
                   <ClientOnly fallback={aside}>
-                    <WhenWide>{aside}</WhenWide>
+                    {embedded ? ownWide && aside : <WhenWide>{aside}</WhenWide>}
                   </ClientOnly>
                   {place.section === "releases" ? (
                     <>
