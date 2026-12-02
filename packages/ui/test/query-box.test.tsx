@@ -16,6 +16,7 @@ import {
   type ValueRowContent,
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
+import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -1692,5 +1693,236 @@ describe("QueryBox · where the panel goes", () => {
       },
     });
     expect(held).toBe(box.input);
+  });
+});
+
+/** A box that runs commands, as a site's header box does. */
+function CommandBox({
+  onCommand,
+  onSubmit = () => {},
+  past = [],
+  withCommands = true,
+}: {
+  onCommand?: (command: LookCommand, line: string) => unknown;
+  onSubmit?: (query: string) => unknown;
+  past?: readonly string[];
+  withCommands?: boolean;
+}) {
+  const [value, setValue] = useState("");
+  return (
+    <QueryBox<Past, LookCommand>
+      schema={todouSchema}
+      providers={LOOK_PROVIDERS}
+      value={value}
+      onValueChange={setValue}
+      onSubmit={onSubmit}
+      highlightFirst
+      {...(withCommands ? { commands: LOOK, commandsLabel: "Commands" } : {})}
+      {...(onCommand === undefined ? {} : { onCommand })}
+      history={{
+        entries: past.map((q, i) => ({ q, t: -i })),
+        remove: () => {},
+      }}
+      inputProps={{ "aria-label": "Search" }}
+    />
+  );
+}
+
+function mountCommands(props: Parameters<typeof CommandBox>[0] = {}) {
+  const utils = render(<CommandBox {...props} />);
+  const input = utils.getByLabelText("Search") as HTMLInputElement;
+  const options = () => [
+    ...utils.container.querySelectorAll('[role="option"]'),
+  ];
+  const type = (value: string) => {
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value } });
+    input.setSelectionRange(value.length, value.length);
+    fireEvent.select(input);
+  };
+  const key = (k: string) => fireEvent.keyDown(input, { key: k });
+  const status = () =>
+    utils.container.querySelector("[data-slot=query-status]")?.textContent;
+  return { ...utils, input, options, type, key, status };
+}
+
+describe("QueryBox · commands", () => {
+  it("lists the commands on a slash, and highlights none", () => {
+    const box = mountCommands();
+    box.type("/");
+    expect(box.options().map((o) => o.textContent)).toEqual([
+      "/theme <theme>Current",
+      "/mode <mode>Auto",
+      "/note <text>",
+      "/dark" + "Dark mode",
+      "/light" + "Light mode",
+    ]);
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+  });
+
+  it("writes in a command that waits for an argument, and runs none", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/th");
+    box.key("Enter");
+    expect(box.input.value).toBe("/theme ");
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it("runs a whole command on Enter, and empties the box", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/dark");
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "mode", mode: "dark" },
+      "/dark",
+    );
+    expect(box.input.value).toBe("");
+    expect(box.container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it("runs the value Enter takes, and only writes in the one Tab takes", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme dra");
+    box.key("Tab");
+    expect(box.input.value).toBe("/theme dracula");
+    expect(onCommand).not.toHaveBeenCalled();
+    box.type("/theme dra");
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "dracula" },
+      "/theme dracula",
+    );
+  });
+
+  it("picks no value after the command's space, and says what is missing", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme ");
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.input.value).toBe("/theme ");
+    expect(box.status()).toBe("/theme: missing <theme>");
+  });
+
+  it("says why an argument that names nothing cannot run", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme zzz");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.input.value).toBe("/theme zzz");
+    expect(box.status()).toBe('/theme: nothing named "zzz"');
+    box.type("/theme zzzz");
+    expect(box.status()).toBeUndefined();
+  });
+
+  it("says a command would change nothing, from its own reason", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/theme current");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.status()).toBe("Theme is already current.");
+  });
+
+  it("names the nearest command for one that does not exist", () => {
+    const box = mountCommands({ onCommand: vi.fn() });
+    box.type("/thme");
+    box.key("Enter");
+    expect(box.status()).toBe("No command /thme (did you mean /theme?)");
+  });
+
+  it("does nothing for a bare slash", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/");
+    box.key("Enter");
+    expect(onCommand).not.toHaveBeenCalled();
+    expect(box.status()).toBeUndefined();
+    expect(box.input.value).toBe("/");
+  });
+
+  it("leaves the box as it was when onCommand refuses", () => {
+    const box = mountCommands({ onCommand: () => false });
+    box.type("/dark");
+    box.key("Enter");
+    expect(box.input.value).toBe("/dark");
+  });
+
+  it("draws a past command as a command, and runs it when picked", () => {
+    const onCommand = vi.fn();
+    const onSubmit = vi.fn();
+    const box = mountCommands({ onCommand, onSubmit, past: ["/theme nord"] });
+    box.type("");
+    const row = box.options()[0] as HTMLElement;
+    const name = [...row.querySelectorAll("span")].find(
+      (s) => s.textContent === "/theme",
+    );
+    expect(name?.className).toBe("text-primary");
+    fireEvent.click(row);
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "nord" },
+      "/theme nord",
+    );
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
+  it("offers the commands a word names, under their heading, and runs one picked", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("drac");
+    const group = box.container.querySelector('[role="group"]');
+    const heading = group?.querySelector("[data-slot=query-group-heading]");
+    expect(heading?.textContent).toBe("Commands");
+    expect(group?.querySelector('[role="option"]')?.textContent).toBe(
+      "/theme draculatheme dracula",
+    );
+    box.key("Enter");
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "dracula" },
+      "/theme dracula",
+    );
+  });
+
+  it("writes a command a word names into the box on Tab", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("dark");
+    box.key("Tab");
+    expect(box.input.value).toBe("/dark");
+    expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it("offers no command that would change nothing", () => {
+    const box = mountCommands();
+    box.type("curr");
+    expect(box.container.querySelector('[role="group"]')).toBeNull();
+  });
+
+  it("draws a command line in the input as its command reads it", () => {
+    const box = mountCommands();
+    box.type("/theme drakula");
+    const mirror = box.container.querySelector(
+      "[data-slot=highlighted-input] [aria-hidden]",
+    ) as HTMLElement;
+    const spans = [...mirror.querySelectorAll("span span")];
+    expect(spans.map((s) => s.textContent)).toEqual(["/theme", " ", "drakula"]);
+    expect(spans[2]?.className).toContain("text-warning");
+  });
+
+  it("reads a slash as a query without commands", () => {
+    const onSubmit = vi.fn();
+    const box = mountCommands({ onSubmit, withCommands: false });
+    box.type("/th");
+    box.key("Enter");
+    expect(onSubmit).toHaveBeenCalledWith("/th", expect.anything());
   });
 });

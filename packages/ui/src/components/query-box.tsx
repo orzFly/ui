@@ -1,9 +1,14 @@
 import {
   bandRows,
+  type CommandRegistry,
   type CompiledQuerySchema,
   type CompletionRow,
   type CompletionValue,
+  didYouMean,
   parseQuery,
+  type QueryPart,
+  type RecognizedLine,
+  recognizeCommandLine,
   type SourceResult,
   type ValueProviders,
 } from "@orz/query";
@@ -39,7 +44,7 @@ import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
 import { LISTBOX_GROUP_LABEL } from "./group-label.ts";
 import { type CaretPosition, HighlightedInput } from "./highlighted-input.tsx";
-import { highlightQuery } from "./query-highlight.tsx";
+import { highlightCommand, highlightQuery } from "./query-highlight.tsx";
 
 /**
  * What a row element wears, spread onto it whole. `onClick` takes the row the
@@ -118,11 +123,13 @@ export type QuerySubmission<R> =
   /** One of the app's rows. */
   | { from: "row"; row: R };
 
-type BoxRow<R> =
+type BoxRow<R, C = never> =
   | { kind: "submit" }
   | { kind: "completion"; row: CompletionRow }
   | { kind: "app"; source: RowSource<R>; row: R }
-  | { kind: "history"; entry: QueryHistoryEntry };
+  | { kind: "history"; entry: QueryHistoryEntry }
+  /** A command a word names, compiled: picking it runs it. */
+  | { kind: "command"; line: RecognizedLine<C>; text: string; compiled: C };
 
 /**
  * `w-full` because a `<button>` row resolves `width: auto` to fit-content and
@@ -160,8 +167,8 @@ const PANEL_ALIGN = {
 };
 
 /** A row taken that submits, or none: the box's own Enter. */
-function submissionOf<R>(
-  chosen: BoxRow<R> | undefined,
+function submissionOf<R, C>(
+  chosen: BoxRow<R, C> | undefined,
   panelOpen: boolean,
 ): QuerySubmission<R> {
   switch (chosen?.kind) {
@@ -177,11 +184,59 @@ function submissionOf<R>(
 }
 
 /** Also the React key; the highlight follows it, not an index. */
-function rowKey<R>(row: BoxRow<R>): string {
+function rowKey<R, C>(row: BoxRow<R, C>): string {
   if (row.kind === "submit") return "submit";
   if (row.kind === "app") return `${row.source.id}:${row.source.key(row.row)}`;
   if (row.kind === "history") return `history:${row.entry.q}`;
+  if (row.kind === "command") return `command:${row.text}`;
   return `completion:${row.row.id}`;
+}
+
+/** A word names a few commands; more would crowd out what it searched. */
+const WORD_COMMANDS = 3;
+
+/** A recognized line as it reads: its name, then its words one space apart. */
+function lineOf<C>(line: RecognizedLine<C>): string {
+  return [`/${line.command.name}`, ...line.words.map((w) => w.raw)].join(" ");
+}
+
+/**
+ * Why a line that starts with a slash runs nothing, or null for one that
+ * runs, and for a bare slash, which asks nothing yet. A line that names no
+ * command says so, with the nearest name; one whose words do not fit its
+ * command says what is missing or over; the rest is `recognizeCommandLine`'s
+ * reason, an argument that names nothing or the command's own.
+ */
+function commandRefusal<C>(
+  value: string,
+  registry: CommandRegistry<C>,
+  recognized: RecognizedLine<C> | null,
+): string | null {
+  if (recognized !== null) {
+    return recognized.compiled === null
+      ? (recognized.reason ?? `/${recognized.command.name} runs nothing here`)
+      : null;
+  }
+  const line = value.trim();
+  const name = /^\/(\S*)/.exec(line)?.[1] ?? "";
+  if (name === "") return null;
+  const command = registry.byName.get(name);
+  if (command === undefined) {
+    const near = didYouMean(
+      name,
+      registry.commands.map((c) => c.name),
+    );
+    return near === null
+      ? `No command /${name}`
+      : `No command /${name} (did you mean /${near}?)`;
+  }
+  const required = command.args.find((arg) => !arg.optional);
+  if (line === `/${name}` && required !== undefined) {
+    return `/${name}: missing <${required.name}>`;
+  }
+  return command.args.length === 0
+    ? `/${name}: takes no argument`
+    : `/${name}: too many arguments`;
 }
 
 /**
@@ -260,13 +315,32 @@ const REMOVE = cn(
   }),
 );
 
+/**
+ * A line in the box's colours: a command line as its command reads it, any
+ * other as a query.
+ */
+function highlightLine<C>(
+  text: string,
+  schema: CompiledQuerySchema,
+  providers: ValueProviders,
+  commands: CommandRegistry<C> | undefined,
+  parts: readonly QueryPart[] = parseQuery(schema, text),
+): ReactNode {
+  const command =
+    commands === undefined || !text.startsWith("/")
+      ? null
+      : highlightCommand(text, commands, providers);
+  return command ?? highlightQuery(text, parts, schema, providers);
+}
+
 /** A past query, in the schema's colours, with its × to forget it. */
-function HistoryRow({
+function HistoryRow<C>({
   entry,
   option,
   href,
   schema,
   providers,
+  commands,
   onChoose,
   onRemove,
 }: {
@@ -275,6 +349,7 @@ function HistoryRow({
   href: string | undefined;
   schema: CompiledQuerySchema;
   providers: ValueProviders;
+  commands: CommandRegistry<C> | undefined;
   onChoose: () => void;
   onRemove: () => void;
 }) {
@@ -297,12 +372,7 @@ function HistoryRow({
         aria-hidden
       />
       <span className="min-w-0 flex-1 truncate">
-        {highlightQuery(
-          entry.q,
-          parseQuery(schema, entry.q),
-          schema,
-          providers,
-        )}
+        {highlightLine(entry.q, schema, providers, commands)}
       </span>
       <span
         aria-hidden
@@ -363,8 +433,19 @@ function HistoryRow({
  * opens only when there are some. Enter on nothing still reaches `onSubmit`,
  * which returns `false` for a query that names nothing, and the box stays as
  * it was.
+ *
+ * Given `commands`, a value that starts with a slash is a command line, read
+ * and drawn as `recognizeCommandLine` reads it: the panel completes the
+ * commands' names, then their arguments' values. Enter or a click on a row
+ * that leaves a whole command that runs runs it, `onCommand`; any other row
+ * is written in to go on typing, and Tab only ever writes in. Enter with
+ * nothing highlighted runs the line as typed, or says in the status line why
+ * it cannot, and the box stays as it was. A command run empties the box. In
+ * a query, the word at the caret also offers the commands it names (`dark`,
+ * `dracula`), as whole lines that run when picked; a past command runs when
+ * picked, as a past query is submitted.
  */
-export function QueryBox<R>({
+export function QueryBox<R, C = never>({
   schema,
   providers,
   value,
@@ -386,6 +467,9 @@ export function QueryBox<R>({
   status,
   countLabel,
   highlightFirst = false,
+  commands,
+  onCommand,
+  commandsLabel,
   inputProps = {},
   className,
   panelClassName,
@@ -471,6 +555,17 @@ export function QueryBox<R>({
    * row rather than going back past it.
    */
   highlightFirst?: boolean;
+  /** Reads a value that starts with a slash as a command line. */
+  commands?: CommandRegistry<C>;
+  /**
+   * A whole command that runs, compiled, with its line as it reads (its
+   * words one space apart): Enter on it, a row that completes it, a command
+   * a word named, a past command. Returning `false` refuses it, and the box
+   * stays as it was; anything else empties the box.
+   */
+  onCommand?: (command: C, line: string) => unknown;
+  /** A heading over the commands a typed word names. */
+  commandsLabel?: string;
   /**
    * The app is waiting on a query it was given, a pasted reference being
    * looked up, say: marked on the input as `aria-busy`, as the box marks its
@@ -504,30 +599,58 @@ export function QueryBox<R>({
     setStatusText((now) => (now === text ? now : text));
   });
 
-  const { parts, completions, loading } = useQueryCompletion({
-    schema,
-    value,
-    caret: position.caret,
-    providers,
-    enabled: focused && !dismissed,
-  });
+  const { parts, completions, command, wordCommands, loading } =
+    useQueryCompletion<C>({
+      schema,
+      value,
+      caret: position.caret,
+      providers,
+      enabled: focused && !dismissed,
+      ...(commands === undefined ? {} : { commands }),
+    });
+  // Why the last command asked for did not run, said in the status line
+  // until the line is edited.
+  const [refusal, setRefusal] = useState<string | null>(null);
+  // Only what would run is offered: a command that would change nothing
+  // compiles to nothing, and is no answer to the word.
+  const commandRows: BoxRow<R, C>[] = [];
+  if (commands !== undefined) {
+    for (const found of wordCommands) {
+      if (commandRows.length === WORD_COMMANDS) break;
+      const line = recognizeCommandLine(found.line, commands, providers);
+      if (line?.compiled == null) continue;
+      commandRows.push({
+        kind: "command",
+        line,
+        text: lineOf(line),
+        compiled: line.compiled,
+      });
+    }
+  }
 
-  const results: SourceResult<BoxRow<R>>[] = [
+  const results: SourceResult<BoxRow<R, C>>[] = [
     // App sources first: a row the app recognises (a jump to what the query
     // names) outranks finishing a word.
     ...sources.map((source) => ({
       matched: source.matched,
       ...(source.yields === undefined ? {} : { yields: source.yields }),
-      rows: source.rows.map((row): BoxRow<R> => ({ kind: "app", source, row })),
+      rows: source.rows.map(
+        (row): BoxRow<R, C> => ({ kind: "app", source, row }),
+      ),
     })),
     ...completions.map((result) => ({
       matched: result.matched,
-      rows: result.rows.map((row): BoxRow<R> => ({ kind: "completion", row })),
+      rows: result.rows.map(
+        (row): BoxRow<R, C> => ({ kind: "completion", row }),
+      ),
     })),
+    // After the app's rows, which answer what was searched, and before what
+    // was searched before.
+    { matched: commandRows.length > 0, rows: commandRows },
     ...(history === undefined ? [] : historyResults<R>(history.entries, value)),
   ];
-  const bands = bandRows<BoxRow<R>>(results, limit);
-  const rows: BoxRow<R>[] =
+  const bands = bandRows<BoxRow<R, C>>(results, limit);
+  const rows: BoxRow<R, C>[] =
     renderSubmitRow === undefined
       ? [...bands.matched, ...bands.rest]
       : [...bands.matched, { kind: "submit" }, ...bands.rest];
@@ -535,20 +658,24 @@ export function QueryBox<R>({
   // A submit row says what Enter does once there is a query; without one, a
   // panel with no rows would say nothing at all, unless the app has a word
   // to say there.
+  const shownStatus = refusal ?? status;
   const open =
     focused &&
     !dismissed &&
-    (status != null ||
+    (shownStatus != null ||
       (renderSubmitRow === undefined
         ? rows.length > 0
         : query !== "" || rows.length > 1));
   // The first row stands in for no highlight while a word is being typed:
   // after a space the reader is on to the next word, and nothing they typed
   // is aimed at yet.
+  // A bare slash is no word: it asks which commands there are.
+  const typed = /\S*$/.exec(value.slice(0, position.caret))?.[0] ?? "";
   const first =
     highlightFirst &&
     rows.length > 0 &&
-    /\S$/.test(value.slice(0, position.caret))
+    typed !== "" &&
+    !(typed === "/" && commands !== undefined && value.startsWith("/"))
       ? 0
       : NONE;
   const aimed =
@@ -629,6 +756,7 @@ export function QueryBox<R>({
    */
   const pending = useRef<{ value: string; caret: number } | null>(null);
   const accept = (apply: { value: string; caret: number }) => {
+    setRefusal(null);
     emit(apply.value);
     setHighlight(NONE);
     setDismissed(false);
@@ -646,7 +774,7 @@ export function QueryBox<R>({
 
   /** What a row rewrites the query to when it finishes a word, or null. */
   const completion = (
-    row: BoxRow<R>,
+    row: BoxRow<R, C>,
   ): { value: string; caret: number } | null => {
     if (row.kind === "completion") return row.row.apply;
     if (row.kind === "app" && row.source.completes)
@@ -677,6 +805,9 @@ export function QueryBox<R>({
     if (at?.kind === "completion") return at.row.apply;
     if (at?.kind === "history")
       return { value: at.entry.q, caret: at.entry.q.length };
+    if (at?.kind === "command") {
+      return { value: at.text, caret: at.text.length };
+    }
     if (at?.kind === "app") {
       const apply = at.source.apply?.(at.row);
       if (apply != null) return apply;
@@ -689,13 +820,77 @@ export function QueryBox<R>({
     return null;
   };
 
+  /**
+   * Runs a command that compiled. Taken, it leaves an empty box with its
+   * panel closed; refused, the box stays as it was.
+   */
+  const run = (line: RecognizedLine<C>, compiled: C) => {
+    if (onCommand?.(compiled, lineOf(line)) === false) return;
+    setRefusal(null);
+    emit("");
+    setDismissed(true);
+    setHighlight(NONE);
+  };
+
+  /** Says in the status line why a command did not run. */
+  const refuse = (why: string) => {
+    setRefusal(why);
+    setDismissed(false);
+  };
+
+  /**
+   * Runs a command line, or says why it cannot run; false for a line that
+   * is no command at all, or a bare slash, which asks nothing yet.
+   */
+  const runLine = (text: string): boolean => {
+    if (commands === undefined || !text.startsWith("/")) return false;
+    const line = recognizeCommandLine(text, commands, providers);
+    if (line?.compiled != null) {
+      run(line, line.compiled);
+      return true;
+    }
+    const why = commandRefusal(text, commands, line);
+    if (why === null) return text.trim() === "/";
+    refuse(why);
+    return true;
+  };
+
   /** Enter on `chosen`, or on nothing. */
-  const choose = (chosen: BoxRow<R> | undefined) => {
+  const choose = (chosen: BoxRow<R, C> | undefined) => {
+    if (chosen?.kind === "command") {
+      run(chosen.line, chosen.compiled);
+      return;
+    }
     // Enter on a completion takes it and stays put; the reader is still
-    // building the query, not asking for it.
+    // building the query, not asking for it. One that makes a whole command
+    // of the line is the reader asking for it, so it runs, or the line goes
+    // in with the reason it cannot.
     const apply = chosen === undefined ? null : completion(chosen);
     if (apply !== null) {
+      const whole =
+        chosen?.kind === "completion" &&
+        commands !== undefined &&
+        apply.value.startsWith("/") &&
+        apply.value.slice(apply.caret).trim() === "" &&
+        recognizeCommandLine(apply.value, commands, providers);
+      if (whole && whole.compiled != null) {
+        run(whole, whole.compiled);
+        return;
+      }
       accept(apply);
+      if (whole) refuse(commandRefusal(apply.value, commands, whole) ?? "");
+      return;
+    }
+    // A past command runs again, as a past query is searched again.
+    if (chosen?.kind === "history" && runLine(chosen.entry.q)) return;
+    // A command line with nothing aimed at runs as typed.
+    if (
+      chosen === undefined &&
+      commands !== undefined &&
+      query.startsWith("/")
+    ) {
+      if (command?.compiled != null) run(command, command.compiled);
+      else runLine(query);
       return;
     }
     // An empty box with nothing aimed at has nothing to submit. A row picked
@@ -717,7 +912,7 @@ export function QueryBox<R>({
   };
 
   /** Forgets a past query, or an app row that can be removed. */
-  const removeRow = (row: BoxRow<R> | undefined): boolean => {
+  const removeRow = (row: BoxRow<R, C> | undefined): boolean => {
     if (row?.kind === "history" && history !== undefined) {
       history.remove(row.entry.q);
       return true;
@@ -817,7 +1012,7 @@ export function QueryBox<R>({
   });
 
   /** One row as the panel draws it, wearing `optionProps(idx)`. */
-  const renderRow = (row: BoxRow<R>, idx: number): ReactNode => {
+  const renderRow = (row: BoxRow<R, C>, idx: number): ReactNode => {
     const option = optionProps(idx);
     if (row.kind === "submit") {
       return (
@@ -842,6 +1037,7 @@ export function QueryBox<R>({
           href={queryHref?.(row.entry.q)}
           schema={schema}
           providers={providers}
+          commands={commands}
           onChoose={() => choose(row)}
           onRemove={() => {
             removeRow(row);
@@ -853,6 +1049,22 @@ export function QueryBox<R>({
             setHighlight(NONE);
           }}
         />
+      );
+    }
+    if (row.kind === "command") {
+      return (
+        <div key={rowKey(row)} {...option}>
+          <SquareSlashIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+          <span className="min-w-0 flex-1 truncate">
+            {highlightLine(row.text, schema, providers, commands)}
+          </span>
+          <span className="truncate text-muted-foreground text-ui-sm">
+            {row.line.command.summarize(row.line.args)}
+          </span>
+        </div>
       );
     }
     const Icon = COMPLETION_ICON[row.row.icon];
@@ -901,16 +1113,18 @@ export function QueryBox<R>({
   const segments: {
     key: string;
     heading: string | null;
-    items: { row: BoxRow<R>; idx: number }[];
+    items: { row: BoxRow<R, C>; idx: number }[];
   }[] = [];
   let headed = false;
   for (const [idx, row] of rows.entries()) {
     const group =
       row.kind === "app" && row.source.label !== undefined
         ? { key: `source:${row.source.id}`, heading: row.source.label }
-        : row.kind === "history" && historyLabel !== undefined && headed
-          ? { key: "history", heading: historyLabel }
-          : null;
+        : row.kind === "command" && commandsLabel !== undefined
+          ? { key: "commands", heading: commandsLabel }
+          : row.kind === "history" && historyLabel !== undefined && headed
+            ? { key: "history", heading: historyLabel }
+            : null;
     const key = group?.key ?? "rows";
     const last = segments.at(-1);
     if (last?.key === key) {
@@ -962,15 +1176,17 @@ export function QueryBox<R>({
             emit(next);
             setDismissed(false);
             setHighlight(NONE);
+            setRefusal(null);
             setEdits((n) => n + 1);
           }}
           onCaretChange={setPosition}
           render={(text) =>
-            highlightQuery(
+            highlightLine(
               text,
-              text === value ? parts : parseQuery(schema, text),
               schema,
               providers,
+              commands,
+              text === value ? parts : parseQuery(schema, text),
             )
           }
           onKeyDown={onKeyDown}
@@ -983,6 +1199,7 @@ export function QueryBox<R>({
             setFocused(true);
             setDismissed(false);
             setHighlight(NONE);
+            setRefusal(null);
             setEdits(0);
             inputProps.onFocus?.(e);
           }}
@@ -1052,7 +1269,7 @@ export function QueryBox<R>({
               </div>
             );
           })}
-          {status != null && (
+          {shownStatus != null && (
             <div
               ref={statusLine}
               role="presentation"
@@ -1064,7 +1281,7 @@ export function QueryBox<R>({
                 rows.length === 0 ? "py-4 text-center" : "py-1.5",
               )}
             >
-              {status}
+              {shownStatus}
             </div>
           )}
         </div>
