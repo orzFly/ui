@@ -250,6 +250,40 @@ describe("SelectionAction", () => {
     expect(bar?.className).toContain("bottom-0");
   });
 
+  it.each([
+    ["a mouse", true],
+    ["touch", false],
+  ])("draws nothing for %s when its children draw nothing", async (_, fine) => {
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: (query === POINTER_FINE) === fine,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    const offered = vi.fn();
+    render(
+      <SelectionActionProvider>
+        <Entry id="first" body="Alpha beta gamma." />
+        <SelectionAction<string>>
+          {({ text }) => {
+            offered(text);
+            return text === "Alpha" ? null : (
+              <button type="button">Quote reply</button>
+            );
+          }}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const alpha = textOf("first", "p");
+    select(alpha, 0, alpha, 5);
+    await waitFor(() => expect(offered).toHaveBeenCalledWith("Alpha"));
+    expect(document.querySelector("[data-slot=selection-action]")).toBeNull();
+    select(alpha, 6, alpha, 10);
+    expect(
+      await screen.findByRole("button", { name: "Quote reply" }),
+    ).toBeTruthy();
+  });
+
   it("acts on nothing outside a provider", async () => {
     render(
       <>

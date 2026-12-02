@@ -145,9 +145,10 @@ function place(
  * selection runs out of its region or across two. A press on it keeps the selection it would
  * collapse, so the action still has it.
  *
- * `children` draws the action from the selection: a `Button`, or several. It is the only way to
- * the action for a pointer; give it another way too (a row's menu), as a keyboard user selecting
- * text has no pointer to reach it with.
+ * `children` draws the action from the selection: a `Button`, or several, or `null` for a
+ * selection it has nothing for, which brings up nothing at all. It is the only way to the action
+ * for a pointer; give it another way too (a row's menu), as a keyboard user selecting text has no
+ * pointer to reach it with.
  */
 function SelectionAction<T>({
   children,
@@ -321,6 +322,9 @@ function SelectionAction<T>({
     region: shown.region,
     dismiss,
   });
+  // On touch the frame alone is a visible bar along the window's foot.
+  if (content == null || typeof content === "boolean" || content === "")
+    return null;
   const keep = {
     [OWN]: "",
     // A mouse press would collapse the selection before the click lands; a

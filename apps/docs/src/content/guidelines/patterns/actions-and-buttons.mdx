@@ -208,6 +208,8 @@ this way.
   the action would not know whose words they are.
 - Offer one or two actions, the ones selecting the text was for. Copying is the platform's
   already.
+- Where a selection inside the region leaves the action nothing to work with, words that map to
+  no line it could point at, offer nothing: return `null` rather than a disabled button.
 - The floating action is a shortcut for a pointer. Where the keyboard needs the action too, keep
   it in the comment's menu as well: selecting text from the keyboard leaves no pointer to press
   it with.
