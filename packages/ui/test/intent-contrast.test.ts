@@ -19,6 +19,9 @@ const read = (file: string) =>
 const THEME = read("../theme.css");
 const BUTTON = read("../src/components/button.tsx");
 const SEGMENT = read("../src/components/segmented-control.tsx");
+const INTENT = read("../src/components/intent.ts");
+const FRAME = read("../src/components/frame.tsx");
+const CARD = read("../src/components/card.tsx");
 
 /** WCAG AA for normal-size text, which every button and segment label is. */
 const AA = 4.5;
@@ -85,6 +88,7 @@ function scalars(scheme: string) {
     tintHover: get("share-tint-hover"),
     tintHeld: get("share-tint-held"),
     tintChosen: get("share-tint-chosen"),
+    wash: get("share-wash"),
     inkLeast: get("tint-ink-least"),
     inkMost: get("tint-ink-most"),
     key: get("step-key"),
@@ -99,6 +103,13 @@ const REVERSED =
   /--color-reversed: oklch\(\s*from var\(--primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
     THEME,
   );
+
+/** A `--color-*` token's value as theme.css's `@theme inline` block writes it, its wrapping undone. */
+function token(name: string): string {
+  const m = new RegExp(`\\n {2}--color-${name}: ([^;]+);`).exec(THEME);
+  if (!m) throw new Error(`theme.css declares no --color-${name}`);
+  return m[1].replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
+}
 
 /** sRGB `#rrggbb` through CSS Color 4's matrices. */
 function hexOklab(hex: string): Lab {
@@ -200,6 +211,7 @@ function looks(tokens: Tokens, scheme: string, colour: string) {
       held: tint(s.tintHeld),
       chosen: tint(s.tintChosen),
     },
+    wash: tint(s.wash),
     keys: { rest: key(s.key), hover: key(s.keyHover) },
   };
 }
@@ -211,9 +223,18 @@ function looks(tokens: Tokens, scheme: string, colour: string) {
  * unadjusted (@orz/themes' src/themes/catppuccin.ts): Latte's green and
  * yellow are too light to read as text on its page, and on a key fall under
  * 3:1 as a glyph too. On its light side "default" is Latte and the Gray
- * variants are Latte Gray.
+ * variants are Latte Gray. Latte's quiet ink, which only just holds 4.5:1,
+ * falls under it on the wash of a frame or a card in an intent.
  */
 const EXEMPT: Record<string, Record<string, number>> = {
+  surface: {
+    "catppuccin light default success body quiet": 4.16,
+    "catppuccin light default warning body quiet": 4.2,
+    "catppuccin light default destructive body quiet": 4.1,
+    "catppuccin light mocha-gray success body quiet": 4.12,
+    "catppuccin light mocha-gray warning body quiet": 4.16,
+    "catppuccin light mocha-gray destructive body quiet": 4.06,
+  },
   icon: {
     "catppuccin light default success key": 2.62,
     "catppuccin light default success hover": 2.38,
@@ -264,6 +285,38 @@ describe("intent and tint looks", () => {
     expect(SEGMENT).toContain(
       "not-aria-pressed:[&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink",
     );
+  });
+
+  // A frame's and a card's intent draw from `--intent`, which they set
+  // themselves, by the primary's own mixes: what the tint rows measure
+  // measures them too, and the wash is the tint at its own share.
+  it("draw a frame's and a card's intent by the tint's mixes, in the status colour", () => {
+    const own = (name: string) =>
+      token(name).replaceAll("--primary", "--intent");
+    expect(token("intent-tint")).toBe(own("tint"));
+    expect(token("intent-edge")).toBe(own("tint-edge"));
+    expect(token("intent-ink")).toBe(own("tint-ink"));
+    expect(token("intent-reversed")).toBe(own("reversed"));
+    expect(token("intent-wash")).toBe(
+      own("tint").replace("--share-tint", "--share-wash"),
+    );
+    for (const status of STATUSES) {
+      expect(INTENT).toContain(`[--intent:var(--${status})]`);
+    }
+    for (const source of [FRAME, CARD]) {
+      expect(source).toContain("bg-intent-wash");
+      expect(source).toContain("bg-intent-tint");
+      // Words a caller writes in quiet ink on a lid or a header read in the
+      // ink instead, which these rows measure on the tint.
+      expect(source).toContain(
+        "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]",
+      );
+    }
+    expect(FRAME).toContain(
+      "raymond:bg-[linear-gradient(to_right,var(--intent),color-mix(in_oklab,var(--intent),#fff_10%)_60%,color-mix(in_oklab,var(--intent),#fff_20%))]",
+    );
+    expect(FRAME).toContain("raymond:text-intent-reversed");
+    expect(CARD).toContain("raymond:**:data-[slot=card-title]:text-(--intent)");
   });
 
   it("hold a tint's words to AA at rest, under the pointer, held and chosen", () => {
@@ -324,5 +377,77 @@ describe("intent and tint looks", () => {
       }),
     );
     expect(failures("icon", rows, NON_TEXT)).toEqual([]);
+  });
+});
+
+// The palettes raymond draws, where a frame's lid in an intent is a caption
+// and a card's legend is written in the status colour.
+const RAYMOND_PALETTES = builtinThemes
+  .filter((theme) => stylesOf(theme).includes("raymond"))
+  .flatMap((theme) =>
+    schemesOf(theme).flatMap((scheme) =>
+      variantsOf(theme).map(({ id }) => {
+        // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+        const { tokens } = resolvePalette(theme, scheme, id)!;
+        return { name: `${theme.id} ${scheme} ${id}`, scheme, tokens };
+      }),
+    ),
+  );
+
+const WHITE = hexOklab("#ffffff");
+
+describe("frame and card intents", () => {
+  it("hold the words on a lid, a header and a foot, and on what they hold, to AA", () => {
+    const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
+      STATUSES.flatMap((status) => {
+        const look = looks(tokens, scheme, tokens[status]);
+        const foreground = oklab(tokens.foreground);
+        const quiet = oklab(tokens["muted-foreground"]);
+        return (
+          [
+            // The lid's or the header's words, and any quiet ink there.
+            ["lid words", look.ink, look.tints.rest],
+            // A flat command on the lid at rest.
+            ["lid command", foreground, look.tints.rest],
+            ["body words", foreground, look.wash],
+            ["body quiet", quiet, look.wash],
+          ] as const
+        ).map(([what, x, y]) => ({
+          name: `${name} ${status} ${what}`,
+          ratio: contrast(x, y),
+        }));
+      }),
+    );
+    expect(failures("surface", rows, AA)).toEqual([]);
+  });
+
+  // The caption runs from the colour, lightening all the way, to the colour
+  // mixed with 20% white, so its words hold wherever a narrow lid runs them
+  // to: at 40%, a window's caption's light end, they fell to 3:1.
+  it("hold a raymond caption's words to AA from its start to its end", () => {
+    expect(RAYMOND_PALETTES.length).toBeGreaterThan(0);
+    const rows = RAYMOND_PALETTES.flatMap(({ name, scheme, tokens }) =>
+      STATUSES.flatMap((status) => {
+        const look = looks(tokens, scheme, tokens[status]);
+        return [
+          ["start", look.colour],
+          ["end", mix(look.colour, WHITE, 0.8)],
+        ].map(([where, under]) => ({
+          name: `${name} ${status} ${where}`,
+          ratio: contrast(look.reversed, under as Lab),
+        }));
+      }),
+    );
+    expect(failures("caption", rows, AA)).toEqual([]);
+  });
+
+  it("hold a raymond legend in a status colour to AA on the card", () => {
+    const rows = RAYMOND_PALETTES.flatMap(({ name, tokens }) =>
+      STATUSES.map((status) => ({
+        name: `${name} ${status}`,
+        ratio: contrast(oklab(tokens[status]), oklab(tokens.card)),
+      })),
+    );
+    expect(failures("legend", rows, AA)).toEqual([]);
   });
 });
