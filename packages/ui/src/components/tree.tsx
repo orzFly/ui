@@ -2,6 +2,7 @@ import { ChevronRightIcon, MoreHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
+import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import { edgeScrollBy, scrollerEdges, scrollerOf } from "../lib/edge-scroll.ts";
 import { isPlainPress } from "../lib/link.ts";
 import {
@@ -335,8 +336,10 @@ function useTreeViewport(
  * `selectable` lets the reader select several rows, held in `selected` with `onSelectedChange`
  * or seeded by `defaultSelected`, in the order they show. A checkbox stands in for a row's icon
  * under the pointer and on a selected row; Space, Shift with the arrows and Ctrl/⌘+A select from
- * the keyboard, and the menu's `select` on touch, after which a tap toggles a row. A click on a
- * row's name still goes to its place. Dragging a selected row, cutting it or opening its menu
+ * the keyboard, and the menu's `select` on touch, after which a tap toggles a row. A press on a
+ * row's icon dragged down or up the rows selects every row it crosses, or deselects them from a
+ * selected row, scrolling at the scroller's edges on the way. A click on a row's name still goes
+ * to its place, and a drag from it still moves the row. Dragging a selected row, cutting it or opening its menu
  * acts on the whole selection; a row that leaves the screen leaves the selection.
  * `onShownChange` hands over the rows on screen, which a select-all takes.
  */
@@ -633,6 +636,15 @@ function Tree<T extends TreeNode<T>>({
     if (selectedProp === undefined) setInnerSelected(new Set(ids));
     onSelectedChange?.(ids);
   };
+
+  // The selection a sweep last handed out, ahead of the render that shows
+  // it: it paints on every pointer move, and two can land before the next
+  // render. Each render puts it back to what is shown, which an app holding
+  // the selection may have turned down.
+  const painted = React.useRef<ReadonlySet<string>>(shownSelection);
+  React.useLayoutEffect(() => {
+    painted.current = shownSelection;
+  });
 
   // What a select-all over the tree (a SelectionBar's) takes, and how many.
   const shownKey = React.useRef<string>(undefined);
@@ -1148,11 +1160,33 @@ function Tree<T extends TreeNode<T>>({
     if (iconHover !== undefined) setIconHover(undefined);
   };
 
+  // A sweep starts on the box, which is drawn over the icon and takes no
+  // press: the press lands on the row's link, at the icon's place.
+  const sweep = useSweepSelect({
+    isSelected: (id) => shownSelection.has(id),
+    paint: (ids, on) => {
+      const next = new Set(painted.current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      const last = ids.at(-1);
+      if (last !== undefined) anchor.current = { id: last, base: next };
+      painted.current = next;
+      setSelection(next);
+    },
+    startsAt: (target, x, y) => {
+      const at = rowAt(target);
+      return at !== undefined && iconHit(at.el, x, y);
+    },
+  });
+
   const handlePointerDownCapture = (
     event: React.PointerEvent<HTMLDivElement>,
   ) => {
     onPointerDownCapture?.(event);
     pointerType.current = event.pointerType;
+    if (selectable) sweep.onPointerDownCapture(event);
   };
 
   // Ahead of the link's own click, a router link's and the app's: a click
@@ -1983,6 +2017,10 @@ function ItemRow({
       data-slot="tree-row"
       data-index={index}
       data-pinned={context.pinned ? "" : undefined}
+      // A sweep crosses the row itself, under the copy pinned over it.
+      data-sweep-key={
+        context.selectable && !context.pinned ? row.item.id : undefined
+      }
       data-current={context.current ? "" : undefined}
       // "true", as the theme's data-selected variant reads it.
       data-selected={context.selected ? "true" : undefined}

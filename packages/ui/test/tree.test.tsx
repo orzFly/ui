@@ -860,6 +860,21 @@ describe("Tree, scrolled", () => {
         .find((el) => el.textContent === name)
         ?.querySelector("[data-slot=tree-toggle]") as HTMLElement;
 
+    it("leaves a sweep to cross the rows under the pins rather than the copies", () => {
+      render(deep({ selectable: true }));
+      scrollTo(25);
+      const copies = document.querySelectorAll(
+        "[data-slot=tree-row][data-pinned]",
+      );
+      expect(copies.length).toBeGreaterThan(0);
+      for (const copy of copies)
+        expect(copy.hasAttribute("data-sweep-key")).toBe(false);
+      const real = document.querySelector(
+        "[data-slot=tree-row]:not([data-pinned])",
+      );
+      expect(real?.getAttribute("data-sweep-key")).toBe("d0");
+    });
+
     it("pins each open branch above the rows on screen, out of the tree's semantics", () => {
       render(deep());
       scrollTo(25);
@@ -1865,6 +1880,136 @@ describe("Tree, selected", () => {
       expect(screen.getByRole("tree").hasAttribute("data-selecting")).toBe(
         true,
       );
+    });
+  });
+
+  describe("by a sweep", () => {
+    const tree = (extra: Props = {}) =>
+      render(
+        renderTree({
+          selectable: true,
+          defaultExpanded: OPEN,
+          icons: true,
+          ...extra,
+        }),
+      );
+    const rowEl = (index: number) =>
+      document.querySelector(
+        `[data-slot=tree-row][data-index="${index}"]:not([data-pinned])`,
+      ) as HTMLElement | null;
+    // A row runs across from 0 to 200, its link over all of it.
+    beforeEach(() => {
+      Object.defineProperty(document, "elementsFromPoint", {
+        configurable: true,
+        value: (x: number, y: number) => {
+          const out = [
+            screen.getByRole("tree"),
+            document.body,
+            document.documentElement,
+          ];
+          const el = rowEl(Math.floor(y / H));
+          if (x < 0 || x >= 200 || !el) return out;
+          return [el.querySelector("[data-slot=tree-item]"), el, ...out];
+        },
+      });
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(document, "elementsFromPoint");
+    });
+
+    const down = (index: number, x: number, pointerType = "mouse") => {
+      const el = rowEl(index)?.querySelector("[data-slot=tree-item]");
+      if (!el) throw new Error(`No row ${index}`);
+      fireEvent.pointerDown(el, {
+        pointerId: 1,
+        pointerType,
+        button: 0,
+        clientX: x,
+        clientY: index * H + 5,
+      });
+    };
+    const to = (index: number) =>
+      act(() => {
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            pointerId: 1,
+            clientX: 100,
+            clientY: index * H + 5,
+          }),
+        );
+      });
+    const up = () =>
+      act(() => {
+        document.body.dispatchEvent(
+          new PointerEvent("pointerup", { pointerId: 1, bubbles: true }),
+        );
+      });
+
+    it("selects the rows a press on an icon crosses, and tells them in the order they show", () => {
+      const onSelectedChange = vi.fn();
+      tree({ onSelectedChange });
+      down(4, 28);
+      to(1);
+      up();
+      expect(selected()).toEqual([1, 2, 3, 4]);
+      expect(onSelectedChange).toHaveBeenLastCalledWith([
+        "components",
+        "lib",
+        "archive",
+        "lazy",
+      ]);
+    });
+
+    it("deselects the rows crossed from a selected row's icon", () => {
+      tree({ defaultSelected: ["components", "lib", "readme"] });
+      down(1, 28);
+      to(3);
+      up();
+      expect(selected()).toEqual([5]);
+    });
+
+    it("does not start on a row's name", () => {
+      tree();
+      down(1, 100);
+      to(4);
+      up();
+      expect(selected()).toEqual([]);
+    });
+
+    it("leaves a finger to scroll", () => {
+      tree();
+      down(1, 28, "touch");
+      to(4);
+      up();
+      expect(selected()).toEqual([]);
+    });
+
+    it("runs a later Shift-click from the last row crossed", () => {
+      tree();
+      down(1, 28);
+      to(2);
+      up();
+      expect(selected()).toEqual([1, 2]);
+      // From lib, the last crossed, to components: both deselect, as
+      // components was selected.
+      clickAt("components", 28, { shiftKey: true });
+      expect(selected()).toEqual([]);
+    });
+
+    it("holds off the browser's drag of the row it starts on, so nothing moves", () => {
+      const onMove = vi.fn();
+      tree({ onMove });
+      down(1, 28);
+      to(2);
+      expect(fireDrag("dragStart", row("components"), data)).toBe(false);
+      expect(data.types).toEqual([]);
+      fireDrag("dragOver", rowEl(5) as HTMLElement, data, {
+        clientY: 5 * H + 5,
+      });
+      fireDrag("drop", rowEl(5) as HTMLElement, data, { clientY: 5 * H + 5 });
+      up();
+      expect(onMove).not.toHaveBeenCalled();
+      expect(selected()).toEqual([1, 2]);
     });
   });
 
