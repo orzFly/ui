@@ -59,7 +59,7 @@ let pagefind: Promise<Pagefind> | undefined;
  * for it. Loaded on the first query, so a reader who never searches never
  * fetches it.
  */
-function loadPagefind(): Promise<Pagefind> {
+export function loadPagefind(): Promise<Pagefind> {
   pagefind ??= (
     import(
       /* @vite-ignore */ `${BASE}pagefind/pagefind.js`

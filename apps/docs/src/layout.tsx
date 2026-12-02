@@ -34,6 +34,7 @@ import {
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
+import { isApplePlatform } from "@orz/ui/lib/platform";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -92,18 +93,44 @@ function ThemeButton() {
 /** Whether the phone nav is open, and whether it opened to search. */
 type NavOpen = boolean | "search";
 
+/**
+ * ⌘K on an Apple keyboard, Ctrl+K elsewhere, reaches the search whether
+ * character keys are on or not: a key with a modifier is no stray
+ * keystroke, so WCAG 2.1.4 lets it stay. A field that takes the key for
+ * itself (`defaultPrevented`) keeps it.
+ */
+function useSearchKey(onKey: () => void) {
+  const latest = useRef(onKey);
+  latest.current = onKey;
+  useEffect(() => {
+    const listener = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== "k" || event.altKey || event.shiftKey) {
+        return;
+      }
+      const apple = isApplePlatform();
+      const held = apple
+        ? event.metaKey && !event.ctrlKey
+        : event.ctrlKey && !event.metaKey;
+      if (!held || event.defaultPrevented) return;
+      event.preventDefault();
+      latest.current();
+    };
+    window.addEventListener("keydown", listener);
+    return () => window.removeEventListener("keydown", listener);
+  }, []);
+}
+
 export function SiteHeader({ section }: { section: NavNode | undefined }) {
   const box = useRef<HTMLInputElement>(null);
   const sheetBox = useRef<HTMLInputElement>(null);
   const [nav, setNav] = useState<NavOpen>(false);
   // The top bar's box is hidden on a phone; there the key opens the nav at its box.
-  useSlashShortcut(
-    () => {
-      if (box.current?.checkVisibility()) box.current.focus();
-      else setNav("search");
-    },
-    { enabled: useShortcutsEnabled() },
-  );
+  const openSearch = () => {
+    if (box.current?.checkVisibility()) box.current.focus();
+    else setNav("search");
+  };
+  useSlashShortcut(openSearch, { enabled: useShortcutsEnabled() });
+  useSearchKey(openSearch);
   return (
     <Pane
       purpose="banner"
