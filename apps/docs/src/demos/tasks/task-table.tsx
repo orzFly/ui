@@ -1,7 +1,6 @@
 import { TASK_PEOPLE, type Task } from "@orz/fixtures/tasks.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Checkbox } from "@orz/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -20,8 +19,10 @@ import {
   TableCell,
   TableHead,
   TableHeader,
+  TableHeadSelect,
   TableRow,
   TableRowLink,
+  TableRowSelect,
 } from "@orz/ui/components/table";
 import {
   Tooltip,
@@ -40,7 +41,7 @@ import {
   Trash2Icon,
   UserIcon,
 } from "lucide-react";
-import type { PointerEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { isOpen, labelColor, taskKey } from "./board.ts";
 import { taskHref } from "./location.ts";
 import { Assignee, StatusDot } from "./parts.tsx";
@@ -147,12 +148,12 @@ export function RowMenu({
  * box is the table's container, which the caller sizes.
  *
  * A click anywhere on a row shows its details, except on a control in it; the title is a link as
- * well, so the details open from the keyboard and in a new tab.
+ * well, so the details open from the keyboard and in a new tab. A drag down the boxes ticks
+ * every row it crosses, as the table's selection does.
  */
 export function TaskTable({
   tasks,
   selection,
-  onPointerDownCapture,
   openId,
   openCounts,
   actions,
@@ -160,8 +161,6 @@ export function TaskTable({
 }: {
   tasks: readonly Task[];
   selection: Selection<number>;
-  /** Where a drag down the boxes starts selecting. */
-  onPointerDownCapture: (event: PointerEvent<HTMLElement>) => void;
   openId: number | null;
   /** Open tasks per assignee, for the hover card. */
   openCounts: Readonly<Record<string, number>>;
@@ -170,25 +169,13 @@ export function TaskTable({
   footer?: ReactNode;
 }) {
   return (
-    <Table>
+    <Table selection={selection}>
       <TableHeader className="sticky top-0 z-10">
         <TableRow>
           <TableHead className="w-px pl-4">
-            <Checkbox
-              checked={
-                selection.state === "all"
-                  ? true
-                  : selection.state === "some"
-                    ? "indeterminate"
-                    : false
-              }
-              onCheckedChange={() =>
-                selection.state === "none"
-                  ? selection.toggleAll()
-                  : selection.clear()
-              }
+            <TableHeadSelect
               aria-label={
-                selection.state === "none" ? "Select all" : "Select none"
+                selection.state === "all" ? "Select none" : "Select all"
               }
             />
           </TableHead>
@@ -202,16 +189,14 @@ export function TaskTable({
           </TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody onPointerDownCapture={onPointerDownCapture}>
+      <TableBody>
         {tasks.map((task) => {
           const key = taskKey(task.id);
-          const isSelected = selection.isSelected(task.id);
           return (
             <TableRow
               key={task.id}
+              value={task.id}
               data-task={task.id}
-              data-sweep-key={task.id}
-              data-state={isSelected ? "selected" : undefined}
               aria-current={task.id === openId ? "true" : undefined}
               onClick={(event) => {
                 const target = event.target as Element;
@@ -223,15 +208,7 @@ export function TaskTable({
               className="cursor-default"
             >
               <TableCell className="pl-4">
-                <Checkbox
-                  data-sweep-start=""
-                  checked={isSelected}
-                  // The click carries Shift, for a range; Space clicks too.
-                  onClick={(event) =>
-                    selection.toggle(task.id, { extend: event.shiftKey })
-                  }
-                  aria-label={`Select ${key}`}
-                />
+                <TableRowSelect aria-label={`Select ${key}`} />
               </TableCell>
               <TableCell className="font-mono text-muted-foreground text-ui-sm max-sm:hidden">
                 {key}

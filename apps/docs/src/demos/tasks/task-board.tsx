@@ -189,7 +189,8 @@ function TaskColumn({
  * The tasks as a board: a column for each status, side by side, which scroll sideways when they
  * run out of room and down each on its own; on a phone a column at a time, snapped into place.
  * A card dragged to another column takes its status, and its place in the column is its place
- * in the list; ticked cards go together.
+ * in the list; ticked cards go together. A drag from a card's box across others ticks them all,
+ * across columns too.
  */
 export function TaskBoard({
   columns,

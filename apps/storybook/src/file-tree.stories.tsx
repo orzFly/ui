@@ -320,9 +320,9 @@ function carried(
 /**
  * F2 renames a file in place, with its name up to the extension selected; a file or a folder
  * dragged onto a folder, or onto a file in it, moves there, and Ctrl+X and Ctrl+V do the same
- * without a pointer. `selectable` lets the reader select several, by their icons, Space or the
- * menu, and move them as one. The ⋯ menu holds it all. Each hands over the paths before and
- * after, which `movePath` applies to `paths`, `status` and `sections`.
+ * without a pointer. `selectable` lets the reader select several, by their icons (a click, or a
+ * drag down them), Space or the menu, and move them as one. The ⋯ menu holds it all. Each hands
+ * over the paths before and after, which `movePath` applies to `paths`, `status` and `sections`.
  */
 export const Editing: Story = {
   args: {

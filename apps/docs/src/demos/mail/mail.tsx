@@ -2,10 +2,9 @@ import type { CompletionValue } from "@orz/query";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Checkbox } from "@orz/ui/components/checkbox";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import { List, ListItem } from "@orz/ui/components/list";
+import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
 import { RefreshFailure } from "@orz/ui/components/load-failure";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane } from "@orz/ui/components/pane";
@@ -22,6 +21,7 @@ import { ToolbarButton, ToolbarItem } from "@orz/ui/components/toolbar";
 import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
+import { useSelection } from "@orz/ui/hooks/use-selection";
 import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -149,17 +149,16 @@ interface Search {
 function ThreadRow({
   thread,
   open,
-  selected,
   selecting,
-  onSelect,
+  onToggle,
   onOpen,
 }: {
   thread: InboxThread;
   open: boolean;
-  selected: boolean;
   /** Something is selected: on a touch screen a tap now selects too. */
   selecting: boolean;
-  onSelect: (on: boolean) => void;
+  /** Selects the thread, or unselects it, from a long press or a tap. */
+  onToggle: () => void;
   onOpen: () => void;
 }) {
   const last = thread.messages.at(-1);
@@ -176,19 +175,15 @@ function ThreadRow({
     if (!touch) return;
     press.current.timer = window.setTimeout(() => {
       press.current.fired = true;
-      onSelect(!selected);
+      onToggle();
       navigator.vibrate?.(10);
     }, LONG_PRESS_MS);
   };
   return (
-    <ListItem asChild current={open} selected={selected}>
+    <ListItem asChild current={open} value={thread.id}>
       <li data-thread={thread.id} className="group relative flex items-stretch">
         <span className="flex items-center pl-3">
-          <Checkbox
-            checked={selected}
-            onCheckedChange={(on) => onSelect(on === true)}
-            aria-label={`Select “${thread.subject}”`}
-          />
+          <ListItemSelect aria-label={`Select “${thread.subject}”`} />
         </span>
         <a
           href={threadHref(thread.id)}
@@ -204,7 +199,7 @@ function ThreadRow({
             if (!isPlainClick(event)) return;
             event.preventDefault();
             if (press.current.fired) return;
-            if (selecting && press.current.touch) onSelect(!selected);
+            if (selecting && press.current.touch) onToggle();
             else onOpen();
           }}
           className="grid min-w-0 flex-1 select-none grid-cols-[0.5rem_1fr_auto] items-baseline gap-x-2 gap-y-0.5 px-3 py-2.5 outline-none [-webkit-touch-callout:none] focus-visible:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
@@ -380,6 +375,12 @@ function ThreadList({
     })
     .filter((thread) => thread !== undefined);
   visible.current = threads.map((thread) => thread.id);
+  // Mail holds the selection rather than the list: its keys act on it too.
+  const picked = useMemo(() => [...selected], [selected]);
+  const selection = useSelection(visible.current, {
+    selected: picked,
+    onSelectedChange: (ids) => onSelected(new Set(ids)),
+  });
 
   const shown = threads.filter((thread) => selected.has(thread.id));
   const ids = shown.map((thread) => thread.id);
@@ -518,7 +519,11 @@ function ThreadList({
         />
       )}
       {/* Room under the last row for the phone's Compose button. */}
-      <List purpose="listbox" className="flex min-h-0 flex-1 flex-col">
+      <List
+        purpose="listbox"
+        selection={selection}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <div
           ref={scrollRef}
           className="min-h-0 flex-1 overflow-y-auto max-md:pb-20"
@@ -569,16 +574,8 @@ function ThreadList({
                   key={thread.id}
                   thread={thread}
                   open={thread.id === open}
-                  selected={selected.has(thread.id)}
                   selecting={shown.length > 0}
-                  onSelect={(on) =>
-                    onSelected((was) => {
-                      const next = new Set(was);
-                      if (on) next.add(thread.id);
-                      else next.delete(thread.id);
-                      return next;
-                    })
-                  }
+                  onToggle={() => selection.toggle(thread.id)}
                   onOpen={() => onOpen(thread)}
                 />
               ))}

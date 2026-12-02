@@ -1,7 +1,20 @@
-import { Slot } from "radix-ui";
-import type * as React from "react";
+"use client";
 
+import { Slot } from "radix-ui";
+import * as React from "react";
+
+import type { Selection } from "../hooks/use-selection.ts";
 import { cn } from "../lib/utils.ts";
+import { Checkbox } from "./checkbox.tsx";
+import {
+  chain,
+  RowSelectionContext,
+  RowValueContext,
+  type SelectionKey,
+  useRowSelect,
+  useRowSelectionRoot,
+  useRowState,
+} from "./row-selection.ts";
 
 /**
  * What a table holds, which decides how it is set. `data` holds rows of records, one line each,
@@ -11,28 +24,50 @@ import { cn } from "../lib/utils.ts";
  */
 type TablePurpose = "data" | "prose";
 
-function Table({
+/**
+ * Rows of records, or of prose with `purpose="prose"`. Given a `selection` from `useSelection`,
+ * each `TableRow` with a `value` takes part in it: a `TableRowSelect` in the row ticks it, Shift
+ * ticks the run from the last one, and a press on a box dragged across other rows ticks every
+ * row it crosses, or unticks them from a ticked box, scrolling at the scroller's edges on the
+ * way. A `TableHeadSelect` ticks them all.
+ */
+function Table<K extends SelectionKey>({
   purpose = "data",
+  selection,
   className,
+  onPointerDownCapture,
   ...props
-}: React.ComponentProps<"table"> & { purpose?: TablePurpose }) {
+}: React.ComponentProps<"table"> & {
+  purpose?: TablePurpose;
+  /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
+  selection?: Selection<K>;
+}) {
+  const rows = useRowSelectionRoot(selection);
   return (
-    <div
-      data-slot="table-container"
-      // Under raymond a table is a list box, sunken on the window colour.
-      className="relative w-full overflow-x-auto raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken"
-    >
-      <table
-        data-slot="table"
-        data-purpose={purpose}
-        className={cn(
-          "group/table w-full caption-bottom",
-          purpose === "prose" ? "border-collapse text-prose-sm" : "text-ui-sm",
-          className,
-        )}
-        {...props}
-      />
-    </div>
+    <RowSelectionContext.Provider value={rows.selection}>
+      <div
+        data-slot="table-container"
+        // Under raymond a table is a list box, sunken on the window colour.
+        className="relative w-full overflow-x-auto raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken"
+      >
+        <table
+          data-slot="table"
+          data-purpose={purpose}
+          className={cn(
+            "group/table w-full caption-bottom",
+            purpose === "prose"
+              ? "border-collapse text-prose-sm"
+              : "text-ui-sm",
+            className,
+          )}
+          onPointerDownCapture={chain(
+            onPointerDownCapture,
+            rows.onPointerDownCapture,
+          )}
+          {...props}
+        />
+      </div>
+    </RowSelectionContext.Provider>
   );
 }
 
@@ -74,10 +109,20 @@ function TableFooter({ className, ...props }: React.ComponentProps<"tfoot">) {
   );
 }
 
-function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
-  return (
+function TableRow({
+  value,
+  className,
+  ...props
+}: React.ComponentProps<"tr"> & {
+  /** The row's key in the table's `selection`. */
+  value?: SelectionKey;
+}) {
+  const { sweepKey, selected } = useRowState(value);
+  const row = (
     <tr
       data-slot="table-row"
+      data-sweep-key={sweepKey}
+      data-state={selected ? "selected" : undefined}
       className={cn(
         // The current row (aria-current, the one whose details are shown)
         // takes the selection's fill without its cue. Under raymond rows
@@ -94,6 +139,73 @@ function TableRow({ className, ...props }: React.ComponentProps<"tr">) {
         className,
       )}
       {...props}
+    />
+  );
+  return (
+    <RowValueContext.Provider value={value}>{row}</RowValueContext.Provider>
+  );
+}
+
+/**
+ * The row's box to tick: Shift ticks the run from the last one, a drag from it sweeps. Name it
+ * with `aria-label`. In a `TableRow` with a `value`, in a `Table` given a `selection`.
+ */
+function TableRowSelect({
+  onClick,
+  ...props
+}: Omit<
+  React.ComponentProps<typeof Checkbox>,
+  "checked" | "defaultChecked" | "onCheckedChange"
+>) {
+  const box = useRowSelect(
+    "TableRowSelect",
+    "a TableRow with a value, in a Table given a selection",
+    onClick,
+  );
+  return (
+    <Checkbox
+      data-sweep-start=""
+      {...props}
+      checked={box.checked}
+      onClick={box.onClick}
+    />
+  );
+}
+
+/**
+ * The header's box: every row, or the rows of `keys` in a group's heading. Short of all of them
+ * it ticks the rest, and all of them it unticks. `aria-label` defaults to "Select all". In a
+ * `Table` given a `selection`, out of the rows a sweep crosses.
+ */
+function TableHeadSelect({
+  keys,
+  onClick,
+  "aria-label": label = "Select all",
+  ...props
+}: Omit<
+  React.ComponentProps<typeof Checkbox>,
+  "checked" | "defaultChecked" | "onCheckedChange"
+> & {
+  /** The rows a group's heading ticks; all of them by default. */
+  keys?: readonly SelectionKey[];
+}) {
+  const selection = React.useContext(RowSelectionContext);
+  if (!selection)
+    throw new Error("TableHeadSelect must be in a Table given a selection.");
+  const state = keys ? selection.groupState(keys) : selection.state;
+  return (
+    <Checkbox
+      aria-label={label}
+      {...props}
+      checked={
+        state === "all" ? true : state === "some" ? "indeterminate" : false
+      }
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) return;
+        if (keys) selection.toggleGroup(keys);
+        else selection.toggleAll();
+      }}
     />
   );
 }
@@ -187,7 +299,9 @@ export {
   TableFooter,
   TableHead,
   TableHeader,
+  TableHeadSelect,
   type TablePurpose,
   TableRow,
   TableRowLink,
+  TableRowSelect,
 };

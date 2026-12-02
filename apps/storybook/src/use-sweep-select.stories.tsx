@@ -58,9 +58,11 @@ const MONTHS = [
 ];
 
 /**
- * Press a box and drag down the column of boxes: every row the pointer crosses is selected.
- * Start on a checked box and the same drag clears them. A press that stays on its box is a
- * click; a drag that starts on a month's name selects its text, as it would anywhere.
+ * For a view an app draws itself: `Board`, `Tree`, `AttachmentList`, and a `Table` or `List`
+ * given a `selection`, sweep on their own. Press a box and drag down the column of boxes: every
+ * row the pointer crosses is selected. Start on a checked box and the same drag clears them. A
+ * press that stays on its box is a click; a drag that starts on a month's name selects its
+ * text, as it would anywhere.
  */
 export const Usage: Story = {
   parameters: { docs: { source: { code: USAGE, language: "tsx" } } },

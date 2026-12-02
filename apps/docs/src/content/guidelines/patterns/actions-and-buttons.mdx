@@ -13,6 +13,8 @@ export const meta = {
     "ui/ConfirmDialog",
     "ui/SelectionBar",
     "ui/Primitives/Checkbox",
+    "ui/Primitives/Table",
+    "ui/Primitives/List",
     "ui/Hooks/useSelection",
     "ui/Hooks/useSweepSelect",
     "ui/SelectionAction",
@@ -175,14 +177,19 @@ checkbox, the count and **Clear selection** stay.
 
 A list that is not a `Tree` keeps its selection in `useSelection`, which feeds the bar its count
 and its select-all, and drops a row from the selection the moment the row leaves the list, so an
-action never reaches a row the reader no longer sees.
+action never reaches a row the reader no longer sees. A `Table` or a `List` takes it as
+`selection`: each row gives its key as `value`, its box is a `TableRowSelect` or a
+`ListItemSelect`, and a table's header box, or a group heading's, is a `TableHeadSelect`.
 
 - Shift-click selects a range: every row from the last one clicked to this one takes this one's
-  new state, as in a file manager. The box's `onClick` carries Shift, and Space clicks it too.
-- A long list lets a mouse select many rows at once with `useSweepSelect`: a press on a box that
-  drags down the column of boxes selects every row it crosses, or clears them when the first box
-  was checked. It starts only on a box, so a drag across a row's text still selects the text, and
-  on touch the same drag still scrolls.
+  new state, as in a file manager. Space on a box ticks it too.
+- A mouse selects many rows at once by sweeping: a press on a box dragged across the other rows
+  selects every row the pointer crosses, anywhere on the row, or clears them when the first box
+  was checked. Held at the edge of what scrolls, it scrolls on, and the rows it brings in count
+  too. It starts only on a box, so a drag across a row's text still selects the text, and on
+  touch the same drag still scrolls. `Board`, `Tree` and `AttachmentList` sweep on their own, as
+  a `Table` and a `List` given a `selection` do; `useSweepSelect` is for a view the app draws
+  itself.
 - Where a row leads with an icon, a `SelectSlot` lets the checkbox stand in for it, as a `Tree`'s
   does: the icon until the pointer is on the row, the box from then on and on every selected row,
   and on touch on every row once anything is selected. The icon is the box's hit area, so a tap on

@@ -1,5 +1,4 @@
-import { Checkbox } from "@orz/ui/components/checkbox";
-import { List, ListItem } from "@orz/ui/components/list";
+import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import { ToolbarButton, ToolbarItem } from "@orz/ui/components/toolbar";
 import { useSelection } from "@orz/ui/hooks/use-selection";
@@ -8,7 +7,8 @@ import { RotateCcwIcon, Trash2Icon } from "lucide-react";
 import { useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
-const USAGE = `import { SelectionBar } from "@orz/ui/components/selection-bar";
+const USAGE = `import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
+import { SelectionBar } from "@orz/ui/components/selection-bar";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 
 function Files({ files }: { files: File[] }) {
@@ -16,7 +16,7 @@ function Files({ files }: { files: File[] }) {
   // A file deleted, or filtered out, leaves the selection on the same render.
   const selection = useSelection(keys);
   return (
-    <>
+    <List purpose="listbox" selection={selection}>
       <SelectionBar
         count={selection.selected.length}
         total={keys.length}
@@ -27,17 +27,19 @@ function Files({ files }: { files: File[] }) {
           <Trash2Icon />
         </ToolbarButton>
       </SelectionBar>
-      {files.map((file) => (
-        <label key={file.id}>
-          <Checkbox
-            checked={selection.isSelected(file.id)}
-            // The click, rather than onCheckedChange, carries Shift; Space clicks too.
-            onClick={(event) => selection.toggle(file.id, { extend: event.shiftKey })}
-          />
-          {file.name}
-        </label>
-      ))}
-    </>
+      <ul>
+        {files.map((file) => (
+          <ListItem key={file.id} value={file.id} asChild>
+            <li>
+              <label htmlFor={\`file-\${file.id}\`}>
+                <ListItemSelect id={\`file-\${file.id}\`} />
+                {file.name}
+              </label>
+            </li>
+          </ListItem>
+        ))}
+      </ul>
+    </List>
   );
 }`;
 
@@ -62,7 +64,9 @@ const FILES = [
 
 /**
  * Click a box, then Shift-click another: every row between takes the second one's new state.
- * Delete the selection and it is gone from the count at once, as a row filtered out would be.
+ * A `List` or a `Table` given the selection draws each row's box and ticks it, and a drag down
+ * the boxes ticks every row it crosses. Delete the selection and it is gone from the count at
+ * once, as a row filtered out would be.
  */
 export const Usage: Story = {
   parameters: { docs: { source: { code: USAGE, language: "tsx" } } },
@@ -70,7 +74,7 @@ export const Usage: Story = {
     const [files, setFiles] = useState(FILES);
     const selection = useSelection(files);
     return (
-      <List purpose="listbox" framed>
+      <List purpose="listbox" framed selection={selection}>
         <SelectionBar
           edge="bottom"
           count={selection.selected.length}
@@ -106,19 +110,13 @@ export const Usage: Story = {
         </SelectionBar>
         <ul className="p-1">
           {files.map((file) => (
-            <ListItem key={file} selected={selection.isSelected(file)} asChild>
+            <ListItem key={file} value={file} asChild>
               <li>
                 <label
                   htmlFor={`file-${file}`}
                   className="flex cursor-pointer items-center gap-2 px-2 py-1.5"
                 >
-                  <Checkbox
-                    id={`file-${file}`}
-                    checked={selection.isSelected(file)}
-                    onClick={(event) =>
-                      selection.toggle(file, { extend: event.shiftKey })
-                    }
-                  />
+                  <ListItemSelect id={`file-${file}`} />
                   {file}
                 </label>
               </li>

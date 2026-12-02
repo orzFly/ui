@@ -1,13 +1,13 @@
 import { TASK_LABELS, TASKS, type Task } from "@orz/fixtures/tasks.ts";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Checkbox } from "@orz/ui/components/checkbox";
 import {
   FilterMenu,
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
-import { List, ListItem } from "@orz/ui/components/list";
+import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
+import { useSelection } from "@orz/ui/hooks/use-selection";
 import { ChevronDownIcon, TagIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -17,12 +17,15 @@ export function LabelsForSelected() {
   const [tasks, setTasks] = useState(() =>
     TASKS.filter((task) => SHOWN.includes(task.id)),
   );
-  const [ticked, setTicked] = useState<readonly number[]>(SHOWN);
+  const selection = useSelection(
+    tasks.map((task) => task.id),
+    { defaultSelected: SHOWN },
+  );
   const [query, setQuery] = useState("");
   const [order, setOrder] = useState<readonly string[]>(TASK_LABELS);
   // The tasks as the menu opened, which a label partly picked goes back to.
   const [opened, setOpened] = useState<readonly Task[]>(tasks);
-  const editing = tasks.filter((task) => ticked.includes(task.id));
+  const editing = tasks.filter((task) => selection.isSelected(task.id));
   const count = (label: string) =>
     editing.filter((task) => task.labels.includes(label)).length;
   const selectedIds = TASK_LABELS.filter((l) => count(l) === editing.length);
@@ -66,7 +69,7 @@ export function LabelsForSelected() {
         onSelect={(row, event) =>
           setTasks((all) =>
             all.map((task) => {
-              if (!ticked.includes(task.id)) return task;
+              if (!selection.isSelected(task.id)) return task;
               const was = opened.find((each) => each.id === task.id);
               const on = event.mixed
                 ? (was?.labels.includes(row.id) ?? false)
@@ -93,22 +96,12 @@ export function LabelsForSelected() {
           <ChevronDownIcon className="text-muted-foreground" />
         </Button>
       </FilterMenu>
-      <List purpose="collection" framed>
+      <List purpose="collection" framed selection={selection}>
         <ul>
           {tasks.map((task) => (
-            <ListItem key={task.id} asChild>
+            <ListItem key={task.id} value={task.id} asChild>
               <li className="flex min-h-row flex-wrap items-center gap-x-2 gap-y-1 px-3 py-2 text-ui">
-                <Checkbox
-                  aria-label={`T-${task.id}`}
-                  checked={ticked.includes(task.id)}
-                  onCheckedChange={(on) =>
-                    setTicked((ids) =>
-                      on === true
-                        ? [...ids, task.id]
-                        : ids.filter((id) => id !== task.id),
-                    )
-                  }
-                />
+                <ListItemSelect aria-label={`T-${task.id}`} />
                 <span className="text-muted-foreground">T-{task.id}</span>
                 <span className="min-w-0 flex-1 truncate">{task.title}</span>
                 <span className="flex gap-1">

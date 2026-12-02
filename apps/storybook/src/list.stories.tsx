@@ -1,6 +1,12 @@
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
-import { List, ListItem, ListLabel } from "@orz/ui/components/list";
+import {
+  List,
+  ListItem,
+  ListItemSelect,
+  ListLabel,
+} from "@orz/ui/components/list";
+import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileTextIcon, InboxIcon, SendIcon, StarIcon } from "lucide-react";
 
@@ -138,6 +144,53 @@ export const Current: Story = {
       </ul>
     </List>
   ),
+};
+
+const SELECTION = `import { useSelection } from "@orz/ui/hooks/use-selection";
+
+function Folders({ folders }: { folders: Folder[] }) {
+  const selection = useSelection(folders.map((folder) => folder.name));
+  return (
+    <List purpose="listbox" selection={selection}>
+      <ul>
+        {folders.map((folder) => (
+          <ListItem key={folder.name} value={folder.name} asChild>
+            <li className="flex min-h-row items-center gap-2 px-2.5">
+              <ListItemSelect aria-label={\`Select \${folder.name}\`} />
+              {folder.name}
+            </li>
+          </ListItem>
+        ))}
+      </ul>
+    </List>
+  );
+}`;
+
+/**
+ * `selection` from `useSelection`, a `value` on each row and its `ListItemSelect`: a ticked row
+ * is drawn picked. Click a box, Shift-click another for the run between, or press a box and
+ * drag down the others to tick each row the pointer crosses, from a ticked box to untick them.
+ */
+export const Selection: Story = {
+  parameters: { docs: { source: { code: SELECTION, language: "tsx" } } },
+  render: function Render(args) {
+    const selection = useSelection(ROWS.map(({ label }) => label));
+    return (
+      <List {...args} selection={selection}>
+        <ul>
+          {ROWS.map(({ label, Icon }) => (
+            <ListItem key={label} value={label} asChild>
+              <li className={row}>
+                <ListItemSelect aria-label={`Select ${label}`} />
+                <Icon className="size-4" />
+                {label}
+              </li>
+            </ListItem>
+          ))}
+        </ul>
+      </List>
+    );
+  },
 };
 
 /** The row the keys are on while focus stays in a field, as a search box's results. */

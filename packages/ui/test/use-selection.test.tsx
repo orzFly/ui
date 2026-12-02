@@ -127,6 +127,12 @@ describe("useSelection", () => {
     expect(heard).toHaveBeenLastCalledWith([2]);
   });
 
+  it("returns its keys as given", () => {
+    const keys = [3, 1, 2];
+    const view = render(keys);
+    expect(view.result.current.keys).toBe(keys);
+  });
+
   it("starts from defaultSelected", () => {
     const view = renderHook(() =>
       useSelection([1, 2, 3], { defaultSelected: [2] }),

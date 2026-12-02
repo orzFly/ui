@@ -32,7 +32,6 @@ import {
 import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { usePagedAppend } from "@orz/ui/hooks/use-paged-append";
 import { useSelection } from "@orz/ui/hooks/use-selection";
-import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import {
   KanbanIcon,
@@ -189,11 +188,6 @@ export function Tasks() {
   const shown = view === "board" ? boardTasks : rows;
   // A task that leaves the list or the board leaves the selection with it.
   const selection = useSelection(shown.map((task) => task.id));
-  const sweep = useSweepSelect({
-    isSelected: selection.isSelected,
-    paint: selection.paint,
-    parse: Number,
-  });
 
   // A change can take the element that had the focus with it: the row, the row's menu, the bar's
   // buttons, the confirm that asked. The focus goes to the row now in the first changed one's
@@ -446,7 +440,6 @@ export function Tasks() {
                 <TaskTable
                   tasks={rows}
                   selection={selection}
-                  onPointerDownCapture={sweep.onPointerDownCapture}
                   openId={openId}
                   openCounts={openCounts}
                   actions={actions}

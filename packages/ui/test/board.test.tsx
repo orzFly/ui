@@ -8,7 +8,7 @@ import {
 import { type ReactNode, useState } from "react";
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
   BoardCard,
@@ -23,6 +23,7 @@ import {
   type BoardMove,
   moveCards,
 } from "../src/components/board.tsx";
+import { Checkbox } from "../src/components/checkbox.tsx";
 
 const START: BoardColumnPlaces[] = [
   { id: "todo", items: ["a", "b", "c"] },
@@ -38,13 +39,22 @@ const NAMES: Record<string, string> = {
 function Example({
   onMove,
   initialSelected = [],
+  onSelectedChange,
+  selectable = true,
   disabled,
   canMove,
+  header,
   inside,
   beside,
 }: {
   onMove?: (move: BoardMove) => void;
   initialSelected?: string[];
+  /** Hears each change of the ticks, which the example holds. */
+  onSelectedChange?: (selected: string[]) => void;
+  /** Without it the board is given no `onSelectedChange`, and no card can be ticked. */
+  selectable?: boolean;
+  /** More for a column's header to hold, after its title. */
+  header?: (column: string) => ReactNode;
   disabled?: boolean;
   canMove?: (id: string) => boolean;
   /** More for a card to hold, after its box; `move` changes the board as an app's own control would. */
@@ -61,7 +71,14 @@ function Example({
       aria-label="Board"
       columns={columns}
       selected={selected}
-      onSelectedChange={setSelected}
+      onSelectedChange={
+        selectable
+          ? (next) => {
+              onSelectedChange?.(next);
+              setSelected(next);
+            }
+          : undefined
+      }
       disabled={disabled}
       canMove={canMove}
       onMove={(each) => {
@@ -73,6 +90,7 @@ function Example({
         <BoardColumn key={column.id} id={column.id} data-testid={column.id}>
           <BoardColumnHeader>
             <BoardColumnTitle>{NAMES[column.id]}</BoardColumnTitle>
+            {header?.(column.id)}
           </BoardColumnHeader>
           <BoardCards>
             {column.items.length === 0 && (
@@ -278,78 +296,74 @@ describe("Board", () => {
   });
 });
 
+// Columns 200 wide and 12 apart; cards 40 tall and 8 apart, from 50 down.
+function lay() {
+  const proto = HTMLElement.prototype;
+  const real = proto.getBoundingClientRect;
+  proto.getBoundingClientRect = function (this: HTMLElement) {
+    const slot = this.dataset.slot;
+    const columnEl = this.closest<HTMLElement>("[data-slot=board-column]");
+    const columns = [...document.querySelectorAll("[data-slot=board-column]")];
+    const ci = columnEl ? columns.indexOf(columnEl) : 0;
+    const left = ci * 212;
+    if (slot === "board-column")
+      return {
+        left,
+        right: left + 200,
+        top: 0,
+        bottom: 600,
+        width: 200,
+        height: 600,
+        x: left,
+        y: 0,
+      } as DOMRect;
+    if (slot === "board-card") {
+      const shown = [
+        ...(columnEl?.querySelectorAll<HTMLElement>(
+          "[data-slot=board-card]:not([data-dragging]), [data-slot=board-placeholder]",
+        ) ?? []),
+      ].sort((a, b) => Number(a.style.order || 0) - Number(b.style.order || 0));
+      const i = shown.indexOf(this);
+      const top = 50 + Math.max(0, i) * 48;
+      return {
+        left,
+        right: left + 200,
+        top,
+        bottom: top + 40,
+        width: 200,
+        height: 40,
+        x: left,
+        y: top,
+      } as DOMRect;
+    }
+    return real.call(this);
+  };
+  return () => {
+    proto.getBoundingClientRect = real;
+  };
+}
+
+const pointer = (
+  type: string,
+  x: number,
+  y: number,
+  target: EventTarget = window,
+) =>
+  act(() => {
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: x,
+        clientY: y,
+        bubbles: true,
+      }),
+    );
+  });
+
 describe("Board drag", () => {
-  // Columns 200 wide and 12 apart; cards 40 tall and 8 apart, from 50 down.
-  function lay() {
-    const proto = HTMLElement.prototype;
-    const real = proto.getBoundingClientRect;
-    proto.getBoundingClientRect = function (this: HTMLElement) {
-      const slot = this.dataset.slot;
-      const columnEl = this.closest<HTMLElement>("[data-slot=board-column]");
-      const columns = [
-        ...document.querySelectorAll("[data-slot=board-column]"),
-      ];
-      const ci = columnEl ? columns.indexOf(columnEl) : 0;
-      const left = ci * 212;
-      if (slot === "board-column")
-        return {
-          left,
-          right: left + 200,
-          top: 0,
-          bottom: 600,
-          width: 200,
-          height: 600,
-          x: left,
-          y: 0,
-        } as DOMRect;
-      if (slot === "board-card") {
-        const shown = [
-          ...(columnEl?.querySelectorAll<HTMLElement>(
-            "[data-slot=board-card]:not([data-dragging]), [data-slot=board-placeholder]",
-          ) ?? []),
-        ].sort(
-          (a, b) => Number(a.style.order || 0) - Number(b.style.order || 0),
-        );
-        const i = shown.indexOf(this);
-        const top = 50 + Math.max(0, i) * 48;
-        return {
-          left,
-          right: left + 200,
-          top,
-          bottom: top + 40,
-          width: 200,
-          height: 40,
-          x: left,
-          y: top,
-        } as DOMRect;
-      }
-      return real.call(this);
-    };
-    return () => {
-      proto.getBoundingClientRect = real;
-    };
-  }
-
-  const pointer = (
-    type: string,
-    x: number,
-    y: number,
-    target: EventTarget = window,
-  ) =>
-    act(() => {
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          pointerId: 1,
-          isPrimary: true,
-          button: 0,
-          pointerType: "mouse",
-          clientX: x,
-          clientY: y,
-          bubbles: true,
-        }),
-      );
-    });
-
   it("lifts a card past 4px, opens its place where it would land, and moves it there on release", async () => {
     const restore = lay();
     const onMove = vi.fn();
@@ -500,5 +514,243 @@ describe("Board drag", () => {
       restore();
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Board sweep", () => {
+  const OUT = () => [document.body, document.documentElement];
+  // What lies under a point on the board `lay` draws: a card's link along its top half and
+  // whatever else it holds along the bottom, a column's header above its cards.
+  function hits() {
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (x: number, y: number) => {
+        const board = document.querySelector("[data-slot=board]") as Element;
+        const columns = [
+          ...document.querySelectorAll("[data-slot=board-column]"),
+        ];
+        const ci = Math.floor(x / 212);
+        const column = columns[ci];
+        if (!column || x - ci * 212 >= 200 || y < 0) return [board, ...OUT()];
+        const under = [column, board, ...OUT()];
+        const head = column.querySelector("[data-slot=board-column-header]");
+        if (y < 50) {
+          const control = head?.querySelector("[role=checkbox]");
+          return [...(control ? [control] : []), head, ...under];
+        }
+        const list = column.querySelector("[data-slot=board-cards]");
+        const i = Math.floor((y - 50) / 48);
+        const card = column.querySelectorAll("[data-slot=board-card]")[i];
+        if (!card || y - 50 - i * 48 >= 40) return [list, ...under];
+        const part =
+          y - 50 - i * 48 < 20
+            ? card.querySelector("[data-slot=board-card-link]")
+            : card.querySelector("[data-part=tags]");
+        return [...(part ? [part] : []), card, list, ...under];
+      },
+    });
+  }
+
+  const tags = (id: string) => <span data-part="tags">Tags of {id}</span>;
+  // Where each card's box stands: at its top right.
+  const spot = (id: string) => {
+    const at = START.findIndex((column) => column.items.includes(id));
+    const i = START[at]?.items.indexOf(id) ?? 0;
+    return { x: at * 212 + 180, y: 50 + i * 48 + 10 };
+  };
+  const down = (
+    target: Element,
+    x: number,
+    y: number,
+    init: Partial<PointerEventInit> = {},
+  ) =>
+    fireEvent.pointerDown(target, {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: "mouse",
+      clientX: x,
+      clientY: y,
+      ...init,
+    });
+  const pressBox = (id: string, init: Partial<PointerEventInit> = {}) => {
+    const { x, y } = spot(id);
+    down(box(id), x, y, init);
+  };
+  const toCard = (id: string) => {
+    const { x, y } = spot(id);
+    return pointer("pointermove", x - 80, y);
+  };
+  const up = () => pointer("pointerup", 0, 0, document.body);
+  const ticked = () =>
+    ["a", "b", "c", "d"].filter((id) =>
+      screen.getByTestId(id).hasAttribute("data-selected"),
+    );
+  const root = () => screen.getByRole("group", { name: "Board" });
+
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    hits();
+    // A frame would scroll the page, which happy-dom lets run past its top.
+    vi.spyOn(window, "requestAnimationFrame").mockReturnValue(0);
+    vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => {});
+  });
+  afterEach(() => {
+    restore();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, "elementsFromPoint");
+  });
+
+  it("is a click on the box when the pointer stays, and leaves Shift to its range", async () => {
+    render(<Example inside={tags} />);
+    pressBox("b");
+    await pointer("pointerup", spot("b").x, spot("b").y, box("b"));
+    fireEvent.click(box("b"));
+    expect(ticked()).toEqual(["b"]);
+    pressBox("a", { shiftKey: true });
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    await toCard("c");
+    await up();
+    expect(ticked()).toEqual(["b"]);
+    fireEvent.click(box("d"), { shiftKey: true });
+    expect(ticked()).toEqual(["b", "c", "d"]);
+  });
+
+  it("adds from a box not ticked, leaving a card ticked already as it is", async () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        inside={tags}
+        initialSelected={["c"]}
+        onSelectedChange={heard}
+      />,
+    );
+    pressBox("a");
+    expect(root().hasAttribute("data-sweeping")).toBe(true);
+    await toCard("c");
+    await up();
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    expect(ticked()).toEqual(["a", "b", "c"]);
+    for (const [call] of heard.mock.calls) expect(call).toContain("c");
+  });
+
+  it("removes from a ticked box, leaving a card not ticked as it is", async () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        inside={tags}
+        initialSelected={["a", "c", "d"]}
+        onSelectedChange={heard}
+      />,
+    );
+    pressBox("a");
+    await toCard("c");
+    await up();
+    expect(ticked()).toEqual(["d"]);
+    for (const [call] of heard.mock.calls) expect(call).not.toContain("b");
+  });
+
+  it("counts a card wherever the pointer crosses it", async () => {
+    render(<Example inside={tags} />);
+    pressBox("a");
+    // b's tags, along its foot, then c's title.
+    await pointer("pointermove", 100, 50 + 48 + 30);
+    expect(ticked()).toEqual(["a", "b"]);
+    await pointer("pointermove", 100, 50 + 96 + 5);
+    expect(ticked()).toEqual(["a", "b", "c"]);
+    await up();
+  });
+
+  it("crosses columns, tells them in the board's order, and runs a Shift-click from the last card crossed", async () => {
+    const heard = vi.fn();
+    render(<Example inside={tags} onSelectedChange={heard} />);
+    pressBox("d");
+    await pointer("pointermove", spot("c").x, spot("c").y);
+    await up();
+    expect(heard).toHaveBeenLastCalledWith(["c", "d"]);
+    // From c, the last crossed, to d: both untick, as d's box was ticked.
+    fireEvent.click(box("d"), { shiftKey: true });
+    expect(ticked()).toEqual([]);
+  });
+
+  it("keeps both of two moves that land before the board renders", async () => {
+    render(<Example inside={tags} />);
+    pressBox("a");
+    await act(() => {
+      for (const id of ["b", "c"]) {
+        const { x, y } = spot(id);
+        window.dispatchEvent(
+          new PointerEvent("pointermove", {
+            pointerId: 1,
+            clientX: x - 80,
+            clientY: y,
+          }),
+        );
+      }
+    });
+    await up();
+    expect(ticked()).toEqual(["a", "b", "c"]);
+  });
+
+  it("moves a card pressed off its box, and moves none pressed on it", async () => {
+    render(<Example inside={tags} />);
+    pressBox("a");
+    await toCard("c");
+    expect(document.querySelector("[data-dragging]")).toBeNull();
+    await up();
+    expect(ticked()).toEqual(["a", "b", "c"]);
+
+    down(link("b"), 100, 50 + 48 + 10);
+    await pointer("pointermove", 100, 50 + 96 + 30);
+    expect(screen.getByTestId("b").hasAttribute("data-dragging")).toBe(true);
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    expect(ticked()).toEqual(["a", "b", "c"]);
+  });
+
+  it("leaves a column header's own box out of it", async () => {
+    const all = vi.fn();
+    render(
+      <Example
+        inside={tags}
+        header={(column) => (
+          <Checkbox
+            aria-label={`Select all in ${NAMES[column]}`}
+            onCheckedChange={all}
+          />
+        )}
+      />,
+    );
+    const head = screen.getByRole("checkbox", { name: "Select all in To do" });
+    down(head, 150, 20);
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    await toCard("b");
+    await up();
+    expect(ticked()).toEqual([]);
+
+    pressBox("b");
+    await pointer("pointermove", 150, 20);
+    await up();
+    expect(ticked()).toEqual(["a", "b"]);
+    expect(all).not.toHaveBeenCalled();
+  });
+
+  it("leaves a finger on a box to scroll", async () => {
+    render(<Example inside={tags} />);
+    pressBox("a", { pointerType: "touch" });
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    await toCard("c");
+    await up();
+    expect(ticked()).toEqual([]);
+    expect(document.querySelector("[data-dragging]")).toBeNull();
+  });
+
+  it("does not sweep a board whose cards cannot be ticked", async () => {
+    render(<Example inside={tags} selectable={false} />);
+    pressBox("a");
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    await toCard("c");
+    await up();
+    expect(ticked()).toEqual([]);
   });
 });
