@@ -35,8 +35,9 @@ export type SelectionPoint = { node: Node; offset: number };
 /** The text selected inside one region, which a `SelectionAction`'s children act on. */
 export type TextSelection<T> = {
   /**
-   * The selected text, as `Selection.toString()` gives it; of a selection clamped to its
-   * region, the region's part of it alone, a line break between blocks.
+   * The selected text, as `Selection.toString()` gives it. Of a selection clamped to its region
+   * it is the region's part alone, and of one that runs into or out of a shadow root (a code
+   * block's lines) all of it, both read off the page with a line break between blocks.
    */
   text: string;
   /**
@@ -215,7 +216,8 @@ const UNREAD = new Set([
  * The text between `start` and `end` in `scope`, as a reader sees it: shadow roots included,
  * what is not drawn or not selectable left out, spaces collapsed where the page collapses them,
  * and a line break between blocks. `Selection.toString()` gives this only for the whole
- * selection; for one clamped to a region, which a select-all runs far past, it is built here.
+ * selection, and in Chrome only for one in a single tree; for one clamped to a region, which a
+ * select-all runs far past, or one across a shadow root's edge, it is built here.
  */
 function textOf(
   scope: Element,
@@ -583,8 +585,11 @@ function SelectionAction<T>({
           }
         : ends,
     );
+    // Chrome's toString() of a selection running into or out of a shadow
+    // root (a code block's lines) keeps only the part inside it.
+    const crossing = start.node.getRootNode() !== end.node.getRootNode();
     setShown({
-      text: moved ? textOf(el, start, end) : selection.toString(),
+      text: moved || crossing ? textOf(el, start, end) : selection.toString(),
       range: whole,
       start,
       end,

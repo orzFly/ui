@@ -301,19 +301,22 @@ describe("SelectionAction", () => {
           <div ref={region} data-testid="fenced">
             <p>Before the code.</p>
             <div data-testid="host" />
+            <p data-testid="after">After the code.</p>
           </div>
         );
       }
 
       function mountFenced() {
         const seen: Range[] = [];
+        const texts: string[] = [];
         render(
           <SelectionActionProvider>
             <Fenced />
             <Entry id="second" body="Zeta eta." />
             <SelectionAction<string>>
-              {({ range }) => {
+              {({ range, text }) => {
                 seen.push(range);
+                texts.push(text);
                 return <button type="button">Quote reply</button>;
               }}
             </SelectionAction>
@@ -353,7 +356,8 @@ describe("SelectionAction", () => {
             return rects as unknown as DOMRectList;
           },
         );
-        return { host, prose, a, b, seen };
+        const after = screen.getByTestId("after").firstChild as Text;
+        return { host, prose, after, a, b, seen, texts };
       }
 
       /**
@@ -365,6 +369,8 @@ describe("SelectionAction", () => {
         host: Element,
         [startContainer, startOffset]: [Node, number],
         [endContainer, endOffset]: [Node, number],
+        /** What Chrome's `toString()` gives for it. */
+        text = "const a",
       ) {
         const atHost = document.createRange();
         atHost.setStartBefore(host);
@@ -385,7 +391,7 @@ describe("SelectionAction", () => {
         );
         vi.spyOn(window, "getSelection").mockReturnValue({
           rangeCount: 1,
-          toString: () => "const a",
+          toString: () => text,
           getRangeAt: () => atHost,
           getComposedRanges,
           removeAllRanges: () => {},
@@ -415,6 +421,28 @@ describe("SelectionAction", () => {
         expect(range?.startOffset).toBe(3);
         expect(range?.comparePoint(host, 0)).toBe(0);
         expect(range?.comparePoint(host, host.childNodes.length)).toBe(0);
+      });
+
+      it("takes the text of a selection inside the shadow root from the browser", async () => {
+        const { host, a, b, texts } = mountFenced();
+        selectComposed(host, [a, 0], [b, 5], "const a = 1;\nconst b");
+        await screen.findByRole("button", { name: "Quote reply" });
+        expect(texts.at(-1)).toBe("const a = 1;\nconst b");
+      });
+
+      it("reads the whole text of a selection from the prose up into the shadow root", async () => {
+        const { host, prose, a, texts } = mountFenced();
+        // Chrome keeps the part inside the shadow root alone.
+        selectComposed(host, [prose, 3], [a, 5], "const");
+        await screen.findByRole("button", { name: "Quote reply" });
+        expect(texts.at(-1)).toBe("ore the code.\n\nconst");
+      });
+
+      it("reads the whole text of a selection from the shadow root down into the prose", async () => {
+        const { host, b, after, texts } = mountFenced();
+        selectComposed(host, [b, 5], [after, 5], " b = 2;");
+        await screen.findByRole("button", { name: "Quote reply" });
+        expect(texts.at(-1)).toBe("b = 2;\n\nAfter");
       });
 
       it("stays away when the selection runs out of the shadow root into another region", async () => {
