@@ -5,7 +5,117 @@ import { afterAll, describe, expect, it } from "vitest";
 import { fillTemplate } from "../scripts/html.ts";
 import { closeSearch, searchFiles } from "../scripts/search.ts";
 import { render } from "../src/entry-server.tsx";
-import { excerptParts, hitOf, locationOf } from "../src/search.ts";
+import { matchPages, type PageEntry } from "../src/page-match.ts";
+import { excerptParts, hitOf, hitsFor, locationOf } from "../src/search.ts";
+
+const page = (route: string, title: string, where = ""): PageEntry => ({
+  route,
+  title,
+  where,
+  section: route.split("/")[1] ?? "",
+});
+
+// In the nav's order, as the box hands them over.
+const PAGES: PageEntry[] = [
+  page("/start/", "Start"),
+  page("/guidelines/", "Guidelines"),
+  page(
+    "/guidelines/foundations/theming/",
+    "Theming",
+    "Guidelines · Foundations",
+  ),
+  page(
+    "/guidelines/foundations/custom-themes/",
+    "Custom themes",
+    "Guidelines · Foundations",
+  ),
+  page(
+    "/guidelines/platforms/touch-and-mobile/",
+    "Touch & mobile",
+    "Guidelines · Platforms",
+  ),
+  page("/guidelines/foundations/themes/", "Themes", "Guidelines · Foundations"),
+  page("/demos/", "Demos"),
+  page("/demos/mail/", "Mail", "Demos"),
+  page("/demos/settings/", "Settings", "Demos"),
+  page("/settings/", "Settings"),
+];
+
+const titles = (query: string) =>
+  matchPages(PAGES, query).map((entry) => `${entry.title} ${entry.route}`);
+
+describe("matchPages", () => {
+  it("finds a page by a word its title has, with the ending inflected", () => {
+    expect(titles("theme")).toEqual([
+      "Themes /guidelines/foundations/themes/",
+      "Custom themes /guidelines/foundations/custom-themes/",
+      "Theming /guidelines/foundations/theming/",
+    ]);
+  });
+
+  it("matches the title alone, never where the page sits", () => {
+    expect(titles("ui")).toEqual([]);
+    expect(titles("foundations")).toEqual([]);
+  });
+
+  it("puts the titles a word begins, then those with a word it begins, then its stem's", () => {
+    expect(titles("touch")).toEqual([
+      "Touch & mobile /guidelines/platforms/touch-and-mobile/",
+    ]);
+    expect(titles("mob")).toEqual([
+      "Touch & mobile /guidelines/platforms/touch-and-mobile/",
+    ]);
+    expect(titles("custom theme")).toEqual([
+      "Custom themes /guidelines/foundations/custom-themes/",
+    ]);
+  });
+
+  it("keeps to the section `in:` names, and counts pages outside the nav", () => {
+    expect(titles("in:demos settings")).toEqual(["Settings /demos/settings/"]);
+    expect(titles("settings")).toEqual([
+      "Settings /demos/settings/",
+      "Settings /settings/",
+    ]);
+    expect(titles("in:demos")).toEqual([]);
+  });
+});
+
+describe("hitsFor", () => {
+  const pagefind = (urls: string[]) => ({
+    search: async () => ({
+      results: urls.map((url) => ({
+        id: url,
+        data: async () => ({
+          url,
+          meta: { title: url },
+          excerpt: "",
+          sub_results: [],
+        }),
+      })),
+    }),
+  });
+
+  it("keeps the first eight results", async () => {
+    const urls = Array.from({ length: 12 }, (_, i) => `/guidelines/p${i}/`);
+    expect((await hitsFor(pagefind(urls), "x")).length).toBe(8);
+  });
+
+  it("looks for a section's results among the first twenty", async () => {
+    const urls = [
+      ...Array.from({ length: 15 }, (_, i) => `/guidelines/p${i}/`),
+      "/demos/mail/",
+      ...Array.from({ length: 10 }, (_, i) => `/demos/d${i}/`),
+    ];
+    const hits = await hitsFor(pagefind(urls), "x", "demos");
+    expect(hits.map((hit) => hit.route)).toEqual([
+      "/demos/mail/",
+      "/demos/d0/",
+      "/demos/d1/",
+      "/demos/d2/",
+      "/demos/d3/",
+    ]);
+  });
+});
 
 describe("excerptParts", () => {
   it("splits at the marks and unescapes, so the excerpt renders as text", () => {

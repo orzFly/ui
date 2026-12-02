@@ -47,6 +47,8 @@ export interface SearchState {
 }
 
 const MAX_HITS = 8;
+/** How far down a section's results are looked for, past the other sections'. */
+const MAX_SECTION_HITS = 20;
 const MAX_SECTIONS = 3;
 const DEBOUNCE_MS = 120;
 
@@ -130,8 +132,35 @@ export function hitOf(data: PagefindData): SearchHit {
   };
 }
 
-/** The pages that match `query`, searched as the reader stops typing. */
-export function useSearch(query: string): SearchState {
+/**
+ * The results kept from a search: the first eight, or, within a section,
+ * the first eight of the first twenty that fall in it. Pagefind knows
+ * nothing of the nav; a route's first segment is its section.
+ */
+export async function hitsFor(
+  pagefind: Pick<Pagefind, "search">,
+  terms: string,
+  section?: string,
+): Promise<SearchHit[]> {
+  const { results } = await pagefind.search(terms);
+  const data = await Promise.all(
+    results
+      .slice(0, section === undefined ? MAX_HITS : MAX_SECTION_HITS)
+      .map((result) => result.data()),
+  );
+  return data
+    .map(hitOf)
+    .filter(
+      (hit) => section === undefined || hit.route.startsWith(`/${section}/`),
+    )
+    .slice(0, MAX_HITS);
+}
+
+/**
+ * The pages that match `query`, searched as the reader stops typing; within
+ * `section`, a top-level directory of the nav, when one is given.
+ */
+export function useSearch(query: string, section?: string): SearchState {
   const [state, setState] = useState<SearchState>({
     status: "idle",
     hits: [],
@@ -147,11 +176,8 @@ export function useSearch(query: string): SearchState {
     setState((previous) => ({ status: "loading", hits: previous.hits }));
     const timer = setTimeout(async () => {
       try {
-        const { results } = await (await loadPagefind()).search(terms);
-        const data = await Promise.all(
-          results.slice(0, MAX_HITS).map((result) => result.data()),
-        );
-        if (current) setState({ status: "done", hits: data.map(hitOf) });
+        const hits = await hitsFor(await loadPagefind(), terms, section);
+        if (current) setState({ status: "done", hits });
       } catch {
         if (current) setState({ status: "error", hits: [] });
       }
@@ -160,6 +186,6 @@ export function useSearch(query: string): SearchState {
       current = false;
       clearTimeout(timer);
     };
-  }, [query]);
+  }, [query, section]);
   return state;
 }
