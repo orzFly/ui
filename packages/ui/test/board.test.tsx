@@ -15,6 +15,7 @@ import {
   BoardCardLink,
   BoardCardSelect,
   BoardCards,
+  BoardCardsFooter,
   BoardColumn,
   BoardColumnEmpty,
   BoardColumnHeader,
@@ -43,6 +44,7 @@ function Example({
   count,
   drawn,
   card,
+  footer = [],
   initialSelected = [],
   onSelectedChange,
   selectable = true,
@@ -63,6 +65,8 @@ function Example({
   drawn?: (column: string, id: string) => boolean;
   /** More props for a card, as an app that places its cards itself gives them. */
   card?: (id: string) => { className?: string; style?: CSSProperties };
+  /** The columns with a foot after their cards, by id. */
+  footer?: string[];
   initialSelected?: string[];
   /** Hears each change of the ticks, which the example holds. */
   onSelectedChange?: (selected: string[]) => void;
@@ -126,6 +130,11 @@ function Example({
                   {inside?.(id, move)}
                 </BoardCard>
               ))}
+            {footer.includes(column.id) && (
+              <BoardCardsFooter data-testid={`${column.id}-footer`}>
+                More
+              </BoardCardsFooter>
+            )}
           </BoardCards>
         </BoardColumn>
       ))}
@@ -820,6 +829,40 @@ describe("Board slide", () => {
     expect(copy?.style.position).toBe("relative");
     expect(copy?.style.transform).toBe("none");
     await pointer("pointerup", 100, 200);
+  });
+});
+
+describe("Board column foot", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+  });
+  afterEach(() => restore());
+  const orderOf = (el: Element | null) =>
+    Number((el as HTMLElement | null)?.style.order || 0);
+
+  it("stands last in its column when nothing is dragged", () => {
+    render(<Example footer={["todo"]} />);
+    const list = listOf("todo");
+    expect(list.lastElementChild).toBe(screen.getByTestId("todo-footer"));
+  });
+
+  it("stays after every card and the open place under a drag", async () => {
+    render(<Example footer={["todo", "doing"]} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const foot = orderOf(screen.getByTestId("doing-footer"));
+    for (const el of listOf("doing").querySelectorAll(
+      "[data-slot=board-card], [data-slot=board-placeholder]",
+    ))
+      expect(orderOf(el)).toBeLessThan(foot);
+    // Under the last card in its own column: the place after the two that stay.
+    await pointer("pointermove", 100, 300);
+    expect(placeholder("todo")?.style.order).toBe("4");
+    expect(orderOf(placeholder("todo"))).toBeLessThan(
+      orderOf(screen.getByTestId("todo-footer")),
+    );
+    await pointer("pointerup", 100, 300);
   });
 });
 

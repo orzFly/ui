@@ -1245,6 +1245,26 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
 }
 
 /**
+ * What stays at the foot of a column's cards, after every card and the place a drag opens: a
+ * `LoadMoreFooter`, say.
+ */
+function BoardCardsFooter({ style, ...props }: React.ComponentProps<"li">) {
+  const { columns } = useBoard("BoardCardsFooter");
+  const column = React.useContext(ColumnContext);
+  if (column === null)
+    throw new Error("BoardCardsFooter must be inside a BoardColumn.");
+  const count = columns.find((each) => each.id === column)?.items.length ?? 0;
+  // After the last card's order and the open place's, which a drag gives them.
+  return (
+    <li
+      data-slot="board-cards-footer"
+      style={{ ...style, order: 2 * count + 2 }}
+      {...props}
+    />
+  );
+}
+
+/**
  * A card on the board: a raised box standing in its column's lane. Put its title in a
  * `BoardCardLink`, which takes a click anywhere on the card; controls in it (a `BoardCardSelect`,
  * a menu) keep their own. `name` is what a move says; by default the link's text. A card a
@@ -1467,6 +1487,7 @@ export {
   BoardCardLink,
   BoardCardSelect,
   BoardCards,
+  BoardCardsFooter,
   BoardColumn,
   BoardColumnCount,
   BoardColumnEmpty,
