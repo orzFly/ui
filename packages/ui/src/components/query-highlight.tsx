@@ -1,8 +1,10 @@
 import {
+  type CommandRegistry,
   type CompiledQuerySchema,
   providerOf,
   type QueryPart,
   type QueryValue,
+  recognizeCommandLine,
   type ShellWord,
   shellWords,
   type ValueProviders,
@@ -180,5 +182,44 @@ export function highlightQuery(
       );
     }
   }
+  return out;
+}
+
+/** A known command's name at the start of a line, with what follows it. */
+const COMMAND_NAME = /^\/([a-z0-9-]+)(?=[ \t]|$)/;
+
+/**
+ * A command line as spans, in the query's colours: the command's name as a
+ * key, each argument as a value of its verdict (`recognizeCommandLine`'s), so
+ * one that names nothing is drawn as a wrong value is. A known name whose
+ * arguments are not all there yet, or are too many, is drawn as a name with
+ * the rest left plain. Null for a line that names no command, which then
+ * reads as the query it is.
+ */
+export function highlightCommand<T>(
+  text: string,
+  registry: CommandRegistry<T>,
+  providers: ValueProviders = {},
+): ReactNode[] | null {
+  const head = COMMAND_NAME.exec(text);
+  if (head === null || !registry.byName.has(head[1] as string)) return null;
+  const out: ReactNode[] = [];
+  let at = 0;
+  const push = (end: number, className?: string) => {
+    if (end <= at) return;
+    out.push(
+      <span key={at} className={className}>
+        {text.slice(at, end)}
+      </span>,
+    );
+    at = end;
+  };
+  push(head[0].length, KEY_CLASS);
+  const recognized = recognizeCommandLine(text, registry, providers);
+  for (const [i, word] of (recognized?.words ?? []).entries()) {
+    push(word.start);
+    push(word.end, VALUE_CLASS[recognized?.verdicts[i] ?? "valid"]);
+  }
+  push(text.length);
   return out;
 }

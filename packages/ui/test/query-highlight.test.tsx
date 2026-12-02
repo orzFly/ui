@@ -10,7 +10,11 @@ import {
   todouQualifiers,
   todouSchema,
 } from "../../query/test/fixtures/todou-schema.ts";
-import { highlightQuery } from "../src/components/query-highlight.tsx";
+import {
+  highlightCommand,
+  highlightQuery,
+} from "../src/components/query-highlight.tsx";
+import { LOOK, LOOK_PROVIDERS } from "./command-fixture.ts";
 
 const KNOWN: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -237,5 +241,49 @@ describe("tiling", () => {
         ).toBe(q);
       }
     }
+  });
+});
+
+describe("highlightCommand", () => {
+  function commandSpans(line: string): Array<[string, string]> | null {
+    const nodes = highlightCommand(line, LOOK, LOOK_PROVIDERS);
+    if (nodes === null) return null;
+    const { container } = render(<div>{nodes}</div>);
+    const root = container.firstElementChild as HTMLElement;
+    expect(root.textContent).toBe(line);
+    return [...root.children].map((s) => [
+      s.textContent ?? "",
+      s.getAttribute("class") ?? "",
+    ]);
+  }
+
+  it("draws the name as a key and a valid argument as a value", () => {
+    const spans = commandSpans("/theme dracula") ?? [];
+    expect(spans.map(([text]) => text)).toEqual(["/theme", " ", "dracula"]);
+    expect(spans[0]?.[1]).toBe("text-primary");
+    expect(spans[1]?.[1]).toBe("");
+    expect(spans[2]?.[1]).toContain("bg-primary/12");
+  });
+
+  it("draws an argument that names nothing as a wrong value", () => {
+    const spans = commandSpans("/theme drakula") ?? [];
+    expect(spans[2]?.[0]).toBe("drakula");
+    expect(spans[2]?.[1]).toContain("text-warning");
+    expect(commandSpans("/mode dim")?.[2]?.[1]).toContain("text-warning");
+  });
+
+  it("draws a known name on its own while its argument is still to come", () => {
+    expect(commandSpans("/theme ")).toEqual([
+      ["/theme", "text-primary"],
+      [" ", ""],
+    ]);
+    expect(commandSpans("/dark")).toEqual([["/dark", "text-primary"]]);
+  });
+
+  it("is null for a line that names no command", () => {
+    expect(highlightCommand("/thme dracula", LOOK)).toBeNull();
+    expect(highlightCommand("/the", LOOK)).toBeNull();
+    expect(highlightCommand("dark", LOOK)).toBeNull();
+    expect(highlightCommand("", LOOK)).toBeNull();
   });
 });
