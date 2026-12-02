@@ -339,8 +339,9 @@ function useTreeViewport(
  * the keyboard, and the menu's `select` on touch, after which a tap toggles a row. A press on a
  * row's icon dragged down or up the rows selects every row it crosses, or deselects them from a
  * selected row, scrolling at the scroller's edges on the way. A click on a row's name still goes
- * to its place, and a drag from it still moves the row. Dragging a selected row, cutting it or opening its menu
- * acts on the whole selection; a row that leaves the screen leaves the selection.
+ * to its place, and a drag from it still moves the row. Dragging a selected row, cutting it or
+ * opening its menu acts on the whole selection; a row that leaves the screen leaves the
+ * selection.
  * `onShownChange` hands over the rows on screen, which a select-all takes.
  */
 function Tree<T extends TreeNode<T>>({

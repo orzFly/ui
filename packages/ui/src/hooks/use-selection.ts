@@ -4,7 +4,10 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 export type SelectionState = "none" | "some" | "all";
 
 export type Selection<K> = {
-  /** The list's keys, in its order, as given: what a view reads a key written into the page back to. */
+  /**
+   * The list's keys, in its order, as given: what a view reads a key written into the page back
+   * to.
+   */
   keys: readonly K[];
   /** The selected keys, in the list's order, and only those still in it. */
   selected: readonly K[];
