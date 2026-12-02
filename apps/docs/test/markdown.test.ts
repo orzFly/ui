@@ -1,6 +1,7 @@
 import demoApis from "virtual:orz-demo-api";
 import { describe, expect, it } from "vitest";
 import { pageMarkdown } from "../scripts/markdown.ts";
+import { leadClause } from "../src/demos/demo-wall.tsx";
 import { render } from "../src/entry-server.tsx";
 import { installOf } from "../src/mdx.tsx";
 import { demosShowing, pages } from "../src/pages.ts";
@@ -250,16 +251,23 @@ describe("a page's Markdown, from the page as the build renders it", () => {
         `\n- [${title}](${route}index.md): ${description}\n`,
       );
     }
+  });
+
+  it("writes the demo wall as a list of the demos, each a heading link over what it is", async () => {
     const demos = await markdownOf("/demos/");
     const cards = pages.filter(
       ({ route }) => route.startsWith("/demos/") && route !== "/demos/",
     );
     expect(cards).not.toEqual([]);
     for (const { route, meta } of cards) {
-      // Each its own paragraph, the packages it is built from after its description.
+      const said = leadClause(meta.description ?? "");
       expect(demos).toContain(
-        `\n\n[${meta.title}](${route}index.md): ${meta.description} ui`,
+        `\n- ## [${meta.title}](${route}index.md)\n\n  ${said}\n`,
       );
     }
+    // The looks and the pictures are for the eye.
+    expect(demos).not.toMatch(/Tessera|Tokyo Night|\.svg|!\[/);
+    // The packages the old cards listed are in each demo's About now.
+    expect(demos).not.toMatch(/\bui-code\b/);
   });
 });

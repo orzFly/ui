@@ -231,6 +231,11 @@ file per route.
   `hrefOf`) is the site's, and the Code view leaves it out. The demo's root takes `h-full`
   and lays itself out in the box `DemoPage` gives it, the window below the site header; it draws
   no card or border of its own.
+- `/demos/` shows each demo as a picture of its preview, in the look its `meta.look` names, kept
+  in `public/demos/`: a new demo sets `look` and commits the pictures
+  `pnpm --filter @orz/docs wall <name>` takes from the dev server, and so does a change to a
+  `look`. `pnpm build` takes them afresh into its own `dist/` once the site's build has ended,
+  where it finds a Chromium (`CHROMIUM`, or one on `PATH`), and ships the repository's otherwise.
 - The site header runs the window's full width. Every page that is not bare, the 404 included,
   goes through `ReadingPage` in `app.tsx`: a grid whose text column centres in the window, whose
   first column keeps the sidebar's room whether or not the page has one (so the text starts at
@@ -352,7 +357,8 @@ with no `gh-pages` branch.
   `master` dist-tag, so `latest` and ordinary ranges never pick it up.
 - A release is a `chore: release <version>` commit that sets the version, merged and pushed like any
   other, then a `v<version>` tag on it pushed to `github`. The workflow refuses a tag that does not
-  match every package's version, and publishes under `latest`.
+  match every package's version, and publishes under `latest`. The release commit also retakes
+  every demo picture (`pnpm --filter @orz/docs wall`), so the repository's show the release.
 - npm binds each package to the workflow's file name and to the `npm` environment. Renaming either
   stops publishing until every package's trusted publisher is changed on npmjs.com.
 - A new package's first version cannot come from the workflow: npm only trusts a package that

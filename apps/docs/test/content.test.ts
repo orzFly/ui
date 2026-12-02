@@ -1,8 +1,10 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { builtinThemes } from "@orz/themes";
 import { loadCsf } from "storybook/internal/csf-tools";
 import { describe, expect, it } from "vitest";
 import { demoApis } from "../scripts/data.ts";
 import { exampleExport, metaFrom } from "../scripts/plugins.ts";
+import { SITE_STYLES } from "../src/head.ts";
 import type { PageMeta } from "../src/page.ts";
 import { buildNav, type NavNode, routeOf } from "../src/routes.ts";
 
@@ -128,6 +130,40 @@ describe("demos", () => {
       }
     }
   });
+
+  it.each(demos)("$file names the look its picture wears", ({ meta }) => {
+    const { look } = meta;
+    expect(look).toBeDefined();
+    if (look === undefined || look === "site") return;
+    const theme = builtinThemes.find(({ id }) => id === look.theme);
+    expect(theme, look.theme).toBeDefined();
+    expect(theme?.[look.mode], `${look.theme} ${look.mode}`).toBeDefined();
+    if (look.style !== undefined) {
+      expect(SITE_STYLES.map(({ id }) => id)).toContain(look.style);
+    }
+  });
+
+  it("lead with the one demo in the site's own look, and give the rest one each", () => {
+    const site = demos.filter(({ meta }) => meta.look === "site");
+    expect(site).toHaveLength(1);
+    const least = Math.min(...demos.map(({ meta }) => meta.order ?? Infinity));
+    expect(site[0]?.meta.order).toBe(least);
+    const looks = demos
+      .map(({ meta }) => meta.look)
+      .filter((look) => look !== "site")
+      .map((look) => JSON.stringify(look));
+    expect(new Set(looks).size).toBe(looks.length);
+  });
+
+  // The wall under each demo's picture shows what comes before the colon.
+  it.each(demos)(
+    "$file says what it is in one clause before its description's colon",
+    ({ meta }) => {
+      const lead = /^([^:.!?]+): \S/.exec(meta.description ?? "")?.[1];
+      expect(lead, meta.description).toBeDefined();
+      expect(lead?.length).toBeLessThanOrEqual(50);
+    },
+  );
 
   it.each(guidelines)("$file is put into practice by a demo", ({ route }) => {
     expect(

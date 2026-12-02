@@ -20,7 +20,6 @@
 // routes whose path, contains the text. A comparison writes .tmp/visual/compare-<a>-<b>/
 // (report.md and a diff image per capture that differs, and the same under site/ for the
 // site's captures) and exits 1 when any capture differs.
-import { spawn } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -29,12 +28,14 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { createServer, type Server } from "node:http";
-import { extname, join, normalize } from "node:path";
+import type { Server } from "node:http";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
-import { type Pointer, pointerArgs, pointerCheck } from "./visual-pointer.ts";
+import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { serve } from "./static-server.ts";
+import { type Pointer, pointerCheck } from "./visual-pointer.ts";
 
 const { PNG } = pngjs;
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -138,181 +139,21 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   };
 }
 
-const TYPES: Record<string, string> = {
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".mjs": "text/javascript",
-  ".css": "text/css",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".woff2": "font/woff2",
-  ".woff": "font/woff",
-  ".wasm": "application/wasm",
-};
-
-function serve(
-  dir: string,
-  port: number,
-): Promise<{ url: string; server: Server }> {
-  const server = createServer((req, res) => {
-    const path = normalize(
-      decodeURIComponent(new URL(req.url ?? "/", "http://x").pathname),
-    );
-    let file = join(dir, path);
-    if (!file.startsWith(dir) || !existsSync(file)) {
-      res.writeHead(404).end();
-      return;
-    }
-    if (path.endsWith("/")) file = join(file, "index.html");
-    res.writeHead(200, {
-      "content-type": TYPES[extname(file)] ?? "application/octet-stream",
-    });
-    res.end(readFileSync(file));
-  });
-  // One port every time: a story that prints its own URL (useViewHref's) draws the same pixels.
-  return new Promise((resolve, reject) => {
-    server.once("error", reject);
-    server.listen(port, "127.0.0.1", () =>
-      resolve({ url: `http://127.0.0.1:${port}`, server }),
-    );
-  });
-}
-
-/** One DevTools connection to the browser; each tab is a flat session on it. */
-class Cdp {
-  #ws: WebSocket;
-  #next = 1;
-  #pending = new Map<
-    number,
-    { resolve: (v: unknown) => void; reject: (e: Error) => void }
-  >();
-  #listeners = new Set<
-    (method: string, params: unknown, sessionId?: string) => void
-  >();
-
-  private constructor(ws: WebSocket) {
-    this.#ws = ws;
-    ws.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id !== undefined) {
-        const pending = this.#pending.get(message.id);
-        this.#pending.delete(message.id);
-        if (message.error) pending?.reject(new Error(message.error.message));
-        else pending?.resolve(message.result);
-      } else {
-        for (const listener of this.#listeners) {
-          listener(message.method, message.params, message.sessionId);
-        }
-      }
-    });
-  }
-
-  static open(url: string): Promise<Cdp> {
-    const ws = new WebSocket(url);
-    return new Promise((resolve, reject) => {
-      ws.addEventListener("open", () => resolve(new Cdp(ws)));
-      ws.addEventListener("error", () =>
-        reject(new Error(`cannot reach ${url}`)),
-      );
-    });
-  }
-
-  send<T = Record<string, unknown>>(
-    method: string,
-    params: Record<string, unknown> = {},
-    sessionId?: string,
-  ): Promise<T> {
-    const id = this.#next++;
-    this.#ws.send(JSON.stringify({ id, method, params, sessionId }));
-    return new Promise((resolve, reject) => {
-      // A story that hangs its renderer answers nothing; its tab is replaced.
-      const timer = setTimeout(() => {
-        this.#pending.delete(id);
-        reject(new Error(`${method}: no answer after 30s`));
-      }, 30_000);
-      this.#pending.set(id, {
-        resolve: (value) => {
-          clearTimeout(timer);
-          resolve(value as T);
-        },
-        reject: (error) => {
-          clearTimeout(timer);
-          reject(error);
-        },
-      });
-    });
-  }
-
-  on(listener: (method: string, params: unknown, sessionId?: string) => void) {
-    this.#listeners.add(listener);
-    return () => this.#listeners.delete(listener);
-  }
-
-  close() {
-    this.#ws.close();
-  }
-}
-
 /** A browser; launched as `pointer`, it presents that pointer and its hover to every page. */
-async function launchChromium(
-  pointer?: Pointer,
-): Promise<{ cdp: Cdp; kill: () => void }> {
+function launch(pointer?: Pointer) {
+  const path = findChromium();
+  if (path === null) {
+    throw new Error(
+      "no Chromium: set CHROMIUM to its path, or put chromium on PATH",
+    );
+  }
   // A profile per browser: two captures at once (a baseline and a change), or one run's two
   // browsers, must not share one.
-  const profile = join(OUT, `.profile-${process.pid}-${pointer ?? "own"}`);
-  mkdirSync(profile, { recursive: true });
-  const child = spawn(
-    process.env.CHROMIUM ?? "/usr/bin/chromium",
-    [
-      "--headless=new",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${profile}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--hide-scrollbars",
-      "--force-color-profile=srgb",
-      "--font-render-hinting=none",
-      "--disable-gpu",
-      // Rasterize in one pass on one thread: tiles rastered in parallel, or partially,
-      // place an edge at a fractional position a pixel apart from one run to the next.
-      "--num-raster-threads=1",
-      "--disable-partial-raster",
-      "--run-all-compositor-stages-before-draw",
-      "--disable-checker-imaging",
-      "--disable-lcd-text",
-      "--disable-background-timer-throttling",
-      "--disable-renderer-backgrounding",
-      "--disable-backgrounding-occluded-windows",
-      ...pointerArgs(pointer),
-      "about:blank",
-    ],
-    { stdio: ["ignore", "ignore", "pipe"] },
-  );
-  const endpoint = await new Promise<string>((resolve, reject) => {
-    let log = "";
-    child.stderr.on("data", (chunk: Buffer) => {
-      log += chunk.toString();
-      const match = /DevTools listening on (ws:\S+)/.exec(log);
-      if (match) resolve(match[1]);
-    });
-    child.on("exit", (code) =>
-      reject(new Error(`chromium exited ${code}\n${log}`)),
-    );
+  return launchChromium({
+    path,
+    pointer,
+    profileDir: join(OUT, `.profile-${process.pid}-${pointer ?? "own"}`),
   });
-  return {
-    cdp: await Cdp.open(endpoint),
-    kill: () => {
-      // Its helper processes may still be writing as the browser exits; a profile left behind
-      // is only disk under .tmp/.
-      child.once("exit", () => {
-        try {
-          rmSync(profile, { recursive: true, force: true });
-        } catch {}
-      });
-      child.kill();
-    },
-  };
 }
 
 const delay = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -587,10 +428,10 @@ async function runCapture(options: Options) {
   let server: Server | undefined;
   const served = options.siteDir ?? options.staticDir;
   if (served !== undefined) {
-    ({ url: base, server } = await serve(
-      join(process.cwd(), served),
-      options.port,
-    ));
+    // One port every time: a story that prints its own URL (useViewHref's) draws the same pixels.
+    ({ url: base, server } = await serve(join(process.cwd(), served), {
+      port: options.port,
+    }));
   }
   base = base.replace(/\/$/, "");
   let dir: string;
@@ -640,7 +481,7 @@ async function runCapture(options: Options) {
   const browsers = await Promise.all(
     pointers.map(async (pointer) => ({
       pointer,
-      ...(await launchChromium(pointer)),
+      ...(await launch(pointer)),
     })),
   );
   const browserFor = (job: Job) =>
@@ -703,10 +544,7 @@ async function runCapture(options: Options) {
       }
     }
   } finally {
-    for (const { cdp, kill } of browsers) {
-      cdp.close();
-      kill();
-    }
+    await Promise.all(browsers.map(({ close }) => close()));
     server?.close();
   }
   writeFileSync(join(dir, UNSTABLE), [...unstable].sort().join("\n"));
