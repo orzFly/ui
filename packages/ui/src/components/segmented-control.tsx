@@ -13,7 +13,13 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
-import { FLAT, type ToolbarSize, textSize, textType } from "./toolbar/look.ts";
+import {
+  COUNT,
+  FLAT,
+  type ToolbarSize,
+  textSize,
+  textType,
+} from "./toolbar/look.ts";
 import { OverflowLabel } from "./toolbar/overflow.tsx";
 import {
   OUT_OF_FLOW,
@@ -539,6 +545,30 @@ function SegmentedControlItem({
 }
 
 /**
+ * How many a segment leads to, after its words (Open 12, Closed 340). It follows the segment
+ * into the dropdown the run collapses to, its button and its menu, and into the ⋯, where it
+ * stands at the end of the row. Read with the words, as the segment's name ends in it.
+ */
+function SegmentedControlCount({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"span">) {
+  // A space a flex item never draws at its start, which keeps the number apart from
+  // the words in a text content: the collapsed run's button is named from its segment's.
+  return (
+    <span
+      data-slot="segmented-control-count"
+      className={cn(COUNT, className)}
+      {...props}
+    >
+      {" "}
+      {children}
+    </span>
+  );
+}
+
+/**
  * A menu at the end of a SegmentedControl's run: a key joined to the segments, holding a setting
  * that changes one of the choices rather than being one (Use AMOLED beside Auto / Light / Dark).
  * It is no choice itself; its key is held while its menu is open. Name it with `aria-label`; its
@@ -592,4 +622,9 @@ function SegmentedControlMenu({
   return <RovingItem disabled={off}>{menu}</RovingItem>;
 }
 
-export { SegmentedControl, SegmentedControlItem, SegmentedControlMenu };
+export {
+  SegmentedControl,
+  SegmentedControlCount,
+  SegmentedControlItem,
+  SegmentedControlMenu,
+};

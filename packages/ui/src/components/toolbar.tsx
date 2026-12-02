@@ -32,12 +32,14 @@ import { Separator, type SeparatorPurpose } from "./separator.tsx";
 import {
   CommandTooltip,
   contentOf,
+  hasCount,
   hasLabel,
   hasMore,
   hasWords,
   mayCollapse,
   Roving,
   RovingItem,
+  ToolbarCount,
   ToolbarLabel,
   useLabelHost,
 } from "./toolbar/command.tsx";
@@ -820,8 +822,11 @@ function BarToolbarButton(props: ToolbarButtonProps) {
     );
   }, [opensSurface, unit.registered]);
   const overflowed = unit.view === "overflow";
-  const { host, text, button } = useLabelHost(
-    "swap",
+  // A count stays when the words hide, so the button keeps its text size
+  // around the icon and the number rather than turning to an icon's.
+  const counted = hasCount(content);
+  const { host, text, count, button } = useLabelHost(
+    counted ? "stay" : "swap",
     collapsible,
     unit.item.labelHidden,
     textType(size ?? textSize(internal.size)),
@@ -829,22 +834,24 @@ function BarToolbarButton(props: ToolbarButtonProps) {
   const hidden = host.hidden;
   const resolved =
     size !== undefined
-      ? hidden
+      ? hidden && !counted
         ? toIcon(size)
         : size
-      : words && !hidden
+      : words && (!hidden || counted)
         ? textSize(internal.size)
         : iconSize(internal.size);
   const toggle =
     group !== null && group.selection !== "none" && value !== undefined;
   const composed = useComposedRef(ref, unit.ref, button);
-  const name = rest["aria-label"] ?? (hidden ? text : undefined);
+  // With its words hidden, the number left beside the icon is said after them.
+  const spoken = hidden && count !== "" ? `${text} ${count}` : text;
+  const name = rest["aria-label"] ?? (hidden ? spoken : undefined);
   const element = (
     <CommandTooltip
       enabled={
         tooltip !== undefined || shortcut !== undefined || hidden || !words
       }
-      text={tooltip ?? (labelled ? text : rest["aria-label"])}
+      text={tooltip ?? (labelled ? spoken : rest["aria-label"])}
       shortcut={shortcut}
     >
       <Button
@@ -1485,6 +1492,7 @@ export {
   ToolbarButton,
   type ToolbarCloseOverflowOptions,
   type ToolbarContextValue,
+  ToolbarCount,
   ToolbarFocusable,
   ToolbarGroup,
   ToolbarItem,

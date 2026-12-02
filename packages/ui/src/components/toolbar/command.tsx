@@ -8,6 +8,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../tooltip.tsx";
+import { COUNT } from "./look.ts";
 import {
   type LabelHost,
   LabelHostContext,
@@ -64,6 +65,37 @@ export function ToolbarLabel({
   );
 }
 
+/**
+ * How many a command leads to, after its words (Muted 3). On a pressed command it takes the
+ * words' colour. While the words hide it stays beside the icon, the command's name and tooltip
+ * saying the words and then the number; in the ⋯ menu it stands at the end of the row.
+ */
+export function ToolbarCount({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"span">) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const setCount = React.useContext(LabelHostContext)?.setCount;
+  React.useLayoutEffect(() => {
+    setCount?.(ref.current?.textContent?.trim() ?? "");
+  });
+  React.useLayoutEffect(() => () => setCount?.(""), [setCount]);
+  // A space a flex item never draws at its start, which keeps the number apart from
+  // the words in a text content.
+  return (
+    <span
+      ref={ref}
+      data-slot="toolbar-count"
+      className={cn(COUNT, className)}
+      {...props}
+    >
+      {" "}
+      {children}
+    </span>
+  );
+}
+
 function walk(
   children: React.ReactNode,
   visit: (child: React.ReactNode) => boolean,
@@ -100,12 +132,22 @@ export function contentOf(
 /** Holds a `ToolbarLabel`. */
 export const hasLabel = (content: React.ReactNode) => walk(content, isLabel);
 
-/** Holds something besides its label, an icon, which stays when the label hides. */
+const isCount = (child: React.ReactNode) =>
+  React.isValidElement(child) && child.type === ToolbarCount;
+
+/** Holds a `ToolbarCount`, which stays when the label hides. */
+export const hasCount = (content: React.ReactNode) => walk(content, isCount);
+
+/**
+ * Holds something besides its label, an icon, which stays when the label
+ * hides. A count is not enough: a number alone would not say what it counts.
+ */
 export const hasMore = (content: React.ReactNode) =>
   walk(
     content,
     (child) =>
       !isLabel(child) &&
+      !isCount(child) &&
       child !== null &&
       child !== undefined &&
       typeof child !== "boolean",
@@ -147,6 +189,7 @@ export function useLabelHost(
 ) {
   const button = React.useRef<HTMLElement | null>(null);
   const [text, setText] = React.useState("");
+  const [count, setCount] = React.useState("");
   const host = React.useMemo<LabelHost>(
     () => ({
       mode,
@@ -155,10 +198,11 @@ export function useLabelHost(
       font,
       button,
       setText,
+      setCount,
     }),
     [mode, collapsible, hidden, font],
   );
-  return { host, text, button };
+  return { host, text, count, button };
 }
 
 /**

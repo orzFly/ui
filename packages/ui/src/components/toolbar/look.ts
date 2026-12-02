@@ -16,6 +16,16 @@ export const FLAT =
 export const TOGGLE =
   "data-[state=on]:pressed-cue raymond:data-[state=on]:bg-(--3d-highlight) raymond:data-[state=on]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=on]:bg-size-[2px_2px] raymond:data-[state=on]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
 
+/**
+ * A count after a segment's or a command's words, smaller and muted as
+ * `NavListCount` is. On a pressed key, or a highlighted or disabled row, it
+ * takes the words' own colour: muted there it would fall below the contrast
+ * the words keep. In a menu's row, where the collapsed run and the ⋯ carry it,
+ * it goes to the end, as a shortcut does.
+ */
+export const COUNT =
+  "text-ui-sm font-normal tabular-nums text-muted-foreground in-aria-pressed:text-[inherit] in-data-[state=on]:text-[inherit] in-data-highlighted:text-[inherit] in-disabled:text-[inherit] in-data-[slot=dropdown-menu-item]:ml-auto in-data-[slot=dropdown-menu-radio-item]:ml-auto in-data-[slot=dropdown-menu-checkbox-item]:ml-auto";
+
 export type ToolbarSize = "xs" | "sm" | "default";
 
 /**

@@ -563,6 +563,8 @@ export interface LabelHost {
   font?: string;
   button: React.RefObject<HTMLElement | null>;
   setText: (text: string) => void;
+  /** What its `ToolbarCount` reads, `""` without one: said after the words while they hide. */
+  setCount: (text: string) => void;
 }
 export const LabelHostContext = React.createContext<LabelHost | null>(null);
 

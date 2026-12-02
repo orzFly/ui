@@ -16,6 +16,7 @@ import {
 import { Kbd } from "@orz/ui/components/kbd";
 import {
   SegmentedControl,
+  SegmentedControlCount,
   SegmentedControlItem,
   SegmentedControlMenu,
 } from "@orz/ui/components/segmented-control";
@@ -28,6 +29,7 @@ import {
   TITLE_KEEP_CHARS,
   Toolbar,
   ToolbarButton,
+  ToolbarCount,
   ToolbarFocusable,
   ToolbarGroup,
   ToolbarItem,
@@ -47,6 +49,7 @@ import {
   ArchiveIcon,
   ArrowDownUpIcon,
   ArrowLeftIcon,
+  BellOffIcon,
   BoldIcon,
   CheckIcon,
   ChevronsDownUpIcon,
@@ -374,6 +377,51 @@ export const SegmentedAndGroups: Story = {
   },
   args: { "aria-label": "Layout" },
   decorators: [withResizable(400)],
+};
+
+/**
+ * How many a segment or a command leads to, after its words: a
+ * `SegmentedControlCount` and a `ToolbarCount`. Narrow the bar: Muted's count
+ * stays beside its icon as the words hide, and the counts follow the segments
+ * into the dropdown and the ⋯ menu.
+ */
+export const Counts: Story = {
+  render: function Render(args) {
+    const [state, setState] = useState("open");
+    const [starred, setStarred] = useState(false);
+    return (
+      <Toolbar {...args}>
+        <SegmentedControl
+          aria-label="State"
+          value={state}
+          onValueChange={setState}
+        >
+          <SegmentedControlItem value="open">
+            Open<SegmentedControlCount>12</SegmentedControlCount>
+          </SegmentedControlItem>
+          <SegmentedControlItem value="closed">
+            Closed<SegmentedControlCount>340</SegmentedControlCount>
+          </SegmentedControlItem>
+        </SegmentedControl>
+        <ToolbarSpacer />
+        <ToolbarButton
+          aria-pressed={starred}
+          onClick={() => setStarred((on) => !on)}
+        >
+          <StarIcon />
+          <ToolbarLabel>Starred</ToolbarLabel>
+          <ToolbarCount>5</ToolbarCount>
+        </ToolbarButton>
+        <ToolbarButton>
+          <BellOffIcon />
+          <ToolbarLabel>Muted</ToolbarLabel>
+          <ToolbarCount>3</ToolbarCount>
+        </ToolbarButton>
+      </Toolbar>
+    );
+  },
+  args: { "aria-label": "Issues" },
+  decorators: [withResizable(480)],
 };
 
 /**

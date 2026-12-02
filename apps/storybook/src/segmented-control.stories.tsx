@@ -1,6 +1,7 @@
 import { DropdownMenuCheckboxItem } from "@orz/ui/components/dropdown-menu";
 import {
   SegmentedControl,
+  SegmentedControlCount,
   SegmentedControlItem,
   SegmentedControlMenu,
 } from "@orz/ui/components/segmented-control";
@@ -84,6 +85,33 @@ export const Intents: Story = {
         </SegmentedControlItem>
         <SegmentedControlItem value="reject" intent="danger">
           <XIcon /> Reject
+        </SegmentedControlItem>
+      </SegmentedControl>
+    );
+  },
+};
+
+/**
+ * How many each segment leads to, in a `SegmentedControlCount` after its words:
+ * muted, and in the words' colour on the pressed segment.
+ */
+export const Counts: Story = {
+  args: { "aria-label": "State", value: "open" },
+  render: function Render(args, context) {
+    const update = argsUpdater(context);
+    return (
+      <SegmentedControl
+        {...args}
+        onValueChange={(value) => {
+          args.onValueChange?.(value);
+          update({ value });
+        }}
+      >
+        <SegmentedControlItem value="open">
+          Open<SegmentedControlCount>12</SegmentedControlCount>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="closed">
+          Closed<SegmentedControlCount>340</SegmentedControlCount>
         </SegmentedControlItem>
       </SegmentedControl>
     );
