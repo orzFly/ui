@@ -5,10 +5,16 @@ import {
   QUALIFIERS,
 } from "@orz/fixtures/query.ts";
 import { TASKS } from "@orz/fixtures/tasks.ts";
-import { type CompiledQuerySchema, defineQuerySchema } from "@orz/query";
+import {
+  type CommandDef,
+  type CommandRegistry,
+  type CompiledQuerySchema,
+  createCommandRegistry,
+  defineQuerySchema,
+} from "@orz/query";
 import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
-import { QueryBox } from "@orz/ui/components/query-box";
+import { QueryBox, type RowSource } from "@orz/ui/components/query-box";
 import {
   type QueryHistoryEntry,
   useQueryHistory,
@@ -16,7 +22,7 @@ import {
 import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { BotIcon, FolderIcon, SearchIcon, SquareDotIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
@@ -274,6 +280,262 @@ const jumps: RowSource<Offer> = {
   inputProps={{ "aria-label": "Go to", placeholder: "Go to…" }}
 />`;
 
+/** How the story's issue list is sorted and laid out, as its commands set it. */
+type Sort = "newest" | "oldest" | "updated";
+type View = "list" | "board";
+type ListCommand = { kind: "sort"; sort: Sort } | { kind: "view"; view: View };
+
+const SORT_NAME: Record<Sort, string> = {
+  newest: "Newest",
+  oldest: "Oldest",
+  updated: "Last updated",
+};
+
+/**
+ * The list's commands, against how it stands now: each says the current
+ * value, and one that would change nothing compiles to nothing, saying why.
+ */
+function listCommands(sort: Sort, view: View): CommandRegistry<ListCommand> {
+  const viewCommand = (to: View): CommandDef<ListCommand> => ({
+    name: to,
+    detail: to === "list" ? "As a list" : "As a board",
+    args: [],
+    summarize: () => `as a ${to}`,
+    compile: () => (to === view ? null : { kind: "view", view: to }),
+    invalidReason: () => `Already a ${to}.`,
+  });
+  return createCommandRegistry<ListCommand>([
+    {
+      name: "sort",
+      detail: SORT_NAME[sort],
+      args: [
+        {
+          name: "order",
+          value: { kind: "enum", values: ["newest", "oldest", "updated"] },
+        },
+      ],
+      summarize: ([to]) => `sort by ${to}`,
+      compile: ([to]) =>
+        to === sort ? null : { kind: "sort", sort: to as Sort },
+      invalidReason: ([to]) =>
+        `Already sorted by ${SORT_NAME[to as Sort].toLowerCase()}.`,
+    },
+    {
+      name: "view",
+      detail: view === "list" ? "List" : "Board",
+      args: [
+        { name: "view", value: { kind: "enum", values: ["list", "board"] } },
+      ],
+      summarize: ([to]) => `as a ${to}`,
+      compile: ([to]) =>
+        to === view ? null : { kind: "view", view: to as View },
+      invalidReason: ([to]) => `Already a ${to}.`,
+    },
+    viewCommand("list"),
+    viewCommand("board"),
+  ]);
+}
+
+// Written by hand: the story hands the box a command registry, which the
+// generated snippet cannot print.
+const commandsSource = `import { createCommandRegistry } from "@orz/query";
+import { QueryBox } from "@orz/ui/components/query-box";
+
+// Built against how the list stands, so each command says the current value
+// and one that would change nothing compiles to nothing, saying why.
+const commands = createCommandRegistry<ListCommand>([
+  {
+    name: "sort",
+    detail: sortName[sort],
+    args: [{ name: "order", value: { kind: "enum", values: ["newest", "oldest", "updated"] } }],
+    summarize: ([to]) => \`sort by \${to}\`,
+    compile: ([to]) => (to === sort ? null : { kind: "sort", sort: to }),
+    invalidReason: ([to]) => \`Already sorted by \${to}.\`,
+  },
+  { name: "board", detail: "As a board", args: [], summarize: () => "as a board",
+    compile: () => (view === "board" ? null : { kind: "view", view: "board" }) },
+  // …
+]);
+
+<QueryBox
+  schema={schema}
+  providers={providers}
+  value={value}
+  onValueChange={setValue}
+  history={history}
+  commands={commands}
+  commandsLabel="Commands"
+  onCommand={(command, line) => {
+    history.record(line);
+    apply(command);
+  }}
+  onSubmit={(query) => {
+    history.record(query);
+    search(query);
+  }}
+  renderSubmitRow={(query, option) => <div {...option}>Search for “{query}”</div>}
+  inputProps={{ "aria-label": "Search" }}
+/>`;
+
+/** A row that goes somewhere: a project, or an issue. */
+type Place = { id: string; text: string; hint: string; href: string };
+
+const PROJECT_PLACES: readonly Place[] = PROJECTS.map((project) => ({
+  id: project.prefix,
+  text: project.name,
+  hint: project.prefix,
+  href: `#${project.prefix}`,
+}));
+const ISSUE_PLACES: readonly Place[] = TASKS.map((task) => ({
+  id: `T-${task.id}`,
+  text: task.title,
+  hint: `T-${task.id}`,
+  href: `#T-${task.id}`,
+}));
+
+/** The places whose name has a word that each typed word begins. */
+function placesFor(places: readonly Place[], value: string, most = 5) {
+  const words = value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  return places
+    .filter((place) => {
+      const own = place.text.toLowerCase().split(/\W+/);
+      return words.every((word) => own.some((w) => w.startsWith(word)));
+    })
+    .slice(0, most);
+}
+
+/** A source of places, drawn as links a plain click takes over. */
+function placeSource(
+  id: string,
+  label: string | undefined,
+  rows: readonly Place[],
+): RowSource<Place> {
+  return {
+    id,
+    ...(label === undefined ? {} : { label }),
+    matched: rows.length > 0,
+    rows,
+    key: (place) => place.id,
+    render: (place, option) => (
+      <a
+        {...option}
+        href={place.href}
+        onClick={(event) => {
+          if (!isPlainClick(event)) return;
+          event.preventDefault();
+          option.onClick();
+        }}
+      >
+        {id === "projects" ? (
+          <FolderIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        ) : (
+          <SquareDotIcon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        )}
+        <span className="truncate">{place.text}</span>
+        <span className="shrink-0 text-muted-foreground text-ui-sm">
+          {place.hint}
+        </span>
+      </a>
+    ),
+  };
+}
+
+// Written by hand: the story wires an app's labelled sources into the box,
+// and the generated snippet would print their functions as `() => {}`.
+const groupsSource = `import { QueryBox, type RowSource } from "@orz/ui/components/query-box";
+
+// Each source's rows sit under its label, a group a screen reader names.
+const projects: RowSource<Place> = {
+  id: "projects",
+  label: "Projects",
+  matched: projectRows.length > 0,
+  rows: projectRows,
+  key: (place) => place.id,
+  render: (place, option) => <a {...option} href={place.href}>{place.text}</a>,
+};
+const issues: RowSource<Place> = { ...projects, id: "issues", label: "Issues", rows: issueRows };
+
+<QueryBox
+  schema={schema}
+  providers={providers}
+  value={value}
+  onValueChange={setValue}
+  sources={[projects, issues]}
+  history={history}
+  historyLabel="Recent"
+  onSubmit={(query, submission) => {
+    if (submission.from === "row") return navigate(submission.row.href);
+    history.record(query);
+    search(query);
+  }}
+  renderSubmitRow={(query, option) => <div {...option}>Search for “{query}”</div>}
+  inputProps={{ "aria-label": "Search" }}
+/>`;
+
+// Written by hand: the story's search answers late, and the snippet shows
+// how its state becomes the status line.
+const statusSource = `import { QueryBox } from "@orz/ui/components/query-box";
+
+// What the app's own search is doing, as a line in the panel: a screen
+// reader hears it, and the count once typing rests, from a live region.
+const status =
+  value.trim() === "" ? undefined
+  : search.loading && search.rows.length === 0 ? "Searching…"
+  : search.rows.length === 0 ? \`Nothing matches “\${value.trim()}”.\`
+  : undefined;
+
+<QueryBox
+  schema={schema}
+  providers={{}}
+  value={value}
+  onValueChange={setValue}
+  sources={[{ ...issues, rows: search.rows }]}
+  status={status}
+  countLabel={(n) => (n === 1 ? "1 issue" : \`\${n} issues\`)}
+  onSubmit={(_, submission) => (submission.from === "row" ? navigate(submission.row.href) : false)}
+  inputProps={{ "aria-label": "Go to an issue" }}
+/>`;
+
+// Written by hand: the story wires an app's sources into the box, and the
+// generated snippet would print their functions as \`() => {}\`.
+const highlightFirstSource = `import { QueryBox } from "@orz/ui/components/query-box";
+
+// A box that only goes somewhere: no submit row, and Enter takes the first
+// place while a word is typed.
+<QueryBox
+  schema={schema}
+  providers={{}}
+  value={value}
+  onValueChange={setValue}
+  sources={[projects, issues]}
+  highlightFirst
+  onSubmit={(_, submission) => (submission.from === "row" ? navigate(submission.row.href) : false)}
+  inputProps={{ "aria-label": "Go to", placeholder: "Go to…" }}
+/>`;
+
+const inlineSource = `import { QueryBox } from "@orz/ui/components/query-box";
+
+// In a sheet or a narrow pane: the panel sets in the flow below the box,
+// as wide as it, and what holds the box scrolls it.
+<QueryBox
+  schema={schema}
+  providers={providers}
+  value={value}
+  onValueChange={setValue}
+  history={history}
+  panel="inline"
+  onSubmit={search}
+  renderSubmitRow={(query, option) => <div {...option}>Search for “{query}”</div>}
+  inputProps={{ "aria-label": "Search" }}
+/>`;
+
 const meta = {
   title: "ui/QueryBox",
   component: QueryBox,
@@ -299,10 +561,13 @@ const meta = {
       <SearchIcon className="size-3.5 text-muted-foreground" aria-hidden />
     ),
     inputProps: { "aria-label": "Search", placeholder: "Search…" },
+    onCommand: fn(),
   },
   argTypes: {
     schema: { control: false },
     providers: { control: false },
+    commands: { control: false },
+    countLabel: { control: false },
     sources: { control: false },
     history: { control: false },
     queryHref: { control: false },
@@ -672,5 +937,221 @@ export const JumpsOnly: Story = {
         }}
       />
     );
+  },
+};
+
+/**
+ * Slash commands beside the search. Type `/` for the commands, each with
+ * what it is set to now; `/so` and Tab or Enter writes `/sort ` in, and
+ * Enter on a value, or on `/board`, runs it and empties the box. Tab only
+ * ever writes in. `/sort newest` while the list is already newest first,
+ * `/sort nope`, `/srot`: Enter says in the panel why nothing ran. Without
+ * the slash, a word names its commands too: type `board` or `oldest`. A
+ * command run is kept with the past queries, drawn as a command.
+ */
+export const Commands: Story = {
+  args: { commandsLabel: "Commands" },
+  parameters: {
+    docs: { source: { code: commandsSource, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    const [sort, setSort] = useState<Sort>("newest");
+    const [view, setView] = useState<View>("list");
+    const commands = useMemo(() => listCommands(sort, view), [sort, view]);
+    const [entries, setEntries] = useState<readonly QueryHistoryEntry[]>([
+      { q: "/sort oldest", t: 2 },
+      ...INITIAL_HISTORY.slice(0, 1),
+    ]);
+    const record = (q: string) =>
+      setEntries((all) => [
+        { q, t: Date.now() },
+        ...all.filter((e) => e.q.toLowerCase() !== q.toLowerCase()),
+      ]);
+    return (
+      <QueryBox
+        {...args}
+        value={value}
+        commands={commands}
+        history={{
+          entries,
+          remove: (query) =>
+            setEntries((all) => all.filter((e) => e.q !== query)),
+        }}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        onCommand={(command, line) => {
+          if (command.kind === "sort") setSort(command.sort);
+          else setView(command.view);
+          record(line);
+          args.onCommand?.(command, line);
+        }}
+        onSubmit={(query, submission) => {
+          if (query !== "") record(query);
+          args.onSubmit(query, submission);
+        }}
+      />
+    );
+  },
+};
+
+/**
+ * Each source's rows under its own heading: type `re` for the projects and
+ * the issues whose names it begins. The past queries it begins come last,
+ * under `historyLabel`; an empty box lists them bare, as there is no other
+ * group to tell them from. A screen reader hears each heading as the name
+ * of its group.
+ */
+export const Groups: Story = {
+  args: { historyLabel: "Recent" },
+  parameters: {
+    docs: { source: { code: groupsSource, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    return (
+      <QueryBox
+        {...args}
+        value={value}
+        history={{
+          entries: [{ q: "release notes", t: 1 }],
+          remove: () => {},
+        }}
+        sources={[
+          placeSource("projects", "Projects", placesFor(PROJECT_PLACES, value)),
+          placeSource("issues", "Issues", placesFor(ISSUE_PLACES, value)),
+        ]}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        onSubmit={(query, submission) => {
+          if (submission.from === "row") setValue("");
+          args.onSubmit(query, submission);
+        }}
+      />
+    );
+  },
+};
+
+/**
+ * What the app's own search is doing, as a line in the panel. This one
+ * answers after half a second: type `deploy` and the panel says
+ * `Searching…` until the issues arrive, or `xyzzy` for `Nothing matches`.
+ * With rows the line comes after them. A screen reader hears the line, and
+ * the count once typing rests, from a live region outside the panel.
+ */
+export const Status: Story = {
+  args: {
+    schema: NO_SYNTAX,
+    providers: {},
+    renderSubmitRow: undefined,
+    countLabel: (n) => (n === 1 ? "1 issue" : `${n} issues`),
+    inputProps: { "aria-label": "Go to an issue", placeholder: "Go to…" },
+  },
+  parameters: {
+    docs: { source: { code: statusSource, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    const [found, setFound] = useState<{ for: string; rows: Place[] }>({
+      for: "",
+      rows: [],
+    });
+    useEffect(() => {
+      const timer = setTimeout(
+        () => setFound({ for: value, rows: placesFor(ISSUE_PLACES, value) }),
+        500,
+      );
+      return () => clearTimeout(timer);
+    }, [value]);
+    const typed = value.trim();
+    const rows = found.for === value ? found.rows : [];
+    const status =
+      typed === ""
+        ? undefined
+        : found.for !== value
+          ? "Searching…"
+          : rows.length === 0
+            ? `Nothing matches “${typed}”.`
+            : undefined;
+    return (
+      <QueryBox
+        {...args}
+        value={value}
+        status={status}
+        sources={[placeSource("issues", "Issues", rows)]}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        onSubmit={(query, submission) => {
+          args.onSubmit(query, submission);
+          if (submission.from !== "row") return false;
+          setValue("");
+        }}
+      />
+    );
+  },
+};
+
+/**
+ * A box with no query of its own to submit, only places to go: while a
+ * word is typed the first row is highlighted, so Enter goes there. Type
+ * `rel` and press Enter. Up stays on the first row; after a space, waiting
+ * for the next word, nothing is highlighted.
+ */
+export const HighlightFirst: Story = {
+  args: {
+    schema: NO_SYNTAX,
+    providers: {},
+    renderSubmitRow: undefined,
+    highlightFirst: true,
+    inputProps: { "aria-label": "Go to", placeholder: "Go to…" },
+  },
+  parameters: {
+    docs: { source: { code: highlightFirstSource, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    return (
+      <QueryBox
+        {...args}
+        value={value}
+        sources={[
+          placeSource("projects", "Projects", placesFor(PROJECT_PLACES, value)),
+          placeSource("issues", "Issues", placesFor(ISSUE_PLACES, value)),
+        ]}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        onSubmit={(query, submission) => {
+          args.onSubmit(query, submission);
+          if (submission.from !== "row") return false;
+          setValue("");
+        }}
+      />
+    );
+  },
+};
+
+/**
+ * The panel set in the flow below the box rather than over the page, as
+ * wide as the box and with no frame of its own: for a box in a sheet or a
+ * narrow pane, where a floating panel would reach past the edge. Whatever
+ * holds the box scrolls it.
+ */
+export const InlinePanel: Story = {
+  args: { panel: "inline" },
+  decorators: [withWidth("max-w-xs")],
+  parameters: {
+    docs: { source: { code: inlineSource, language: "tsx" } },
   },
 };

@@ -1,7 +1,7 @@
 export const meta = {
   title: "Search",
   description:
-    "A box people search from keeps the queries they ran and draws values as the app does: which boxes keep them, in which bucket, when a query counts as searched, how a value looks, the words an app finishes, and a box that only jumps.",
+    "A box people search from keeps the queries they ran and draws values as the app does: which boxes keep them, in which bucket, when a query counts as searched, how a value looks, the words an app finishes, groups and the status line, where the panel goes, slash commands, and a box that only jumps.",
   order: 38,
   api: ["ui/QueryBox"],
 };
@@ -55,6 +55,9 @@ else:
   query.
 - A past query chosen from its row arrives `from: "history"`. It was a search when it was
   recorded, so search it as it is, without asking again whether it names one thing.
+- Words typed and then a row they found, one of a search's results offered in the panel, chosen by
+  Enter, a click or a middle click: the words were a search, so record them. A middle click on a
+  link row never reaches `onSubmit`, so record it from the link's own handler.
 
 Record a query that ran, whichever way it came; it moves back to the top.
 
@@ -104,6 +107,56 @@ completions: Enter, a click or Tab rewrites the query and keeps the reader in th
 is searched. A row that goes somewhere, a jump to one issue, stays in a source without
 `completes`, so choosing it submits.
 
+## Groups
+
+When the panel offers rows of more than one kind, pages by their title and passages in their text
+say, give each source a `label`. Its rows sit under it as a group, which a screen reader names by
+it, and a source with no rows draws no heading. Past queries that follow a heading get one of their
+own, `historyLabel`; in an empty box they stand first and need none, and examples of what to type
+that fill it out to a few rows stand bare beside them, told apart by their icons and their hints.
+
+## Saying what the search is doing
+
+When the app runs a search of its own as the reader types, say what it is doing in `status`, a
+line in the panel: `Searching…` until it answers, `Nothing matches “…”.` when it found
+nothing, `Search is unavailable right now.` when it failed. The line opens the panel on its own
+and, with rows, comes after them. A screen reader hears it from a region outside the panel, and,
+given `countLabel`, how many rows there are once the typing rests. End it with a full stop, as
+[Writing](/guidelines/content/writing/) asks of a sentence.
+
+## Where the panel goes
+
+The panel floats under the box, centred on it by default. A box at the start of a bar takes
+`listAlign="start"`, and one at its end `listAlign="end"`, so the panel grows into the page
+rather than past the window's edge. In a sheet or a narrow pane, where a floating panel would reach
+past the edge, `panel="inline"` sets it in the flow under the box, as wide as the box, with no
+frame of its own; whatever holds the box scrolls it.
+
+## Commands
+
+**Give `commands` to a box people come back to that can also change something in place: the
+site's look from its header, the order of a list from the query above it.** A value that starts
+with a slash is then a command line, read by a `createCommandRegistry` table, the same kind a
+Markdown editor's slash commands read. Keep commands out of a query field in a form, which holds
+one value to save.
+
+- Each command's `detail` says what it is set to now, and its `compile` returns null where it
+  would change nothing, with an `invalidReason` that says so: `Theme is already Dracula.`
+- Enter, or a click, on a row that leaves a whole command runs it: `/dark`, or a value after
+  `/theme `. Any other row is written in, `/theme ` waiting for its value, and Tab only ever writes
+  in. Enter with nothing highlighted runs the line as typed, or says in the panel why it cannot
+  and leaves the box as it was.
+- A word typed without the slash names its commands too: `dark` offers `/dark`, `dracula` offers
+  `/theme dracula`. They come under `commandsLabel` after the app's rows, and only those that
+  would run.
+- Record a command in `onCommand`, as the line it is given (`/theme dracula`), whichever way it
+  came: typed, picked, found by a word, or a past one picked again. A command that did not run is
+  not recorded. Past commands are drawn as commands.
+- A command run empties the box and leaves the reader in it. Say what changed in a toast with
+  **Undo**, as [Principles](/guidelines/principles/) asks of an action that is done at once.
+- Draw a command's values as the app draws them elsewhere ([Drawing values](#drawing-values)): a
+  theme as the theme menu's `ThemeSwatch`.
+
 ## A box that only jumps
 
 A box with nothing to search, one that only takes the reader to what a query names (an issue by
@@ -114,6 +167,11 @@ when there are some, so text that names nothing opens nothing.
 Draw each place as a link, as on [Navigation](/guidelines/patterns/navigation/), from a source
 without `completes`, and a prefix the app finishes from one that `completes`: Tab with nothing
 highlighted still finishes the word being typed, and only that.
+
+Where the words typed are a search rather than a reference, a site's search of its pages say, give
+the box `highlightFirst`: while a word is typed the first row is highlighted, and Enter goes there.
+Up stops at the first row; an empty box, and one waiting after a space for the next word,
+highlights nothing.
 
 Enter with no row highlighted still reaches `onSubmit`, `from: "input"`, since a pasted reference
 names a place before any row has had time to offer it. Look it up with `busy` set
