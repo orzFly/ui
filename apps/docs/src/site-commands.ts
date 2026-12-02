@@ -426,7 +426,15 @@ export function siteExamples(
   const wearing = dracula !== undefined && isCurrent("theme", "dracula", state);
   const theme = wearing ? themeOf(state, "default") : dracula;
   if (theme !== undefined) {
-    examples.push({ line: `/theme ${theme.id}`, hint: `${theme.label} theme` });
+    // A theme of another style takes its style along, which the hint says.
+    const styles = stylesFor(state, theme);
+    const away = styles.includes(state.style)
+      ? ""
+      : ` · ${styleName(state, styles[0] as string)} style`;
+    examples.push({
+      line: `/theme ${theme.id}`,
+      hint: `${theme.label} theme${away}`,
+    });
   }
   if (state.sizes === "touch") {
     examples.push({ line: "/sizes auto", hint: "Auto sizes" });

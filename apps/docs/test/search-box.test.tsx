@@ -173,6 +173,26 @@ describe("the header's box", () => {
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
   });
 
+  it("says which sections there are for one `in:` does not know", async () => {
+    const { box } = await draw();
+    await type(box, "in:demo mail");
+    expect(
+      document.querySelector("[data-slot=query-status]")?.textContent,
+    ).toBe(
+      "“demo” is not one of start, guidelines, demos. Did you mean “demos”?",
+    );
+  });
+
+  it("draws an example that finds a page as a link to it", async () => {
+    const { box } = await draw();
+    await act(async () => box.focus());
+    const mail = [...document.querySelectorAll("[role=option]")].find((o) =>
+      o.textContent?.startsWith("in:demos mail"),
+    );
+    expect(mail?.tagName).toBe("A");
+    expect(mail?.getAttribute("href")).toBe("/demos/mail/");
+  });
+
   it("is reached by Ctrl+K, with character keys off as well", async () => {
     setShortcutsEnabled(false);
     const { box } = await draw();

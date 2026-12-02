@@ -174,6 +174,8 @@ describe("the examples", () => {
   it("turn to the way back once there", () => {
     run("/style raymond");
     expect(lines()[0]).toBe("/style default · Default style");
+    // Dracula is a default-style theme: the example says it takes the style along.
+    expect(lines()[1]).toBe("/theme dracula · Dracula theme · Default style");
     run("/theme dracula");
     expect(lines()[1]).toBe("/theme default · Tessera theme");
     run("/touch");

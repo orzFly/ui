@@ -116,8 +116,8 @@ const ICON = "size-3.5 shrink-0 text-muted-foreground";
 
 /** What the panel says for an `in:` that names no section. */
 function sectionMistake(typed: string, suggestion: string | null): string {
-  const near = suggestion === null ? "" : ` (did you mean "${suggestion}"?)`;
-  return `"${typed}" is not one of ${SECTIONS.join(", ")}${near}.`;
+  const near = suggestion === null ? "" : ` Did you mean “${suggestion}”?`;
+  return `“${typed}” is not one of ${SECTIONS.join(", ")}.${near}`;
 }
 
 /** A row of the panel the site draws itself. */
@@ -326,22 +326,29 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
                 : "Searching…"
               : `Nothing matches “${typed}”.`;
 
-  /** A row that goes somewhere: a link, whose plain click the box takes. */
-  const link = (to: Go, option: OptionProps, children: ReactNode) => (
+  /**
+   * A row that goes somewhere: a link, whose plain click the box takes. A
+   * new tab or window is the browser's, and `words` still searched.
+   */
+  const link = (
+    to: Go,
+    option: OptionProps & Record<string, unknown>,
+    children: ReactNode,
+    words = typed,
+  ) => (
     <a
       {...option}
       href={hrefOf(to.route, BASE) + to.hash}
       onClick={(event) => {
-        // A new tab or window is the browser's; the words still searched.
         if (!isPlainClick(event)) {
-          history.record(typed);
+          history.record(words);
           return;
         }
         event.preventDefault();
         option.onClick();
       }}
       onAuxClick={(event) => {
-        if (event.button === 1) history.record(typed);
+        if (event.button === 1) history.record(words);
       }}
     >
       {children}
@@ -364,10 +371,17 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
       );
     }
     if (row.kind === "text") {
+      const excerpt = `${option.id}-excerpt`;
       return link(
         { route: row.route, hash: row.hash },
-        // Its icon stands by the title, over two lines of excerpt.
-        { ...option, className: cn(option.className, "items-start") },
+        {
+          ...option,
+          // Its icon stands by the title, over two lines of excerpt.
+          className: cn(option.className, "items-start"),
+          // Named by where it goes; the excerpt is read after, as more.
+          "aria-label": `${row.title} ${row.where}`,
+          "aria-describedby": excerpt,
+        },
         <>
           <FileTextIcon aria-hidden className={cn(ICON, "mt-0.5")} />
           <span className="flex min-w-0 flex-col gap-0.5">
@@ -377,16 +391,20 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
                 {row.where}
               </span>
             </span>
-            <span className="line-clamp-2 text-muted-foreground text-ui-sm">
+            <span
+              id={excerpt}
+              className="line-clamp-2 text-muted-foreground text-ui-sm"
+            >
               <Excerpt parts={row.excerpt} />
             </span>
           </span>
         </>,
       );
     }
-    const Icon = row.line.startsWith("/") ? SquareSlashIcon : SearchIcon;
-    return (
-      <div {...option}>
+    const command = row.line.startsWith("/");
+    const Icon = command ? SquareSlashIcon : SearchIcon;
+    const content = (
+      <>
         <Icon aria-hidden className={ICON} />
         <span className="min-w-0 flex-1 truncate">
           {highlightCommand(row.line, commands, providers) ??
@@ -395,7 +413,14 @@ function useSiteSearch(onDone: (ran: "went" | "ran") => void) {
         <span className="shrink-0 text-muted-foreground text-ui-sm">
           {row.hint}
         </span>
-      </div>
+      </>
+    );
+    // An example that finds a page by its title goes there: a link.
+    const page = command ? undefined : matchPages(PAGES, row.line)[0];
+    return page === undefined ? (
+      <div {...option}>{content}</div>
+    ) : (
+      link({ route: page.route, hash: "" }, option, content, row.line)
     );
   };
 
