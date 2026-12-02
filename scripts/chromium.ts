@@ -116,6 +116,47 @@ export interface LaunchOptions {
   profileDir: string;
 }
 
+/**
+ * The command line `launchChromium` starts the browser with. Under CI (`CI` set, as GitHub Actions
+ * sets it) the browser runs without its sandbox: Ubuntu's AppArmor, on the runners too, forbids
+ * the unprivileged user namespaces the sandbox is built on, and Chromium stops at "No usable
+ * sandbox!" before it opens a page. There it only opens a build of our own, served on 127.0.0.1,
+ * so the sandbox would guard nothing; on a developer's machine it stays.
+ */
+export function chromiumArgs({
+  pointer,
+  profileDir,
+  env = process.env,
+}: Omit<LaunchOptions, "path"> & {
+  env?: Record<string, string | undefined>;
+}): string[] {
+  const ci = env.CI !== undefined && !["", "0", "false"].includes(env.CI);
+  return [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profileDir}`,
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--hide-scrollbars",
+    "--force-color-profile=srgb",
+    "--font-render-hinting=none",
+    "--disable-gpu",
+    // Rasterize in one pass on one thread: tiles rastered in parallel, or partially,
+    // place an edge at a fractional position a pixel apart from one run to the next.
+    "--num-raster-threads=1",
+    "--disable-partial-raster",
+    "--run-all-compositor-stages-before-draw",
+    "--disable-checker-imaging",
+    "--disable-lcd-text",
+    "--disable-background-timer-throttling",
+    "--disable-renderer-backgrounding",
+    "--disable-backgrounding-occluded-windows",
+    ...(ci ? ["--no-sandbox"] : []),
+    ...pointerArgs(pointer),
+    "about:blank",
+  ];
+}
+
 /** A headless browser, its DevTools connection, and `close`, which ends it and its profile. */
 export async function launchChromium({
   path,
@@ -123,33 +164,9 @@ export async function launchChromium({
   profileDir,
 }: LaunchOptions): Promise<{ cdp: Cdp; close: () => Promise<void> }> {
   mkdirSync(profileDir, { recursive: true });
-  const child = spawn(
-    path,
-    [
-      "--headless=new",
-      "--remote-debugging-port=0",
-      `--user-data-dir=${profileDir}`,
-      "--no-first-run",
-      "--no-default-browser-check",
-      "--hide-scrollbars",
-      "--force-color-profile=srgb",
-      "--font-render-hinting=none",
-      "--disable-gpu",
-      // Rasterize in one pass on one thread: tiles rastered in parallel, or partially,
-      // place an edge at a fractional position a pixel apart from one run to the next.
-      "--num-raster-threads=1",
-      "--disable-partial-raster",
-      "--run-all-compositor-stages-before-draw",
-      "--disable-checker-imaging",
-      "--disable-lcd-text",
-      "--disable-background-timer-throttling",
-      "--disable-renderer-backgrounding",
-      "--disable-backgrounding-occluded-windows",
-      ...pointerArgs(pointer),
-      "about:blank",
-    ],
-    { stdio: ["ignore", "ignore", "pipe"] },
-  );
+  const child = spawn(path, chromiumArgs({ pointer, profileDir }), {
+    stdio: ["ignore", "ignore", "pipe"],
+  });
   // A path that cannot be run raises "error" and never "exit".
   const exited = new Promise<void>((resolve) => {
     child.once("exit", () => resolve());

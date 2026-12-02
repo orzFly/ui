@@ -8,7 +8,7 @@ import {
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
-import { findChromium } from "../../../scripts/chromium.ts";
+import { chromiumArgs, findChromium } from "../../../scripts/chromium.ts";
 import { serve } from "../../../scripts/static-server.ts";
 import {
   type DemoPage,
@@ -82,6 +82,23 @@ describe("findChromium", () => {
     } finally {
       rmSync(plain, { recursive: true, force: true });
     }
+  });
+});
+
+describe("chromiumArgs", () => {
+  // A CI runner's AppArmor leaves Chromium no sandbox to start; a developer's machine keeps it.
+  it("drops the sandbox under CI only", () => {
+    const args = (env: Record<string, string | undefined>) =>
+      chromiumArgs({ profileDir: "/p", pointer: "fine", env });
+    expect(args({ CI: "true" })).toContain("--no-sandbox");
+    expect(args({ CI: "1" })).toContain("--no-sandbox");
+    for (const CI of [undefined, "", "0", "false"]) {
+      expect(args({ CI }), `CI=${CI}`).not.toContain("--no-sandbox");
+    }
+    expect(args({})).toEqual(
+      expect.arrayContaining(["--headless=new", "--user-data-dir=/p"]),
+    );
+    expect(args({}).at(-1)).toBe("about:blank");
   });
 });
 
