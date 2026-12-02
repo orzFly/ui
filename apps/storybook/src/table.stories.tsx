@@ -69,7 +69,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** Picked rows tick their box; the current row, whose details are open, is `aria-current`. */
+/**
+ * The current row, whose details are open, is `aria-current`; picked rows tick their box and take
+ * `data-state="selected"`.
+ */
 export const CurrentAndSelected: Story = {
   render: (args) => (
     <Table {...args}>
@@ -86,11 +89,11 @@ export const CurrentAndSelected: Story = {
         {ROWS.map((row, i) => (
           <TableRow
             key={row.name}
-            data-state={i < 2 ? "selected" : undefined}
-            aria-current={i === 1 ? "true" : undefined}
+            data-state={i > 0 ? "selected" : undefined}
+            aria-current={i === 0 ? "true" : undefined}
           >
             <TableCell>
-              <Checkbox aria-label={`Select ${row.name}`} checked={i < 2} />
+              <Checkbox aria-label={`Select ${row.name}`} checked={i > 0} />
             </TableCell>
             <TableCell>{row.name}</TableCell>
             <TableCell>{row.status}</TableCell>

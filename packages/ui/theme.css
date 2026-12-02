@@ -840,11 +840,11 @@
   background-size: 2px 50%;
   background-repeat: no-repeat;
 }
-/* A list box's picked row, beside the one that is open: no fill, so the open
-   row's stands apart, and a 3px primary bar on its leading edge as its only
-   mark, held to 3:1 on the list by the state contrast check. The bar runs the
-   row's full height, so picked rows in a run read as one stroke, and it never
-   reads as the open row's tick. */
+/* A list box's or a table's picked row, beside the one that is open: no
+   fill, so the open row's stands apart, and a 3px primary bar on its leading
+   edge as its only mark, held to 3:1 on the list by the state contrast check.
+   The bar runs the row's full height, so picked rows in a run read as one
+   stroke, and it never reads as the open row's tick. */
 @utility pick-cue {
   background-image: var(--pick-cue);
   background-position: left center;

@@ -124,18 +124,30 @@ function TableRow({
       data-sweep-key={sweepKey}
       data-state={selected ? "selected" : undefined}
       className={cn(
-        // The current row (aria-current, the one whose details are shown)
-        // takes the selection's fill without its cue. Under raymond rows
-        // carry no rules and no hover, and only the highlight is filled: the
-        // current row, or a selected one with no checkbox, since a ticked
-        // box is its own mark. The highlight's quiet text and outlined chips
-        // take its text colour, as Windows draws them, and inside the row
-        // primary and its text colour swap, as in a List's: a filled chip
-        // stays a chip, and a mark drawn in primary (a dot, a link) takes the
-        // highlight's text colour. The swap goes through --list-highlight,
-        // as two properties naming each other would be a cycle and draw
-        // nothing.
-        "border-b transition-colors hover:bg-muted/50 group-data-[purpose=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:bg-accent aria-[current=true]:hover:bg-accent aria-[current=true]:*:first:state-cue data-[state=selected]:bg-accent data-[state=selected]:text-accent-foreground data-[state=selected]:*:first:state-cue raymond:border-b-transparent raymond:[&:not([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:bg-transparent raymond:[&:not([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:hover:bg-transparent raymond:[&:not([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:has-aria-expanded:bg-transparent raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:text-primary-foreground raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--accent:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--border:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--muted-foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--list-highlight:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:[--list-highlight-text:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:*:[--primary:var(--list-highlight-text)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]:*:[--primary-foreground:var(--list-highlight)]",
+        // A row's states are drawn as a list box's rows are (ListItem). The
+        // current row (aria-current, the one whose details are open beside
+        // the table) takes the accent fill, text and tick and lifts off the
+        // table, its shadow laid over the row below. A selected row takes no
+        // fill, only the pick cue's bar, so the current one stands apart
+        // among selected ones; a row that is current as well is drawn as
+        // that, its own checkbox showing it selected. The bar is a layer
+        // over the first cell reaching up over the rule above it, which a
+        // cell's own background stays under, so selected rows in a run read
+        // as one stroke, as in a list box. Up rather than down: under the
+        // last row it would overflow the scroller by the rule's width.
+        // Under raymond rows carry no rules and no hover. The current row,
+        // or a selected one with no checkbox, takes the highlight; a selected
+        // row beside a ticked box takes the face instead, as Windows draws a
+        // selection that is not the focused one, since the box already marks
+        // it. There is no bar, so the first cell stays unpositioned: a
+        // positioned cell paints the row's fill short of its transparent
+        // rule, a line of the well across the face. The highlight's quiet text and outlined chips take its text
+        // colour, as Windows draws them, and inside the row primary and its
+        // text colour swap, as in a List's: a filled chip stays a chip, and a
+        // mark drawn in primary (a dot, a link) takes the highlight's text
+        // colour. The swap goes through --list-highlight, as two properties
+        // naming each other would be a cycle and draw nothing.
+        "border-b transition-colors hover:bg-muted/50 group-data-[purpose=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent aria-[current=true]:*:first:state-cue data-[state=selected]:not-aria-[current=true]:*:first:relative data-[state=selected]:not-aria-[current=true]:*:first:before:pointer-events-none data-[state=selected]:not-aria-[current=true]:*:first:before:absolute data-[state=selected]:not-aria-[current=true]:*:first:before:inset-[-1px_0_0] data-[state=selected]:not-aria-[current=true]:*:first:before:pick-cue raymond:data-[state=selected]:not-aria-[current=true]:*:first:static raymond:border-b-transparent raymond:hover:bg-transparent raymond:has-aria-expanded:bg-transparent raymond:aria-[current=true]:shadow-none raymond:[&[data-state=selected]:not([aria-current=true]):has([role=checkbox],[type=checkbox])]:bg-(--3d-face) raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:bg-primary raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:text-primary-foreground raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--accent:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--border:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--muted-foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--list-highlight:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--list-highlight-text:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:*:[--primary:var(--list-highlight-text)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:*:[--primary-foreground:var(--list-highlight)]",
         className,
       )}
       {...props}

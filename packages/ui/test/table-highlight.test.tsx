@@ -8,7 +8,7 @@ import {
 } from "../src/components/table.tsx";
 
 const HIGHLIGHT =
-  "raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]";
+  "raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]";
 
 // Collapsing primary into the highlight's text colour drew a filled chip, a
 // default Badge, in its own text colour: a blank box.
