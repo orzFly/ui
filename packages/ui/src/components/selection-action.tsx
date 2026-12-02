@@ -29,6 +29,10 @@ const RegionsContext = React.createContext<Map<Element, Region> | null>(null);
 export type TextSelection<T> = {
   /** The selected text, as `Selection.toString()` gives it. */
   text: string;
+  /**
+   * The selected range. A range cannot cross into a shadow root (a code block's lines): where
+   * one end of the selection lies in one and the other does not, it takes in the whole host.
+   */
   range: Range;
   /** The value the region was registered with. */
   value: T;
@@ -71,20 +75,160 @@ function useSelectionRegion<T>(value: T): (element: Element | null) => void {
   );
 }
 
-/** The region both ends of `range` sit in, or null: a selection that runs out of one acts on none. */
-function regionOf(regions: Map<Element, Region>, range: Range) {
-  const start = range.startContainer;
+/** The element `node` hangs from: a shadow root's host for the root and the nodes at its top. */
+function parentOf(node: Node): Element | null {
+  const parent = node instanceof ShadowRoot ? node : node.parentNode;
+  if (parent instanceof ShadowRoot) return parent.host;
+  return parent instanceof Element ? parent : null;
+}
+
+/** Whether `node` is `el` or inside it, shadow roots included. */
+function within(el: Element, node: Node): boolean {
+  for (let at: Node | null = node; at !== null; at = parentOf(at)) {
+    if (at === el) return true;
+  }
+  return false;
+}
+
+/** The region both ends of `ends` sit in, or null: a selection that runs out of one acts on none. */
+function regionOf(regions: Map<Element, Region>, ends: AbstractRange) {
+  const start = ends.startContainer;
   for (
-    let el: Element | null =
-      start instanceof Element ? start : start.parentElement;
+    let el: Element | null = start instanceof Element ? start : parentOf(start);
     el !== null;
-    el = el.parentElement
+    el = parentOf(el)
   ) {
     const region = regions.get(el);
     if (region === undefined) continue;
-    return el.contains(range.endContainer) ? { el, region } : null;
+    return within(el, ends.endContainer) ? { el, region } : null;
   }
   return null;
+}
+
+/** Every open shadow root in `scope`, nested ones too. */
+function addShadowRoots(scope: Element | ShadowRoot, into: Set<ShadowRoot>) {
+  const own = scope instanceof Element ? scope.shadowRoot : null;
+  if (own !== null) {
+    into.add(own);
+    addShadowRoots(own, into);
+  }
+  for (const el of scope.querySelectorAll("*")) {
+    if (el.shadowRoot === null) continue;
+    into.add(el.shadowRoot);
+    addShadowRoots(el.shadowRoot, into);
+  }
+}
+
+/**
+ * The selection's ends where the reader put them. `getRangeAt` cannot reach into a shadow root
+ * (a code block's lines): Chrome reports a selection in one as a range collapsed at its host,
+ * with no box to place the action by. Only the regions the selection touches are searched for
+ * them, as that walks every element.
+ */
+function endsOf(
+  selection: Selection,
+  range: Range,
+  regions: Map<Element, Region>,
+): AbstractRange {
+  if (typeof selection.getComposedRanges !== "function") return range;
+  const roots = new Set<ShadowRoot>();
+  for (const el of regions.keys()) {
+    if (range.intersectsNode(el)) addShadowRoots(el, roots);
+  }
+  if (roots.size === 0) return range;
+  const shadowRoots = [...roots];
+  let ends: StaticRange | undefined;
+  try {
+    ends = selection.getComposedRanges({ shadowRoots })[0];
+  } catch {
+    // The API's first form takes the roots as arguments of their own.
+    try {
+      ends = Reflect.apply(
+        selection.getComposedRanges,
+        selection,
+        shadowRoots,
+      )[0];
+    } catch {}
+  }
+  if (
+    ends === undefined ||
+    (ends.startContainer === range.startContainer &&
+      ends.startOffset === range.startOffset &&
+      ends.endContainer === range.endContainer &&
+      ends.endOffset === range.endOffset)
+  ) {
+    return range;
+  }
+  return ends;
+}
+
+/** `node`, then the host of each shadow root around it, innermost first. */
+function hostsOf(node: Node): Node[] {
+  const chain = [node];
+  for (
+    let root = node.getRootNode();
+    root instanceof ShadowRoot;
+    root = root.host.getRootNode()
+  ) {
+    chain.push(root.host);
+  }
+  return chain;
+}
+
+/** The offset of the end of `node`'s content. */
+function lengthOf(node: Node): number {
+  return node instanceof CharacterData ? node.length : node.childNodes.length;
+}
+
+/**
+ * `ends` as ranges: `whole`, one range around all of it in the outermost tree it passes
+ * through, which takes in the whole host where an end lies in a shadow root, and `pieces`, the
+ * ranges its box is measured on, as a range cannot cross a shadow root's edge. Where it does
+ * cross one, an end inside is measured by its own text alone: a range out to the shadow root's
+ * edge would take in the whole box of every element it holds, a gutter as tall as all the lines.
+ */
+function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
+  if (ends instanceof Range) return { pieces: [ends], whole: ends };
+  const { startContainer, startOffset, endContainer, endOffset } = ends;
+  const from = hostsOf(startContainer);
+  const to = hostsOf(endContainer);
+  const toRoots = to.map((node) => node.getRootNode());
+  // The tree both ends reach, and the ancestor of each end that lies in it.
+  let i = 0;
+  let j = -1;
+  for (; i < from.length; i++) {
+    j = toRoots.indexOf((from[i] as Node).getRootNode());
+    if (j !== -1) break;
+  }
+  const doc = startContainer.ownerDocument ?? document;
+  const whole = doc.createRange();
+  // Only ends in two documents share no tree.
+  if (j === -1) return { pieces: [whole], whole };
+  if (i === 0) whole.setStart(startContainer, startOffset);
+  else whole.setStartBefore(from[i] as Node);
+  if (j === 0) whole.setEnd(endContainer, endOffset);
+  else whole.setEndAfter(to[j] as Node);
+  if (i === 0 && j === 0) return { pieces: [whole], whole };
+  const pieces: Range[] = [];
+  if (i > 0) {
+    const first = doc.createRange();
+    first.setStart(startContainer, startOffset);
+    first.setEnd(startContainer, lengthOf(startContainer));
+    pieces.push(first);
+  }
+  const between = doc.createRange();
+  if (i === 0) between.setStart(startContainer, startOffset);
+  else between.setStartAfter(from[i] as Node);
+  if (j === 0) between.setEnd(endContainer, endOffset);
+  else between.setEndBefore(to[j] as Node);
+  pieces.push(between);
+  if (j > 0) {
+    const last = doc.createRange();
+    last.setStart(endContainer, 0);
+    last.setEnd(endContainer, endOffset);
+    pieces.push(last);
+  }
+  return { pieces, whole };
 }
 
 type Shown = {
@@ -92,6 +236,8 @@ type Shown = {
   range: Range;
   value: unknown;
   region: Element;
+  /** The selection, measured again as a scroll or a resize moves it. */
+  pieces: Range[];
   /** Where a mouse's action may float, in viewport coordinates; null for the bar on touch. */
   at: Places | null;
 };
@@ -107,6 +253,45 @@ type Places = {
   top: number;
   bottom: number;
 };
+
+/** The places beside the selection that `pieces` make up, inside `region`. */
+function placesOf(pieces: Range[], region: Element): Places {
+  let first: DOMRect | undefined;
+  let top = Number.POSITIVE_INFINITY;
+  let bottom = Number.NEGATIVE_INFINITY;
+  for (const piece of pieces) {
+    for (const rect of piece.getClientRects()) {
+      if (rect.width === 0 && rect.height === 0) continue;
+      first ??= rect;
+      top = Math.min(top, rect.top);
+      bottom = Math.max(bottom, rect.bottom);
+    }
+  }
+  if (first === undefined) {
+    // A range with no box of its own, as one collapsed at an element is:
+    // the element its end lies in stands in for it.
+    const last = pieces.at(-1)?.endContainer;
+    const el =
+      last === undefined
+        ? region
+        : last instanceof Element
+          ? last
+          : (parentOf(last) ?? region);
+    first = el.getBoundingClientRect();
+    top = first.top;
+    bottom = first.bottom;
+  }
+  const frame = region.getBoundingClientRect();
+  return {
+    // Never past the region: a selection ending on a block's last
+    // character can report the empty line after it.
+    below: Math.min(bottom, frame.bottom) + GAP,
+    above: Math.max(first.top, frame.top) - GAP,
+    right: frame.right,
+    top,
+    bottom,
+  };
+}
 
 /**
  * The action's top and right edge, inside the window: under the selection,
@@ -165,53 +350,39 @@ function SelectionAction<T>({
   const dragging = React.useRef(false);
   const pressingOwn = React.useRef(false);
 
-  const decide = React.useCallback(
-    (keepOnEmpty = false) => {
-      if (!regions) return;
-      const selection = window.getSelection();
-      if (
-        selection === null ||
-        selection.rangeCount === 0 ||
-        selection.toString() === ""
-      ) {
-        if (!keepOnEmpty && !pressingOwn.current) setShown(null);
-        return;
-      }
-      // Mid-drag the action would sit under the words still being selected;
-      // the release reads the selection again.
-      if (dragging.current) return;
-      const range = selection.getRangeAt(0);
-      const found = regionOf(regions, range);
-      if (found === null) {
-        setShown(null);
-        return;
-      }
-      const fine =
-        typeof window.matchMedia !== "function" ||
-        window.matchMedia(POINTER_FINE).matches;
-      const rect = range.getBoundingClientRect();
-      const first = range.getClientRects()[0] ?? rect;
-      const frame = found.el.getBoundingClientRect();
-      setShown({
-        text: selection.toString(),
-        range,
-        value: found.region.value(),
-        region: found.el,
-        at: fine
-          ? {
-              // Never past the region: a selection ending on a block's last
-              // character can report the empty line after it.
-              below: Math.min(rect.bottom, frame.bottom) + GAP,
-              above: Math.max(first.top, frame.top) - GAP,
-              right: frame.right,
-              top: rect.top,
-              bottom: rect.bottom,
-            }
-          : null,
-      });
-    },
-    [regions],
-  );
+  const decide = React.useCallback(() => {
+    if (!regions) return;
+    const selection = window.getSelection();
+    if (
+      selection === null ||
+      selection.rangeCount === 0 ||
+      selection.toString() === ""
+    ) {
+      if (!pressingOwn.current) setShown(null);
+      return;
+    }
+    // Mid-drag the action would sit under the words still being selected;
+    // the release reads the selection again.
+    if (dragging.current) return;
+    const ends = endsOf(selection, selection.getRangeAt(0), regions);
+    const found = regionOf(regions, ends);
+    if (found === null) {
+      setShown(null);
+      return;
+    }
+    const fine =
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia(POINTER_FINE).matches;
+    const { pieces, whole } = spansOf(ends);
+    setShown({
+      text: selection.toString(),
+      range: whole,
+      value: found.region.value(),
+      region: found.el,
+      pieces,
+      at: fine ? placesOf(pieces, found.el) : null,
+    });
+  }, [regions]);
 
   // Every way a selection changes: the keyboard, a drag released anywhere,
   // a touch's long press.
@@ -219,12 +390,21 @@ function SelectionAction<T>({
     const controller = new AbortController();
     const { signal } = controller;
     let frame: number | null = null;
+    let reading = false;
     let pressTimer: number | null = null;
-    const schedule = (keepOnEmpty = false) => {
+    const schedule = (read = true) => {
+      if (read) reading = true;
       if (frame !== null) return;
       frame = requestAnimationFrame(() => {
         frame = null;
-        decide(keepOnEmpty);
+        if (reading) {
+          reading = false;
+          decide();
+        } else {
+          setShown((was) =>
+            was?.at ? { ...was, at: placesOf(was.pieces, was.region) } : was,
+          );
+        }
       });
     };
     const endPress = () => {
@@ -275,10 +455,11 @@ function SelectionAction<T>({
       { signal },
     );
     document.addEventListener("click", releaseOwn, { signal });
-    // Measured against a layout that a resize or a scroll has moved; with no
-    // selection left to measure, it stays where it is.
+    // A resize or a scroll moves the layout, not the selection: the one
+    // already read is measured again, as reading it walks the regions it
+    // touches for shadow roots.
     const follow = () => {
-      if (shownRef.current?.at) schedule(true);
+      if (shownRef.current?.at) schedule(false);
     };
     window.addEventListener("resize", follow, { signal });
     document.addEventListener("scroll", follow, {

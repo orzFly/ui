@@ -8,6 +8,7 @@ import {
 } from "@orz/ui/components/selection-action";
 import { Textarea } from "@orz/ui/components/textarea";
 import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
+import { CodeBlock } from "@orz/ui-code";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { TextQuoteIcon } from "lucide-react";
 import { useState } from "react";
@@ -67,6 +68,22 @@ type Story = StoryObj<typeof meta>;
 const BODY =
   "The retry loop backs off twice as long each time, up to a minute. A job that still fails after that is parked, and the dashboard lists it under Stuck.";
 
+const CODE = `const delay = Math.min(base * 2 ** attempt, 60_000);
+if (attempt >= MAX_ATTEMPTS) {
+  await park(job, "stuck");
+  return;
+}
+await sleep(delay);`;
+
+/** The reply with `text` quoted under `who wrote:`. */
+function quoting(reply: string, who: string, text: string): string {
+  const quoted = text
+    .split("\n")
+    .map((line) => `> ${line}`)
+    .join("\n");
+  return `${reply}${reply ? "\n\n" : ""}${who} wrote:\n${quoted}\n\n`.trimStart();
+}
+
 /**
  * Select a few words of the comment: Quote reply comes up under them and puts them in the reply
  * box. Select across into the heading and nothing comes up, as the selection is no longer the
@@ -107,13 +124,62 @@ export const Usage: Story = {
             <Button
               size="sm"
               onClick={() => {
-                const quoted = text
-                  .split("\n")
-                  .map((line) => `> ${line}`)
-                  .join("\n");
-                setReply((was) =>
-                  `${was}${was ? "\n\n" : ""}${value} wrote:\n${quoted}\n\n`.trimStart(),
-                );
+                setReply((was) => quoting(was, value, text));
+                dismiss();
+              }}
+            >
+              <TextQuoteIcon />
+              Quote reply
+            </Button>
+          )}
+        </SelectionAction>
+      </div>
+    );
+  },
+};
+
+/**
+ * A code block draws its lines in a shadow root: text selected in it, or from it out into the
+ * prose around it, still brings the action up under the selection's last line.
+ */
+export const InShadowRoot: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render() {
+    const region = useSelectionRegion("alice");
+    const [reply, setReply] = useState("");
+    return (
+      <div className="grid gap-3">
+        <Frame asChild>
+          <article aria-label="alice commented">
+            <FrameBar aria-label="alice commented">
+              <ToolbarItem flex>
+                <ToolbarItemText>
+                  <span className="font-medium text-foreground">alice</span>{" "}
+                  commented
+                </ToolbarItemText>
+              </ToolbarItem>
+            </FrameBar>
+            <Pane purpose="document" asChild>
+              <div ref={region} className="grid gap-3 p-3 text-ui">
+                <p>{BODY}</p>
+                <CodeBlock filename="retry.ts" contents={CODE} />
+                <p>The cap keeps a flaky job from waiting for hours.</p>
+              </div>
+            </Pane>
+          </article>
+        </Frame>
+        <Textarea
+          aria-label="Reply"
+          placeholder="Reply…"
+          value={reply}
+          onChange={(event) => setReply(event.target.value)}
+        />
+        <SelectionAction<string>>
+          {({ text, value, dismiss }) => (
+            <Button
+              size="sm"
+              onClick={() => {
+                setReply((was) => quoting(was, value, text));
                 dismiss();
               }}
             >

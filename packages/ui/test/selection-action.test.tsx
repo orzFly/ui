@@ -232,6 +232,158 @@ describe("SelectionAction", () => {
       // Its right edge as far right as its width and the gap need.
       expect(box.style.left).toBe(`${120 + 8}px`);
     });
+
+    describe("with a code block's lines in a shadow root", () => {
+      /** A region of prose and a host whose two lines are in its open shadow root. */
+      function Fenced() {
+        const region = useSelectionRegion("fenced");
+        return (
+          <div ref={region} data-testid="fenced">
+            <p>Before the code.</p>
+            <div data-testid="host" />
+          </div>
+        );
+      }
+
+      function mountFenced() {
+        const seen: Range[] = [];
+        render(
+          <SelectionActionProvider>
+            <Fenced />
+            <Entry id="second" body="Zeta eta." />
+            <SelectionAction<string>>
+              {({ range }) => {
+                seen.push(range);
+                return <button type="button">Quote reply</button>;
+              }}
+            </SelectionAction>
+          </SelectionActionProvider>,
+        );
+        const host = screen.getByTestId("host");
+        const shadow = host.attachShadow({ mode: "open" });
+        shadow.innerHTML = "<div>const a = 1;</div><div>const b = 2;</div>";
+        const [a, b] = [...shadow.querySelectorAll("div")].map(
+          (line) => line.firstChild as Text,
+        );
+        const prose = textOf("fenced", "p");
+        if (!a || !b) throw new Error("no lines");
+        // Each text's line box: the prose, then the two lines of code.
+        const lines = new Map<Node, { top: number; bottom: number }>([
+          [prose, { top: 40, bottom: 60 }],
+          [a, { top: 100, bottom: 120 }],
+          [b, { top: 120, bottom: 140 }],
+        ]);
+        vi.spyOn(Range.prototype, "getClientRects").mockImplementation(
+          function (this: Range) {
+            const rects: DOMRect[] = [];
+            for (const [node, line] of lines) {
+              if (this.collapsed) break;
+              if (node.getRootNode() !== this.startContainer.getRootNode())
+                continue;
+              if (!this.intersectsNode(node)) continue;
+              rects.push(
+                DOMRect.fromRect({
+                  x: 0,
+                  y: line.top,
+                  width: 40,
+                  height: line.bottom - line.top,
+                }),
+              );
+            }
+            return rects as unknown as DOMRectList;
+          },
+        );
+        return { host, prose, a, b, seen };
+      }
+
+      /**
+       * Selects as Chrome reports a selection with an end in a shadow root: `getRangeAt` gives a
+       * range collapsed at the host, and only `getComposedRanges` given that shadow root tells
+       * where the ends are.
+       */
+      function selectComposed(
+        host: Element,
+        [startContainer, startOffset]: [Node, number],
+        [endContainer, endOffset]: [Node, number],
+      ) {
+        const atHost = document.createRange();
+        atHost.setStartBefore(host);
+        atHost.collapse(true);
+        const getComposedRanges = vi.fn(
+          ({ shadowRoots = [] }: GetComposedRangesOptions = {}) =>
+            shadowRoots.includes(host.shadowRoot as ShadowRoot)
+              ? [
+                  {
+                    startContainer,
+                    startOffset,
+                    endContainer,
+                    endOffset,
+                    collapsed: false,
+                  },
+                ]
+              : [atHost],
+        );
+        vi.spyOn(window, "getSelection").mockReturnValue({
+          rangeCount: 1,
+          toString: () => "const a",
+          getRangeAt: () => atHost,
+          getComposedRanges,
+          removeAllRanges: () => {},
+        } as unknown as Selection);
+        document.dispatchEvent(new Event("selectionchange"));
+        return getComposedRanges;
+      }
+
+      it("floats under a selection inside the shadow root", async () => {
+        stage({ top: 0, bottom: 0 }, { top: 0, bottom: 400, right: 700 });
+        const { host, a, b, seen } = mountFenced();
+        selectComposed(host, [a, 0], [b, 5]);
+        const box = await floating();
+        expect(box.style.top).toBe(`${140 + 6}px`);
+        expect(seen.at(-1)?.startContainer).toBe(a);
+        expect(seen.at(-1)?.endContainer).toBe(b);
+      });
+
+      it("takes a selection from the prose into the shadow root, and its range the whole host", async () => {
+        stage({ top: 0, bottom: 0 }, { top: 0, bottom: 400, right: 700 });
+        const { host, prose, a, seen } = mountFenced();
+        selectComposed(host, [prose, 3], [a, 5]);
+        const box = await floating();
+        expect(box.style.top).toBe(`${120 + 6}px`);
+        const range = seen.at(-1);
+        expect(range?.startContainer).toBe(prose);
+        expect(range?.startOffset).toBe(3);
+        expect(range?.comparePoint(host, 0)).toBe(0);
+        expect(range?.comparePoint(host, host.childNodes.length)).toBe(0);
+      });
+
+      it("stays away when the selection runs out of the shadow root into another region", async () => {
+        stage({ top: 0, bottom: 0 }, { top: 0, bottom: 400, right: 700 });
+        const { host, a } = mountFenced();
+        selectComposed(host, [a, 0], [textOf("second", "p"), 4]);
+        await settle();
+        expect(action()).toBeNull();
+      });
+
+      it("measures the selection again on a scroll, without reading it again", async () => {
+        stage({ top: 0, bottom: 0 }, { top: 0, bottom: 400, right: 700 });
+        const { host, a, b } = mountFenced();
+        const read = selectComposed(host, [a, 0], [b, 5]);
+        const box = await floating();
+        expect(box.style.top).toBe(`${140 + 6}px`);
+        const reads = read.mock.calls.length;
+        const rects = vi.mocked(Range.prototype.getClientRects);
+        const before = rects.getMockImplementation();
+        rects.mockImplementation(function (this: Range) {
+          return [...(before?.call(this) ?? [])].map((rect) =>
+            DOMRect.fromRect({ ...rect.toJSON(), y: rect.y - 50 }),
+          ) as unknown as DOMRectList;
+        });
+        fireEvent.scroll(document);
+        await waitFor(() => expect(box.style.top).toBe(`${90 + 6}px`));
+        expect(read.mock.calls.length).toBe(reads);
+      });
+    });
   });
 
   it("is a bar along the window's foot for touch", async () => {
