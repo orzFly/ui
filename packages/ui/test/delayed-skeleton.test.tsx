@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, render } from "@testing-library/react";
+import { Fragment, StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   DelayedSkeleton,
@@ -138,7 +139,12 @@ describe("DelayedSkeleton", () => {
     expect(ref.current).toBe(rows);
   });
 
-  describe("in one DelayedSkeletonProvider", () => {
+  // StrictMode, in development, unmounts and mounts every effect once more on the spot; what the
+  // wait does must not change with it, as a production build never does it.
+  describe.each([
+    ["in one DelayedSkeletonProvider", Fragment],
+    ["in one DelayedSkeletonProvider, under StrictMode", StrictMode],
+  ])("%s", (_, wrapper) => {
     // The class's delay, which one that takes over reads from its element, as Tailwind compiles it.
     let sheet: HTMLStyleElement;
     let now = 0;
@@ -169,8 +175,20 @@ describe("DelayedSkeleton", () => {
       );
     }
 
+    /** A place that draws a second skeleton beside the first, both one wait. */
+    function Pair({ second }: { second: boolean }) {
+      return (
+        <DelayedSkeletonProvider>
+          <DelayedSkeleton data-testid="first" />
+          {second && <DelayedSkeleton data-testid="second" />}
+        </DelayedSkeletonProvider>
+      );
+    }
+
     it("carries on the wait when another takes over in the same commit", () => {
-      const { container, rerender } = render(<Place step="route" />);
+      const { container, rerender } = render(<Place step="route" />, {
+        wrapper,
+      });
       const route = drawn(container, "route");
       expect(opacityAt(route, 499)).toBe(0);
       now = 1300;
@@ -183,14 +201,18 @@ describe("DelayedSkeleton", () => {
     });
 
     it("shows a successor at once when the wait had shown, rather than blinking out", () => {
-      const { container, rerender } = render(<Place step="route" />);
+      const { container, rerender } = render(<Place step="route" />, {
+        wrapper,
+      });
       now = 1800;
       rerender(<Place step="page" />);
       expect(opacityAt(drawn(container, "page"), 0)).toBe(1);
     });
 
     it("starts a new wait after something else was drawn in between", async () => {
-      const { container, rerender } = render(<Place step="route" />);
+      const { container, rerender } = render(<Place step="route" />, {
+        wrapper,
+      });
       now = 1200;
       await act(async () => rerender(<Place step="done" />));
       now = 5000;
@@ -200,9 +222,27 @@ describe("DelayedSkeleton", () => {
       expect(opacityAt(page, 499)).toBe(0);
     });
 
+    it("writes no delay for a wait that starts afresh", () => {
+      const { container } = render(<Place step="route" />, { wrapper });
+      expect(drawn(container, "route").style.animationDelay).toBe("");
+    });
+
+    it("carries on the wait for one that mounts while another shows", () => {
+      const { container, rerender } = render(<Pair second={false} />, {
+        wrapper,
+      });
+      now = 1300;
+      rerender(<Pair second />);
+      expect(drawn(container, "first").style.animationDelay).toBe("");
+      const second = drawn(container, "second");
+      expect(opacityAt(second, 199)).toBe(0);
+      expect(opacityAt(second, 200 + DURATION)).toBe(1);
+    });
+
     it("keeps one wait for each place outside a provider", () => {
       const { container, rerender } = render(
         <DelayedSkeleton key="route" data-testid="route" />,
+        { wrapper },
       );
       now = 1300;
       rerender(<DelayedSkeleton key="page" data-testid="page" />);

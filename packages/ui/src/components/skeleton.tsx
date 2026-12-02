@@ -80,13 +80,20 @@ function DelayedSkeleton({
 }: React.ComponentProps<"div"> & { asChild?: boolean }) {
   const clock = React.useContext(WaitClockContext);
   const own = React.useRef<HTMLDivElement>(null);
+  // Its own cleanup ran in this same task. StrictMode, in development, takes the effect down and
+  // runs it again at once on the same mounted skeleton, which is no takeover: deciding afresh, a
+  // new wait would read as carrying on its own, and one that took over would read back the delay
+  // it had just written and take the time gone off it a second time.
+  const leaving = React.useRef(false);
   React.useLayoutEffect(() => {
     if (clock === null) return;
+    const resumed = leaving.current;
+    leaving.current = false;
     const now = performance.now();
     const element = own.current;
-    if (clock.showing === 0 && !clock.handingOver) {
+    if (!resumed && clock.showing === 0 && !clock.handingOver) {
       clock.startedAt = now;
-    } else if (element !== null) {
+    } else if (!resumed && element !== null) {
       // Read from the element rather than repeated here: its class is the one place the delay
       // is written.
       const delay = milliseconds(getComputedStyle(element).animationDelay);
@@ -95,6 +102,10 @@ function DelayedSkeleton({
     clock.showing += 1;
     return () => {
       clock.showing -= 1;
+      leaving.current = true;
+      queueMicrotask(() => {
+        leaving.current = false;
+      });
       if (clock.showing > 0) return;
       clock.handingOver = true;
       queueMicrotask(() => {
