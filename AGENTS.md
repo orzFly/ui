@@ -265,6 +265,17 @@ file per route.
   hydration mismatch shows up in `dev`.
 - `pnpm build` builds the docs app after Storybook, which it copies. `?path=` links written for
   Storybook when it sat at the site root are redirected to `storybook/`.
+- A build shares its machine. Each of the site's two Vite builds runs in a process of its own,
+  which hands its memory back when it ends, and with transparent huge pages off
+  (`MIMALLOC_ALLOW_THP=0`, Storybook's build too), as on a kernel that always uses them rolldown's
+  allocator held a third more. The site's build, its Vite builds and Storybook's build each run
+  under `scripts/memory-guard.ts`, which stops one past 6 GB, or when it holds a share and the
+  machine has under 1 GB left. A stylesheet that imports `tailwindcss` sets `source(none)` and
+  lists its `@source`s, as Tailwind's own search skips only what git ignores and, in a tree that
+  is not a checkout, read all of `node_modules` (the `tailwind-sources` tests hold both apps to
+  it). `node scripts/build-memory.ts [--budget <MB>] [command]` runs a build, `pnpm build` by
+  default, and prints its process tree's peak, each process's, and each step's: a process with
+  those it started.
 - Search is Pagefind over the prerendered pages, written to `pagefind/` by the build and served
   from memory by the dev server. It indexes a page's article (a bare page's `main`); text in there
   that answers no search — a control's labels, an example, a demo's fixture data — is marked

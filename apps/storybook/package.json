@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "storybook dev -p 6006",
-    "build": "storybook build",
+    "build": "MIMALLOC_ALLOW_THP=0 storybook build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

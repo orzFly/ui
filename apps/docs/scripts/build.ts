@@ -1,3 +1,4 @@
+import { spawn } from "node:child_process";
 import {
   cpSync,
   existsSync,
@@ -8,7 +9,8 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { build, type Manifest } from "vite";
+import type { InlineConfig, Manifest } from "vite";
+import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { siteUrl } from "../../../scripts/site.ts";
 import { MOVED, movedPage } from "../src/redirect.ts";
 import { hrefOf } from "../src/routes.ts";
@@ -19,6 +21,33 @@ import { closeSearch, type IndexedPage, writeSearchIndex } from "./search.ts";
 
 const APP = fileURLToPath(new URL("..", import.meta.url));
 const STORYBOOK = resolve(APP, "../storybook/storybook-static");
+const VITE_BUILD = fileURLToPath(new URL("vite-build.ts", import.meta.url));
+
+/**
+ * One Vite build, in a process of its own: rolldown keeps what it allocated until its process
+ * ends, so a build run in this one would hold its gigabyte and more under the prerender. Without
+ * transparent huge pages: on a kernel that backs every large mapping with 2 MB pages, its
+ * allocator's arenas held a third more than it used.
+ */
+function viteBuild(name: string, config: InlineConfig) {
+  return new Promise<void>((done, fail) => {
+    const child = spawn(
+      process.execPath,
+      [VITE_BUILD, name, JSON.stringify(config)],
+      { stdio: "inherit", env: { ...process.env, MIMALLOC_ALLOW_THP: "0" } },
+    );
+    child.on("error", fail);
+    child.on("exit", (code, signal) => {
+      if (code === 0) done();
+      else
+        fail(
+          new Error(
+            `the docs site's ${name} build failed (${signal ?? `exit ${code}`})`,
+          ),
+        );
+    });
+  });
+}
 
 export interface BuildOptions {
   /** Where the site is served from: "/" everywhere but GitHub Pages, which takes "/ui/". */
@@ -48,14 +77,19 @@ function chunksOf(manifest: Manifest, key: string, into = new Set<string>()) {
  * The client build, then a server build of entry-server.tsx that renders
  * every route into `<route>/index.html` and its Markdown copy `index.md`, the
  * llms.txt over them, the skills and a 404.html, then the search index of
- * those pages into pagefind/, then Storybook.
+ * those pages into pagefind/, then Storybook. Under a memory guard, as each
+ * Vite build is in its own process.
  */
-export async function buildSite({
-  base,
-  outDir,
-  storybook,
-  packageDir,
-}: BuildOptions) {
+export async function buildSite(options: BuildOptions) {
+  const stop = guardMemory("the docs site's build");
+  try {
+    await build(options);
+  } finally {
+    await stop();
+  }
+}
+
+async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
   const out = resolve(APP, outDir);
   const packageDocs = packageDir && join(resolve(APP, packageDir), "docs");
   if (packageDir)
@@ -65,7 +99,7 @@ export async function buildSite({
       `${STORYBOOK} has no build: pnpm -r build builds @orz/storybook first`,
     );
   }
-  await build({
+  await viteBuild("client", {
     root: APP,
     base,
     logLevel: "warn",
@@ -77,7 +111,7 @@ export async function buildSite({
     "node_modules/.cache/docs-ssr",
     encodeURIComponent(base),
   );
-  await build({
+  await viteBuild("server", {
     root: APP,
     base,
     logLevel: "warn",
@@ -90,6 +124,10 @@ export async function buildSite({
       emptyOutDir: true,
     },
   });
+  // React's production build renders the pages, as when Vite, building in
+  // this process, set NODE_ENV for it: the development build renders every
+  // component twice under StrictMode, and took half again as long.
+  process.env.NODE_ENV ??= "production";
   // Imported once per directory: a second copy of the entry would hold a
   // second set of module state from the chunks that import it.
   const entry = (await import(
