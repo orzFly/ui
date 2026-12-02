@@ -234,6 +234,130 @@ describe("SelectionAction", () => {
       expect(box.style.left).toBe(`${120 + 8}px`);
     });
 
+    describe("in a box that scrolls, showing 100 to 300", () => {
+      /** The region inside the box, the selection where the test says. */
+      async function placed(selection: { top: number; bottom: number }) {
+        stage(selection, { top: 0, bottom: 595, right: 700 });
+        const rects = vi.mocked(Element.prototype.getBoundingClientRect);
+        const own = rects.getMockImplementation();
+        rects.mockImplementation(function (this: Element) {
+          if (this.getAttribute("data-testid") === "box") {
+            return DOMRect.fromRect({ x: 0, y: 100, width: 700, height: 200 });
+          }
+          return own?.call(this) ?? DOMRect.fromRect();
+        });
+        render(
+          <SelectionActionProvider>
+            <div data-testid="box" style={{ overflowY: "auto" }}>
+              <Entry id="first" body="Alpha beta gamma." />
+            </div>
+            <SelectionAction<string>>
+              {() => <button type="button">Quote reply</button>}
+            </SelectionAction>
+          </SelectionActionProvider>,
+        );
+        Object.defineProperty(screen.getByTestId("box"), "clientHeight", {
+          configurable: true,
+          value: 200,
+        });
+        const alpha = textOf("first", "p");
+        select(alpha, 0, alpha, 5);
+        return waitFor(() => {
+          const box = document.querySelector<HTMLElement>(
+            "[data-slot=selection-action]",
+          );
+          if (!box?.style.top) throw new Error("not placed");
+          return box;
+        });
+      }
+
+      /** Moves the selection, as a scroll of the box does, and sends the scroll. */
+      function scrollTo(selection: { top: number; bottom: number }) {
+        const lines = DOMRect.fromRect({
+          x: 0,
+          y: selection.top,
+          width: 40,
+          height: selection.bottom - selection.top,
+        });
+        vi.mocked(Range.prototype.getClientRects).mockReturnValue([
+          lines,
+        ] as unknown as DOMRectList);
+        fireEvent.scroll(screen.getByTestId("box"));
+      }
+
+      it("floats under a selection the box shows", async () => {
+        const box = await placed({ top: 150, bottom: 170 });
+        expect(box.style.top).toBe(`${170 + 6}px`);
+        expect(box.style.visibility).toBe("");
+      });
+
+      it("goes out of sight with a selection scrolled out of the box's top", async () => {
+        const box = await placed({ top: 60, bottom: 80 });
+        expect(box.style.visibility).toBe("hidden");
+        expect(action()).toBeNull();
+      });
+
+      it("goes out of sight with a selection scrolled out of the box's foot", async () => {
+        const box = await placed({ top: 320, bottom: 340 });
+        expect(box.style.visibility).toBe("hidden");
+      });
+
+      it("floats over a selection whose last line the box's foot cuts off", async () => {
+        const box = await placed({ top: 270, bottom: 310 });
+        expect(box.style.top).toBe(`${270 - 6 - 28}px`);
+        expect(box.style.visibility).toBe("");
+      });
+
+      it("reads a region that scrolls by its content, not its box", async () => {
+        stage({ top: 270, bottom: 310 }, { top: 100, bottom: 300, right: 700 });
+        function Scrolling() {
+          const region = useSelectionRegion("box");
+          return (
+            <div ref={region} data-testid="box" style={{ overflowY: "auto" }}>
+              <p>Alpha beta gamma.</p>
+            </div>
+          );
+        }
+        render(
+          <SelectionActionProvider>
+            <Scrolling />
+            <SelectionAction<string>>
+              {() => <button type="button">Quote reply</button>}
+            </SelectionAction>
+          </SelectionActionProvider>,
+        );
+        const region = screen.getByTestId("box");
+        for (const [key, value] of [
+          ["clientHeight", 200],
+          ["scrollHeight", 600],
+        ] as const) {
+          Object.defineProperty(region, key, { configurable: true, value });
+        }
+        const alpha = region.querySelector("p")?.firstChild as Text;
+        select(alpha, 0, alpha, 5);
+        // Its last line runs on past the box's foot, the region's content
+        // with it: the action goes over the first line, inside the box.
+        const box = await waitFor(() => {
+          const el = document.querySelector<HTMLElement>(
+            "[data-slot=selection-action]",
+          );
+          if (!el?.style.top) throw new Error("not placed");
+          return el;
+        });
+        expect(box.style.top).toBe(`${270 - 6 - 28}px`);
+      });
+
+      it("follows a scroll of the box", async () => {
+        const box = await placed({ top: 150, bottom: 170 });
+        expect(box.style.visibility).toBe("");
+        scrollTo({ top: 60, bottom: 80 });
+        await waitFor(() => expect(box.style.visibility).toBe("hidden"));
+        scrollTo({ top: 180, bottom: 200 });
+        await waitFor(() => expect(box.style.top).toBe(`${200 + 6}px`));
+        expect(box.style.visibility).toBe("");
+      });
+    });
+
     describe("under sticky bars, 60 over the page and 100 under it", () => {
       const root = document.documentElement;
       beforeEach(() => {

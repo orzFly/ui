@@ -113,6 +113,20 @@ function Document({ file }: { file: File }) {
   );
 }`;
 
+const IN_SCROLL_BOX = `function Comment({ comment }: { comment: Comment }) {
+  const region = useSelectionRegion(comment);
+  return (
+    <Pane purpose="document" asChild>
+      <div className="h-48">
+        {/* A selection scrolled out of this box takes the action along, out of sight. */}
+        <div ref={region} className="h-full overflow-auto">
+          {comment.body}
+        </div>
+      </div>
+    </Pane>
+  );
+}`;
+
 const PARAGRAPHS = [
   "A job that fails is tried again after a second, then after two, four and so on, up to a minute between tries.",
   "Each try runs with the inputs the job was queued with; nothing it wrote on an earlier try is kept.",
@@ -364,6 +378,68 @@ export const UnderStickyBar: Story = {
             <Button size="sm" onClick={dismiss}>
               <MessageSquarePlusIcon />
               Comment
+            </Button>
+          )}
+        </SelectionAction>
+      </div>
+    );
+  },
+};
+
+/**
+ * The comment scrolls in a box of its own. Select a few words, then scroll the box until they
+ * leave it, at its top or at its foot: the action goes with them, never over the bar above the
+ * box or the reply box below it.
+ */
+export const InScrollBox: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: IN_SCROLL_BOX, language: "tsx" } } },
+  render: function Render() {
+    const region = useSelectionRegion("alice");
+    const [reply, setReply] = useState("");
+    return (
+      <div className="grid gap-3">
+        <Frame asChild>
+          <article aria-label="alice commented">
+            <FrameBar aria-label="alice commented">
+              <ToolbarItem flex>
+                <ToolbarItemText>
+                  <span className="font-medium text-foreground">alice</span>{" "}
+                  commented
+                </ToolbarItemText>
+              </ToolbarItem>
+            </FrameBar>
+            <Pane purpose="document" asChild>
+              <div className="h-48">
+                <div
+                  ref={region}
+                  className="grid h-full gap-3 overflow-auto p-3 text-ui"
+                >
+                  {PARAGRAPHS.map((paragraph) => (
+                    <p key={paragraph}>{paragraph}</p>
+                  ))}
+                </div>
+              </div>
+            </Pane>
+          </article>
+        </Frame>
+        <Textarea
+          aria-label="Reply"
+          placeholder="Reply…"
+          value={reply}
+          onChange={(event) => setReply(event.target.value)}
+        />
+        <SelectionAction<string>>
+          {({ text, value, dismiss }) => (
+            <Button
+              size="sm"
+              onClick={() => {
+                setReply((was) => quoting(was, value, text));
+                dismiss();
+              }}
+            >
+              <TextQuoteIcon />
+              Quote reply
             </Button>
           )}
         </SelectionAction>

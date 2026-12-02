@@ -420,6 +420,8 @@ type Shown = {
   region: Element;
   /** The selection, measured again as a scroll or a resize moves it. */
   pieces: Range[];
+  /** The boxes that clip it, measured again the same way. */
+  clippers: Clippers;
   /** Where a mouse's action may float, in viewport coordinates; null for the bar on touch. */
   at: Places | null;
 };
@@ -464,47 +466,129 @@ function placesOf(pieces: Range[], region: Element): Places {
     bottom = first.bottom;
   }
   const frame = region.getBoundingClientRect();
+  // A region that scrolls holds more than its box shows: its edges are its
+  // content's.
+  const scrolls = region.scrollHeight > region.clientHeight;
+  const start = frame.top + region.clientTop - region.scrollTop;
   return {
     // Never past the region: a selection ending on a block's last
     // character can report the empty line after it.
-    below: Math.min(bottom, frame.bottom) + GAP,
-    above: Math.max(first.top, frame.top) - GAP,
+    below:
+      Math.min(bottom, scrolls ? start + region.scrollHeight : frame.bottom) +
+      GAP,
+    above: Math.max(first.top, scrolls ? start : frame.top) - GAP,
     right: frame.right,
     top,
     bottom,
   };
 }
 
+type Band = { top: number; bottom: number };
+
+/** The `overflow` values that clip what runs past the box. */
+const CLIPS = /^(hidden|clip|auto|scroll|overlay)$/;
+
 /**
- * The action's top and right edge, inside the part of the window no sticky
- * bar covers (`inset`, the page's `scroll-padding`): under the selection,
- * over it when that part ends below, and, when neither fits while the
- * selection is in sight, as far down as it lets it. A selection scrolled out
- * of sight takes it along, out of the window or, `hidden`, under a bar,
- * which the action is never drawn over.
+ * The elements around `node` that clip their overflow (a scroll box, `overflow: hidden` or
+ * `clip`), shadow hosts included. `<html>` and `<body>` are the window's, which the placing
+ * takes on its own.
+ */
+function clippersOf(node: Node): Element[] {
+  const doc = node.ownerDocument;
+  const found: Element[] = [];
+  for (
+    let el: Element | null = node instanceof Element ? node : parentOf(node);
+    el !== null && el !== doc?.documentElement && el !== doc?.body;
+    el = parentOf(el)
+  ) {
+    if (CLIPS.test(getComputedStyle(el).overflowY)) found.push(el);
+  }
+  return found;
+}
+
+/** What `clippers` leave in sight, top to bottom; null for none. */
+function bandOf(clippers: Element[]): Band | null {
+  let top = Number.NEGATIVE_INFINITY;
+  let bottom = Number.POSITIVE_INFINITY;
+  for (const el of clippers) {
+    const inner = el.getBoundingClientRect().top + el.clientTop;
+    top = Math.max(top, inner);
+    bottom = Math.min(bottom, inner + el.clientHeight);
+  }
+  return clippers.length === 0 ? null : { top, bottom };
+}
+
+/**
+ * The boxes that clip each part of the selection from `start` to `end`: its last line those
+ * around its end, its first those around its start, and the selection as a whole those around
+ * both. A selection from a code block's lines out into the prose below is not cut off at the
+ * code block's foot. Read once a selection is, as a scroll moves the boxes, not which they are.
+ */
+function clippersAround(start: Node, end: Node): Clippers {
+  const first = clippersOf(start);
+  const last = clippersOf(end);
+  return { first, last, whole: last.filter((el) => first.includes(el)) };
+}
+
+type Clippers = { first: Element[]; last: Element[]; whole: Element[] };
+
+type Clips = { first: Band | null; last: Band | null; whole: Band | null };
+
+/**
+ * The action's top and right edge: under the selection's last line, over its first when the
+ * window, short of the page's sticky bars (`inset`, its `scroll-padding`), ends below, and,
+ * when neither fits while the selection is in sight, as far down as it lets it. A line counts
+ * where it can be seen: below the bars and inside every box around it that clips (`clips`). A
+ * selection out of sight takes the action along: out of the window, or, `hidden`, under a bar or
+ * out of a box, as the action would cover what is outside it.
  */
 function place(
   at: Places,
   size: { width: number; height: number },
   view: { width: number; height: number },
-  inset: { top: number; bottom: number },
+  inset: Band,
+  clips: Clips,
 ): { top: number; right: number; hidden: boolean } {
+  const within = (clip: Band | null): Band => ({
+    top: Math.max(inset.top, clip?.top ?? Number.NEGATIVE_INFINITY),
+    bottom: Math.min(
+      view.height - inset.bottom,
+      clip?.bottom ?? Number.POSITIVE_INFINITY,
+    ),
+  });
+  const seenLast = within(clips.last);
+  const seenFirst = within(clips.first);
+  const seen = within(clips.whole);
   const upper = Math.max(EDGE, inset.top);
   const lower = view.height - Math.max(EDGE, inset.bottom);
+  const last = at.below - GAP;
+  const first = at.above + GAP;
   let top = at.below;
-  if (top + size.height > lower) {
-    if (at.above - size.height >= upper) top = at.above - size.height;
-    else if (at.bottom > inset.top && at.top < view.height - inset.bottom) {
-      top = Math.max(upper, Math.min(at.below, lower - size.height));
-    }
+  let hidden = false;
+  if (
+    last > seenLast.top &&
+    last <= seenLast.bottom &&
+    top + size.height <= lower
+  ) {
+    // Under the last line.
+  } else if (
+    first >= seenFirst.top &&
+    first < seenFirst.bottom &&
+    at.above - size.height >= upper
+  ) {
+    top = at.above - size.height;
+  } else if (at.bottom > seen.top && at.top < seen.bottom) {
+    top = Math.max(
+      Math.max(upper, seen.top),
+      Math.min(at.below, Math.min(lower, seen.bottom) - size.height),
+    );
+  } else {
+    hidden = seen.top > 0 || seen.bottom < view.height;
   }
   const right = Math.min(
     Math.max(at.right, size.width + EDGE),
     view.width - EDGE,
   );
-  const hidden =
-    (inset.top > 0 && top < inset.top) ||
-    (inset.bottom > 0 && top + size.height > view.height - inset.bottom);
   return { top, right, hidden };
 }
 
@@ -513,7 +597,8 @@ function place(
  * reply, a Comment, a Copy link to here. With a mouse it floats under the selection's last line
  * at the region's right edge, or over its first line when the window ends below it, and stays
  * inside the window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells
- * them (`useScrollInsets` sets it); on touch, where the platform's own bubble floats against the
+ * them (`useScrollInsets` sets it). A selection scrolled under a bar, or out of a box it scrolls
+ * in, takes it out of sight. On touch, where the platform's own bubble floats against the
  * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
  * and when the selection runs out of its region (unless the region clamps it) or across two. A
  * press on it keeps the selection it would collapse, so the action still has it.
@@ -586,6 +671,7 @@ function SelectionAction<T>({
       value: region.value(),
       region: el,
       pieces,
+      clippers: clippersAround(start.node, end.node),
       at: fine ? placesOf(pieces, el) : null,
     });
   }, [regions]);
@@ -699,6 +785,11 @@ function SelectionAction<T>({
       {
         top: usable.top,
         bottom: window.innerHeight - usable.top - usable.height,
+      },
+      {
+        first: bandOf(shown.clippers.first),
+        last: bandOf(shown.clippers.last),
+        whole: bandOf(shown.clippers.whole),
       },
     );
     el.style.top = `${top}px`;
