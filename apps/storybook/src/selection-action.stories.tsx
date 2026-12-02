@@ -49,6 +49,20 @@ function Comment({ comment }: { comment: Comment }) {
   </SelectionAction>
 </SelectionActionProvider>`;
 
+const IN_SHADOW_ROOT = `import { CodeBlock } from "@orz/ui-code";
+
+function Comment({ comment }: { comment: Comment }) {
+  const region = useSelectionRegion(comment);
+  return (
+    <div ref={region}>
+      <p>{comment.body}</p>
+      {/* Its lines are in a shadow root; a selection in them, or out of them into the
+          text around, brings the action up under its last line all the same. */}
+      <CodeBlock filename="retry.ts" contents={comment.code} />
+    </div>
+  );
+}`;
+
 const meta = {
   title: "ui/SelectionAction",
   parameters: { guidelines: "/guidelines/patterns/actions-and-buttons/" },
@@ -144,6 +158,7 @@ export const Usage: Story = {
  */
 export const InShadowRoot: Story = {
   tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: IN_SHADOW_ROOT, language: "tsx" } } },
   render: function Render() {
     const region = useSelectionRegion("alice");
     const [reply, setReply] = useState("");
