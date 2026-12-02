@@ -58,6 +58,68 @@ describe("Card", () => {
   });
 });
 
+const INK =
+  "oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)";
+
+describe("Card in an intent", () => {
+  const card = (intent?: "success" | "warning" | "danger") => {
+    const { container } = render(
+      <Card intent={intent}>
+        <CardHeader icon={<svg />}>
+          <CardTitle>Nightly backup</CardTitle>
+        </CardHeader>
+      </Card>,
+    );
+    return container.querySelector<HTMLElement>("[data-slot=card]");
+  };
+
+  it("edges itself in the status colour, washes its body and tints its header and footer, the title in the ink", () => {
+    const el = card("danger");
+    expect(el?.dataset.intent).toBe("danger");
+    expect(classesOf(el)).toEqual(
+      expect.arrayContaining([
+        "[--intent:var(--destructive)]",
+        "border",
+        "border-intent-edge",
+        "bg-intent-wash",
+        "[--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
+        "*:data-[slot=card-header]:bg-intent-tint",
+        "*:data-[slot=card-header]:border-intent-edge",
+        `*:data-[slot=card-header]:[--muted-foreground:${INK}]`,
+        "*:data-[slot=card-footer]:bg-intent-tint",
+        "*:data-[slot=card-footer]:border-intent-edge",
+        `*:data-[slot=card-footer]:[--muted-foreground:${INK}]`,
+        "**:data-[slot=card-title]:text-intent-ink",
+      ]),
+    );
+    expect(classesOf(el)).not.toContain("bg-card");
+    expect(classesOf(el)).not.toContain("[--background:var(--card)]");
+  });
+
+  it("writes the legend and its marker in the status colour under raymond, and nothing else", () => {
+    expect(classesOf(card("warning"))).toEqual(
+      expect.arrayContaining([
+        "[--intent:var(--warning)]",
+        "raymond:bg-card",
+        "raymond:[--background:var(--card)]",
+        "raymond:*:data-[slot=card-header]:bg-transparent",
+        "raymond:*:data-[slot=card-header]:border-transparent",
+        "raymond:*:data-[slot=card-footer]:bg-transparent",
+        "raymond:*:data-[slot=card-footer]:border-transparent",
+        "raymond:**:data-[slot=card-title]:text-(--intent)",
+        "raymond:[&>[data-slot=card-header]>[data-slot=module-marker]]:text-(--intent)",
+      ]),
+    );
+  });
+
+  it("draws none of it without one", () => {
+    const el = card();
+    expect(el?.hasAttribute("data-intent")).toBe(false);
+    expect(el?.className).not.toContain("intent");
+    expect(classesOf(el)).toContain("bg-card");
+  });
+});
+
 describe("ModuleMarker", () => {
   // The default style draws nothing for a marker with no icon; the element
   // stays, so a style can draw a mark of its own on it.

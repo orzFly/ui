@@ -49,6 +49,13 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   `ContentDownload`, `ContentOpen`, then `ContentCopy` last. Its name never downloads: a file
   with an address gets a `ContentName` link, and any other name is plain text (Long content,
   **A block of your own**).
+- A `Frame` that waits on the reader or says how something ended, and a `Card` whose title is
+  such a status, takes `intent` and says the status in words on its lid or title: `warning` for
+  what wants the reader before it can go on (a question to answer), `danger` for what failed,
+  `success` for what finished as it should. What is still running, queued or cancelled, an answer
+  already given, and every run in a history but the one that stands now take none. Never colour a
+  box's edge, lid or header yourself, and set no `Badge` of the same colour on a lid that already
+  says it (Surfaces).
 - Anything that goes somewhere (a folder, a section, an item, Back) is an `a[href]` to its URL,
   never a `button` that navigates in JS. Pass the router's link with `asChild` (a `FilterMenu`
   row's from `rowLink`), or keep the `href` and take over only clicks `isPlainClick` from

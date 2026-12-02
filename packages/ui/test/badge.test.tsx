@@ -148,3 +148,44 @@ describe("Badge", () => {
     render(<Badge variant="outline" color="red" />);
   });
 });
+
+describe("Badge intent", () => {
+  // The three status variants are the intents' old names, drawn alike.
+  const ALIAS = {
+    success: "success",
+    warning: "warning",
+    danger: "destructive",
+  } as const;
+
+  for (const [intent, variant] of Object.entries(ALIAS) as [
+    keyof typeof ALIAS,
+    (typeof ALIAS)[keyof typeof ALIAS],
+  ][]) {
+    it(`draws ${intent} as variant="${variant}" did, and marks it`, () => {
+      render(
+        <>
+          <Badge intent={intent}>new</Badge>
+          <Badge variant={variant}>old</Badge>
+        </>,
+      );
+      const now = screen.getByText("new");
+      const before = screen.getByText("old");
+      expect(now.className).toBe(before.className);
+      expect(now.dataset.intent).toBe(intent);
+      expect(before.dataset.intent).toBe(intent);
+      expect(now.dataset.variant).toBe("default");
+      expect(before.dataset.variant).toBe(variant);
+      expect(now.className.split(/\s+/)).not.toContain("bg-primary");
+    });
+  }
+
+  it("marks no intent on a badge without one", () => {
+    render(<Badge variant="outline">plain</Badge>);
+    expect(screen.getByText("plain").hasAttribute("data-intent")).toBe(false);
+  });
+
+  it("takes an intent with the default variant alone", () => {
+    // @ts-expect-error: an intent is drawn as a tint, which only the default variant gives way to.
+    render(<Badge variant="outline" intent="danger" />);
+  });
+});

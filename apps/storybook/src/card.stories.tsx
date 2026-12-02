@@ -8,6 +8,7 @@ import {
   CardTitle,
   ModuleGrid as ModuleGridView,
 } from "@orz/ui/components/card";
+import { Meter } from "@orz/ui/components/meter";
 import {
   Table,
   TableBody,
@@ -17,14 +18,23 @@ import {
   TableRow,
 } from "@orz/ui/components/table";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ListChecksIcon } from "lucide-react";
+import {
+  CircleXIcon,
+  EllipsisIcon,
+  ListChecksIcon,
+  RocketIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 import { withHeight, withWidth } from "./decorators.tsx";
 
 const meta = {
   title: "ui/Primitives/Card",
   component: Card,
   args: { size: "default" },
-  argTypes: { size: { control: "inline-radio", options: ["default", "sm"] } },
+  argTypes: {
+    size: { control: "inline-radio", options: ["default", "sm"] },
+    intent: { control: "select", options: ["success", "warning", "danger"] },
+  },
   parameters: {
     guidelines: "/guidelines/foundations/surfaces/",
   },
@@ -230,6 +240,54 @@ export const FullHeight: Story = {
           </Card>
         ))}
       </ModuleGridView>
+    </ModuleGridView>
+  ),
+};
+
+/**
+ * `intent`: modules whose point is how something stands, each title saying
+ * it: a replica falling behind, a backup that failed, a deploy that finished.
+ */
+export const Intent: Story = {
+  parameters: { layout: "fullscreen" },
+  render: (args) => (
+    <ModuleGridView className="md:grid-cols-3">
+      <Card {...args} intent="warning">
+        <CardHeader icon={<TriangleAlertIcon />}>
+          <CardTitle>Replica db-2 is behind</CardTitle>
+          <CardAction>
+            <Button variant="ghost" size="icon-xs" aria-label="More">
+              <EllipsisIcon />
+            </Button>
+          </CardAction>
+        </CardHeader>
+        <CardContent className="grid gap-2">
+          <p>14 minutes behind the primary, and falling further.</p>
+          <Meter value={70} intent="warning" aria-label="Lag" />
+        </CardContent>
+        <CardFooter className="justify-end">
+          <Button variant="outline" size="sm" asChild>
+            <a href="#replica">Open replica</a>
+          </Button>
+        </CardFooter>
+      </Card>
+      <Card {...args} intent="danger">
+        <CardHeader icon={<CircleXIcon />}>
+          <CardTitle>Nightly backup failed</CardTitle>
+        </CardHeader>
+        <CardContent>
+          The backup at 02:00 stopped: the disk is full.
+        </CardContent>
+        <CardFooter className="justify-end">
+          <Button size="sm">Retry</Button>
+        </CardFooter>
+      </Card>
+      <Card {...args} intent="success">
+        <CardHeader icon={<RocketIcon />}>
+          <CardTitle>Version 4.2.0 deployed</CardTitle>
+        </CardHeader>
+        <CardContent>Live in every region since 09:40.</CardContent>
+      </Card>
     </ModuleGridView>
   ),
 };

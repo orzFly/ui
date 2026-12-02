@@ -9,11 +9,11 @@ export function JobStatusInWords() {
         <li key={job.id} className="flex items-center justify-between gap-3">
           {job.name}
           {job.status === "failed" ? (
-            <Badge variant="destructive">
+            <Badge intent="danger">
               <CircleXIcon /> Failed
             </Badge>
           ) : (
-            <Badge variant="success">
+            <Badge intent="success">
               <CircleCheckIcon /> Passed
             </Badge>
           )}

@@ -17,6 +17,7 @@ export const meta = {
   ],
 };
 
+import { AwaitingAnswer } from "../../../examples/surfaces/awaiting-answer.tsx";
 import { CardInCard } from "../../../examples/surfaces/card-in-card.tsx";
 import { Layers } from "../../../examples/surfaces/layers.tsx";
 import { LinkCardsInCard } from "../../../examples/surfaces/link-cards-in-card.tsx";
@@ -79,6 +80,15 @@ A box that stands on its own on the ground, such as a column of links beside a p
 with a header. A frame's grey band is the lid of a block in a surface's flow; standing on the
 ground it reads as a block with its content missing.
 
+**A module whose title says how something stands, "Nightly backup failed" or "Replica db-2 is
+behind", takes the card's `intent`, drawn as a frame's is.** Its edge, header and footer take the
+status colour and its body a wash of it. A module whose title names a thing, with items of several
+statuses in it such as a table of runs, stays neutral and says each status with a `Badge` in its
+row. A merge box whose title is the verdict, as on [Color](/guidelines/foundations/color/), is the
+first kind, though it lists the checks behind the verdict. Keep the intent for what the reader
+should see now: a dashboard whose every card is tinted says nothing, and a check that has held for
+days needs no green.
+
 ## Panes
 
 **An app's frame is `Pane purpose="app"`, and between its panes it is ground: from `md` up it lays
@@ -110,6 +120,26 @@ block a document holds is one: a fenced block of code is a `FenceFrame`, an embe
 `ContentFrame` ([Code blocks](/guidelines/patterns/code-blocks/),
 [Long content](/guidelines/patterns/long-content/)). A sample shown on its own, such as a preview
 of an editor's text, is a `Frame inset`, a quieter ground that does not stand off the page.
+
+**A frame that waits on its reader, or says how something ended, takes an `intent`, and its lid
+says the status in words.** `warning` is for what wants the reader before it can go on: a
+question to answer, a change to look over. `danger` is a run or a step that failed, and `success`
+one that finished as it should. The frame's edge, lid and foot take the status colour, what it
+holds lies on a wash of it, and the words on its lid say what the colour means, for a reader who
+cannot tell the colours apart ([Color](/guidelines/foundations/color/#meaning)). A block the
+message shows, such as a failed run's log, keeps its own frame inside, as any message's blocks do,
+and stays as it is; so do the buttons on the foot: the action that answers is still the primary
+one.
+
+<Example of={AwaitingAnswer} />
+
+Most frames have no intent: a block of code, a comment and a reply box say nothing about how
+anything stands. Nor does what has not ended, a run still going or waiting in a queue, or what
+someone ended by choice, a run they cancelled. In a history of runs only the one that stands now
+takes an intent, and the older ones say theirs with a `Badge`: a timeline of green frames hides
+the red one. Once the reader has answered or dealt with a frame, it goes back to having none,
+and its lid says who answered and when: an answer given is history, not a success. Write
+the status on the lid rather than set a `Badge` of the same colour on it, which only says it again.
 
 Frames stand on the ground in one place: a contact sheet of live samples, such as the
 [Gallery](/demos/gallery/), where each cell is a sample under its name and shows its export as it
@@ -150,13 +180,16 @@ pane of their own beside it ([Reordering](/guidelines/patterns/reordering/#board
 Every box takes one edge, the hairline rule: a card's, a pane's, a frame's, and the line that rules
 a frame's lid off from its block. The darker edge of a key belongs to what is pressed or typed
 into, a button, a select, a field, where it shows where the control is; round a block of code it
-would outweigh the code. A line is drawn once: a pane's edge where it meets its neighbour is the
+would outweigh the code. A frame or a card in an intent draws its edge in the status colour. A
+line is drawn once: a pane's edge where it meets its neighbour is the
 pane's `edge`, and a rule a card's header already draws needs no `Separator` under it.
 
 ## Under other styles
 
 A style redraws each layer where it stands. Under raymond a card is a group box, a document pane
 and a block are sunken wells in the window colour, and a link to another place has no fill, its
-title underlined in the link colour. A block with a ground of its own, a terminal's or a video's,
+title underlined in the link colour. A frame in an intent keeps raymond's face and edge, and its
+lid becomes a window's caption in the status colour; a card in one writes its legend in that
+colour. A block with a ground of its own, a terminal's or a video's,
 keeps it in the well. What holds what is the same in every style, so a screen built
 by these rules reads right in each of them ([Styles](/guidelines/foundations/styles/)).

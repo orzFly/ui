@@ -18,15 +18,13 @@ import { CircleDotIcon, TagIcon } from "lucide-react";
 const VARIANTS = [
   "default",
   "secondary",
-  "destructive",
-  "success",
-  "warning",
   "outline",
   "marker",
   "dot",
   "ghost",
   "link",
 ] as const;
+const INTENTS = ["success", "warning", "danger"] as const;
 
 const meta = {
   title: "ui/Primitives/Badge",
@@ -35,6 +33,7 @@ const meta = {
   args: { children: "Badge", variant: "default" },
   argTypes: {
     variant: { control: "select", options: VARIANTS },
+    intent: { control: "select", options: INTENTS },
     color: {
       control: "select",
       options: [...TAG_COLORS, "#d73a4a"],
@@ -47,12 +46,18 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
+/** Each `variant`, then each `intent`, a status as a tint of its colour. */
 export const Variants: Story = {
-  render: ({ color: _color, ...args }) => (
+  render: ({ color: _color, intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
           {variant}
+        </Badge>
+      ))}
+      {INTENTS.map((intent) => (
+        <Badge {...args} key={intent} variant="default" intent={intent}>
+          {intent}
         </Badge>
       ))}
     </div>
@@ -60,12 +65,18 @@ export const Variants: Story = {
 };
 
 export const WithIcon: Story = {
-  render: ({ color: _color, ...args }) => (
+  render: ({ color: _color, intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
           <CircleDotIcon data-icon="inline-start" />
           {variant}
+        </Badge>
+      ))}
+      {INTENTS.map((intent) => (
+        <Badge {...args} key={intent} variant="default" intent={intent}>
+          <CircleDotIcon data-icon="inline-start" />
+          {intent}
         </Badge>
       ))}
     </div>
@@ -84,7 +95,7 @@ export const AsLink: Story = {
 /** The named tag colours, then a marker with none. */
 export const Colors: Story = {
   args: { variant: "marker" },
-  render: (args) => (
+  render: ({ intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {TAG_COLORS.map((color) => (
         <Badge {...args} key={color} variant="marker" color={color}>
@@ -104,7 +115,7 @@ export const Colors: Story = {
  */
 export const Dot: Story = {
   args: { variant: "dot" },
-  render: (args) => (
+  render: ({ intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-x-2.5 gap-y-1">
       {TAG_COLORS.map((color) => (
         <Badge {...args} key={color} variant="dot" color={color}>
@@ -135,7 +146,7 @@ labels.map((name) => (
       },
     },
   },
-  render: (args) => (
+  render: ({ intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {LABELS.map((name) => (
         <Badge {...args} key={name} variant="marker" color={autoTagColor(name)}>
@@ -161,7 +172,7 @@ const GITHUB: Record<string, string> = {
 
 export const ColorValue: Story = {
   args: { variant: "marker" },
-  render: (args) => (
+  render: ({ intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {Object.entries(GITHUB).map(([name, color]) => (
         <Badge {...args} key={name} variant="marker" color={color}>

@@ -60,7 +60,7 @@ export function Layers() {
                 className="flex items-center justify-between gap-2 py-1.5"
               >
                 {check.name}
-                <Badge variant="success">{check.result}</Badge>
+                <Badge intent="success">{check.result}</Badge>
               </ListItem>
             ))}
           </List>

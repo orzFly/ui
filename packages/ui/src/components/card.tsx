@@ -2,16 +2,42 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import { INTENT_COLOUR, type SurfaceIntent } from "./intent.ts";
+
+// A card in an intent is drawn as a frame in one is: its rule in the status
+// colour, its body on a wash of it handed down as the ground, its header and
+// footer the colour's tint ruled off in that edge, and the title, the marker
+// and any quiet ink there in the colour's ink, which holds 4.5:1 on the tint
+// where the grey does not in every palette (test/intent-contrast.test.ts).
+// Its footer keeps to the card's foot, in every style, so a card a grid row
+// stretches shows no wash below the footer's tint. Its parts are drawn from
+// here, by their slots, as the card already places them. Under raymond the
+// group box stays as it is, and the legend and its marker are written in the
+// status colour itself.
+const INTENT_LOOK =
+  "border-intent-edge bg-intent-wash [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))] *:data-[slot=card-header]:border-intent-edge *:data-[slot=card-header]:bg-intent-tint *:data-[slot=card-header]:[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] *:data-[slot=card-footer]:border-intent-edge *:data-[slot=card-footer]:mt-auto *:data-[slot=card-footer]:bg-intent-tint *:data-[slot=card-footer]:[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] **:data-[slot=card-title]:text-intent-ink raymond:bg-card raymond:[--background:var(--card)] raymond:*:data-[slot=card-header]:border-transparent raymond:*:data-[slot=card-header]:bg-transparent raymond:*:data-[slot=card-header]:[--muted-foreground:inherit] raymond:*:data-[slot=card-footer]:border-transparent raymond:*:data-[slot=card-footer]:bg-transparent raymond:*:data-[slot=card-footer]:[--muted-foreground:inherit] raymond:**:data-[slot=card-title]:text-(--intent) raymond:[&>[data-slot=card-header]>[data-slot=module-marker]]:text-(--intent)";
 
 function Card({
   className,
   size = "default",
+  intent,
   ...props
-}: React.ComponentProps<"div"> & { size?: "default" | "sm" }) {
+}: React.ComponentProps<"div"> & {
+  size?: "default" | "sm";
+  /**
+   * How the module stands: `success` finished as it should, `warning` wants
+   * the reader before it can go on, `danger` failed. Its edge, header and footer take the status
+   * colour and its body a wash of it; the title takes the colour's ink and
+   * must say the status, which the colour alone does not. Under raymond the
+   * legend is written in the colour.
+   */
+  intent?: SurfaceIntent;
+}) {
   return (
     <div
       data-slot="card"
       data-size={size}
+      data-intent={intent}
       className={cn(
         // Clipped, not hidden: a hidden overflow makes the card a scroll
         // container, whose least height in a flex column or an auto grid
@@ -31,6 +57,7 @@ function Card({
         // On touch a header that holds a target (an action, a link) is at
         // least the touch spacing tall, its middle half that down.
         "raymond:relative raymond:isolate raymond:border-0 raymond:shadow-none raymond:before:pointer-events-none raymond:before:absolute raymond:before:inset-[0_1px_1px_0] raymond:before:-z-1 raymond:before:border raymond:before:border-(--3d-shadow) raymond:before:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)] raymond:before:content-[''] raymond:has-[>[data-slot=card-header]]:before:top-[calc(var(--card-header-h)/2)] raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(max(var(--card-header-h),var(--spacing-touch))/2)]",
+        intent && [INTENT_COLOUR[intent], INTENT_LOOK],
         className,
       )}
       {...props}

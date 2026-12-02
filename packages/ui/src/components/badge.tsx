@@ -1,5 +1,6 @@
 import { TAG_COLORS, type TagColor } from "@orz/themes";
 import { cva, type VariantProps } from "class-variance-authority";
+import type { ClassValue } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 import { autoTagColor, tagInk } from "../lib/tag-color.ts";
@@ -36,6 +37,38 @@ const TAG_DOT = [
   "raymond:text-inherit! raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
 ];
 
+/**
+ * A status a badge says: `success` finished as it should, `warning` wants the
+ * reader before it can go on, `danger` failed.
+ */
+type BadgeIntent = "success" | "warning" | "danger";
+
+// A status as a tint of its colour, edged in it, its words the colour mixed
+// with 65% foreground, the same mix as Button's destructive variant, for the
+// same reason. Never the colour filled: a verdict button is the one solid
+// fill of a status colour.
+const STATUS: Record<BadgeIntent, ClassValue> = {
+  success: [
+    "border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20",
+    STATIC_EDGE,
+  ],
+  warning: [
+    "border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20",
+    STATIC_EDGE,
+  ],
+  danger: [
+    "border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20",
+    STATIC_EDGE,
+  ],
+};
+
+// The status variants, by the intent each is the old name of.
+const ALIAS: Partial<Record<string, BadgeIntent>> = {
+  success: "success",
+  warning: "warning",
+  destructive: "danger",
+};
+
 const badgeVariants = cva(
   "group/badge inline-flex h-chip w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-chip border border-transparent px-2 py-0.5 text-ui-xs font-medium whitespace-nowrap transition-all focus-visible:focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
   {
@@ -44,19 +77,9 @@ const badgeVariants = cva(
         default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
         secondary:
           "border-border bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        // The same text mix as Button's destructive variant, for the same reason.
-        destructive: [
-          "border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20",
-          STATIC_EDGE,
-        ],
-        success: [
-          "border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20",
-          STATIC_EDGE,
-        ],
-        warning: [
-          "border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20",
-          STATIC_EDGE,
-        ],
+        destructive: STATUS.danger,
+        success: STATUS.success,
+        warning: STATUS.warning,
         outline: [
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
           STATIC_EDGE,
@@ -91,13 +114,29 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
          * Absent, or a value that does not parse, the marker is the accent's.
          */
         color?: TagColor | (string & {});
+        intent?: never;
       }
     | {
-        variant?: Exclude<
-          VariantProps<typeof badgeVariants>["variant"],
-          "marker" | "dot"
+        variant?: "default" | null;
+        color?: never;
+        /**
+         * A status in place of the primary's fill: a tint of the status
+         * colour, edged in it, the words in the colour mixed with the
+         * foreground. The words say the status; the colour backs them up.
+         */
+        intent?: BadgeIntent;
+      }
+    | {
+        /**
+         * `success`, `warning` and `destructive` are the old names of
+         * `intent` `success`, `warning` and `danger`, drawn alike.
+         */
+        variant: Exclude<
+          NonNullable<VariantProps<typeof badgeVariants>["variant"]>,
+          "marker" | "dot" | "default"
         >;
         color?: never;
+        intent?: never;
       }
   );
 
@@ -109,6 +148,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
 function Badge({
   className,
   variant = "default",
+  intent,
   asChild = false,
   color,
   style,
@@ -118,19 +158,24 @@ function Badge({
   const ink =
     variant === "marker" || variant === "dot" ? tagInk(color) : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
+  const status =
+    variant === "default" || variant == null ? intent : ALIAS[variant];
 
   return (
     <Comp
       data-slot="badge"
       data-variant={variant}
+      data-intent={status}
       data-color={ink === undefined ? undefined : named ? color : "value"}
       className={cn(
-        ink === undefined
-          ? badgeVariants({ variant })
-          : [
+        ink !== undefined
+          ? [
               badgeVariants({ variant: null }),
               variant === "dot" ? TAG_DOT : TAG_MARKER,
-            ],
+            ]
+          : status !== undefined
+            ? [badgeVariants({ variant: null }), STATUS[status]]
+            : badgeVariants({ variant }),
         className,
       )}
       style={
@@ -143,4 +188,11 @@ function Badge({
   );
 }
 
-export { autoTagColor, Badge, badgeVariants, TAG_COLORS, type TagColor };
+export {
+  autoTagColor,
+  Badge,
+  type BadgeIntent,
+  badgeVariants,
+  TAG_COLORS,
+  type TagColor,
+};
