@@ -2,6 +2,7 @@ import { defaultStyle, raymondStyle } from "@orz/themes";
 import { themePaintGuardScript } from "@orz/ui/theme";
 import type { PageMeta } from "./page.ts";
 import { storybookRedirectScript } from "./redirect.ts";
+import { sizesPaintScript } from "./site-sizes.ts";
 
 /** The theme store's key; the paint guard replays what the store cached under it. */
 export const THEME_STORAGE_KEY = "orz-docs-theme";
@@ -42,6 +43,7 @@ export function headOf(
       : "",
     `<script>${storybookRedirectScript(base)}</script>`,
     `<script>${themePaintGuardScript({ storageKey: THEME_STORAGE_KEY })}</script>`,
+    `<script>${sizesPaintScript()}</script>`,
   ]
     .filter(Boolean)
     .join("\n    ");
