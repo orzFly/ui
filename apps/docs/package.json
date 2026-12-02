@@ -34,6 +34,7 @@
     "@orz/ui-markdown": "workspace:*",
     "@orz/ui-mermaid": "workspace:*",
     "@pierre/diffs": "^1.7.2",
+    "@tanstack/react-virtual": "^3.14.26",
     "lucide-react": "^1.59.0",
     "radix-ui": "^1.8.1",
     "react": "^19.3.1",
