@@ -11,6 +11,7 @@ import {
   type BoardStep,
   boardOrder,
   columnAt,
+  columnOf,
   dropIndex,
   isMove,
   landingOf,
@@ -170,6 +171,8 @@ class Engine {
   readonly cards = new Map<string, Registered>();
   readonly columns = new Map<string, Registered>();
   readonly lists = new Map<string, HTMLElement>();
+  /** The `scrollToRow` of each column that draws only the rows near its view. */
+  readonly reveal = new Map<string, (index: number) => void>();
   /**
    * The place the board last drew open, which the cards' layout shows: the lifted cards' own
    * until the render that opens it.
@@ -183,6 +186,11 @@ class Engine {
   held: { id: string; el: Element } | undefined;
   /** The last move handed to `onMove`, to say once the board shows it. */
   saying: Saying | undefined;
+  /**
+   * A card to give the focus to once its column draws it, and how to stop listening for the
+   * reader's own moves, which call it off.
+   */
+  private awaiting: { id: string; off: () => void } | undefined;
   anchor: string | undefined;
   /**
    * The ticks as last reported, ahead of the render that shows them: a sweep paints on every
@@ -204,6 +212,7 @@ class Engine {
       if (!el) return;
       const entry = { ...map.get(id), el, name };
       map.set(id, entry);
+      if (map === this.cards && this.awaiting?.id === id) this.arrived(el);
       return () => {
         if (map.get(id) === entry) map.delete(id);
       };
@@ -402,17 +411,20 @@ class Engine {
     if (!own) return this.release();
     const rect = card.getBoundingClientRect();
     const ghost = this.ghostOf(card, rect, ids.length);
-    // The place it would land is as tall as everything it carries, so nothing jumps on the drop.
+    // The place it would land is as tall as everything it carries, so nothing jumps on the drop;
+    // a card its column has not drawn is taken to be as tall as the one grabbed.
     const list = this.lists.get(own.column);
     const gap = list
       ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
       : 0;
     const height =
-      ids.reduce(
-        (sum, id) =>
-          sum + (this.cards.get(id)?.el.getBoundingClientRect().height ?? 0),
-        0,
-      ) +
+      ids.reduce((sum, id) => {
+        const el = this.cards.get(id)?.el;
+        return (
+          sum +
+          (el?.isConnected ? el.getBoundingClientRect().height : rect.height)
+        );
+      }, 0) +
       gap * (ids.length - 1);
     this.drag = {
       ids,
@@ -595,9 +607,13 @@ class Engine {
     const open =
       drawn?.column === column.id ? drawn.index : Number.POSITIVE_INFINITY;
     const by = open < stay.length ? this.opened(column.id, stay[open]) : 0;
+    // A column may draw only the cards near its view, and the pointer is in view: a card not
+    // drawn before the first drawn one lies above it, and any other below.
+    const first = stay.findIndex((id) => this.cards.get(id)?.el.isConnected);
     return stay.map((id, i) => {
       const el = this.cards.get(id)?.el;
-      if (!el) return Number.POSITIVE_INFINITY;
+      if (!el?.isConnected)
+        return i < first ? Number.NEGATIVE_INFINITY : Number.POSITIVE_INFINITY;
       const r = el.getBoundingClientRect();
       const mid = r.top - slidOf(el) + r.height / 2;
       return i >= open ? mid - by : mid;
@@ -710,12 +726,16 @@ class Engine {
   private showPlace(behavior: ScrollBehavior) {
     const drag = this.drag;
     const list = drag && this.lists.get(drag.to.column);
-    const slot = list?.querySelector<HTMLElement>(
+    if (!drag || !list) return;
+    const slot = list.querySelector<HTMLElement>(
       "[data-slot=board-placeholder]",
     );
-    if (!list || !slot) return;
-    const by = offView(list, slot);
-    if (by !== 0) list.scrollTo({ top: list.scrollTop + by, behavior });
+    const by = slot ? offView(list, slot) : undefined;
+    // A column the app lays out scrolls itself, to the place's row; one not drawn is out of view.
+    const reveal = this.reveal.get(drag.to.column);
+    if (reveal) {
+      if (by !== 0) reveal(drag.to.index);
+    } else if (by) list.scrollTo({ top: list.scrollTop + by, behavior });
   }
 
   /** The click a drag's release would fire on what lies under it. */
@@ -813,7 +833,7 @@ class Engine {
    * give the focus back. A change that does not show it, the app's own or someone else's, says
    * nothing and keeps the focus where the reader left it.
    */
-  changed() {
+  changed(before: readonly BoardColumnPlaces[]) {
     const { columns, labels } = this.rules;
     const saying = this.saying;
     let id: string | undefined;
@@ -834,13 +854,63 @@ class Engine {
       this.focusing = undefined;
       if (focusing && this.focusFree(focusing.id)) id = focusing.id;
     }
-    id ??= this.dropped();
-    const card = id && this.cards.get(id)?.el;
-    if (!card) return;
-    const target =
-      card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
-    target.focus({ preventScroll: false });
-    target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+    id ??= this.dropped(before);
+    if (id !== undefined) this.giveFocus(id);
+  }
+
+  /**
+   * Gives the focus to card `id`'s link. A card its column has not drawn takes it once the app,
+   * asked through the column's `scrollToRow`, draws it, if the reader has not acted meanwhile.
+   */
+  private giveFocus(id: string) {
+    const card = this.cards.get(id)?.el;
+    if (card?.isConnected) return focusCard(card);
+    const doc = this.root?.ownerDocument;
+    if (!doc || (doc.activeElement && doc.activeElement !== doc.body)) return;
+    const column = this.rules.columns.find((each) => each.items.includes(id));
+    const reveal = column && this.reveal.get(column.id);
+    if (!column || !reveal) return;
+    this.await(id);
+    // Not dragging, a column's rows are its cards, one for one.
+    reveal(column.items.indexOf(id));
+  }
+
+  /** Waits for card `id` to be drawn, until the reader presses, types or puts the focus elsewhere. */
+  private await(id: string) {
+    this.forget();
+    const doc = this.root?.ownerDocument;
+    if (!doc) return;
+    const forget = () => this.forget();
+    const focusin = (e: FocusEvent) => {
+      const to = e.target as Node | null;
+      if (to === doc.body || (to && this.cards.get(id)?.el.contains(to)))
+        return;
+      this.forget();
+    };
+    doc.addEventListener("pointerdown", forget, true);
+    doc.addEventListener("keydown", forget, true);
+    doc.addEventListener("focusin", focusin, true);
+    this.awaiting = {
+      id,
+      off: () => {
+        doc.removeEventListener("pointerdown", forget, true);
+        doc.removeEventListener("keydown", forget, true);
+        doc.removeEventListener("focusin", focusin, true);
+      },
+    };
+  }
+
+  private forget() {
+    this.awaiting?.off();
+    this.awaiting = undefined;
+  }
+
+  /** The card awaited has been drawn: it takes the focus, still on the page. */
+  private arrived(card: HTMLElement) {
+    this.forget();
+    const doc = card.ownerDocument;
+    if (doc.activeElement && doc.activeElement !== doc.body) return;
+    focusCard(card);
   }
 
   /** Whether the focus is still the card's to take: on the page, or in the card itself. */
@@ -854,14 +924,18 @@ class Engine {
   /**
    * The card whose focus this change dropped to the page: a control in it, a menu's Move to say,
    * moved it to another column, which takes the card down with the element focused in it and
-   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays.
+   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays. A
+   * card only scrolled out of a column that draws the rows near its view took the focus with
+   * it, which is no move, and the column is not scrolled back to it.
    */
-  private dropped() {
+  private dropped(before: readonly BoardColumnPlaces[]) {
     const held = this.held;
     if (!held || held.el.isConnected) return;
     const doc = held.el.ownerDocument;
     if (doc.activeElement && doc.activeElement !== doc.body) return;
-    if (!this.cards.get(held.id)?.el.isConnected) return;
+    const drawn = this.cards.get(held.id)?.el.isConnected;
+    const now = columnOf(this.rules.columns, held.id);
+    if (!drawn && (!now || now.id === columnOf(before, held.id)?.id)) return;
     this.held = undefined;
     return held.id;
   }
@@ -911,12 +985,21 @@ class Engine {
   }
 
   destroy() {
+    this.forget();
     if (this.drag) {
       this.drag.ghost.remove();
       this.drag = undefined;
     }
     this.release();
   }
+}
+
+/** Puts the focus on a card's link, and the card in view. */
+function focusCard(card: HTMLElement) {
+  const target =
+    card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
+  target.focus({ preventScroll: false });
+  target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
 }
 
 const samePlace = (a: BoardPlace, b: BoardPlace) =>
@@ -968,6 +1051,8 @@ interface BoardContextValue {
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
+/** Whether the cards stand in rows the app lays out, which the board puts in no order. */
+const RowsContext = React.createContext(false);
 const CardContext = React.createContext<{ id: string; name?: string } | null>(
   null,
 );
@@ -1035,12 +1120,13 @@ function Board({
   });
 
   const shape = JSON.stringify(columns.map((c) => [c.id, c.items]));
-  const last = React.useRef(shape);
+  const last = React.useRef({ shape, columns });
   React.useLayoutEffect(() => {
-    if (last.current === shape) return;
-    last.current = shape;
-    engine.changed();
-  }, [engine, shape]);
+    if (last.current.shape === shape) return;
+    const before = last.current.columns;
+    last.current = { shape, columns };
+    engine.changed(before);
+  }, [engine, shape, columns]);
 
   React.useEffect(() => {
     const root = engine.root;
@@ -1191,11 +1277,20 @@ function BoardColumnCount({
  * the place the cards would land, as tall as the card grabbed.
  */
 function BoardCards({
+  scrollToRow,
   className,
   children,
   ref,
   ...props
-}: React.ComponentProps<"ul">) {
+}: React.ComponentProps<"ul"> & {
+  /**
+   * For a column that draws only the rows near its view: brings row `index` of
+   * `useBoardRows` into view, so a card moved there can take the focus. With it the column
+   * lays out the rows `useBoardRows` gives, the place a drag opens as a `BoardPlaceholder`,
+   * and the board draws no place and orders no card in it.
+   */
+  scrollToRow?: (index: number) => void;
+}) {
   const { engine, drag } = useBoard("BoardCards");
   const column = React.useContext(ColumnContext);
   if (column === null)
@@ -1204,30 +1299,85 @@ function BoardCards({
     () => mergeRefs(engine.registerList(column), ref),
     [engine, column, ref],
   );
+  React.useLayoutEffect(() => {
+    if (!scrollToRow) return;
+    engine.reveal.set(column, scrollToRow);
+    return () => {
+      if (engine.reveal.get(column) === scrollToRow)
+        engine.reveal.delete(column);
+    };
+  });
+  const rows = scrollToRow !== undefined;
   const to = drag?.to?.column === column ? drag.to : null;
   return (
-    <ul
-      ref={register}
-      data-slot="board-cards"
-      data-open={to ? "" : undefined}
+    <RowsContext.Provider value={rows}>
+      <ul
+        ref={register}
+        data-slot="board-cards"
+        data-open={to ? "" : undefined}
+        className={cn(
+          // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
+          "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
+          className,
+        )}
+        {...props}
+      >
+        {children}
+        {to && !rows && <BoardPlaceholder style={{ order: 2 * to.index }} />}
+      </ul>
+    </RowsContext.Provider>
+  );
+}
+
+/**
+ * The place a drag would land, as tall as what it carries: a `BoardCards` draws its own, and
+ * one with `scrollToRow` leaves it to the app to lay out among its rows.
+ */
+function BoardPlaceholder({
+  className,
+  style,
+  ...props
+}: React.ComponentProps<"li">) {
+  const { drag } = useBoard("BoardPlaceholder");
+  return (
+    <li
+      aria-hidden
+      data-slot="board-placeholder"
+      style={{ ...style, height: drag?.height ?? 0 }}
       className={cn(
-        // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
-        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
+        "shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted",
         className,
       )}
       {...props}
-    >
-      {children}
-      {to && drag && (
-        <li
-          aria-hidden
-          data-slot="board-placeholder"
-          style={{ order: 2 * to.index, height: drag.height }}
-          className="shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted"
-        />
-      )}
-    </ul>
+    />
   );
+}
+
+/** A row of a column's cards as `useBoardRows` gives it: a card, or the place a drag opens. */
+export type BoardRow =
+  | { type: "card"; id: string }
+  | { type: "place"; height: number };
+
+/**
+ * The rows of the `BoardColumn` it is called in, for a `BoardCards` with `scrollToRow`: the
+ * column's cards in order, less those a drag has lifted, and the place the drag would land
+ * among them, as tall as what it carries.
+ */
+function useBoardRows(): readonly BoardRow[] {
+  const board = React.useContext(BoardContext);
+  const column = React.useContext(ColumnContext);
+  if (!board || column === null)
+    throw new Error("useBoardRows must be inside a BoardColumn.");
+  const items = board.columns.find((each) => each.id === column)?.items;
+  const { drag } = board;
+  return React.useMemo(() => {
+    const rows: BoardRow[] = (items ?? [])
+      .filter((id) => !drag?.ids.includes(id))
+      .map((id) => ({ type: "card", id }));
+    if (drag?.to?.column === column)
+      rows.splice(drag.to.index, 0, { type: "place", height: drag.height });
+    return rows;
+  }, [items, drag, column]);
 }
 
 /** What an empty column shows; it gives way to the place a drag would land. */
@@ -1300,7 +1450,8 @@ function BoardCard({
   const lifted = drag?.ids.includes(id) ?? false;
   // While a drag is on, the cards are put in order around the open place by `order`, so the
   // tree stays as it is.
-  const at = drag ? placeOf(columns, id, drag.ids) : undefined;
+  const rows = React.useContext(RowsContext);
+  const at = drag && !rows ? placeOf(columns, id, drag.ids) : undefined;
   return (
     <li
       ref={register}
@@ -1493,4 +1644,6 @@ export {
   BoardColumnEmpty,
   BoardColumnHeader,
   BoardColumnTitle,
+  BoardPlaceholder,
+  useBoardRows,
 };

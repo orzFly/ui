@@ -22,7 +22,10 @@ import {
   type BoardColumnPlaces,
   BoardColumnTitle,
   type BoardMove,
+  BoardPlaceholder,
+  type BoardRow,
   moveCards,
+  useBoardRows,
 } from "../src/components/board.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 
@@ -366,7 +369,11 @@ function lay() {
           "[data-slot=board-card]:not([data-dragging]), [data-slot=board-placeholder]",
         ) ?? []),
       ].sort((a, b) => Number(a.style.order || 0) - Number(b.style.order || 0));
-      const i = shown.indexOf(this);
+      // A row an app lays out stands at its own index.
+      const i =
+        this.dataset.index === undefined
+          ? shown.indexOf(this)
+          : Number(this.dataset.index);
       const scrolled =
         columnEl?.querySelector("[data-slot=board-cards]")?.scrollTop ?? 0;
       const top = 50 + Math.max(0, i) * 48 - scrolled;
@@ -863,6 +870,324 @@ describe("Board column foot", () => {
       orderOf(screen.getByTestId("todo-footer")),
     );
     await pointer("pointerup", 100, 300);
+  });
+});
+
+/**
+ * Done's rows as a virtualizer draws them: ten from `from`, each placed by its index, with a gap
+ * the column's own `row-gap` sets.
+ */
+function Rows({
+  from,
+  scrollToRow,
+  rowsSeen,
+}: {
+  from: number;
+  scrollToRow: (index: number) => void;
+  rowsSeen?: (rows: readonly BoardRow[]) => void;
+}) {
+  const rows = useBoardRows();
+  rowsSeen?.(rows);
+  return (
+    <BoardCards scrollToRow={scrollToRow} style={{ rowGap: "8px" }}>
+      {rows.slice(from, from + 10).map((row, k) => {
+        const index = from + k;
+        const style = {
+          position: "absolute",
+          transform: `translateY(${index * 48}px)`,
+        } as const;
+        return row.type === "card" ? (
+          <BoardCard
+            key={row.id}
+            id={row.id}
+            data-testid={row.id}
+            data-index={index}
+            style={style}
+          >
+            <BoardCardLink href={`#${row.id}`}>Card {row.id}</BoardCardLink>
+          </BoardCard>
+        ) : (
+          <BoardPlaceholder key="place" data-index={index} style={style} />
+        );
+      })}
+    </BoardCards>
+  );
+}
+
+/** To do, and a Done of 60 cards that draws only ten rows, from the 20th until it is scrolled. */
+function Virtual({
+  onMove,
+  landsAt,
+  initialSelected = [],
+  scrollToRow,
+  follow = true,
+  inside,
+  beside,
+  rowsSeen,
+}: {
+  onMove?: (move: BoardMove) => void;
+  /** Where cards moved into Done land, which then keeps its own order. */
+  landsAt?: number;
+  initialSelected?: string[];
+  scrollToRow?: (index: number) => void;
+  /** Without it Done draws no other rows for `scrollToRow`; `beside`'s `show` scrolls it. */
+  follow?: boolean;
+  inside?: (id: string, move: (move: BoardMove) => void) => ReactNode;
+  beside?: (
+    show: (from: number) => void,
+    move: (move: BoardMove) => void,
+  ) => ReactNode;
+  rowsSeen?: (rows: readonly BoardRow[]) => void;
+}) {
+  const [columns, setColumns] = useState<BoardColumnPlaces[]>(() => [
+    { id: "todo", items: ["a", "b", "c"] },
+    {
+      id: "done",
+      items: Array.from({ length: 60 }, (_, i) => `d${i}`),
+      landsAt,
+    },
+  ]);
+  const [from, setFrom] = useState(20);
+  const [selected, setSelected] = useState(initialSelected);
+  const move = (each: BoardMove) =>
+    setColumns((now) => moveCards(now, each.ids, each.to));
+  return (
+    <>
+      <Board
+        aria-label="Board"
+        columns={columns}
+        selected={selected}
+        onSelectedChange={setSelected}
+        onMove={(each) => {
+          onMove?.(each);
+          move(each);
+        }}
+      >
+        <BoardColumn id="todo" data-testid="todo">
+          <BoardCards>
+            {columns[0]?.items.map((id) => (
+              <BoardCard key={id} id={id} data-testid={id}>
+                <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
+                {inside?.(id, move)}
+              </BoardCard>
+            ))}
+          </BoardCards>
+        </BoardColumn>
+        <BoardColumn id="done" data-testid="done">
+          <Rows
+            from={from}
+            rowsSeen={rowsSeen}
+            scrollToRow={(index) => {
+              scrollToRow?.(index);
+              if (follow) setFrom(index);
+            }}
+          />
+        </BoardColumn>
+      </Board>
+      {beside?.(setFrom, move)}
+    </>
+  );
+}
+
+describe("Board column that draws only the rows near its view", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+  });
+  afterEach(() => restore());
+  // Done shows its rows from the 20th.
+  const scrolled = () => {
+    listOf("done").scrollTop = 20 * 48;
+  };
+  /** Where row `index` of Done stands, scrolled to its 20th: its left edge and its top. */
+  const row = (index: number) => ({ x: 312, y: 50 + index * 48 - 20 * 48 });
+
+  it("gives its cards as rows, less those lifted, with the place a drag opens", async () => {
+    let seen: readonly BoardRow[] = [];
+    render(<Virtual rowsSeen={(rows) => (seen = rows)} />);
+    expect(seen).toHaveLength(60);
+    expect(seen.every((each) => each.type === "card")).toBe(true);
+    scrolled();
+    grab("d21", row(21).x, row(21).y + 20);
+    await pointer("pointermove", row(21).x, 200);
+    expect(seen).toHaveLength(60);
+    expect(seen).not.toContainEqual({ type: "card", id: "d21" });
+    expect(seen[23]).toEqual({ type: "place", height: 40 });
+    await pointer("pointerup", row(21).x, 200);
+  });
+
+  it("draws no place of its own and puts its cards in no order", async () => {
+    render(<Virtual />);
+    scrolled();
+    grab("d21", row(21).x, row(21).y + 20);
+    await pointer("pointermove", row(21).x, 200);
+    const places = screen
+      .getByTestId("done")
+      .querySelectorAll<HTMLElement>("[data-slot=board-placeholder]");
+    expect(places).toHaveLength(1);
+    expect(places[0]?.dataset.index).toBe("23");
+    for (const card of screen
+      .getByTestId("done")
+      .querySelectorAll<HTMLElement>("[data-slot=board-card]"))
+      expect(card.style.order).toBe("");
+    await pointer("pointerup", row(21).x, 200);
+  });
+
+  it("counts the cards it has not drawn above the first it has as above the pointer", async () => {
+    const onMove = vi.fn();
+    render(<Virtual onMove={onMove} />);
+    scrolled();
+    grab("a", 100, 70);
+    // The lower half of the 25th row.
+    await pointer("pointermove", row(25).x, row(25).y + 30);
+    await pointer("pointerup", row(25).x, row(25).y + 30);
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["a"],
+      to: { column: "done", index: 26 },
+    });
+  });
+
+  it("scrolls to a card Alt and an arrow moved where it draws none, and gives it the focus once drawn", () => {
+    const scrollToRow = vi.fn();
+    render(<Virtual landsAt={0} scrollToRow={scrollToRow} />);
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    expect(scrollToRow).toHaveBeenCalledExactlyOnceWith(0);
+    expect(document.activeElement).toBe(link("a"));
+  });
+
+  it("scrolls to a card a control in it moved where it draws none, and gives it the focus", () => {
+    const scrollToRow = vi.fn();
+    render(
+      <Virtual
+        scrollToRow={scrollToRow}
+        inside={(id, move) => (
+          <button
+            type="button"
+            onClick={() =>
+              move({ ids: [id], to: { column: "done", index: 0 } })
+            }
+          >
+            Move {id}
+          </button>
+        )}
+      />,
+    );
+    const button = screen.getByRole("button", { name: "Move a" });
+    button.focus();
+    fireEvent.click(button);
+    expect(scrollToRow).toHaveBeenCalledExactlyOnceWith(0);
+    expect(document.activeElement).toBe(link("a"));
+  });
+
+  const show = (show: (from: number) => void) => (
+    <button type="button" onClick={() => show(0)}>
+      Show the top
+    </button>
+  );
+
+  it("leaves the focus be once the reader presses a key before the card is drawn", () => {
+    const scrollToRow = vi.fn();
+    render(
+      <Virtual
+        landsAt={0}
+        scrollToRow={scrollToRow}
+        follow={false}
+        beside={show}
+      />,
+    );
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    expect(scrollToRow).toHaveBeenCalledWith(0);
+    fireEvent.keyDown(document.body, { key: "Shift" });
+    fireEvent.click(screen.getByRole("button", { name: "Show the top" }));
+    expect(screen.getByTestId("a")).toBeTruthy();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it("leaves the focus where the reader puts it before the card is drawn", () => {
+    render(<Virtual landsAt={0} follow={false} beside={show} />);
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    link("b").focus();
+    fireEvent.click(screen.getByRole("button", { name: "Show the top" }));
+    expect(screen.getByTestId("a")).toBeTruthy();
+    expect(document.activeElement).toBe(link("b"));
+  });
+
+  it("does not scroll back to a card that only scrolled out with the focus", () => {
+    const scrollToRow = vi.fn();
+    render(
+      <Virtual
+        scrollToRow={scrollToRow}
+        beside={(show, move) => (
+          <>
+            <button type="button" onClick={() => show(40)}>
+              Scroll on
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                move({ ids: ["c"], to: { column: "todo", index: 0 } })
+              }
+            >
+              Elsewhere
+            </button>
+          </>
+        )}
+      />,
+    );
+    link("d22").focus();
+    fireEvent.click(screen.getByRole("button", { name: "Scroll on" }));
+    expect(screen.queryByTestId("d22")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Elsewhere" }));
+    expect(order("todo")).toEqual(["c", "a", "b"]);
+    expect(scrollToRow).not.toHaveBeenCalled();
+  });
+
+  it("opens a place as tall as the grabbed card for each lifted card it has not drawn", async () => {
+    let seen: readonly BoardRow[] = [];
+    render(
+      <Virtual
+        initialSelected={["d0", "d1", "d21"]}
+        rowsSeen={(rows) => (seen = rows)}
+      />,
+    );
+    scrolled();
+    grab("d21", row(21).x, row(21).y + 20);
+    await pointer("pointermove", row(21).x, row(21).y + 30);
+    // Three cards 40 tall, and the column's gap between each two.
+    expect(seen.find((each) => each.type === "place")).toEqual({
+      type: "place",
+      height: 136,
+    });
+    expect(placeholder("done")?.style.height).toBe("136px");
+    await pointer("pointerup", row(21).x, row(21).y + 30);
+  });
+
+  it("asks the column to scroll to where cards land once the drag has stayed over it", async () => {
+    vi.useFakeTimers();
+    try {
+      const scrollToRow = vi.fn();
+      render(<Virtual landsAt={0} scrollToRow={scrollToRow} />);
+      scrolled();
+      grab("a", 100, 70);
+      await pointer("pointermove", row(25).x, row(25).y);
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+      expect(scrollToRow).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(scrollToRow).toHaveBeenCalledWith(0);
+      await pointer("pointerup", row(25).x, row(25).y);
+      act(() => {
+        vi.runOnlyPendingTimers();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
