@@ -39,8 +39,8 @@ export function ServicesSection({
 }) {
   const [retrying, setRetrying] = useState(false);
   return (
-    <Table>
-      <TableHeader className="sticky top-0 z-10">
+    <Table fill>
+      <TableHeader>
         <TableRow>
           <TableHead className="pl-3">Service</TableHead>
           <TableHead>Address</TableHead>
@@ -131,8 +131,8 @@ export function IncidentsSection({
     );
   }
   return (
-    <Table>
-      <TableHeader className="sticky top-0 z-10">
+    <Table fill>
+      <TableHeader>
         <TableRow>
           <TableHead className="w-full pl-3">Incident</TableHead>
           <TableHead>Service</TableHead>

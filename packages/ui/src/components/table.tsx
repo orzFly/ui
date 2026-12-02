@@ -29,16 +29,23 @@ type TablePurpose = "data" | "prose";
  * each `TableRow` with a `value` takes part in it: a `TableRowSelect` in the row ticks it, Shift
  * ticks the run from the last one, and a press on a box dragged across other rows ticks every
  * row it crosses, or unticks them from a ticked box, scrolling at the scroller's edges on the
- * way. A `TableHeadSelect` ticks them all.
+ * way. A `TableHeadSelect` ticks them all. With `fill` it takes the height of the pane it fills
+ * and scrolls inside it, its header staying at the top.
  */
 function Table<K extends SelectionKey>({
   purpose = "data",
+  fill = false,
   selection,
   className,
   onPointerDownCapture,
   ...props
 }: React.ComponentProps<"table"> & {
   purpose?: TablePurpose;
+  /**
+   * Take the rest of a flex column's height, or all of its parent's, and scroll inside it under a
+   * header that stays at the top: a table filling a pane beside the details of its open row.
+   */
+  fill?: boolean;
   /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
   selection?: Selection<K>;
 }) {
@@ -48,24 +55,42 @@ function Table<K extends SelectionKey>({
       <div
         data-slot="table-container"
         // Under raymond a table is a list box, sunken on the window colour.
-        className="relative w-full overflow-x-auto raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken"
+        // The well is the frame round the scroller, never the scroller,
+        // which would paint its rows over the well's inset bevel.
+        className={cn(
+          "w-full raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken",
+          fill && "flex h-full min-h-0 flex-1 flex-col",
+        )}
       >
-        <table
-          data-slot="table"
-          data-purpose={purpose}
+        <div
+          data-slot="table-scroller"
+          // Positioned, so it clips what a cell lays out of the flow, as
+          // the hidden input Radix adds beside a box in a form. Filling, it
+          // keeps what scrolls under the header clear of it.
           className={cn(
-            "group/table w-full caption-bottom",
-            purpose === "prose"
-              ? "border-collapse text-prose-sm"
-              : "text-ui-sm",
-            className,
+            "relative overflow-x-auto",
+            fill &&
+              "min-h-0 flex-1 overflow-y-auto scroll-pt-(--spacing-row-head) touch:has-[thead>tr>th>:is([role=checkbox],[role=radio])]:scroll-pt-touch",
           )}
-          onPointerDownCapture={chain(
-            onPointerDownCapture,
-            rows.onPointerDownCapture,
-          )}
-          {...props}
-        />
+        >
+          <table
+            data-slot="table"
+            data-purpose={purpose}
+            data-fill={fill || undefined}
+            className={cn(
+              "group/table w-full caption-bottom",
+              purpose === "prose"
+                ? "border-collapse text-prose-sm"
+                : "text-ui-sm",
+              className,
+            )}
+            onPointerDownCapture={chain(
+              onPointerDownCapture,
+              rows.onPointerDownCapture,
+            )}
+            {...props}
+          />
+        </div>
       </div>
     </RowSelectionContext.Provider>
   );
@@ -75,8 +100,13 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      // Its row is not one to point at, so it takes no hover.
-      className={cn("[&_tr]:border-b [&_tr]:hover:bg-transparent", className)}
+      // Its row is not one to point at, so it takes no hover. In a table
+      // that fills its pane it stays at the scroller's top, over the current
+      // row's lift.
+      className={cn(
+        "[&_tr]:border-b [&_tr]:hover:bg-transparent group-data-fill/table:sticky group-data-fill/table:top-0 group-data-fill/table:z-2",
+        className,
+      )}
       {...props}
     />
   );
@@ -250,7 +280,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
         // the row centres as it would the box. On touch a row it is in is as
         // tall as its hit area, and at the table's edge a control sits in by
         // the rest of one, what the style's box leaves of the touch spacing,
-        // since the table's container clips: picking rows is what such a
+        // since the table's scroller clips: picking rows is what such a
         // table is for. An icon button's own margin leaves that room. A row
         // whose name is a TableRowLink is as tall as that link's hit area.
         "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:has-[[data-slot=table-row-link]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",

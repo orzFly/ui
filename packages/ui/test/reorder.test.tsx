@@ -567,7 +567,7 @@ describe("Reorder announcements", () => {
       </Table>,
     );
     expect(status()?.parentElement?.getAttribute("data-slot")).toBe(
-      "table-container",
+      "table-scroller",
     );
   });
 

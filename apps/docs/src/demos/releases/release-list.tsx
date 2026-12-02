@@ -593,8 +593,8 @@ export function ReleaseTable({
         })).filter((group) => group.rows.length > 0)
       : [{ service: null, rows }];
   return (
-    <Table selection={selection}>
-      <TableHeader className="sticky top-0 z-10">
+    <Table fill selection={selection}>
+      <TableHeader>
         <TableRow>
           <TableHead className="w-px pl-3">
             <span className="sr-only">Selected</span>

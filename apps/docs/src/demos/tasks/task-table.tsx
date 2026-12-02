@@ -169,8 +169,8 @@ export function TaskTable({
   footer?: ReactNode;
 }) {
   return (
-    <Table selection={selection}>
-      <TableHeader className="sticky top-0 z-10">
+    <Table fill selection={selection}>
+      <TableHeader>
         <TableRow>
           <TableHead className="w-px pl-4">
             <TableHeadSelect

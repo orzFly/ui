@@ -10,6 +10,7 @@ export const meta = {
     "ui/Primitives/Pane",
     "ui/Primitives/Separator",
     "ui/Primitives/Sheet",
+    "ui/Primitives/Table",
     "ui/Primitives/Tooltip",
   ],
 };
@@ -117,7 +118,10 @@ surface holds, a block of code, a file, a set of tabs that is one block among ot
 `Frame`, its heading line on its lid and its closing actions on its foot, both toolbars that give
 way as the frame narrows. Tabs that switch everything a pane shows are no box in it:
 `Tabs variant="pane"` runs their strip across the pane under its header, and the current panel
-fills the rest of the pane and scrolls on its own, padded as the pane's content is. What stands on the ground and what goes inside what, cards, panes, frames and the links
+fills the rest of the pane and scrolls on its own, padded as the pane's content is. A table that
+fills a pane, as the tasks beside the open one's details do in the [Tasks demo](/demos/tasks/),
+takes `fill`: it takes the rest of the pane's height and scrolls inside it, its header staying at
+the top, while the pane's toolbars stay put. What stands on the ground and what goes inside what, cards, panes, frames and the links
 between them, is on [Surfaces](/guidelines/foundations/surfaces/). The pull request demo's
 comments, its checks and its reply box are cards on the ground; every block of code in a document
 is a frame ([Long content](/guidelines/patterns/long-content/)).

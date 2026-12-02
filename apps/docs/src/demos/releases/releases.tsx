@@ -596,7 +596,7 @@ export function Releases({
                             defaultEnv={defaultEnv}
                             actions={listActions}
                           />
-                          <div className="flex min-h-0 flex-1 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1 *:data-[slot=table-container]:overflow-auto">
+                          <div className="flex min-h-0 flex-1 flex-col">
                             <ReleaseTable
                               rows={rows}
                               loading={loading}

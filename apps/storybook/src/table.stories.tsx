@@ -16,7 +16,7 @@ import {
 } from "@orz/ui/components/table";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { withWidth } from "./decorators.tsx";
+import { withHeight, withWidth } from "./decorators.tsx";
 
 const ROWS = [
   { name: "@orz/ui", status: "Ready", size: "48 kB" },
@@ -176,12 +176,34 @@ const MANY = Array.from({ length: 40 }, (_, i) => ({
   status: i % 3 === 0 ? "Ready" : "Planned",
 }));
 
-// The table's own container scrolls, as one filling an app's pane does, so its header sticks.
-const inAScroller: Decorator = (Story) => (
-  <div className="flex h-72 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1 *:data-[slot=table-container]:overflow-auto">
-    <Story />
-  </div>
-);
+/**
+ * `fill`, as a table filling an app's pane beside the details of its open row: it takes its box's
+ * height and scrolls inside it, under a header that stays at the top.
+ */
+export const Fill: Story = {
+  args: { fill: true },
+  decorators: [withHeight(288)],
+  render: (args) => (
+    <Table {...args}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {MANY.map((row, i) => (
+          <TableRow key={row.name} aria-current={i === 2 ? "true" : undefined}>
+            <TableCell>
+              <TableRowLink href={`#${row.name}`}>{row.name}</TableRowLink>
+            </TableCell>
+            <TableCell>{row.status}</TableCell>
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  ),
+};
 
 /**
  * A sweep held at the scroller's foot scrolls it on, ticking the rows it brings in; held at its
@@ -189,12 +211,13 @@ const inAScroller: Decorator = (Story) => (
  */
 export const SelectionInScroller: Story = {
   tags: ["edge", "!autodocs"],
-  decorators: [inAScroller],
+  args: { fill: true },
+  decorators: [withHeight(288)],
   render: function Render(args) {
     const selection = useSelection(MANY.map((row) => row.name));
     return (
       <Table {...args} selection={selection}>
-        <TableHeader className="sticky top-0 z-10">
+        <TableHeader>
           <TableRow>
             <TableHead className="w-8">
               <TableHeadSelect />
