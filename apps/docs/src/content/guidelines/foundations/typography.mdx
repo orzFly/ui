@@ -19,8 +19,8 @@ import { TruncatedSubjects } from "../../../examples/typography/truncated-subjec
 import { font } from "../../../sizes.ts";
 
 **Set the interface in `text-ui`, step down to `text-ui-sm` for what is secondary and to
-`text-ui-xs` only for a count or a badge, and up to `text-title` for a title.** Hierarchy comes
-from size, weight and the muted colour together, never from a fifth size.
+`text-ui-xs` only for a badge, and up to `text-title` for a title.** Hierarchy comes from size,
+weight and the muted colour together, never from a fifth size.
 
 <Example of={RunSummary} ground />
 
@@ -36,7 +36,8 @@ the review stops at a readable width however wide the card grows.
 | Body, labels, menu items, button text | `text-ui` | {font("text-ui")}px |
 | A title: a dialog, a sheet or a page's panel | `font-heading text-title font-medium` | {font("text-title")}px |
 | Secondary: a timestamp, a hint, table text, a module's name in its header | `text-ui-sm text-muted-foreground` | {font("text-ui-sm")}px |
-| A count or a badge, and nothing else | `text-ui-xs` | {font("text-ui-xs")}px |
+| A count after a label: a row's, a segment's, a command's | `text-ui-sm text-muted-foreground tabular-nums` | {font("text-ui-sm")}px |
+| A badge, and nothing else | `text-ui-xs` | {font("text-ui-xs")}px |
 | What a user copies or compares: ids, hashes, paths, code | `font-mono` at the size around it, or `text-ui-sm` inline | — |
 
 Running text you write yourself, a docs page or a help topic, is prose and has a scale of its
@@ -48,7 +49,10 @@ own colour until a style's palette gives links one, and a name from code in a se
 `InlineCode`. These docs are set in it; inside a tool, a panel's title is `text-title`. The
 components follow the same scale: `DialogTitle` and `SheetTitle` are
 `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header,
-`font-heading text-ui-sm font-semibold`, and a `Badge` is `text-ui-xs`.
+`font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, and a count after a label is
+a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end,
+`SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own
+colour once it is pressed.
 
 ## Family
 

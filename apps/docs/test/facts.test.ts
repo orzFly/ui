@@ -10,8 +10,10 @@ import {
   themesForStyle,
 } from "@orz/themes";
 import { autoTagColor, TAG_COLORS } from "@orz/ui/components/badge";
+import { SegmentedControlCount } from "@orz/ui/components/segmented-control";
 import { Toaster } from "@orz/ui/components/sonner";
 import { formatTimestampRange } from "@orz/ui/components/timestamp";
+import { ToolbarCount } from "@orz/ui/components/toolbar";
 import { createThemeStore, ThemeProvider, useStyle } from "@orz/ui/theme";
 import { ANSI_PREVIEW_MAX_BYTES } from "@orz/ui-ansi";
 import { CAST_MAX_BYTES } from "@orz/ui-asciinema";
@@ -101,8 +103,27 @@ describe("typography", () => {
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, and a `Badge` is `text-ui-xs`.",
+      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
     );
+  });
+
+  it("draws every count after a label as the scale's count row, the pressed ones in the label's colour", () => {
+    const row = ["text-ui-sm", "text-muted-foreground", "tabular-nums"];
+    for (const [file, slot] of [
+      ["nav-list.tsx", "nav-list-count"],
+      ["tree.tsx", "tree-count"],
+    ]) {
+      expect(classOf(file, `slot:${slot}`).split(" "), slot).toEqual(
+        expect.arrayContaining(row),
+      );
+    }
+    for (const Count of [SegmentedControlCount, ToolbarCount]) {
+      const html = renderToString(createElement(Count, null, 3));
+      const classes = /class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
+      expect(classes, Count.name).toEqual(
+        expect.arrayContaining([...row, "in-aria-pressed:text-[inherit]"]),
+      );
+    }
   });
 
   it("sets a Badge in text-ui-xs", () => {

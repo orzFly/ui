@@ -12,6 +12,7 @@ export const meta = {
   ],
 };
 
+import { CountedViews } from "../../../examples/toolbars/counted-views.tsx";
 import { IssueToolbar } from "../../../examples/toolbars/issue-toolbar.tsx";
 import { ViewAndAlignment } from "../../../examples/toolbars/view-and-alignment.tsx";
 
@@ -32,8 +33,9 @@ back in reverse, so a width always gets the same layout however it was reached.
 
 1. A `ToolbarSpacer` gives up its room, and a `ToolbarSearch` or a `flex` `ToolbarItem` narrows.
 2. On a fine pointer, the words of commands with an icon hide, the lowest `priority` first, every
-   command of a priority at once. The icon stays, and the tooltip says the words. A primary or
-   destructive command keeps its words: what it does is said before it is done.
+   command of a priority at once. The icon stays, and the tooltip says the words; a count stays
+   beside the icon, and the tooltip says it after them. A primary or destructive command keeps its
+   words: what it does is said before it is done.
 3. A `SegmentedControl` becomes a dropdown of its value, and an empty search becomes its icon.
 4. Commands go into the `⋯` menu: the lowest `priority` first; within a priority, those at their
    defaults before those set away from them (a filter in use, a toggle that is on); with a
@@ -94,6 +96,18 @@ Both pick one of a few, and they give way differently.
   until it moves into the menu whole, as radio items under its `label`. With
   `selection="multiple"` each toggle is on or off on its own, bold and italic, and they move as
   check items.
+
+## Counts
+
+<Example of={CountedViews} />
+
+A segment or a command that leads to a number of things, **Open** and **Closed** over a list of
+issues or **Muted** in an inbox, says how many with a `SegmentedControlCount` or a `ToolbarCount`
+after its words, never with the number typed into them. The count is drawn as a row's count is,
+smaller and muted, and in the words' own colour on the segment or the command that is pressed,
+where a muted number would fall below the contrast the words keep. It goes where its segment goes,
+onto the button of the dropdown the run becomes and to the end of its row in that dropdown and in
+the `⋯`, and is read with the words: **Open 12**.
 
 ## Menus, filters and other parts
 
