@@ -197,6 +197,21 @@ describe("a page's Markdown, from the page as the build renders it", () => {
     expect(section(md, "In the demos").trim()).toBe(shown.join("\n"));
   });
 
+  it("keeps a Do or a Don't by its caption, without the stage drawn above it", async () => {
+    const md = section(
+      await markdownOf("/guidelines/patterns/destructive-actions/"),
+      "Do and don't",
+    );
+    expect(md).toContain(
+      "Ask a question that names the thing and the count, and label the button with the same verb: **Delete 3 conversations**.",
+    );
+    expect(md).toContain("**Don't**");
+    // The stages' dialogs, and a row of the trash with its button.
+    expect(md).not.toContain("To keep them, move them back to the inbox");
+    expect(md).not.toContain("This action cannot be undone.");
+    expect(md).not.toContain("Touch sizes for the toolbar icons");
+  });
+
   it("keeps the components a demo is built from", async () => {
     const components = section(
       await markdownOf("/demos/settings/"),

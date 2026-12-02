@@ -9,7 +9,9 @@ export function DoDont({ children }: { children: ReactNode }) {
 
 /**
  * The verdict is a labelled marker, and its colour stays on the label, so a
- * page of pairs does not read as a page of alarms.
+ * page of pairs does not read as a page of alarms. The stage is a picture of
+ * the rule made of a control's words, which would read as the page's own text
+ * in a search excerpt or the Markdown copy, so both take the caption alone.
  */
 function Verdict({
   label,
@@ -30,6 +32,7 @@ function Verdict({
     <figure className="m-0 flex flex-col overflow-hidden rounded-surface border">
       {show !== undefined && (
         <div
+          data-pagefind-ignore
           className={cn(
             "grid flex-1 content-center gap-3 p-5",
             ground && "bg-ground [--background:var(--ground)]",
