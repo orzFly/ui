@@ -1,6 +1,7 @@
 import * as React from "react";
 import { createPortal } from "react-dom";
 
+import { usableViewport } from "../hooks/scroll-insets.ts";
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
@@ -294,41 +295,47 @@ function placesOf(pieces: Range[], region: Element): Places {
 }
 
 /**
- * The action's top and right edge, inside the window: under the selection,
- * over it when the window ends below, and, when neither fits while the
- * selection is in sight, as far down as the window lets it. A selection
- * scrolled out of sight takes it along.
+ * The action's top and right edge, inside the part of the window no sticky
+ * bar covers (`inset`, the page's `scroll-padding`): under the selection,
+ * over it when that part ends below, and, when neither fits while the
+ * selection is in sight, as far down as it lets it. A selection scrolled out
+ * of sight takes it along, out of the window or, `hidden`, under a bar,
+ * which the action is never drawn over.
  */
 function place(
   at: Places,
   size: { width: number; height: number },
   view: { width: number; height: number },
-): { top: number; right: number } {
+  inset: { top: number; bottom: number },
+): { top: number; right: number; hidden: boolean } {
+  const upper = Math.max(EDGE, inset.top);
+  const lower = view.height - Math.max(EDGE, inset.bottom);
   let top = at.below;
-  if (top + size.height > view.height - EDGE) {
-    if (at.above - size.height >= EDGE) top = at.above - size.height;
-    else if (at.bottom > 0 && at.top < view.height) {
-      top = Math.max(
-        EDGE,
-        Math.min(at.below, view.height - EDGE - size.height),
-      );
+  if (top + size.height > lower) {
+    if (at.above - size.height >= upper) top = at.above - size.height;
+    else if (at.bottom > inset.top && at.top < view.height - inset.bottom) {
+      top = Math.max(upper, Math.min(at.below, lower - size.height));
     }
   }
   const right = Math.min(
     Math.max(at.right, size.width + EDGE),
     view.width - EDGE,
   );
-  return { top, right };
+  const hidden =
+    (inset.top > 0 && top < inset.top) ||
+    (inset.bottom > 0 && top + size.height > view.height - inset.bottom);
+  return { top, right, hidden };
 }
 
 /**
  * An action over text the reader selected inside one region (`useSelectionRegion`): a Quote
  * reply, a Comment, a Copy link to here. With a mouse it floats under the selection's last line
  * at the region's right edge, or over its first line when the window ends below it, and stays
- * inside the window; on touch, where the platform's own bubble floats against the selection, it
- * is a bar along the window's foot. It stays away while a drag is still selecting, and when the
- * selection runs out of its region or across two. A press on it keeps the selection it would
- * collapse, so the action still has it.
+ * inside the window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells
+ * them (`useScrollInsets` sets it); on touch, where the platform's own bubble floats against the
+ * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
+ * and when the selection runs out of its region or across two. A press on it keeps the selection
+ * it would collapse, so the action still has it.
  *
  * `children` draws the action from the selection: a `Button`, or several, or `null` for a
  * selection it has nothing for, which brings up nothing at all. It is the only way to the action
@@ -482,12 +489,22 @@ function SelectionAction<T>({
     if (!el || !at) return;
     const box = el.getBoundingClientRect();
     const root = document.documentElement;
-    const { top, right } = place(at, box, {
-      width: root.clientWidth || window.innerWidth,
-      height: root.clientHeight || window.innerHeight,
-    });
+    const usable = usableViewport();
+    const { top, right, hidden } = place(
+      at,
+      box,
+      {
+        width: root.clientWidth || window.innerWidth,
+        height: root.clientHeight || window.innerHeight,
+      },
+      {
+        top: usable.top,
+        bottom: window.innerHeight - usable.top - usable.height,
+      },
+    );
     el.style.top = `${top}px`;
     el.style.left = `${right}px`;
+    el.style.visibility = hidden ? "hidden" : "";
   });
 
   if (shown === null) return null;

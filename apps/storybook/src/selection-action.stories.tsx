@@ -8,10 +8,11 @@ import {
 } from "@orz/ui/components/selection-action";
 import { Textarea } from "@orz/ui/components/textarea";
 import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
+import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
 import { CodeBlock } from "@orz/ui-code";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { TextQuoteIcon } from "lucide-react";
-import { useState } from "react";
+import { MessageSquarePlusIcon, TextQuoteIcon } from "lucide-react";
+import { useRef, useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
 const USAGE = `import {
@@ -62,6 +63,48 @@ function Comment({ comment }: { comment: Comment }) {
     </div>
   );
 }`;
+
+const UNDER_STICKY_BAR = `import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
+
+function Document({ file }: { file: File }) {
+  const bar = useRef<HTMLDivElement>(null);
+  // The bar's height goes into the page's scroll-padding, which the action stays clear of.
+  useScrollInsets({ top: [bar] });
+  const region = useSelectionRegion(file);
+  return (
+    <>
+      <Pane ref={bar} purpose="banner" edge="bottom" className="sticky top-0 z-30">
+        {file.name}
+      </Pane>
+      <Pane purpose="document" asChild>
+        <div ref={region}>{file.body}</div>
+      </Pane>
+      <SelectionAction<File>>
+        {({ range, value, dismiss }) => (
+          <Button size="sm" onClick={() => { comment(value, range); dismiss(); }}>
+            <MessageSquarePlusIcon />
+            Comment
+          </Button>
+        )}
+      </SelectionAction>
+    </>
+  );
+}`;
+
+const PARAGRAPHS = [
+  "A job that fails is tried again after a second, then after two, four and so on, up to a minute between tries.",
+  "Each try runs with the inputs the job was queued with; nothing it wrote on an earlier try is kept.",
+  "After the eighth failure the job is parked rather than tried again, and the dashboard lists it under Stuck.",
+  "A parked job keeps its last error and the log of every try, so the cause can be read without running it again.",
+  "Retrying a parked job by hand starts the count from the beginning, with a second's wait before the first try.",
+  "A job cancelled while it waits for its next try is not tried again and does not count as stuck.",
+  "Workers pick the next job by the time it is due, so a job that waits a minute does not hold up the ones behind it.",
+  "The wait doubles from the last try's start, not its end, so a slow failure does not stretch the schedule.",
+  "Jobs queued with a deadline are parked once the next try would start after it, however many tries are left.",
+  "The schedule is the same for every queue; a queue that needs another one sets its own limit on tries.",
+  "A deploy does not reset the count: a job that failed before it carries on from the try it had reached.",
+  "Every try and its outcome are kept for a week, then only the last one is.",
+];
 
 const meta = {
   title: "ui/SelectionAction",
@@ -200,6 +243,50 @@ export const InShadowRoot: Story = {
             >
               <TextQuoteIcon />
               Quote reply
+            </Button>
+          )}
+        </SelectionAction>
+      </div>
+    );
+  },
+};
+
+/**
+ * The document's bar is sticky, and `useScrollInsets` writes its height into the page's
+ * scroll-padding. Select a few words, then scroll them up under the bar: the action goes under
+ * it with them, never over the bar.
+ */
+export const UnderStickyBar: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: {
+    docs: { source: { code: UNDER_STICKY_BAR, language: "tsx" } },
+  },
+  render: function Render() {
+    const bar = useRef<HTMLDivElement>(null);
+    useScrollInsets({ top: [bar] });
+    const region = useSelectionRegion("retry.md");
+    return (
+      <div className="pb-[100vh]">
+        <Pane
+          ref={bar}
+          purpose="banner"
+          edge="bottom"
+          className="sticky top-0 z-30 flex items-center px-3 py-2"
+        >
+          <span className="font-medium">retry.md</span>
+        </Pane>
+        <Pane purpose="document" asChild>
+          <div ref={region} className="grid gap-3 p-3 text-ui">
+            {PARAGRAPHS.map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+        </Pane>
+        <SelectionAction<string>>
+          {({ dismiss }) => (
+            <Button size="sm" onClick={dismiss}>
+              <MessageSquarePlusIcon />
+              Comment
             </Button>
           )}
         </SelectionAction>

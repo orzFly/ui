@@ -18,6 +18,7 @@ export const meta = {
     "ui/Hooks/useSelection",
     "ui/Hooks/useSweepSelect",
     "ui/SelectionAction",
+    "ui/Hooks/useScrollInsets",
     "ui-content/AttachmentList",
   ],
 };
@@ -210,6 +211,9 @@ this way.
   already.
 - Where a selection inside the region leaves the action nothing to work with, words that map to
   no line it could point at, offer nothing: return `null` rather than a disabled button.
+- On a page with a sticky header or toolbar, declare it with `useScrollInsets`, as the page's own
+  landings need anyway: the floating action then never covers the bar, and a selection scrolled
+  under the bar takes the action under with it.
 - The floating action is a shortcut for a pointer. Where the keyboard needs the action too, keep
   it in the comment's menu as well: selecting text from the keyboard leaves no pointer to press
   it with.

@@ -5,7 +5,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SelectionAction,
   SelectionActionProvider,
@@ -231,6 +231,65 @@ describe("SelectionAction", () => {
       expect(box.style.top).toBe(`${600 - 8 - 28}px`);
       // Its right edge as far right as its width and the gap need.
       expect(box.style.left).toBe(`${120 + 8}px`);
+    });
+
+    describe("under sticky bars, 60 over the page and 100 under it", () => {
+      const root = document.documentElement;
+      beforeEach(() => {
+        root.style.scrollPaddingTop = "60px";
+        root.style.scrollPaddingBottom = "100px";
+      });
+      afterEach(() => {
+        root.style.removeProperty("scroll-padding-top");
+        root.style.removeProperty("scroll-padding-bottom");
+      });
+
+      async function placed(selection: { top: number; bottom: number }) {
+        stage(selection, { top: 0, bottom: 595, right: 700 });
+        mount();
+        const alpha = textOf("first", "p");
+        select(alpha, 0, alpha, 5);
+        // By its slot: the action under a bar is out of reach, its button
+        // with it.
+        return waitFor(() => {
+          const box = document.querySelector<HTMLElement>(
+            "[data-slot=selection-action]",
+          );
+          if (!box?.style.top) throw new Error("not placed");
+          return box;
+        });
+      }
+
+      it("floats under the selection, clear of the bars", async () => {
+        const box = await placed({ top: 100, bottom: 120 });
+        expect(box.style.top).toBe(`${120 + 6}px`);
+        expect(box.style.visibility).toBe("");
+      });
+
+      it("goes under the top bar with a selection scrolled under it", async () => {
+        const box = await placed({ top: 20, bottom: 40 });
+        expect(box.style.top).toBe(`${40 + 6}px`);
+        expect(box.style.visibility).toBe("hidden");
+        expect(action()).toBeNull();
+      });
+
+      it("floats over the selection when the bottom bar covers the room under it", async () => {
+        const box = await placed({ top: 400, bottom: 480 });
+        expect(box.style.top).toBe(`${400 - 6 - 28}px`);
+        expect(box.style.visibility).toBe("");
+      });
+
+      it("stays between the bars when neither place fits", async () => {
+        const box = await placed({ top: 50, bottom: 590 });
+        expect(box.style.top).toBe(`${600 - 100 - 28}px`);
+        expect(box.style.visibility).toBe("");
+      });
+
+      it("goes under the bottom bar with a selection scrolled under it", async () => {
+        const box = await placed({ top: 560, bottom: 580 });
+        expect(box.style.visibility).toBe("hidden");
+        expect(action()).toBeNull();
+      });
     });
 
     describe("with a code block's lines in a shadow root", () => {
