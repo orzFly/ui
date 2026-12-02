@@ -22,6 +22,12 @@ export {
   type PullRequestEvent,
 };
 
+/** The job a run opens on: the failed one, which is why anyone opens a run, else the first. */
+export const FIRST_JOB =
+  CI_RUN.jobs.find((job) => job.status === "failed")?.id ??
+  CI_RUN.jobs[0]?.id ??
+  "";
+
 export interface Commit {
   /** Seven characters, as a forge shows it. */
   hash: string;

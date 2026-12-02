@@ -932,6 +932,70 @@ describe("Tree, scrolled", () => {
       expect(pins()[0]).toEqual({ name: "d0", top: 0 });
     });
 
+    describe("the focus under a pin", () => {
+      const copyOf = (name: string) =>
+        [...document.querySelectorAll("[data-slot=tree-pin]")]
+          .find((el) => el.textContent === name)
+          ?.querySelector("[data-slot=tree-row]");
+      const marked = () =>
+        [...document.querySelectorAll("[data-focus-visible]")].map(
+          (el) => el.textContent,
+        );
+
+      it("shows on the copy covering the branch the keyboard goes to", () => {
+        render(deep());
+        // d0.0.1, row 13 at level 3, stands in the third pin's slot.
+        scrollTo(11 * H);
+        act(() => rowItem(14).focus());
+        key(rowItem(14), "ArrowLeft");
+        expect(document.activeElement).toBe(rowItem(13));
+        expect(layout.state.scrollTop).toBe(11 * H);
+        expect(pins().at(-1)).toEqual({ name: "d0.0.1", top: 20 });
+        expect(copyOf("d0.0.1")?.hasAttribute("data-focus-visible")).toBe(true);
+        expect(marked()).toEqual(["d0.0.1"]);
+        act(() => rowItem(13).blur());
+        expect(marked()).toEqual([]);
+      });
+
+      it("shows on the copy of a branch the keyboard opens in its slot", () => {
+        render(
+          deep({ defaultExpanded: deepIds.filter((id) => id !== "d0.0.1") }),
+        );
+        scrollTo(11 * H);
+        act(() => rowItem(13).focus());
+        expect(pins().map((pin) => pin.name)).toEqual(["d0", "d0.0"]);
+        key(rowItem(13), "ArrowRight");
+        expect(pins().at(-1)).toEqual({ name: "d0.0.1", top: 20 });
+        expect(marked()).toEqual(["d0.0.1"]);
+      });
+
+      it("waits for a key after a press, as the row's own ring does", () => {
+        const matches = Element.prototype.matches;
+        vi.spyOn(Element.prototype, "matches").mockImplementation(function (
+          this: Element,
+          selector: string,
+        ) {
+          return selector === ":focus-visible"
+            ? false
+            : matches.call(this, selector);
+        });
+        render(deep());
+        scrollTo(11 * H);
+        act(() => rowItem(13).focus());
+        expect(marked()).toEqual([]);
+        key(rowItem(13), "Shift");
+        expect(marked()).toEqual(["d0.0.1"]);
+      });
+
+      it("leaves a copy whose row has no focus unmarked", () => {
+        render(deep());
+        scrollTo(11 * H);
+        act(() => rowItem(14).focus());
+        expect(pins()).toHaveLength(3);
+        expect(marked()).toEqual([]);
+      });
+    });
+
     it("pins nothing without stickyBranches", () => {
       render(deep({ stickyBranches: false }));
       scrollTo(25);
@@ -2205,6 +2269,36 @@ describe("Tree, in sections", () => {
         "[data-slot=tree-pin] [data-slot=tree-heading]",
       );
       expect(pinned?.hasAttribute("data-pinned")).toBe(true);
+    });
+
+    describe("with no pins, keeps a section's heading in sight over its first row", () => {
+      it("on Home", () => {
+        render(long());
+        act(() => item("folder a").focus());
+        press("End");
+        expect(layout.state.scrollTop).toBe(303 * H - VIEWPORT);
+        press("Home");
+        expect(focused()).toBe(item("folder a"));
+        expect(layout.state.scrollTop).toBe(0);
+      });
+
+      it("on ↑", () => {
+        render(long());
+        scrollTo(103 * H);
+        act(() => item("b.f.0").focus());
+        press("ArrowUp");
+        expect(focused()).toBe(item("folder b"));
+        expect(layout.state.scrollTop).toBe(101 * H);
+      });
+
+      it("on scrollToItem", () => {
+        const handle = React.createRef<TreeHandle>();
+        render(long({ handle }));
+        act(() => handle.current?.scrollToItem("b.f", "start"));
+        expect(layout.state.scrollTop).toBe(101 * H);
+        act(() => handle.current?.scrollToItem("b.f.0", "start"));
+        expect(layout.state.scrollTop).toBe(103 * H);
+      });
     });
 
     it("takes a drag over a heading into its section", () => {

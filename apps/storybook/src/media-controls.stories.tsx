@@ -105,19 +105,25 @@ export const Buffered: Story = {
   },
 };
 
-/** A mute button and a level slider, from 24rem wide. */
+/** A mute button and a level slider, where the bar has the room for them. */
 export const Volume: Story = {
   args: {
     volume: { level: 0.6, muted: false, onLevel: fn(), onMute: fn() },
   },
 };
 
-/** Below 24rem, volume is one button that opens a vertical slider and the mute button. */
+/**
+ * Narrow, the bar folds rather than run past its end: the volume is one button that opens a
+ * vertical slider and the mute button, the speed and picture in picture go into ⋯ before full
+ * screen, and the length after the time goes last.
+ */
 export const Narrow: Story = {
   args: {
     volume: { level: 0.6, muted: false, onLevel: fn(), onMute: fn() },
+    pictureInPicture: { active: false, onToggle: fn() },
+    fullscreen: { active: false, onToggle: fn() },
   },
-  decorators: [withWidth("max-w-80")],
+  decorators: [withWidth("max-w-72")],
 };
 
 /** A recorded WebM reports no duration until it has been read to the end: the time shows alone. */

@@ -39,15 +39,21 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("useSyntaxTheme", () => {
-  it("keeps pierre's own pair outside any ThemeProvider", () => {
+  it("takes the default theme's pair outside any ThemeProvider, as the page does", () => {
     const { result } = renderHook(() => useSyntaxTheme());
-    expect(result.current).toBe(PIERRE_THEME);
+    expect(result.current).toEqual({
+      light: "orz-default-light",
+      dark: PIERRE_THEME.dark,
+    });
   });
 
-  it("keeps pierre's own pair for the default theme under system", () => {
+  it("takes the default theme's own light syntax, and pierre's dark, under system", () => {
     createStore();
     const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toBe(PIERRE_THEME);
+    expect(result.current).toEqual({
+      light: "orz-default-light",
+      dark: PIERRE_THEME.dark,
+    });
   });
 
   it("fills each slot from its own palette under system", () => {
@@ -77,10 +83,6 @@ describe("useSyntaxTheme", () => {
   });
 
   it("falls back to pierre per slot for a palette with no shiki theme", () => {
-    createStore().setPref({ ui: { theme: "picotera", mode: "system" } });
-    const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
-    expect(result.current).toBe(PIERRE_THEME);
-
     const half: Theme = {
       id: "half",
       label: "Half",
@@ -90,8 +92,8 @@ describe("useSyntaxTheme", () => {
       },
       dark: dracula.dark as NonNullable<Theme["dark"]>,
     };
-    act(() => store.setThemes([half]));
-    act(() => store.setPref({ ui: { theme: "half", mode: "system" } }));
+    createStore([half]).setPref({ ui: { theme: "half", mode: "system" } });
+    const { result } = renderHook(() => useSyntaxTheme(), { wrapper });
     expect(result.current).toEqual({
       light: PIERRE_THEME.light,
       dark: "dracula",
@@ -205,6 +207,10 @@ describe("useSyntaxTheme", () => {
 
 describe("a palette's own syntax theme", () => {
   const names = () => registerCustomTheme.mock.calls.map(([name]) => name);
+  // The tests above picked the default theme before pierre loaded, so its own
+  // light syntax waits in the same queue.
+  const prohibitorum = () =>
+    names().filter((name) => name.startsWith("orz-prohibitorum-"));
 
   it("is handed to pierre by name and registered once", async () => {
     stubOsDark(false);
@@ -219,11 +225,14 @@ describe("a palette's own syntax theme", () => {
     // Picked before pierre loaded: queued, then registered by the loader.
     expect(names()).toEqual([]);
     await loadPierre();
-    expect(names()).toEqual([
+    expect(prohibitorum()).toEqual([
       "orz-prohibitorum-graphite-light",
       "orz-prohibitorum-graphite-dark",
     ]);
-    const [, load] = registerCustomTheme.mock.calls[0];
+    const [, load] =
+      registerCustomTheme.mock.calls.find(
+        ([name]) => name === "orz-prohibitorum-graphite-light",
+      ) ?? [];
     await expect(load()).resolves.toMatchObject({
       name: "orz-prohibitorum-graphite-light",
       type: "light",
@@ -237,7 +246,7 @@ describe("a palette's own syntax theme", () => {
       }),
     );
     expect(result.current.dark).toBe("orz-prohibitorum-graphite-dark");
-    expect(names()).toHaveLength(2);
+    expect(prohibitorum()).toHaveLength(2);
 
     // Picked after pierre loaded: registered at once.
     act(() =>
@@ -246,7 +255,7 @@ describe("a palette's own syntax theme", () => {
       }),
     );
     expect(result.current.light).toBe("orz-prohibitorum-lagoon-light");
-    expect(names()).toEqual([
+    expect(prohibitorum()).toEqual([
       "orz-prohibitorum-graphite-light",
       "orz-prohibitorum-graphite-dark",
       "orz-prohibitorum-lagoon-light",

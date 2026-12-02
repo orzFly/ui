@@ -41,6 +41,7 @@ const meta = {
     trigger: { control: false },
   },
   parameters: {
+    guidelines: "/guidelines/foundations/theming/",
     // Each story but Playground paints the page from a store of its own; in
     // one docs page they would repaint each other.
     docs: { story: { inline: false, iframeHeight: 520 } },
@@ -71,7 +72,7 @@ export const UiAndTerminal: Story = {
 
 /**
  * Custom themes lead the list. "Custom themes…" opens the editor on a new
- * theme, and a row's edit button opens it on that theme; Driftwood's base is
+ * theme, and a row's ✎ opens it on that theme; Driftwood's base is
  * missing, so it is only reachable from the editor's own list.
  */
 export const CustomThemes: Story = {

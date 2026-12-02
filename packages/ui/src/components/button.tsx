@@ -67,7 +67,7 @@ const buttonVariants = cva(
         // its bevel, no border, and the window text whatever colour the
         // line around it is set in.
         outline:
-          "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--card:var(--3d-face)] raymond:[--input:transparent] raymond:text-foreground",
+          "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--card:var(--3d-face)] raymond:[--input:transparent] raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face)",
         secondary: SECONDARY,
         // A ghost button is bare until the pointer comes to it, then a key as
         // an outline button is, and held down it sinks as one does. One that

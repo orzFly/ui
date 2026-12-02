@@ -111,6 +111,30 @@ function AttachmentRow({
   const Icon = fileIcon(item);
   const icon = <Icon className="size-4 shrink-0 text-muted-foreground" />;
   const selected = selection?.isSelected(item.key) ?? false;
+  const rowClass = cn(
+    "flex min-w-0 flex-1 items-center gap-2 py-2 text-ui",
+    !selection && "pl-3",
+  );
+  const label = (
+    <>
+      {!selection && icon}
+      <span className="truncate font-medium hover:underline">{item.name}</span>
+      {item.size !== undefined && (
+        <span className="ml-auto shrink-0 text-ui-sm text-muted-foreground">
+          {formatSize(item.size)}
+        </span>
+      )}
+      {/* Hidden below `sm`: the whole section is ~360px there, and a third
+          right-hand column would eat the filename, which is the one thing on
+          the row nothing else replaces. */}
+      {item.createdAt !== undefined && (
+        <Timestamp
+          value={item.createdAt}
+          className="hidden shrink-0 text-ui-sm text-muted-foreground sm:inline"
+        />
+      )}
+    </>
+  );
   return (
     <li
       data-sweep-key={selection ? String(item.key) : undefined}
@@ -147,38 +171,31 @@ function AttachmentRow({
           />
         </label>
       )}
-      <a
-        href={href === "" ? undefined : href}
-        className={cn(
-          "flex min-w-0 flex-1 items-center gap-2 py-2 text-ui",
-          !selection && "pl-3",
-        )}
-        onClick={(e) => {
-          if (viewer !== null && canPreview && isPlainClick(e)) {
-            e.preventDefault();
-            viewer.open(items, index);
-          }
-        }}
-      >
-        {!selection && icon}
-        <span className="truncate font-medium hover:underline">
-          {item.name}
-        </span>
-        {item.size !== undefined && (
-          <span className="ml-auto shrink-0 text-ui-sm text-muted-foreground">
-            {formatSize(item.size)}
-          </span>
-        )}
-        {/* Hidden below `sm`: the whole section is ~360px there, and
-            a third right-hand column would eat the filename, which is
-            the one thing on the row nothing else replaces. */}
-        {item.createdAt !== undefined && (
-          <Timestamp
-            value={item.createdAt}
-            className="hidden shrink-0 text-ui-sm text-muted-foreground sm:inline"
-          />
-        )}
-      </a>
+      {href === "" && viewer !== null && canPreview ? (
+        // An anchor with nowhere to point has no role and no place in the
+        // Tab order, so a file opened only in the viewer would be the
+        // mouse's alone.
+        <button
+          type="button"
+          className={cn(rowClass, "cursor-pointer text-left")}
+          onClick={() => viewer.open(items, index)}
+        >
+          {label}
+        </button>
+      ) : (
+        <a
+          href={href === "" ? undefined : href}
+          className={rowClass}
+          onClick={(e) => {
+            if (viewer !== null && canPreview && isPlainClick(e)) {
+              e.preventDefault();
+              viewer.open(items, index);
+            }
+          }}
+        >
+          {label}
+        </a>
+      )}
       {item.url !== undefined && (
         <Button
           asChild
@@ -269,11 +286,13 @@ function AttachmentThumbnail({
 }
 
 /**
- * A list of files. Every row is a real link (so copy-link and middle-click
- * keep working), pointing at the provider's `viewHref` — hence the separate
- * download icon, which is the only way left to save a viewable file. A plain
- * click on anything previewable is hijacked into the viewer, anything else
- * falls through to the browser. The viewer pages across the whole list.
+ * A list of files. Every row with an address is a real link (so copy-link and
+ * middle-click keep working), pointing at the provider's `viewHref` — hence
+ * the separate download icon, which is the only way left to save a viewable
+ * file. A plain click on anything previewable is hijacked into the viewer,
+ * anything else falls through to the browser; a previewable row with no
+ * address is a button that opens the viewer. The viewer pages across the
+ * whole list.
  */
 export function AttachmentList({
   items,

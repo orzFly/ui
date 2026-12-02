@@ -209,9 +209,7 @@ function Invitations() {
           <h3>Invitations</h3>
         </CardTitle>
         <CardAction>
-          <HeaderLink
-            to={{ workspace: ws.id, section: "members", tab: "invitations" }}
-          >
+          <HeaderLink to={{ workspace: ws.id, section: "members" }}>
             All {ws.invitations.length}
           </HeaderLink>
         </CardAction>
@@ -265,10 +263,16 @@ function MembersByRole() {
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ul className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2">
+        <ul className="grid grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-2 touch:gap-y-0">
           {ROLES.map((role) => (
-            <li key={role} className="col-span-full grid grid-cols-subgrid">
-              <TextLink asChild className="font-normal">
+            <li
+              key={role}
+              className="col-span-full grid grid-cols-subgrid items-center touch:min-h-touch"
+            >
+              <TextLink
+                asChild
+                className="relative font-normal touch:hit-area-inline"
+              >
                 <PlaceLink to={{ workspace: ws.id, section: "members", role }}>
                   {ROLE_LABEL[role]}
                 </PlaceLink>

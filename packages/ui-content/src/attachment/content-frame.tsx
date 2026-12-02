@@ -12,7 +12,8 @@ import * as React from "react";
 /**
  * The edge around a block in a document: a `Frame`, whose lid is its `ContentHeader` and whose
  * foot is its cut bar; the content runs edge to edge between them. Under raymond a sunken well in
- * the window colour, handed down as the ground.
+ * the window colour, handed down as the ground; a block with a ground of its own, such as a
+ * terminal's, sets it under `raymond:` too, or the well's colour wins.
  */
 export function ContentFrame({
   className,

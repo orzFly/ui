@@ -11,10 +11,11 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import { ArchiveIcon, Trash2Icon } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 type Folder = "inbox" | "archive" | "trash" | "gone";
+type Move = "archive" | "trash";
 
 const THREADS = INBOX_THREADS.filter(({ folder }) => folder === undefined)
   .slice(0, 4)
@@ -30,23 +31,44 @@ export function DeleteWithUndo() {
   const [confirming, setConfirming] = useState(false);
   // Kept apart from `confirming` so the dialog keeps its title while it fades out.
   const [deleting, setDeleting] = useState<typeof THREADS>([]);
+  const inbox = threads.filter(({ folder }) => folder === "inbox");
+  const trash = threads.filter(({ folder }) => folder === "trash");
+  // A row's button goes with its row, focus and all: the same button on the row now in its
+  // place takes the focus, else the one on the row before it, else the empty inbox.
+  const inboxList = useRef<HTMLDivElement>(null);
+  const place = useRef<{ row: number; action: Move } | null>(null);
+  useLayoutEffect(() => {
+    const kept = place.current;
+    place.current = null;
+    if (!kept || !inboxList.current) return;
+    const rows = inboxList.current.querySelectorAll("li");
+    const row = rows[Math.min(kept.row, rows.length - 1)];
+    const target = row
+      ? row.querySelector<HTMLElement>(`[data-action=${kept.action}]`)
+      : inboxList.current.querySelector<HTMLElement>("[data-slot=empty-state]");
+    target?.focus();
+  });
   const fileAs = (id: string, folder: Folder) =>
     setThreads((list) =>
       list.map((thread) => (thread.id === id ? { ...thread, folder } : thread)),
     );
-  const move = (id: string, to: "archive" | "trash") => {
+  const move = (id: string, to: Move, button: HTMLElement) => {
+    if (document.activeElement === button) {
+      place.current = {
+        row: inbox.findIndex((thread) => thread.id === id),
+        action: to,
+      };
+    }
     fileAs(id, to);
     toast(`Conversation ${MOVED[to]}`, {
       action: { label: "Undo", onClick: () => fileAs(id, "inbox") },
     });
   };
-  const inbox = threads.filter(({ folder }) => folder === "inbox");
-  const trash = threads.filter(({ folder }) => folder === "trash");
   const one = deleting.length === 1;
   return (
     <TooltipProvider>
-      <div className="grid gap-3">
-        <List purpose="collection">
+      <div className="grid grid-cols-1 gap-3">
+        <List ref={inboxList} purpose="collection">
           {inbox.length > 0 ? (
             <ul>
               {inbox.map(({ id, subject }) => (
@@ -61,7 +83,10 @@ export function DeleteWithUndo() {
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Archive “${subject}”`}
-                          onClick={() => move(id, "archive")}
+                          data-action="archive"
+                          onClick={(event) =>
+                            move(id, "archive", event.currentTarget)
+                          }
                         >
                           <ArchiveIcon />
                         </Button>
@@ -74,7 +99,10 @@ export function DeleteWithUndo() {
                           variant="ghost"
                           size="icon-xs"
                           aria-label={`Delete “${subject}”`}
-                          onClick={() => move(id, "trash")}
+                          data-action="trash"
+                          onClick={(event) =>
+                            move(id, "trash", event.currentTarget)
+                          }
                         >
                           <Trash2Icon />
                         </Button>
@@ -86,7 +114,11 @@ export function DeleteWithUndo() {
               ))}
             </ul>
           ) : (
-            <EmptyState title="Nothing in Inbox" className="py-2">
+            <EmptyState
+              title="Nothing in Inbox"
+              tabIndex={-1}
+              className="py-2 outline-none"
+            >
               New mail lands here. Archive what you have dealt with.
             </EmptyState>
           )}

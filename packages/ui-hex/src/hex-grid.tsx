@@ -99,7 +99,7 @@ export interface HexViewProps {
   /**
    * The view's edge: a border and rounded corners, and under raymond a sunken well. Default true;
    * false inside a surface that frames it already, where the view takes the surface's whole
-   * width, its column labels too, and draws its focus as a ring inside its edge.
+   * width and draws its focus as a ring inside its edge.
    */
   frame?: boolean;
   /**

@@ -58,19 +58,5 @@ const configTheme = Prec.highest(
   }),
 );
 
-// The shell's prose niceties would "correct" keys and values.
-const codeInput = Prec.highest(
-  EditorView.contentAttributes.of({
-    spellcheck: "false",
-    autocapitalize: "off",
-    autocorrect: "off",
-  }),
-);
-
 /** What a config file adds to the CodeEditor shell; built once, as CodeEditor reconfigures on a new one. */
-export const configExtensions = [
-  lineNumbers(),
-  problemField,
-  codeInput,
-  configTheme,
-];
+export const configExtensions = [lineNumbers(), problemField, configTheme];

@@ -157,6 +157,18 @@ describe("stories", () => {
       }
     }
   });
+
+  it("link back when a guideline page lists them", () => {
+    const listed = new Set(
+      pages
+        .filter((page) => page.route.startsWith("/guidelines/"))
+        .flatMap((page) => page.meta.api ?? []),
+    );
+    const unlinked = stories
+      .filter(({ text, title }) => listed.has(title) && !text.match(GUIDELINES))
+      .map(({ file }) => file);
+    expect(unlinked).toEqual([]);
+  });
 });
 
 describe("examples", () => {

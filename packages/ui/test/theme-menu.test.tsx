@@ -92,13 +92,13 @@ function open(slot: "ui" | "terminal" = "ui") {
 }
 
 function list() {
-  return screen.getByRole("listbox", { name: /^(Terminal )?[Tt]hemes$/ });
+  return screen.getByRole("tree", { name: /^(Terminal )?[Tt]hemes$/ });
 }
 
 /** The main list's rows, by visible text. */
 function rows(): string[] {
   return within(list())
-    .queryAllByRole("option")
+    .queryAllByRole("treeitem")
     .map((el) => el.textContent ?? "");
 }
 
@@ -120,7 +120,7 @@ function groupRows(name: string): string[] {
     );
   if (!group) throw new Error(`no group ${name}`);
   return within(group)
-    .getAllByRole("option")
+    .getAllByRole("treeitem")
     .map((el) => el.textContent ?? "");
 }
 
@@ -139,7 +139,7 @@ function key(k: string) {
 
 function row(text: string) {
   const found = within(list())
-    .getAllByRole("option")
+    .getAllByRole("treeitem")
     .find((el) => el.textContent === text);
   if (!found) throw new Error(`no row ${text}`);
   return found;
@@ -149,6 +149,10 @@ function row(text: string) {
 const settle = () => act(() => vi.advanceTimersByTime(80));
 /** What a pointer waits on one place before the first preview. */
 const dwell = () => act(() => vi.advanceTimersByTime(500));
+
+/** A custom row's ✎, which is no button. */
+const editOf = (el: HTMLElement) =>
+  el.querySelector<HTMLElement>('[data-slot="theme-menu-edit"]');
 
 /** A row's ☀ or ☾ mark. */
 function markOf(el: HTMLElement, side: "light" | "dark") {
@@ -877,8 +881,12 @@ describe("ThemeMenu: variants", () => {
     expect(variants).toContain("Frappé");
     expect(variants).not.toContain("AMOLED");
     expect(rows()).not.toContain("Graphite");
-    expect(row("Catppuccin").getAttribute("aria-expanded")).toBe("true");
-    expect(row("Tessera").getAttribute("aria-expanded")).toBe("false");
+    // By the state, which Testing Library refuses on a role without it.
+    const expanded = (open: boolean) =>
+      within(list()).getAllByRole("treeitem", { expanded: open });
+    expect(expanded(true)).toHaveLength(1);
+    expect(expanded(true)[0]).toBe(row("Catppuccin"));
+    expect(expanded(false)).toContain(row("Tessera"));
     // The check is the variant's while the variant shows, the theme's once
     // its variants are closed.
     expect(highlighted()).toBe("Frappé");
@@ -898,7 +906,8 @@ describe("ThemeMenu: variants", () => {
     expect(rows()).not.toContain("Mocha");
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
     expect(around("Catppuccin", "Gruvbox")).toContain("Mocha");
-    expect(screen.getAllByRole("listbox")).toHaveLength(1);
+    expect(screen.getAllByRole("tree")).toHaveLength(1);
+    expect(screen.queryByRole("listbox")).toBeNull();
     expect(themes.getPref().ui).toEqual(PLAIN.ui);
     fireEvent.click(chevronOf(row("Catppuccin")) as HTMLElement);
     expect(rows()).not.toContain("Mocha");
@@ -1098,14 +1107,14 @@ describe("ThemeMenu: trigger", () => {
 });
 
 describe("ThemeMenu: onCustomize", () => {
-  it("has no Custom themes… row and no edit buttons without it", () => {
+  it("has no Custom themes… row and no edit marks without it", () => {
     setup({ customs: [sunrise] });
     open();
     expect(rows()).not.toContain("Custom themes…");
-    expect(screen.queryByRole("button", { name: "Edit Sunrise" })).toBeNull();
+    expect(editOf(row("Sunrise"))).toBeNull();
   });
 
-  it("opens the editor from the last row, and from a custom row's edit button", () => {
+  it("opens the editor from the last row, and from a custom row's edit mark", () => {
     const onCustomize = vi.fn();
     const themes = setup({ customs: [sunrise], onCustomize });
     open();
@@ -1116,11 +1125,22 @@ describe("ThemeMenu: onCustomize", () => {
     expect(onCustomize).toHaveBeenLastCalledWith(undefined, "ui");
 
     open();
-    fireEvent.pointerMove(row("Sunrise"));
-    settle();
-    const edit = screen.getByRole("button", { name: "Edit Sunrise" });
-    // A Button, so it takes the style's xs size and a touch hit area.
-    expect(edit.dataset.size).toBe("icon-xs");
+    const edit = editOf(row("Sunrise")) as HTMLElement;
+    // No button inside the option, whose children are presentational.
+    expect(edit.tagName).toBe("SPAN");
+    expect(edit.getAttribute("aria-hidden")).toBe("true");
+    expect(within(row("Sunrise")).queryByRole("button")).toBeNull();
+    const classes = edit.className.split(/\s+/);
+    // A button's look, so it takes the style's xs size and a touch hit area.
+    expect(classes).toContain("size-control-xs");
+    // Hidden only where a pointer can hover onto the row to bring it up.
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "can-hover:invisible",
+        "can-hover:group-data-highlighted/option:visible",
+      ]),
+    );
+    expect(classes).not.toContain("invisible");
     // With no size of its own: the row's sizing leaves the button's alone.
     expect(edit.querySelector("svg")?.getAttribute("class")).not.toMatch(
       /size-/,
@@ -1143,9 +1163,7 @@ describe("ThemeMenu: onCustomize", () => {
     expect(onCustomize).toHaveBeenLastCalledWith(undefined, "terminal");
 
     open("terminal");
-    fireEvent.pointerMove(row("Dusk"));
-    settle();
-    fireEvent.click(screen.getByRole("button", { name: "Edit Dusk" }));
+    fireEvent.click(editOf(row("Dusk")) as HTMLElement);
     expect(onCustomize).toHaveBeenLastCalledWith("custom-dusk", "terminal");
   });
 

@@ -66,6 +66,32 @@ export interface OverflowResult {
   breaks: string[];
 }
 
+/** The ⋯, or a part by its id; `null`, the row's first element that takes the focus. */
+type FocusRescue = { to: "trigger" } | { to: "part"; id: string | null };
+
+/** What takes the focus from a script, a roving item's `tabindex="-1"` included. */
+const FOCUSABLE =
+  'a[href], button, input, select, textarea, [tabindex], [contenteditable="true"]';
+
+/** Can take the focus where it stands: drawn, in no `inert` element and not disabled. */
+function takesFocus(el: Element): el is HTMLElement {
+  if (!(el instanceof HTMLElement) || !el.isConnected) return false;
+  if (!el.matches(FOCUSABLE) || el.matches(":disabled")) return false;
+  if (el.closest("[inert]")) return false;
+  for (let at: Element | null = el; at; at = at.parentElement)
+    if (getComputedStyle(at).display === "none") return false;
+  return true;
+}
+
+/** `el`, or the first element in it that can take the focus. */
+function focusableIn(el: Element | null | undefined): HTMLElement | null {
+  if (!el) return null;
+  if (takesFocus(el)) return el;
+  for (const each of el.querySelectorAll(FOCUSABLE))
+    if (takesFocus(each)) return each;
+  return null;
+}
+
 export interface OverflowCloseOptions {
   /**
    * Whether closing the ⋯ menu hands the focus back to its button, as it
@@ -113,8 +139,20 @@ export abstract class OverflowStore<
   overflowOpen = false;
   /** The next close of the ⋯ menu leaves the focus where it is. */
   keepFocusOnClose = false;
-  /** The focus was in a part that just went to the menu: the ⋯ takes it. */
-  rescueFocus = false;
+  /**
+   * Where the focus goes once the layout just solved is drawn, if drawing it
+   * took the focus away: the ⋯, when the part holding it went into the menu
+   * or the ⋯ holding it is drawn anew; or a part back from the menu, when
+   * the ⋯ holding it went.
+   */
+  private rescue: FocusRescue | null = null;
+  /**
+   * The parts in the ⋯ menu as it last closed, nearest the ⋯ first
+   * (`byNearness`), read while the ⋯ still stood where it did. The row may
+   * be solved again before the menu hands the focus back (an item that
+   * cleared a filter or hid a panel beside the row), the ⋯ gone by then.
+   */
+  private closedWith: readonly string[] = [];
   readonly triggerRef: React.RefObject<HTMLButtonElement | null> = {
     current: null,
   };
@@ -143,6 +181,7 @@ export abstract class OverflowStore<
   setOverflowOpen(open: boolean) {
     if (this.overflowOpen === open) return;
     this.overflowOpen = open;
+    if (!open) this.closedWith = this.byNearness(this.result.overflow);
     this.emit();
   }
 
@@ -328,21 +367,121 @@ export abstract class OverflowStore<
       if (coarseChanged) this.emit();
       return;
     }
-    const active = document.activeElement;
-    if (active && row.contains(active)) {
-      for (const id of next.overflow) {
-        if (this.viewOf(id) === "overflow") continue;
-        if (this.records.get(id)?.el?.contains(active)) this.rescueFocus = true;
-      }
-    }
+    this.noteFocus(next, row);
+    const was = this.result;
     this.result = next;
     this.solved(next, width);
     if (next.overflow.length === 0 && !this.keepsMenu()) {
+      if (this.overflowOpen) this.closedWith = this.byNearness(was.overflow);
       this.overflowOpen = false;
     }
     this.menuVersion++;
     this.markRelayout();
     this.emit();
+  }
+
+  /**
+   * Notes where the focus goes if drawing `next` takes it away: from a part
+   * going into the menu, from the ⋯ drawn anew, or from the ⋯ going once
+   * nothing is folded. The menu hands on its own (`handFocusFromMenu`).
+   */
+  private noteFocus(next: R, row: HTMLElement) {
+    const active = document.activeElement;
+    if (!active || active === document.body) return;
+    if (row.contains(active)) {
+      for (const id of next.overflow) {
+        if (this.viewOf(id) === "overflow") continue;
+        if (this.records.get(id)?.el?.contains(active)) {
+          this.rescue = { to: "trigger" };
+          return;
+        }
+      }
+    }
+    if (this.triggerRef.current?.contains(active) !== true) return;
+    if (next.overflow.length > 0 || this.keepsMenu()) {
+      // The ⋯ stays, though it may be drawn anew in another place.
+      this.rescue = { to: "trigger" };
+      return;
+    }
+    const back = this.result.overflow.filter(
+      (id) => !next.overflow.includes(id),
+    );
+    this.rescue = { to: "part", id: this.rescueTarget(this.byNearness(back)) };
+  }
+
+  /**
+   * Parts, given in row order, from the nearest the ⋯ to the farthest: those
+   * before it from the last, then those after it from the first. A ⋯ not
+   * drawn has them all before it.
+   */
+  private byNearness(ids: readonly string[]): string[] {
+    const trigger = this.triggerRef.current;
+    const before: string[] = [];
+    const after: string[] = [];
+    for (const id of ids) {
+      const el = this.records.get(id)?.el;
+      if (
+        trigger?.isConnected &&
+        el?.isConnected &&
+        trigger.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING
+      )
+        after.push(id);
+      else before.unshift(id);
+    }
+    return [...before, ...after];
+  }
+
+  /**
+   * Of the parts back from the menu as the ⋯ goes, nearest it first, the one
+   * that takes the focus the ⋯ held: the nearest still drawn, the one
+   * standing where it stood if that one is.
+   */
+  protected rescueTarget(back: readonly string[]): string | null {
+    return back.find((id) => this.records.get(id)?.el?.isConnected) ?? null;
+  }
+
+  /**
+   * Once the layout is drawn, hands the focus on as `rescue` says, if drawing
+   * it took the focus away: to the body, or into an inert element. A focus
+   * put anywhere else since stays where it is.
+   */
+  handFocus() {
+    const rescue = this.rescue;
+    this.rescue = null;
+    if (!rescue) return;
+    const active = document.activeElement;
+    const lost =
+      active === null ||
+      active === document.body ||
+      !active.isConnected ||
+      active.closest("[inert]") !== null;
+    if (lost) this.rescueElement(rescue)?.focus({ preventScroll: true });
+  }
+
+  /**
+   * As the menu, gone, would hand the focus on the body back to the ⋯: when
+   * the ⋯ has gone or turned inert since the menu closed, nothing left in
+   * it, the part back from the menu nearest where it stood takes the focus
+   * instead. Whether one did.
+   */
+  handFocusFromMenu(): boolean {
+    const trigger = this.triggerRef.current;
+    if (trigger !== null && takesFocus(trigger)) return false;
+    const back = this.closedWith.filter(
+      (id) => !this.result.overflow.includes(id),
+    );
+    const target = this.rescueElement({
+      to: "part",
+      id: this.rescueTarget(back),
+    });
+    target?.focus({ preventScroll: true });
+    return target !== null;
+  }
+
+  private rescueElement(rescue: FocusRescue): HTMLElement | null {
+    if (rescue.to === "trigger") return focusableIn(this.triggerRef.current);
+    const part = rescue.id === null ? null : this.records.get(rescue.id)?.el;
+    return focusableIn(part) ?? focusableIn(this.row);
   }
 
   /** The layout for this width: the component's step table and row width. */

@@ -152,7 +152,7 @@ function box(text: string, options: Options = {}): Box {
   let type = TEXT.sm;
   for (const utility of applying(text, options)) {
     const [, name = "", value = ""] =
-      /^(min-h|min-w|h|w|size|py|gap|text)-(.+)$/.exec(utility) ?? [];
+      /^(min-h|min-w|h|w|size|py|gap-y|gap|text)-(.+)$/.exec(utility) ?? [];
     // `w-full`, `h-px` and the like size by their container, not by a step.
     const length = spacing(value);
     if (utility === "border") border = 1;
@@ -166,7 +166,7 @@ function box(text: string, options: Options = {}): Box {
     else if (name === "min-h") min = length;
     else if (name === "min-w") minWide = length;
     else if (name === "py") padding = length;
-    else if (name === "gap") gap = length;
+    else if (name === "gap" || name === "gap-y") gap = length;
   }
   const [font, line] = type ?? [14, 20];
   const drawn = Math.max(height ?? line + 2 * padding + 2 * border, min);
@@ -213,7 +213,7 @@ export const hit = (text: string, options?: Options) =>
 export const font = (text: string, options?: Options) =>
   box(text, options).font;
 
-/** The `gap` in px. */
+/** The gap between rows (`gap-*` or `gap-y-*`) in px. */
 export function gap(text: string, options?: Options): number {
   const found = box(text, options).gap;
   if (found === null) throw new Error(`no gap in "${text}"`);

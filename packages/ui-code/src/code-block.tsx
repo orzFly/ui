@@ -1176,7 +1176,13 @@ export function PatchFiles({
   }, [patches, messages, collapsedFiles, patchGeneration, messageGeneration]);
   const [degraded, setDegraded] = useState(false);
   const warned = useRef(false);
+  const unlistenPointer = useRef<(() => void) | null>(null);
   const containerRef = useCallback((node: HTMLDivElement | null) => {
+    // settling() and pierre pass this ref on and drop a cleanup it returns,
+    // so the listener goes here, when the node is replaced or gone (null):
+    // it holds the node, and with it the whole diff DOM.
+    unlistenPointer.current?.();
+    unlistenPointer.current = null;
     if (node === null) return;
     DEGRADE_HANDLERS.set(node, () => {
       if (!warned.current) {
@@ -1195,12 +1201,15 @@ export function PatchFiles({
       );
     readHeader();
     const pointer = window.matchMedia?.("(pointer: coarse)");
-    pointer?.addEventListener("change", readHeader);
-    return () => pointer?.removeEventListener("change", readHeader);
+    if (pointer == null) return;
+    pointer.addEventListener("change", readHeader);
+    unlistenPointer.current = () =>
+      pointer.removeEventListener("change", readHeader);
   }, []);
-  if (degraded) return <PlainCodeFallback contents={text} />;
+  if (degraded)
+    return <PlainCodeFallback contents={text} className={className} />;
   return (
-    <CodeViewBoundary contents={text}>
+    <CodeViewBoundary contents={text} className={className}>
       <LazyCodeView
         fallback={<LoadingCodeFallback contents={text} className={className} />}
         ref={viewRef}

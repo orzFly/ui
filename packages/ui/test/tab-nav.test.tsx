@@ -244,6 +244,52 @@ describe("TabNav", () => {
     expect(document.activeElement).toBe(more());
   });
 
+  it("hands the focus the ⋯ held to the link where it stood once nothing is folded", async () => {
+    render(<Sections />);
+    await settle();
+    await layout.resize(120);
+    act(() => more().focus());
+    await layout.resize(1000);
+    expect(more()).toHaveProperty("inert", true);
+    expect(document.activeElement).toBe(link("Settings"));
+  });
+
+  it("hands the focus in the open menu to a link once nothing is folded", async () => {
+    render(<Sections />);
+    await settle();
+    await layout.resize(120);
+    await openMenu();
+    expect(screen.getByRole("menu").contains(document.activeElement)).toBe(
+      true,
+    );
+    await layout.resize(1000);
+    // Radix hands the focus back a task after the menu has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(link("Settings"));
+  });
+
+  it("hands the focus to a link once a link chosen in the menu has made room for every link", async () => {
+    render(
+      <Sections
+        onClick={(event) => {
+          event.preventDefault();
+          // A panel beside it closes: the row is solved as the menu closes.
+          layout.setWidth(1000);
+        }}
+      />,
+    );
+    await settle();
+    await layout.resize(120);
+    const rows = await openMenu();
+    fireEvent.click(rows[1] as HTMLElement);
+    // Radix hands the focus back a task after the menu has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(more()).toHaveProperty("inert", true);
+    expect(document.activeElement).toBe(link("Settings"));
+  });
+
   it("sizes its box from its links once measured", async () => {
     render(<Sections />);
     await settle();

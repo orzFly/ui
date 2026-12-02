@@ -96,6 +96,41 @@ describe("HighlightedInput", () => {
     expect(mirror.className).not.toContain("[&_span]:text-transparent");
   });
 
+  it("marks an invalid or disabled input on the frame, where it shows", () => {
+    // The input is transparent and the mirror paints its text, so a state
+    // drawn on the input alone neither rings the field nor fades the text.
+    const utils = render(
+      <HighlightedInput
+        value="from:ci"
+        onValueChange={() => {}}
+        render={render1}
+        aria-label="Search"
+        aria-invalid
+        disabled
+      />,
+    );
+    const frame = utils.container.querySelector(
+      "[data-slot=highlighted-input]",
+    ) as HTMLElement;
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    expect(frame.querySelector("[aria-invalid=true]")).toBe(input);
+    expect(input.disabled).toBe(true);
+    for (const cls of [
+      "has-aria-invalid:border-destructive",
+      "has-aria-invalid:ring-1",
+      "has-aria-invalid:ring-destructive",
+      "has-[input:disabled]:cursor-not-allowed",
+      "has-[input:disabled]:opacity-50",
+      "raymond:has-[input:disabled]:opacity-100",
+      // Each of the mirror's spans sets its own colour.
+      "raymond:has-[input:disabled]:[&_span]:text-(--3d-shadow)",
+    ]) {
+      expect(frame.className.split(" ")).toContain(cls);
+    }
+    // Faded once, by the frame.
+    expect(input.className).not.toContain("disabled:opacity-50");
+  });
+
   it("leaves the selection to the page's own, which colours the text it covers", () => {
     expect(mount().input.className).not.toContain("selection:");
   });

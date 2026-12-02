@@ -137,10 +137,14 @@
   min-height: 0;
 }
 
+/* The labels' band runs out over the scroller's padding, to the view's edge
+   as the status bar under it does, or to the scroll bar. */
 .orz-hex-header {
   position: sticky;
   top: 0;
   z-index: 3;
+  margin-inline: -0.625rem;
+  padding-inline: 0.625rem;
   background: var(--muted);
   color: var(--hex-label);
 }
@@ -525,23 +529,13 @@
   }
 }
 
-/* The column labels are a list view's header: black on a raised band, run
-   out over the scroller's padding to the well's edges. */
+/* The column labels are a list view's header: black on a raised band. */
 .orz-hex-header {
   @variant raymond {
-    margin-inline: -0.625rem;
-    padding-inline: 0.625rem;
     background: var(--3d-face);
     box-shadow: var(--shadow-raised);
     color: var(--foreground);
   }
-}
-/* Framed by a surface, under every style, the labels' band runs out over the
-   scroller's padding to the surface's edges, as the view meets them. Here,
-   after the rule above, for the order of their specificity. */
-.orz-hex[data-frame="none"] .orz-hex-header {
-  margin-inline: -0.625rem;
-  padding-inline: 0.625rem;
 }
 .orz-hex-encoding {
   @variant raymond {

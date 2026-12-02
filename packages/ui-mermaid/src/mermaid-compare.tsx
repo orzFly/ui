@@ -89,7 +89,7 @@ export function MermaidCompare({
           content: (
             <div className="grid gap-1.5 p-3">
               {result?.ok === false && (
-                <ErrorLine error={result.error} className="border-t-0 px-0" />
+                <ErrorLine error={result.error} className="border-b-0 px-0" />
               )}
               <CodeBlock filename={filename} contents={source} copy={false} />
             </div>
@@ -148,8 +148,8 @@ export function MermaidCompare({
             sourceDiff
           ) : neither ? (
             <>
-              {sourceDiff}
               {next?.ok === false && <ErrorLine error={next.error} />}
+              {sourceDiff}
             </>
           ) : undefined
         }

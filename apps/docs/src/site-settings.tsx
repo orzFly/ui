@@ -1,3 +1,5 @@
+import { InfoPopover } from "@orz/ui/components/info-popover";
+import { Kbd } from "@orz/ui/components/kbd";
 import { Label } from "@orz/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import { Separator } from "@orz/ui/components/separator";
@@ -17,19 +19,15 @@ export function StyleSetting() {
   return (
     <>
       <div className="grid gap-3 py-3">
-        <div className="grid gap-1">
+        <div className="flex items-center gap-1">
           <Label id="settings-style">Style</Label>
-          <p
-            id="settings-style-description"
-            className="text-muted-foreground text-prose-sm"
-          >
+          <InfoPopover label="About style">
             How every part of the site is drawn: its corners, edges, type and
             spacing. Each style has its own themes, in the top bar's menu.
-          </p>
+          </InfoPopover>
         </div>
         <RadioGroup
           aria-labelledby="settings-style"
-          aria-describedby="settings-style-description"
           value={committed}
           onValueChange={setStyle}
         >
@@ -52,23 +50,18 @@ export function CharacterKeysSetting() {
   return (
     <>
       <div className="flex items-center justify-between gap-4 py-3">
-        <div className="grid gap-1">
+        <div className="flex items-center gap-1">
           <Label htmlFor="settings-character-keys">Character keys</Label>
-          <p
-            id="settings-character-keys-description"
-            className="text-muted-foreground text-prose-sm"
-          >
-            Press <kbd className="font-mono">/</kbd> to search the docs, and
-            single keys such as <kbd className="font-mono">E</kbd> to archive in
-            the Mail demo. Turn them off if keys you did not mean to press —
-            from speech input, say — keep acting.
-          </p>
+          <InfoPopover label="About character keys">
+            Press <Kbd>/</Kbd> to search the docs, and single keys such as{" "}
+            <Kbd>E</Kbd> to archive in the Mail demo. Turn them off if keys you
+            did not mean to press — from speech input, say — keep acting.
+          </InfoPopover>
         </div>
         <Switch
           id="settings-character-keys"
           checked={enabled}
           onCheckedChange={setShortcutsEnabled}
-          aria-describedby="settings-character-keys-description"
         />
       </div>
       <Separator purpose="row" className="mb-5" />

@@ -25,6 +25,7 @@ function tags(text: string) {
 const meta = {
   title: "ui/Primitives/HighlightedInput",
   component: HighlightedInput,
+  parameters: { guidelines: "/guidelines/platforms/touch-and-mobile/" },
   args: {
     "aria-label": "Note",
     value: "Ship the #release after #review",

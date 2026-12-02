@@ -37,6 +37,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowLink,
 } from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import {
@@ -80,6 +81,7 @@ import {
   type Tag,
 } from "./data.ts";
 import { KEYS, printed } from "./keys.tsx";
+import type { Place } from "./location.ts";
 import {
   Author,
   PersonAvatar,
@@ -444,15 +446,19 @@ function ReleaseRow({
       </TableCell>
       <TableCell className="max-w-0 @max-[40rem]:py-1.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <PlaceLink
-            to={{ ...place, section: "releases", release: release.id }}
+          <TableRowLink
+            asChild
             className={cn(
-              "truncate font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring",
+              "truncate",
               release.status === "superseded" && "text-muted-foreground",
             )}
           >
-            {release.title}
-          </PlaceLink>
+            <PlaceLink
+              to={{ ...place, section: "releases", release: release.id }}
+            >
+              {release.title}
+            </PlaceLink>
+          </TableRowLink>
           {release.tags.map((tag) => (
             <Badge
               key={tag}
@@ -551,7 +557,7 @@ export function ReleaseTable({
   counts,
   actions,
   more,
-  onClear,
+  clear,
 }: {
   rows: readonly Release[];
   loading: boolean;
@@ -567,7 +573,8 @@ export function ReleaseTable({
     onLoadMore: () => void;
     focusRequested: RefObject<boolean>;
   };
-  onClear: () => void;
+  /** Where the empty list's Clear filters goes, and what else its plain click clears. */
+  clear: { to: Place; onShow: () => void };
 }) {
   if (!loading && rows.length === 0) {
     return (
@@ -576,8 +583,10 @@ export function ReleaseTable({
           icon={SearchXIcon}
           title="No releases match"
           action={
-            <Button variant="outline" size="sm" onClick={onClear}>
-              Clear filters
+            <Button asChild variant="outline" size="sm">
+              <PlaceLink to={clear.to} onShow={clear.onShow}>
+                Clear filters
+              </PlaceLink>
             </Button>
           }
         />

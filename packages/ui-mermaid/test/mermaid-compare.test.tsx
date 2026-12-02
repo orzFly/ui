@@ -166,12 +166,15 @@ describe("MermaidCompare", () => {
     ).not.toBeNull();
   });
 
-  it("is the source diff with the error under it when neither parses", async () => {
+  it("is the source diff with the error above it when neither parses", async () => {
     results.set(OLD, { ok: false, error: PARSE_ERROR });
     results.set(NEW, { ok: false, error: "No diagram type detected" });
     const container = mount();
-    expect(await screen.findByText("No diagram type detected")).toBeTruthy();
-    expect(screen.getByTestId("fence-diff")).toBeTruthy();
+    const error = await screen.findByText("No diagram type detected");
+    const diff = screen.getByTestId("fence-diff");
+    expect(
+      error.compareDocumentPosition(diff) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     expect(drawn(container)).toHaveLength(0);
     expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });

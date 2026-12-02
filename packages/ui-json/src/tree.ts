@@ -1583,6 +1583,83 @@ export function compactJsonOf(value: unknown): string | null {
   }
 }
 
+const JSON_NUMBER = /^-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?$/;
+
+/**
+ * `JSON.stringify(value, null, 2)`, or on one line when `compact`, but a number whose facts carry
+ * a literal that is itself JSON is written as that literal, as its row shows it. `own` is the
+ * value's own facts, read from its container. `null` when the value cannot be serialised (a
+ * cycle, a BigInt).
+ */
+export function jsonTextOf(
+  value: unknown,
+  options: {
+    compact?: boolean;
+    facts?: JsonDocument["facts"];
+    own?: NodeFacts;
+  } = {},
+): string | null {
+  const { compact = false, facts } = options;
+  if (!facts) return compact ? compactJsonOf(value) : prettyJsonOf(value, 2);
+  // JSON.stringify can only write the parsed double, which past 2^53 or past a double's range is
+  // not the number written; JSON.rawJSON, which could write the literal, is missing from some
+  // browsers.
+  const open = new Set<object>();
+  const write = (
+    node: unknown,
+    key: string,
+    at: NodeFacts | undefined,
+    indent: string,
+  ): string | undefined => {
+    let it = node;
+    if (it instanceof Number || it instanceof String || it instanceof Boolean) {
+      it = it.valueOf();
+    }
+    if (
+      it !== null &&
+      typeof it === "object" &&
+      typeof (it as { toJSON?: unknown }).toJSON === "function"
+    ) {
+      it = (it as { toJSON: (key: string) => unknown }).toJSON(key);
+    }
+    if (typeof it === "number" && at?.literal && JSON_NUMBER.test(at.literal)) {
+      return at.literal;
+    }
+    if (it === null || typeof it !== "object") return JSON.stringify(it);
+    if (open.has(it)) throw new TypeError("A cycle has no JSON");
+    open.add(it);
+    const inner = compact ? "" : `${indent}  `;
+    const parts: string[] = [];
+    if (Array.isArray(it)) {
+      for (let i = 0; i < it.length; i++) {
+        parts.push(write(it[i], String(i), facts(it, i), inner) ?? "null");
+      }
+    } else {
+      for (const k of Object.keys(it)) {
+        const text = write(
+          (it as Record<string, unknown>)[k],
+          k,
+          facts(it, k),
+          inner,
+        );
+        if (text !== undefined) {
+          parts.push(`${JSON.stringify(k)}:${compact ? "" : " "}${text}`);
+        }
+      }
+    }
+    open.delete(it);
+    const [start, end] = Array.isArray(it) ? ["[", "]"] : ["{", "}"];
+    if (parts.length === 0) return `${start}${end}`;
+    if (compact) return `${start}${parts.join(",")}${end}`;
+    return `${start}\n${inner}${parts.join(`,\n${inner}`)}\n${indent}${end}`;
+  };
+  try {
+    return write(value, "", options.own, "") ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Whether a string leaf holds a JSON document worth a parsed view; called only when asked for. */
 export function parseJsonText(
   text: string,

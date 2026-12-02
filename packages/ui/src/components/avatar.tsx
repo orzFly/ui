@@ -18,6 +18,17 @@ function Avatar({
       data-slot="avatar"
       data-size={size}
       data-shape={shape}
+      // ARIA allows no name on a role-less span, and a reader that drops it
+      // reads the initials instead. As an image the initials and the badge
+      // are presentational, so the name is read on its own. An unnamed
+      // avatar keeps no role: a nameless image is worse than its initials.
+      // One drawn as another element (`asChild`, a link) keeps that
+      // element's role, which the name then labels.
+      role={
+        !props.asChild && (props["aria-label"] || props["aria-labelledby"])
+          ? "img"
+          : undefined
+      }
       className={cn(
         "group/avatar relative flex size-8 shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
         "data-[shape=circle]:rounded-full data-[shape=circle]:after:rounded-full data-[shape=square]:rounded-item data-[shape=square]:after:rounded-item raymond:rounded-none raymond:after:rounded-none raymond:after:border-0 raymond:after:mix-blend-normal raymond:after:shadow-sunken raymond:data-[size=sm]:size-4",
@@ -91,7 +102,9 @@ function AvatarFallback({
         // from a mention inline in a sentence.
         // Under raymond the letter is the face's dark shadow, which a
         // selected row's highlight text does not reach.
-        "absolute inset-0 @container-size rounded-[inherit] bg-muted text-ui text-muted-foreground group-data-[size=sm]/avatar:text-ui-sm raymond:text-(--3d-dark-shadow) raymond:group-data-[size=sm]/avatar:text-[9px] raymond:group-data-[size=sm]/avatar:leading-none",
+        // In a group, the part the next avatar covers is end padding: the
+        // fill still runs under it, but fitWidth measures only what shows.
+        "absolute inset-0 @container-size rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground group-data-[size=sm]/avatar:text-ui-sm raymond:text-(--3d-dark-shadow) raymond:group-data-[size=sm]/avatar:text-[9px] raymond:group-data-[size=sm]/avatar:leading-none",
         className,
       )}
       {...props}
@@ -101,11 +114,12 @@ function AvatarFallback({
           share any size draws them at (raymond's 16px small one), so every
           size keeps its type in every style. Centred by translation rather
           than by flex or text-align, which would start a glyph wider than
-          the box at an edge. */}
+          the box at an edge. Its 50% is of the padding box, so it takes off
+          half of what a group covers to centre in what shows. */}
       <span
         ref={fitWidth}
         data-slot="avatar-fallback-glyph"
-        className="absolute top-1/2 left-1/2 -translate-1/2 text-[length:min(1em,56.25cqh)] whitespace-nowrap"
+        className="absolute top-1/2 left-[calc(50%-var(--avatar-covered,0px)/2)] -translate-1/2 text-[length:min(1em,56.25cqh)] whitespace-nowrap"
       >
         {children}
       </span>
@@ -134,7 +148,12 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="avatar-group"
       className={cn(
-        "group/avatar-group flex -space-x-2 *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background raymond:*:data-[slot=avatar]:ring-(--3d-face)",
+        // An avatar loses the overlap and the next one's 2px ring
+        // (`ring-2`); its fallback keeps its letters out of that part.
+        // Raymond's sunken tiles sit 2px apart instead, as Win98 lays
+        // icons: overlapping squares clip letters at every size, and its
+        // 16px small one has none to spare.
+        "group/avatar-group flex [--avatar-group-overlap:--spacing(1)] -space-x-(--avatar-group-overlap) *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)] raymond:[--avatar-group-overlap:--spacing(-0.5)] raymond:*:data-[slot=avatar]:ring-(--3d-face)",
         className,
       )}
       {...props}
@@ -151,6 +170,8 @@ function AvatarGroupCount({
       data-slot="avatar-group-count"
       className={cn(
         "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
+        // Holding no image, it takes its bevel on the box itself.
+        "raymond:rounded-none raymond:text-(--3d-dark-shadow) raymond:shadow-sunken raymond:ring-(--3d-face) raymond:group-has-data-[size=sm]/avatar-group:size-4 raymond:group-has-data-[size=sm]/avatar-group:text-[9px] raymond:group-has-data-[size=sm]/avatar-group:leading-none",
         className,
       )}
       {...props}

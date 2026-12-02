@@ -95,8 +95,10 @@ function SheetContent({
           className,
         )}
         onOpenAutoFocus={(event) => {
-          onOpenAutoFocus?.(event);
+          // Before the caller's handler, which may move the focus inside to
+          // pick the first one: the opener is read from where the focus is.
           rememberOpener(event);
+          onOpenAutoFocus?.(event);
         }}
         onCloseAutoFocus={(event) => {
           onCloseAutoFocus?.(event);
@@ -148,11 +150,16 @@ function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
     <div
       data-slot="sheet-body"
       className={cn(
-        // Below a few lines a body scrolls nothing usefully, so the sheet
-        // scrolls whole instead; calc-size() keeps a shorter body at its own
-        // height, and a browser without it lets the body shrink as far as it
-        // must.
-        "min-h-[calc-size(max-content,min(size,4rem))] overflow-y-auto px-4",
+        // Room above and below for a focus ring round a field at its first
+        // or last line, which the scroller would clip. Padding only, not
+        // Dialog's negative margin: a sheet has no padding of its own, and a
+        // caller that lays its parts edge to edge (gap-0) with the body last
+        // would have the margin overlap the part above and scroll the whole
+        // sheet by it. A caller's own padding replaces it. Below a few lines
+        // a body scrolls nothing usefully, so the sheet scrolls whole
+        // instead; calc-size() keeps a shorter body at its own height, and a
+        // browser without it lets the body shrink as far as it must.
+        "min-h-[calc-size(max-content,min(size,4rem))] overflow-y-auto px-4 py-1",
         className,
       )}
       {...props}

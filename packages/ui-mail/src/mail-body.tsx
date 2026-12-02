@@ -81,6 +81,7 @@ export function HtmlBody({
   remote: boolean;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
+  const wellRef = useRef<HTMLDivElement>(null);
   const [height, setHeight] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(0);
 
@@ -88,7 +89,23 @@ export function HtmlBody({
   useEffect(() => {
     const root = frameRef.current?.contentDocument?.documentElement;
     if (!root || typeof ResizeObserver === "undefined") return;
-    const measure = () => setHeight(root.scrollHeight);
+    const measure = () => {
+      const frame = frameRef.current;
+      const well = wellRef.current;
+      if (!frame || !well) return;
+      // Read at no height: a message sized to its window (100vh, html,body{height:100%})
+      // would otherwise outgrow every height it is given. The well keeps its height while
+      // the frame has none, so the page around it neither shrinks nor loses its scroll.
+      // The frame's height goes back before the state changes, so React stays its only
+      // writer and a render of the same value cannot leave the frame at none.
+      well.style.height = `${well.offsetHeight}px`;
+      const shown = frame.style.height;
+      frame.style.height = "0px";
+      const next = root.scrollHeight;
+      frame.style.height = shown;
+      well.style.height = "";
+      setHeight(next);
+    };
     measure();
     // Images load after the document does, and grow it.
     const observer = new ResizeObserver(measure);
@@ -104,7 +121,10 @@ export function HtmlBody({
           Remote images and styles in this message aren't loaded.
         </p>
       )}
-      <div className="overflow-hidden rounded-frame bg-white ring-1 ring-border raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0">
+      <div
+        ref={wellRef}
+        className="overflow-hidden rounded-frame bg-white ring-1 ring-border raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
+      >
         {/* No allow-scripts, so the message runs nothing, and with that
             allow-same-origin only lets this page read the frame's height.
             @orz/ui-content's htmlContent is the reverse: its files run

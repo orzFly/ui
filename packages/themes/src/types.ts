@@ -77,7 +77,14 @@ export interface TextMateTheme {
   /** The highlighter registers it under this name, which no bundled theme has. */
   name: string;
   type: ColorScheme;
-  colors: { "editor.foreground": string; "editor.background": string };
+  colors: {
+    "editor.foreground": string;
+    "editor.background": string;
+    /** What pierre tints an added line from; absent, a green of its own. */
+    "gitDecoration.addedResourceForeground"?: string;
+    /** What pierre tints a deleted line from; absent, a red of its own. */
+    "gitDecoration.deletedResourceForeground"?: string;
+  };
   tokenColors: {
     scope: string[];
     settings: { foreground: string; fontStyle?: string };

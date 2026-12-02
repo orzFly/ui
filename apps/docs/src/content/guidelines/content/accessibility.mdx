@@ -14,6 +14,7 @@ export const meta = {
     "ui/Primitives/Toaster",
     "ui/FilterMenu",
     "ui/ThemeEditor",
+    "ui/Toolbar",
     "ui/Hooks/useScrollInsets",
     "ui/Hooks/useSlashShortcut",
     "ui-markdown/Markdown",
@@ -101,11 +102,15 @@ numbers, and the theme editor shows each token's ratio against the surface it is
 - **In reading order** ([SC 2.4.3](https://www.w3.org/TR/WCAG22/#focus-order)): Tab follows the
   DOM, so the DOM follows the layout. No positive `tabIndex`.
 - **Returned.** A `Dialog`, `Sheet` or menu holds focus while open and gives it back to what opened
-  it on close. When that opener is gone — a menu item that removed its own row — send focus to the
-  next meaningful control yourself, as `LoadFailure`'s `retryRef` exists to. What opened it is the
-  control the reader pressed, focused or not (Safari focuses no button or link it presses), so
-  open one from a control that can take the focus back, a button or a link, never a bare image or
-  `div` with a click handler.
+  it on close. When that opener is gone — a menu item that removed its own row, a confirmed delete
+  that took it — send focus to the next meaningful control yourself, as `LoadFailure`'s `retryRef`
+  exists to; `ConfirmDialog`'s `onCloseAutoFocus` is the moment for it. A key or a row's own button
+  that removes the row it was on drops the focus the same way. In a list the next meaningful
+  control is the row now in its place, else the one before it, else the empty state that stands in
+  for the emptied list, which takes the focus with `tabIndex={-1}`. What opened it is the control
+  the reader pressed, focused or not (Safari focuses no button or link it presses), so open one
+  from a control that can take the focus back, a button or a link, never a bare image or `div`
+  with a click handler.
 
 ## Keyboard
 
@@ -126,10 +131,11 @@ patterns, so an app keeps to these keys and adds no competing ones:
 
 <Example of={ThreadToolbar} />
 
-Do it without the mouse. Tab reaches each button once, and its tooltip says what it is. Enter or
-Space archives, and the button becomes **Move to Inbox** with the focus still on it. In **Labels**
-the arrow keys move, Space ticks a label and leaves the menu open, and Escape closes the menu and
-nothing else, with the focus back on its button. `/` here reaches this site's search.
+Do it without the mouse. Tab reaches the bar once and the arrow keys walk it, and each button's
+tooltip says what it is. Enter or Space archives, and the button becomes **Move to Inbox** with the
+focus still on it. In **Labels** the arrow keys move, Space ticks a label and leaves the menu open,
+and Escape closes the menu and nothing else, with the focus back on its button. `/` here reaches
+this site's search.
 
 **A single-key shortcut that acts can be turned off**
 ([SC 2.1.4](https://www.w3.org/TR/WCAG22/#character-key-shortcuts)): speech input types stray single
@@ -161,7 +167,7 @@ On a mouse, @orz/ui's `Button` is {px(button())}px tall and its `xs` size {px(bu
 `RadioGroup` item are {same(px(classes.checkbox), px(classes.radioGroupItem))}px, and a `Switch` {px(classes.switch)}px tall. Those three pass by the spacing exception, so
 keep other targets out of the 24px around them, and pair each with its `Label`: the words then
 toggle it too. On a touch screen each control takes a {touchSpacing}px hit area and stands that far
-from the next; **Sizes for** above any example on this site shows both.
+from the next; **Pointer** and **Touch** above any example on this site show both.
 
 ## Names and roles
 
@@ -222,5 +228,4 @@ Fix it and save: the toast that confirms it is announced without moving the focu
    follows each one.
 3. Zoom to 200%, then narrow the window to 320px.
 4. Turn on VoiceOver or TalkBack and find every control by its name.
-5. On a phone, or with **Touch** chosen in **Sizes for** above an example, reach every control
-   with a thumb.
+5. On a phone, or with **Touch** chosen above an example, reach every control with a thumb.

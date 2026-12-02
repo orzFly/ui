@@ -5,7 +5,9 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
+import { createPortal } from "react-dom";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   Board,
@@ -36,21 +38,35 @@ const NAMES: Record<string, string> = {
 function Example({
   onMove,
   initialSelected = [],
+  disabled,
+  canMove,
+  inside,
+  beside,
 }: {
   onMove?: (move: BoardMove) => void;
   initialSelected?: string[];
+  disabled?: boolean;
+  canMove?: (id: string) => boolean;
+  /** More for a card to hold, after its box; `move` changes the board as an app's own control would. */
+  inside?: (id: string, move: (move: BoardMove) => void) => ReactNode;
+  /** What stands beside the board, out of it. */
+  beside?: (move: (move: BoardMove) => void) => ReactNode;
 }) {
   const [columns, setColumns] = useState(START);
   const [selected, setSelected] = useState<string[]>(initialSelected);
-  return (
+  const move = (move: BoardMove) =>
+    setColumns((now) => moveCards(now, move.ids, move.to));
+  const board = (
     <Board
       aria-label="Board"
       columns={columns}
       selected={selected}
       onSelectedChange={setSelected}
-      onMove={(move) => {
-        onMove?.(move);
-        setColumns((now) => moveCards(now, move.ids, move.to));
+      disabled={disabled}
+      canMove={canMove}
+      onMove={(each) => {
+        onMove?.(each);
+        move(each);
       }}
     >
       {columns.map((column) => (
@@ -66,12 +82,19 @@ function Example({
               <BoardCard key={id} id={id} data-testid={id}>
                 <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
                 <BoardCardSelect id={id} />
+                {inside?.(id, move)}
               </BoardCard>
             ))}
           </BoardCards>
         </BoardColumn>
       ))}
     </Board>
+  );
+  return (
+    <>
+      {board}
+      {beside?.(move)}
+    </>
   );
 }
 
@@ -96,6 +119,35 @@ describe("Board", () => {
     expect(order("todo")).toEqual(["a", "b", "c"]);
     expect(screen.getByTestId("done").textContent).toContain("Nothing");
     expect(link("a").getAttribute("href")).toBe("#a");
+    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
+  });
+
+  it("labels a card's box with the card's name from the first render, on the server too", () => {
+    const named = (
+      <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" name="Alpha" data-testid="a">
+              <BoardCardLink href="#a">Card a</BoardCardLink>
+              <BoardCardSelect id="a" />
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>
+    );
+    expect(renderToStaticMarkup(named)).toContain('aria-label="Select Alpha"');
+    render(named);
+    expect(box("a").getAttribute("aria-label")).toBe("Select Alpha");
+  });
+
+  it("is a group its label names, or the role its caller gives", () => {
+    const { unmount } = render(<Example />);
+    expect(screen.getByRole("group", { name: "Board" })).toBeTruthy();
+    unmount();
+    render(
+      <Board columns={[]} onMove={() => {}} role="region" aria-label="Pulls" />,
+    );
+    expect(screen.getByRole("region", { name: "Pulls" })).toBeTruthy();
   });
 
   it("moves a card a column over with Alt and an arrow, keeps the focus on it, and says where it went", async () => {
@@ -119,10 +171,85 @@ describe("Board", () => {
   it("leaves a plain arrow and the board's ends alone", () => {
     const onMove = vi.fn();
     render(<Example onMove={onMove} />);
-    fireEvent.keyDown(link("a"), { key: "ArrowRight" });
-    fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true });
+    // fireEvent returns false once the event's default is prevented.
+    expect(fireEvent.keyDown(link("a"), { key: "ArrowRight" })).toBe(true);
+    expect(
+      fireEvent.keyDown(link("a"), {
+        key: "ArrowLeft",
+        altKey: true,
+        shiftKey: true,
+      }),
+    ).toBe(true);
+    expect(
+      fireEvent.keyDown(link("a"), { key: "ArrowLeft", altKey: true }),
+    ).toBe(false);
     fireEvent.keyDown(link("a"), { key: "ArrowUp", altKey: true });
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("holds Alt and an arrow from the browser on a card that cannot move", () => {
+    const onMove = vi.fn();
+    const { unmount } = render(<Example onMove={onMove} disabled />);
+    expect(
+      fireEvent.keyDown(link("b"), { key: "ArrowLeft", altKey: true }),
+    ).toBe(false);
+    unmount();
+    render(<Example onMove={onMove} canMove={(id) => id !== "b"} />);
+    expect(
+      fireEvent.keyDown(link("b"), { key: "ArrowRight", altKey: true }),
+    ).toBe(false);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("gives the focus back to a card a control in it moved to another column", () => {
+    const toDoing = (id: string) => ({
+      ids: [id],
+      to: { column: "doing", index: 0 },
+    });
+    // A plain button in the card, and one on body as a ⋯ menu's item is.
+    for (const portaled of [false, true]) {
+      const { unmount } = render(
+        <Example
+          inside={(id, move) => {
+            const button = (
+              <button type="button" onClick={() => move(toDoing(id))}>
+                Move {id}
+              </button>
+            );
+            return portaled ? createPortal(button, document.body) : button;
+          }}
+        />,
+      );
+      const button = screen.getByRole("button", { name: "Move b" });
+      button.focus();
+      fireEvent.click(button);
+      expect(order("doing")).toEqual(["b", "d"]);
+      expect(document.activeElement).toBe(link("b"));
+      unmount();
+    }
+  });
+
+  it("leaves the focus where it is when a card moves under it from elsewhere", () => {
+    render(
+      <Example
+        beside={(move) => (
+          <button
+            type="button"
+            onClick={() =>
+              move({ ids: ["b"], to: { column: "doing", index: 0 } })
+            }
+          >
+            Elsewhere
+          </button>
+        )}
+      />,
+    );
+    link("b").focus();
+    const elsewhere = screen.getByRole("button", { name: "Elsewhere" });
+    elsewhere.focus();
+    fireEvent.click(elsewhere);
+    expect(order("doing")).toEqual(["b", "d"]);
+    expect(document.activeElement).toBe(elsewhere);
   });
 
   it("ticks cards, a range with Shift, in the board's order", () => {
@@ -132,7 +259,6 @@ describe("Board", () => {
     fireEvent.click(box("d"), { shiftKey: true });
     for (const id of ["a", "b", "c", "d"])
       expect(screen.getByTestId(id).hasAttribute("data-selected")).toBe(true);
-    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
     fireEvent.click(box("b"));
     expect(screen.getByTestId("b").hasAttribute("data-selected")).toBe(false);
   });
@@ -311,6 +437,68 @@ describe("Board drag", () => {
       expect(onMove).not.toHaveBeenCalled();
     } finally {
       restore();
+    }
+  });
+
+  // A card's ⋯ menu renders on body, out of the card; React still hands its events to the card.
+  const menu = (id: string) =>
+    id === "a" &&
+    createPortal(<div data-testid="menu">Move to</div>, document.body);
+
+  it("does not lift a card from a menu it opened on body", async () => {
+    const restore = lay();
+    const onMove = vi.fn();
+    try {
+      render(<Example onMove={onMove} inside={menu} />);
+      fireEvent.pointerDown(screen.getByTestId("menu"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "mouse",
+        clientX: 100,
+        clientY: 70,
+      });
+      await pointer("pointermove", 320, 120);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      expect(document.querySelector("[data-slot=board-ghost]")).toBeNull();
+      await pointer("pointerup", 320, 120);
+      expect(onMove).not.toHaveBeenCalled();
+    } finally {
+      restore();
+    }
+  });
+
+  it("does not move a card for Alt and an arrow in a menu it opened on body", () => {
+    const onMove = vi.fn();
+    render(<Example onMove={onMove} inside={menu} />);
+    fireEvent.keyDown(screen.getByTestId("menu"), {
+      key: "ArrowRight",
+      altKey: true,
+    });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("does not lift a card under a finger resting on a menu it opened on body", () => {
+    vi.useFakeTimers();
+    const restore = lay();
+    try {
+      render(<Example inside={menu} />);
+      fireEvent.pointerDown(screen.getByTestId("menu"), {
+        pointerId: 1,
+        isPrimary: true,
+        button: 0,
+        pointerType: "touch",
+        clientX: 100,
+        clientY: 70,
+      });
+      act(() => {
+        vi.advanceTimersByTime(1000);
+      });
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      expect(document.querySelector("[data-slot=board-ghost]")).toBeNull();
+    } finally {
+      restore();
+      vi.useRealTimers();
     }
   });
 });

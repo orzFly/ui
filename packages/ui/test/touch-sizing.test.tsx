@@ -3,6 +3,15 @@ import { join } from "node:path";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
+import {
+  Board,
+  BoardCard,
+  BoardCardActions,
+  BoardCardLink,
+  BoardCardSelect,
+  BoardCards,
+  BoardColumn,
+} from "../src/components/board.tsx";
 import { Button } from "../src/components/button.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { ColorPicker } from "../src/components/color-picker.tsx";
@@ -57,13 +66,23 @@ import {
 } from "../src/components/split-button.tsx";
 import { Switch } from "../src/components/switch.tsx";
 import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+  TableRowLink,
+} from "../src/components/table.tsx";
 import { Tabs, TabsList, TabsTrigger } from "../src/components/tabs.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
+import { ThemeMenu } from "../src/components/theme-menu.tsx";
 import {
   Toolbar,
   ToolbarButton,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
+import { ThemeProvider } from "../src/theme/index.ts";
+import { store, sunrise } from "./theme-helpers.ts";
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
 // class, which node:fs refuses as a file URL.
@@ -195,10 +214,23 @@ describe("touch sizes", () => {
     // What a 16px radio leaves of the spacing; under raymond a 12px one.
     expect(classesOf(screen.getByRole("radiogroup"))).toEqual(
       expect.arrayContaining([
-        "touch:gap-[calc(var(--spacing-touch)-1rem)]",
-        "raymond:touch:gap-[calc(var(--spacing-touch)-0.75rem)]",
+        "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
+        "raymond:touch:gap-y-[calc(var(--spacing-touch)-0.75rem)]",
       ]),
     );
+  });
+
+  // A style's or a pointer's gap outranks a caller's plain one, so on both
+  // axes it would stand a row of radios each against the label before it.
+  it("RadioGroup leaves the gap between options in a row to its caller", () => {
+    render(
+      <RadioGroup aria-label="R" className="flex gap-x-4">
+        <RadioGroupItem value="a" aria-label="A" />
+      </RadioGroup>,
+    );
+    const classes = classesOf(screen.getByRole("radiogroup"));
+    expect(classes).toContain("gap-x-4");
+    expect(classes.filter((c) => /:gap-(?!y-)/.test(c))).toEqual([]);
   });
 
   it("Input draws its 16px text, which iOS does not zoom, in a field tall enough for it", () => {
@@ -298,6 +330,37 @@ describe("touch sizes", () => {
     // Hidden only where a pointer can hover to bring it up.
     expect(classesOf(remove)).toContain("can-hover:invisible");
     expect(classesOf(remove)).not.toContain("invisible");
+  });
+
+  it("ThemeMenu's custom rows keep their ✎ to a hit area, always shown on touch", () => {
+    const themes = store();
+    themes.setCustomThemes([sunrise]);
+    try {
+      render(
+        <ThemeProvider store={themes}>
+          <ThemeMenu onCustomize={() => {}} />
+        </ThemeProvider>,
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+      const row = screen
+        .getAllByRole("treeitem")
+        .find((el) => el.textContent === "Sunrise") as HTMLElement;
+      expect(classesOf(row)).toContain("touch:min-h-touch");
+      const edit = row.querySelector(
+        "[data-slot=theme-menu-edit]",
+      ) as HTMLElement;
+      expectHitAreaOnly(edit);
+      // Hidden only where a pointer can hover onto the row to bring it up.
+      expect(classesOf(edit)).toEqual(
+        expect.arrayContaining([
+          "can-hover:invisible",
+          "can-hover:group-data-highlighted/option:visible",
+        ]),
+      );
+      expect(classesOf(edit)).not.toContain("invisible");
+    } finally {
+      themes.dispose();
+    }
   });
 
   it("FilterMenu rows are the touch spacing tall; its search field keeps 16px text", () => {
@@ -452,6 +515,40 @@ describe("touch sizes", () => {
     expectHitAreaOnly(inHeading);
   });
 
+  it("a TableRowLink keeps its drawn line, with a hit area its row is the touch spacing tall for", () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow>
+            <TableCell>
+              <TableRowLink href="#a" className="truncate">
+                A
+              </TableRowLink>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    const link = screen.getByRole("link");
+    const classes = classesOf(link);
+    expect(classes).toEqual(
+      expect.arrayContaining(["relative", "touch:hit-area-inline"]),
+    );
+    expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
+    // Cut short to fit, it clips along the line only, or the hit area is
+    // cut off at the words' height.
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "truncate",
+        "touch:overflow-x-clip",
+        "touch:overflow-y-visible",
+      ]),
+    );
+    expect(classesOf(link.closest("td") as Element)).toContain(
+      "touch:has-[[data-slot=table-row-link]]:h-touch",
+    );
+  });
+
   it("Slider keeps its drawn size; its bar and its thumb have hit areas", () => {
     const { container } = render(
       <>
@@ -527,6 +624,45 @@ describe("touch sizes", () => {
       );
       expectHitAreaOnly(button);
     }
+  });
+
+  it("a board card's box keeps the room its hit area reaches below it, and its actions are a strip the touch spacing tall", () => {
+    const { container } = render(
+      <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" name="A">
+              <BoardCardLink href="#a">A</BoardCardLink>
+              <BoardCardSelect id="a" />
+              <BoardCardActions>
+                <Button size="icon-sm" aria-label="Actions for A">
+                  …
+                </Button>
+              </BoardCardActions>
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>,
+    );
+    const slot = (name: string) =>
+      container.querySelector(`[data-slot="${name}"]`) as Element;
+    // The ⋯ on the line under the box stands the touch spacing from it: the
+    // box keeps the rest of it below a 16px box, under raymond a 13px one,
+    // and the strip keeps the ⋯'s hit area whole above it.
+    const box = screen.getByRole("checkbox");
+    expectHitAreaOnly(box);
+    expect(classesOf(box)).toEqual(
+      expect.arrayContaining(["size-4", "raymond:size-3.25"]),
+    );
+    expect(classesOf(slot("board-card-select"))).toEqual(
+      expect.arrayContaining([
+        "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
+        "raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+      ]),
+    );
+    expect(classesOf(slot("board-card-actions"))).toContain(
+      "touch:min-h-touch",
+    );
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {

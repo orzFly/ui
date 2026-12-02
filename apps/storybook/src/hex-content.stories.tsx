@@ -3,22 +3,14 @@ import { syntheticBytes } from "@orz/fixtures/hex.ts";
 import { Content } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
 import { HEX_PREVIEW_MAX_BYTES, hexContent } from "@orz/ui-hex/content";
-import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import type { CSSProperties } from "react";
-import { withRenderers, withWidth } from "./decorators.tsx";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { withPaneHeight, withRenderers, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 const CACHE = bytesFile(
   "cache.bin",
   "application/octet-stream",
   syntheticBytes(12 * 1024),
-);
-
-// The viewer sets the pane's height; on a docs page this stands in for it.
-const paneHeight: Decorator = (Story) => (
-  <div style={{ "--attachment-pane-height": "24rem" } as CSSProperties}>
-    <Story />
-  </div>
 );
 
 /**
@@ -41,7 +33,11 @@ const meta = {
       },
     },
   },
-  decorators: [paneHeight, withWidth("max-w-3xl"), withRenderers(hexContent)],
+  decorators: [
+    withPaneHeight("24rem"),
+    withWidth("max-w-3xl"),
+    withRenderers(hexContent),
+  ],
   render: (args) => <Content source={args.source} placement="viewer" />,
 } satisfies Meta<{ source: FileSource }>;
 

@@ -64,6 +64,13 @@ class TabsStore extends TabNavStore {
   protected override box(): HTMLElement | null {
     return this.strip;
   }
+
+  /** The current tab: any other one the focus reaches is chosen by it. */
+  protected override rescueTarget(back: readonly string[]): string | null {
+    for (const record of this.records.values())
+      if (record.meta.current && record.el?.isConnected) return record.id;
+    return super.rescueTarget(back);
+  }
 }
 
 /**

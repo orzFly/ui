@@ -33,6 +33,7 @@ export function ConfirmDialog({
   onConfirm,
   children,
   container,
+  onCloseAutoFocus,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -52,10 +53,17 @@ export function ConfirmDialog({
   children?: ReactNode;
   /** The element the dialog is portalled into, `document.body` by default. */
   container?: ComponentProps<typeof DialogContent>["container"];
+  /**
+   * Runs as the dialog closes, before it hands the focus back to what opened
+   * it. When the confirmed action took that away with it (a row's menu item
+   * that deleted the row), call `preventDefault()` and focus what stands in
+   * its place.
+   */
+  onCloseAutoFocus?: ComponentProps<typeof DialogContent>["onCloseAutoFocus"];
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent container={container}>
+      <DialogContent container={container} onCloseAutoFocus={onCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

@@ -3,8 +3,8 @@ import type * as React from "react";
 import { cn } from "../lib/utils.ts";
 
 /**
- * The line under a field, a choice or a switch that says what it is for or what it takes. Give it
- * an `id` and point the control's `aria-describedby` at it.
+ * The line under a field that gives a limit on what goes in it: a format, a length. Give it an `id`
+ * and point the control's `aria-describedby` at it.
  */
 function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (

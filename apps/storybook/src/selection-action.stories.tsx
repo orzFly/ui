@@ -8,9 +8,8 @@ import {
 } from "@orz/ui/components/selection-action";
 import { Textarea } from "@orz/ui/components/textarea";
 import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
-import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CopyIcon, TextQuoteIcon } from "lucide-react";
+import { TextQuoteIcon } from "lucide-react";
 import { useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
@@ -105,35 +104,22 @@ export const Usage: Story = {
         />
         <SelectionAction<string>>
           {({ text, value, dismiss }) => (
-            <>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => {
-                  void copyToClipboard(text, "Copied");
-                  dismiss();
-                }}
-              >
-                <CopyIcon />
-                Copy
-              </Button>
-              <Button
-                size="sm"
-                onClick={() => {
-                  const quoted = text
-                    .split("\n")
-                    .map((line) => `> ${line}`)
-                    .join("\n");
-                  setReply((was) =>
-                    `${was}${was ? "\n\n" : ""}${value} wrote:\n${quoted}\n\n`.trimStart(),
-                  );
-                  dismiss();
-                }}
-              >
-                <TextQuoteIcon />
-                Quote reply
-              </Button>
-            </>
+            <Button
+              size="sm"
+              onClick={() => {
+                const quoted = text
+                  .split("\n")
+                  .map((line) => `> ${line}`)
+                  .join("\n");
+                setReply((was) =>
+                  `${was}${was ? "\n\n" : ""}${value} wrote:\n${quoted}\n\n`.trimStart(),
+                );
+                dismiss();
+              }}
+            >
+              <TextQuoteIcon />
+              Quote reply
+            </Button>
           )}
         </SelectionAction>
       </div>

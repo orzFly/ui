@@ -5,14 +5,13 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
 import { Input } from "@orz/ui/components/input";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { type FileStatus, movePath } from "@orz/ui/lib/file-tree";
 import { isPlainClick } from "@orz/ui/lib/link";
-import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withScroller, withWidth } from "./decorators.tsx";
+import { withNavListFrame, withScroller, withWidth } from "./decorators.tsx";
 
 const PATHS = [
   ".github/workflows/ci.yml",
@@ -52,13 +51,6 @@ const STATUS: Record<string, FileStatus> = {
   "README.md": "modified",
 };
 
-/** The frame an app's pane of files sits in, which raymond draws as a well. */
-const withFrame: Decorator = (Story) => (
-  <NavListFrame>
-    <Story />
-  </NavListFrame>
-);
-
 const ROW = `{(file) => <FileTreeItem href={\`#\${file.path}\`} />}`;
 
 const meta = {
@@ -79,7 +71,7 @@ const meta = {
     virtualize: { control: "inline-radio", options: ["auto", true, false] },
     children: { control: false },
   },
-  decorators: [withFrame, withWidth("max-w-72")],
+  decorators: [withNavListFrame, withWidth("max-w-72")],
   // Each row a link to its path; a plain click also makes it the current file.
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);
@@ -304,10 +296,14 @@ export const StickyBranches: Story = {
   },
 };
 
-/** `paths` and `status` with every path in them carried along each `[from, to]` in turn. */
+/**
+ * `paths`, `status` and `sections` with every path in them carried along each `[from, to]` in
+ * turn.
+ */
 function carried(
   paths: readonly string[],
   status: Readonly<Record<string, FileStatus>>,
+  sections: readonly string[] | undefined,
   moves: readonly (readonly [string, string])[],
 ) {
   const carry = (path: string) =>
@@ -317,6 +313,7 @@ function carried(
     status: Object.fromEntries(
       Object.entries(status).map(([path, s]) => [carry(path), s]),
     ),
+    sections: sections?.map(carry),
   };
 }
 
@@ -325,7 +322,7 @@ function carried(
  * dragged onto a folder, or onto a file in it, moves there, and Ctrl+X and Ctrl+V do the same
  * without a pointer. `selectable` lets the reader select several, by their icons, Space or the
  * menu, and move them as one. The ⋯ menu holds it all. Each hands over the paths before and
- * after, which `movePath` applies to `paths` and `status`.
+ * after, which `movePath` applies to `paths`, `status` and `sections`.
  */
 export const Editing: Story = {
   args: {
@@ -340,9 +337,10 @@ export const Editing: Story = {
     const [files, setFiles] = useState({
       paths: args.paths,
       status: args.status ?? {},
+      sections: args.sections,
     });
     const change = (moves: readonly (readonly [string, string])[]) => {
-      setFiles((now) => carried(now.paths, now.status, moves));
+      setFiles((now) => carried(now.paths, now.status, now.sections, moves));
       const { current } = args;
       if (current !== undefined)
         updateArgs({
@@ -357,6 +355,7 @@ export const Editing: Story = {
         {...args}
         paths={files.paths}
         status={files.status}
+        sections={files.sections}
         onRename={(from, to) => {
           change([[from, to]]);
           args.onRename?.(from, to);

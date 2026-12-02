@@ -79,7 +79,7 @@ export function ReviewBoard() {
                     </div>
                     <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
                       <span className="font-mono">#{id}</span>
-                      <Badge variant="marker">{PULLS[id]?.label}</Badge>
+                      <Badge variant="dot">{PULLS[id]?.label}</Badge>
                       <BoardCardActions className="-my-1 ml-auto">
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>
@@ -95,9 +95,10 @@ export function ReviewBoard() {
                             <DropdownMenuLabel>Move to</DropdownMenuLabel>
                             <DropdownMenuRadioGroup
                               value={column.id}
-                              onValueChange={(stage) =>
-                                move([id], { column: stage, index: 0 })
-                              }
+                              onValueChange={(stage) => {
+                                if (stage === column.id) return;
+                                move([id], { column: stage, index: 0 });
+                              }}
                             >
                               {Object.entries(STAGES).map(([stage, name]) => (
                                 <DropdownMenuRadioItem

@@ -1,0 +1,40 @@
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableRow,
+} from "../src/components/table.tsx";
+
+const HIGHLIGHT =
+  "raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox])))]";
+
+// Collapsing primary into the highlight's text colour drew a filled chip, a
+// default Badge, in its own text colour: a blank box.
+describe("a table row's raymond highlight", () => {
+  it("swaps primary and its text colour in its cells", () => {
+    const { container } = render(
+      <Table>
+        <TableBody>
+          <TableRow data-state="selected">
+            <TableCell>Ready</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    // biome-ignore lint/style/noNonNullAssertion: the table renders its one row
+    const classes = container.querySelector("tr")!.className.split(/\s+/);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        `${HIGHLIGHT}:[--list-highlight:var(--primary)]`,
+        `${HIGHLIGHT}:[--list-highlight-text:var(--primary-foreground)]`,
+        `${HIGHLIGHT}:*:[--primary:var(--list-highlight-text)]`,
+        `${HIGHLIGHT}:*:[--primary-foreground:var(--list-highlight)]`,
+      ]),
+    );
+    expect(classes).not.toContain(
+      `${HIGHLIGHT}:*:[--primary:var(--primary-foreground)]`,
+    );
+  });
+});

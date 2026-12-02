@@ -1,13 +1,17 @@
 import { List, ListItem } from "@orz/ui/components/list";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import { Content } from "@orz/ui-content";
-import { useState } from "react";
-import { Pane, UserAvatar } from "./parts.tsx";
+import { commitHref, inPlace, Pane, UserAvatar } from "./parts.tsx";
 import { COMMITS, runFiles } from "./run.ts";
 
 /** The pull request's commits, and the one picked drawn alone below them. */
-export function Commits() {
-  const [picked, setPicked] = useState(COMMITS[0]?.hash ?? "");
+export function Commits({
+  picked,
+  onPick,
+}: {
+  picked: string;
+  onPick(hash: string): void;
+}) {
   return (
     <div className="grid min-w-0 gap-4">
       <List purpose="listbox" framed asChild>
@@ -19,10 +23,10 @@ export function Commits() {
               asChild
             >
               <li>
-                <button
-                  type="button"
+                <a
+                  href={commitHref(commit.hash)}
                   aria-current={commit.hash === picked ? "true" : undefined}
-                  onClick={() => setPicked(commit.hash)}
+                  onClick={inPlace(() => onPick(commit.hash))}
                   className="grid w-full grid-cols-[auto_1fr_auto] items-center gap-x-3 gap-y-0.5 px-3 py-2 text-left"
                 >
                   <span className="row-span-2">
@@ -37,7 +41,7 @@ export function Commits() {
                   <span className="text-muted-foreground text-ui-sm">
                     {commit.author} committed <Timestamp value={commit.at} />
                   </span>
-                </button>
+                </a>
               </li>
             </ListItem>
           ))}

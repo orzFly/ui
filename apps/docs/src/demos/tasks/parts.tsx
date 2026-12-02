@@ -74,7 +74,7 @@ export function Assignee({
   return (
     <HoverCard openDelay={300} closeDelay={100}>
       <HoverCardTrigger asChild>
-        <span className="inline-flex max-w-full items-center gap-2">
+        <span className="inline-flex max-w-full items-center gap-2 align-middle">
           <PersonAvatar login={person.login} />
           <span className="truncate">{person.name}</span>
         </span>

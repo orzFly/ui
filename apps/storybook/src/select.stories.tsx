@@ -1,4 +1,6 @@
 import { TIME_ZONES } from "@orz/fixtures/account.ts";
+import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
+import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Label } from "@orz/ui/components/label";
 import {
   Select,
@@ -82,6 +84,31 @@ export const Popper: Story = {
 };
 
 export const Placeholder: Story = {};
+
+/**
+ * An item that shows a person's avatar: the trigger draws the avatar at the
+ * line's height.
+ */
+export const People: Story = {
+  args: { defaultValue: "alice" },
+  render: (args) => (
+    <Select {...args}>
+      <SelectTrigger size="sm" aria-label="Assignee">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {TASK_PEOPLE.map(({ login, name }) => (
+          <SelectItem key={login} value={login}>
+            <Avatar size="sm" aria-hidden>
+              <AvatarFallback>{name.slice(0, 1).toUpperCase()}</AvatarFallback>
+            </Avatar>
+            {name}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  ),
+};
 
 /**
  * On a phone: the list rises from the bottom edge as a sheet titled by the

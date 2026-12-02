@@ -176,8 +176,12 @@ function AvatarBody() {
         </AvatarBadge>
       </Avatar>
       <AvatarGroup>
-        {["BO", "NE", "CA"].map((initials) => (
-          <Avatar key={initials}>
+        {[
+          ["BO", "bob"],
+          ["NE", "newcomer"],
+          ["CA", "carol"],
+        ].map(([initials, name]) => (
+          <Avatar key={initials} aria-label={name}>
             <AvatarFallback>{initials}</AvatarFallback>
           </Avatar>
         ))}
@@ -414,7 +418,7 @@ function FieldDescriptionBody() {
         aria-describedby="gs-email-hint"
       />
       <FieldDescription id="gs-email-hint">
-        Where receipts go. Nobody else sees it.
+        Like name@example.com.
       </FieldDescription>
     </div>
   );
@@ -845,8 +849,8 @@ function SheetBody_() {
       <SheetContent>
         <SheetHeader>
           <SheetTitle>Edit profile</SheetTitle>
-          <SheetDescription>
-            Changes apply when you save; closing the sheet drops them.
+          <SheetDescription className="sr-only">
+            Your name as others see it
           </SheetDescription>
         </SheetHeader>
         <SheetBody className="grid gap-2">

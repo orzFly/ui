@@ -13,6 +13,12 @@ export type PullRequestPage = "conversation" | "commits" | "checks" | "files";
 export const pageHref = (page: PullRequestPage) =>
   page === "conversation" ? "#pulls" : `#pulls/${page}`;
 
+/** A job's log on the Checks page. */
+export const jobHref = (id: string) => `${pageHref("checks")}/${id}`;
+
+/** A commit's patch on the Commits page. */
+export const commitHref = (hash: string) => `${pageHref("commits")}/${hash}`;
+
 /**
  * A link's click that `open` takes over: a plain one, which it handles in place; any other
  * click opens the link where the reader asked.

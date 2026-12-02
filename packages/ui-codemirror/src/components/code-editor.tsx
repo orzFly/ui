@@ -89,7 +89,11 @@ export type CodeEditorProps = {
    * editor, not in React.
    */
   onChange?: (value: string) => void;
-  /** Extra CodeMirror extensions, appended last so they can override. */
+  /**
+   * Extra CodeMirror extensions, appended last. A facet whose earliest value
+   * wins, as `contentAttributes` does, takes an override from here only
+   * under `Prec.high`.
+   */
   extensions?: Extension;
   /**
    * data-slot of the host element. Tests reach a specific editor kind
@@ -309,7 +313,9 @@ export function CodeEditor({
           tooltipSpace,
           EditorView.contentAttributes.of({
             // CodeMirror's contenteditable opts out of the niceties a
-            // <textarea> gets for free.
+            // <textarea> gets for free. A code language such as
+            // `jsonSupport` turns them back off: `language` sits before
+            // this, and an attribute's earliest source wins.
             spellcheck: "true",
             autocapitalize: "sentences",
             autocorrect: "on",

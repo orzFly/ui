@@ -149,6 +149,91 @@ describe("SelectionAction", () => {
     expect(button.parentElement?.className).toContain("-translate-x-full");
   });
 
+  describe("in an 800 × 600 window", () => {
+    const own = Object.getOwnPropertyDescriptors(document.documentElement);
+    afterEach(() => {
+      vi.restoreAllMocks();
+      for (const key of ["clientWidth", "clientHeight"] as const) {
+        const was = own[key];
+        if (was) Object.defineProperty(document.documentElement, key, was);
+        else Reflect.deleteProperty(document.documentElement, key);
+      }
+    });
+
+    /** A selection and its region where the test says, the action 120 × 28. */
+    function stage(
+      selection: { top: number; bottom: number },
+      region: { top: number; bottom: number; right: number },
+    ) {
+      Object.defineProperty(document.documentElement, "clientWidth", {
+        configurable: true,
+        value: 800,
+      });
+      Object.defineProperty(document.documentElement, "clientHeight", {
+        configurable: true,
+        value: 600,
+      });
+      const lines = DOMRect.fromRect({
+        x: 0,
+        y: selection.top,
+        width: 40,
+        height: selection.bottom - selection.top,
+      });
+      vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue(lines);
+      vi.spyOn(Range.prototype, "getClientRects").mockReturnValue([
+        lines,
+      ] as unknown as DOMRectList);
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          if (this.getAttribute("data-slot") === "selection-action")
+            return DOMRect.fromRect({ x: 0, y: 0, width: 120, height: 28 });
+          return DOMRect.fromRect({
+            x: 0,
+            y: region.top,
+            width: region.right,
+            height: region.bottom - region.top,
+          });
+        },
+      );
+    }
+
+    const floating = async () =>
+      (await screen.findByRole("button", { name: "Quote reply" }))
+        .parentElement as HTMLElement;
+
+    it("floats under the selection's last line where the window has room", async () => {
+      stage({ top: 100, bottom: 120 }, { top: 0, bottom: 400, right: 800 });
+      mount();
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      const box = await floating();
+      expect(box.style.top).toBe(`${120 + 6}px`);
+      // The region reaches the window's edge; the action stops short of it.
+      expect(box.style.left).toBe(`${800 - 8}px`);
+    });
+
+    it("floats over the selection's first line when the window ends below it", async () => {
+      stage({ top: 560, bottom: 590 }, { top: 0, bottom: 595, right: 700 });
+      mount();
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      const box = await floating();
+      expect(box.style.top).toBe(`${560 - 6 - 28}px`);
+      expect(box.style.left).toBe("700px");
+    });
+
+    it("stays inside the window by its edge when neither fits", async () => {
+      stage({ top: 10, bottom: 590 }, { top: 0, bottom: 600, right: 60 });
+      mount();
+      const alpha = textOf("first", "p");
+      select(alpha, 0, alpha, 5);
+      const box = await floating();
+      expect(box.style.top).toBe(`${600 - 8 - 28}px`);
+      // Its right edge as far right as its width and the gap need.
+      expect(box.style.left).toBe(`${120 + 8}px`);
+    });
+  });
+
   it("is a bar along the window's foot for touch", async () => {
     vi.stubGlobal("matchMedia", (query: string) => ({
       matches: query !== POINTER_FINE,

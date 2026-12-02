@@ -85,12 +85,12 @@ function MermaidCardBody({
         )}
       </ContentTitleBarControls>
       <ContentTitleBarCopy slot={slot} text={source} />
+      {result?.ok === false && <ErrorLine error={result.error} />}
       {drawn ? (
         <ColumnDiagram svg={diagram.svg} width={diagram.width} />
       ) : (
         sourceView
       )}
-      {result?.ok === false && <ErrorLine error={result.error} />}
     </div>
   );
 }

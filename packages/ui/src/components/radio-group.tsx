@@ -16,8 +16,10 @@ function RadioGroup({
       data-slot="radio-group"
       // On touch the rows stand the touch spacing apart, the gap what the
       // style's radio leaves of it: 16px by default, 12px under raymond.
+      // The style's and the pointer's gaps space rows only: a caller who
+      // lays the options in a row sets how far apart they stand.
       className={cn(
-        "grid gap-3 touch:gap-[calc(var(--spacing-touch)-1rem)] raymond:gap-1 raymond:touch:gap-[calc(var(--spacing-touch)-0.75rem)]",
+        "grid gap-3 touch:gap-y-[calc(var(--spacing-touch)-1rem)] raymond:gap-y-1 raymond:touch:gap-y-[calc(var(--spacing-touch)-0.75rem)]",
         className,
       )}
       {...props}

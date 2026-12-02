@@ -152,7 +152,7 @@ export const Wide: Story = {
   args: { source: WIDE },
 };
 
-/** A diagram that does not parse keeps its source, with the parser's message under it. */
+/** A diagram that does not parse keeps its source, with the parser's message above it. */
 export const ParseError: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("max-w-3xl")],

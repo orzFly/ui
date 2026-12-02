@@ -5,6 +5,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@orz/ui/components/dialog";
+import { InfoPopover } from "@orz/ui/components/info-popover";
 import { Kbd } from "@orz/ui/components/kbd";
 import { Label } from "@orz/ui/components/label";
 import { Switch } from "@orz/ui/components/switch";
@@ -143,8 +144,8 @@ export function KeysDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>
-            Single keys, for when the focus is not in a field.
+          <DialogDescription className="sr-only">
+            The keys Mail answers to
           </DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5">
@@ -160,20 +161,16 @@ export function KeysDialog({
           ))}
         </dl>
         <div className="flex items-center justify-between gap-4 border-t pt-3">
-          <div className="grid gap-1">
+          <div className="flex items-center gap-1">
             <Label htmlFor="mail-character-keys">Character keys</Label>
-            <p
-              id="mail-character-keys-description"
-              className="text-muted-foreground text-ui-sm"
-            >
+            <InfoPopover label="About character keys">
               Also turns off <Kbd>/</Kbd> for the site's search.
-            </p>
+            </InfoPopover>
           </div>
           <Switch
             id="mail-character-keys"
             checked={enabled}
             onCheckedChange={setShortcutsEnabled}
-            aria-describedby="mail-character-keys-description"
           />
         </div>
       </DialogContent>

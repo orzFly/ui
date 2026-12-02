@@ -59,9 +59,11 @@ const BUTTON_KEYS = new Set([" ", "Enter"]);
 
 function ownsKey(target: EventTarget, key: string): boolean {
   if (!(target instanceof Element)) return false;
+  // The ⋯ menu and the speed list by their surfaces too: on a phone each is a
+  // sheet, whose title bar and its Close sit outside the menu or the list.
   if (
     target.closest(
-      "input, textarea, [role=combobox], [role=listbox], [role=option]",
+      "input, textarea, [role=combobox], [role=listbox], [role=option], [role=menu], [data-slot=dropdown-menu-content], [data-slot=select-content]",
     ) !== null
   ) {
     return true;
@@ -199,14 +201,17 @@ function MediaFrame({
   return (
     // A block in a document as any other is, and the keys reach it from the
     // controls and the picture inside, which carry the roles. A video's
-    // picture stands on black; filling the screen, the frame has no edge.
+    // picture stands on black under every style, raymond's window-coloured
+    // well included; a video it cannot play has no picture, and its message
+    // reads on the frame's own ground, where muted text holds its contrast.
+    // Filling the screen, the frame has no edge.
     <ContentFrame
       ref={frameRef}
       data-slot={video ? "video-player" : "audio-player"}
       title={title}
       className={cn(
         "[&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
-        video && "bg-black",
+        video && !media.failed && "bg-black raymond:bg-black",
         fullscreen && "flex flex-col",
         className,
       )}

@@ -28,6 +28,7 @@ import { LATENCY_MS, PAGE_SIZE } from "../src/demos/mail/mailbox.ts";
 import { tagsOf, titleOf } from "../src/demos/notes/notebook.ts";
 import { Notes } from "../src/demos/notes/notes.tsx";
 import { PullRequest } from "../src/demos/pull-request/pull-request.tsx";
+import { COMMITS } from "../src/demos/pull-request/run.ts";
 import {
   FIRST_OPEN,
   logOf,
@@ -35,6 +36,8 @@ import {
   patchOf,
   previousOf,
   RELEASES,
+  STATUS_LABEL,
+  type Status,
 } from "../src/demos/releases/data.ts";
 import { KEYS } from "../src/demos/releases/keys.tsx";
 import { Releases } from "../src/demos/releases/releases.tsx";
@@ -200,6 +203,8 @@ describe("demos", () => {
         const container = await draw(Demo, width);
         expect(container.textContent).not.toBe("");
         await visitTabs(container);
+        // A demo sits inside the bare page's own <main>, and a main never nests.
+        expect(container.querySelector("main, [role=main]")).toBeNull();
       });
     }
   }
@@ -227,16 +232,50 @@ describe("pull-request", () => {
     const details = container.querySelector<HTMLElement>(
       "[aria-label='Details for Build']",
     );
-    expect(details?.getAttribute("href")).toBe("#pulls/checks");
+    expect(details?.getAttribute("href")).toBe("#pulls/checks/build");
     await click(details);
     await wait();
-    expect(location.hash).toBe("#pulls/checks");
+    expect(location.hash).toBe("#pulls/checks/build");
     expect(currentPage(container)).toContain("Checks");
     expect(
       container.querySelector("ul[aria-label=Jobs] [aria-current]")
         ?.textContent,
     ).toContain("Build");
     expect(container.textContent).toContain("build.log");
+  });
+
+  // A job and a commit are places on a code host too: an address that names one, opened in a new
+  // tab, opens on it, and picking another moves in place without an entry for Back to walk through.
+  it("keeps the job and the commit picked in the address", async () => {
+    history.replaceState(null, "", "/demos/pull-request/#pulls/checks/lint");
+    const container = await draw(PullRequest, WIDTHS.desktop);
+    const picked = (list: string) =>
+      container.querySelector(`[aria-label=${list}] [aria-current]`)
+        ?.textContent;
+    expect(picked("Jobs")).toContain("Lint");
+    const build = [
+      ...container.querySelectorAll<HTMLElement>("ul[aria-label=Jobs] a"),
+    ].find((each) => each.textContent?.startsWith("Build"));
+    expect(build?.getAttribute("href")).toBe("#pulls/checks/build");
+    const entries = history.length;
+    await click(build);
+    expect(location.hash).toBe("#pulls/checks/build");
+    expect(picked("Jobs")).toContain("Build");
+    expect(history.length).toBe(entries);
+
+    unmount();
+    const second = COMMITS[1]?.hash;
+    history.replaceState(
+      null,
+      "",
+      `/demos/pull-request/#pulls/commits/${second}`,
+    );
+    const commits = await draw(PullRequest, WIDTHS.desktop);
+    expect(
+      commits
+        .querySelector("[aria-label=Commits] [aria-current]")
+        ?.getAttribute("href"),
+    ).toBe(`#pulls/commits/${second}`);
   });
 
   it("adds a posted comment to the timeline", async () => {
@@ -490,6 +529,33 @@ describe("settings", () => {
     expect(location.hash).toBe("");
   });
 
+  it("marks the section on screen, and none on a phone's list", async () => {
+    const marked = (container: HTMLElement) =>
+      container.querySelector("nav[aria-label=Settings] [aria-current]");
+    let container = await draw(Settings, WIDTHS.phone);
+    expect(marked(container)).toBeNull();
+    await click(section(container, "Notifications"));
+    expect(
+      section(container, "Notifications")?.getAttribute("aria-current"),
+    ).toBe("page");
+    const back = [...container.querySelectorAll<HTMLElement>("a")].find(
+      (each) => each.textContent === "Settings",
+    );
+    await act(async () => {
+      back?.click();
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(location.hash).toBe("");
+    expect(marked(container)).toBeNull();
+    unmount();
+    history.replaceState(null, "", "/demos/settings/");
+
+    container = await draw(Settings, WIDTHS.desktop);
+    expect(section(container, "Editor")?.getAttribute("aria-current")).toBe(
+      "page",
+    );
+  });
+
   it("leaves a saved profile without asking", async () => {
     const container = await draw(Settings, WIDTHS.desktop);
     await click(section(container, "Profile"));
@@ -717,6 +783,8 @@ describe("mail", () => {
     expect(subjects(container)).not.toContain(
       "Touch sizes for the toolbar icons",
     );
+    // Its pane went with it: the row now in its place has the focus.
+    expect(document.activeElement).toBe(rows(container)[0]);
     expect(document.body.textContent).toContain("Conversation archived");
     await undo();
     expect(subjects(container)[0]).toBe("Touch sizes for the toolbar icons");
@@ -848,11 +916,15 @@ describe("mail", () => {
     await answer("Cancel");
     expect(subjects(container)).toContain(subject);
 
+    const at = subjects(container).indexOf(subject);
     await click(forever());
     await answer("Delete forever");
     expect(subjects(container)).not.toContain(subject);
     await toastsDrawn();
     expect(document.body.textContent).toContain("Conversation deleted forever");
+    // Its opener went with the selection: the row now in its place has the focus.
+    const left = rows(container);
+    expect(document.activeElement).toBe(left[Math.min(at, left.length - 1)]);
   });
 
   it("says a failed refresh above the list it keeps, and Retry checks again", async () => {
@@ -879,8 +951,14 @@ describe("mail", () => {
     expect(document.activeElement).toBe(rows(container)[0]);
     await press("j");
     expect(document.activeElement).toBe(rows(container)[1]);
+    const after = subjects(container)[2];
     await press("e");
     expect(subjects(container)).not.toContain("Release 0.9.0: changelog draft");
+    // The row now in its place takes the focus, so the next E archives it.
+    expect(document.activeElement).toBe(rows(container)[1]);
+    expect(subjects(container)[1]).toBe(after);
+    await press("e");
+    expect(subjects(container)).not.toContain(after);
 
     await press("?");
     expect(document.querySelector("[role=dialog]")?.textContent).toContain(
@@ -903,8 +981,8 @@ describe("notes", () => {
   mountToaster();
   const rows = (container: HTMLElement) =>
     [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        "nav[aria-label=Notebook] li button",
+      ...container.querySelectorAll<HTMLAnchorElement>(
+        "nav[aria-label=Notebook] li a",
       ),
     ].map((row) => row.querySelector("span")?.textContent);
   const button = (container: HTMLElement, name: string) =>
@@ -913,8 +991,8 @@ describe("notes", () => {
     );
   const note = (container: HTMLElement, title: string) =>
     [
-      ...container.querySelectorAll<HTMLButtonElement>(
-        "nav[aria-label=Notebook] li button",
+      ...container.querySelectorAll<HTMLAnchorElement>(
+        "nav[aria-label=Notebook] li a",
       ),
     ].find((row) => row.querySelector("span")?.textContent === title);
   const click = (element: HTMLElement | null | undefined) =>
@@ -924,6 +1002,7 @@ describe("notes", () => {
     });
   const settle = () =>
     act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+  afterEach(() => history.replaceState(null, "", "/demos/notes/"));
 
   it("titles a note by its first heading, and tags it by its #words outside code", () => {
     const body = [
@@ -1035,11 +1114,60 @@ describe("notes", () => {
     expect(editor()).not.toContain("max-lg:hidden");
 
     await click(
-      container.querySelector<HTMLElement>(
-        "button[aria-label='Back to notes']",
-      ),
+      container.querySelector<HTMLElement>("a[aria-label='Back to notes']"),
     );
+    await settle();
     expect(list?.className).not.toContain("max-md:hidden");
+  });
+
+  it("keeps the open note in the hash, so Back returns to the list", async () => {
+    const container = await draw(Notes, WIDTHS.phone);
+    const list = container.querySelector("nav[aria-label=Notebook]");
+    const row = note(container, "Job states");
+    expect(row?.getAttribute("href")).toBe("#job-states");
+    await click(row);
+    expect(location.hash).toBe("#job-states");
+    expect(list?.className).toContain("max-md:hidden");
+    expect(container.querySelector("#note-title")?.textContent).toBe(
+      "Job states",
+    );
+
+    await act(async () => history.back());
+    await settle();
+    expect(location.hash).toBe("");
+    expect(list?.className).not.toContain("max-md:hidden");
+    expect(note(container, "Job states")?.getAttribute("aria-current")).toBe(
+      "true",
+    );
+  });
+
+  // Beside the list a note covers nothing: an entry pushed for it would make Back drop the hash
+  // and leave the same note on screen, so Back leaves the demo instead.
+  it("adds no entry for a note on a wide screen, so Back leaves the demo", async () => {
+    history.replaceState(null, "", "/demos/");
+    history.pushState(null, "", "/demos/notes/");
+    const container = await draw(Notes, WIDTHS.desktop);
+    const entries = history.length;
+    await click(note(container, "Job states"));
+    await click(note(container, "Oct 24"));
+    expect(location.hash).toBe("#oct-24");
+    expect(history.length).toBe(entries);
+
+    await act(async () => history.back());
+    await settle();
+    expect(location.pathname).toBe("/demos/");
+  });
+
+  it("opens the note its address names, and the first where it names none", async () => {
+    history.replaceState(null, "", "/demos/notes/#oct-24");
+    const container = await draw(Notes, WIDTHS.desktop);
+    expect(container.querySelector("#note-title")?.textContent).toBe("Oct 24");
+    unmount();
+    history.replaceState(null, "", "/demos/notes/#new-1");
+    const fresh = await draw(Notes, WIDTHS.desktop);
+    expect(fresh.querySelector("#note-title")?.textContent).toBe(
+      "Retry design",
+    );
   });
 });
 
@@ -1405,6 +1533,47 @@ describe("tasks", () => {
     expect(document.body.textContent).toContain("Deleted T-60");
   });
 
+  it("hands the focus of a row its menu takes away to the row now in its place", async () => {
+    const container = await draw(Tasks, WIDTHS.desktop);
+    const [first, second, third] = keys(container);
+    if (!first || !second || !third) throw new Error("too few tasks");
+    const link = (key: string) => row(container, key)?.querySelector("a");
+    const pick = async (key: string, name: string) => {
+      await openMenu(
+        container.querySelector(`[aria-label='Actions for ${key}']`),
+      );
+      await click(
+        [...document.querySelectorAll("[role=menuitem]")].find(
+          (each) => each.textContent === name,
+        ),
+      );
+    };
+
+    await pick(first, "Close");
+    expect(keys(container)).not.toContain(first);
+    expect(document.activeElement).toBe(link(second));
+
+    await pick(second, "Delete…");
+    await click(button(dialog() ?? document, "Delete task"));
+    await wait(0);
+    expect(keys(container)).not.toContain(second);
+    expect(document.activeElement).toBe(link(third));
+  });
+
+  it("hands the focus of the bar's buttons to the row now in the first one's place", async () => {
+    const container = await draw(Tasks, WIDTHS.desktop);
+    const [first, second, third] = keys(container);
+    if (!first || !second || !third) throw new Error("too few tasks");
+    await select(container, first);
+    await select(container, second);
+    button(container, "Close 2 tasks")?.focus();
+    await click(button(container, "Close 2 tasks"));
+    expect(keys(container)[0]).toBe(third);
+    expect(document.activeElement).toBe(
+      row(container, third)?.querySelector("a"),
+    );
+  });
+
   describe("on the board", () => {
     const columns = (container: HTMLElement) =>
       [...container.querySelectorAll("[data-slot=board-column-header]")].map(
@@ -1494,6 +1663,33 @@ describe("tasks", () => {
       expect(column(container, 1)[1]).toBe("T-60");
     });
 
+    it("moves a card to the top of the column its menu's Move to picks, and leaves it be in its own", async () => {
+      history.replaceState(null, "", "/demos/tasks/?view=board");
+      const container = await draw(Tasks, WIDTHS.desktop);
+      const todo = column(container, 0);
+      const key = todo[4] ?? "";
+      const moveTo = async (stage: string) => {
+        await openMenu(
+          container.querySelector(`[aria-label='Actions for ${key}']`),
+        );
+        await openMenu(
+          [...document.querySelectorAll("[role=menuitem]")].find(
+            (each) => each.textContent === "Move to",
+          ),
+        );
+        await click(
+          [...document.querySelectorAll("[role=menuitemradio]")].find(
+            (each) => each.textContent === stage,
+          ),
+        );
+      };
+      await moveTo("To do");
+      expect(column(container, 0)).toEqual(todo);
+      await moveTo("In review");
+      expect(column(container, 0)).not.toContain(key);
+      expect(column(container, 2)[0]).toBe(key);
+    });
+
     it("carries the ticked cards together, and acts on them from the bar", async () => {
       history.replaceState(null, "", "/demos/tasks/?view=board");
       const container = await draw(Tasks, WIDTHS.desktop);
@@ -1549,7 +1745,7 @@ describe("config-editor", () => {
   const file = (container: HTMLElement, name: string) =>
     [
       ...container.querySelectorAll<HTMLElement>(
-        "nav[aria-label=Config] button[role=treeitem]",
+        "nav[aria-label=Config] a[role=treeitem]",
       ),
     ].find((each) => each.textContent?.startsWith(name));
   const dialog = () => document.querySelector<HTMLElement>("[role=dialog]");
@@ -1572,6 +1768,7 @@ describe("config-editor", () => {
       const at = view.state.doc.toString().indexOf(after) + after.length;
       view.dispatch({ changes: { from: at, insert } });
     });
+  afterEach(() => history.replaceState(null, "", "/demos/config-editor/"));
 
   it("names the first syntax error by line, and saves only a file that parses", async () => {
     const container = await draw(ConfigEditor, WIDTHS.desktop);
@@ -1609,11 +1806,29 @@ describe("config-editor", () => {
     expect(text(container)).toContain('"replicas": 13');
 
     await click(file(container, "alerts.json"));
+    expect(location.hash).toBe("");
     await click(button(dialog() ?? document, "Discard and leave"));
     expect(title(container)).toBe("config/alerts.json");
+    expect(location.hash).toBe("#alerts.json");
     await click(file(container, "deploy.json"));
     expect(dialog()).toBeNull();
     expect(text(container)).toContain('"replicas": 3,');
+  });
+
+  it("links each file at its own address, and opens the one an address names", async () => {
+    const container = await draw(ConfigEditor, WIDTHS.desktop);
+    const alerts = file(container, "alerts.json");
+    expect(alerts?.getAttribute("href")).toBe("#alerts.json");
+    const entries = history.length;
+    await click(alerts);
+    expect(location.hash).toBe("#alerts.json");
+    expect(title(container)).toBe("config/alerts.json");
+    expect(history.length).toBe(entries);
+
+    unmount();
+    history.replaceState(null, "", "/demos/config-editor/#flags.json");
+    const linked = await draw(ConfigEditor, WIDTHS.desktop);
+    expect(title(linked)).toBe("config/flags.json");
   });
 
   it("reviews the edits as a diff, and undoes a discard", async () => {
@@ -1634,6 +1849,35 @@ describe("config-editor", () => {
     );
     expect(text(container)).toContain('"replicas": 13');
     expect(container.textContent).toContain("Unsaved");
+  });
+
+  it("opens the review on Save, never on Discard changes, and hands the focus back", async () => {
+    const container = await draw(ConfigEditor, WIDTHS.desktop);
+    const review = button(container, "Review changes");
+    const pressEscape = async () => {
+      await act(async () => {
+        document.activeElement?.dispatchEvent(
+          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+        );
+      });
+      // Radix hands the focus back on a timer once the dialog has gone, which
+      // a busy run reaches only after the next assertion.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    };
+    await edit(container, '"replicas": ', "1");
+    review?.focus();
+    await click(review);
+    expect(document.activeElement).toBe(button(dialog() ?? document, "Save"));
+    await pressEscape();
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(review);
+
+    // With a problem Save is disabled, and the dialog itself holds the focus.
+    await edit(container, '"timeout": "30s",', ",");
+    await click(review);
+    expect(document.activeElement).toBe(dialog());
+    await pressEscape();
+    expect(document.activeElement).toBe(review);
   });
 });
 
@@ -1912,6 +2156,109 @@ describe("releases", () => {
           ?.requestSubmit(),
       );
       expect(titleLink(container, FIRST_OPEN)?.textContent).toBe("Retry twice");
+    });
+
+    /** Narrows the list to nothing by a service and a status none of its releases has. */
+    const narrowToNone = async (container: HTMLElement) => {
+      const empty = [...new Set(RELEASES.map((each) => each.service))]
+        .flatMap((service) =>
+          (Object.keys(STATUS_LABEL) as Status[]).map((status) => ({
+            service,
+            status,
+          })),
+        )
+        .find(
+          ({ service, status }) =>
+            !RELEASES.some(
+              (each) => each.service === service && each.status === status,
+            ),
+        );
+      if (!empty) throw new Error("every service has every status");
+      await click(
+        byText(container, "aside button[aria-pressed]", empty.service),
+      );
+      await click(byStart(container, "button", "Status:"));
+      await click(
+        byText(document, "[role=option]", STATUS_LABEL[empty.status]),
+      );
+      expect(container.textContent).toContain("No releases match");
+      return empty.service;
+    };
+
+    it("clears the filters with a link to the list narrowed by none", async () => {
+      history.replaceState(null, "", "/demos/releases/?q=nothing-like-this");
+      const container = await draw(Releases, WIDTHS.desktop);
+      expect(container.textContent).toContain("No releases match");
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/releases/");
+      // A filter held in state as well, which only a click that stays in this tab clears.
+      const service =
+        container
+          .querySelector("aside button[aria-pressed]")
+          ?.textContent?.trim() ?? "";
+      const pressed = () =>
+        byText(container, "aside button[aria-pressed]", service)?.getAttribute(
+          "aria-pressed",
+        );
+      await click(byText(container, "aside button[aria-pressed]", service));
+      expect(pressed()).toBe("true");
+
+      // What reaches the window is the browser's to do; the test only notes it was left alone.
+      let leftAlone = false;
+      const note = (event: Event) => {
+        leftAlone = !event.defaultPrevented;
+        event.preventDefault();
+      };
+      addEventListener("click", note);
+      await act(async () => {
+        clear?.dispatchEvent(
+          new MouseEvent("click", {
+            bubbles: true,
+            cancelable: true,
+            ctrlKey: true,
+          }),
+        );
+      });
+      removeEventListener("click", note);
+      expect(leftAlone).toBe(true);
+      expect(location.search).toBe("?q=nothing-like-this");
+      expect(container.textContent).toContain("No releases match");
+      expect(pressed()).toBe("true");
+
+      const steps = history.length;
+      await click(clear);
+      expect(location.search).toBe("");
+      expect(history.length).toBe(steps + 1);
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
+      expect(pressed()).toBe("false");
+    });
+
+    it("clears the filters the address does not hold in place, adding no step for Back", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      // The list empties with the address still naming every release.
+      const service = await narrowToNone(container);
+
+      const steps = history.length;
+      await click(byText(container, "a", "Clear filters"));
+      expect(history.length).toBe(steps);
+      expect(location.search).toBe("");
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
+      expect(
+        byText(container, "aside button[aria-pressed=true]", service),
+      ).toBeUndefined();
+    });
+
+    it("clears the filters held in state without asking about the plan it leaves open", async () => {
+      const container = await draw(Releases, WIDTHS.desktop);
+      const title = () =>
+        container.querySelector<HTMLInputElement>("form input[id$='-title']");
+      await type(title(), "Retry twice");
+      await narrowToNone(container);
+
+      await click(byText(container, "a", "Clear filters"));
+      expect(dialog()).toBeNull();
+      expect(title()?.value).toBe("Retry twice");
+      expect(row(container, FIRST_OPEN)).not.toBeNull();
     });
 
     it("badges Incidents only for an open one, and keeps Settings out of the sections", async () => {
@@ -2552,6 +2899,63 @@ describe("admin", () => {
       expect(tabCount(container, "Invitations")?.textContent).toBe(
         "Invitations 5",
       );
+    });
+
+    it("keeps the address as the arrow keys move along Members' tabs", async () => {
+      const container = await members();
+      const steps = history.length;
+      const press = async (tab: string, key: string) => {
+        const trigger = tabCount(container, tab);
+        await act(async () => {
+          trigger?.focus();
+          trigger?.dispatchEvent(
+            new KeyboardEvent("keydown", { key, bubbles: true }),
+          );
+        });
+        // Radix moves the focus in a timer of its own.
+        await wait();
+      };
+      await press("People", "ArrowRight");
+      expect(
+        tabCount(container, "Invitations")?.getAttribute("aria-selected"),
+      ).toBe("true");
+      await press("Invitations", "ArrowLeft");
+      expect(tabCount(container, "People")?.getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect(location.search).toBe("?section=members");
+      expect(history.length).toBe(steps);
+    });
+
+    it("clears the filters with a link to Members narrowed by none", async () => {
+      history.replaceState(
+        null,
+        "",
+        "/demos/admin/?section=members&role=guest&two-step=off",
+      );
+      const container = await draw(Admin, WIDTHS.desktop);
+      expect(container.textContent).toContain("No members match");
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/admin/?section=members");
+      await click(clear);
+      expect(location.search).toBe("?section=members");
+      expect(logins(container)).toHaveLength(14);
+    });
+
+    it("clears a search alone in place, adding no step for Back", async () => {
+      const container = await members();
+      const search = container.querySelector<HTMLInputElement>(
+        "input[aria-label='Search members']",
+      );
+      if (!search) throw new Error("no search");
+      await type(search, "nobody here");
+      const steps = history.length;
+      const clear = byText(container, "a", "Clear filters");
+      expect(clear?.getAttribute("href")).toBe("/demos/admin/?section=members");
+      await click(clear);
+      expect(history.length).toBe(steps);
+      expect(search.value).toBe("");
+      expect(logins(container)).toHaveLength(14);
     });
 
     it("opens a new workspace on what is left to set up, with nothing in its log", async () => {

@@ -1,4 +1,4 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar, AvatarFallback } from "../src/components/avatar.tsx";
 
@@ -47,6 +47,70 @@ function renderFallback(text: string) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+});
+
+describe("Avatar", () => {
+  it("is an image of the name it is given", () => {
+    render(
+      <Avatar aria-label="alice">
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    expect(screen.getByRole("img", { name: "alice" })).toBeTruthy();
+  });
+
+  it("is an image of the name another element gives it", () => {
+    render(
+      <>
+        <span id="who">alice</span>
+        <Avatar aria-labelledby="who">
+          <AvatarFallback>AL</AvatarFallback>
+        </Avatar>
+      </>,
+    );
+    expect(screen.getByRole("img", { name: "alice" })).toBeTruthy();
+  });
+
+  it("takes no role without a name, hidden or not", () => {
+    const { container } = render(
+      <>
+        <Avatar>
+          <AvatarFallback>AL</AvatarFallback>
+        </Avatar>
+        <Avatar aria-hidden>
+          <AvatarFallback>BO</AvatarFallback>
+        </Avatar>
+      </>,
+    );
+    const avatars = container.querySelectorAll('[data-slot="avatar"]');
+    expect(avatars).toHaveLength(2);
+    for (const avatar of avatars) {
+      expect(avatar.hasAttribute("role")).toBe(false);
+    }
+  });
+
+  it("keeps a role the caller gives", () => {
+    const { container } = render(
+      <Avatar role="presentation" aria-label="alice">
+        <AvatarFallback>AL</AvatarFallback>
+      </Avatar>,
+    );
+    expect(
+      container.querySelector('[data-slot="avatar"]')?.getAttribute("role"),
+    ).toBe("presentation");
+  });
+
+  it("stays the link it is drawn as", () => {
+    render(
+      <Avatar asChild aria-label="alice">
+        <a href="#a">
+          <AvatarFallback>AL</AvatarFallback>
+        </a>
+      </Avatar>,
+    );
+    expect(screen.getByRole("link", { name: "alice" })).toBeTruthy();
+    expect(screen.queryByRole("img")).toBeNull();
+  });
 });
 
 describe("AvatarFallback", () => {

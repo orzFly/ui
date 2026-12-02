@@ -276,8 +276,8 @@ export type PatchViewProps = {
    */
   invalidNote?: boolean;
   /**
-   * The box the diffs scroll in outside a `ContentCollapse`, which has to be capped for the view
-   * to virtualize. `flow` (default): within a document, up to 70vh. `pane`: the attachment
+   * The box the diffs, or the text as written, scroll in outside a `ContentCollapse`, which has
+   * to be capped for the view to virtualize. `flow` (default): within a document, up to 70vh. `pane`: the attachment
    * viewer, within its 75vh pane. `clipped`: one screen, not scrolled. Inside a collapse the
    * collapse picks: `clipped` while cut or short, since nothing the reader can do would scroll
    * back; `flow` once expanded in place, as choosing a file from the files menu does.
@@ -477,6 +477,41 @@ function PendingPatch({ text, fit }: { text: string; fit: Fit }) {
 }
 
 /**
+ * The text as written, Source's and a text that is not a patch, in the box the diffs take: in a
+ * flush pane, which never scrolls, it is its own scroller, and nowhere does it lay out every line.
+ */
+function RawPatch({
+  filename,
+  text,
+  lineNumbers,
+  fit,
+}: {
+  filename: string;
+  text: string;
+  lineNumbers: boolean;
+  fit: Fit;
+}) {
+  const box = useFit(fit);
+  return (
+    <CappedCodeBlock
+      filename={filename}
+      contents={text}
+      lineNumbers={lineNumbers}
+      // Also what makes the block take its cap below the plain-text limit.
+      offThread
+      // Copy is the bar's, the frame's own or the one lent.
+      copy={false}
+      // Cut, a long numbered line still scrolls sideways, as a file's does.
+      capClassName={
+        box === "clipped"
+          ? "max-h-screen overflow-y-hidden overflow-x-auto"
+          : FIT_CLASS[box]
+      }
+    />
+  );
+}
+
+/**
  * A unified diff drawn as one diff per file, each commit's subject, author and
  * message above its files. The files menu, Source and Copy are commands of the
  * surface around it: a card or viewer lends a spot in its title bar, and a
@@ -584,20 +619,16 @@ export function PatchViewOf({
   const raw = shown === "source";
 
   const framed = titleBar === undefined;
-  const code = (
-    <CappedCodeBlock
-      filename={filename}
-      contents={text}
-      lineNumbers={lineNumbers}
-      // Copy is the bar's, the frame's own or the one lent.
-      copy={false}
-    />
-  );
   const body =
     parsed.kind === "pending" ? (
       <PendingPatch text={text} fit={fit} />
     ) : patches === null || drawn === null || raw ? (
-      code
+      <RawPatch
+        filename={filename}
+        text={text}
+        lineNumbers={lineNumbers}
+        fit={fit}
+      />
     ) : (
       <PatchDiffs
         patches={patches}

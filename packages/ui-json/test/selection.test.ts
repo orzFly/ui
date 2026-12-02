@@ -24,7 +24,9 @@ import {
   selectionRows,
   selectionSource,
   selectionText,
+  selectionTextOf,
 } from "../src/selection.ts";
+import { readToml } from "../src/toml-reader.ts";
 import { flatten } from "../src/tree.ts";
 import type { JsonDocument, JsonSelection, NodeFacts } from "../src/types.ts";
 import { readYaml } from "../src/yaml-reader.ts";
@@ -579,6 +581,111 @@ describe("selectionText", () => {
     cycle.self = cycle;
     expect(
       selectionText({ a: cycle }, { type: "value", path: "$.a" }),
+    ).toBeNull();
+  });
+
+  it("reads a parser's document as a document", () => {
+    const json = parseJson('{"id": 1, "s": "x"}');
+    const yaml = readYaml("id: 1\ns: x\n");
+    const toml = readToml('id = 1\ns = "x"\n');
+    for (const parsed of [json, yaml, toml]) {
+      if (!parsed.ok) throw new Error(parsed.error.message);
+      const { document } = parsed;
+      expect(selectionText(document, { type: "value", path: "$.id" })).toBe(
+        "1",
+      );
+      expect(selectionText(document, { type: "value", path: "$.s" })).toBe("x");
+      expect(selectionText(document, selectAll(), { compact: true })).toBe(
+        '{"id":1,"s":"x"}',
+      );
+    }
+  });
+
+  it("reads an object with a key no document has as a bare value", () => {
+    expect(
+      selectionText(
+        { value: 1, source: "x", other: true },
+        { type: "value", path: "$.value" },
+      ),
+    ).toBe("1");
+  });
+});
+
+describe("selectionTextOf over a parsed document", () => {
+  const read = (text: string, dialect?: "json5") => {
+    const parsed = parseJson(text, dialect ? { dialect } : {});
+    if (!parsed.ok) throw new Error(parsed.error.message);
+    const { value, facts } = parsed.document;
+    return (selection: JsonSelection, compact = false) =>
+      selectionTextOf(value, selection, { compact, facts });
+  };
+  const copy = read(
+    '{"id": 1234567890123456789, "big": 1e400, "f": 1.0, "items": [9007199254740993, 2]}',
+  );
+
+  it("copies a number as written where that is JSON", () => {
+    expect(copy({ type: "value", path: "$.id" })).toBe("1234567890123456789");
+    expect(copy({ type: "value", path: "$.big" })).toBe("1e400");
+    expect(copy({ type: "value", path: "$.items[0]" })).toBe(
+      "9007199254740993",
+    );
+    expect(copy(members("$.items[0]"))).toBe("9007199254740993");
+  });
+
+  it("writes members and the whole document with the numbers as written", () => {
+    expect(copy(members("$.id", "$.big"))).toBe(
+      '"id": 1234567890123456789,\n"big": 1e400,',
+    );
+    expect(copy(members("$.items[1]", "$.items[0]"))).toBe(
+      "9007199254740993,\n2,",
+    );
+    expect(copy(members("$"))).toBe(
+      '{\n  "id": 1234567890123456789,\n  "big": 1e400,\n  "f": 1.0,\n  "items": [\n    9007199254740993,\n    2\n  ]\n}',
+    );
+    expect(copy(selectAll(), true)).toBe(
+      '{"id":1234567890123456789,"big":1e400,"f":1.0,"items":[9007199254740993,2]}',
+    );
+  });
+
+  it("writes a number's value where its literal is not JSON, and a string raw", () => {
+    const json5 = read("{a: 0x1F, b: .5, c: Infinity, d: 'single'}", "json5");
+    expect(json5(members("$.a", "$.c"))).toBe(
+      '"a": 31,\n"b": 0.5,\n"c": null,',
+    );
+    expect(json5({ type: "value", path: "$.d" })).toBe("single");
+    expect(json5(selectAll(), true)).toBe(
+      '{"a":31,"b":0.5,"c":null,"d":"single"}',
+    );
+  });
+
+  it("writes what has no literal as JSON.stringify does", () => {
+    const plain = read(JSON.stringify(value));
+    for (const compact of [false, true]) {
+      const json = (of: unknown) =>
+        compact ? JSON.stringify(of) : JSON.stringify(of, null, 2);
+      expect(plain(selectAll(), compact)).toBe(json(value));
+      expect(plain({ type: "value", path: "$.messages" }, compact)).toBe(
+        json(value.messages),
+      );
+      expect(
+        plain(members("$.metadata.user_id", "$.metadata.tier"), compact),
+      ).toBe(`"user_id": "claude-agent",\n"trace": null,\n"tier": 2,`);
+    }
+    const empty = read('{"a": [], "o": {}, "n": [{}]}');
+    expect(empty(selectAll())).toBe(
+      '{\n  "a": [],\n  "o": {},\n  "n": [\n    {}\n  ]\n}',
+    );
+  });
+
+  it("gives null for a cycle", () => {
+    const cycle: Record<string, unknown> = {};
+    cycle.self = cycle;
+    expect(
+      selectionTextOf(
+        { a: cycle },
+        { type: "value", path: "$.a" },
+        { facts: () => undefined },
+      ),
     ).toBeNull();
   });
 });

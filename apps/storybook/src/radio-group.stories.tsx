@@ -1,13 +1,12 @@
-import { FieldDescription } from "@orz/ui/components/field";
 import { Label } from "@orz/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
 
 const DENSITIES = [
-  ["compact", "Compact", "Most rows on screen; smaller text."],
-  ["comfortable", "Comfortable", "The default spacing."],
-  ["spacious", "Spacious", "Larger rows, easier to tap."],
+  ["compact", "Compact"],
+  ["comfortable", "Comfortable"],
+  ["spacious", "Spacious"],
 ] as const;
 
 const meta = {
@@ -45,29 +44,6 @@ export const Horizontal: Story = {
         <div key={value} className="flex items-center gap-2">
           <RadioGroupItem value={value} id={`horizontal-${value}`} />
           <Label htmlFor={`horizontal-${value}`}>{label}</Label>
-        </div>
-      ))}
-    </RadioGroup>
-  ),
-};
-
-/** A line under each option says what choosing it does. */
-export const Descriptions: Story = {
-  render: (args) => (
-    <RadioGroup {...args}>
-      {DENSITIES.map(([value, label, description]) => (
-        <div key={value} className="flex items-start gap-2">
-          <RadioGroupItem
-            value={value}
-            id={`described-${value}`}
-            aria-describedby={`described-${value}-hint`}
-          />
-          <div className="grid gap-1">
-            <Label htmlFor={`described-${value}`}>{label}</Label>
-            <FieldDescription id={`described-${value}-hint`}>
-              {description}
-            </FieldDescription>
-          </div>
         </div>
       ))}
     </RadioGroup>

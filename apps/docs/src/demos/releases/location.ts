@@ -85,7 +85,10 @@ export function useReleasesPlace(embedded: boolean) {
         setOwn(next);
         return;
       }
-      history.pushState(null, "", placeHref(next));
+      const href = placeHref(next);
+      // A link to where the reader already is adds no second step for Back.
+      if (href === location.pathname + location.search) return;
+      history.pushState(null, "", href);
       dispatchEvent(new Event(CHANGE));
     },
     [embedded],

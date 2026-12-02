@@ -51,6 +51,13 @@ type Resume = {
 /** Keys the player's own handler acts on; after one, the bar reads the position again. */
 const PLAYER_KEYS = /^(?: |,|\.|\[|\]|[0-9]|ArrowLeft|ArrowRight)$/;
 
+/**
+ * Where a key belongs to what has the focus: the bar's ⋯ menu and speed list,
+ * floating or as a sheet, whose title bar sits outside the menu or the list.
+ */
+const OWNS_KEYS =
+  "input, textarea, [role=listbox], [role=option], [role=menu], [data-slot=dropdown-menu-content], [data-slot=select-content]";
+
 /** A cell's width and height in em, for a placeholder the size the terminal will be. */
 const CELL_WIDTH = 0.6;
 const LINE_HEIGHT = 4 / 3;
@@ -290,6 +297,10 @@ function CastPlayer({
 
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.metaKey || event.ctrlKey) return;
+    // React brings a portalled menu's keys through this frame too.
+    if (event.target instanceof Element && event.target.closest(OWNS_KEYS)) {
+      return;
+    }
     // Caught on the way down, so the player's own handler never sees them: its
     // `f` would fullscreen the terminal alone, without this bar, and `?`, `k`
     // and `m` open overlays this frame does not use.
@@ -325,13 +336,14 @@ function CastPlayer({
   const ratio = `${info.cols * CELL_WIDTH} / ${info.rows * LINE_HEIGHT}`;
 
   return (
-    // A block in a document as any other is, on the terminal's own ground;
-    // filling the screen, it has no edge.
+    // A block in a document as any other is, on the terminal's own ground
+    // under every style, which raymond's window-coloured well would otherwise
+    // take; filling the screen, it has no edge.
     <ContentFrame
       ref={frameRef}
       data-orz-cast={id}
       className={cn(
-        "bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
+        "bg-terminal-background raymond:bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
         capped && "flex flex-col",
         className,
       )}

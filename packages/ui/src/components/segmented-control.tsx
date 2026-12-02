@@ -192,9 +192,12 @@ function SegmentedControl({
   );
   const segments = React.useRef(new Map<string, Segment>());
   const [, setVersion] = React.useState(0);
+  /** Every element a segment has been drawn as, to know one gone with the focus. */
+  const segmentEls = React.useRef(new WeakSet<Element>());
   const register = React.useCallback((key: string, segment: Segment) => {
     const was = segments.current.get(key);
     segments.current.set(key, segment);
+    if (segment.el) segmentEls.current.add(segment.el);
     // Re-rendered only when what the dropdown shows changes: the label is
     // new on every render, its text is not.
     if (
@@ -322,6 +325,51 @@ function SegmentedControl({
   const current = value === undefined ? undefined : segments.current.get(value);
   const currentText = current?.text ?? "";
 
+  // The dropdown's button and menu, kept once they have gone, so as to learn
+  // that they held the focus.
+  const dropdownButton = React.useRef<HTMLElement | null>(null);
+  const dropdownMenu = React.useRef<HTMLElement | null>(null);
+  const keepButton = React.useCallback((el: HTMLElement | null) => {
+    if (el) dropdownButton.current = el;
+  }, []);
+  const keepMenu = React.useCallback((el: HTMLElement | null) => {
+    if (el) dropdownMenu.current = el;
+  }, []);
+  const wasDropdown = React.useRef(dropdown);
+  // The focus held by one form goes to the other as it takes its place: a
+  // segment drawn anew, or the dropdown gone, has let go of it, and one made
+  // inert is about to.
+  React.useLayoutEffect(() => {
+    if (wasDropdown.current === dropdown) return;
+    wasDropdown.current = dropdown;
+    // Gone into the ⋯, the control is left to the bar, which hands it to the ⋯.
+    if (overflowed) return;
+    const active = document.activeElement;
+    const dropped = active === null || active === document.body;
+    const last = unit.internal?.store.lastFocused;
+    const gone = dropped && last != null && !last.isConnected ? last : null;
+    if (dropdown) {
+      const held =
+        (active !== null && items.current?.contains(active) === true) ||
+        (gone !== null && segmentEls.current.has(gone));
+      if (held) dropdownButton.current?.focus({ preventScroll: true });
+      return;
+    }
+    const held =
+      gone !== null &&
+      (gone === dropdownButton.current ||
+        dropdownMenu.current?.contains(gone) === true);
+    if (!held) return;
+    // Read now: the segments drawn anew have just given their elements.
+    const chosen =
+      value === undefined ? undefined : segments.current.get(value);
+    const target =
+      chosen && !chosen.disabled
+        ? chosen
+        : [...segments.current.values()].find((segment) => !segment.disabled);
+    target?.el?.focus({ preventScroll: true });
+  });
+
   return (
     <SegmentedControlContext.Provider value={context}>
       <ToolbarItemContext.Provider value={unit.item}>
@@ -377,6 +425,7 @@ function SegmentedControl({
                 <DropdownMenuTrigger asChild disabled={off}>
                   <CommandTooltip enabled={name !== undefined} text={name}>
                     <Button
+                      ref={keepButton}
                       variant="ghost"
                       size={textSize(size)}
                       intent={current?.intent}
@@ -390,7 +439,11 @@ function SegmentedControl({
                 </DropdownMenuTrigger>
               </RovingItem>
               {/* Its trigger reads as the choice; the menu is the control. */}
-              <DropdownMenuContent aria-label={name} align="start">
+              <DropdownMenuContent
+                ref={keepMenu}
+                aria-label={name}
+                align="start"
+              >
                 <DropdownMenuRadioGroup
                   aria-label={name}
                   value={value ?? ""}

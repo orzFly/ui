@@ -212,9 +212,13 @@ function PackageInstalls({ except }: { except: string }) {
           .map((install) => (
             <TableRow key={install.name}>
               <TableCell>
-                <InlineCode>{install.name}</InlineCode>
+                <InlineCode className="whitespace-nowrap">
+                  {install.name}
+                </InlineCode>
               </TableCell>
-              <TableCell>
+              {/* A cell grows to its longest line; held to the column's share, each install line
+                  scrolls in its cell and its copy button stays in view beside it. */}
+              <TableCell className="w-full max-w-0">
                 <Command command={install.command} />
                 {install.optional.map((group) => (
                   <p key={group.command} className="mt-1.5">

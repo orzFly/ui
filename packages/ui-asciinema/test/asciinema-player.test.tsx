@@ -269,6 +269,9 @@ describe("AsciinemaPlayer", () => {
     expect(frame?.dataset.slot).toBe("content-frame");
     expect(frame?.classList).toContain("bg-terminal-background");
     expect(frame?.classList).not.toContain("bg-card");
+    // Under every style: raymond's window-coloured well gives way to it.
+    expect(frame?.classList).toContain("raymond:bg-terminal-background");
+    expect(frame?.classList).not.toContain("raymond:bg-(--window)");
   });
 
   it("rebuilds on a new terminal theme, at the same time and still playing", async () => {
@@ -461,6 +464,25 @@ describe("AsciinemaPlayer", () => {
       }
       expect(second.keys).toEqual([" ", "]"]);
       expect(player.keys).toEqual([]);
+    });
+
+    it("leaves keys pressed in the bar's ⋯ menu to the menu", async () => {
+      mount(<AsciinemaPlayer cast={CAST} />);
+      await built();
+      fireEvent.pointerDown(
+        await screen.findByRole("button", { name: "More controls" }),
+        { button: 0, pointerType: "mouse" },
+      );
+      const item = await screen.findByRole("menuitemradio", { name: "2×" });
+      const reached: string[] = [];
+      item.addEventListener("keydown", (event) => reached.push(event.key));
+      for (const key of ["f", "?", "k", "m"]) {
+        await act(async () => {
+          fireEvent.keyDown(item, { key });
+        });
+      }
+      expect(fullscreenElement).toBeNull();
+      expect(reached).toEqual(["f", "?", "k", "m"]);
     });
   });
 

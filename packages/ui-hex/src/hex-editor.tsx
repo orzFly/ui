@@ -371,7 +371,9 @@ export function HexEditor({
       },
 
       // A toggle's name never changes with its state, so it reads INS
-      // either way and the held key says insert is on.
+      // either way and the held key says insert is on. The name ends in that
+      // word, so speech saying what the button shows finds it; not in
+      // parentheses, which a label-in-name check reads past.
       statusExtra: (
         <Button
           type="button"
@@ -379,7 +381,7 @@ export function HexEditor({
           size="xs"
           tabIndex={-1}
           className="orz-hex-mode"
-          aria-label={MODE_NAMES.insert}
+          aria-label="Insert mode, INS"
           aria-pressed={mode === "insert"}
           disabled={!doc.resizable || readOnly}
           // Keeps focus, and so the caret's colours, on the grid.

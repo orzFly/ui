@@ -11,7 +11,10 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
  */
 const meta = {
   title: "ui/Foundations/Terminal",
-  parameters: { layout: "padded" },
+  parameters: {
+    guidelines: "/guidelines/foundations/theming/",
+    layout: "padded",
+  },
 } satisfies Meta;
 
 export default meta;

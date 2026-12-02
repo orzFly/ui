@@ -102,8 +102,15 @@ export function HighlightedInput({
     <div
       data-slot="highlighted-input"
       className={cn(
-        // Under raymond a sunken field, its focus rectangle inside the bevel.
-        "relative h-control rounded-control touch:h-field-touch border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring raymond:border-transparent raymond:bg-clip-padding raymond:shadow-sunken raymond:[--focus-offset:-4px]",
+        // The input's own states drawn on the frame, as Input draws them on
+        // itself: the input is transparent, and fading it would fade nothing
+        // the mirror paints.
+        // Under raymond a sunken field, its focus rectangle inside the bevel;
+        // an invalid one draws no ring, the message beside it says so; a
+        // disabled one keeps its bevel on the face, its text grey, reached
+        // in the mirror's spans, each of which sets its own colour.
+        "relative h-control rounded-control touch:h-field-touch border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 dark:has-[input:disabled]:bg-input/40",
+        "raymond:border-transparent raymond:bg-clip-padding raymond:shadow-sunken raymond:[--focus-offset:-4px] raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100 raymond:has-[input:disabled]:[&_span]:text-(--3d-shadow)",
         className,
       )}
     >
@@ -177,7 +184,7 @@ export function HighlightedInput({
           rest.onCompositionEnd?.(e);
         }}
         className={cn(
-          "relative h-full w-full min-w-0 bg-transparent caret-foreground outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50",
+          "relative h-full w-full min-w-0 bg-transparent caret-foreground outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed",
           composing ? "text-foreground" : "text-transparent",
           METRICS,
           padding,

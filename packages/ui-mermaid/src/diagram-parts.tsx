@@ -52,7 +52,10 @@ export function DiagramDrawing({
   );
 }
 
-/** The parser's complaint, cut to the line that says where and what. */
+/**
+ * The parser's complaint, cut to where it failed and what it got there, above the source. It
+ * wraps rather than truncates: what it got comes last, after a long list of what was expected.
+ */
 export function ErrorLine({
   error,
   className,
@@ -63,7 +66,7 @@ export function ErrorLine({
   return (
     <p
       className={cn(
-        "truncate border-t px-3 py-1 text-destructive text-ui-sm",
+        "break-words border-b px-3 py-1 text-destructive text-ui-sm",
         className,
       )}
       title={error}

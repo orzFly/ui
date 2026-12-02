@@ -92,6 +92,8 @@ export function ToolbarSearch({
   const probe = React.useRef<HTMLElement | null>(null);
   const field = React.useRef<HTMLDivElement>(null);
   const icon = React.useRef<HTMLButtonElement>(null);
+  /** The icon, kept once it has gone, so as to learn that it held the focus. */
+  const lastIcon = React.useRef<HTMLButtonElement | null>(null);
   const focusField = React.useRef(false);
   /** The field's text is selected as it takes the focus. */
   const selectField = React.useRef(false);
@@ -153,6 +155,23 @@ export function ToolbarSearch({
       focusIcon.current = false;
       icon.current?.focus({ preventScroll: true });
     }
+    // As the bar narrows or widens, the empty field and its icon take each
+    // other's place, and the one coming takes the focus the other held: the
+    // icon before the field, made inert, lets go of it.
+    const active = document.activeElement;
+    if (iconView) {
+      if (active && field.current?.contains(active)) {
+        icon.current?.focus({ preventScroll: true });
+      }
+    } else if (active === null || active === document.body) {
+      const was = lastIcon.current;
+      if (was && !was.isConnected && store?.lastFocused === was) {
+        field.current
+          ?.querySelector<HTMLElement>(FIELD)
+          ?.focus({ preventScroll: true });
+      }
+    }
+    if (icon.current) lastIcon.current = icon.current;
   });
 
   const open = () => {

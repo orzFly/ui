@@ -227,13 +227,18 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
   const navigation: Navigation = {
     place,
     hrefOf,
-    open: (to: Place) =>
-      guard(() => {
+    open: (to: Place) => {
+      const move = () => {
         if (release && to.release !== place.release) setDraft(null);
         setMenu(false);
         if (to.release !== undefined) setPhoneOpen(true);
         go(to);
-      }),
+      };
+      // A move to where the reader already is (Clear filters, when only the filters held in
+      // state narrowed the list) leaves the plan's edits where they are, so it asks nothing.
+      if (hrefOf(to) === hrefOf(place)) move();
+      else guard(move);
+    },
   };
   const openRelease = (id: string) =>
     navigation.open({ ...place, section: "releases", release: id });
@@ -552,16 +557,12 @@ export function Releases({ embedded = false }: { embedded?: boolean }) {
                               openId={release?.id ?? null}
                               counts={counts}
                               actions={listActions}
-                              onClear={() => {
-                                setFilters(DEFAULT_FILTERS);
-                                selection.clear();
-                                if (place.view !== "all" || place.q !== "") {
-                                  navigation.open({
-                                    ...place,
-                                    view: "all",
-                                    q: "",
-                                  });
-                                }
+                              clear={{
+                                to: { ...place, view: "all", q: "" },
+                                onShow: () => {
+                                  setFilters(DEFAULT_FILTERS);
+                                  selection.clear();
+                                },
                               }}
                               more={{
                                 left: matching.length - rows.length,

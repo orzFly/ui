@@ -47,7 +47,7 @@ import {
   schemesDefining,
 } from "../theme/picks.ts";
 import { themesShownFor } from "../theme/pref.ts";
-import { Button } from "./button.tsx";
+import { Button, buttonVariants } from "./button.tsx";
 import { DropdownMenuCheckboxItem } from "./dropdown-menu.tsx";
 import {
   FilterMenu,
@@ -73,7 +73,8 @@ export interface ThemeMenuProps {
   /** Which pick the menu edits. Default "ui". Renders nothing when the store lacks the slot. */
   slot?: "ui" | "terminal";
   /**
-   * Present: a "Custom themes…" row (id undefined) and an edit button on custom rows (their id).
+   * Present: a "Custom themes…" row (id undefined) and an edit mark on custom rows (their id), a
+   * pointer's shortcut: the keys reach a custom theme through the Custom themes… row.
    * `slot` is this menu's slot, so a new theme opened from the terminal menu is a terminal theme.
    */
   onCustomize?: (id: string | undefined, slot: "ui" | "terminal") => void;
@@ -208,6 +209,28 @@ function TerminalSwatch({
     </span>
   );
 }
+
+/**
+ * A custom row's ✎: a ghost icon button's look but no button, as QueryBox's
+ * history × is, and for its reasons. An option's children are presentational,
+ * so a button there would be read as nothing and nest one control in another;
+ * the keys reach the theme through Custom themes…. `-my-1` keeps the row its
+ * pointer height, as tall as the rows without one. A pointer that can hover
+ * brings it up on the highlighted row, which moving onto a row makes it; with
+ * nothing to hover (touch, some styluses) it stays on every custom row, or it
+ * could never be reached. Not `transition-all`, which would keep it on a row
+ * the highlight has left for the length of a fade. Under raymond the
+ * highlight's fill shows through it, and only its bevel rises under the
+ * pointer.
+ */
+const EDIT = cn(
+  buttonVariants({
+    variant: "ghost",
+    size: "icon-xs",
+    className:
+      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:group-data-highlighted/option:visible raymond:hover:bg-transparent",
+  }),
+);
 
 /**
  * ☀ and ☾ for the sides a row has, a missing one faded, the moon filled under
@@ -619,7 +642,7 @@ export function ThemeMenu({
     />
   );
 
-  const renderRow = (row: Row, state: { highlighted: boolean }): ReactNode => {
+  const renderRow = (row: Row): ReactNode => {
     const Swatch = slot === "ui" ? UiSwatch : TerminalSwatch;
     if (row.kind === "customize") {
       return (
@@ -670,25 +693,21 @@ export function ThemeMenu({
           )}
         </span>
         {onCustomize && customIds.has(theme.id) && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={`Edit ${theme.label}`}
+          <span
+            aria-hidden
+            data-slot="theme-menu-edit"
             title="Edit"
-            className={cn(
-              "text-muted-foreground",
-              !state.highlighted && "invisible",
-            )}
-            // Keeps focus, and so the keys, in the filter box.
-            onMouseDown={(event) => event.preventDefault()}
+            className={EDIT}
+            // Kept from the row, whose click would pick the theme.
             onClick={(event) => {
               event.stopPropagation();
+              event.preventDefault();
               close();
               onCustomize(theme.id, slot);
             }}
           >
             <PencilIcon />
-          </Button>
+          </span>
         )}
         {marksOf(row, schemesOf(theme))}
       </>

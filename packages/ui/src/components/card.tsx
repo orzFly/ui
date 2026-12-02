@@ -21,14 +21,16 @@ function Card({
         // paints the ground it sits on (bg-background) paints the card's.
         // A pane tab set as the card's content is its head and body: the strip its top row,
         // the panel running to its foot.
-        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground [--background:var(--card)] border shadow-surface [--card-spacing:--spacing(3)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>[data-slot=tabs][data-variant=pane]]:py-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
-        // Under raymond a card is a group box: the border gives way to an
-        // etched frame, a dark line with a lit one a pixel down and right,
-        // drawn behind the content. With a header the frame's top runs
-        // through the header's middle, where the header is its legend, and
-        // on touch a header that holds a target (an action, a link) is the
-        // touch spacing tall, its middle half that down.
-        "raymond:relative raymond:isolate raymond:border-0 raymond:before:pointer-events-none raymond:before:absolute raymond:before:inset-[0_1px_1px_0] raymond:before:-z-1 raymond:before:border raymond:before:border-(--3d-shadow) raymond:before:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)] raymond:before:content-[''] raymond:has-[>[data-slot=card-header]]:before:top-[calc(var(--spacing-row)/2)] raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(var(--spacing-touch)/2)]",
+        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground [--background:var(--card)] border shadow-surface [--card-spacing:--spacing(3)] [--card-header-h:var(--spacing-row)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>[data-slot=tabs][data-variant=pane]]:py-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
+        // Under raymond a card is a group box: the border and the shadow
+        // give way to an etched frame, a dark line with a lit one a pixel
+        // down and right, drawn behind the content. With a header the
+        // frame's top runs through the header's middle, where the header is
+        // its legend: half `--card-header-h`, the header's least height,
+        // which the card holds because its frame cannot read its child's.
+        // On touch a header that holds a target (an action, a link) is at
+        // least the touch spacing tall, its middle half that down.
+        "raymond:relative raymond:isolate raymond:border-0 raymond:shadow-none raymond:before:pointer-events-none raymond:before:absolute raymond:before:inset-[0_1px_1px_0] raymond:before:-z-1 raymond:before:border raymond:before:border-(--3d-shadow) raymond:before:shadow-[inset_1px_1px_var(--3d-highlight),1px_1px_var(--3d-highlight)] raymond:before:content-[''] raymond:has-[>[data-slot=card-header]]:before:top-[calc(var(--card-header-h)/2)] raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(max(var(--card-header-h),var(--spacing-touch))/2)]",
         className,
       )}
       {...props}
@@ -110,7 +112,9 @@ function ModuleMarker({
 
 /**
  * The card's header, ruled off from the content: the module marker, then the
- * title and the action.
+ * title and the action. It is at least `--card-header-h` tall, which the
+ * `Card` sets to a row: a taller header is set there, on the card, where a
+ * style that draws the card's frame through the header's middle reads it too.
  */
 function CardHeader({
   className,
@@ -125,11 +129,11 @@ function CardHeader({
     <div
       data-slot="card-header"
       className={cn(
-        // On touch a header that holds a target, an action or a link, is the
-        // touch spacing tall, so the card, which clips, leaves its hit area
-        // whole and the content under it stands clear; an icon button's own
-        // margin leaves the room at the end.
-        "group/card-header @container/card-header flex min-h-row flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--card-spacing) py-0.5 text-ui-sm touch:has-[a[href],button]:min-h-touch",
+        // On touch a header that holds a target, an action or a link, is at
+        // least the touch spacing tall, so the card, which clips, leaves its
+        // hit area whole and the content under it stands clear; an icon
+        // button's own margin leaves the room at the end.
+        "group/card-header @container/card-header flex min-h-[var(--card-header-h,var(--spacing-row))] flex-wrap items-center gap-x-2 gap-y-0.5 border-b border-border/60 px-(--card-spacing) py-0.5 text-ui-sm touch:has-[a[href],button]:min-h-[max(var(--card-header-h,var(--spacing-row)),var(--spacing-touch))]",
         // Under raymond the header is the group box's legend, on the card's
         // face with no rule: the frame breaks around each of its parts,
         // which mask half the gap on either side in the card's colour. The

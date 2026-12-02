@@ -282,12 +282,15 @@ describe("room on touch", () => {
     const header = classesOf(
       container.querySelector("[data-slot=card-header]") as Element,
     );
-    expect(header).toContain("touch:has-[a[href],button]:min-h-touch");
+    // At least the touch spacing: a header the card made taller stays so.
+    expect(header).toContain(
+      "touch:has-[a[href],button]:min-h-[max(var(--card-header-h,var(--spacing-row)),var(--spacing-touch))]",
+    );
     // Under raymond the frame's top runs through the grown header's middle.
     expect(
       classesOf(container.querySelector("[data-slot=card]") as Element),
     ).toContain(
-      "raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(var(--spacing-touch)/2)]",
+      "raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(max(var(--card-header-h),var(--spacing-touch))/2)]",
     );
     expect(header.filter((c) => /pr-hit/.test(c))).toEqual([]);
     const footer = container.querySelector("[data-slot=card-footer]");

@@ -3,6 +3,7 @@ import { oklchOf } from "../color.ts";
 import { markerOf } from "../marker.ts";
 import { contrast, rgbOf } from "../rgb.ts";
 import { selectionOf } from "../selection.ts";
+import { pierreLightSyntax } from "../syntax.ts";
 import { tagColorsOf } from "../tag.ts";
 import type {
   ColorScheme,
@@ -307,13 +308,18 @@ const variants = (scheme: ColorScheme): Record<string, Variant> =>
       return [id, { label: dye.label, tokens, terminal }];
     }),
   );
+const lightPalette = paletteOf(kon, "light");
 const darkPalette = paletteOf(kon, "dark");
 
 export const kabushiki: Theme = {
   id: "kabushiki",
   label: "Kabushiki",
   defaultVariantLabel: kon.label,
-  light: { ...paletteOf(kon, "light"), variants: variants("light") },
+  light: {
+    ...lightPalette,
+    syntax: pierreLightSyntax("orz-kabushiki-light", lightPalette.tokens),
+    variants: variants("light"),
+  },
   dark: {
     ...darkPalette,
     variants: { ...variants("dark"), amoled: amoled(darkPalette) },

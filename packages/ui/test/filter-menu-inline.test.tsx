@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useMemo, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -37,12 +37,14 @@ function Harness({
   onSelect = () => {},
   multiple = false,
   initiallyPicked = [],
+  rowLink,
 }: {
   selectedId?: string;
   selectedSubmenuId?: string;
   onSelect?: (row: Row) => void;
   multiple?: boolean;
   initiallyPicked?: string[];
+  rowLink?: (row: Row) => string | undefined;
 }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState(initiallyPicked);
@@ -62,6 +64,7 @@ function Harness({
     getSubmenu: (row: Row) => VARIETIES[row.id],
     submenus: "inline" as const,
     renderRow: (row: Row) => row.label,
+    rowLink,
     inputLabel: "Filter fruit",
     listLabel: "Fruit",
     children: <button type="button">Pick</button>,
@@ -93,11 +96,11 @@ function open() {
   return screen.getByRole("combobox", { name: "Filter fruit" });
 }
 
-const option = (name: string) => screen.getByRole("option", { name });
+const option = (name: string) => screen.getByRole("treeitem", { name });
 
 /** Every row of the list, in order. */
 const rows = () =>
-  screen.getAllByRole("option").map((el) => el.textContent ?? "");
+  screen.getAllByRole("treeitem").map((el) => el.textContent ?? "");
 
 function highlighted() {
   const id = screen.getByRole("combobox").getAttribute("aria-activedescendant");
@@ -123,19 +126,34 @@ describe('FilterMenu, submenus="inline"', () => {
     render(<Harness onSelect={onSelect} />);
     open();
     expect(rows()).toEqual(["Apple", "Pear", "Plum"]);
-    expect(option("Apple").getAttribute("aria-expanded")).toBe("false");
+    // Queried by its state, which Testing Library refuses on a role that
+    // does not support it, as a browser drops it from an option.
+    screen.getByRole("treeitem", { name: "Apple", expanded: false });
     expect(option("Apple").hasAttribute("aria-haspopup")).toBe(false);
     expect(option("Pear").hasAttribute("aria-expanded")).toBe(false);
 
     fireEvent.click(chevron("Apple"));
     expect(rows()).toEqual(["Apple", "Gala", "Fuji", "Crab", "Pear", "Plum"]);
-    expect(option("Apple").getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getAllByRole("listbox")).toHaveLength(1);
+    screen.getByRole("treeitem", { name: "Apple", expanded: true });
+    expect(screen.getAllByRole("tree")).toHaveLength(1);
+    expect(screen.queryByRole("listbox")).toBeNull();
     expect(onSelect).not.toHaveBeenCalled();
 
     fireEvent.click(chevron("Apple"));
     expect(rows()).toEqual(["Apple", "Pear", "Plum"]);
-    expect(option("Apple").getAttribute("aria-expanded")).toBe("false");
+    screen.getByRole("treeitem", { name: "Apple", expanded: false });
+  });
+
+  it("is a tree the box opens, a group's rows a level under their row", () => {
+    render(<Harness selectedId="apple" selectedSubmenuId="apple:gala" />);
+    const box = open();
+    expect(box.getAttribute("aria-haspopup")).toBe("tree");
+    expect(box.getAttribute("aria-controls")).toBe(
+      screen.getByRole("tree", { name: "Fruit" }).id,
+    );
+    expect(option("Apple").getAttribute("aria-level")).toBe("1");
+    expect(option("Gala").getAttribute("aria-level")).toBe("2");
+    expect(option("Pear").getAttribute("aria-level")).toBe("1");
   });
 
   it("opens no group for a highlight, by pointer or keys", () => {
@@ -245,7 +263,7 @@ describe('FilterMenu, submenus="inline"', () => {
     key(box, "ArrowDown");
     key(box, "Enter");
     expect(onSelect).toHaveBeenLastCalledWith(VARIETIES.apple?.[0], PICKED);
-    expect(screen.queryByRole("listbox")).toBeNull();
+    expect(screen.queryByRole("tree")).toBeNull();
     unmount();
 
     render(<Harness onSelect={onSelect} />);
@@ -261,6 +279,21 @@ describe('FilterMenu, submenus="inline"', () => {
     open();
     fireEvent.click(option("Apple"));
     expect(onSelect).toHaveBeenCalledWith(ROWS[0], PICKED);
+  });
+
+  it("keeps the focus in the box for a press on a row, and gives it back after a link row's drag", () => {
+    render(<Harness rowLink={(row) => `/fruit/${row.id}`} />);
+    const box = open();
+    const apple = option("Apple");
+    fireEvent.pointerDown(apple, { pointerType: "touch" });
+    expect(fireEvent.mouseDown(apple)).toBe(false);
+
+    fireEvent.pointerDown(apple, { pointerType: "mouse" });
+    expect(fireEvent.mouseDown(apple)).toBe(true);
+    // What the browser does with a press it was left.
+    act(() => apple.focus());
+    fireEvent.mouseUp(apple);
+    expect(document.activeElement).toBe(box);
   });
 
   it("names the row a group's row belongs to", () => {

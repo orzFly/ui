@@ -6,7 +6,7 @@ import {
   useAttachmentViewer,
 } from "@orz/ui-content/attachment";
 import { PlayIcon } from "lucide-react";
-import { Pane, StatusIcon } from "./parts.tsx";
+import { inPlace, jobHref, Pane, StatusIcon } from "./parts.tsx";
 import { CI_RUN, runFiles } from "./run.ts";
 
 /** The run's jobs: a column beside the log on a wide screen, a row above it on a phone. */
@@ -34,10 +34,10 @@ function JobList({
           {CI_RUN.jobs.map((job) => (
             <li key={job.id} className="shrink-0">
               <ListItem current={job.id === selected} asChild>
-                <button
-                  type="button"
+                <a
+                  href={jobHref(job.id)}
                   aria-current={job.id === selected ? "true" : undefined}
-                  onClick={() => onSelect(job.id)}
+                  onClick={inPlace(() => onSelect(job.id))}
                   className="flex min-h-8 w-full items-center gap-2 px-2.5 text-left text-ui touch:min-h-touch"
                 >
                   <StatusIcon status={job.status} />
@@ -45,7 +45,7 @@ function JobList({
                   <span className="text-muted-foreground text-ui-sm tabular-nums">
                     {job.duration}s
                   </span>
-                </button>
+                </a>
               </ListItem>
             </li>
           ))}

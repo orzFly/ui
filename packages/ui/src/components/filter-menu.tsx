@@ -210,7 +210,10 @@ export interface FilterMenuBaseProps<R extends FilterMenuRow> {
    * row closes it. The menu opens with every group closed but the one
    * holding `selectedSubmenuId`, or under multiple selection those holding a
    * selected or partly selected row. `getSubmenu` is asked with `""`, and
-   * `submenuFilter` and `submenuLabel` go unused.
+   * `submenuFilter` and `submenuLabel` go unused. The list is then a `tree`
+   * rather than a `listbox`: its rows are `treeitem`s, a row heading a group
+   * says whether it is open (`aria-expanded`), and the group's rows sit at
+   * `aria-level` 2.
    */
   submenus?: "beside" | "inline";
   header?: ReactNode;
@@ -324,6 +327,9 @@ export function MatchedText({ text, query }: { text: string; query: string }) {
 
 const FOCUSABLE =
   'input, textarea, select, button, a[href], [contenteditable="true"], [tabindex]:not([tabindex="-1"])';
+
+/** A row of the menu's list: an option, or under `submenus="inline"` a treeitem. */
+const ROW_ROLE = '[role="option"], [role="treeitem"]';
 
 const TABBABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"]), [contenteditable="true"]';
@@ -1316,7 +1322,7 @@ export function FilterMenu<R extends FilterMenuRow>({
    */
   const onSurfaceMouseDown = (event: MouseEvent) => {
     const target = event.target as Element;
-    const row = target.closest('[role="option"]');
+    const row = target.closest(ROW_ROLE);
     const control = target.closest(FOCUSABLE);
     if (control !== null && control !== row) return;
     const drag =
@@ -1338,7 +1344,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       const active = document.activeElement;
       if (
         active instanceof HTMLElement &&
-        active.matches('[role="option"]') &&
+        active.matches(ROW_ROLE) &&
         (list.current?.contains(active) || submenu.current?.contains(active))
       ) {
         const box = inSubBoxRef.current ? subInput.current : input.current;
@@ -1760,7 +1766,12 @@ export function FilterMenu<R extends FilterMenuRow>({
         key={row.id}
         ref={highlighted ? anchorRow : undefined}
         id={optionId(index)}
-        role="option"
+        // An option has no open state to report, so a list whose groups
+        // open in place is a tree.
+        role={inline ? "treeitem" : "option"}
+        // Given, as the rows are siblings in the DOM, and a section's group
+        // would otherwise count as a level of its own.
+        aria-level={inline ? (inGroup ? 2 : 1) : undefined}
         tabIndex={-1}
         aria-selected={multiple ? undefined : highlighted && subIndex < 0}
         aria-checked={checkedOf(pick)}
@@ -1812,6 +1823,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         ref={input}
         aria-label={inputLabel}
         expanded={open}
+        aria-haspopup={inline ? "tree" : undefined}
         aria-controls={listId}
         aria-activedescendant={
           subIndex >= 0
@@ -1845,10 +1857,11 @@ export function FilterMenu<R extends FilterMenuRow>({
           {header}
         </div>
       )}
+      {/* biome-ignore lint/a11y/useAriaPropsSupportedByRole lint/a11y/noStaticElementInteractions: a tree or a listbox, which biome cannot read from the expression */}
       <div
         ref={listRef}
         id={listId}
-        role="listbox"
+        role={inline ? "tree" : "listbox"}
         aria-label={listLabel}
         aria-labelledby={
           sheet && listLabel === undefined && sheetTitle !== ""
@@ -1921,7 +1934,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           return section.label === undefined ? (
             <Fragment key={section.id}>{options}</Fragment>
           ) : (
-            // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox
+            // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox or a tree
             <div key={section.id} role="group" aria-labelledby={labelId}>
               <div id={labelId} className={MENU_GROUP_LABEL}>
                 {section.label}
@@ -1955,7 +1968,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           </div>
         )}
       </div>
-      {/* Outside the listbox, which holds options and groups alone. */}
+      {/* Outside the list, which holds rows and groups alone. */}
       <FilterStatus
         edits={edits}
         count={rows.length}

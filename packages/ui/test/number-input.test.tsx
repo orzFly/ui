@@ -88,6 +88,38 @@ describe("NumberInput", () => {
     expect((field() as HTMLInputElement).value).toBe("5");
   });
 
+  it("reads a decimal comma, but not one that may group thousands", () => {
+    const onValueChange = vi.fn();
+    render(<Controlled value={1} step={0.25} onValueChange={onValueChange} />);
+    fireEvent.change(field(), { target: { value: "1,5" } });
+    fireEvent.keyDown(field(), { key: "Enter" });
+    expect(onValueChange).toHaveBeenLastCalledWith(1.5);
+    expect((field() as HTMLInputElement).value).toBe("1.5");
+    fireEvent.change(field(), { target: { value: "-0,75" } });
+    fireEvent.blur(field());
+    expect(onValueChange).toHaveBeenLastCalledWith(-0.75);
+    onValueChange.mockClear();
+    fireEvent.change(field(), { target: { value: "1,000" } });
+    fireEvent.blur(field());
+    expect(onValueChange).not.toHaveBeenCalled();
+    expect((field() as HTMLInputElement).value).toBe("-0.75");
+  });
+
+  it("offers a digit pad only to a field that cannot go below zero", () => {
+    const modes = (
+      [
+        ["whole", { min: 0 }],
+        ["fraction", { min: 0, step: 0.5 }],
+        ["unbounded", {}],
+        ["negative", { min: -10 }],
+      ] as const
+    ).map(([name, props]) => {
+      render(<NumberInput aria-label={name} {...props} />);
+      return screen.getByRole("spinbutton", { name }).getAttribute("inputmode");
+    });
+    expect(modes).toEqual(["numeric", "decimal", null, null]);
+  });
+
   it("steps from typed text, not from the value before it", () => {
     const onValueChange = vi.fn();
     render(<Controlled onValueChange={onValueChange} />);
@@ -108,7 +140,7 @@ describe("NumberInput", () => {
     const onValueChange = vi.fn();
     render(<Controlled max={100} onValueChange={onValueChange} />);
     const increase = screen.getByRole("button", { name: "Increase" });
-    fireEvent.pointerDown(increase, { button: 0 });
+    fireEvent.pointerDown(increase, { button: 0, pointerType: "mouse" });
     expect(onValueChange).toHaveBeenLastCalledWith(6);
     expect(document.activeElement).toBe(field());
     act(() => vi.advanceTimersByTime(400 + 50 * 3));
@@ -118,6 +150,30 @@ describe("NumberInput", () => {
     fireEvent.click(increase, { detail: 1 });
     act(() => vi.advanceTimersByTime(1000));
     expect(onValueChange).toHaveBeenLastCalledWith(10);
+  });
+
+  it("leaves the focus where it is under a finger, so no keyboard rises", () => {
+    const onValueChange = vi.fn();
+    render(<Controlled max={100} onValueChange={onValueChange} />);
+    const increase = screen.getByRole("button", { name: "Increase" });
+    for (const pointerType of ["touch", "pen"]) {
+      const kept = fireEvent.pointerDown(increase, { button: 0, pointerType });
+      fireEvent.pointerUp(increase, { pointerType });
+      expect(kept).toBe(false);
+      expect(document.activeElement).not.toBe(field());
+    }
+    expect(onValueChange).toHaveBeenLastCalledWith(7);
+  });
+
+  it("keeps the focus in the field it is already in under a finger", () => {
+    const onValueChange = vi.fn();
+    render(<Controlled onValueChange={onValueChange} />);
+    act(() => field().focus());
+    const increase = screen.getByRole("button", { name: "Increase" });
+    fireEvent.pointerDown(increase, { button: 0, pointerType: "touch" });
+    fireEvent.pointerUp(increase, { pointerType: "touch" });
+    expect(onValueChange).toHaveBeenLastCalledWith(6);
+    expect(document.activeElement).toBe(field());
   });
 
   it("steps on a click with no pointer behind it", () => {

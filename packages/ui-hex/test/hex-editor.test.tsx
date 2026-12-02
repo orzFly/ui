@@ -166,7 +166,7 @@ describe("HexEditor mode", () => {
     const button = root.querySelector(".orz-hex-mode") as HTMLButtonElement;
     // One word and one name in either mode; held down while inserting.
     expect(button.textContent).toBe("INS");
-    expect(button.getAttribute("aria-label")).toBe("Insert mode");
+    expect(button.getAttribute("aria-label")).toBe("Insert mode, INS");
     expect(button.getAttribute("aria-pressed")).toBe("false");
     expect(button.dataset.variant).toBe("ghost");
     expect(button.dataset.size).toBe("xs");
@@ -177,7 +177,7 @@ describe("HexEditor mode", () => {
     expect(onModeChange).toHaveBeenLastCalledWith("insert");
     expect(root.getAttribute("data-mode")).toBe("insert");
     expect(button.textContent).toBe("INS");
-    expect(button.getAttribute("aria-label")).toBe("Insert mode");
+    expect(button.getAttribute("aria-label")).toBe("Insert mode, INS");
     expect(button.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(button);
     expect(onModeChange).toHaveBeenLastCalledWith("overwrite");

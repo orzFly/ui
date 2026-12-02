@@ -13,6 +13,7 @@ export const meta = {
     "ui/Primitives/LinkChip",
     "ui/Primitives/LinkCard",
     "ui/FilterMenu",
+    "ui/Primitives/Table",
   ],
 };
 
@@ -71,7 +72,8 @@ do on any link ([A place is a link](/guidelines/principles/#a-place-is-a-link)).
 link with `asChild`; an app that moves in place by hand keeps the `href` and returns early from
 its click handler unless `isPlainClick(event)` from `@orz/ui/lib/link`. The same holds off these
 components: a row that opens an item, a **Back** to the list, a **Clear search** that returns to
-a folder, each is a link, drawn by `Button asChild` or `ListItem asChild` around the `a`.
+a folder, each is a link, drawn by `Button asChild` or `ListItem asChild` around the `a`, or, for
+the name in a table's row, by `TableRowLink`.
 
 <Example of={LineTabs} />
 
@@ -214,7 +216,8 @@ A right click stays the browser's, with the link's own menu; put the app's actio
 `menu`, which draws a ⋯ button at the row's end and opens on Shift+F10 too. Do not ask before a
 rename, a move or a delete: do it, then say what was done in a toast with **Undo**, as the
 [Repository demo](/demos/repository/) does. A `FileTree` hands over each change as the path
-before and after; `movePath` applies it to the app's paths and statuses.
+before and after; `movePath` applies it to the app's paths and statuses, and to its sections,
+which follow their folders when a folder above them moves.
 
 ### Selecting several
 

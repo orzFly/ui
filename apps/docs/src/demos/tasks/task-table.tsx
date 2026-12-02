@@ -21,6 +21,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableRowLink,
 } from "@orz/ui/components/table";
 import {
   Tooltip,
@@ -236,7 +237,7 @@ export function TaskTable({
                 {key}
               </TableCell>
               <TableCell className="max-w-0">
-                <a
+                <TableRowLink
                   href={taskHref(task.id)}
                   onClick={(event) => {
                     if (!isPlainClick(event)) return;
@@ -244,12 +245,12 @@ export function TaskTable({
                     actions.onOpen(task.id);
                   }}
                   className={cn(
-                    "block truncate font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring",
+                    "block truncate",
                     !isOpen(task) && "text-muted-foreground line-through",
                   )}
                 >
                   {task.title}
-                </a>
+                </TableRowLink>
                 {/* What the hidden columns held, on a screen too narrow for them. */}
                 <span className="mt-0.5 flex items-center gap-2 text-muted-foreground text-ui-sm sm:hidden">
                   <span className="font-mono">{key}</span>

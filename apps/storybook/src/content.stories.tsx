@@ -21,8 +21,13 @@ import {
   videoContent,
 } from "@orz/ui-content/attachment";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { type CSSProperties, useState } from "react";
-import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import { useState } from "react";
+import {
+  withPaneHeight,
+  withRenderers,
+  withViewer,
+  withWidth,
+} from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 /** Accepts inline text tagged `shout` only: a narrow renderer, so it goes first. */
@@ -170,13 +175,6 @@ const PDF = pdfContent();
 const VIDEO = videoContent();
 const AUDIO = audioContent();
 const CARD = attachmentCard();
-
-// A frame renderer fills the viewer's pane; on a docs page that pane needs a height.
-const paneHeight: Decorator = (Story) => (
-  <div style={{ "--attachment-pane-height": "24rem" } as CSSProperties}>
-    <Story />
-  </div>
-);
 
 const renderRows = (args: ContentProps) => (
   <div className="flex flex-col gap-4 text-sm">
@@ -518,7 +516,7 @@ export const Image: Story = {
  */
 export const Html: Story = {
   args: { source: file("demo.html"), placement: "viewer" },
-  decorators: [paneHeight, withRenderers(HTML)],
+  decorators: [withPaneHeight("24rem"), withRenderers(HTML)],
   parameters: code(frameSnippet("htmlContent()")),
 };
 
@@ -528,7 +526,7 @@ export const Html: Story = {
  */
 export const HtmlSandbox: Story = {
   args: { source: file("demo.html"), placement: "viewer" },
-  decorators: [paneHeight, withRenderers(HTML_NO_SCRIPTS)],
+  decorators: [withPaneHeight("24rem"), withRenderers(HTML_NO_SCRIPTS)],
   parameters: code(frameSnippet('htmlContent({ sandbox: () => "" })')),
 };
 
@@ -547,7 +545,7 @@ export const AttachmentCardHtml: Story = {
 /** The browser's own PDF viewer in a frame. Viewer placement only. */
 export const Pdf: Story = {
   args: { source: file("paper.pdf"), placement: "viewer" },
-  decorators: [paneHeight, withRenderers(PDF)],
+  decorators: [withPaneHeight("24rem"), withRenderers(PDF)],
   parameters: code(frameSnippet("pdfContent()")),
 };
 

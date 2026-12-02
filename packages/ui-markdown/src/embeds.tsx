@@ -28,12 +28,23 @@ type DisplayOf = ReturnType<typeof useContentDisplayOf>;
  */
 const LINKED_ATTR = "data-linked-image";
 
+/**
+ * Marks an `<img>` whose parent can hold a block once the wrappers below make room: a `<p>`, which
+ * becomes `div.markdown-paragraph`, a tight `<li>`, and a table cell. The parents are an allowlist:
+ * any other (emphasis, a heading, a link, a plugin's own phrasing) holds text alone.
+ */
+const ROOM_ATTR = "data-embed-room";
+const ROOM_PARENTS = new Set(["p", "li", "td", "th"]);
+
 function rehypeLinkedImages() {
   const visit = (parent: Root | Element, linked: boolean): void => {
+    const room = parent.type === "element" && ROOM_PARENTS.has(parent.tagName);
     for (const child of parent.children) {
       if (child.type !== "element") continue;
-      if (linked && child.tagName === "img")
-        child.properties.dataLinkedImage = "";
+      if (child.tagName === "img") {
+        if (linked) child.properties.dataLinkedImage = "";
+        if (room) child.properties.dataEmbedRoom = "";
+      }
       visit(child, linked || child.tagName === "a");
       if (child.tagName === "a") {
         const image = soleImage(child);
@@ -64,7 +75,9 @@ type ImageProps = ElementProps<"img">;
  * registered renderer accepts, such as `![spec](attachment-address)` resolving to a markdown file.
  * A file no renderer accepts is an `AttachmentLink`, unless it is an image, which stays the
  * markdown's own `<img>`. A file `resolve` marks `deleted` is a `DeletedAttachmentMark` instead.
- * An image inside a link stays a plain image of the file, and a click on it is the link's.
+ * An image file inside a link stays a plain image of the file, and a click on it is the link's.
+ * A file drawn as a block where the markdown holds only text, in emphasis, a heading or a link, is
+ * an `AttachmentLink`, and inside a link the same chip with no link of its own.
  *
  * With `useSource`, the file is drawn as the app knows it: marked `pending` for the renderers
  * while the lookup runs, a `MissingAttachmentMark` when there is no such file, a
@@ -108,6 +121,7 @@ export function markdownEmbeds({
     resolved,
     linked,
     namesLink,
+    room,
     node,
     props,
     Next,
@@ -117,6 +131,8 @@ export function markdownEmbeds({
     linked: boolean;
     /** The image is all the link around it holds. */
     namesLink: boolean;
+    /** The markdown holds room for a block where the image stands. */
+    room: boolean;
     node: ImageProps["node"];
     props: Omit<ImageProps, "node">;
     Next: ComponentType<ImageProps>;
@@ -174,9 +190,10 @@ export function markdownEmbeds({
         );
       }
     }
-    // The paragraph was laid out by the address: a block it did not make
-    // room for is drawn as a link to the file, never inside a <p>.
-    if (display === "block" && !isBlockSource(resolved, displayOf)) {
+    // A block the markdown holds no room for, in emphasis, a heading or a
+    // link, or in a paragraph the address laid out for a picture, is drawn
+    // as a link to the file, never as a box inside text.
+    if (display === "block" && (!room || !isBlockSource(resolved, displayOf))) {
       if (source.kind !== "file") return <Next node={node} {...props} />;
       return <FileLink file={source} linked={linked} className={className} />;
     }
@@ -205,8 +222,13 @@ export function markdownEmbeds({
     rehypePlugins: [rehypeLinkedImages],
     components: {
       img: function EmbedImage({ Next, node, ...marked }) {
-        const { [LINKED_ATTR]: linked, ...props } = marked as typeof marked & {
+        const {
+          [LINKED_ATTR]: linked,
+          [ROOM_ATTR]: room,
+          ...props
+        } = marked as typeof marked & {
           [LINKED_ATTR]?: string;
+          [ROOM_ATTR]?: string;
         };
         // A pair `imagePairs` folded into one image is its comparison to draw.
         if (isPairImage(node)) return <Next node={node} {...props} />;
@@ -218,6 +240,7 @@ export function markdownEmbeds({
             resolved={source}
             linked={linked !== undefined}
             namesLink={linked === "alone"}
+            room={room !== undefined}
             node={node}
             props={props}
             Next={Next}

@@ -1220,6 +1220,29 @@ describe("JsonView copy event", () => {
     expect(event.defaultPrevented).toBe(false);
     expect(toast.success).not.toHaveBeenCalled();
   });
+
+  it("copies a number as written, not as the double it parses to", async () => {
+    const parsed = parseJson('{"id": 1234567890123456789, "n": 2}');
+    if (!parsed.ok) throw new Error();
+    render(
+      <JsonView
+        document={parsed.document}
+        defaultSelection={{ type: "value", path: "$.id" }}
+      />,
+    );
+    tree().focus();
+    const events = fakeExecCommand();
+    key("c", { ctrlKey: true });
+    expect(events[0]?.clipboardData?.getData("text/plain")).toBe(
+      "1234567890123456789",
+    );
+    fireEvent.contextMenu(part("$.id", "value"));
+    await screen.findByRole("menu");
+    fireEvent.click(screen.getByRole("menuitem", { name: "Copy as JSON" }));
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith("1234567890123456789"),
+    );
+  });
 });
 
 describe("JsonView keys", () => {

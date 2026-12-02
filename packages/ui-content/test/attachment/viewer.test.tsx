@@ -175,6 +175,20 @@ describe("AttachmentViewer body", () => {
     );
   });
 
+  // The body's room for a focus ring would come out of the height the pane
+  // hands down, and a flush view sized to it would lose its foot.
+  it("keeps its pane flush above and below, with none of the body's room", () => {
+    const pane = body(file("notes.txt", { size: 10 })).querySelector(
+      "[data-slot=dialog-body]",
+    );
+    expect(pane).not.toBeNull();
+    // Unprefixed margins and paddings: a flush view's own sit behind `has-`.
+    const block = [...(pane?.classList ?? [])].filter((name) =>
+      /^-?[mp][tby]?-/.test(name),
+    );
+    expect(block).toEqual(["m-0", "p-0"]);
+  });
+
   it("asks before drawing an over-cap text file, then draws it", () => {
     const dialog = body(file("big.txt", { size: TEXT_PREVIEW_MAX_BYTES + 1 }));
     expect(within(dialog).queryByTestId("stub")).toBeNull();

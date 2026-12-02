@@ -8,9 +8,13 @@ import { attachmentCard, type FileSource } from "@orz/ui-content/attachment";
 import { jsonContent } from "@orz/ui-json/content";
 import { tomlContent } from "@orz/ui-json/toml/content";
 import { yamlContent } from "@orz/ui-json/yaml/content";
-import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import type { CSSProperties } from "react";
-import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  withPaneHeight,
+  withRenderers,
+  withViewer,
+  withWidth,
+} from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 const REQUEST = textFile("request.json5", "application/json5", requestJson5);
@@ -48,13 +52,6 @@ const cardCode = (renderer: string, from: string) => ({
   },
 });
 
-// The viewer sets the pane's height; on a docs page this stands in for it.
-const paneHeight: Decorator = (Story) => (
-  <div style={{ "--attachment-pane-height": "28rem" } as CSSProperties}>
-    <Story />
-  </div>
-);
-
 /**
  * `jsonContent`, `yamlContent` and `tomlContent` in the registry: a `.json`, `.jsonc`, `.json5`,
  * `.yaml`, `.yml` or `.toml` file is drawn as a tree, its comments kept, or as its text, Source in
@@ -81,7 +78,7 @@ const meta = {
     },
   },
   decorators: [
-    paneHeight,
+    withPaneHeight("28rem"),
     withWidth("max-w-3xl"),
     withRenderers(jsonContent, yamlContent, tomlContent, codeContent),
   ],

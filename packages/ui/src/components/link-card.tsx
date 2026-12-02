@@ -7,8 +7,8 @@ import { cn } from "../lib/utils.ts";
  * Where a `LinkCard` stands, which decides how it is drawn: `card` on the page's ground, a module
  * of its own (the page before and after this one, a service on a dashboard); `tile` inside a
  * surface, a card, a pane, a sheet or the sheet a page is read on, as a quiet fill with no edge or
- * shadow (a board's tasks, the demos a guideline points to); `row` one ruled line of a list of
- * pages, its description beside the title from `sm` up.
+ * shadow (the runbooks in a card, the demos a guideline points to); `row` one ruled line of a list
+ * of pages, its description beside the title from `sm` up.
  */
 type LinkCardVariant = "card" | "tile" | "row";
 
@@ -74,11 +74,12 @@ function LinkCard({
         // pointer too.
         "aria-[current=true]:bg-tint aria-[current=true]:text-tint-ink aria-[current=true]:state-cue aria-[current=true]:hover:bg-tint",
         // Under raymond a link to another place is what HTML Help and a
-        // folder's web view draw: no frame, rule or fill, the title
-        // underlined in the link colour, the rest in the window text, and
-        // the dotted focus rectangle around it all. The one open beside it is
-        // highlighted, as a list's selected item is.
-        "raymond:border-transparent raymond:bg-transparent raymond:px-1 raymond:py-1 raymond:transition-none raymond:hover:bg-transparent raymond:aria-[current=true]:bg-primary raymond:aria-[current=true]:bg-none raymond:aria-[current=true]:text-primary-foreground raymond:aria-[current=true]:[--muted-foreground:var(--primary-foreground)] raymond:aria-[current=true]:[--foreground:var(--primary-foreground)]",
+        // folder's web view draw: no frame, rule, fill or shadow, and nothing
+        // lifts under the pointer; the title underlined in the link colour,
+        // the rest in the window text, and the dotted focus rectangle around
+        // it all. The one open beside it is highlighted, as a list's selected
+        // item is.
+        "raymond:border-transparent raymond:bg-transparent raymond:px-1 raymond:py-1 raymond:shadow-none raymond:transition-none raymond:hover:translate-y-0 raymond:hover:bg-transparent raymond:hover:shadow-none raymond:aria-[current=true]:bg-primary raymond:aria-[current=true]:bg-none raymond:aria-[current=true]:text-primary-foreground raymond:aria-[current=true]:[--muted-foreground:var(--primary-foreground)] raymond:aria-[current=true]:[--foreground:var(--primary-foreground)]",
         className,
       )}
       {...props}

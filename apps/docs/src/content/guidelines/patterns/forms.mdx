@@ -121,7 +121,8 @@ each puts it in the avatar. A PDF gets the message under the row.
 
 A form that holds typed work guards it. When people navigate away before saving, ask with
 `UnsavedChangesDialog`: **Keep editing** is its primary action, and **Discard and leave** is the
-alternative. The dialog takes no router; the app's own navigation blocker opens it.
+alternative. It opens with focus on **Keep editing**, so a stray Enter keeps the work. The dialog
+takes no router; the app's own navigation blocker opens it.
 
 <Example of={LeaveWithUnsavedChanges} />
 

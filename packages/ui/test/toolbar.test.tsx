@@ -584,6 +584,82 @@ describe("Toolbar", () => {
     expect(document.activeElement).toBe(trigger());
   });
 
+  it("hands the focus the ⋯ held to the last part back from the menu once the ⋯ goes", async () => {
+    render(<Commands />);
+    await settle();
+    await layout.resize(90);
+    act(() => trigger()?.focus());
+    await layout.resize(1000);
+    expect(trigger()).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Snooze" }),
+    );
+  });
+
+  it("keeps the focus on the ⋯ as it moves from before the spacer to the end", async () => {
+    render(
+      <Toolbar aria-label="Thread">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Delete">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarSpacer />
+        <ToolbarButton aria-label="Star" priority={-1} data-test-width="40">
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    // Star goes first, then Delete: Archive, the ⋯ and the spacer fit 60.
+    await layout.resize(60);
+    const before = trigger();
+    expect(before?.nextElementSibling?.getAttribute("data-slot")).toBe(
+      "toolbar-spacer",
+    );
+    act(() => before?.focus());
+    // Star alone gone, the ⋯ stands at the end: Archive, Delete and it fit 90.
+    await layout.resize(90);
+    expect(overflowed("Delete")).toBe(false);
+    expect(trigger()).not.toBe(before);
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  it("hands the focus to the last part back from the menu once an item chosen in it has made room for every part", async () => {
+    render(
+      <Toolbar aria-label="Commands">
+        <ToolbarButton aria-label="Archive">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Delete">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton aria-label="Unread">
+          <Icon />
+        </ToolbarButton>
+        <ToolbarButton
+          aria-label="Snooze"
+          // A panel beside it closes: the row is solved as the menu closes.
+          onClick={() => layout.setWidth(1000)}
+        >
+          <Icon />
+        </ToolbarButton>
+      </Toolbar>,
+    );
+    await settle();
+    await layout.resize(90);
+    expect(await openMore()).toEqual(["Unread", "Snooze"]);
+    fireEvent.click(screen.getByRole("menuitem", { name: "Snooze" }));
+    // Radix hands the focus back a task after the menu has gone.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(trigger()).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Snooze" }),
+    );
+  });
+
   it("hides separators that would part nothing", async () => {
     render(
       <Toolbar aria-label="Format">
@@ -782,6 +858,24 @@ describe("ToolbarSearch", () => {
     expect(row()?.style.minHeight).toBe("32px");
   });
 
+  it("hands the focus from its empty field to its icon and back as the bar narrows and widens", async () => {
+    render(<Search />);
+    await settle();
+    const input = screen.getByRole("searchbox", { name: "Search issues" });
+    act(() => input.focus());
+    await layout.resize(120);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Search issues" }),
+    );
+    await layout.resize(1000);
+    expect(
+      document
+        .querySelector("[data-slot=toolbar-search]")
+        ?.hasAttribute("data-collapsed"),
+    ).toBe(false);
+    expect(document.activeElement).toBe(input);
+  });
+
   it("never turns into its icon with a query", async () => {
     render(<Search initial="bug" />);
     await settle();
@@ -938,6 +1032,29 @@ describe("SegmentedControl in a Toolbar", () => {
       ["Board", "true"],
       ["Calendar", "false"],
     ]);
+  });
+
+  it("hands the focus from a segment to the dropdown and back to the current segment", async () => {
+    render(
+      <Toolbar aria-label="Layout">
+        <SegmentedControl aria-label="View" defaultValue="board">
+          <Words value="list">List</Words>
+          <Words value="board">Board</Words>
+          <Words value="calendar">Calendar</Words>
+        </SegmentedControl>
+      </Toolbar>,
+    );
+    await settle();
+    act(() => screen.getByRole("button", { name: "List" }).focus());
+    await layout.resize(90);
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "View: Board" }),
+    );
+    await layout.resize(1000);
+    expect(screen.queryByRole("button", { name: "View: Board" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Board" }),
+    );
   });
 
   it("keeps the bar as tall as its segments while the dropdown stands in for them", async () => {

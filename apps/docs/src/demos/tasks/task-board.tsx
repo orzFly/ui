@@ -84,9 +84,9 @@ function TaskCard({
       </div>
       <div className="flex min-h-6 items-center gap-2 text-muted-foreground text-ui-sm">
         <span className="font-mono">{key}</span>
-        <span className="flex min-w-0 flex-1 flex-wrap gap-1">
+        <span className="flex min-w-0 flex-1 flex-wrap gap-x-2.5">
           {task.labels.map((label) => (
-            <Badge key={label} variant="marker" color={labelColor(label)}>
+            <Badge key={label} variant="dot" color={labelColor(label)}>
               {label}
             </Badge>
           ))}
@@ -107,9 +107,10 @@ function TaskCard({
               <DropdownMenuSubContent className="w-44">
                 <DropdownMenuRadioGroup
                   value={task.status}
-                  onValueChange={(status) =>
-                    onMove({ ids: [id], to: { column: status, index: 0 } })
-                  }
+                  onValueChange={(status) => {
+                    if (status === task.status) return;
+                    onMove({ ids: [id], to: { column: status, index: 0 } });
+                  }}
                 >
                   {STATUSES.map(({ value, label }) => (
                     <DropdownMenuRadioItem key={value} value={value}>

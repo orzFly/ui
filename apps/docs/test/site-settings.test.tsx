@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 import { builtinThemes, defaultStyle, type Theme } from "@orz/themes";
 import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
-import { act } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { StyleSetting } from "../src/site-settings.tsx";
+import { CharacterKeysSetting, StyleSetting } from "../src/site-settings.tsx";
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -26,7 +26,10 @@ afterEach(() => {
   localStorage.clear();
 });
 
-function draw(styles = [defaultStyle, bevel]) {
+function draw(
+  styles = [defaultStyle, bevel],
+  settings: ReactNode = <StyleSetting />,
+) {
   const store = createThemeStore({
     storageKey: "settings-test",
     themes: [...builtinThemes, bevelDay],
@@ -36,11 +39,7 @@ function draw(styles = [defaultStyle, bevel]) {
   document.body.append(container);
   const root = createRoot(container);
   act(() =>
-    root.render(
-      <ThemeProvider store={store}>
-        <StyleSetting />
-      </ThemeProvider>,
-    ),
+    root.render(<ThemeProvider store={store}>{settings}</ThemeProvider>),
   );
   unmount = () => {
     act(() => root.unmount());
@@ -70,5 +69,28 @@ describe("StyleSetting", () => {
     expect(store.getStyle()).toBe("bevel");
     expect(store.getPref().ui?.theme).toBe("bevel-day");
     expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("the settings' explanations", () => {
+  it("sit behind an (i) right after each label, with no line under it", () => {
+    const { container } = draw(
+      undefined,
+      <>
+        <StyleSetting />
+        <CharacterKeysSetting />
+      </>,
+    );
+    const infos = [
+      ...container.querySelectorAll("[data-slot=info-popover-trigger]"),
+    ];
+    expect(infos.map((info) => info.getAttribute("aria-label"))).toEqual([
+      "About style",
+      "About character keys",
+    ]);
+    expect(
+      infos.map((info) => info.previousElementSibling?.textContent),
+    ).toEqual(["Style", "Character keys"]);
+    expect(container.querySelector("p, [aria-describedby]")).toBeNull();
   });
 });

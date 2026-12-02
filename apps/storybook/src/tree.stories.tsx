@@ -5,7 +5,6 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { MatchedText } from "@orz/ui/components/filter-menu";
 import { Input } from "@orz/ui/components/input";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import {
   Tree,
   TreeCount,
@@ -14,12 +13,12 @@ import {
   type TreeRowState,
 } from "@orz/ui/components/tree";
 import { moveNodes, type TreeNode } from "@orz/ui/lib/tree-rows";
-import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withScroller, withWidth } from "./decorators.tsx";
+import { withNavListFrame, withScroller, withWidth } from "./decorators.tsx";
 
 interface FileNode extends TreeNode<FileNode> {
   name: string;
@@ -83,13 +82,6 @@ const FILE_ROW = `{(item, row) => (
     </TreeItem>
   )}`;
 
-/** The frame an app's pane of places sits in, which raymond draws as a well. */
-const withFrame: Decorator = (Story) => (
-  <NavListFrame>
-    <Story />
-  </NavListFrame>
-);
-
 // Annotated rather than `satisfies`: a generic component's meta would lose
 // its node type, and every render's item with it.
 const meta: Meta<typeof Tree<FileNode>> = {
@@ -108,7 +100,7 @@ const meta: Meta<typeof Tree<FileNode>> = {
     currentToken: { control: "inline-radio", options: ["page", "location"] },
     virtualize: { control: "inline-radio", options: ["auto", true, false] },
   },
-  decorators: [withFrame, withWidth("max-w-64")],
+  decorators: [withNavListFrame, withWidth("max-w-64")],
 };
 
 export default meta;

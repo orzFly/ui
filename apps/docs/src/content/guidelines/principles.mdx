@@ -23,6 +23,7 @@ import { QuietThread } from "../../examples/principles/quiet-thread.tsx";
 import { ReachableActions } from "../../examples/principles/reachable-actions.tsx";
 import { ThemedChecks } from "../../examples/principles/themed-checks.tsx";
 import { UndoOrConfirm } from "../../examples/principles/undo-or-confirm.tsx";
+import { button, px } from "../../sizes.ts";
 
 ## Content first, chrome quiet
 
@@ -45,7 +46,7 @@ button.
 
 **One look under every pointer; a coarse one adds the room a thumb needs.**
 
-A mouse can hit a 32px button all day, and a dense screen shows more of the work at once. A thumb
+A mouse can hit a {px(button())}px button all day, and a dense screen shows more of the work at once. A thumb
 cannot, so on a coarse pointer the same components, drawn the same, take that room by themselves: a
 hit area around each control, space between neighbours, rows tall enough to tap. Write one layout
 and let the components make the room; do not branch the app on screen width to pass bigger sizes.

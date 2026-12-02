@@ -187,8 +187,10 @@ function Doc({ source }: { source: string }) {
   own, unless it is an image, which stays the `<img>`: an `<img>` of a PDF is a broken picture. A
   paragraph carrying a block embed becomes `div.markdown-paragraph`, decided from the markdown,
   `resolve` and the renderers' `accepts`, never from loaded data, so it cannot flip when the text
-  arrives. An image inside a link is a plain `<img>` of the file it resolves to, so a click on it
-  goes where the link does. Links are not touched. The image's alt goes to the renderer as the
+  arrives. A file drawn as a block where the markdown holds only text (in emphasis, a heading or a
+  link) is an `AttachmentLink`, and inside a link the same chip with no link of its own. An image
+  file inside a link is a plain `<img>` of the file it resolves to, so a click on it goes where
+  the link does. Links are not touched. The image's alt goes to the renderer as the
   source's `alt`, so a picture keeps the author's words, an empty alt included, except where the
   picture is all a link holds: a link needs a name, and the file's gives it one.
   `useSource(href, source)` is what the app knows of the file now, called as a hook by the element
@@ -238,11 +240,13 @@ function Doc({ source }: { source: string }) {
   `AttachmentViewerProvider`, a click on either picture opens the pair in the viewer through
   `useViewerCompare`, paging through every comparison below the provider in document order, other
   documents' and the app's own included. `markdownEmbeds` leaves a pair to it, in either order.
-- **`externalLinks({ origin? })`** opens a link to an http(s) address on another origin (default
-  `window.location.origin`) in a new tab, with `rel="noopener noreferrer"`; `styles.css` draws a ↗
+- **`externalLinks({ origin? })`** opens a link to an http(s) address on another origin (the
+  page's, by default) in a new tab, with `rel="noopener noreferrer"`; `styles.css` draws a ↗
   after it, except on an image link. Relative, same-origin, fragment and `mailto:` links are left
-  alone. Put it after `attachmentLinks`, so file links are claimed first, and leave it out of the
-  list to keep every link in this tab. `isExternalHref(href, origin?)` is the test it applies.
+  alone. Pass `origin` when the page is rendered on a server: there is no page there, so every
+  absolute http(s) address would count, a same-origin one included, and hydration would disagree.
+  Put it after `attachmentLinks`, so file links are claimed first, and leave it out of the list to
+  keep every link in this tab. `isExternalHref(href, origin?)` is the test it applies.
 
 Register `markdownContent` ahead of any renderer that takes every text file, since the first renderer
 that accepts wins. `react-markdown` refuses some URL schemes (`file:` among them), and an address it

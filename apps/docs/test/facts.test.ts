@@ -1,7 +1,8 @@
 // Sentences that name what the code knows, where the reason around the names is the point and
 // the names stay prose: each is held to the code here rather than generated.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import {
   builtinThemes,
   defaultStyle,
@@ -12,6 +13,15 @@ import { autoTagColor, TAG_COLORS } from "@orz/ui/components/badge";
 import { Toaster } from "@orz/ui/components/sonner";
 import { formatTimestampRange } from "@orz/ui/components/timestamp";
 import { createThemeStore, ThemeProvider, useStyle } from "@orz/ui/theme";
+import { ANSI_PREVIEW_MAX_BYTES } from "@orz/ui-ansi";
+import { CAST_MAX_BYTES } from "@orz/ui-asciinema";
+import { LARGE_DIFF_LINES } from "@orz/ui-code";
+import {
+  TEXT_PREVIEW_HARD_MAX_BYTES,
+  TEXT_PREVIEW_MAX_BYTES,
+} from "@orz/ui-content";
+import { HEX_PREVIEW_MAX_BYTES } from "@orz/ui-hex/content";
+import { MARKDOWN_RENDER_MAX_CHARS } from "@orz/ui-markdown";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -321,5 +331,239 @@ describe("dates and times", () => {
     );
     // Intl's thin and narrow spaces, which the page writes as plain ones.
     expect(written.replace(/\s/g, " ")).toBe(quoted);
+  });
+});
+
+describe("overlays in another window", () => {
+  const text = read("apps/docs/src/content/guidelines/patterns/overlays.mdx");
+  const dir = "packages/ui/src/components/";
+  // Each of @orz/ui's components, and whether it hands a `container` to the
+  // portal it opens in.
+  const takesContainer = new Map<string, boolean>();
+  for (const file of readdirSync(new URL(`../../../${dir}`, import.meta.url), {
+    recursive: true,
+    encoding: "utf8",
+  })) {
+    if (!file.endsWith(".tsx")) continue;
+    const parts = read(`${dir}${file}`).split(
+      /^(?:export )?function (\w+)\s*[<(]/m,
+    );
+    for (let i = 1; i < parts.length; i += 2)
+      takesContainer.set(
+        parts[i] ?? "",
+        /\bcontainer=\{container\}/.test(parts[i + 1] ?? ""),
+      );
+  }
+
+  it("names every overlay that takes another window's container", () => {
+    expect(named(text, / takes that window's `document\.body`/)).toEqual(
+      [...takesContainer]
+        .filter(([, takes]) => takes)
+        .map(([name]) => name)
+        .sort(),
+    );
+  });
+
+  it("names as main-window only overlays that take none", () => {
+    const only = named(text, /, opens only in the main window/);
+    expect(only.length).toBeGreaterThan(0);
+    for (const name of only) expect(takesContainer.get(name), name).toBe(false);
+  });
+});
+
+describe("package READMEs", () => {
+  const readmes = [...workspaces().values()].map(
+    ({ dir, manifest }) =>
+      [manifest.name, readFileSync(join(dir, "README.md"), "utf8")] as const,
+  );
+  const limits: Record<string, number> = {
+    ANSI_PREVIEW_MAX_BYTES,
+    CAST_MAX_BYTES,
+    HEX_PREVIEW_MAX_BYTES,
+    LARGE_DIFF_LINES,
+    MARKDOWN_RENDER_MAX_CHARS,
+    TEXT_PREVIEW_HARD_MAX_BYTES,
+    TEXT_PREVIEW_MAX_BYTES,
+  };
+  // A constant in backticks or in a code block, then what it is: "is 16 MiB", "(2,000)",
+  // ", 1 MiB" after a default, "// 10 MiB" in a code block.
+  const NAMED =
+    /\b([A-Z][A-Z\d]*(?:_[A-Z\d]+)+)`?(?: is |, | \(| \/\/ )(\d+(?:,\d{3})*(?: ?KiB| ?MiB|K)?)\b/g;
+  const UNITS: Record<string, number> = {
+    "": 1,
+    K: 1024,
+    KiB: 1024,
+    MiB: 1024 ** 2,
+  };
+  /** A README's "2,000", "1 MiB" or "128K" as the number it stands for. */
+  const amount = (written: string) => {
+    const [, digits, unit = ""] =
+      /^(\d+(?:,\d{3})*) ?(K|KiB|MiB)?$/.exec(written) ?? [];
+    expect(digits, written).toBeDefined();
+    return Number(digits?.replace(/,/g, "")) * (UNITS[unit] ?? Number.NaN);
+  };
+  /** The groups of the one match of `pattern` in `text`, its whitespace folded. */
+  const captured = (text: string, pattern: RegExp) => {
+    const matches = [
+      ...text.replace(/\s+/g, " ").matchAll(new RegExp(pattern, "g")),
+    ];
+    expect(matches, String(pattern)).toHaveLength(1);
+    return matches[0]?.slice(1) ?? [];
+  };
+  /** A number its package keeps to itself, read from the file that declares it (NaN if gone). */
+  const unexported = (path: string, name: string) =>
+    Number(new RegExp(`\\bconst ${name} = (\\d+);`).exec(read(path))?.[1]);
+
+  it.each(readmes)(
+    "%s writes each limit it names as the code holds it",
+    (_, text) => {
+      for (const [, name = "", written = ""] of text
+        .replace(/\s+/g, " ")
+        .matchAll(NAMED)) {
+        // A limit named for the first time goes in `limits`, so it is held too.
+        expect(Object.keys(limits), name).toContain(name);
+        expect(amount(written), name).toBe(limits[name]);
+      }
+    },
+  );
+
+  it("finds every limit it holds named in a README", () => {
+    const named = new Set(
+      readmes.flatMap(([, text]) =>
+        [...text.replace(/\s+/g, " ").matchAll(NAMED)].map(([, name]) => name),
+      ),
+    );
+    expect([...named].sort()).toEqual(Object.keys(limits).sort());
+  });
+
+  it.each([
+    [
+      "packages/ui-code/README.md",
+      /Text over (\d+ MiB), declared or found once loaded, is drawn plain/,
+      TEXT_PREVIEW_MAX_BYTES,
+    ],
+    [
+      "packages/ui-code/README.md",
+      /a patch up to (\d+ MiB) is never asked about/,
+      TEXT_PREVIEW_HARD_MAX_BYTES,
+    ],
+    [
+      "packages/ui-ansi/README.md",
+      /and stops at (\d+ MiB)\./,
+      TEXT_PREVIEW_MAX_BYTES,
+    ],
+    [
+      "packages/ui-ansi/README.md",
+      /including the (\d+ MiB) cap/,
+      ANSI_PREVIEW_MAX_BYTES,
+    ],
+    [
+      "packages/ui-ansi/README.md",
+      /dropped once it passes (\d+ KiB)/,
+      unexported("packages/ui-ansi/src/parse/tokenizer.ts", "STRING_MAX"),
+    ],
+    [
+      "packages/ui-content/README.md",
+      /← → seek (\d+) s/,
+      unexported(
+        "packages/ui-content/src/attachment/media-player.tsx",
+        "SEEK_STEP",
+      ),
+    ],
+  ])("%s writes %s as the code holds it", (path, pattern, held) => {
+    expect(captured(read(path), pattern).map(amount)).toEqual([held]);
+  });
+
+  it("sketches the viewer with the limits it defaults to", () => {
+    const product = (written: string) =>
+      written.split("*").reduce((total, factor) => total * Number(factor), 1);
+    expect(
+      captured(
+        read("packages/ui-content/README.md"),
+        /textPreviewMaxBytes=\{([\d *]+)\} .* textPreviewHardMaxBytes=\{([\d *]+)\}/,
+      ).map(product),
+    ).toEqual([TEXT_PREVIEW_MAX_BYTES, TEXT_PREVIEW_HARD_MAX_BYTES]);
+  });
+
+  it("cuts a long block where the READMEs say", () => {
+    const source = read(
+      "packages/ui-content/src/attachment/content-collapse.tsx",
+    );
+    const [px = "", vh = ""] = captured(
+      source,
+      /const CUT = "max-h-\[min\((\d+)px,(\d+)vh\)\]"/,
+    );
+    expect(captured(source, /const CAP_PX = (\d+);/)).toEqual([px]);
+    // "or half the screen"
+    expect(vh).toBe("50");
+    // "one and a half times the cut"
+    expect(
+      captured(
+        source,
+        /return ([\d.]+) \* Math\.min\(CAP_PX, window\.innerHeight \/ 2\)/,
+      ),
+    ).toEqual(["1.5"]);
+    // pierre's lines: 20px, with 8px above and below them.
+    const lines = (Number(px) - 2 * 8) / 20;
+    for (const [path, pattern] of [
+      [
+        "packages/ui-code/README.md",
+        /cuts the content at (\d+) lines \(or half the screen\)/,
+      ],
+      [
+        "packages/ui-content/README.md",
+        /the body cuts at (\d+) lines' height \(or half the screen\)/,
+      ],
+    ] as const) {
+      const text = read(path);
+      expect(captured(text, pattern), path).toEqual([String(lines)]);
+      expect(text.replace(/\s+/g, " "), path).toContain(
+        "one and a half times the cut",
+      );
+    }
+  });
+
+  it("caps the code views and the viewer's pane at the heights the READMEs write", () => {
+    const [card = ""] = captured(
+      read("packages/ui-code/src/content.tsx"),
+      /return "max-h-\[(\d+vh)\] overflow-auto";/,
+    );
+    const patch = read("packages/ui-code/src/patch-view.tsx");
+    const [flow = ""] = captured(patch, /flow: "max-h-\[(\d+vh)\]/);
+    const [patchPane = ""] = captured(patch, /pane: "max-h-\[calc\((\d+vh)-/);
+    const [pane = ""] = captured(
+      read("packages/ui-content/src/attachment/viewer.tsx"),
+      /\[--attachment-pane-height:(\d+vh)\]/,
+    );
+    expect(patchPane).toBe(pane);
+    const code = read("packages/ui-code/README.md");
+    expect(captured(code, /to (\d+vh) once the card shows it all/)).toEqual([
+      card,
+    ]);
+    expect(
+      captured(
+        code,
+        /a (\d+vh) scroller, and in the viewer the (\d+vh) pane less its bar/,
+      ),
+    ).toEqual([flow, pane]);
+    expect(
+      captured(
+        read("packages/ui-content/README.md"),
+        /`--attachment-pane-height` \(`(\d+vh)`, or the remaining height when maximized\)/,
+      ),
+    ).toEqual([pane]);
+  });
+
+  it("bounds an ANSI view shown whole at the height its README writes", () => {
+    const [shown = ""] = captured(
+      read("packages/ui-ansi/src/view/ansi-view.tsx"),
+      /const SHOWN_HEIGHT = "(\d+vh)";/,
+    );
+    expect(
+      captured(
+        read("packages/ui-ansi/README.md"),
+        /, (\d+vh) once that is shown whole/,
+      ),
+    ).toEqual([shown]);
   });
 });

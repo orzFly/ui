@@ -84,7 +84,7 @@ export function FeedbackKinds() {
           <FieldError id="fb-email-error">{error}</FieldError>
         ) : (
           <FieldDescription id="fb-email-hint">
-            Notifications go here.
+            Like name@example.com.
           </FieldDescription>
         )}
       </form>

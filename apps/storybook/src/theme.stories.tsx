@@ -77,7 +77,10 @@ const { style, committed, styles, setStyle } = useStyle();
 /** Pick a theme from the toolbar, or click a swatch below; this page follows it. */
 const meta = {
   title: "ui/Foundations/Theme",
-  parameters: { layout: "padded" },
+  parameters: {
+    guidelines: "/guidelines/foundations/theming/",
+    layout: "padded",
+  },
 } satisfies Meta;
 
 export default meta;

@@ -1,4 +1,5 @@
 import { amoled } from "../amoled.ts";
+import { pierreLightSyntax } from "../syntax.ts";
 import type { Palette, Theme } from "../types.ts";
 
 // Picotera has no upstream terminal palette. The ANSI hues are its own: red =
@@ -163,6 +164,9 @@ const darkPalette: Palette = {
 export const picotera: Theme = {
   id: "picotera",
   label: "Picotera",
-  light: lightPalette,
+  light: {
+    ...lightPalette,
+    syntax: pierreLightSyntax("orz-picotera-light", lightPalette.tokens),
+  },
   dark: { ...darkPalette, variants: { amoled: amoled(darkPalette) } },
 };

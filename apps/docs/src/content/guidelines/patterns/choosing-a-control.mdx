@@ -166,7 +166,10 @@ of code under it follows each step. A Slider of a few stops would hide the numbe
 nobody asked for. Put the unit in a word after the field, as here, not in the label.
 
 A Slider is for what is judged by eye or by ear rather than read off: the place in a recording, a
-volume. In the pull request demo's Checks, press **Recording**: its seek bar is a Slider.
+volume. In the pull request demo's Checks, press **Recording**: its seek bar is a Slider. A screen
+reader still reads out the number under it, so where that number is not what a listener would say,
+seconds or a share of one, `valueText` gives the words: this seek bar says its place against the
+recording's length, and a volume says a percentage.
 
 <Example of={LabelColours} />
 
@@ -209,7 +212,7 @@ draw a second edge inside the pane's and take a gutter from every panel.
 ### Touch
 
 - The controls take their touch sizes on a coarse pointer by themselves; there is no prop to set.
-  **Touch** in **Sizes for** above an example previews them.
+  **Touch**, above an example, previews them.
 - In a settings list, put the label on the leading edge and the Switch on the trailing edge, as the
   phone's own settings do.
 - A Select opens a list the width of the trigger: keep option names short enough to read in it.

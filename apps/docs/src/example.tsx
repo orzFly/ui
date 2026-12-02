@@ -149,13 +149,15 @@ export function Example({
           </ContentHeader>
           {/* Outside the cut box, which wraps its content only while it cuts: inside, the
               preview would mount again at each switch and lose its state. Hidden rather than
-              unmounted for the same reason. */}
+              unmounted for the same reason. Its one column starts at 0, not `auto`: an auto
+              column grows to a fixed-width example, whose `max-w-full` would then never cut
+              it down to the box. */}
           <div
             ref={preview}
             hidden={code}
             data-pointer={pointer}
             className={cn(
-              "grid gap-3 p-6",
+              "grid grid-cols-1 gap-3 p-6",
               ground && "bg-ground p-4 [--background:var(--ground)]",
             )}
           >

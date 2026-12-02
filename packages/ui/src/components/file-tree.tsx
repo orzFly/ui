@@ -42,7 +42,7 @@ const FILE_LABELS: FileTreeLabels = {
 const folderOf = (path: string) =>
   path.slice(0, path.lastIndexOf("/", path.length - 2) + 1);
 
-/** Every path a row shows, a merged row's folders included. */
+/** Every path a row shows, a merged row's folders and a section's included. */
 function pathsOf(nodes: readonly FileNode[]): Set<string> {
   const found = new Set<string>();
   const visit = (node: FileNode, parent: string) => {
@@ -51,8 +51,10 @@ function pathsOf(nodes: readonly FileNode[]): Set<string> {
       return;
     }
     let path = parent;
-    for (const segment of node.segments) {
-      path += `${segment}/`;
+    // A section's one segment is its folder's whole path: the folders
+    // above it are there too, though no row shows them.
+    for (const name of node.segments.flatMap((s) => s.split("/"))) {
+      path += `${name}/`;
       found.add(path);
     }
     for (const child of node.children ?? []) visit(child, node.id);
@@ -108,11 +110,11 @@ type TreeProps = React.ComponentProps<typeof Tree<FileNode>>;
  * row by its name. Memoize `paths` and `sections`.
  *
  * `onRename` hands over the path before and after, a folder's ending in "/", and `onMove` a
- * `[from, to]` pair for each path a move takes; apply them to `paths` and `status` with
- * `movePath`, pair by pair. The tree refuses a name holding "/" or one its folder already has,
- * and drops into a folder, never beside a row, since it sorts; `canMove` refuses more.
- * `selected` and `defaultSelected` take paths as `expanded` does, and `onSelectedChange` and
- * `onShownChange` hand back row ids.
+ * `[from, to]` pair for each path a move takes; apply them to `paths`, `status` and `sections`
+ * with `movePath`, pair by pair, since a section follows its folder when a folder above it moves.
+ * The tree refuses a name holding "/" or one its folder already has, and drops into a folder,
+ * never beside a row, since it sorts; `canMove` refuses more. `selected` and `defaultSelected`
+ * take paths as `expanded` does, and `onSelectedChange` and `onShownChange` hand back row ids.
  */
 function FileTree({
   paths,

@@ -1096,7 +1096,10 @@ describe("HexView encodings", () => {
       onEncodingChange,
     });
     const trigger = root.querySelector(".orz-hex-encoding") as HTMLElement;
-    expect(trigger.getAttribute("aria-label")).toBe("Text encoding");
+    // Named by what it is and what it shows.
+    expect(screen.getByRole("button", { name: "Text encoding: ASCII" })).toBe(
+      trigger,
+    );
     expect(trigger.textContent).toBe("ASCII");
     expect(cell(19, "text").getAttribute("data-kind")).toBe("dot");
 
@@ -1137,6 +1140,11 @@ describe("HexView encodings", () => {
     expect(
       (root.querySelector(".orz-hex-encoding") as HTMLElement).textContent,
     ).toBe("Windows-1251 (Cyrillic)");
+    expect(
+      screen.getByRole("button", {
+        name: "Text encoding: Windows-1251 (Cyrillic)",
+      }),
+    ).toBe(root.querySelector(".orz-hex-encoding"));
     expect(cell(19, "text").textContent).toBe("Ж");
     expect(onSelectionChange).not.toHaveBeenCalled();
   });

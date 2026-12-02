@@ -17,11 +17,23 @@ const STATIC_EDGE =
 // highlight leaves the tag its colour. Under raymond the colour is a swatch
 // before the name, edged in the name's colour, and the name takes the text
 // around it, so a row filled with the highlight turns both white and the
-// swatch keeps its colour.
+// swatch keeps its colour. The swatch holds a kept space on a line as tall as
+// its inside, which gives it the name's baseline: empty, its baseline would be
+// its bottom edge, and as the badge's first item it sets the badge's, so a tag
+// set in running text would sit off the line.
 const TAG_MARKER = [
   "border-(color:--tag-ink)/35 bg-[color-mix(in_oklab,var(--tag-ink)_16%,var(--background))] text-(color:--tag-ink)! dark:bg-[color-mix(in_oklab,var(--tag-ink)_24%,var(--background))] [a]:hover:border-(color:--tag-ink)",
   "raymond:border-transparent raymond:bg-transparent raymond:text-inherit! raymond:dark:bg-transparent raymond:[a]:hover:border-transparent raymond:[a]:hover:bg-transparent",
-  "raymond:before:size-[9px] raymond:before:shrink-0 raymond:before:border raymond:before:border-current raymond:before:bg-(color:--tag-ink) raymond:before:content-['']",
+  "raymond:before:size-[9px] raymond:before:shrink-0 raymond:before:border raymond:before:border-current raymond:before:bg-(color:--tag-ink) raymond:before:whitespace-pre raymond:before:leading-[7px] raymond:before:content-['_']",
+];
+
+// A tag as a dot of its colour before its name in it, with no edge or fill, for tags set among
+// an item's own words, a card's on a board say, where a chip would outweigh the item's title.
+// Under raymond it is the tag marker's swatch and name. The dot holds the swatch's kept space,
+// for the same baseline.
+const TAG_DOT = [
+  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-(color:--tag-ink)! before:size-1.5 before:shrink-0 before:rounded-full before:bg-(color:--tag-ink) before:whitespace-pre before:leading-1.5 before:content-['_']",
+  "raymond:text-inherit! raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
 ];
 
 const badgeVariants = cva(
@@ -56,6 +68,7 @@ const badgeVariants = cva(
           STATIC_EDGE,
           "raymond:bg-marker raymond:dark:bg-marker raymond:[a]:hover:bg-marker",
         ],
+        dot: "rounded-none border-0 bg-transparent px-0 gap-1.5 text-primary before:size-1.5 before:shrink-0 before:rounded-full before:bg-primary before:whitespace-pre before:leading-1.5 before:content-['_'] raymond:text-inherit raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
@@ -71,7 +84,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
   asChild?: boolean;
 } & (
     | {
-        variant: "marker";
+        variant: "marker" | "dot";
         /**
          * A tag's colour: a name from `TAG_COLORS`, which the theme draws, or
          * any CSS colour value, drawn from the theme's tag colours at its hue.
@@ -82,7 +95,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
     | {
         variant?: Exclude<
           VariantProps<typeof badgeVariants>["variant"],
-          "marker"
+          "marker" | "dot"
         >;
         color?: never;
       }
@@ -91,6 +104,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
 /**
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
+ * `dot` is the same tag drawn as a dot of its colour before its name.
  */
 function Badge({
   className,
@@ -101,7 +115,8 @@ function Badge({
   ...props
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : "span";
-  const ink = variant === "marker" ? tagInk(color) : undefined;
+  const ink =
+    variant === "marker" || variant === "dot" ? tagInk(color) : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
 
   return (
@@ -112,7 +127,10 @@ function Badge({
       className={cn(
         ink === undefined
           ? badgeVariants({ variant })
-          : [badgeVariants({ variant: null }), TAG_MARKER],
+          : [
+              badgeVariants({ variant: null }),
+              variant === "dot" ? TAG_DOT : TAG_MARKER,
+            ],
         className,
       )}
       style={

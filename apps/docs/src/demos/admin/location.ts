@@ -20,8 +20,6 @@ export const SECTIONS = [
   { id: "settings", label: "Settings" },
 ] as const;
 
-export type MembersTab = "people" | "invitations";
-
 export type TwoStepFilter = "on" | "off";
 
 /**
@@ -35,8 +33,6 @@ export interface Place {
   role?: Role;
   /** Members narrowed to who signs in with a second step, or without. */
   twoStep?: TwoStepFilter;
-  /** Members' tab; People unless set. */
-  tab?: MembersTab;
 }
 
 export const HOME: Place = {
@@ -53,7 +49,6 @@ export function placeHref(place: Place): string {
   if (place.section !== DEFAULT_SECTION) params.set("section", place.section);
   if (place.role) params.set("role", place.role);
   if (place.twoStep) params.set("two-step", place.twoStep);
-  if (place.tab === "invitations") params.set("tab", place.tab);
   const query = params.toString();
   return query === "" ? PAGE : `${PAGE}?${query}`;
 }
@@ -69,9 +64,6 @@ export function parsePlace(search: string): Place {
       role: role as Role,
     }),
     ...((twoStep === "on" || twoStep === "off") && { twoStep }),
-    ...(params.get("tab") === "invitations" && {
-      tab: "invitations" as const,
-    }),
   };
 }
 

@@ -53,8 +53,13 @@ export const useNavigation = () => useContext(NavigationContext);
 export function PlaceLink({
   to,
   onClick,
+  onShow,
   ...props
-}: ComponentProps<"a"> & { to: Place }) {
+}: ComponentProps<"a"> & {
+  to: Place;
+  /** What a plain click does here besides going to `to`. */
+  onShow?: () => void;
+}) {
   const { hrefOf, open } = useNavigation();
   return (
     <a
@@ -65,6 +70,7 @@ export function PlaceLink({
         if (event.defaultPrevented || !isPlainClick(event)) return;
         event.preventDefault();
         open(to);
+        onShow?.();
       }}
     />
   );

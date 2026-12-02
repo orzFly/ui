@@ -65,6 +65,22 @@ export const Malformed: Story = {
   args: { raw: "This is a note someone saved with the wrong extension.\n" },
 };
 
+/** An HTML body as tall as its window (`body{min-height:100vh}`), whose frame settles at one height. */
+export const HtmlSizedToWindow: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    raw: [
+      "From: alice <noreply@example.com>",
+      "Subject: Sized to its window",
+      "Content-Type: text/html; charset=utf-8",
+      "",
+      "<!doctype html><html><head><style>body{min-height:100vh}</style></head>",
+      "<body><p>A message that asks to fill its window.</p></body></html>",
+      "",
+    ].join("\r\n"),
+  },
+};
+
 /** Headers and nothing else. */
 export const NoBody: Story = {
   tags: ["edge", "!autodocs"],

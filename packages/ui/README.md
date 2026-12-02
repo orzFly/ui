@@ -726,11 +726,12 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 - `volume`, `fullscreen` and `pictureInPicture` are each one object of value and handler; leave one
   out and its control is not drawn. `onLevel` only reports a level: whether dragging a muted
   volume unmutes is the player's call.
-- From 24rem wide, volume is a mute button beside a level slider; below that, a single button opens
-  a popover with a vertical slider and the mute button. A container query makes the switch, so
-  nothing is measured.
-- `portal` is where the popover, the speed list and the tooltips render: the frame, while it is
-  fullscreen, or they would open outside it. `MEDIA_SPEEDS` lists the speeds offered, and a speed
+- Narrow, the bar folds rather than run past its end: volume first becomes one button that opens a
+  popover with a vertical slider and the mute button; then the speed and picture-in-picture move
+  into a ⋯ menu before full screen, which stays; last, the length after the time drops. Each switch
+  is a container query over both forms, so nothing is measured.
+- `portal` is where the popover, the speed list, the ⋯ menu and the tooltips render: the frame,
+  while it is fullscreen, or they would open outside it. `MEDIA_SPEEDS` lists the speeds offered, and a speed
   outside it joins the list. `formatTime(seconds, long?)` writes `m:ss`, or `h:mm:ss`.
 
 ## Entry points

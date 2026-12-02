@@ -23,6 +23,7 @@ const VARIANTS = [
   "warning",
   "outline",
   "marker",
+  "dot",
   "ghost",
   "link",
 ] as const;
@@ -30,13 +31,13 @@ const VARIANTS = [
 const meta = {
   title: "ui/Primitives/Badge",
   component: Badge,
+  parameters: { guidelines: "/guidelines/foundations/color/" },
   args: { children: "Badge", variant: "default" },
   argTypes: {
     variant: { control: "select", options: VARIANTS },
     color: {
       control: "select",
       options: [...TAG_COLORS, "#d73a4a"],
-      if: { arg: "variant", eq: "marker" },
     },
   },
 } satisfies Meta<typeof Badge>;
@@ -91,6 +92,26 @@ export const Colors: Story = {
         </Badge>
       ))}
       <Badge {...args} variant="marker">
+        none
+      </Badge>
+    </div>
+  ),
+};
+
+/**
+ * `variant="dot"`: the same tags as a dot of the colour before the name, for tags set among an
+ * item's own words, where chips would outweigh its title.
+ */
+export const Dot: Story = {
+  args: { variant: "dot" },
+  render: (args) => (
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+      {TAG_COLORS.map((color) => (
+        <Badge {...args} key={color} variant="dot" color={color}>
+          {color}
+        </Badge>
+      ))}
+      <Badge {...args} variant="dot">
         none
       </Badge>
     </div>

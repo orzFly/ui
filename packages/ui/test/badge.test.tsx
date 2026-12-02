@@ -105,6 +105,44 @@ describe("Badge", () => {
     expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-teal)");
   });
 
+  // An empty swatch's baseline is its bottom edge, and as the first flex item it would set the
+  // badge's: a tag in running text sat 1px off the line. A kept space on a line as tall as the
+  // swatch's inside puts its baseline on the name's.
+  it("gives a tag's swatch and dot the name's baseline", () => {
+    render(
+      <>
+        <Badge variant="marker" color="red">
+          marker
+        </Badge>
+        <Badge variant="dot" color="red">
+          dot
+        </Badge>
+        <Badge variant="dot">plain dot</Badge>
+      </>,
+    );
+    const classes = (text: string) =>
+      screen.getByText(text).className.split(/\s+/);
+    expect(classes("marker")).toEqual(
+      expect.arrayContaining([
+        "raymond:before:size-[9px]",
+        "raymond:before:whitespace-pre",
+        "raymond:before:leading-[7px]",
+        "raymond:before:content-['_']",
+      ]),
+    );
+    for (const dot of ["dot", "plain dot"])
+      expect(classes(dot)).toEqual(
+        expect.arrayContaining([
+          "before:size-1.5",
+          "before:whitespace-pre",
+          "before:leading-1.5",
+          "before:content-['_']",
+          "raymond:before:size-[9px]",
+          "raymond:before:leading-[7px]",
+        ]),
+      );
+  });
+
   it("takes a colour on marker alone", () => {
     // @ts-expect-error: only a marker takes a tag colour.
     render(<Badge variant="outline" color="red" />);

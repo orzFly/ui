@@ -17,7 +17,7 @@ import { useDiagram } from "./use-diagram.ts";
  * One diagram in the attachment viewer, zoomed and panned as an image is and redrawn as vectors
  * at every zoom, with − 100%▾ +, Source and Copy in the title bar it is lent. Source swaps the
  * drawing for `sourceView`, flush with the pane, and the zoom goes with the drawing. Until it is
- * drawn the canvas is empty; a source that does not parse shows `sourceView` and the parser's
+ * drawn the canvas is empty; a source that does not parse shows `sourceView` under the parser's
  * complaint instead, with no Source.
  */
 export function MermaidCanvas({
@@ -69,7 +69,7 @@ export function MermaidCanvas({
       </ContentTitleBarControls>
       <ContentTitleBarCopy slot={toolbar} text={source} />
       {result?.ok === false ? (
-        // As tall as the pane at most, the complaint always in sight under
+        // As tall as the pane at most, the complaint always in sight above
         // the source, which scrolls in what it leaves: the code view's own
         // cap lifted, so there is one scroller.
         <div
@@ -78,10 +78,10 @@ export function MermaidCanvas({
             className,
           )}
         >
+          <ErrorLine error={result.error} className="shrink-0" />
           <div className="min-h-0 overflow-auto [--attachment-pane-height:none]">
             {sourceView}
           </div>
-          <ErrorLine error={result.error} className="shrink-0" />
         </div>
       ) : flush ? (
         <div className={className}>{sourceView}</div>

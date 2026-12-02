@@ -81,7 +81,7 @@ const COLUMN_DWELL_MS = 250;
 const SETTLE_MS = 200;
 
 const NO_DRAG =
-  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [data-board-no-drag]";
+  "button, input, select, textarea, label, [role=checkbox], [role=menuitem], [role=menuitemradio], [role=menuitemcheckbox], [data-board-no-drag]";
 
 const KEYS: Record<string, BoardStep> = {
   ArrowLeft: "left",
@@ -152,6 +152,8 @@ class Engine {
   drag: Drag | undefined;
   /** A card moved by key, to take the focus back once it stands in its new place. */
   focusing: string | undefined;
+  /** The card the focus was last in, and the element in it or in its menu that had it. */
+  held: { id: string; el: Element } | undefined;
   /** What to say once the move it names shows. */
   saying: { ids: readonly string[] } | undefined;
   anchor: string | undefined;
@@ -633,17 +635,16 @@ class Engine {
   }
 
   key(id: string, step: BoardStep) {
-    if (this.drag || !this.movable(id)) return false;
+    if (this.drag || !this.movable(id)) return;
     const { columns, onMove } = this.rules;
     const ids = this.carried(id);
     const to = stepCards(columns, id, ids, step);
-    if (!to) return true;
+    if (!to) return;
     const next = moveCards(columns, ids, to);
-    if (sameBoard(columns, next)) return true;
+    if (sameBoard(columns, next)) return;
     this.focusing = id;
     this.saying = { ids };
     onMove({ ids, to });
-    return true;
   }
 
   /** The board's data changed: say where a move landed, and give the focus back. */
@@ -670,7 +671,7 @@ class Engine {
         );
       }
     }
-    const id = this.focusing;
+    const id = this.focusing ?? this.dropped();
     this.focusing = undefined;
     const card = id && this.cards.get(id)?.el;
     if (!card) return;
@@ -678,6 +679,21 @@ class Engine {
       card.querySelector<HTMLElement>("[data-slot=board-card-link]") ?? card;
     target.focus({ preventScroll: false });
     target.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }
+
+  /**
+   * The card whose focus this change dropped to the page: a control in it, a menu's Move to say,
+   * moved it to another column, which takes the card down with the element focused in it and
+   * puts it up anew there. Focus left somewhere still on the page is the user's, and stays.
+   */
+  private dropped() {
+    const held = this.held;
+    if (!held || held.el.isConnected) return;
+    const doc = held.el.ownerDocument;
+    if (doc.activeElement && doc.activeElement !== doc.body) return;
+    if (!this.cards.get(held.id)?.el.isConnected) return;
+    this.held = undefined;
+    return held.id;
   }
 
   announce(text: string) {
@@ -746,6 +762,9 @@ interface BoardContextValue {
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
+const CardContext = React.createContext<{ id: string; name?: string } | null>(
+  null,
+);
 
 function useBoard(part: string) {
   const context = React.useContext(BoardContext);
@@ -758,7 +777,7 @@ function useBoard(part: string) {
  * `BoardCards`, each card a `BoardCard`. A card is dragged anywhere but its controls, lifted by a
  * held finger on a touch screen, or moved with Alt and the arrow keys from its link; a ticked
  * card carries the others ticked with it. The component changes no data: `onMove` hears each
- * move, which `moveCards` applies.
+ * move, which `moveCards` applies. The board is a group, named by its `aria-label`.
  */
 function Board({
   columns,
@@ -838,10 +857,12 @@ function Board({
 
   return (
     <BoardContext.Provider value={context}>
+      {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's, and holds its min-content width, so the board would not scroll sideways */}
       <div
         ref={rootRef}
         data-slot="board"
         data-selecting={selected.length > 0 ? "" : undefined}
+        role="group"
         className={cn(
           "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
           className,
@@ -963,7 +984,7 @@ function BoardCards({
       data-open={to ? "" : undefined}
       className={cn(
         // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
-        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-0.5",
+        "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
         className,
       )}
       {...props}
@@ -998,7 +1019,9 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
 /**
  * A card on the board: a raised box standing in its column's lane. Put its title in a
  * `BoardCardLink`, which takes a click anywhere on the card; controls in it (a `BoardCardSelect`,
- * a menu) keep their own. `name` is what a move says; by default the link's text.
+ * a menu) keep their own. `name` is what a move says; by default the link's text. A card a
+ * control in it moves to another column, a menu's Move to say, takes the focus back on its link
+ * there.
  */
 function BoardCard({
   id,
@@ -1008,8 +1031,11 @@ function BoardCard({
   style,
   onPointerDown,
   onKeyDown,
+  onFocus,
+  onBlur,
   onDragStart,
   ref,
+  children,
   ...props
 }: React.ComponentProps<"li"> & {
   id: string;
@@ -1022,6 +1048,7 @@ function BoardCard({
     () => mergeRefs(engine.register(engine.cards, id, name), ref),
     [engine, id, name, ref],
   );
+  const card = React.useMemo(() => ({ id, name }), [id, name]);
   const lifted = drag?.ids.includes(id) ?? false;
   // While a drag is on, the cards are put in order around the open place by `order`, so the
   // tree stays as it is.
@@ -1037,11 +1064,12 @@ function BoardCard({
       className={cn(CARD, className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
-        if (!event.defaultPrevented) engine.pointerDown(id, event);
+        if (!event.defaultPrevented && within(event))
+          engine.pointerDown(id, event);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (event.defaultPrevented) return;
+        if (event.defaultPrevented || !within(event)) return;
         const step = KEYS[event.key];
         if (
           !step ||
@@ -1051,7 +1079,21 @@ function BoardCard({
           event.shiftKey
         )
           return;
-        if (engine.key(id, step)) event.preventDefault();
+        // Alt and an arrow on a card are the board's, as its link's aria-keyshortcuts says,
+        // whether or not the card can move now: let through, Alt+← would take the browser Back.
+        event.preventDefault();
+        engine.key(id, step);
+      }}
+      // React's focus events come up from the card's menus too, which render on body.
+      onFocus={(event) => {
+        onFocus?.(event);
+        engine.held = { id, el: event.target };
+      }}
+      onBlur={(event) => {
+        onBlur?.(event);
+        const to = event.relatedTarget;
+        if (to instanceof Node && !event.currentTarget.contains(to))
+          engine.held = undefined;
       }}
       // A link would start the browser's own drag of its address.
       onDragStart={(event) => {
@@ -1059,8 +1101,18 @@ function BoardCard({
         event.preventDefault();
       }}
       {...props}
-    />
+    >
+      <CardContext.Provider value={card}>{children}</CardContext.Provider>
+    </li>
   );
+}
+
+/**
+ * Whether an event on a card came from the card itself. React carries an event from a portal (a
+ * card's ⋯ menu, a dialog it opens) up to the card, but a press or a key there is not on the card.
+ */
+function within(event: React.SyntheticEvent<HTMLElement>) {
+  return event.currentTarget.contains(event.target as Node);
 }
 
 // The card stands in its lane as a module stands on the ground: the hairline and the surface
@@ -1069,7 +1121,7 @@ function BoardCard({
 // as a menu does. Under raymond a card is a raised face, and a ticked one the highlight, as a
 // picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-lifted:scale-[1.02] data-lifted:shadow-overlay data-lifted:transition-transform data-lifted:duration-150 group-data-settling/board-ghost:scale-100 motion-reduce:data-lifted:scale-100 raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:bg-(--3d-face) raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-lifted:scale-100 raymond:data-lifted:shadow-raised";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-lifted:scale-[1.02] data-lifted:shadow-overlay data-lifted:transition-transform data-lifted:duration-150 group-data-settling/board-ghost:scale-100 motion-reduce:data-lifted:scale-100 raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-lifted:scale-100 raymond:data-lifted:shadow-raised";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
@@ -1088,7 +1140,7 @@ function BoardCardLink({
       aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
       draggable={false}
       className={cn(
-        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
+        "min-w-0 font-semibold text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
         className,
       )}
       {...props}
@@ -1099,7 +1151,8 @@ function BoardCardLink({
 /**
  * The card's box to tick, above its link. It shows on hover, on focus, ticked, and on every card
  * once any is ticked; a touch screen shows it throughout. Shift and a click ticks the cards
- * between it and the last one ticked, in the board's order.
+ * between it and the last one ticked, in the board's order. Its label is `labels.select` of
+ * `name`, by default its `BoardCard`'s, or else the link's text.
  */
 function BoardCardSelect({
   id,
@@ -1111,18 +1164,30 @@ function BoardCardSelect({
   "checked" | "onCheckedChange" | "id"
 > & { id: string; name?: string }) {
   const { engine, selected, labels } = useBoard("BoardCardSelect");
+  const card = React.useContext(CardContext);
+  const given = name ?? (card?.id === id ? card.name : undefined);
+  const [text, setText] = React.useState<string>();
+  // The link's text is read once the card's ref has registered it, which a layout effect here
+  // would run before; a server render has no text to read.
+  React.useEffect(() => {
+    if (given === undefined) setText(engine.nameOf(id));
+  });
   const on = selected.has(id);
   return (
     <span
       data-slot="board-card-select"
+      // On touch the box keeps below it the room its hit area reaches past it (a 16px box, 13px
+      // under raymond), so a control on the line under it, a card's ⋯, stands the touch spacing
+      // apart. None above: the box stays on the title's first line, and the link it overlaps
+      // there covers the whole card.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 group-data-lifted/board-card:opacity-100 raymond:transition-none",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-lifted/board-card:opacity-100 raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,
       )}
     >
       <Checkbox
         checked={on}
-        aria-label={labels.select(name ?? engine.nameOf(id))}
+        aria-label={labels.select(given ?? text ?? id)}
         onClick={(event) => {
           event.preventDefault();
           engine.select(id, !on, event.shiftKey);
@@ -1135,7 +1200,7 @@ function BoardCardSelect({
 
 /**
  * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag
- * never starts on them.
+ * never starts on them, nor in a menu they open.
  */
 function BoardCardActions({
   className,
@@ -1145,7 +1210,10 @@ function BoardCardActions({
     <span
       data-slot="board-card-actions"
       data-board-no-drag=""
-      className={cn("relative z-1 flex shrink-0 items-center gap-1", className)}
+      className={cn(
+        "relative z-1 flex shrink-0 items-center gap-1 touch:min-h-touch",
+        className,
+      )}
       {...props}
     />
   );

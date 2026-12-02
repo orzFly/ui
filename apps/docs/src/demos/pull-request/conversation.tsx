@@ -33,10 +33,11 @@ import {
 import { type RefObject, useId, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ClientOnly } from "../../hydrated.tsx";
-import { inPlace, pageHref, StatusIcon, UserAvatar } from "./parts.tsx";
+import { inPlace, jobHref, StatusIcon, UserAvatar } from "./parts.tsx";
 import {
   CI_RUN,
   COMMITS,
+  FIRST_JOB,
   PULL_REQUEST,
   PULL_REQUEST_LABEL_COLORS,
   PULL_REQUEST_ME,
@@ -63,8 +64,12 @@ function Comment({
         <UserAvatar login={author} size="default" />
       </span>
       <div className="relative min-w-0">
-        <Card role="article" aria-labelledby={headId}>
-          <CardHeader className="min-h-9 gap-x-2">
+        <Card
+          role="article"
+          aria-labelledby={headId}
+          className="[--card-header-h:--spacing(9)]"
+        >
+          <CardHeader>
             <CardTitle
               id={headId}
               className="flex min-w-0 items-baseline gap-x-1.5 text-ui"
@@ -76,10 +81,13 @@ function Comment({
                 </span>
               )}
             </CardTitle>
-            {author === PULL_REQUEST.author && (
-              <Badge variant="outline">Author</Badge>
-            )}
-            <CardAction className="text-muted-foreground text-ui-sm">
+            {/* In the action, a header part, so a style that runs the card's
+                frame through the header breaks it around the badge; out of
+                the title, which names the article, so the name reads alone. */}
+            <CardAction className="gap-2 text-muted-foreground text-ui-sm">
+              {author === PULL_REQUEST.author && (
+                <Badge variant="outline">Author</Badge>
+              )}
               <Timestamp value={at} />
             </CardAction>
           </CardHeader>
@@ -111,10 +119,13 @@ function SpeechNotch() {
 /** A line between the comments for what happened to the branch: a push, a run. */
 function Event({
   event,
-  onChecks,
+  job,
+  onJob,
 }: {
   event: Exclude<PullRequestEvent, { kind: "comment" }>;
-  onChecks(): void;
+  /** The job a run's Details opens. */
+  job: string;
+  onJob(id: string): void;
 }) {
   const row =
     "flex flex-wrap items-center gap-x-2 gap-y-1 py-1 pl-2.5 text-muted-foreground text-ui";
@@ -144,7 +155,7 @@ function Event({
         {CI_RUN.workflow} #{event.run} {event.status}
       </span>
       <Button variant="link" size="sm" className="h-auto px-0" asChild>
-        <a href={pageHref("checks")} onClick={inPlace(onChecks)}>
+        <a href={jobHref(job)} onClick={inPlace(() => onJob(job))}>
           Details
         </a>
       </Button>
@@ -216,7 +227,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
                 </span>
                 <Button variant="ghost" size="sm" asChild>
                   <a
-                    href={pageHref("checks")}
+                    href={jobHref(job.id)}
                     aria-label={`Details for ${job.name}`}
                     onClick={inPlace(() => onJob(job.id))}
                   >
@@ -366,9 +377,6 @@ export function Conversation({
   /** Opens a job's log on the Checks page. */
   onJob(id: string): void;
 }) {
-  const failed =
-    CI_RUN.jobs.find((job) => job.status === "failed") ?? CI_RUN.jobs[0];
-  const showRun = () => failed && onJob(failed.id);
   const editor = useRef<MarkdownEditorHandle>(null);
   const quote = (author: string, text: string) => {
     const lines = text.trim().split("\n");
@@ -400,7 +408,8 @@ export function Conversation({
                 <Event
                   key={`${event.kind}-${event.at}`}
                   event={event}
-                  onChecks={showRun}
+                  job={FIRST_JOB}
+                  onJob={onJob}
                 />
               ),
             )}

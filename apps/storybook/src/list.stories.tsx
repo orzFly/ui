@@ -16,6 +16,7 @@ const row = "flex min-h-row w-full items-center gap-2 px-2.5 text-left";
 const meta = {
   title: "ui/Primitives/List",
   component: List,
+  parameters: { guidelines: "/guidelines/foundations/styles/" },
   args: { purpose: "listbox", orientation: "vertical", className: "w-56" },
   argTypes: {
     purpose: {

@@ -8,7 +8,8 @@ import type { Palette, Theme, Tokens } from "../types.ts";
 // roles from Afterglow.tmTheme, https://github.com/YabataDesign/afterglow-theme
 // at 8af113f. The UI tokens are drawn from them: the scheme's own neutral
 // greys, its amber as the accent, and its red, green, orange and magenta lifted
-// to clear AA on the page. See NOTICE.
+// to clear AA on the page. Its keyword is lifted a hair, from #cc7833, to clear
+// AA on a card. See NOTICE.
 
 const page: Omit<Tokens, "selection"> = {
   "diff-addition": "#7e8e50",
@@ -67,7 +68,7 @@ const darkPalette: Palette = {
     "orz-afterglow",
     "dark",
     {
-      keyword: "#cc7833",
+      keyword: "#ce7a35",
       string: "#b4c973",
       constant: "#6c99bb",
       function: "#ffc66d",

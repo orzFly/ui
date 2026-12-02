@@ -104,7 +104,9 @@ function openerIn(owner: Document, content: Node): Element | null {
  * overlay takes the focus. Radix reads the focus too, but on close hands it
  * only to a `Trigger`, so an overlay opened by `open` alone — a row that
  * opens a viewer, a confirm before a delete — dropped it on `<body>`
- * (UI-183).
+ * (UI-183). Call it first, before a caller's own handler moves the focus
+ * inside to pick the first one: what it reads then is inside, and gone on
+ * close.
  */
 export function rememberOpener(event: Event): void {
   const content = event.currentTarget;

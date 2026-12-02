@@ -16,6 +16,8 @@ import {
   ToolbarOverflow,
 } from "@orz/ui/components/toolbar";
 import { TooltipProvider } from "@orz/ui/components/tooltip";
+import { MD_UP } from "@orz/ui/hooks/use-media-query";
+import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
 import { EditorShortcutsHelp } from "@orz/ui-codemirror/components/editor-shortcuts-help";
 import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
@@ -26,6 +28,8 @@ import { mermaidContent } from "@orz/ui-mermaid";
 import { ArrowLeftIcon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useDeferredValue, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { hrefOf } from "../../routes.ts";
+import { setHash, useHash } from "../demo-state.ts";
 import { useViewerHistory } from "../viewer-history.ts";
 import { noteCompletions } from "./completions.ts";
 import { type ListedNote, NoteList } from "./note-list.tsx";
@@ -56,10 +60,31 @@ const MODES: { mode: Mode; label: string }[] = [
 /** The least width the note's title keeps in its bar before the view switch gives up its room. */
 const TITLE_MIN_WIDTH = 96;
 
-/** Where the screen is. On a phone `open` says whether the note is pushed over the list. */
-interface View {
-  id: string;
-  open: boolean;
+// The list of notes, for the phone's Back. Absolute, so a prerendered link carries the base.
+const LIST = hrefOf("/demos/notes/", import.meta.env.BASE_URL);
+
+/** Marks the history entry `show` pushed for a note, so the phone's Back to notes can step back over it. */
+interface Pushed {
+  notesNote: true;
+}
+
+/**
+ * Show the note `id`, kept in the URL as `#<id>`; null is the list, which a phone shows alone.
+ * A note opened from the list on a phone covers it, so it pushes an entry, which Back pops. On a
+ * wide screen the list stays beside the note, and from another note the list is covered already:
+ * there it replaces the entry, so Back never lands on a screen that looks the same, nor walks
+ * through every note read.
+ */
+function show(id: string | null) {
+  const pushed = (history.state as Partial<Pushed> | null)?.notesNote;
+  if (id === null) {
+    if (pushed) history.back();
+    else setHash("", { push: false });
+  } else if (location.hash === "" && !matchMedia(MD_UP).matches) {
+    setHash(id, { push: true, state: { notesNote: true } satisfies Pushed });
+  } else {
+    setHash(id, { push: false, state: history.state });
+  }
 }
 
 let created = 0;
@@ -74,10 +99,13 @@ export function Notes() {
   const [notes, setNotes] = useState<ListedNote[]>(() =>
     NOTES.map((note) => ({ ...note })),
   );
-  const [view, setView] = useState<View>({
-    id: NOTES[0]?.id ?? "",
-    open: false,
-  });
+  const hash = useHash();
+  // A note named in the address is open: on a phone it is pushed over the list.
+  const opened = notes.some(({ id }) => id === hash);
+  // The note shown while the address names none: a wide screen's, and the list's mark on a phone.
+  const [last, setLast] = useState(NOTES[0]?.id ?? "");
+  if (opened && last !== hash) setLast(hash);
+  const shownId = opened ? hash : last;
   const [mode, setMode] = useState<Mode>("split");
   // A phone opens a note to read it, and writes only when asked to.
   const [phoneEditing, setPhoneEditing] = useState(false);
@@ -102,11 +130,11 @@ export function Notes() {
     [...chosen].filter((tag) => tags.some(([t]) => t === tag)),
   );
   const shown = settled.filter((note) => matches(note.body, query, active));
-  const note = notes.find(({ id }) => id === view.id) ?? notes[0];
+  const note = notes.find(({ id }) => id === shownId) ?? notes[0];
   const preview = settled.find(({ id }) => id === note?.id)?.body ?? "";
 
   const open = (id: string) => {
-    setView({ id, open: true });
+    show(id);
     setPhoneEditing(false);
     setFresh(null);
   };
@@ -125,7 +153,7 @@ export function Notes() {
     ]);
     setQuery("");
     setChosen(new Set());
-    setView({ id, open: true });
+    show(id);
     setPhoneEditing(true);
     setMode((was) => (was === "preview" ? "split" : was));
     setFresh(id);
@@ -138,13 +166,14 @@ export function Notes() {
     if (!gone) return;
     const rest = notes.filter((each) => each.id !== id);
     setNotes(rest);
-    setView({ id: rest[Math.min(at, rest.length - 1)]?.id ?? "", open: false });
+    setLast(rest[Math.min(at, rest.length - 1)]?.id ?? "");
+    show(null);
     toast(`Deleted “${titleOf(gone.body)}”`, {
       action: {
         label: "Undo",
         onClick: () => {
           setNotes((list) => [...list.slice(0, at), gone, ...list.slice(at)]);
-          setView({ id, open: true });
+          show(id);
         },
       },
     });
@@ -174,12 +203,12 @@ export function Notes() {
                 aria-label="Notebook"
                 className={cn(
                   "flex min-w-0 flex-1 flex-col md:w-72 md:flex-none",
-                  view.open && "max-md:hidden",
+                  opened && "max-md:hidden",
                 )}
               >
                 <NoteList
                   notes={shown}
-                  selected={view.id}
+                  selected={shownId}
                   query={query}
                   onQuery={setQuery}
                   tags={tags}
@@ -206,7 +235,7 @@ export function Notes() {
                   aria-labelledby="note-title"
                   className={cn(
                     "flex min-w-0 flex-1 flex-col",
-                    !view.open && "max-md:hidden",
+                    !opened && "max-md:hidden",
                   )}
                 >
                   <header className="shrink-0">
@@ -218,14 +247,21 @@ export function Notes() {
                       className="gap-2 px-2 py-2 [--toolbar-row-cap:none] md:px-4"
                     >
                       <ToolbarButton
+                        asChild
                         className="md:hidden"
                         priority="pin"
-                        aria-label="Back to notes"
-                        onClick={() =>
-                          setView((was) => ({ ...was, open: false }))
-                        }
                       >
-                        <ArrowLeftIcon />
+                        <a
+                          href={LIST}
+                          aria-label="Back to notes"
+                          onClick={(event) => {
+                            if (!isPlainClick(event)) return;
+                            event.preventDefault();
+                            show(null);
+                          }}
+                        >
+                          <ArrowLeftIcon />
+                        </a>
                       </ToolbarButton>
                       <ToolbarItem flex minWidth={TITLE_MIN_WIDTH}>
                         <div className="min-w-0 flex-1">

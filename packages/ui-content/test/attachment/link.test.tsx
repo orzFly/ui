@@ -112,6 +112,44 @@ describe("AttachmentLink", () => {
     expect(anchor?.hasAttribute("href")).toBe(false);
   });
 
+  describe("a file with no address", () => {
+    const load = async () => "notes";
+
+    function renderBare(target: FileSource) {
+      render(
+        <ContentRenderers renderers={RENDERERS}>
+          <AttachmentViewerProvider>
+            <AttachmentLink file={target} boxed />
+          </AttachmentViewerProvider>
+        </ContentRenderers>,
+      );
+    }
+
+    it("is a button the keyboard reaches, which opens the viewer", () => {
+      renderBare({ kind: "file", name: "notes.txt", size: 10, load });
+      expect(screen.queryByRole("link")).toBeNull();
+      const button = screen.getByRole("button", { name: "notes.txt" });
+      expect(button.getAttribute("type")).toBe("button");
+      // Still the chip, icon and all.
+      expect(button.dataset.slot).toBe("link-chip");
+      expect(button.getAttribute("title")).toBe("notes.txt");
+      expect(button.querySelector("svg")).toBeTruthy();
+      button.focus();
+      expect(document.activeElement).toBe(button);
+
+      fireEvent.click(button);
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(screen.getByTestId("stub").textContent).toBe("stub:notes.txt");
+    });
+
+    it("stays an inert anchor when the viewer cannot draw it", () => {
+      renderBare({ kind: "file", name: "bundle.zip", size: 10, load });
+      expect(screen.queryByRole("button")).toBeNull();
+      const anchor = screen.getByText("bundle.zip").closest("a");
+      expect(anchor?.hasAttribute("href")).toBe(false);
+    });
+  });
+
   it("wears the skin only when boxed", () => {
     const skin = RICH_CHIP_SKIN.split(" ")[0] as string;
     expect(renderLink(NOTES, true).classList.contains(skin)).toBe(true);

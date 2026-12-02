@@ -344,11 +344,46 @@ describe("PatchView", () => {
     expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
   });
 
+  // Uncapped, the text grows to its last line: in a flush pane, which never
+  // scrolls, the rest is out of reach, and in a document every line is laid
+  // out and highlighted.
+  it("draws Source in the box the diffs take", async () => {
+    render(
+      <PatchView filename="x.patch" text={TWO_FILES} collapsible={false} />,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    await waitFor(() => expect(rawText()).toBe(TWO_FILES));
+    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+  });
+
+  it("draws Source one screen tall in a frame that may cut it, a long line scrolling sideways", async () => {
+    render(<PatchView filename="x.patch" text={TWO_FILES} />);
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    fireEvent.click(screen.getByRole("button", { name: "Source" }));
+    await waitFor(() => expect(rawText()).toBe(TWO_FILES));
+    expect(box()).toMatch(/\bmax-h-screen overflow-y-hidden overflow-x-auto\b/);
+  });
+
   it("refuses a hunk whose counts do not add up, and says so", async () => {
     render(<PatchView filename="x.patch" text={SHORT_HUNK} invalidNote />);
     await screen.findByText("Not a valid patch — showing the text.");
     expect(diffs()).toEqual([]);
     expect(rawText()).toBe(SHORT_HUNK);
+  });
+
+  it("draws text that is not a patch in the box the diffs would take", async () => {
+    render(
+      <PatchView
+        filename="x.patch"
+        text={SHORT_HUNK}
+        invalidNote
+        collapsible={false}
+      />,
+    );
+    await screen.findByText("Not a valid patch — showing the text.");
+    await waitFor(() => expect(rawText()).toBe(SHORT_HUNK));
+    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
   });
 
   it("calls text with no file in it invalid too", async () => {
@@ -559,6 +594,17 @@ describe("patchContent", () => {
     expect(
       within(dialog).getAllByRole("button", { name: "Source" }),
     ).toHaveLength(1);
+  });
+
+  // The pane around a flush view never scrolls: the view has to.
+  it("draws a patch's Source in the viewer in the pane's box, which scrolls", async () => {
+    const { dialog, bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
+    fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
+    // A file is drawn without its final newline.
+    await waitFor(() => expect(rawText()).toBe(TWO_FILES.trimEnd()));
+    expect(
+      within(dialog).getByTestId("codeview").getAttribute("data-class"),
+    ).toMatch(/\bmax-h-\[calc\(75vh-3\.5rem\)\] overflow-auto\b/);
   });
 
   // The list is portalled out of the dialog, whose scroll lock cancels a

@@ -51,6 +51,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   for (const name of [
     "fullscreenEnabled",
     "pictureInPictureEnabled",
@@ -72,6 +73,18 @@ describe("VideoPlayer", () => {
     expect(screen.getByRole("button", { name: "Play" })).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Play video" }));
     expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it("stands its picture on black under every style", () => {
+    render(<VideoPlayer src="clip.webm" title="clip.webm" />);
+    const frame = document.querySelector<HTMLElement>(
+      '[data-slot="video-player"]',
+    );
+    expect(frame?.classList).toContain("bg-black");
+    // Raymond's window-coloured well gives way to it, or a picture filling
+    // the screen would stand between bars of the window's colour.
+    expect(frame?.classList).toContain("raymond:bg-black");
+    expect(frame?.classList).not.toContain("raymond:bg-(--window)");
   });
 
   it("follows play and pause", () => {
@@ -228,6 +241,61 @@ describe("VideoPlayer", () => {
       expect(fireEvent.keyDown(mute, { key: " " })).toBe(true);
       expect(play).not.toHaveBeenCalled();
     });
+
+    it("leaves keys to the bar's open ⋯ menu", async () => {
+      const { video } = setup();
+      fireEvent.pointerDown(
+        screen.getByRole("button", { name: "More controls" }),
+        { button: 0, pointerType: "mouse" },
+      );
+      const item = await screen.findByRole("menuitemradio", { name: "2×" });
+      for (const key of ["k", "m", "7", "ArrowLeft"]) {
+        fireEvent.keyDown(item, { key });
+      }
+      expect(play).not.toHaveBeenCalled();
+      expect(video.muted).toBe(false);
+      expect(video.currentTime).toBe(20);
+    });
+
+    it.each([
+      [
+        "⋯ menu",
+        () =>
+          fireEvent.pointerDown(
+            screen.getByRole("button", { name: "More controls" }),
+            { button: 0, pointerType: "mouse" },
+          ),
+      ],
+      [
+        "speed list",
+        () =>
+          fireEvent.keyDown(screen.getByRole("combobox", { name: "Speed" }), {
+            key: "Enter",
+          }),
+      ],
+    ])(
+      "leaves keys to the %s's sheet on a phone, its Close included",
+      async (_, open) => {
+        vi.stubGlobal("matchMedia", (query: string) => ({
+          matches: false,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }));
+        const { video, requestFullscreen } = setup();
+        open();
+        const sheet = await screen.findByRole("dialog");
+        expect(sheet.getAttribute("data-form")).toBe("sheet");
+        const close = screen.getByRole("button", { name: "Close" });
+        for (const key of ["k", "m", "7", "f"]) {
+          fireEvent.keyDown(close, { key });
+        }
+        expect(play).not.toHaveBeenCalled();
+        expect(video.muted).toBe(false);
+        expect(video.currentTime).toBe(20);
+        expect(requestFullscreen).not.toHaveBeenCalled();
+      },
+    );
   });
 
   it("offers picture-in-picture and fullscreen only where the document does", () => {
@@ -278,6 +346,18 @@ describe("VideoPlayer", () => {
     fire(media(), "error");
     expect(screen.getByText("This browser can't play this file.")).toBeTruthy();
     expect(document.querySelector("video")).toBeNull();
+  });
+
+  it("stands the message for a file it can't play on the frame's own ground", () => {
+    render(<VideoPlayer src="clip.avi" title="clip.avi" />);
+    fire(media(), "error");
+    const frame = document.querySelector<HTMLElement>(
+      '[data-slot="video-player"]',
+    );
+    // With no picture there is nothing to stand on black, and muted text on
+    // black would barely read, under raymond least of all.
+    expect(frame?.classList).not.toContain("bg-black");
+    expect(frame?.classList).not.toContain("raymond:bg-black");
   });
 });
 
