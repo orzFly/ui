@@ -1,7 +1,7 @@
 // A headless Chromium driven over the DevTools protocol, for the scripts that look at pages:
 // visual-check.ts's captures and the docs site's demo pictures (apps/docs/scripts/wall.ts).
 import { spawn } from "node:child_process";
-import { accessSync, constants, mkdirSync, rmSync } from "node:fs";
+import { accessSync, constants, existsSync, mkdirSync, rmSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { type Pointer, pointerArgs } from "./visual-pointer.ts";
 
@@ -155,17 +155,16 @@ export async function launchChromium({
     child.once("exit", () => resolve());
     child.once("error", () => resolve());
   });
-  const removeProfile = () => {
-    // Its helper processes may still be writing as the browser exits; a profile left behind
-    // is only disk under .tmp/.
-    try {
-      rmSync(profileDir, {
-        recursive: true,
-        force: true,
-        maxRetries: 5,
-        retryDelay: 200,
-      });
-    } catch {}
+  const removeProfile = async () => {
+    // Its helper processes may still be writing for a while after the browser exits, and put
+    // back what was removed; a profile left behind after that is only disk under .tmp/.
+    for (let tries = 0; tries < 20; tries++) {
+      try {
+        rmSync(profileDir, { recursive: true, force: true });
+      } catch {}
+      await new Promise((done) => setTimeout(done, 250));
+      if (!existsSync(profileDir)) return;
+    }
   };
   let cdp: Cdp;
   try {
@@ -185,7 +184,7 @@ export async function launchChromium({
   } catch (error) {
     child.kill();
     await exited;
-    removeProfile();
+    await removeProfile();
     throw error;
   }
   return {
@@ -194,7 +193,7 @@ export async function launchChromium({
       cdp.close();
       if (child.exitCode === null && child.signalCode === null) child.kill();
       await exited;
-      removeProfile();
+      await removeProfile();
     },
   };
 }

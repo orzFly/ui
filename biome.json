@@ -11,7 +11,8 @@
       "**",
       "!**/flake.lock",
       "!**/vendor",
-      "!packages/ui-mermaid/test/fixtures"
+      "!packages/ui-mermaid/test/fixtures",
+      "!apps/docs/public/demos"
     ]
   },
   "css": {

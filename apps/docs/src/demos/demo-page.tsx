@@ -190,6 +190,8 @@ export function DemoPage({ children }: { children: ReactNode }) {
           <div
             ref={preview}
             data-pointer={pointer}
+            // What a demo's picture on /demos/ shows (scripts/wall.ts).
+            data-demo-preview
             className="h-full overflow-auto"
           >
             {children}
