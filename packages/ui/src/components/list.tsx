@@ -1,8 +1,21 @@
+"use client";
+
 import { Slot } from "radix-ui";
 import * as React from "react";
 
+import type { Selection } from "../hooks/use-selection.ts";
 import { cn } from "../lib/utils.ts";
+import { Checkbox } from "./checkbox.tsx";
 import { GROUP_LABEL } from "./group-label.ts";
+import {
+  chain,
+  RowSelectionContext,
+  RowValueContext,
+  type SelectionKey,
+  useRowSelect,
+  useRowSelectionRoot,
+  useRowState,
+} from "./row-selection.ts";
 
 /**
  * What a list is for, which decides how each style draws it. `listbox` holds
@@ -96,14 +109,19 @@ const LABEL: Record<ListPurpose, string> = {
  * style may draw as a well. With `asChild` it is the caller's own element;
  * the `ul`s go inside. A list that scrolls puts its scroller inside the
  * frame: a well's bevel is an inset shadow, which a scroller would paint its
- * rows over.
+ * rows over. Given a `selection` from `useSelection`, each `ListItem` with a
+ * `value` takes part in it, as a `Table`'s rows do: a `ListItemSelect` in
+ * the row ticks it, Shift the run from the last one, and a drag from it
+ * sweeps the rows it crosses.
  */
-function List({
+function List<K extends SelectionKey>({
   purpose,
   orientation = "vertical",
   framed = false,
   asChild = false,
+  selection,
   className,
+  onPointerDownCapture,
   ...props
 }: React.ComponentProps<"div"> & {
   purpose: ListPurpose;
@@ -111,26 +129,35 @@ function List({
   /** Set in the flow of a page rather than filling a column, framed on its own. */
   framed?: boolean;
   asChild?: boolean;
+  /** The rows ticked, from `useSelection`: rows with a `value` take part, and sweep. */
+  selection?: Selection<K>;
 }) {
   const Comp = asChild ? Slot.Root : "div";
   const context = React.useMemo(
     () => ({ purpose, orientation }),
     [purpose, orientation],
   );
+  const rows = useRowSelectionRoot(selection);
   return (
     <ListContext.Provider value={context}>
-      <Comp
-        data-slot="list"
-        data-purpose={purpose}
-        data-orientation={orientation}
-        className={cn(
-          "text-ui",
-          framed && FRAMED,
-          FRAME[purpose][orientation],
-          className,
-        )}
-        {...props}
-      />
+      <RowSelectionContext.Provider value={rows.selection}>
+        <Comp
+          data-slot="list"
+          data-purpose={purpose}
+          data-orientation={orientation}
+          className={cn(
+            "text-ui",
+            framed && FRAMED,
+            FRAME[purpose][orientation],
+            className,
+          )}
+          onPointerDownCapture={chain(
+            onPointerDownCapture,
+            rows.onPointerDownCapture,
+          )}
+          {...props}
+        />
+      </RowSelectionContext.Provider>
     </ListContext.Provider>
   );
 }
@@ -144,31 +171,36 @@ function List({
  * still sets `aria-current` on the row's link or button, `aria-selected`, or a
  * checkbox. With `asChild` the row is the caller's button or `li`; a
  * collection's row is the `li`, the rule between rows going on each one after
- * the first.
+ * the first. In a `List` given a `selection`, `value` is the row's key in it.
  */
 function ListItem({
   current = false,
-  selected = false,
+  selected,
   highlighted = false,
   asChild = false,
+  value,
   className,
   ...props
 }: React.ComponentProps<"div"> & {
   /** The row whose item is open beside the list: the mail being read. */
   current?: boolean;
-  /** A row ticked or picked. */
+  /** A row ticked or picked; by default, whether `value` is in the list's `selection`. */
   selected?: boolean;
   /** The row the keys are on while focus stays in a field. */
   highlighted?: boolean;
   asChild?: boolean;
+  /** The row's key in the list's `selection`. */
+  value?: SelectionKey;
 }) {
   const { purpose, orientation } = React.useContext(ListContext);
+  const state = useRowState(value);
   const Comp = asChild ? Slot.Root : "div";
-  return (
+  const row = (
     <Comp
       data-slot="list-item"
+      data-sweep-key={state.sweepKey}
       data-current={current || undefined}
-      data-selected={selected || undefined}
+      data-selected={(selected ?? state.selected) || undefined}
       data-highlighted={highlighted || undefined}
       className={cn(
         "outline-none focus-visible:focus-ring-inset",
@@ -181,6 +213,36 @@ function ListItem({
         className,
       )}
       {...props}
+    />
+  );
+  return (
+    <RowValueContext.Provider value={value}>{row}</RowValueContext.Provider>
+  );
+}
+
+/**
+ * The row's box to tick, as `TableRowSelect`: Shift ticks the run from the last one, a drag from
+ * it sweeps. Name it with `aria-label`. In a `ListItem` with a `value`, in a `List` given a
+ * `selection`.
+ */
+function ListItemSelect({
+  onClick,
+  ...props
+}: Omit<
+  React.ComponentProps<typeof Checkbox>,
+  "checked" | "defaultChecked" | "onCheckedChange"
+>) {
+  const box = useRowSelect(
+    "ListItemSelect",
+    "a ListItem with a value, in a List given a selection",
+    onClick,
+  );
+  return (
+    <Checkbox
+      data-sweep-start=""
+      {...props}
+      checked={box.checked}
+      onClick={box.onClick}
     />
   );
 }
@@ -205,4 +267,4 @@ function ListLabel({
   );
 }
 
-export { List, ListItem, ListLabel, type ListPurpose };
+export { List, ListItem, ListItemSelect, ListLabel, type ListPurpose };
