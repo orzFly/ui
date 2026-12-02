@@ -207,6 +207,11 @@ this way.
 - Register each place a selection means something, a comment's body, with `useSelectionRegion`.
   A selection that runs out of it, into the comment's header or the next comment, offers nothing:
   the action would not know whose words they are.
+- A page that holds one document and nothing else to act on, a file's own view, may let its
+  region take a selection that runs past its edge, with `overflow: "clamp"`: a drag on past the
+  end of the file, or Select All, then acts on the file up to its edge. The action is told which
+  ends were moved there (`clamped`), since such an end lies between blocks rather than in a word.
+  Where regions sit side by side, as comments in a timeline do, keep the default.
 - Offer one or two actions, the ones selecting the text was for. Copying is the platform's
   already.
 - Where a selection inside the region leaves the action nothing to work with, words that map to

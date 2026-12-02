@@ -22,19 +22,42 @@ const GAP = 6;
 /** The least room the floating action keeps from the window's edges. */
 const EDGE = 8;
 
-type Region = { value: () => unknown };
+/** What a region does with a selection that runs past its edge. */
+export type SelectionOverflow = "none" | "clamp";
+
+type Region = { value: () => unknown; overflow: () => SelectionOverflow };
 
 const RegionsContext = React.createContext<Map<Element, Region> | null>(null);
 
+/** One end of a selection: a boundary point, as a `Range`'s start or end is. */
+export type SelectionPoint = { node: Node; offset: number };
+
 /** The text selected inside one region, which a `SelectionAction`'s children act on. */
 export type TextSelection<T> = {
-  /** The selected text, as `Selection.toString()` gives it. */
+  /**
+   * The selected text, as `Selection.toString()` gives it; of a selection clamped to its
+   * region, the region's part of it alone, a line break between blocks.
+   */
   text: string;
   /**
    * The selected range. A range cannot cross into a shadow root (a code block's lines): where
    * one end of the selection lies in one and the other does not, it takes in the whole host.
    */
   range: Range;
+  /**
+   * Where the selection starts, seen into shadow roots, which `range` cannot reach: an end in a
+   * code block's lines is that point in them. A clamped start is the region's own, before its
+   * first child.
+   */
+  start: SelectionPoint;
+  /** Where it ends, the same way; a clamped end is after the region's last child. */
+  end: SelectionPoint;
+  /**
+   * Which ends ran past the region's edge and were moved to it, for a region registered with
+   * `overflow: "clamp"`. An end moved there lies between the region's blocks, never in a
+   * block's text.
+   */
+  clamped: { start: boolean; end: boolean };
   /** The value the region was registered with. */
   value: T;
   /** The region's element. */
@@ -57,12 +80,20 @@ function SelectionActionProvider({ children }: { children: React.ReactNode }) {
  * brings up the `SelectionAction`, with `value` (a comment, say) for its children. A callback
  * ref, so a region that comes and goes while its owner stays mounted (a body swapped for an
  * editor) comes and goes with it.
+ *
+ * `overflow` is what the region does with a selection that runs past its edge: `"none"` (the
+ * default) offers nothing for it; `"clamp"` takes it with its outer end moved to that edge, and a
+ * select-all around the region with both ends moved, while the selection touches no other
+ * region. One that lies wholly before or after the region it never takes.
  */
-function useSelectionRegion<T>(value: T): (element: Element | null) => void {
+function useSelectionRegion<T>(
+  value: T,
+  { overflow = "none" }: { overflow?: SelectionOverflow } = {},
+): (element: Element | null) => void {
   const regions = React.useContext(RegionsContext);
-  const latest = React.useRef(value);
+  const latest = React.useRef({ value, overflow });
   React.useLayoutEffect(() => {
-    latest.current = value;
+    latest.current = { value, overflow };
   });
   const registered = React.useRef<Element | null>(null);
   return React.useCallback(
@@ -70,7 +101,12 @@ function useSelectionRegion<T>(value: T): (element: Element | null) => void {
       if (!regions) return;
       if (registered.current) regions.delete(registered.current);
       registered.current = element;
-      if (element) regions.set(element, { value: () => latest.current });
+      if (element) {
+        regions.set(element, {
+          value: () => latest.current.value,
+          overflow: () => latest.current.overflow,
+        });
+      }
     },
     [regions],
   );
@@ -91,19 +127,170 @@ function within(el: Element, node: Node): boolean {
   return false;
 }
 
-/** The region both ends of `ends` sit in, or null: a selection that runs out of one acts on none. */
-function regionOf(regions: Map<Element, Region>, ends: AbstractRange) {
-  const start = ends.startContainer;
+type Found = { el: Element; region: Region };
+
+/** The innermost region `node` lies in, shadow roots included. */
+function regionAround(regions: Map<Element, Region>, node: Node): Found | null {
   for (
-    let el: Element | null = start instanceof Element ? start : parentOf(start);
+    let el: Element | null = node instanceof Element ? node : parentOf(node);
     el !== null;
     el = parentOf(el)
   ) {
     const region = regions.get(el);
-    if (region === undefined) continue;
-    return within(el, ends.endContainer) ? { el, region } : null;
+    if (region !== undefined) return { el, region };
   }
   return null;
+}
+
+type Taken = Found & {
+  start: SelectionPoint;
+  end: SelectionPoint;
+  clamped: { start: boolean; end: boolean };
+};
+
+/**
+ * The region that takes the selection `ends`, and its ends in it; null for none. One with both
+ * ends in a region is that region's. One that runs past the edge of a region registered to
+ * clamp is taken with its outer end at that edge, and one around such a region, both ends
+ * outside every region, with both; so long as it touches no other region, as there it would no
+ * longer be one region's words. A region around or inside the one taking it does not count.
+ */
+function take(
+  regions: Map<Element, Region>,
+  ends: AbstractRange,
+): Taken | null {
+  const start = { node: ends.startContainer, offset: ends.startOffset };
+  const end = { node: ends.endContainer, offset: ends.endOffset };
+  const from = regionAround(regions, start.node);
+  if (from !== null && within(from.el, end.node)) {
+    return { ...from, start, end, clamped: { start: false, end: false } };
+  }
+  const to = regionAround(regions, end.node);
+  if (from !== null && to !== null) return null;
+  const { whole } = spansOf(ends);
+  const touched = [...regions.keys()].filter((el) => whole.intersectsNode(el));
+  const takes = ({ el, region }: Found) =>
+    region.overflow() === "clamp" &&
+    touched.every(
+      (other) => other === el || within(el, other) || within(other, el),
+    );
+  let taker = from ?? to;
+  if (taker === null) {
+    // Around a region: of those that could take it, the outermost.
+    const could = touched
+      .map((el) => ({ el, region: regions.get(el) as Region }))
+      .filter(takes);
+    taker =
+      could.find(({ el }) => could.every((o) => within(el, o.el))) ?? null;
+  }
+  if (taker === null || !takes(taker)) return null;
+  const clamped = { start: from === null, end: to === null };
+  return {
+    ...taker,
+    start: clamped.start ? { node: taker.el, offset: 0 } : start,
+    end: clamped.end
+      ? { node: taker.el, offset: taker.el.childNodes.length }
+      : end,
+    clamped,
+  };
+}
+
+/** Line breaks a block-level box asks for at each side; a paragraph's are two, as `innerText`'s. */
+function breaksOf(el: Element, display: string): number {
+  if (/^(inline|contents|ruby|table-cell|table-column)/.test(display)) return 0;
+  return el.localName === "p" ? 2 : 1;
+}
+
+/** Elements whose text a reader never selects: a form control's value, a script, a stylesheet. */
+const UNREAD = new Set([
+  "input",
+  "textarea",
+  "select",
+  "script",
+  "style",
+  "template",
+]);
+
+/**
+ * The text between `start` and `end` in `scope`, as a reader sees it: shadow roots included,
+ * what is not drawn or not selectable left out, spaces collapsed where the page collapses them,
+ * and a line break between blocks. `Selection.toString()` gives this only for the whole
+ * selection; for one clamped to a region, which a select-all runs far past, it is built here.
+ */
+function textOf(
+  scope: Element,
+  start: SelectionPoint,
+  end: SelectionPoint,
+): string {
+  // Everything before the start is passed over but for the boxes holding it.
+  const holding = new Set<Node>();
+  for (let at: Node | null = start.node; at !== null; ) {
+    holding.add(at);
+    at = at instanceof ShadowRoot ? at.host : at.parentNode;
+  }
+  let inside = false;
+  let done = false;
+  let text = "";
+  let owed = 0;
+  const owe = (breaks: number) => {
+    if (inside) owed = Math.max(owed, breaks);
+  };
+  const write = (chunk: string, keep: boolean) => {
+    let piece = keep ? chunk : chunk.replace(/[\t\n\f\r ]+/g, " ");
+    const fresh = text === "" || owed > 0 || /[ \n]$/.test(text);
+    if (!keep && fresh) piece = piece.replace(/^ /, "");
+    if (piece === "") return;
+    if (owed > 0 && text !== "")
+      text = `${text.replace(/ +$/, "")}${"\n".repeat(owed)}`;
+    owed = 0;
+    text += piece;
+  };
+  const at = (node: Node, offset: number, point: SelectionPoint) =>
+    point.node === node && point.offset === offset;
+  const visit = (node: Node, keep: boolean) => {
+    if (done || (!inside && !holding.has(node))) return;
+    if (node instanceof Text) {
+      const from = node === start.node ? start.offset : 0;
+      if (node === start.node) inside = true;
+      const to = node === end.node ? end.offset : node.length;
+      write(node.data.slice(from, to), keep);
+      if (node === end.node) done = true;
+      return;
+    }
+    let breaks = 0;
+    let cell = false;
+    let content: Node = node;
+    if (node instanceof Element) {
+      if (UNREAD.has(node.localName)) return;
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.userSelect === "none") return;
+      keep = /^(pre|break-spaces)/.test(style.whiteSpace);
+      if (node.localName === "br") {
+        if (inside) write("\n", true);
+        return;
+      }
+      breaks = breaksOf(node, style.display);
+      cell = style.display === "table-cell" && node.nextElementSibling !== null;
+      if (node.shadowRoot !== null) content = node.shadowRoot;
+    }
+    owe(breaks);
+    const kids =
+      content instanceof HTMLSlotElement
+        ? content.assignedNodes({ flatten: true })
+        : [...content.childNodes];
+    for (let i = 0; i <= kids.length; i++) {
+      if (at(content, i, start)) inside = true;
+      if (at(content, i, end)) done = true;
+      const kid = kids[i];
+      if (done || kid === undefined) break;
+      visit(kid, keep);
+    }
+    // A row's cells apart by a tab, as `innerText` has them.
+    if (cell && inside && !done) write("\t", true);
+    owe(breaks);
+  };
+  visit(scope, false);
+  return text.replace(/ +$/, "");
 }
 
 /** Every open shadow root in `scope`, nested ones too. */
@@ -235,6 +422,9 @@ function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
 type Shown = {
   text: string;
   range: Range;
+  start: SelectionPoint;
+  end: SelectionPoint;
+  clamped: { start: boolean; end: boolean };
   value: unknown;
   region: Element;
   /** The selection, measured again as a scroll or a resize moves it. */
@@ -334,8 +524,8 @@ function place(
  * inside the window and off the page's sticky bars, as far as `scroll-padding` on `<html>` tells
  * them (`useScrollInsets` sets it); on touch, where the platform's own bubble floats against the
  * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
- * and when the selection runs out of its region or across two. A press on it keeps the selection
- * it would collapse, so the action still has it.
+ * and when the selection runs out of its region (unless the region clamps it) or across two. A
+ * press on it keeps the selection it would collapse, so the action still has it.
  *
  * `children` draws the action from the selection: a `Button`, or several, or `null` for a
  * selection it has nothing for, which brings up nothing at all. It is the only way to the action
@@ -372,22 +562,37 @@ function SelectionAction<T>({
     // the release reads the selection again.
     if (dragging.current) return;
     const ends = endsOf(selection, selection.getRangeAt(0), regions);
-    const found = regionOf(regions, ends);
-    if (found === null) {
+    const taken = take(regions, ends);
+    if (taken === null) {
       setShown(null);
       return;
     }
+    const { el, region, start, end, clamped } = taken;
+    const moved = clamped.start || clamped.end;
     const fine =
       typeof window.matchMedia !== "function" ||
       window.matchMedia(POINTER_FINE).matches;
-    const { pieces, whole } = spansOf(ends);
+    const { pieces, whole } = spansOf(
+      moved
+        ? {
+            startContainer: start.node,
+            startOffset: start.offset,
+            endContainer: end.node,
+            endOffset: end.offset,
+            collapsed: false,
+          }
+        : ends,
+    );
     setShown({
-      text: selection.toString(),
+      text: moved ? textOf(el, start, end) : selection.toString(),
       range: whole,
-      value: found.region.value(),
-      region: found.el,
+      start,
+      end,
+      clamped,
+      value: region.value(),
+      region: el,
       pieces,
-      at: fine ? placesOf(pieces, found.el) : null,
+      at: fine ? placesOf(pieces, el) : null,
     });
   }, [regions]);
 
@@ -516,6 +721,9 @@ function SelectionAction<T>({
   const content = children({
     text: shown.text,
     range: shown.range,
+    start: shown.start,
+    end: shown.end,
+    clamped: shown.clamped,
     value: shown.value as T,
     region: shown.region,
     dismiss,

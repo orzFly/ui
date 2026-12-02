@@ -50,6 +50,28 @@ function Comment({ comment }: { comment: Comment }) {
   </SelectionAction>
 </SelectionActionProvider>`;
 
+const OVERFLOW = `function FileView({ file }: { file: File }) {
+  // A selection run on past the file's edge, or a select-all, is the file's up to that edge.
+  const region = useSelectionRegion(file, { overflow: "clamp" });
+  return <div ref={region}>{file.body}</div>;
+}
+
+<SelectionAction<File>>
+  {({ text, value, clamped, dismiss }) => (
+    <Button
+      size="sm"
+      onClick={() => {
+        // \`text\` is the file's part alone; \`clamped\` tells which ends were moved to its edge.
+        quote(value.name, text);
+        dismiss();
+      }}
+    >
+      <TextQuoteIcon />
+      Quote reply
+    </Button>
+  )}
+</SelectionAction>`;
+
 const IN_SHADOW_ROOT = `import { CodeBlock } from "@orz/ui-code";
 
 function Comment({ comment }: { comment: Comment }) {
@@ -167,6 +189,61 @@ export const Usage: Story = {
               <p ref={region} className="p-3 text-ui">
                 {BODY}
               </p>
+            </Pane>
+          </article>
+        </Frame>
+        <Textarea
+          aria-label="Reply"
+          placeholder="Reply…"
+          value={reply}
+          onChange={(event) => setReply(event.target.value)}
+        />
+        <SelectionAction<string>>
+          {({ text, value, dismiss }) => (
+            <Button
+              size="sm"
+              onClick={() => {
+                setReply((was) => quoting(was, value, text));
+                dismiss();
+              }}
+            >
+              <TextQuoteIcon />
+              Quote reply
+            </Button>
+          )}
+        </SelectionAction>
+      </div>
+    );
+  },
+};
+
+/**
+ * A page that holds one file and nothing else to quote lets its region clamp. Drag from a
+ * paragraph on past the end of the file, or press Ctrl+A, and Quote reply takes the file's words
+ * up to its edge, without the file's name above it.
+ */
+export const Overflow: Story = {
+  parameters: { docs: { source: { code: OVERFLOW, language: "tsx" } } },
+  render: function Render() {
+    const region = useSelectionRegion("retry.md", { overflow: "clamp" });
+    const [reply, setReply] = useState("");
+    return (
+      <div className="grid gap-3">
+        <Frame asChild>
+          <article aria-label="retry.md">
+            <FrameBar aria-label="retry.md">
+              <ToolbarItem flex>
+                <ToolbarItemText>
+                  <span className="font-medium text-foreground">retry.md</span>
+                </ToolbarItemText>
+              </ToolbarItem>
+            </FrameBar>
+            <Pane purpose="document" asChild>
+              <div ref={region} className="grid gap-3 p-3 text-ui">
+                <p>{BODY}</p>
+                <CodeBlock filename="retry.ts" contents={CODE} />
+                <p>The cap keeps a flaky job from waiting for hours.</p>
+              </div>
             </Pane>
           </article>
         </Frame>

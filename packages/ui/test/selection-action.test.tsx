@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   SelectionAction,
   SelectionActionProvider,
+  type SelectionOverflow,
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
@@ -508,5 +509,155 @@ describe("SelectionAction", () => {
     select(alpha, 0, alpha, 5);
     await settle();
     expect(action()).toBeNull();
+  });
+
+  it("tells where the selection starts and ends, and that neither end was moved", async () => {
+    const seen = vi.fn();
+    render(
+      <SelectionActionProvider>
+        <Entry id="first" body="Alpha beta gamma." />
+        <SelectionAction<string>>
+          {(selection) => {
+            seen(selection);
+            return <button type="button">Quote reply</button>;
+          }}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    const alpha = textOf("first", "p");
+    select(alpha, 6, alpha, 10);
+    await screen.findByRole("button", { name: "Quote reply" });
+    expect(seen).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        text: "beta",
+        start: { node: alpha, offset: 6 },
+        end: { node: alpha, offset: 10 },
+        clamped: { start: false, end: false },
+      }),
+    );
+  });
+
+  describe("with a region that clamps a selection run past its edge", () => {
+    /** A file between a title and a footer, the file the region. */
+    function File({ overflow }: { overflow?: SelectionOverflow }) {
+      const region = useSelectionRegion("file", { overflow });
+      return (
+        <main>
+          <h1 data-testid="title">retry.md</h1>
+          <div ref={region} data-testid="file">
+            <p>Alpha beta.</p>
+            <p>{"Gamma   delta."}</p>
+            {/* happy-dom's own sheet leaves a pre's spaces to collapse. */}
+            <pre style={{ whiteSpace: "pre" }}>{"  code\n  more"}</pre>
+          </div>
+          <footer data-testid="after">Footer text.</footer>
+        </main>
+      );
+    }
+
+    function mountFile({
+      overflow = "clamp",
+      next = false,
+    }: {
+      overflow?: SelectionOverflow;
+      next?: boolean;
+    } = {}) {
+      const seen = vi.fn();
+      render(
+        <SelectionActionProvider>
+          <File overflow={overflow} />
+          {next && <Entry id="next" body="Zeta eta." />}
+          <SelectionAction<string>>
+            {(selection) => {
+              seen(selection);
+              return <button type="button">Comment</button>;
+            }}
+          </SelectionAction>
+        </SelectionActionProvider>,
+      );
+      const file = screen.getByTestId("file");
+      const [alpha, gamma] = [...file.querySelectorAll("p")].map(
+        (p) => p.firstChild as Text,
+      );
+      if (!alpha || !gamma) throw new Error("no paragraphs");
+      return {
+        seen,
+        file,
+        alpha,
+        gamma,
+        title: screen.getByTestId("title").firstChild as Text,
+        after: screen.getByTestId("after").firstChild as Text,
+      };
+    }
+
+    const comment = () => screen.queryByRole("button", { name: "Comment" });
+    const shown = async (seen: ReturnType<typeof vi.fn>) => {
+      await screen.findByRole("button", { name: "Comment" });
+      return seen.mock.lastCall?.[0];
+    };
+
+    it("offers nothing for a selection run past a region that does not clamp", async () => {
+      const { gamma, after } = mountFile({ overflow: "none" });
+      select(gamma, 2, after, 3);
+      await settle();
+      expect(comment()).toBeNull();
+    });
+
+    it("moves the end of a selection run past the region's end to that end", async () => {
+      const { seen, file, gamma, after } = mountFile();
+      select(gamma, 2, after, 3);
+      const selection = await shown(seen);
+      expect(selection.clamped).toEqual({ start: false, end: true });
+      expect(selection.start).toEqual({ node: gamma, offset: 2 });
+      expect(selection.end).toEqual({
+        node: file,
+        offset: file.childNodes.length,
+      });
+      expect(selection.range.endContainer).toBe(file);
+      // The region's words alone, not the footer's.
+      expect(selection.text).toBe("mma delta.\n\n  code\n  more");
+    });
+
+    it("moves the start of a selection run in from before the region to its start", async () => {
+      const { seen, file, title, alpha } = mountFile();
+      select(title, 2, alpha, 5);
+      const selection = await shown(seen);
+      expect(selection.clamped).toEqual({ start: true, end: false });
+      expect(selection.start).toEqual({ node: file, offset: 0 });
+      expect(selection.end).toEqual({ node: alpha, offset: 5 });
+      expect(selection.text).toBe("Alpha");
+    });
+
+    it("takes a select-all around the region as the whole region", async () => {
+      const { seen, title, after } = mountFile();
+      select(title, 0, after, after.length);
+      const selection = await shown(seen);
+      expect(selection.clamped).toEqual({ start: true, end: true });
+      expect(selection.text).toBe(
+        "Alpha beta.\n\nGamma delta.\n\n  code\n  more",
+      );
+    });
+
+    it("offers nothing for a selection that lies outside the region on one side", async () => {
+      const { title } = mountFile();
+      select(title, 0, title, 5);
+      await settle();
+      expect(comment()).toBeNull();
+    });
+
+    it("offers nothing for a selection that runs on into another region", async () => {
+      const { gamma } = mountFile({ next: true });
+      select(gamma, 2, textOf("next", "p"), 4);
+      await settle();
+      expect(comment()).toBeNull();
+    });
+
+    it("offers nothing for a select-all around another region too", async () => {
+      const { title } = mountFile({ next: true });
+      const last = textOf("next", "p");
+      select(title, 0, last, (last as Text).length);
+      await settle();
+      expect(comment()).toBeNull();
+    });
   });
 });
