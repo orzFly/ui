@@ -25,8 +25,10 @@ function cookie(name: string): string | undefined {
 afterEach(() => {
   for (const part of document.cookie.split("; ")) {
     const name = part.split("=")[0];
+    // happy-dom keeps a cookie whose max-age is 0 until the clock ticks, so a test that read
+    // it within the same millisecond saw `name=`; one of -1 has expired already.
     // biome-ignore lint/suspicious/noDocumentCookie: clears what the store wrote the same way
-    if (name) document.cookie = `${name}=; path=/; max-age=0`;
+    if (name) document.cookie = `${name}=; path=/; max-age=-1`;
   }
 });
 
