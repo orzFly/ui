@@ -374,8 +374,10 @@ function lengthOf(node: Node): number {
  * `ends` as ranges: `whole`, one range around all of it in the outermost tree it passes
  * through, which takes in the whole host where an end lies in a shadow root, and `pieces`, the
  * ranges its box is measured on, as a range cannot cross a shadow root's edge. Where it does
- * cross one, an end inside is measured by its own text alone: a range out to the shadow root's
- * edge would take in the whole box of every element it holds, a gutter as tall as all the lines.
+ * cross one, each end is measured by its own text alone, the first line and the last being all
+ * the placing needs: a range out to the shadow root's edge takes in the whole box of every
+ * element it holds, a gutter as tall as all the lines, and in Firefox one up to the host takes
+ * in a box as tall as the host and every line inside it.
  */
 function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
   if (ends instanceof Range) return { pieces: [ends], whole: ends };
@@ -399,26 +401,13 @@ function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
   if (j === 0) whole.setEnd(endContainer, endOffset);
   else whole.setEndAfter(to[j] as Node);
   if (i === 0 && j === 0) return { pieces: [whole], whole };
-  const pieces: Range[] = [];
-  if (i > 0) {
-    const first = doc.createRange();
-    first.setStart(startContainer, startOffset);
-    first.setEnd(startContainer, lengthOf(startContainer));
-    pieces.push(first);
-  }
-  const between = doc.createRange();
-  if (i === 0) between.setStart(startContainer, startOffset);
-  else between.setStartAfter(from[i] as Node);
-  if (j === 0) between.setEnd(endContainer, endOffset);
-  else between.setEndBefore(to[j] as Node);
-  pieces.push(between);
-  if (j > 0) {
-    const last = doc.createRange();
-    last.setStart(endContainer, 0);
-    last.setEnd(endContainer, endOffset);
-    pieces.push(last);
-  }
-  return { pieces, whole };
+  const first = doc.createRange();
+  first.setStart(startContainer, startOffset);
+  first.setEnd(startContainer, lengthOf(startContainer));
+  const last = doc.createRange();
+  last.setStart(endContainer, 0);
+  last.setEnd(endContainer, endOffset);
+  return { pieces: [first, last], whole };
 }
 
 type Shown = {

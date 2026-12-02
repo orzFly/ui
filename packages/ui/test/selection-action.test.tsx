@@ -423,6 +423,27 @@ describe("SelectionAction", () => {
         expect(range?.comparePoint(host, host.childNodes.length)).toBe(0);
       });
 
+      it("places a selection across the shadow root's edge by the lines its ends are on", async () => {
+        stage({ top: 0, bottom: 0 }, { top: 0, bottom: 400, right: 700 });
+        const { host, prose, a } = mountFenced();
+        // Firefox gives a range from the prose up to the host a box as tall
+        // as the host, every line of the code in it.
+        const rects = vi.mocked(Range.prototype.getClientRects);
+        const own = rects.getMockImplementation();
+        rects.mockImplementation(function (this: Range) {
+          const list = [...(own?.call(this) ?? [])];
+          if (this.endContainer === host.parentNode) {
+            list.push(
+              DOMRect.fromRect({ x: 0, y: 100, width: 400, height: 140 }),
+            );
+          }
+          return list as unknown as DOMRectList;
+        });
+        selectComposed(host, [prose, 3], [a, 5]);
+        const box = await floating();
+        expect(box.style.top).toBe(`${120 + 6}px`);
+      });
+
       it("takes the text of a selection inside the shadow root from the browser", async () => {
         const { host, a, b, texts } = mountFenced();
         selectComposed(host, [a, 0], [b, 5], "const a = 1;\nconst b");
