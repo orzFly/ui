@@ -102,6 +102,12 @@ export type ValueRowContent = {
   leading?: ReactNode;
   /** In place of the value's text: a label's chip, a status's pill. The hint still follows. */
   body?: ReactNode;
+  /**
+   * At the row's end, after the hint: a check on the value already in use.
+   * Give it words for a screen reader (`aria-label` on an icon), as it is
+   * part of what the row says.
+   */
+  trailing?: ReactNode;
 };
 
 /** What a query was submitted from: Enter in the box, or the row Enter or a click was on. */
@@ -1101,6 +1107,14 @@ export function QueryBox<R, C = never>({
         {row.row.hint !== undefined && (
           <span className="truncate text-muted-foreground text-ui-sm">
             {row.row.hint}
+          </span>
+        )}
+        {drawn?.trailing != null && (
+          <span
+            data-slot="query-value-trailing"
+            className="ml-auto flex shrink-0 text-muted-foreground [&_svg]:size-3.5"
+          >
+            {drawn.trailing}
           </span>
         )}
       </button>

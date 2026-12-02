@@ -1062,6 +1062,22 @@ describe("QueryBox · value rows the app draws", () => {
     expect(row.querySelector(".font-mono")?.textContent).toBe("open");
     expect(row.querySelector("[data-slot=query-value-leading]")).toBeNull();
   });
+
+  it("ends the row with what the app draws after the hint, read as part of it", () => {
+    const box = mount({
+      renderValue: ({ option }) =>
+        option.value === "closed"
+          ? { trailing: <svg role="img" aria-label="current" /> }
+          : undefined,
+    });
+    box.type("state:");
+    const [open, closed] = box.options() as HTMLElement[];
+    expect(open?.querySelector("[data-slot=query-value-trailing]")).toBeNull();
+    const trailing = closed?.querySelector("[data-slot=query-value-trailing]");
+    expect(trailing?.previousElementSibling?.textContent).not.toBe("");
+    expect(closed?.lastElementChild).toBe(trailing);
+    expect(trailing?.querySelector("[aria-label=current]")).not.toBeNull();
+  });
 });
 
 describe("QueryBox · app rows that complete", () => {
