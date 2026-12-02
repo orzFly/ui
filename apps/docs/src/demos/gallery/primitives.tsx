@@ -1,3 +1,4 @@
+import settingsUrl from "@orz/fixtures/attachment/settings-after.svg?url&no-inline";
 import {
   Avatar,
   AvatarBadge,
@@ -82,6 +83,14 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@orz/ui/components/popover";
+import {
+  PreviewCard,
+  PreviewCardDescription,
+  PreviewCardLabel,
+  PreviewCardLink,
+  PreviewCardPicture,
+  PreviewCardTitle,
+} from "@orz/ui/components/preview-card";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import {
   SegmentedControl,
@@ -590,6 +599,21 @@ function LinkCardBody() {
       </LinkCardLabel>
       <LinkCardTitle>Density</LinkCardTitle>
     </LinkCard>
+  );
+}
+
+function PreviewCardBody() {
+  return (
+    <PreviewCard className="w-full max-w-64">
+      <PreviewCardPicture>
+        <img src={settingsUrl} alt="" width={720} height={460} />
+      </PreviewCardPicture>
+      <PreviewCardTitle>
+        <PreviewCardLink href="#settings">Settings</PreviewCardLink>
+      </PreviewCardTitle>
+      <PreviewCardLabel>Proposed</PreviewCardLabel>
+      <PreviewCardDescription>A section to a page</PreviewCardDescription>
+    </PreviewCard>
   );
 }
 
@@ -1197,6 +1221,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/Pane`, fit: "flush", Body: PaneBody },
   { title: `${P}/PasswordInput`, Body: PasswordInputBody },
   { title: `${P}/Popover`, Body: PopoverBody },
+  { title: `${P}/PreviewCard`, Body: PreviewCardBody },
   { title: `${P}/RadioGroup`, Body: RadioGroupBody },
   {
     title: `${P}/SegmentedControl`,
