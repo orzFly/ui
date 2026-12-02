@@ -293,7 +293,7 @@ Density holds under every pointer. A coarse one draws nothing larger: it adds a 
 - Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.
 - Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.
 - A clear header ruled off by a faint line, the module's icon before its semibold title.
-- A box set in a region's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip runs the pane's row under its header, and the panel fills the rest.
+- A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip runs the pane's row under its header, and the panel fills the rest.
 - One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.
 - The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.
 - 13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.
@@ -377,7 +377,7 @@ Layered and light. The page sits a step darker than its modules, and every layer
 - **Sunken** (`box-shadow: inset 0 1px 2px tint/16%, 0 1px 0 white/85%`): wells, a field, a text area, a box to tick, a radio, a switch's and a slider's track. Dark: tint 55%, white 7%. What is drawn in a well lines up with its lit part, not its box (Inputs / Fields).
 - **Pressed** (`box-shadow: inset 0 1px 2px tint/28%`): a key held down, open on its menu, or on (a toggle, a chosen segment, a ghost button that is on). Dark: `inset 0 1px 3px` tint 70%.
 - **Pressed cue** (`pressed-cue`): a ghost button that is on (`aria-pressed`), and a toolbar's toggle that is on, is the held key, the held fill and held edge with the pressed shade, drawn by the part itself at rest and under the pointer. The older ring, `--pressed-cue` (`inset 0 0 0 1px` the held edge, `inset 0 1px 2px tint/16%`, dark tint 55%), is left to ui-codemirror's toolbar, its last user.
-- **Lift** (`--shadow-lift`: `0 1px 1.5px tint/40%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter; and a `Frame` set in a region's flow, as a box shadow (`shadow-lift`). Dark: `0 1px 2px` tint 80%.
+- **Lift** (`--shadow-lift`: `0 1px 1.5px tint/40%`): a knob on its track, a switch's or a slider's, as a `drop-shadow` filter; and a `Frame` set in a surface's flow, as a box shadow (`shadow-lift`). Dark: `0 1px 2px` tint 80%.
 - **Place** (`box-shadow: 0 1px 3px tint/10%`): a nav's current place, lifted a hair off its column. Dark: tint 40%.
 - **Surface** (`box-shadow: 0 2px 0 tint/9%, 0 4px 10px -2px tint/10%`): a card, an app's pane and a link card on the ground. A box set in a pane's flow is a `Frame` and casts only the lift.
 - **Surface hover** (`box-shadow: 0 3px 0 tint/12%, 0 7px 16px -2px tint/14%`): a link card under the pointer, lifted 1px.

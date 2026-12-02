@@ -40,7 +40,7 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 |---|---|---|---|
 | Ground | The page; an app's frame, between its panes (`Pane purpose="app"`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, an app's panes, a sidebar, a page's title line |
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
-| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
+| Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
 | Lane | A `Board`'s `BoardColumn`, sunk to the ground's colour | A pane, which it cuts through | `BoardCard`s, raised on it |
 
@@ -50,7 +50,7 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 |---|---|---|
 | The ground | `Card`, `LinkCard`, an app's panes, a sidebar | A frame on its own, a tile |
 | A card, a pane drawn as one, the reading sheet, an overlay | Text, fields, rows, tiles, frames | A `Card`, a `LinkCard` drawn as a card |
-| A frame | One block: code, a file, a diagram, a log, a set of tabs' panels | A card, a tile, another frame |
+| A frame | One block: code, a file, a diagram, a log, a set of tabs' panels, a list's rows | A card, a tile, another frame |
 | A board's lane | Its cards, each a `BoardCard` | A `Card`, a tile, a frame |
 
 The one frame inside a frame is a document's own block: a Markdown file or a message shown in a

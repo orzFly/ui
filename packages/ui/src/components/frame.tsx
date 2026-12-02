@@ -39,11 +39,12 @@ const FRAME_BAR: Record<FrameBarSide, string> = {
 };
 
 /**
- * A box set in the flow of a region rather than filling one: a block in a
- * document, a comment, a reply box, a set of tabs with their panels. Its lid
- * and its foot are `FrameBar`s, and what lies between them runs edge to edge.
- * `inset` is a sample shown on its own, such as a preview of an editor's
- * text. With `asChild` it is the caller's element (an `article`, a `form`).
+ * A box set in the flow of a surface (a card, a pane, a sheet) rather than
+ * filling it: a block in a document, a comment, a reply box, a set of tabs
+ * with their panels. Its lid and its foot are `FrameBar`s, and what lies
+ * between them runs edge to edge. `inset` is a sample shown on its own, such
+ * as a preview of an editor's text. With `asChild` it is the caller's element
+ * (an `article`, a `form`).
  */
 function Frame({
   inset = false,

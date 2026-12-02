@@ -108,7 +108,10 @@ function List({
 }: React.ComponentProps<"div"> & {
   purpose: ListPurpose;
   orientation?: "vertical" | "horizontal";
-  /** Set in the flow of a page rather than filling a column, framed on its own. */
+  /**
+   * Set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, framed
+   * on its own.
+   */
   framed?: boolean;
   asChild?: boolean;
 }) {

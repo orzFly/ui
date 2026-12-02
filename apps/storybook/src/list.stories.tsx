@@ -99,7 +99,10 @@ export const Collection: Story = {
   ),
 };
 
-/** A list set in the flow of a page, rather than filling a column, draws its own frame. */
+/**
+ * A list set in the flow of a surface (a card, a sheet, a pane), rather than filling a column,
+ * draws its own frame.
+ */
 export const Framed: Story = {
   args: { framed: true },
 };

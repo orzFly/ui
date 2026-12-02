@@ -109,8 +109,10 @@ the window's face around them; each style draws each of those its own way. Say w
   `current`, rows ticked or picked take `selected`, and in a list whose focus stays in a field, as
   a search box's results, the row the keys are on takes `highlighted`. A style may draw a picked
   row that shows a ticked checkbox by the tick alone, and keep its highlight for the open one.
-  A list set in the flow of a page rather than filling a column, a pull
-  request's commits say, takes `framed` instead of a border of its own.
+  A list set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, a
+  pull request's commits say, takes `framed` instead of a border of its own. Framed, it is a
+  frame, which never stands on the ground alone: a list there is rows in a `Card`
+  ([Surfaces](/guidelines/foundations/surfaces/)).
 - **A table's rows** are marked by `TableRow`'s attributes, never a fill of your own: the row
   whose details are open beside the table takes `aria-current="true"`, and rows picked for an
   action take `data-state="selected"`. A style may draw a picked row that shows a ticked checkbox
