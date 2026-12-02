@@ -197,9 +197,9 @@ function BadgeBody() {
       <Badge>Ready</Badge>
       <Badge variant="secondary">Draft</Badge>
       <Badge variant="outline">v3</Badge>
-      <Badge variant="success">Passed</Badge>
-      <Badge variant="warning">Flaky</Badge>
-      <Badge variant="destructive">Failed</Badge>
+      <Badge intent="success">Passed</Badge>
+      <Badge intent="warning">Flaky</Badge>
+      <Badge intent="danger">Failed</Badge>
       <Badge variant="marker" color="blue">
         docs
       </Badge>

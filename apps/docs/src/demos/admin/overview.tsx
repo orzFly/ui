@@ -229,7 +229,7 @@ function Invitations() {
                   </span>
                 </span>
                 {isExpired(invitation) && (
-                  <Badge variant="destructive">Expired</Badge>
+                  <Badge intent="danger">Expired</Badge>
                 )}
                 <Button
                   variant="ghost"

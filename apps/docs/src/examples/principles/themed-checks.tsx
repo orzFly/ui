@@ -20,7 +20,7 @@ export function ThemedChecks() {
         </CardTitle>
         <CardAction>
           <InlineCode>{CI_RUN.branch}</InlineCode>
-          <Badge variant="destructive">
+          <Badge intent="danger">
             <CircleXIcon /> Failed
           </Badge>
         </CardAction>

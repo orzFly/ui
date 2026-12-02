@@ -7,13 +7,13 @@ import { useState } from "react";
 type Decision = "approved" | "changes" | "rejected";
 
 const DECIDED = {
-  approved: { variant: "success", icon: CheckIcon, words: "Approved" },
+  approved: { intent: "success", icon: CheckIcon, words: "Approved" },
   changes: {
-    variant: "warning",
+    intent: "warning",
     icon: RotateCcwIcon,
     words: "Changes requested",
   },
-  rejected: { variant: "destructive", icon: XIcon, words: "Rejected" },
+  rejected: { intent: "danger", icon: XIcon, words: "Rejected" },
 } as const;
 
 export function DecideReview() {
@@ -27,7 +27,7 @@ export function DecideReview() {
         </span>
         <span className="text-muted-foreground">#{PULL_REQUEST.number}</span>
         {decided && (
-          <Badge variant={decided.variant} className="ml-auto">
+          <Badge intent={decided.intent} className="ml-auto">
             <decided.icon /> {decided.words}
           </Badge>
         )}

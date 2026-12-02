@@ -152,7 +152,7 @@ function PullRequestHeader() {
         </span>
       </h2>
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-muted-foreground text-ui">
-        <Badge variant="success">
+        <Badge intent="success">
           <GitPullRequestArrowIcon />
           Open
         </Badge>

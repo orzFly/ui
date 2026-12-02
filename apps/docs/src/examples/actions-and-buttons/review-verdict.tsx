@@ -12,21 +12,18 @@ import { useState } from "react";
 const VERDICTS = {
   approve: {
     intent: "success",
-    badge: "success",
     icon: CheckIcon,
     choice: "Approve",
     sent: "Approved",
   },
   changes: {
     intent: "warning",
-    badge: "warning",
     icon: RotateCcwIcon,
     choice: "Request changes",
     sent: "Changes requested",
   },
   reject: {
     intent: "danger",
-    badge: "destructive",
     icon: XIcon,
     choice: "Reject",
     sent: "Rejected",
@@ -47,7 +44,7 @@ export function ReviewVerdict() {
         </span>
         <span className="text-muted-foreground">#{PULL_REQUEST.number}</span>
         {shown && (
-          <Badge variant={shown.badge} className="ml-auto">
+          <Badge intent={shown.intent} className="ml-auto">
             <shown.icon /> {shown.sent}
           </Badge>
         )}

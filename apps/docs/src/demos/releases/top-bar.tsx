@@ -232,7 +232,7 @@ export function TopBar({
               <PlaceLink to={{ ...place, section: id }}>
                 {label}
                 {id === "incidents" && incidents > 0 && (
-                  <Badge variant="destructive" className="ml-1">
+                  <Badge intent="danger" className="ml-1">
                     {incidents}
                   </Badge>
                 )}

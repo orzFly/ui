@@ -420,7 +420,7 @@ function Invitations({ onInvite }: { onInvite: () => void }) {
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{invitation.email}</span>
                 {isExpired(invitation) && (
-                  <Badge variant="destructive">Expired</Badge>
+                  <Badge intent="danger">Expired</Badge>
                 )}
               </span>
             </TableCell>

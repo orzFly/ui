@@ -91,20 +91,19 @@ export function ServiceBadge({ service }: { service: Service }) {
   );
 }
 
-const STATUS_VARIANT: Record<Status, ComponentProps<typeof Badge>["variant"]> =
-  {
-    live: "success",
-    rolling: "warning",
-    failed: "destructive",
-    queued: "outline",
-    "rolled-back": "secondary",
-    superseded: "ghost",
-  };
+const STATUS_BADGE = {
+  live: { intent: "success" },
+  rolling: { intent: "warning" },
+  failed: { intent: "danger" },
+  queued: { variant: "outline" },
+  "rolled-back": { variant: "secondary" },
+  superseded: { variant: "ghost" },
+} as const satisfies Record<Status, ComponentProps<typeof Badge>>;
 
 export function StatusBadge({ release }: { release: Release }) {
   return (
     <Badge
-      variant={STATUS_VARIANT[release.status]}
+      {...STATUS_BADGE[release.status]}
       className={cn(
         "tabular-nums",
         release.status === "superseded" && "px-0 text-muted-foreground",

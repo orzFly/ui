@@ -153,7 +153,7 @@ const SLASH_COMMANDS = `const registry = createCommandRegistry<Command>([
   },
 ]);
 
-// The options carry what the app draws them from: { value: "Done", tone: "success" },
+// The options carry what the app draws them from: { value: "Done", badge: { intent: "success" } },
 // { value: "bug", color: "red" }, { value: "alice", hint: "Maintainer", person }.
 const providers: ValueProviders = { status, label, member };
 
@@ -168,7 +168,7 @@ const extensions = [
         argumentOption: (completion, { option, spec }) => {
           if (spec.kind !== "named") return completion;
           if (spec.source === "member") people.set(completion, (option as Member).person);
-          if (spec.source === "status") faces.set(completion, <Badge variant={(option as Status).tone}>{option.value}</Badge>);
+          if (spec.source === "status") faces.set(completion, <Badge {...(option as Status).badge}>{option.value}</Badge>);
           if (spec.source === "label") faces.set(completion, <Badge variant="marker" color={(option as Label).color}>{option.value}</Badge>);
           return completion;
         },
@@ -612,16 +612,18 @@ type DemoCommand =
   | { type: "move"; status: string; assignee?: string }
   | { type: "me"; text: string };
 
-// Each option carries what the app draws it from: a status its badge's tone,
+// Each option carries what the app draws it from: a status its badge's look,
 // a label its colour, a member who they are.
-type StatusOption = ValueOption & { tone: "outline" | "warning" | "success" };
+type StatusOption = ValueOption & {
+  badge: { variant: "outline" } | { intent: "warning" | "success" };
+};
 type LabelOption = ValueOption & { color: string };
 type MemberOption = ValueOption & { person: TaskPerson };
 
 const STATUSES: readonly StatusOption[] = [
-  { value: "Todo", tone: "outline" },
-  { value: "In Progress", tone: "warning" },
-  { value: "Done", tone: "success" },
+  { value: "Todo", badge: { variant: "outline" } },
+  { value: "In Progress", badge: { intent: "warning" } },
+  { value: "Done", badge: { intent: "success" } },
 ];
 
 const providers: ValueProviders = {
@@ -659,8 +661,8 @@ const drawArgument = (
   if (spec.source === "member" && "person" in option) {
     people.set(completion, (option as MemberOption).person);
   } else if (spec.source === "status") {
-    const { tone } = option as StatusOption;
-    faces.set(completion, <Badge variant={tone}>{option.value}</Badge>);
+    const { badge } = option as StatusOption;
+    faces.set(completion, <Badge {...badge}>{option.value}</Badge>);
   } else if (spec.source === "label") {
     const { color } = option as LabelOption;
     faces.set(

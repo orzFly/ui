@@ -128,13 +128,13 @@ const LABELS: Record<FileRowStatus, string> = {
 };
 
 const BADGE = {
-  added: "success",
-  untracked: "success",
-  renamed: "success",
-  modified: "warning",
-  deleted: "destructive",
-  ignored: "outline",
-  changes: "outline",
+  added: { intent: "success" },
+  untracked: { intent: "success" },
+  renamed: { intent: "success" },
+  modified: { intent: "warning" },
+  deleted: { intent: "danger" },
+  ignored: { variant: "outline" },
+  changes: { variant: "outline" },
 } as const;
 
 /**
@@ -567,7 +567,7 @@ function Place({
         </ToolbarItem>
         {status && status !== "changes" && (
           <ToolbarItem>
-            <Badge variant={BADGE[status]}>{LABELS[status]}</Badge>
+            <Badge {...BADGE[status]}>{LABELS[status]}</Badge>
           </ToolbarItem>
         )}
         {(change || image) && (
