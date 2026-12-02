@@ -1,6 +1,6 @@
 import type { ComponentProps, ReactNode, RefObject } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
-import { cn } from "../lib/utils.ts";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { cn, mergeRefs } from "../lib/utils.ts";
 
 /** Where the caret is: an offset in the string. */
 export type CaretPosition = { caret: number };
@@ -47,6 +47,7 @@ export function HighlightedInput({
   inputRef,
   padding,
   className,
+  ref,
   ...rest
 }: Omit<ComponentProps<"input">, "value" | "onChange" | "children"> & {
   value: string;
@@ -61,6 +62,8 @@ export function HighlightedInput({
 }) {
   const own = useRef<HTMLInputElement>(null);
   const input = inputRef ?? own;
+  // The caller's `ref` reaches the input as well as the one read here.
+  const refs = useMemo(() => mergeRefs(input, ref), [input, ref]);
   const [scroll, setScroll] = useState(0);
   const [composing, setComposing] = useState(false);
   const reported = useRef<CaretPosition>({ caret: 0 });
@@ -149,7 +152,7 @@ export function HighlightedInput({
       </div>
       <input
         {...rest}
-        ref={input}
+        ref={refs}
         value={value}
         onChange={(e) => {
           onValueChange(e.target.value);

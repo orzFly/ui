@@ -36,6 +36,8 @@ import type {
 import { isPlainClick } from "../lib/link.ts";
 import { cn } from "../lib/utils.ts";
 import { buttonVariants } from "./button.tsx";
+import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
+import { LISTBOX_GROUP_LABEL } from "./group-label.ts";
 import { type CaretPosition, HighlightedInput } from "./highlighted-input.tsx";
 import { highlightQuery } from "./query-highlight.tsx";
 
@@ -60,6 +62,11 @@ export type OptionProps = {
  */
 export type RowSource<R> = {
   id: string;
+  /**
+   * A heading over the source's rows, drawn while it has any: `Pages`,
+   * `In the text`. The rows are a group, named by it, to a screen reader.
+   */
+  label?: string;
   /** Whether the caret is on something this source recognises; see `bandRows`. */
   matched: boolean;
   /** Takes only what the other sources left. */
@@ -127,6 +134,30 @@ const OPTION =
 
 /** Nothing highlighted. Enter then submits what was typed, not an offer. */
 const NONE = -1;
+
+/**
+ * Over a group of rows in the panel: a listbox's group label, as a `List`
+ * for picking draws one, set in as far as the rows' text.
+ */
+const GROUP_HEADING = `block px-2 pt-1.5 pb-1 ${LISTBOX_GROUP_LABEL}`;
+
+/**
+ * Where the panel grows from, floating below the box. Ten rows keep it
+ * short in an ordinary window; a short one gets the measured height.
+ */
+const PANEL_ALIGN = {
+  // The box starts at the edge of the screen, so the panel takes its width
+  // and stops. A floor still applies, because the narrowest phone squeezes
+  // the box down to ~250px and a row has to survive — but the floor stops
+  // at the viewport, since a `min-width` beats a `max-width` and a flat
+  // 20rem would push the page 16px wider at 320.
+  start: "left-0 w-full min-w-[min(20rem,calc(100vw-2rem))]",
+  // Centred on the box, not on the caret: the panel following the caret
+  // across the line made the reader chase it (T-268).
+  centered: "left-1/2 w-[28rem] -translate-x-1/2",
+  // The box ends at the edge of its bar, so the panel grows back from it.
+  end: "right-0 w-[28rem]",
+};
 
 /** A row taken that submits, or none: the box's own Enter. */
 function submissionOf<R>(
@@ -312,9 +343,14 @@ function HistoryRow({
  * submitting is `onSubmit`'s to decide.
  *
  * The listbox is hand-rolled rather than a radix popover because focus has to
- * stay in the input and `Content` wants to take it. Nothing is ever
- * preselected: the reader is typing a query, so Enter belongs to the query
- * unless they arrowed onto something else. Tab is the key that takes an offer.
+ * stay in the input and `Content` wants to take it. Nothing is preselected:
+ * the reader is typing a query, so Enter belongs to the query unless they
+ * arrowed onto something else. Tab is the key that takes an offer. The one
+ * exception is `highlightFirst`, for a box that has no query of its own to
+ * submit: there Enter takes the first row while a word is being typed.
+ *
+ * Escape or a submit closes the panel; Down, or a click in the box, opens it
+ * again, as a combobox opens on Down.
  *
  * Given a `history`, the panel offers past queries after everything else:
  * those the value begins above the submit row, those it is only part of
@@ -343,8 +379,13 @@ export function QueryBox<R>({
   onEscape,
   onOpenChange,
   listAlign = "centered",
+  panel = "float",
   leading,
   busy = false,
+  historyLabel,
+  status,
+  countLabel,
+  highlightFirst = false,
   inputProps = {},
   className,
   panelClassName,
@@ -392,11 +433,44 @@ export function QueryBox<R>({
   /**
    * Where the panel grows from: `centered` about the box, for a box that
    * sits in the middle of its row; `start` from the box's left edge, for one
-   * that starts at the edge of the screen.
+   * that starts at the edge of the screen; `end` from its right edge, for one
+   * that ends at the edge of its bar.
    */
-  listAlign?: "centered" | "start";
+  listAlign?: "centered" | "start" | "end";
+  /**
+   * `float` drops the panel over the page. `inline` sets it in the flow
+   * below the box, as wide as the box, with no frame or shadow of its own
+   * and no height of its own measured: for a box in a sheet or a pane, which
+   * scrolls it, and where a floating panel would reach past the edge.
+   */
+  panel?: "float" | "inline";
   /** Drawn at the input's left edge, inside its border: a search icon. */
   leading?: ReactNode;
+  /**
+   * A heading over the past queries, drawn only where a source's heading
+   * comes before them: an empty box's history needs none.
+   */
+  historyLabel?: string;
+  /**
+   * A line of words in the panel: what a search the app runs is doing
+   * (`Searching…`), why it found nothing, or why a query could not be
+   * taken. Given, the panel opens with no rows; with rows, it comes last. A
+   * screen reader hears it from a live region kept outside the panel.
+   */
+  status?: ReactNode;
+  /**
+   * Spoken to a screen reader once typing in the box rests, with the rows
+   * the panel offers: `5 results`. Left out, no count is spoken.
+   */
+  countLabel?: (count: number) => string;
+  /**
+   * For a box with no query of its own, one that only goes to what it
+   * offers: while a word is typed and there are rows, the first is
+   * highlighted, so Enter takes it. An empty box, or one waiting after a
+   * space for the next word, highlights nothing, and Up stops at the first
+   * row rather than going back past it.
+   */
+  highlightFirst?: boolean;
   /**
    * The app is waiting on a query it was given, a pasted reference being
    * looked up, say: marked on the input as `aria-busy`, as the box marks its
@@ -419,6 +493,16 @@ export function QueryBox<R>({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const listId = useId();
+  // Typing since the box was focused, which is when a count is worth saying.
+  const [edits, setEdits] = useState(0);
+  // The status line's words as drawn, for the live region outside the panel:
+  // `status` may be any node, and only its text can be spoken.
+  const statusLine = useRef<HTMLDivElement>(null);
+  const [statusText, setStatusText] = useState("");
+  useLayoutEffect(() => {
+    const text = statusLine.current?.textContent?.trim() ?? "";
+    setStatusText((now) => (now === text ? now : text));
+  });
 
   const { parts, completions, loading } = useQueryCompletion({
     schema,
@@ -449,17 +533,29 @@ export function QueryBox<R>({
       : [...bands.matched, { kind: "submit" }, ...bands.rest];
   const query = value.trim();
   // A submit row says what Enter does once there is a query; without one, a
-  // panel with no rows would say nothing at all.
+  // panel with no rows would say nothing at all, unless the app has a word
+  // to say there.
   const open =
     focused &&
     !dismissed &&
-    (renderSubmitRow === undefined
-      ? rows.length > 0
-      : query !== "" || rows.length > 1);
-  const hl =
+    (status != null ||
+      (renderSubmitRow === undefined
+        ? rows.length > 0
+        : query !== "" || rows.length > 1));
+  // The first row stands in for no highlight while a word is being typed:
+  // after a space the reader is on to the next word, and nothing they typed
+  // is aimed at yet.
+  const first =
+    highlightFirst &&
+    rows.length > 0 &&
+    /\S$/.test(value.slice(0, position.caret))
+      ? 0
+      : NONE;
+  const aimed =
     highlightKey === null
       ? NONE
       : rows.findIndex((row) => rowKey(row) === highlightKey);
+  const hl = aimed === NONE ? first : aimed;
   const setHighlight = (idx: number) => {
     const row = idx === NONE ? undefined : rows[idx];
     setHighlightKey(row === undefined ? null : rowKey(row));
@@ -495,29 +591,36 @@ export function QueryBox<R>({
   // Measured rather than a `calc(100vh - …)`, because the same box can sit
   // anywhere on the page and the height above it is not a constant. Before
   // paint, or there is a frame of the too-tall panel.
+  // An inline panel is scrolled by what holds it, and measures nothing.
   const [maxHeight, setMaxHeight] = useState<number | undefined>(undefined);
   // biome-ignore lint/correctness/useExhaustiveDependencies: re-measure whenever the panel opens or changes length
   useLayoutEffect(() => {
-    const panel = list.current;
-    if (panel === null) {
+    const el = list.current;
+    if (el === null || panel === "inline") {
       setMaxHeight(undefined);
       return;
     }
     const measure = () => {
-      setMaxHeight(window.innerHeight - panel.getBoundingClientRect().top - 8);
+      setMaxHeight(window.innerHeight - el.getBoundingClientRect().top - 8);
     };
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
-  }, [open, rows.length]);
+  }, [open, rows.length, panel]);
 
   // A scroll container can hold the highlight out of sight, and then the
-  // arrow keys are moving something the reader cannot see. The rows are the
-  // panel's only children, so the index is the child.
+  // arrow keys are moving something the reader cannot see. A row may sit in
+  // a group, so it is found by its id; the first row of one brings its
+  // heading along, or arrowing up into a group would leave it above the fold.
   useLayoutEffect(() => {
     if (hl === NONE) return;
-    list.current?.children[hl]?.scrollIntoView?.({ block: "nearest" });
-  }, [hl]);
+    const row = document.getElementById(`${listId}-${hl}`);
+    const before = row?.previousElementSibling;
+    if (before?.getAttribute("data-slot") === "query-group-heading") {
+      before.scrollIntoView?.({ block: "nearest" });
+    }
+    row?.scrollIntoView?.({ block: "nearest" });
+  }, [hl, listId]);
 
   /**
    * Accepting an offer rewrites the query; the caret goes where it says once
@@ -662,7 +765,10 @@ export function QueryBox<R>({
       if (apply === null) return;
       accept(apply);
     } else if (!open) {
-      return;
+      // Down opens what Escape or a submit closed, as it opens a combobox;
+      // nothing in it is aimed at until the next press.
+      if (e.key !== "ArrowDown" || !dismissed) return;
+      setDismissed(false);
     } else if (e.key === "Delete" && e.shiftKey) {
       // The address bar's own gesture for the same thing. macOS has no
       // Delete key of its own; a button on the row is the path there.
@@ -675,8 +781,9 @@ export function QueryBox<R>({
       setHighlight(Math.min(hl + 1, rows.length - 1));
     } else if (e.key === "ArrowUp") {
       // Back past the first row is back to nothing selected, which is where
-      // the box started and what Enter means by default.
-      setHighlight(Math.max(hl - 1, NONE));
+      // the box started and what Enter means by default; where the first row
+      // is what Enter means, it stays there.
+      setHighlight(Math.max(hl - 1, first));
     } else if (e.key === "Home") {
       // While the panel is open the keys walk it, as in any listbox; with
       // it closed they move the caret as usual.
@@ -709,69 +816,187 @@ export function QueryBox<R>({
     onClick: () => choose(rows[idx]),
   });
 
+  /** One row as the panel draws it, wearing `optionProps(idx)`. */
+  const renderRow = (row: BoxRow<R>, idx: number): ReactNode => {
+    const option = optionProps(idx);
+    if (row.kind === "submit") {
+      return (
+        <Fragment key={rowKey(row)}>
+          {renderSubmitRow?.(query, option)}
+        </Fragment>
+      );
+    }
+    if (row.kind === "app") {
+      return (
+        <Fragment key={rowKey(row)}>
+          {row.source.render(row.row, option)}
+        </Fragment>
+      );
+    }
+    if (row.kind === "history") {
+      return (
+        <HistoryRow
+          key={rowKey(row)}
+          entry={row.entry}
+          option={option}
+          href={queryHref?.(row.entry.q)}
+          schema={schema}
+          providers={providers}
+          onChoose={() => choose(row)}
+          onRemove={() => {
+            removeRow(row);
+            // Unlike Shift+Delete, nothing is highlighted after: the
+            // pointer is where it was, and on touch the tap had
+            // highlighted this row, so a highlight passed on would
+            // make the keyboard's Search key submit the next query
+            // rather than what was typed.
+            setHighlight(NONE);
+          }}
+        />
+      );
+    }
+    const Icon = COMPLETION_ICON[row.row.icon];
+    const drawn =
+      row.row.value === undefined ? undefined : renderValue?.(row.row.value);
+    return (
+      // A button, not a link: it goes nowhere, it rewrites the query
+      // in place. Focus stays in the input regardless — the listbox
+      // cancels the mousedown that would move it.
+      <button
+        type="button"
+        key={rowKey(row)}
+        {...option}
+        onClick={() => accept(row.row.apply)}
+      >
+        {drawn?.leading == null ? (
+          <Icon
+            className="size-3.5 shrink-0 text-muted-foreground"
+            aria-hidden
+          />
+        ) : (
+          // The words say which value it is; the mark only shows it.
+          <span
+            aria-hidden
+            data-slot="query-value-leading"
+            className={VALUE_LEADING}
+          >
+            {drawn.leading}
+          </span>
+        )}
+        {drawn?.body ?? (
+          <span className="truncate font-mono text-ui-sm">{row.row.text}</span>
+        )}
+        {row.row.hint !== undefined && (
+          <span className="truncate text-muted-foreground text-ui-sm">
+            {row.row.hint}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  // Runs of rows under one heading, in order. A source's rows are one run,
+  // as `bandRows` keeps a source in one band. The history's heading waits
+  // for a source's before it: an empty box's history stands bare.
+  const segments: {
+    key: string;
+    heading: string | null;
+    items: { row: BoxRow<R>; idx: number }[];
+  }[] = [];
+  let headed = false;
+  for (const [idx, row] of rows.entries()) {
+    const group =
+      row.kind === "app" && row.source.label !== undefined
+        ? { key: `source:${row.source.id}`, heading: row.source.label }
+        : row.kind === "history" && historyLabel !== undefined && headed
+          ? { key: "history", heading: historyLabel }
+          : null;
+    const key = group?.key ?? "rows";
+    const last = segments.at(-1);
+    if (last?.key === key) {
+      last.items.push({ row, idx });
+    } else {
+      segments.push({ key, heading: group?.heading ?? null, items: [] });
+      segments.at(-1)?.items.push({ row, idx });
+    }
+    if (group !== null) headed = true;
+  }
+  const seenKeys = new Map<string, number>();
+
   return (
     <search className={cn("group/query-box relative", className)}>
-      {leading !== undefined && (
-        // On the field's well, whose lit middle sits below the box's, and
-        // faded with it when the field is disabled, as it is not inside it.
-        <span
-          aria-hidden
-          className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground group-has-[input:disabled]/query-box:opacity-50 raymond:group-has-[input:disabled]/query-box:opacity-100 [&_svg]:size-3.5"
-        >
-          {leading}
-        </span>
-      )}
-      <HighlightedInput
-        type="text"
-        // The phone keyboard's Enter key reads Search, as a search box's
-        // should.
-        enterKeyHint="search"
-        {...inputProps}
-        inputRef={input}
-        // The browser's own drop-down would cover this panel, and it knows
-        // neither the syntax nor the app's values (T-268); past queries come
-        // from `history` instead.
-        autoComplete="off"
-        // A combobox, so a screen reader follows `aria-activedescendant`
-        // through the rows while focus stays here with the caret.
-        role="combobox"
-        aria-expanded={open}
-        aria-controls={listId}
-        aria-activedescendant={open && hl !== NONE ? optionId(hl) : undefined}
-        aria-autocomplete="list"
-        aria-busy={busy || loading || undefined}
-        value={value}
-        onValueChange={(next) => {
-          emit(next);
-          setDismissed(false);
-          setHighlight(NONE);
-        }}
-        onCaretChange={setPosition}
-        render={(text) =>
-          highlightQuery(
-            text,
-            text === value ? parts : parseQuery(schema, text),
-            schema,
-            providers,
-          )
-        }
-        onKeyDown={onKeyDown}
-        onFocus={(e) => {
-          setFocused(true);
-          setDismissed(false);
-          setHighlight(NONE);
-          inputProps.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          inputProps.onBlur?.(e);
-          // Clicking a row blurs the input before the click lands; the
-          // listbox's own mousedown guard covers the pointer, this covers
-          // a focus that really did move into it.
-          if (list.current?.contains(e.relatedTarget)) return;
-          setFocused(false);
-        }}
-        {...(leading === undefined ? {} : { padding: "pl-7" })}
-      />
+      {/* The input's own box, which the leading icon stands against however
+          the panel below is set. */}
+      <div className="relative">
+        {leading !== undefined && (
+          // On the field's well, whose lit middle sits below the box's, and
+          // faded with it when the field is disabled, as it is not inside it.
+          <span
+            aria-hidden
+            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground group-has-[input:disabled]/query-box:opacity-50 raymond:group-has-[input:disabled]/query-box:opacity-100 [&_svg]:size-3.5"
+          >
+            {leading}
+          </span>
+        )}
+        <HighlightedInput
+          type="text"
+          // The phone keyboard's Enter key reads Search, as a search box's
+          // should.
+          enterKeyHint="search"
+          {...inputProps}
+          inputRef={input}
+          // The browser's own drop-down would cover this panel, and it knows
+          // neither the syntax nor the app's values (T-268); past queries
+          // come from `history` instead.
+          autoComplete="off"
+          // A combobox, so a screen reader follows `aria-activedescendant`
+          // through the rows while focus stays here with the caret.
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={open && hl !== NONE ? optionId(hl) : undefined}
+          aria-autocomplete="list"
+          aria-busy={busy || loading || undefined}
+          value={value}
+          onValueChange={(next) => {
+            emit(next);
+            setDismissed(false);
+            setHighlight(NONE);
+            setEdits((n) => n + 1);
+          }}
+          onCaretChange={setPosition}
+          render={(text) =>
+            highlightQuery(
+              text,
+              text === value ? parts : parseQuery(schema, text),
+              schema,
+              providers,
+            )
+          }
+          onKeyDown={onKeyDown}
+          onClick={(e) => {
+            inputProps.onClick?.(e);
+            // A click in the box opens what Escape or a submit closed.
+            setDismissed(false);
+          }}
+          onFocus={(e) => {
+            setFocused(true);
+            setDismissed(false);
+            setHighlight(NONE);
+            setEdits(0);
+            inputProps.onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            inputProps.onBlur?.(e);
+            // Clicking a row blurs the input before the click lands; the
+            // listbox's own mousedown guard covers the pointer, this covers
+            // a focus that really did move into it.
+            if (list.current?.contains(e.relatedTarget)) return;
+            setFocused(false);
+          }}
+          {...(leading === undefined ? {} : { padding: "pl-7" })}
+        />
+      </div>
       {open && (
         <div
           ref={list}
@@ -781,109 +1006,76 @@ export function QueryBox<R>({
           // Without this, pressing on a row blurs the input first and the
           // listbox is gone before the click arrives.
           onMouseDown={(e) => e.preventDefault()}
-          style={{ maxHeight }}
+          style={panel === "inline" ? undefined : { maxHeight }}
           className={cn(
-            // Under raymond the suggestions drop from the field as a combo
-            // box's list does: flush under it, on the window colour, in a
-            // one-pixel black frame, the highlighted row in the highlight.
-            "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay raymond:mt-0 raymond:border-(--3d-dark-shadow) raymond:bg-(--window) raymond:p-0 raymond:shadow-none",
-            listAlign === "start"
-              ? // The box starts at the edge of the screen, so the panel
-                // takes its width and stops. A floor still applies, because
-                // the narrowest phone squeezes the box down to ~250px and a
-                // row has to survive — but the floor stops at the viewport,
-                // since a `min-width` beats a `max-width` and a flat 20rem
-                // would push the page 16px wider at 320.
-                "left-0 w-full min-w-[min(20rem,calc(100vw-2rem))]"
-              : // Centred on the box, not on the caret: the panel following
-                // the caret across the line made the reader chase it (T-268).
-                "left-1/2 w-[28rem] -translate-x-1/2",
+            panel === "inline"
+              ? // In the flow, as wide as the box: whatever holds it frames
+                // and scrolls it.
+                "mt-2"
+              : [
+                  // Under raymond the suggestions drop from the field as a
+                  // combo box's list does: flush under it, on the window
+                  // colour, in a one-pixel black frame, the highlighted row
+                  // in the highlight.
+                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay raymond:mt-0 raymond:border-(--3d-dark-shadow) raymond:bg-(--window) raymond:p-0 raymond:shadow-none",
+                  PANEL_ALIGN[listAlign],
+                ],
             panelClassName,
           )}
         >
-          {rows.map((row, idx) => {
-            const option = optionProps(idx);
-            if (row.kind === "submit") {
-              return (
-                <Fragment key={rowKey(row)}>
-                  {renderSubmitRow?.(query, option)}
-                </Fragment>
-              );
+          {segments.map((segment, i) => {
+            const nth = seenKeys.get(segment.key) ?? 0;
+            seenKeys.set(segment.key, nth + 1);
+            const key = `${segment.key}:${nth}`;
+            const items = segment.items.map(({ row, idx }) =>
+              renderRow(row, idx),
+            );
+            if (segment.heading === null) {
+              return <Fragment key={key}>{items}</Fragment>;
             }
-            if (row.kind === "app") {
-              return (
-                <Fragment key={rowKey(row)}>
-                  {row.source.render(row.row, option)}
-                </Fragment>
-              );
-            }
-            if (row.kind === "history") {
-              return (
-                <HistoryRow
-                  key={rowKey(row)}
-                  entry={row.entry}
-                  option={option}
-                  href={queryHref?.(row.entry.q)}
-                  schema={schema}
-                  providers={providers}
-                  onChoose={() => choose(row)}
-                  onRemove={() => {
-                    removeRow(row);
-                    // Unlike Shift+Delete, nothing is highlighted after: the
-                    // pointer is where it was, and on touch the tap had
-                    // highlighted this row, so a highlight passed on would
-                    // make the keyboard's Search key submit the next query
-                    // rather than what was typed.
-                    setHighlight(NONE);
-                  }}
-                />
-              );
-            }
-            const Icon = COMPLETION_ICON[row.row.icon];
-            const drawn =
-              row.row.value === undefined
-                ? undefined
-                : renderValue?.(row.row.value);
+            // By position: a source's id may hold spaces, which would split
+            // aria-labelledby's list of ids.
+            const headingId = `${listId}-group-${i}`;
             return (
-              // A button, not a link: it goes nowhere, it rewrites the query
-              // in place. Focus stays in the input regardless — the listbox
-              // cancels the mousedown that would move it.
-              <button
-                type="button"
-                key={rowKey(row)}
-                {...option}
-                onClick={() => accept(row.row.apply)}
-              >
-                {drawn?.leading == null ? (
-                  <Icon
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                    aria-hidden
-                  />
-                ) : (
-                  // The words say which value it is; the mark only shows it.
-                  <span
-                    aria-hidden
-                    data-slot="query-value-leading"
-                    className={VALUE_LEADING}
-                  >
-                    {drawn.leading}
-                  </span>
-                )}
-                {drawn?.body ?? (
-                  <span className="truncate font-mono text-ui-sm">
-                    {row.row.text}
-                  </span>
-                )}
-                {row.row.hint !== undefined && (
-                  <span className="truncate text-muted-foreground text-ui-sm">
-                    {row.row.hint}
-                  </span>
-                )}
-              </button>
+              // A group of options inside a listbox, which a fieldset is not.
+              // biome-ignore lint/a11y/useSemanticElements: an ARIA group of options
+              <div key={key} role="group" aria-labelledby={headingId}>
+                <div
+                  id={headingId}
+                  role="presentation"
+                  data-slot="query-group-heading"
+                  className={GROUP_HEADING}
+                >
+                  {segment.heading}
+                </div>
+                {items}
+              </div>
             );
           })}
+          {status != null && (
+            <div
+              ref={statusLine}
+              role="presentation"
+              data-slot="query-status"
+              className={cn(
+                "px-2 text-muted-foreground text-ui",
+                // Alone it is the panel's whole answer, as a menu's empty
+                // state is; after rows it is one more line under them.
+                rows.length === 0 ? "py-4 text-center" : "py-1.5",
+              )}
+            >
+              {status}
+            </div>
+          )}
         </div>
       )}
+      <FilterStatus
+        edits={open ? edits : 0}
+        count={rows.filter((row) => row.kind !== "submit").length}
+        empty={statusLine}
+        countLabel={countLabel ?? (() => "")}
+        note={open ? statusText : ""}
+      />
     </search>
   );
 }
