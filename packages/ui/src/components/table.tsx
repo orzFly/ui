@@ -268,9 +268,11 @@ function TableRowLink({
       // closed item's, keeps its strike under the underline. Under raymond in
       // regular weight, as its column headers are. On touch a hit area on its
       // line; a name cut short clips only along the line there, which would
-      // cut the hit area off at its height.
+      // cut the hit area off at its height. A clip is no scroll container, so
+      // a link that is a flex or grid item would keep its words' width as its
+      // least and never be cut: it may shrink to nothing, as hidden lets it.
       className={cn(
-        "relative font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring [&.line-through]:hover:[text-decoration-line:underline_line-through] [&.line-through]:focus-visible:[text-decoration-line:underline_line-through] touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline raymond:font-normal",
+        "relative font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring [&.line-through]:hover:[text-decoration-line:underline_line-through] [&.line-through]:focus-visible:[text-decoration-line:underline_line-through] touch:min-w-0 touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline raymond:font-normal",
         className,
       )}
       {...props}

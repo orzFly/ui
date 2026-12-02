@@ -16,6 +16,7 @@ import {
 } from "@orz/ui/components/table";
 import { useSelection } from "@orz/ui/hooks/use-selection";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { withWidth } from "./decorators.tsx";
 
 const ROWS = [
   { name: "@orz/ui", status: "Ready", size: "48 kB" },
@@ -251,6 +252,59 @@ export const RowLinks: Story = {
             </TableRow>
           ),
         )}
+      </TableBody>
+    </Table>
+  ),
+};
+
+const LONG = [
+  {
+    name: "@orz/ui-codemirror, the editor with its language and its keymap",
+    status: "Planned",
+  },
+  {
+    name: "@orz/ui-markdown, the reader with its plugins and its embeds",
+    status: "Planned",
+    tag: "Beta",
+  },
+  { name: "@orz/ui", status: "Ready", tag: "Core" },
+];
+
+/**
+ * Names longer than their column, cut short with an ellipsis on touch too: a link that is a block
+ * of its own, and one that is a flex item beside a badge, which stays whole.
+ */
+export const RowLinksCutShort: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("w-72")],
+  render: (args) => (
+    <Table {...args}>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Package</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {LONG.map((row) => (
+          <TableRow key={row.name}>
+            <TableCell className="w-full max-w-0">
+              {row.tag ? (
+                <span className="flex min-w-0 items-center gap-1.5">
+                  <TableRowLink href={`#${row.name}`} className="truncate">
+                    {row.name}
+                  </TableRowLink>
+                  <Badge variant="outline">{row.tag}</Badge>
+                </span>
+              ) : (
+                <TableRowLink href={`#${row.name}`} className="block truncate">
+                  {row.name}
+                </TableRowLink>
+              )}
+            </TableCell>
+            <TableCell>{row.status}</TableCell>
+          </TableRow>
+        ))}
       </TableBody>
     </Table>
   ),

@@ -115,7 +115,9 @@ A control you build yourself takes the same room the same way:
   of a scroller's overflow, so leave the rest of the hit area above and below it, as a strip
   {touchSpacing}px tall or a padding does. Text cut short (`truncate`) would cut the hit area off
   at its own height, so on touch it clips only along the line:
-  `touch:overflow-x-clip touch:overflow-y-visible`.
+  `touch:overflow-x-clip touch:overflow-y-visible`. A clip lets a flex or grid item shrink no
+  narrower than its words, so it is never cut and runs past its cell; such an item adds
+  `touch:min-w-0`, the room to shrink that `truncate` gives it elsewhere.
 - A field takes `touch:h-field-touch`, the height its 16px text needs, as
   [Text fields](#text-fields) says.
 - Anything else that changes for a finger, such as a keyboard shortcut hint, uses `touch:` too, not

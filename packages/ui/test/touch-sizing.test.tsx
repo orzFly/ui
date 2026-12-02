@@ -517,6 +517,9 @@ describe("touch sizes", () => {
         "touch:overflow-y-visible",
       ]),
     );
+    // A clip is no scroll container: a flex or grid item would keep its
+    // words' width as its least and never be cut at all.
+    expect(classes).toContain("touch:min-w-0");
     expect(classesOf(link.closest("td") as Element)).toContain(
       "touch:has-[[data-slot=table-row-link]]:h-touch",
     );

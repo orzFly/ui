@@ -130,14 +130,16 @@ export function TileFrame({ tile, query }: { tile: Tile; query: string }) {
       <article ref={ref} aria-labelledby={nameId}>
         <FrameBar aria-labelledby={nameId}>
           <ToolbarItem flex keepChars={TITLE_KEEP_CHARS}>
+            {/* On touch both cut the name only along the line: cut at its height, they would
+                cut the link's hit area off there too. */}
             <ToolbarItemText
               id={nameId}
-              className="-m-(--ring-room) p-(--ring-room) font-mono font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))]"
+              className="-m-(--ring-room) p-(--ring-room) font-mono font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))] touch:overflow-x-clip touch:overflow-y-visible"
             >
               <ToolbarFocusable link>
                 <a
                   href={storybookHref(BASE, tile.title)}
-                  className="relative block truncate text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring touch:hit-area-inline"
+                  className="relative block truncate text-foreground no-underline outline-none hover:underline focus-visible:rounded-control focus-visible:focus-ring touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline"
                 >
                   <MatchedText text={nameOf(tile.title)} query={query} />
                 </a>

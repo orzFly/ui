@@ -152,7 +152,9 @@
    and below it (a strip P tall, a padding), never a scroller's edge. Words
    cut short to fit clip on touch only along the line
    (`touch:overflow-x-clip touch:overflow-y-visible`), or the ::after is cut
-   off at their height. */
+   off at their height. A clip is no scroll container, so a flex or grid item
+   would keep its words' width as its least and never be cut: it adds
+   `touch:min-w-0` as well. */
 @utility hit-area-inline {
   &::after {
     content: "";
