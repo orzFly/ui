@@ -120,7 +120,9 @@ export function DemoWall({ children }: { children?: ReactNode }) {
             {meta?.description}
           </p>
         </div>
-        <div className="text-muted-foreground text-prose *:my-0">
+        {/* A step under the lede, and between lg and xl, where its column is narrowest, one
+            more, so it stays as tall as the lede beside it. */}
+        <div className="text-muted-foreground text-prose *:my-0 lg:text-prose-sm lg:*:leading-prose-sm xl:text-prose xl:*:leading-prose">
           {children}
         </div>
       </header>
