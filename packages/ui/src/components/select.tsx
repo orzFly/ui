@@ -11,6 +11,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
@@ -141,9 +142,13 @@ function SelectContent({
   onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Content> & {
-  /** Where the list is portalled. Default `document.body`; an element in fullscreen needs its own. */
+  /**
+   * Where the list is portalled. Default: the portal container of the theme root it is opened in
+   * (`usePortalContainer`), else `document.body`; an element in fullscreen needs its own.
+   */
   container?: React.ComponentProps<typeof SelectPrimitive.Portal>["container"];
 }) {
+  const fallback = usePortalContainer();
   const form = useContext(SelectFormContext);
   const sheet = form?.sheet ?? false;
   // Aligned to the item, Radix lays the list over the field; a sheet is
@@ -173,7 +178,7 @@ function SelectContent({
   const title = sheet ? (props["aria-label"] ?? form?.name ?? "") : "";
   const labelledBy = title === "" ? undefined : titleId;
   return (
-    <SelectPrimitive.Portal container={container}>
+    <SelectPrimitive.Portal container={container ?? fallback}>
       <SelectPrimitive.Content
         data-slot="select-content"
         data-align-trigger={position === "item-aligned"}

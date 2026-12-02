@@ -1,4 +1,4 @@
-import { Header, PageSample } from "@orz/fixtures/themes.tsx";
+import { Header, OwnRoot, PageSample } from "@orz/fixtures/themes.tsx";
 import {
   builtinThemes,
   type ColorScheme,
@@ -21,6 +21,7 @@ import {
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import {
   createThemeStore,
+  type ThemePref,
   ThemeProvider as ThemeProviderView,
   type ThemeStore,
   useStyle,
@@ -202,7 +203,9 @@ export const Usage: Story = {
 /**
  * Every story here already sits under the toolbar's `ThemeProvider`
  * (`preview.tsx`); this one nests a provider over a store of its own, and the
- * nearest provider wins. `root` scopes the store's painting to this box.
+ * nearest provider wins. `root` scopes the store's painting to a wrapper:
+ * inside it the store's theme and style hold whatever the toolbar picks, a
+ * menu opened there included.
  */
 export const ThemeProvider: Story = {
   parameters: { docs: { source: { code: THEME_PROVIDER, language: "tsx" } } },
@@ -228,18 +231,22 @@ export const ThemeProvider: Story = {
       return () => own.dispose();
     }, []);
     return (
-      <Frame inset asChild>
-        <Pane ref={ref} purpose="app" className="grid gap-4 p-4">
-          {store && (
-            <ThemeProviderView store={store}>
-              <Header>
-                <ThemeMenu />
-              </Header>
-              <PageSample />
-            </ThemeProviderView>
-          )}
-        </Pane>
-      </Frame>
+      // The wrapper is the root: a part's own look on it would answer to the
+      // page around it, so the frame is drawn inside.
+      <div ref={ref} className="rounded-frame">
+        {store && (
+          <ThemeProviderView store={store}>
+            <Frame inset asChild>
+              <Pane purpose="app" className="grid gap-4 p-4">
+                <Header>
+                  <ThemeMenu />
+                </Header>
+                <PageSample />
+              </Pane>
+            </Frame>
+          </ThemeProviderView>
+        )}
+      </div>
     );
   },
 };
@@ -301,18 +308,21 @@ export const UseStyle: Story = {
       return () => own.dispose();
     }, []);
     return (
-      <Frame inset asChild>
-        <Pane ref={ref} purpose="app" className="grid gap-4 p-4">
-          {store && (
-            <ThemeProviderView store={store}>
-              <Header>
-                <ThemeMenu />
-              </Header>
-              <StyleReadout />
-            </ThemeProviderView>
-          )}
-        </Pane>
-      </Frame>
+      // See ThemeProvider above: the frame is drawn inside the root.
+      <div ref={ref} className="rounded-frame">
+        {store && (
+          <ThemeProviderView store={store}>
+            <Frame inset asChild>
+              <Pane purpose="app" className="grid gap-4 p-4">
+                <Header>
+                  <ThemeMenu />
+                </Header>
+                <StyleReadout />
+              </Pane>
+            </Frame>
+          </ThemeProviderView>
+        )}
+      </div>
     );
   },
 };
@@ -373,4 +383,71 @@ export const UseThemeSlots: Story = {
       </dl>
     );
   },
+};
+
+const OWN_ROOTS = `import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
+
+// One store per window, each on a wrapper of its own.
+const store = createThemeStore({ storageKey: "tour-window", persistPref: false, root: wrapper, themes, styles });
+store.setPref({ ui: { theme: "windows-standard", mode: "light" }, style: "raymond" });
+<ThemeProvider store={store}>…</ThemeProvider>`;
+
+/** The windows below, each in its own look; the second holds one more. */
+const WINDOWS: { pref: ThemePref; inner?: ThemePref }[] = [
+  { pref: { ui: { theme: "default", mode: "light" }, style: "default" } },
+  {
+    pref: { ui: { theme: "default", mode: "dark" }, style: "default" },
+    inner: {
+      ui: { theme: "windows-standard", mode: "light" },
+      style: "raymond",
+    },
+  },
+  {
+    pref: {
+      ui: { theme: "windows-standard", mode: "light" },
+      style: "raymond",
+    },
+  },
+];
+
+/**
+ * Windows with stores of their own under whatever the toolbar picks, one nested in another: each
+ * draws in its own theme and style, a menu opened in it included. Pick dark or raymond in the
+ * toolbar to see the page's look stop at each window's edge.
+ */
+export const OwnRoots: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: OWN_ROOTS, language: "tsx" } } },
+  render: () => (
+    <div className="grid items-start gap-4 md:grid-cols-3">
+      {WINDOWS.map(({ pref, inner }) => (
+        <OwnRoot
+          key={JSON.stringify(pref)}
+          pref={pref}
+          className="rounded-frame"
+        >
+          <Frame inset asChild>
+            <Pane purpose="app" className="grid gap-4 p-4">
+              <Header>
+                <ThemeMenu />
+              </Header>
+              <PageSample />
+              {inner && (
+                <OwnRoot pref={inner} className="rounded-frame">
+                  <Frame inset asChild>
+                    <Pane purpose="app" className="grid gap-4 p-4">
+                      <Header>
+                        <ThemeMenu />
+                      </Header>
+                      <PageSample />
+                    </Pane>
+                  </Frame>
+                </OwnRoot>
+              )}
+            </Pane>
+          </Frame>
+        </OwnRoot>
+      ))}
+    </div>
+  ),
 };

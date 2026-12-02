@@ -16,16 +16,27 @@
 
 /* The real variant, replacing the one theme.css declares to draw nothing.
    The later definition wins, so this file comes after @orz/ui/styles.css:
-   imported before it, the tokens apply and no part draws in raymond. Keyed
-   on data-style, which the paint guard sets before first paint, so a
-   prerendered page needs no second render to draw it. `:is()` rather than
-   `:where()`: the attribute outranks a default class under the same
-   variants, so a raymond class wins whatever order Tailwind sorts the
+   imported before it, the tokens apply and no part draws in raymond. Asked
+   as theme.css's dark variant is, of the nearest root: --orz-style, which
+   [data-style="raymond"] sets below and every element inherits, so a default
+   root of its own inside a raymond page draws default, to any depth.
+   data-style is what the paint guard sets before first paint, so a
+   prerendered page needs no second render to draw it. `:is(:root *)` rather
+   than `:where()`: it weighs what a class does, so a raymond class outranks a
+   default one under the same variants whatever order Tailwind sorts the
    variants in. */
-@custom-variant raymond (&:is([data-style="raymond"] *));
+@custom-variant raymond {
+  @container style(--orz-style: raymond) {
+    &:is(:root *) {
+      @slot;
+    }
+  }
+}
 
 @layer base {
   [data-style="raymond"] {
+    --orz-style: raymond;
+
     /* The style's own colours, which a raymond palette supplies (Windows
        Standard's are Windows 2000's); these fallbacks draw a custom theme
        made without them from its UI tokens. A palette's values come from the
@@ -170,9 +181,11 @@
 }
 
 /* Text that no component sets, which takes the page's own size: the
-   controls' 11px. */
+   controls' 11px. A root of its own wearing raymond is drawn as <body> is
+   (theme.css), at this size too. */
 @layer base {
-  [data-style="raymond"] body {
+  [data-style="raymond"] body,
+  [data-style="raymond"][data-orz-theme-root] {
     font-size: var(--text-ui);
     line-height: var(--text-ui--line-height);
   }
@@ -182,56 +195,58 @@
    and its highlight, a raised thumb, and raised arrow buttons that sink
    while held. The arrows are drawn in black, as Windows 2000 draws them: an
    image cannot read a palette's colours. An element that sets
-   scrollbar-width or scrollbar-color keeps the browser's own. */
+   scrollbar-width or scrollbar-color keeps the browser's own. Under the
+   variant, as a part's raymond: classes are, so a default root of its own
+   inside a raymond page keeps the browser's. */
 @layer base {
-  [data-style="raymond"] ::-webkit-scrollbar {
-    width: 16px;
-    height: 16px;
-  }
-  [data-style="raymond"] ::-webkit-scrollbar-track {
-    background-color: var(--3d-highlight);
-    background-image: conic-gradient(
-      var(--3d-face) 25%,
-      transparent 0 50%,
-      var(--3d-face) 0 75%,
-      transparent 0
-    );
-    background-size: 2px 2px;
-  }
-  [data-style="raymond"] ::-webkit-scrollbar-thumb {
-    background-color: var(--3d-face);
-    box-shadow: var(--shadow-raised);
-  }
-  [data-style="raymond"] ::-webkit-scrollbar-corner {
-    background-color: var(--3d-face);
-  }
-  [data-style="raymond"] ::-webkit-scrollbar-button:single-button {
-    display: block;
-    width: 16px;
-    height: 16px;
-    background-color: var(--3d-face);
-    background-position: center;
-    background-repeat: no-repeat;
-    box-shadow: var(--shadow-raised);
-  }
-  [data-style="raymond"] ::-webkit-scrollbar-button:single-button:active {
-    background-position: calc(50% + 1px) calc(50% + 1px);
-    box-shadow: inset 0 0 0 1px var(--3d-shadow);
-  }
-  [data-style="raymond"]
-    ::-webkit-scrollbar-button:single-button:vertical:decrement {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0z'/%3E%3C/svg%3E");
-  }
-  [data-style="raymond"]
-    ::-webkit-scrollbar-button:single-button:vertical:increment {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
-  }
-  [data-style="raymond"]
-    ::-webkit-scrollbar-button:single-button:horizontal:decrement {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M3 0h1v7H3zM2 1h1v5H2zM1 2h1v3H1zM0 3h1v1H0z'/%3E%3C/svg%3E");
-  }
-  [data-style="raymond"]
-    ::-webkit-scrollbar-button:single-button:horizontal:increment {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+  * {
+    @variant raymond {
+      &::-webkit-scrollbar {
+        width: 16px;
+        height: 16px;
+      }
+      &::-webkit-scrollbar-track {
+        background-color: var(--3d-highlight);
+        background-image: conic-gradient(
+          var(--3d-face) 25%,
+          transparent 0 50%,
+          var(--3d-face) 0 75%,
+          transparent 0
+        );
+        background-size: 2px 2px;
+      }
+      &::-webkit-scrollbar-thumb {
+        background-color: var(--3d-face);
+        box-shadow: var(--shadow-raised);
+      }
+      &::-webkit-scrollbar-corner {
+        background-color: var(--3d-face);
+      }
+      &::-webkit-scrollbar-button:single-button {
+        display: block;
+        width: 16px;
+        height: 16px;
+        background-color: var(--3d-face);
+        background-position: center;
+        background-repeat: no-repeat;
+        box-shadow: var(--shadow-raised);
+      }
+      &::-webkit-scrollbar-button:single-button:active {
+        background-position: calc(50% + 1px) calc(50% + 1px);
+        box-shadow: inset 0 0 0 1px var(--3d-shadow);
+      }
+      &::-webkit-scrollbar-button:single-button:vertical:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M3 0h1v1H3zM2 1h3v1H2zM1 2h5v1H1zM0 3h7v1H0z'/%3E%3C/svg%3E");
+      }
+      &::-webkit-scrollbar-button:single-button:vertical:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='4'%3E%3Cpath d='M0 0h7v1H0zM1 1h5v1H1zM2 2h3v1H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+      }
+      &::-webkit-scrollbar-button:single-button:horizontal:decrement {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M3 0h1v7H3zM2 1h1v5H2zM1 2h1v3H1zM0 3h1v1H0z'/%3E%3C/svg%3E");
+      }
+      &::-webkit-scrollbar-button:single-button:horizontal:increment {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='7'%3E%3Cpath d='M0 0h1v7H0zM1 1h1v5H1zM2 2h1v3H2zM3 3h1v1H3z'/%3E%3C/svg%3E");
+      }
+    }
   }
 }

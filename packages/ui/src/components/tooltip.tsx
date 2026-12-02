@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 
 function TooltipProvider({
@@ -37,11 +38,15 @@ function TooltipContent({
   container,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Content> & {
-  /** Where the tooltip is portalled. Default `document.body`; an element in fullscreen needs its own. */
+  /**
+   * Where the tooltip is portalled. Default: the portal container of the theme root it is opened
+   * in (`usePortalContainer`), else `document.body`; an element in fullscreen needs its own.
+   */
   container?: React.ComponentProps<typeof TooltipPrimitive.Portal>["container"];
 }) {
+  const fallback = usePortalContainer();
   return (
-    <TooltipPrimitive.Portal container={container}>
+    <TooltipPrimitive.Portal container={container ?? fallback}>
       <TooltipPrimitive.Content
         data-slot="tooltip-content"
         sideOffset={sideOffset}

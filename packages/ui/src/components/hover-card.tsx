@@ -1,6 +1,7 @@
 import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import type * as React from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 
 function HoverCard({
@@ -28,7 +29,7 @@ function HoverCardContent({
   ...props
 }: React.ComponentProps<typeof HoverCardPrimitive.Content>) {
   return (
-    <HoverCardPrimitive.Portal>
+    <HoverCardPrimitive.Portal container={usePortalContainer()}>
       <HoverCardPrimitive.Content
         data-slot="hover-card-content"
         align={align}

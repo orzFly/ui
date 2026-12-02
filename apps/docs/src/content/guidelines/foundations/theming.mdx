@@ -90,12 +90,38 @@ loaded.
   stylesheet can retune a token for every theme. Do that only to fix a token, and check it in every
   theme the app offers, because it now applies to all of them.
 
+## A part of the page in a look of its own
+
+**A part that shows a look other than the user's, a theme's preview, a window in a tour or a wall
+of demos each in a theme, gets a theme store of its own, on a wrapper element.**
+`createThemeStore({ root, themes, styles, persistPref: false })` paints that element alone, and
+everything inside it is drawn in the store's theme and style whatever the page wears: its tokens,
+its `dark:` classes and its style's look, and a window nested inside takes its own store's in turn.
+The wrapper is drawn as the page is, its background, text and font from its own theme, and a menu or
+a dialog opened inside it wears its look too, though it opens over the whole page. Build the box
+inside the wrapper, from a `Pane` or a `Frame`: classes on the wrapper itself answer to the page
+around it.
+
+Keep the user's own look on everything they work in. A look of its own is for showing a look, not
+for choosing one on the user's behalf.
+
+<DoDont>
+  <Do>
+    Wrap the part in an element, give that element its own store and a `ThemeProvider` over it, and
+    set the look with the store's `setPref`.
+  </Do>
+  <Dont>
+    Put `.dark`, `data-style` or a palette's tokens on an element by hand. Its tokens, its `dark:`
+    classes and the menus opened from it then each follow a different look.
+  </Dont>
+</DoDont>
+
 ## A surface on someone else's page
 
 A widget or an extension that draws inside another site's page imports `@orz/ui/theme.css` rather
 than `styles.css`, so it brings the tokens without restyling the host, and creates its store with
-`root` set to its own element: the store then paints that element alone, and two stores on one page
-never repaint each other.
+`root` set to its own element: the store then paints that element alone, two stores on one page
+never repaint each other, and the host's own `.dark` stops at the widget's edge.
 
 ## On each platform
 

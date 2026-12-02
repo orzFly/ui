@@ -13,6 +13,7 @@ import {
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import {
@@ -246,10 +247,16 @@ function DropdownMenu({
 }
 
 function DropdownMenuPortal({
+  container,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Portal>) {
+  const fallback = usePortalContainer();
   return (
-    <DropdownMenuPrimitive.Portal data-slot="dropdown-menu-portal" {...props} />
+    <DropdownMenuPrimitive.Portal
+      data-slot="dropdown-menu-portal"
+      container={container ?? fallback}
+      {...props}
+    />
   );
 }
 
@@ -366,11 +373,15 @@ function DropdownMenuContent({
   container,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
-  /** Where the menu is portalled. Default `document.body`; an element in fullscreen needs its own. */
+  /**
+   * Where the menu is portalled. Default: the portal container of the theme root it is opened in
+   * (`usePortalContainer`), else `document.body`; an element in fullscreen needs its own.
+   */
   container?: React.ComponentProps<
     typeof DropdownMenuPrimitive.Portal
   >["container"];
 }) {
+  const fallback = usePortalContainer();
   const menu = useContext(OpenContext);
   const sheet = menu?.sheet ?? false;
   const titleId = useId();
@@ -441,7 +452,7 @@ function DropdownMenuContent({
       })
     : null;
   return (
-    <DropdownMenuPrimitive.Portal container={container}>
+    <DropdownMenuPrimitive.Portal container={container ?? fallback}>
       <DropdownMenuPrimitive.Content
         data-slot="dropdown-menu-content"
         ref={surfaceRef}

@@ -100,7 +100,12 @@ export interface ThemeStoreOptions {
   styles?: readonly Style[];
   /** The style a user who never picked one sees. Default "default" when offered, else the first. */
   defaultStyle?: string;
-  /** Where the attributes and `.dark` are written. Default `<html>`. */
+  /**
+   * Where the attributes and `.dark` are written. Default `<html>`. Another element, given a UI
+   * slot, is a root of its own: what is inside it takes this store's theme and style rather than
+   * the page's, and is drawn as `<body>` is. Classes on the element itself still answer to the
+   * page, so make it a wrapper.
+   */
   root?: HTMLElement;
   /** localStorage key holding the custom themes as JSON. Default `${storageKey}-custom`. */
   customStorageKey?: string;
@@ -165,7 +170,16 @@ export interface ThemeStore {
    */
   setCustomThemes(next: readonly AnyCustomTheme[]): void;
   subscribe(listener: () => void): () => void;
-  /** Detaches the media-query and cross-tab listeners, and clears the preview. */
+  /**
+   * Where overlays opened inside a root of its own portal: an element at the end of `<body>` that
+   * the store marks and paints as it does the root. null for a store on `<html>`, a terminal-only
+   * store, and outside a browser. `ThemeProvider` hands it to every `@orz/ui` overlay.
+   */
+  getPortalContainer(): HTMLElement | null;
+  /**
+   * Detaches the media-query and cross-tab listeners, and clears the preview. On a root of its
+   * own, removes the rule, the root's mark and the portal container.
+   */
   dispose(): void;
 }
 
@@ -574,17 +588,41 @@ export function createThemeStore({
     const selector = ownRoot ? `[data-orz-theme-root="${rootId}"]` : ":root";
     styleElement().textContent = `${selector} { ${declarations.join(" ")} }`;
 
-    if (ownRoot) target.setAttribute("data-orz-theme-root", rootId);
+    mark(target);
+    if (portal !== null) mark(portal);
+  }
+
+  function mark(el: HTMLElement) {
+    if (ownRoot) el.setAttribute("data-orz-theme-root", rootId);
     // A terminal-only store leaves the page's own colours alone.
     if (resolved !== null && shownUi) {
-      target.classList.toggle("dark", resolved.colorScheme === "dark");
-      target.dataset.theme = resolved.theme.id;
-      target.dataset.style = resolved.style;
-      if (shownUi.pick.variant) target.dataset.variant = shownUi.pick.variant;
-      else delete target.dataset.variant;
+      el.classList.toggle("dark", resolved.colorScheme === "dark");
+      el.dataset.theme = resolved.theme.id;
+      el.dataset.style = resolved.style;
+      if (shownUi.pick.variant) el.dataset.variant = shownUi.pick.variant;
+      else delete el.dataset.variant;
     }
-    if (shownTerminal) target.dataset.terminalTheme = shownTerminal.theme.id;
-    else delete target.dataset.terminalTheme;
+    if (shownTerminal) el.dataset.terminalTheme = shownTerminal.theme.id;
+    else delete el.dataset.terminalTheme;
+  }
+
+  // Overlays portal out of the root, to the end of <body>, where nothing the
+  // root sits in clips them or moves their fixed boxes; this element carries
+  // the root's marks there, and the root's rule paints it too. Made when first
+  // asked for, so a store that is made and dropped (React runs a state
+  // initializer twice) leaves nothing in <body>.
+  let portal: HTMLElement | null = null;
+  let disposed = false;
+  function portalContainer(): HTMLElement | null {
+    if (!ownRoot || themes === undefined || disposed) return null;
+    if (portal === null) {
+      if (!document.body) return null;
+      portal = document.createElement("div");
+      portal.setAttribute("data-orz-theme-portal", "");
+      mark(portal);
+    }
+    if (!portal.isConnected) document.body.append(portal);
+    return portal;
   }
 
   /** True while a pick names a theme that has not arrived (a custom one the app loads later). */
@@ -775,6 +813,7 @@ export function createThemeStore({
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    getPortalContainer: () => (browser ? portalContainer() : null),
     dispose() {
       if (shown !== null) {
         shown = null;
@@ -785,7 +824,10 @@ export function createThemeStore({
       if (ownRoot) {
         style?.remove();
         target?.removeAttribute("data-orz-theme-root");
+        portal?.remove();
+        portal = null;
       }
+      disposed = true;
       listeners.clear();
     },
   };

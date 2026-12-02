@@ -2,6 +2,7 @@ import * as React from "react";
 import { createPortal } from "react-dom";
 
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 import { Pane } from "./pane.tsx";
 
@@ -156,6 +157,7 @@ function SelectionAction<T>({
   className?: string;
 }) {
   const regions = React.useContext(RegionsContext);
+  const container = usePortalContainer();
   const [shown, setShown] = React.useState<Shown | null>(null);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
@@ -357,7 +359,7 @@ function SelectionAction<T>({
         {content}
       </Pane>
     ),
-    document.body,
+    container ?? document.body,
   );
 }
 

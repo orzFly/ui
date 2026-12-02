@@ -1,8 +1,11 @@
-import type {
-  CustomTerminalTheme,
-  CustomTheme,
-  TerminalTheme,
-  TerminalTokens,
+import {
+  builtinThemes,
+  type CustomTerminalTheme,
+  type CustomTheme,
+  defaultStyle,
+  raymondStyle,
+  type TerminalTheme,
+  type TerminalTokens,
 } from "@orz/themes";
 import { Button } from "@orz/ui/components/button";
 import {
@@ -16,12 +19,59 @@ import { Pane } from "@orz/ui/components/pane";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import {
   createThemeStore,
+  type ThemePref,
   ThemeProvider,
+  type ThemeStore,
   type ThemeStoreOptions,
   useTerminalTheme,
   useTheme,
 } from "@orz/ui/theme";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+
+/**
+ * A wrapper with a theme store of its own on it, wearing `pref` whatever the page around it
+ * wears; inside, a menu set to its store picks its look. Rendered empty until the store exists,
+ * since the store needs the element.
+ */
+export function OwnRoot({
+  pref,
+  className,
+  children,
+}: {
+  pref: ThemePref;
+  className?: string;
+  children: ReactNode;
+}) {
+  const [root, setRoot] = useState<HTMLDivElement | null>(null);
+  const [store, setStore] = useState<ThemeStore | null>(null);
+  const initial = useRef(pref);
+  // A layout effect, so the box's first paint is already in its look.
+  useLayoutEffect(() => {
+    if (root === null) return;
+    const own = createThemeStore({
+      storageKey: "orz-fixture-own-root",
+      persistPref: false,
+      persistCustomThemes: false,
+      root,
+      themes: builtinThemes,
+      styles: [defaultStyle, raymondStyle],
+    });
+    own.setPref(initial.current);
+    setStore(own);
+    return () => own.dispose();
+  }, [root]);
+  return (
+    <div ref={setRoot} className={className}>
+      {store && <ThemeProvider store={store}>{children}</ThemeProvider>}
+    </div>
+  );
+}
 
 /**
  * A store of the story's own, under its own storage key, so playing here

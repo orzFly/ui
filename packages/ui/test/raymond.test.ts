@@ -15,14 +15,35 @@ interface Rule {
   layer: string;
   selector: string;
   declarations: Record<string, string>;
+  /** What the braces hold, whitespace collapsed: a nested rule's text included. */
+  body: string;
 }
 
-/** The style rules of a stylesheet with no nesting beyond @layer, comments dropped. */
+/** `css` without the block that opens at `start`, braces matched. */
+function withoutBlock(css: string, start: number): string {
+  let end = css.indexOf("{", start) + 1;
+  for (let open = 1; open > 0; end++) {
+    if (css[end] === "{") open++;
+    if (css[end] === "}") open--;
+  }
+  return css.slice(0, start) + css.slice(end);
+}
+
+/** The variant's definition, whitespace collapsed. */
+const VARIANT = (() => {
+  const text = CSS.replace(/\/\*[\s\S]*?\*\//g, "");
+  const start = text.indexOf("@custom-variant raymond");
+  const rest = withoutBlock(text, start);
+  return text
+    .slice(start, text.length - (rest.length - start))
+    .replace(/\s+/g, " ");
+})();
+
+/** The top-level style rules of a stylesheet, in their @layer, comments dropped. */
 function rulesOf(css: string): Rule[] {
-  const text = css
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    // A statement at-rule has no block; left in, it would join the next prelude.
-    .replace(/@custom-variant[^;{]*;/g, "");
+  let text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const variant = text.indexOf("@custom-variant");
+  if (variant >= 0) text = withoutBlock(text, variant);
   const rules: Rule[] = [];
   const layers: (string | null)[] = [];
   let head = "";
@@ -59,6 +80,7 @@ function rulesOf(css: string): Rule[] {
         layer: (layers.filter(Boolean).at(-1) as string) ?? "",
         selector: prelude.replace(/\s+/g, " "),
         declarations,
+        body: body.replace(/\s+/g, " ").trim(),
       });
       depth = 0;
       i = end - 1;
@@ -82,19 +104,29 @@ describe("raymond.css", () => {
       expect(rule.layer, rule.selector).toBe("base");
       if (rule === tokenBlock) continue;
       // A part's look is its component's own raymond: classes. What is left
-      // belongs to no component: the page's own text and the scroll bars.
+      // belongs to no component: the page's own text, a root of its own's
+      // included, and the scroll bars, under the variant as a part's look is.
       // Selected text is the palette's selection pair.
-      expect(rule.selector, rule.selector).toMatch(
-        /^\[data-style="raymond"\] (?:body$|::-webkit-scrollbar)/,
+      if (rule.selector === "*") {
+        expect(rule.body).toMatch(/^@variant raymond \{ &::-webkit-scrollbar/);
+        for (const [, nested] of rule.body.matchAll(/(?:\{|\}) ([^{}]+) \{/g)) {
+          expect(nested).toMatch(/^&::-webkit-scrollbar/);
+        }
+        continue;
+      }
+      expect(rule.selector).toBe(
+        '[data-style="raymond"] body, [data-style="raymond"][data-orz-theme-root]',
       );
     }
     expect(CSS).not.toContain("!important");
   });
 
   it("defines the raymond variant that theme.css declares to draw nothing", () => {
-    expect(CSS).toContain(
-      '@custom-variant raymond (&:is([data-style="raymond"] *));',
+    // Asked of the nearest root's --orz-style, which the token block sets.
+    expect(VARIANT).toBe(
+      "@custom-variant raymond { @container style(--orz-style: raymond) { &:is(:root *) { @slot; } } }",
     );
+    expect(tokenBlock?.declarations["--orz-style"]).toBe("raymond");
     const theme = readFileSync(
       join(import.meta.dirname, "../theme.css"),
       "utf8",

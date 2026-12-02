@@ -19,9 +19,11 @@ diffs-container {
   --diffs-dark-bg: var(--background);
   --diffs-light: var(--foreground);
   --diffs-dark: var(--foreground);
-}
-.dark diffs-container {
-  color-scheme: dark;
+  /* The variant rather than `.dark diffs-container`, which a light root of
+     its own inside a dark page would still match. */
+  @variant dark {
+    color-scheme: dark;
+  }
 }
 /* Under raymond code reads on the window colour, as in an editor, not on the
    face: a syntax colour held to the page would fall under 4.5:1 on the grey.

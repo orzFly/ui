@@ -65,7 +65,8 @@ describe("theme.css sunken centre", () => {
   // What is drawn on a well lines up with its lit middle, which the well's
   // shadow under its top edge puts below the box's.
   it("sets the well's centre a pixel below the box's, and a utility that places by it", () => {
-    const depth = STYLES.slice(STYLES.indexOf("@layer theme {\n  :root {"));
+    // The light depth block, from its first token to its end.
+    const depth = STYLES.slice(STYLES.indexOf("--shadow-tint:"));
     expect(depth.slice(0, depth.indexOf("\n  }"))).toMatch(
       /--sunken-centre:\s*1px;/,
     );

@@ -13,6 +13,7 @@ const ROOT = join(import.meta.dirname, "../../..");
 const SITE_CSS = join(ROOT, "apps/docs/src/styles.css");
 const RAYMOND = '@import "@orz/ui/styles/raymond.css";';
 const MARKER = 'data-style="raymond"';
+const RAYMOND_QUERY = "@container style(--orz-style: raymond)";
 
 /** A bare stylesheet id, resolved as Tailwind's own loader would: the package's `style` export. */
 function resolveBare(id: string, from: string): string {
@@ -61,7 +62,7 @@ const RAYMOND_CLASSES = [
     ),
   ),
 ];
-const PLAIN_CLASSES = ["bg-muted", "flex"];
+const PLAIN_CLASSES = ["bg-muted", "flex", "dark:bg-input/30"];
 
 async function build(raymond: "none" | "after-ui" | "last") {
   const compiler = await compile(siteImports(raymond), {
@@ -83,6 +84,7 @@ describe("raymond opt-in", () => {
   it("carries no raymond CSS when raymond.css is not imported", async () => {
     const css = await build("none");
     expect(css).not.toContain(MARKER);
+    expect(css).not.toContain(RAYMOND_QUERY);
     for (const name of PLAIN_CLASSES) expect(css).toContain(selectorOf(name));
     console.log(`without raymond.css: ${css.length} bytes`);
   });
@@ -92,8 +94,14 @@ describe("raymond opt-in", () => {
     for (const name of RAYMOND_CLASSES) {
       expect(css, name).toContain(selectorOf(name));
     }
-    expect(css).toContain(`.orz-hex:is([${MARKER}] *)`);
-    expect(css).toContain(`diffs-container:is([${MARKER}] *)`);
+    // A package stylesheet's `@variant raymond` blocks, asked as the classes are.
+    for (const part of [".orz-hex", "diffs-container"]) {
+      const at = css.indexOf(`${part}:is(:root *)`);
+      expect(at, part).toBeGreaterThan(0);
+      expect(css.lastIndexOf("@container", at), part).toBe(
+        css.lastIndexOf(RAYMOND_QUERY, at),
+      );
+    }
     console.log(`with raymond.css: ${css.length} bytes`);
   });
 
@@ -122,5 +130,39 @@ describe("raymond opt-in", () => {
       expect(text, file).not.toContain(`[${MARKER}]`);
       expect(text, file).not.toContain("@apply raymond:");
     }
+  });
+});
+
+// The same build, for what a root of its own (`createThemeStore({ root })`) takes from theme.css.
+describe("a root of its own", () => {
+  it("asks dark: of the nearest root, at a class's weight", async () => {
+    const css = await build("after-ui");
+    const at = css.indexOf(`${selectorOf("dark:bg-input/30")}:is(:root *)`);
+    expect(at).toBeGreaterThan(0);
+    expect(css.lastIndexOf("@container", at)).toBe(
+      css.lastIndexOf("@container style(--orz-scheme: dark)", at),
+    );
+  });
+
+  it("starts from the default style's tokens, resolved to their values", async () => {
+    const css = await build("after-ui");
+    expect(css).not.toContain("--theme(");
+    const head =
+      "[data-orz-theme-root]:where([data-style]) {\n    --spacing-hit";
+    const start = css.indexOf(head);
+    expect(start).toBeGreaterThan(0);
+    const own = new Map(
+      [
+        ...css
+          .slice(start, css.indexOf("\n  }", start))
+          .matchAll(/\n {4}(--[\w-]+): ([^;]+);/g),
+      ].map(([, name, value]) => [name, value.replace(/\s+/g, " ")]),
+    );
+    expect(own.get("--spacing-control")).toBe("1.75rem");
+    expect(own.get("--font-ui")).toMatch(/^"Noto Sans Variable"/);
+    // Made from other variables, worked out again on the root.
+    expect(own.get("--color-key")).toMatch(/^oklch\( from var\(--card\)/);
+    expect(own.get("--radius-md")).toBe("calc(var(--radius) * 0.8)");
+    expect(own.get("--default-mono-font-family")).toBe("var(--font-mono)");
   });
 });

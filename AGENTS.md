@@ -189,7 +189,9 @@ beside the theme. It is not a redesign of every surface.
   package's own stylesheet, written as `@variant <id> { … }` nested in the element's selector, a
   pseudo-element inside the variant (`@variant raymond { &::before { … } }`), never a
   `[data-style]` selector. A new style adds the same three: the empty variant in `theme.css`, the
-  real one atop its stylesheet, and its `<id>:` classes and `@variant <id>` blocks. Apps and demos never
+  real one atop its stylesheet (a style query on `--orz-style`, which its `[data-style="<id>"]`
+  block sets, as raymond's is, so the nearest theme root decides), and its `<id>:` classes and
+  `@variant <id>` blocks. Apps and demos never
   write a style's variant or `[data-style]` themselves: a look they need is a purpose in the
   library.
 - A surface sizes from what it holds: padding around its controls, not a fixed height (`py-2.5`,

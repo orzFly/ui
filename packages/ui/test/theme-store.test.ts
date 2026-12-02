@@ -677,6 +677,48 @@ describe("createThemeStore", () => {
     expect(root.hasAttribute("data-orz-theme-root")).toBe(false);
   });
 
+  it("keeps a portal container for a root, at <body>'s end, marked and repainted with it", () => {
+    stubDarkQuery(false);
+    const root = document.createElement("div");
+    const themes = store({ root });
+    themes.setPref({
+      ui: { theme: "tokyo-night", mode: "dark" },
+      style: "default",
+    });
+    const portal = themes.getPortalContainer();
+    expect(portal).not.toBeNull();
+    expect(portal?.parentElement).toBe(document.body);
+    expect(portal?.hasAttribute("data-orz-theme-portal")).toBe(true);
+    expect(themes.getPortalContainer()).toBe(portal);
+    // The root's rule is scoped by its id, so the container shares it.
+    expect(portal?.getAttribute("data-orz-theme-root")).toBe(
+      root.getAttribute("data-orz-theme-root"),
+    );
+    expect(portal?.classList.contains("dark")).toBe(true);
+    expect(portal?.dataset.theme).toBe("tokyo-night");
+    expect(portal?.dataset.style).toBe("default");
+
+    themes.setPref({ ui: { theme: "github", mode: "light" } });
+    expect(portal?.classList.contains("dark")).toBe(false);
+    expect(portal?.dataset.theme).toBe("github");
+
+    themes.dispose();
+    expect(portal?.isConnected).toBe(false);
+    expect(themes.getPortalContainer()).toBeNull();
+  });
+
+  it("keeps no portal container on <html> or for a terminal-only root", () => {
+    stubDarkQuery(false);
+    expect(store().getPortalContainer()).toBeNull();
+    const terminal = store({
+      root: document.createElement("div"),
+      themes: undefined,
+      terminalThemes: [ink],
+    });
+    expect(terminal.getPortalContainer()).toBeNull();
+    expect(document.querySelector("[data-orz-theme-portal]")).toBeNull();
+  });
+
   it("keeps two stores on their own roots, and one on <html>, apart", () => {
     stubDarkQuery(false);
     const a = document.createElement("div");

@@ -17,6 +17,7 @@ import {
   useMemo,
   useSyncExternalStore,
 } from "react";
+import { PortalContainerContext } from "../lib/portal-container.ts";
 import { prefForStyle } from "./picks.ts";
 import type { ThemePick, ThemePref } from "./pref.ts";
 import type {
@@ -35,7 +36,13 @@ export function ThemeProvider({
   store: ThemeStore;
   children?: ReactNode;
 }) {
-  return <ThemeContext value={store}>{children}</ThemeContext>;
+  return (
+    <ThemeContext value={store}>
+      <PortalContainerContext value={store.getPortalContainer()}>
+        {children}
+      </PortalContainerContext>
+    </ThemeContext>
+  );
 }
 
 const noop = () => {};

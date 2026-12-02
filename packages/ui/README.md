@@ -168,6 +168,23 @@ and scopes the rule to it, so stores on different roots never repaint each other
 plain `:root` specificity, so a stylesheet loaded later, or a `:root:root` selector, can still
 retune a token for every theme.
 
+A store with a UI slot makes its own `root` a root of its own: what is inside it wears that store's
+theme and style, whatever the page wears, nested to any depth.
+
+- `dark:` and a style's variant (`raymond:`) follow the nearest root, not any ancestor's `.dark`
+  or `data-style`. They are container style queries on `--orz-scheme` and `--orz-style`, which
+  `<html>`, each root, `.dark` and a style's stylesheet declare: Chrome 111, Safari 18 and
+  Firefox 151 run them, and an older browser draws no `dark:` or style-variant class at all.
+- The root takes the default style's tokens afresh, rather than inheriting the page style's, and
+  works its shadows out from its own background.
+- It is drawn as `<body>` is: its background, text colour, font and text size, in the base layer,
+  so a class on it still wins. Classes on the root element itself answer to the page around it, so
+  give the store a wrapper element and draw the box inside it.
+- Overlays opened inside it portal into `store.getPortalContainer()`, an element at the end of
+  `<body>` that the store marks and paints as it does the root, where nothing the root sits in
+  clips them. `ThemeProvider` hands it to every `@orz/ui` overlay; one of the app's own takes it
+  from `usePortalContainer()` in `@orz/ui/lib/portal-container`. A given `container` still wins.
+
 - `useTheme()` returns `{ pref, themes, theme, colorScheme, variant, amoled, pick, setPref }`: the
   UI slot's normalized pref and list, the resolved theme object, the color scheme on screen, the
   variant that side shows, whether it is drawn in AMOLED, and the pick on screen (`pref.ui`, or a
@@ -741,7 +758,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui` | `cn` |
 | `@orz/ui/components/<name>` | `avatar`, `badge`, `board`, `breadcrumb`, `button`, `card`, `checkbox`, `color-picker`, `confirm-dialog`, `copy-button`, `dialog`, `dropdown-menu`, `empty-state`, `field`, `file-drop`, `file-tree`, `filter-menu`, `frame`, `group-heading`, `highlighted-input`, `hover-card`, `info-popover`, `inline-code`, `input`, `kbd`, `label`, `link-card`, `link-chip`, `list`, `load-failure`, `load-more`, `media-controls`, `meter`, `nav-list`, `number-input`, `pane`, `password-input`, `popover`, `query-box`, `query-highlight`, `radio-group`, `reorder`, `segmented-control`, `select`, `selection-action`, `selection-bar`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `split-button`, `switch`, `tab-nav`, `table`, `tabs`, `text-link`, `textarea`, `theme-editor`, `theme-menu`, `timestamp`, `toggle`, `toolbar`, `tooltip`, `tree`, `unsaved-changes-dialog` |
 | `@orz/ui/hooks/<name>` | `scroll-insets`, `use-cloned-edge-room`, `use-element-height`, `use-media-query`, `use-overlay-scrollbars`, `use-paged-append`, `use-pointer-hold`, `use-query-completion`, `use-query-history`, `use-selection`, `use-slash-shortcut`, `use-sweep-select`, `viewport-chrome` |
-| `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils` |
+| `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `portal-container`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils` |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `useStyle`, `themePaintGuardScript`, `themePaintCookieStyle`, `themePaintCookieRootAttributes`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Noto Sans and Noto Sans Mono, the faces `--font-ui` and `--font-mono` name first |

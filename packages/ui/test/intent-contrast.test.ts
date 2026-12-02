@@ -50,14 +50,22 @@ const PALETTES = builtinThemes
     }),
   );
 
-/** One scalar the `@layer theme` block of theme.css sets under `selector`. */
+/**
+ * One scalar an `@layer theme` block of theme.css sets under `selector`, one of the selectors its
+ * rule lists (`:root, [data-orz-theme-root]…`).
+ */
 function scalar(selector: ":root" | ".dark", name: string): number {
-  const head = `\n  ${selector} {`;
-  const start = THEME.indexOf(head);
-  const body = THEME.slice(start, THEME.indexOf("\n  }", start));
-  const m = new RegExp(`--${name}:\\s*(-?[\\d.]+)(%?);`).exec(body);
-  if (!m) throw new Error(`theme.css sets no --${name} under ${selector}`);
-  return Number(m[1]) / (m[2] ? 100 : 1);
+  for (const head of THEME.matchAll(
+    /\n {2}((?:[^{}\n]+,\n {2})*[^{}\n]+) \{/g,
+  )) {
+    const selectors = head[1].split(",").map((s) => s.trim());
+    if (!selectors.includes(selector)) continue;
+    const start = head.index + head[0].length;
+    const body = THEME.slice(start, THEME.indexOf("\n  }", start));
+    const m = new RegExp(`--${name}:\\s*(-?[\\d.]+)(%?);`).exec(body);
+    if (m) return Number(m[1]) / (m[2] ? 100 : 1);
+  }
+  throw new Error(`theme.css sets no --${name} under ${selector}`);
 }
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */

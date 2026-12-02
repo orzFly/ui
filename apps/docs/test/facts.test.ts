@@ -338,7 +338,8 @@ describe("overlays in another window", () => {
   const text = read("apps/docs/src/content/guidelines/patterns/overlays.mdx");
   const dir = "packages/ui/src/components/";
   // Each of @orz/ui's components, and whether it hands a `container` to the
-  // portal it opens in.
+  // portal it opens in, before its theme root's (`usePortalContainer`). A
+  // `*Portal` part is that portal, which passes on whatever it is given.
   const takesContainer = new Map<string, boolean>();
   for (const file of readdirSync(new URL(`../../../${dir}`, import.meta.url), {
     recursive: true,
@@ -351,7 +352,10 @@ describe("overlays in another window", () => {
     for (let i = 1; i < parts.length; i += 2)
       takesContainer.set(
         parts[i] ?? "",
-        /\bcontainer=\{container\}/.test(parts[i + 1] ?? ""),
+        !(parts[i] ?? "").endsWith("Portal") &&
+          /\bcontainer=\{container(?: \?\? fallback)?\}/.test(
+            parts[i + 1] ?? "",
+          ),
       );
   }
 

@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useContext, useRef, useState } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { MENU_SHEET } from "./menu-sheet/classes.ts";
@@ -68,6 +69,7 @@ function PopoverContent({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Content> &
   Pick<React.ComponentProps<typeof PopoverPrimitive.Portal>, "container">) {
+  const fallback = usePortalContainer();
   const trigger = useRef<HTMLElement | null>(null);
   const interactedOutside = useRef(false);
   const sheet = useContext(SheetFormContext);
@@ -75,7 +77,7 @@ function PopoverContent({
   const surfaceRef = useComposedRef(ref, setSurface);
   useMenuSheetRoom(surface, sheet);
   return (
-    <PopoverPrimitive.Portal container={container}>
+    <PopoverPrimitive.Portal container={container ?? fallback}>
       <PopoverPrimitive.Content
         data-slot="popover-content"
         ref={surfaceRef}

@@ -11,6 +11,7 @@ import {
   otherDocument,
   releaseFocus,
 } from "../lib/other-window.ts";
+import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
@@ -157,9 +158,17 @@ function DialogTrigger({
 }
 
 function DialogPortal({
+  container,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
-  return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
+  const fallback = usePortalContainer();
+  return (
+    <DialogPrimitive.Portal
+      data-slot="dialog-portal"
+      container={container ?? fallback}
+      {...props}
+    />
+  );
 }
 
 function DialogClose({
@@ -256,9 +265,11 @@ function DialogContent({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   /**
-   * The element the dialog is portalled into, `document.body` by default.
-   * In another window's document (Picture-in-Picture) the dialog keeps the
-   * focus, closes on its scrim and locks scrolling there, as it does here.
+   * The element the dialog is portalled into: by default the portal
+   * container of the theme root it is opened in (`usePortalContainer`), else
+   * `document.body`. In another window's document (Picture-in-Picture) the
+   * dialog keeps the focus, closes on its scrim and locks scrolling there, as
+   * it does here.
    */
   container?: React.ComponentProps<typeof DialogPrimitive.Portal>["container"];
   showCloseButton?: boolean;

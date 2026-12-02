@@ -1,7 +1,24 @@
 @import "tw-animate-css";
 @import "./vendor/shadcn-tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark as the nearest root says it, not as any ancestor's .dark: a light root
+   of its own (`createThemeStore({ root })`) inside a dark page stops the
+   page's dark at its edge, and a dark one inside it starts it again, to any
+   depth. The scheme is --orz-scheme, which <html>, each such root and .dark
+   declare (below) and every element inherits; a style query reads it off the
+   element's parent, so a root's own classes answer to what is around it, as
+   `.dark *` did. `:is(:root *)` keeps the weight `:is(.dark *)` had, so a
+   dark: class still outranks a plain one whatever order Tailwind sorts them
+   in. A browser without style queries on custom properties (before Chrome
+   111, Safari 18, Firefox 151) drops the block, and every dark: class with
+   it; the tokens still flip. */
+@custom-variant dark {
+  @container style(--orz-scheme: dark) {
+    &:is(:root *) {
+      @slot;
+    }
+  }
+}
 
 /* The primary pointer, as POINTER_FINE in use-media-query.ts reads it: a
    touchscreen laptop driven by a mouse keeps the desktop sizes. A
@@ -268,6 +285,232 @@
   --translate-press: 0px;
 }
 
+/* What the dark variant and each style's variant ask (see dark, above): the
+   scheme and the style of the nearest root. <html> and each root of its own
+   start light and default; .dark, later here, and a style's stylesheet, in a
+   later layer, say otherwise. A root of its own is an element a theme store
+   paints the UI on (`createThemeStore({ root, themes })`), which it marks
+   data-theme; a terminal-only store's root leaves the page's look alone, here
+   and below. `:where()`, so a root weighs no more than .dark. */
+@layer theme {
+  :root,
+  [data-orz-theme-root]:where([data-style]) {
+    --orz-scheme: light;
+    --orz-style: default;
+  }
+  .dark {
+    --orz-scheme: dark;
+  }
+}
+
+/* A root of its own takes every variable of this file's @theme blocks afresh,
+   and Tailwind's two default families made from them, rather than inheriting
+   them from <html>: there the style tokens are the page's style's, so a
+   default root inside a raymond page would be drawn raymond, and a variable
+   made from others (--color-key, --radius-md) is worked out from the page's
+   tokens and handed down as it is. A style's stylesheet sets its own on
+   [data-style="…"], which a root wearing it matches, in a later layer. The
+   values are the @theme blocks' own (`--theme(… inline)`), and
+   test/theme-root.test.ts holds the lists to each other. --link, which a
+   style may set and the default leaves unset, is unset again. */
+@layer theme {
+  [data-orz-theme-root]:where([data-style]) {
+    /* biome-ignore-start lint/correctness/noMissingVarFunction: --theme() takes a token's name, which Tailwind replaces with its value */
+    --spacing-hit-xs: --theme(--spacing-hit-xs inline);
+    --spacing-hit-sm: --theme(--spacing-hit-sm inline);
+    --spacing-hit: --theme(--spacing-hit inline);
+    --spacing-hit-lg: --theme(--spacing-hit-lg inline);
+    --spacing-field-touch: --theme(--spacing-field-touch inline);
+    --spacing-touch: --theme(--spacing-touch inline);
+    --spacing-control-xs: --theme(--spacing-control-xs inline);
+    --spacing-control-sm: --theme(--spacing-control-sm inline);
+    --spacing-control: --theme(--spacing-control inline);
+    --spacing-control-lg: --theme(--spacing-control-lg inline);
+    --spacing-row: --theme(--spacing-row inline);
+    --spacing-row-head: --theme(--spacing-row-head inline);
+    --spacing-row-dense: --theme(--spacing-row-dense inline);
+    --spacing-chip: --theme(--spacing-chip inline);
+    --spacing-module: --theme(--spacing-module inline);
+    --radius-control: --theme(--radius-control inline);
+    --radius-item: --theme(--radius-item inline);
+    --radius-frame: --theme(--radius-frame inline);
+    --radius-surface: --theme(--radius-surface inline);
+    --radius-overlay: --theme(--radius-overlay inline);
+    --radius-chip: --theme(--radius-chip inline);
+    --text-ui: --theme(--text-ui inline);
+    --text-ui--line-height: --theme(--text-ui--line-height inline);
+    --text-ui-sm: --theme(--text-ui-sm inline);
+    --text-ui-sm--line-height: --theme(--text-ui-sm--line-height inline);
+    --text-ui-xs: --theme(--text-ui-xs inline);
+    --text-ui-xs--line-height: --theme(--text-ui-xs--line-height inline);
+    --text-ui-2xs: --theme(--text-ui-2xs inline);
+    --text-ui-3xs: --theme(--text-ui-3xs inline);
+    --text-data: --theme(--text-data inline);
+    --text-title: --theme(--text-title inline);
+    --text-title--line-height: --theme(--text-title--line-height inline);
+    --text-prose: --theme(--text-prose inline);
+    --text-prose--line-height: --theme(--text-prose--line-height inline);
+    --text-prose-sm: --theme(--text-prose-sm inline);
+    --text-prose-sm--line-height: --theme(--text-prose-sm--line-height inline);
+    --text-prose-xs: --theme(--text-prose-xs inline);
+    --text-prose-xs--line-height: --theme(--text-prose-xs--line-height inline);
+    --text-prose-lg: --theme(--text-prose-lg inline);
+    --text-prose-lg--line-height: --theme(--text-prose-lg--line-height inline);
+    --text-heading-3: --theme(--text-heading-3 inline);
+    --text-heading-3--line-height: --theme(
+      --text-heading-3--line-height inline
+    );
+    --text-heading-2: --theme(--text-heading-2 inline);
+    --text-heading-2--line-height: --theme(
+      --text-heading-2--line-height inline
+    );
+    --text-heading-1: --theme(--text-heading-1 inline);
+    --text-heading-1--line-height: --theme(
+      --text-heading-1--line-height inline
+    );
+    --text-heading-1-wide: --theme(--text-heading-1-wide inline);
+    --text-heading-1-wide--line-height: --theme(
+      --text-heading-1-wide--line-height inline
+    );
+    --text-display: --theme(--text-display inline);
+    --text-display--line-height: --theme(--text-display--line-height inline);
+    --text-display-wide: --theme(--text-display-wide inline);
+    --text-display-wide--line-height: --theme(
+      --text-display-wide--line-height inline
+    );
+    --leading-prose: --theme(--leading-prose inline);
+    --leading-prose-sm: --theme(--leading-prose-sm inline);
+    --font-ui: --theme(--font-ui inline);
+    --font-mono: --theme(--font-mono inline);
+    --font-heading: --theme(--font-heading inline);
+    --color-scrim: --theme(--color-scrim inline);
+    --color-field: --theme(--color-field inline);
+    --focus-width: --theme(--focus-width inline);
+    --focus-offset: --theme(--focus-offset inline);
+    --focus-style: --theme(--focus-style inline);
+    --duration-overlay: --theme(--duration-overlay inline);
+    --overlay-zoom: --theme(--overlay-zoom inline);
+    --translate-overlay: --theme(--translate-overlay inline);
+    --duration-sheet: --theme(--duration-sheet inline);
+    --translate-sheet: --theme(--translate-sheet inline);
+    --translate-press: --theme(--translate-press inline);
+    --font-sans: --theme(--font-sans inline);
+    --color-link: --theme(--color-link inline);
+    --color-key: --theme(--color-key inline);
+    --color-key-hover: --theme(--color-key-hover inline);
+    --color-key-held: --theme(--color-key-held inline);
+    --color-key-edge: --theme(--color-key-edge inline);
+    --color-key-held-edge: --theme(--color-key-held-edge inline);
+    --color-well: --theme(--color-well inline);
+    --color-primary-hover: --theme(--color-primary-hover inline);
+    --color-primary-held: --theme(--color-primary-held inline);
+    --color-tint: --theme(--color-tint inline);
+    --color-tint-ink: --theme(--color-tint-ink inline);
+    --color-tint-edge: --theme(--color-tint-edge inline);
+    --color-tint-held-edge: --theme(--color-tint-held-edge inline);
+    --color-tint-hover: --theme(--color-tint-hover inline);
+    --color-tint-held: --theme(--color-tint-held inline);
+    --color-tint-chosen: --theme(--color-tint-chosen inline);
+    --color-reversed: --theme(--color-reversed inline);
+    --color-sidebar-ring: --theme(--color-sidebar-ring inline);
+    --color-sidebar-border: --theme(--color-sidebar-border inline);
+    --color-sidebar-accent-foreground: --theme(
+      --color-sidebar-accent-foreground inline
+    );
+    --color-sidebar-accent: --theme(--color-sidebar-accent inline);
+    --color-sidebar-primary-foreground: --theme(
+      --color-sidebar-primary-foreground inline
+    );
+    --color-sidebar-primary: --theme(--color-sidebar-primary inline);
+    --color-sidebar-foreground: --theme(--color-sidebar-foreground inline);
+    --color-sidebar: --theme(--color-sidebar inline);
+    --color-tag-red: --theme(--color-tag-red inline);
+    --color-tag-orange: --theme(--color-tag-orange inline);
+    --color-tag-yellow: --theme(--color-tag-yellow inline);
+    --color-tag-green: --theme(--color-tag-green inline);
+    --color-tag-teal: --theme(--color-tag-teal inline);
+    --color-tag-blue: --theme(--color-tag-blue inline);
+    --color-tag-purple: --theme(--color-tag-purple inline);
+    --color-tag-pink: --theme(--color-tag-pink inline);
+    --color-tag-gray: --theme(--color-tag-gray inline);
+    --color-chart-5: --theme(--color-chart-5 inline);
+    --color-chart-4: --theme(--color-chart-4 inline);
+    --color-chart-3: --theme(--color-chart-3 inline);
+    --color-chart-2: --theme(--color-chart-2 inline);
+    --color-chart-1: --theme(--color-chart-1 inline);
+    --color-ring: --theme(--color-ring inline);
+    --color-marker: --theme(--color-marker inline);
+    --color-selection: --theme(--color-selection inline);
+    --color-selection-foreground: --theme(--color-selection-foreground inline);
+    --color-input: --theme(--color-input inline);
+    --color-border: --theme(--color-border inline);
+    --color-warning: --theme(--color-warning inline);
+    --color-success: --theme(--color-success inline);
+    --color-destructive: --theme(--color-destructive inline);
+    --color-accent-foreground: --theme(--color-accent-foreground inline);
+    --color-accent: --theme(--color-accent inline);
+    --color-muted-foreground: --theme(--color-muted-foreground inline);
+    --color-muted: --theme(--color-muted inline);
+    --color-secondary-foreground: --theme(--color-secondary-foreground inline);
+    --color-secondary: --theme(--color-secondary inline);
+    --color-primary-foreground: --theme(--color-primary-foreground inline);
+    --color-primary: --theme(--color-primary inline);
+    --color-popover-foreground: --theme(--color-popover-foreground inline);
+    --color-popover: --theme(--color-popover inline);
+    --color-card-foreground: --theme(--color-card-foreground inline);
+    --color-card: --theme(--color-card inline);
+    --color-foreground: --theme(--color-foreground inline);
+    --color-background: --theme(--color-background inline);
+    --color-ground: --theme(--color-ground inline);
+    --color-terminal-background: --theme(--color-terminal-background inline);
+    --color-terminal-foreground: --theme(--color-terminal-foreground inline);
+    --color-terminal-cursor: --theme(--color-terminal-cursor inline);
+    --color-terminal-selection: --theme(--color-terminal-selection inline);
+    --color-ansi-black: --theme(--color-ansi-black inline);
+    --color-ansi-red: --theme(--color-ansi-red inline);
+    --color-ansi-green: --theme(--color-ansi-green inline);
+    --color-ansi-yellow: --theme(--color-ansi-yellow inline);
+    --color-ansi-blue: --theme(--color-ansi-blue inline);
+    --color-ansi-magenta: --theme(--color-ansi-magenta inline);
+    --color-ansi-cyan: --theme(--color-ansi-cyan inline);
+    --color-ansi-white: --theme(--color-ansi-white inline);
+    --color-ansi-bright-black: --theme(--color-ansi-bright-black inline);
+    --color-ansi-bright-red: --theme(--color-ansi-bright-red inline);
+    --color-ansi-bright-green: --theme(--color-ansi-bright-green inline);
+    --color-ansi-bright-yellow: --theme(--color-ansi-bright-yellow inline);
+    --color-ansi-bright-blue: --theme(--color-ansi-bright-blue inline);
+    --color-ansi-bright-magenta: --theme(--color-ansi-bright-magenta inline);
+    --color-ansi-bright-cyan: --theme(--color-ansi-bright-cyan inline);
+    --color-ansi-bright-white: --theme(--color-ansi-bright-white inline);
+    --radius-sm: --theme(--radius-sm inline);
+    --radius-md: --theme(--radius-md inline);
+    --radius-lg: --theme(--radius-lg inline);
+    --radius-xl: --theme(--radius-xl inline);
+    --radius-2xl: --theme(--radius-2xl inline);
+    --radius-3xl: --theme(--radius-3xl inline);
+    --radius-4xl: --theme(--radius-4xl inline);
+    --default-font-family: --theme(--default-font-family inline);
+    --default-mono-font-family: --theme(--default-mono-font-family inline);
+    /* biome-ignore-end lint/correctness/noMissingVarFunction: --theme() takes a token's name */
+    --link: initial;
+  }
+}
+
+/* A root of its own is drawn as <body> is, from its own tokens: inherited
+   instead, its text would take the colour, face and size worked out from the
+   page's tokens on <body> and <html>, and the page's ground would show
+   through it. In the base layer, so a class on the root (bg-transparent)
+   still wins. */
+@layer base {
+  [data-orz-theme-root]:where([data-style]) {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+}
+
 /* CJK text takes its own language's face: one face for every language would
    draw Chinese with Japanese glyph shapes. None is shipped; the system's, or
    the app's own, fills in. A nested [lang] element re-reads the stack, which
@@ -314,14 +557,18 @@
 }
 
 /* Depth. Not in @theme: Tailwind writes a --shadow-* theme value into the
-   utility itself, where a [data-style] rule could not reach it. */
+   utility itself, where a [data-style] rule could not reach it. A root of
+   its own sets them again, and .dark after it, so they follow the nearest
+   root's scheme rather than the page's. */
 @layer theme {
-  :root {
+  :root,
+  [data-orz-theme-root]:where([data-style]) {
     /* Each layer casts a light offset shadow beside its 1px rule: a sharp
        drop right under its edge and a soft spread below that, each layer up
        dropping further. Mixed from the page's own colour toward black, which
        keeps its hue, so a tinted page's shadows never turn grey. Worked out
-       here, from the page's background: a subtree themed apart keeps them. */
+       here, from the root's background: a surface that hands its colour down
+       as --background keeps them. */
     --shadow-tint: color-mix(in oklab, var(--background) 25%, #000);
     /* The page's own colour, kept where a surface hands its colour down as
        --background: what is sunk through a surface to the page, a board's
