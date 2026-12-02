@@ -80,13 +80,14 @@ function Comment({
                   {verb}
                 </span>
               )}
-              {/* In the title, a header part: where a style runs the card's
-                  frame through the header, it breaks around the parts only. */}
+            </CardTitle>
+            {/* In the action, a header part, so a style that runs the card's
+                frame through the header breaks it around the badge; out of
+                the title, which names the article, so the name reads alone. */}
+            <CardAction className="gap-2 text-muted-foreground text-ui-sm">
               {author === PULL_REQUEST.author && (
                 <Badge variant="outline">Author</Badge>
               )}
-            </CardTitle>
-            <CardAction className="text-muted-foreground text-ui-sm">
               <Timestamp value={at} />
             </CardAction>
           </CardHeader>
