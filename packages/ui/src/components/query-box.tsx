@@ -206,6 +206,9 @@ function lineOf<C>(line: RecognizedLine<C>): string {
   return [`/${line.command.name}`, ...line.words.map((w) => w.raw)].join(" ");
 }
 
+/** A reason as the status line says it: a sentence, ending in a stop. */
+const sentence = (text: string) => (/[.?!]$/.test(text) ? text : `${text}.`);
+
 /**
  * Why a line that starts with a slash runs nothing, or null for one that
  * runs, and for a bare slash, which asks nothing yet. A line that names no
@@ -220,7 +223,9 @@ function commandRefusal<C>(
 ): string | null {
   if (recognized !== null) {
     return recognized.compiled === null
-      ? (recognized.reason ?? `/${recognized.command.name} runs nothing here`)
+      ? sentence(
+          recognized.reason ?? `/${recognized.command.name} runs nothing here`,
+        )
       : null;
   }
   const line = value.trim();
@@ -233,16 +238,16 @@ function commandRefusal<C>(
       registry.commands.map((c) => c.name),
     );
     return near === null
-      ? `No command /${name}`
-      : `No command /${name} (did you mean /${near}?)`;
+      ? `No command /${name}.`
+      : `No command /${name}. Did you mean /${near}?`;
   }
   const required = command.args.find((arg) => !arg.optional);
   if (line === `/${name}` && required !== undefined) {
-    return `/${name}: missing <${required.name}>`;
+    return `Type a <${required.name}> after /${name}.`;
   }
   return command.args.length === 0
-    ? `/${name}: takes no argument`
-    : `/${name}: too many arguments`;
+    ? `/${name} takes no argument.`
+    : `Too many arguments for /${name}.`;
 }
 
 /**
@@ -556,9 +561,10 @@ export function QueryBox<R, C = never>({
   /**
    * For a box with no query of its own, one that only goes to what it
    * offers: while a word is typed and there are rows, the first is
-   * highlighted, so Enter takes it. An empty box, or one waiting after a
-   * space for the next word, highlights nothing, and Up stops at the first
-   * row rather than going back past it.
+   * highlighted, so Enter takes it. Never a command the word found, which
+   * runs only once aimed at. An empty box, or one waiting after a space for
+   * the next word, highlights nothing, and Up stops at the top row rather
+   * than going back past it.
    */
   highlightFirst?: boolean;
   /** Reads a value that starts with a slash as a command line. */
@@ -621,10 +627,16 @@ export function QueryBox<R, C = never>({
   // compiles to nothing, and is no answer to the word.
   const commandRows: BoxRow<R, C>[] = [];
   if (commands !== undefined) {
+    // Two lines that say they do the same (`/touch`, `/sizes touch`) are
+    // one offer, the first and shortest.
+    const said = new Set<string>();
     for (const found of wordCommands) {
       if (commandRows.length === WORD_COMMANDS) break;
       const line = recognizeCommandLine(found.line, commands, providers);
       if (line?.compiled == null) continue;
+      const summary = line.command.summarize(line.args);
+      if (said.has(summary)) continue;
+      said.add(summary);
       commandRows.push({
         kind: "command",
         line,
@@ -677,12 +689,15 @@ export function QueryBox<R, C = never>({
   // is aimed at yet.
   // A bare slash is no word: it asks which commands there are.
   const typed = /\S*$/.exec(value.slice(0, position.caret))?.[0] ?? "";
+  // Never a command a word found: Enter on a row nobody aimed at goes
+  // somewhere, and does not change everything on the strength of a word
+  // typed before the results came in.
+  const firstFound = rows.findIndex((row) => row.kind !== "command");
   const first =
     highlightFirst &&
-    rows.length > 0 &&
     typed !== "" &&
     !(typed === "/" && commands !== undefined && value.startsWith("/"))
-      ? 0
+      ? firstFound
       : NONE;
   const aimed =
     highlightKey === null
@@ -840,6 +855,7 @@ export function QueryBox<R, C = never>({
 
   /** Says in the status line why a command did not run. */
   const refuse = (why: string) => {
+    why = sentence(why);
     setRefusal(why);
     setDismissed(false);
   };
@@ -884,7 +900,14 @@ export function QueryBox<R, C = never>({
         return;
       }
       accept(apply);
-      if (whole) refuse(commandRefusal(apply.value, commands, whole) ?? "");
+      // A command's own row already says why it runs nothing.
+      if (
+        whole &&
+        chosen?.kind === "completion" &&
+        chosen.row.icon !== "command"
+      ) {
+        refuse(commandRefusal(apply.value, commands, whole) ?? "");
+      }
       return;
     }
     // A past command runs again, as a past query is searched again.
@@ -982,9 +1005,9 @@ export function QueryBox<R, C = never>({
       setHighlight(Math.min(hl + 1, rows.length - 1));
     } else if (e.key === "ArrowUp") {
       // Back past the first row is back to nothing selected, which is where
-      // the box started and what Enter means by default; where the first row
-      // is what Enter means, it stays there.
-      setHighlight(Math.max(hl - 1, first));
+      // the box started and what Enter means by default; where a row is what
+      // Enter means, Up stops at the top row instead.
+      setHighlight(Math.max(hl - 1, first === NONE ? NONE : 0));
     } else if (e.key === "Home") {
       // While the panel is open the keys walk it, as in any listbox; with
       // it closed they move the caret as usual.
@@ -1074,6 +1097,20 @@ export function QueryBox<R, C = never>({
       );
     }
     const Icon = COMPLETION_ICON[row.row.icon];
+    // A command that takes nothing and would run nothing says why in place
+    // of what it is set to, before it is asked.
+    const unrunnable =
+      row.row.icon === "command" && commands !== undefined
+        ? recognizeCommandLine(row.row.apply.value, commands, providers)
+        : null;
+    const blocked =
+      unrunnable != null && unrunnable.compiled == null
+        ? (commandRefusal(
+            row.row.apply.value,
+            commands as CommandRegistry<C>,
+            unrunnable,
+          ) ?? undefined)
+        : undefined;
     const drawn =
       row.row.value === undefined ? undefined : renderValue?.(row.row.value);
     return (
@@ -1084,7 +1121,9 @@ export function QueryBox<R, C = never>({
         type="button"
         key={rowKey(row)}
         {...option}
-        onClick={() => accept(row.row.apply)}
+        // As Enter: a row that leaves a whole command runs it.
+        onClick={() => choose(row)}
+        {...(blocked === undefined ? {} : { "aria-disabled": true })}
       >
         {drawn?.leading == null ? (
           <Icon
@@ -1104,9 +1143,9 @@ export function QueryBox<R, C = never>({
         {drawn?.body ?? (
           <span className="truncate font-mono text-ui-sm">{row.row.text}</span>
         )}
-        {row.row.hint !== undefined && (
+        {(blocked ?? row.row.hint) !== undefined && (
           <span className="truncate text-muted-foreground text-ui-sm">
-            {row.row.hint}
+            {blocked ?? row.row.hint}
           </span>
         )}
         {drawn?.trailing != null && (

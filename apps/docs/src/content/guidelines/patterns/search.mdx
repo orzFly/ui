@@ -147,8 +147,12 @@ one value to save.
   in. Enter with nothing highlighted runs the line as typed, or says in the panel why it cannot
   and leaves the box as it was.
 - A word typed without the slash names its commands too: `dark` offers `/dark`, `dracula` offers
-  `/theme dracula`. They come under `commandsLabel` after the app's rows, and only those that
-  would run.
+  `/theme dracula`. They come under `commandsLabel` after the app's rows, only those that would
+  run, and a line two of them would spell alike (`/touch`, `/sizes touch`) once. A click, or an
+  arrow and Enter, runs one; `highlightFirst` never lands on one, so a word and Enter goes
+  somewhere rather than changing everything.
+- A command that takes no value and would run nothing says why in place of what it is set to, in
+  the list the slash opens: `/dark` under a theme with no dark palette.
 - Record a command in `onCommand`, as the line it is given (`/theme dracula`), whichever way it
   came: typed, picked, found by a word, or a past one picked again. A command that did not run is
   not recorded. Past commands are drawn as commands.
@@ -170,8 +174,8 @@ highlighted still finishes the word being typed, and only that.
 
 Where the words typed are a search rather than a reference, a site's search of its pages say, give
 the box `highlightFirst`: while a word is typed the first row is highlighted, and Enter goes there.
-Up stops at the first row; an empty box, and one waiting after a space for the next word,
-highlights nothing.
+Up stops at the top row; an empty box, and one waiting after a space for the next word,
+highlights nothing, and neither does a command a word found ([Commands](#commands)).
 
 Enter with no row highlighted still reaches `onSubmit`, `from: "input"`, since a pasted reference
 names a place before any row has had time to offer it. Look it up with `busy` set

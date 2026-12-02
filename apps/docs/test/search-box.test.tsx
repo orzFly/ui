@@ -169,7 +169,7 @@ describe("the header's box", () => {
     await press(box, "Enter");
     expect(
       document.querySelector("[data-slot=query-status]")?.textContent,
-    ).toBe("No command /thme (did you mean /theme?)");
+    ).toBe("No command /thme. Did you mean /theme?");
     expect(localStorage.getItem(HISTORY_KEY)).toBeNull();
   });
 

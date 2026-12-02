@@ -1,6 +1,7 @@
 import {
   type CompiledQuerySchema,
   type CompletionValue,
+  createCommandRegistry,
   defineQuerySchema,
   type ValueProviders,
 } from "@orz/query";
@@ -1825,7 +1826,7 @@ describe("QueryBox · commands", () => {
     box.key("Enter");
     expect(onCommand).not.toHaveBeenCalled();
     expect(box.input.value).toBe("/theme ");
-    expect(box.status()).toBe("/theme: missing <theme>");
+    expect(box.status()).toBe("Type a <theme> after /theme.");
   });
 
   it("says why an argument that names nothing cannot run", () => {
@@ -1835,7 +1836,7 @@ describe("QueryBox · commands", () => {
     box.key("Enter");
     expect(onCommand).not.toHaveBeenCalled();
     expect(box.input.value).toBe("/theme zzz");
-    expect(box.status()).toBe('/theme: nothing named "zzz"');
+    expect(box.status()).toBe('/theme: nothing named "zzz".');
     box.type("/theme zzzz");
     expect(box.status()).toBeUndefined();
   });
@@ -1853,7 +1854,7 @@ describe("QueryBox · commands", () => {
     const box = mountCommands({ onCommand: vi.fn() });
     box.type("/thme");
     box.key("Enter");
-    expect(box.status()).toBe("No command /thme (did you mean /theme?)");
+    expect(box.status()).toBe("No command /thme. Did you mean /theme?");
   });
 
   it("does nothing for a bare slash", () => {
@@ -1901,6 +1902,11 @@ describe("QueryBox · commands", () => {
     expect(group?.querySelector('[role="option"]')?.textContent).toBe(
       "/theme draculatheme dracula",
     );
+    // Not preselected: a word typed is no aim at a command.
+    expect(
+      box.options().map((o) => o.getAttribute("aria-selected")),
+    ).not.toContain("true");
+    box.key("ArrowDown");
     box.key("Enter");
     expect(onCommand).toHaveBeenCalledWith(
       { kind: "theme", theme: "dracula" },
@@ -1912,9 +1918,105 @@ describe("QueryBox · commands", () => {
     const onCommand = vi.fn();
     const box = mountCommands({ onCommand });
     box.type("dark");
+    box.key("ArrowDown");
     box.key("Tab");
     expect(box.input.value).toBe("/dark");
     expect(onCommand).not.toHaveBeenCalled();
+  });
+
+  it("runs a whole command on a click, as on Enter", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/");
+    const dark = box
+      .options()
+      .find((o) => o.textContent?.startsWith("/dark")) as HTMLElement;
+    fireEvent.click(dark);
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "mode", mode: "dark" },
+      "/dark",
+    );
+    box.type("/theme ");
+    const nord = box
+      .options()
+      .find((o) => o.textContent?.startsWith("nord")) as HTMLElement;
+    fireEvent.click(nord);
+    expect(onCommand).toHaveBeenLastCalledWith(
+      { kind: "theme", theme: "nord" },
+      "/theme nord",
+    );
+  });
+
+  it("says beside a command that takes nothing why it would run nothing", () => {
+    const registry = createCommandRegistry<LookCommand>([
+      ...LOOK.commands.filter((c) => c.name !== "dark"),
+      {
+        name: "dark",
+        detail: "Dark mode",
+        args: [],
+        summarize: () => "dark",
+        compile: () => null,
+        invalidReason: () => "This theme has no dark palette.",
+      },
+    ]);
+    const utils = render(
+      <QueryBox<Past, LookCommand>
+        schema={todouSchema}
+        providers={LOOK_PROVIDERS}
+        value="/da"
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        commands={registry}
+        inputProps={{ "aria-label": "Search" }}
+      />,
+    );
+    act(() => (utils.getByLabelText("Search") as HTMLInputElement).focus());
+    const row = utils.container.querySelector('[role="option"]');
+    expect(row?.textContent).toBe("/darkThis theme has no dark palette.");
+    expect(row?.getAttribute("aria-disabled")).toBe("true");
+    // Taken, it runs nothing and says nothing more than the row does.
+    const input = utils.getByLabelText("Search");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(
+      utils.container.querySelector("[data-slot=query-status]"),
+    ).toBeNull();
+  });
+
+  it("offers two lines that do the same once", () => {
+    const registry = createCommandRegistry<LookCommand>([
+      ...LOOK.commands,
+      {
+        name: "dark-mode",
+        detail: "Dark mode",
+        args: [],
+        summarize: () => "dark",
+        compile: () => ({ kind: "mode", mode: "dark" }),
+      },
+    ]);
+    function Box() {
+      const [value, setValue] = useState("");
+      return (
+        <QueryBox<Past, LookCommand>
+          schema={todouSchema}
+          providers={LOOK_PROVIDERS}
+          value={value}
+          onValueChange={setValue}
+          onSubmit={() => {}}
+          commands={registry}
+          inputProps={{ "aria-label": "Search" }}
+        />
+      );
+    }
+    const utils = render(<Box />);
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "dark" } });
+    const lines = [...utils.container.querySelectorAll('[role="option"]')].map(
+      (o) => o.textContent,
+    );
+    // `/dark` and `/dark-mode` both summarize as "dark": one is offered.
+    expect(lines).toEqual(["/darkdark", "/mode darkmode dark"]);
   });
 
   it("offers no command that would change nothing", () => {
