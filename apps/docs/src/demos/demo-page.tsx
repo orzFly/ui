@@ -1,5 +1,4 @@
 import demoApis from "virtual:orz-demo-api";
-import { Badge } from "@orz/ui/components/badge";
 import { ModuleMarker } from "@orz/ui/components/card";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -50,11 +49,6 @@ import { demoFileNames } from "./demo-source.ts";
 
 /** The Storybook pages a demo's files use, worked out from their imports. */
 const apiOf = (route: string) => demoApis[demoDir(route)] ?? [];
-
-/** The packages a demo is built from, read off the Storybook titles of what it uses. */
-const packagesOf = (api: readonly string[]) => [
-  ...new Set(api.map((title) => title.split("/")[0] ?? "")),
-];
 
 /** `/demos/mail/` is the demo in `src/demos/mail/`. */
 export const demoDir = (route: string) => route.split("/").at(-2) ?? "";
@@ -309,40 +303,3 @@ function useFullScreen() {
 
 const pageTitle = (route: string) =>
   pages.find((page) => page.route === route)?.meta.title ?? route;
-
-/** A card for each page under /demos/, from its `meta`. */
-export function DemoGallery() {
-  const demos = pages
-    .filter(({ route }) => route.startsWith("/demos/") && route !== "/demos/")
-    .sort(
-      (a, b) =>
-        (a.meta.order ?? Number.POSITIVE_INFINITY) -
-          (b.meta.order ?? Number.POSITIVE_INFINITY) ||
-        a.meta.title.localeCompare(b.meta.title),
-    );
-  return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {demos.map(({ route, meta }) => (
-        <Link
-          key={route}
-          to={route}
-          className="flex flex-col gap-2 rounded-xl border bg-card p-5 text-card-foreground transition-colors hover:bg-accent"
-        >
-          <span className="font-semibold">{meta.title}</span>
-          {meta.description && (
-            <span className="text-muted-foreground text-ui">
-              {meta.description}
-            </span>
-          )}
-          <span className="mt-auto flex flex-wrap gap-1 pt-2">
-            {packagesOf(apiOf(route)).map((name) => (
-              <Badge key={name} variant="outline" className="font-mono">
-                {name}
-              </Badge>
-            ))}
-          </span>
-        </Link>
-      ))}
-    </div>
-  );
-}
