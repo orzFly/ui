@@ -761,14 +761,12 @@ class Engine {
     const drag = this.drag;
     if (!drag) return;
     const { columns } = this.rules;
-    if (isMove(columns, drag.ids, drag.to)) {
-      // So the copy glides into a place in view, where a column that keeps its own order may
-      // open it out of view.
-      if (columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined)
-        this.showPlace("instant");
-      this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
-    }
-    this.settle();
+    const moves = isMove(columns, drag.ids, drag.to);
+    if (moves) this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
+    // A column that keeps its own order may have opened the place out of view.
+    const sorted =
+      columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined;
+    this.settle(moves && sorted);
   }
 
   private cancel() {
@@ -781,7 +779,7 @@ class Engine {
   }
 
   /** Glides the copy into the open place, then puts the cards back on the board. */
-  private settle() {
+  private settle(reveal = false) {
     const drag = this.drag;
     if (!drag) return;
     if (drag.frame !== undefined)
@@ -796,8 +794,11 @@ class Engine {
         this.rules.setDrag(null);
       }
     };
-    // After the render that puts the open place where the cards land.
+    // After the render that puts the open place where the cards land, which a quick release
+    // can come before.
     requestAnimationFrame(() => {
+      // So the copy glides into a place in view.
+      if (reveal) this.showPlace("instant");
       const slot = this.root?.querySelector<HTMLElement>(
         "[data-slot=board-placeholder]",
       );

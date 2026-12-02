@@ -1229,7 +1229,7 @@ describe("Board column a field orders, scrolled past where cards land", () => {
     expect(scrollTo).toHaveBeenCalledTimes(1);
   });
 
-  it("brings it into view at once on a drop before the rest, then moves the card", async () => {
+  it("brings it into view at once on a drop before the rest, and glides the copy there", async () => {
     const onMove = vi.fn();
     render(<Example onMove={onMove} landsAt={{ doing: 0 }} />);
     const list = listOf("doing");
@@ -1238,14 +1238,19 @@ describe("Board column a field orders, scrolled past where cards land", () => {
     grab("a", 100, 70);
     await pointer("pointermove", 320, 300);
     rest(DWELL_MS / 2);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
     await pointer("pointerup", 320, 300);
+    expect(onMove).toHaveBeenCalledOnce();
+    // In the frame after the release, once the place is drawn where the cards land.
+    rest(20);
     expect(scrollTo).toHaveBeenCalledExactlyOnceWith({
       top: 0,
       behavior: "instant",
     });
-    expect(scrollTo.mock.invocationCallOrder[0]).toBeLessThan(
-      onMove.mock.invocationCallOrder[0] ?? 0,
-    );
+    // Doing's top, scrolled into view: its left edge, and its first card's top.
+    expect(ghost?.style.transform).toBe("translate(212px, 50px)");
   });
 
   it("scrolls nothing when the place is in view, or the column is ordered by hand", async () => {
