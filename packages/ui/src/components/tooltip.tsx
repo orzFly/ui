@@ -25,10 +25,23 @@ function Tooltip({
   return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
 }
 
+/**
+ * With `asChild` the element keeps the slot it, or a trigger around this one,
+ * gives itself: a tooltip names no part, and its slot, handed down as a prop,
+ * would win over one the element's own component sets beneath it (a
+ * `DialogCloseButton`'s `dialog-close`).
+ */
 function TooltipTrigger({
+  asChild,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Trigger>) {
-  return <TooltipPrimitive.Trigger data-slot="tooltip-trigger" {...props} />;
+  return (
+    <TooltipPrimitive.Trigger
+      {...(asChild ? {} : { "data-slot": "tooltip-trigger" })}
+      asChild={asChild}
+      {...props}
+    />
+  );
 }
 
 function TooltipContent({
