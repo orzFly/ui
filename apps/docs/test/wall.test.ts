@@ -19,7 +19,9 @@ import {
   wallShots,
 } from "../scripts/wall.ts";
 import {
+  backgroundPlacement,
   cssUrls,
+  dropShadows,
   escapeXml,
   pageScript,
   rootSelector,
@@ -295,6 +297,43 @@ describe("wall-page", () => {
         `a{background:url("/a.png")} b{mask:url('b.svg')} c{src:url(c.woff2)} d{fill:url(#g)} e{background:url(data:x)}`,
       ),
     ).toEqual(["/a.png", "b.svg", "c.woff2"]);
+  });
+
+  it("reads a filter of drop shadows as SVG's, and nothing else", () => {
+    expect(dropShadows("drop-shadow(rgb(185, 185, 185) 1px 2px 2px)")).toEqual([
+      { color: "rgb(185, 185, 185)", dx: 1, dy: 2, deviation: 2 },
+    ]);
+    expect(
+      dropShadows(
+        "drop-shadow(rgba(0, 0, 0, 0.5) 0px 1px 0px) drop-shadow(red -1px 0px)",
+      ),
+    ).toEqual([
+      { color: "rgba(0, 0, 0, 0.5)", dx: 0, dy: 1, deviation: 0 },
+      { color: "red", dx: -1, dy: 0, deviation: 0 },
+    ]);
+    expect(dropShadows("none")).toBeNull();
+    expect(dropShadows("drop-shadow(red 1px 1px 1px) blur(2px)")).toBeNull();
+  });
+
+  it("places a background picture by its position and size", () => {
+    const box = { width: 13, height: 13 };
+    const tick = { width: 7, height: 7 };
+    expect(backgroundPlacement(box, tick, "50% 50%", "auto")).toEqual({
+      x: 3,
+      y: 3,
+      width: 7,
+      height: 7,
+    });
+    expect(backgroundPlacement(box, tick, "0px 100%", "10px 4px")).toEqual({
+      x: 0,
+      y: 9,
+      width: 10,
+      height: 4,
+    });
+    expect(backgroundPlacement(box, tick, "50% 50%", "contain")).toBeNull();
+    expect(
+      backgroundPlacement(box, tick, "calc(50% + 1px) 0px", "auto"),
+    ).toBeNull();
   });
 
   it("makes one expression of its functions", () => {

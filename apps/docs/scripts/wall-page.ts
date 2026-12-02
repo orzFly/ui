@@ -132,6 +132,57 @@ export function cssUrls(text: string): string[] {
   return found;
 }
 
+/**
+ * A computed `filter` made of drop shadows only, each as SVG's `feDropShadow` takes it; null for
+ * any other filter. The blur length is the standard deviation, as the Filter Effects spec writes
+ * the function out in SVG (unlike box-shadow's blur, which is twice it).
+ */
+export function dropShadows(
+  filter: string,
+): { color: string; dx: number; dy: number; deviation: number }[] | null {
+  const one =
+    /drop-shadow\(\s*((?:rgba?|hsla?|oklch|oklab|lab|lch|color)\([^)]*\)|#[\da-f]+|[a-z]+)\s+(-?[\d.]+)px\s+(-?[\d.]+)px(?:\s+([\d.]+)px)?\s*\)/gi;
+  const found = [...filter.matchAll(one)];
+  if (found.length === 0 || filter.replace(one, "").trim() !== "") return null;
+  return found.map(([, color = "", dx = "0", dy = "0", blur = "0"]) => ({
+    color,
+    dx: Number(dx),
+    dy: Number(dy),
+    deviation: Number(blur),
+  }));
+}
+
+/**
+ * Where a box's one background picture is drawn, from its computed `background-position` and
+ * `background-size` and the picture's own size, in the box the background is placed in; null
+ * for a placement this does not read (`calc()`, keywords, more than one layer).
+ */
+export function backgroundPlacement(
+  box: { width: number; height: number },
+  picture: { width: number; height: number },
+  position: string,
+  size: string,
+): { x: number; y: number; width: number; height: number } | null {
+  let width = picture.width;
+  let height = picture.height;
+  const sized = /^(-?[\d.]+)px (-?[\d.]+)px$/.exec(size.trim());
+  if (sized) {
+    width = Number(sized[1]);
+    height = Number(sized[2]);
+  } else if (!/^auto(?: auto)?$/.test(size.trim())) return null;
+  const at = position.trim().split(/\s+/);
+  if (at.length !== 2) return null;
+  const place = (value: string, room: number) => {
+    const percent = /^(-?[\d.]+)%$/.exec(value);
+    if (percent) return (Number(percent[1]) / 100) * room;
+    const px = /^(-?[\d.]+)px$/.exec(value);
+    return px ? Number(px[1]) : null;
+  };
+  const x = place(at[0] ?? "", box.width - width);
+  const y = place(at[1] ?? "", box.height - height);
+  return x === null || y === null ? null : { x, y, width, height };
+}
+
 /** Text for an XML element's content or an attribute's value. */
 export function escapeXml(text: string): string {
   return text
@@ -310,6 +361,130 @@ async function snapshot({
     pin.height = style.height;
     pin.flex = "none";
     pin.visibility = "hidden";
+  }
+  // WebKit fetches a picture's CSS backgrounds only once it first draws the picture, and often
+  // never draws them after (raymond's ticks); a background that is one SVG, drawn once, goes in
+  // as that SVG, under what the box holds.
+  for (const el of live) {
+    const twin = twinOf.get(el);
+    if (
+      !(el instanceof HTMLElement) ||
+      !(twin instanceof HTMLElement) ||
+      pruned.has(twin) ||
+      !copy.contains(twin)
+    )
+      continue;
+    const style = getComputedStyle(el);
+    const url = /^url\("(data:image\/svg\+xml[^"]*)"\)$/.exec(
+      style.backgroundImage,
+    )?.[1];
+    if (!url || style.backgroundRepeat !== "no-repeat") continue;
+    const comma = url.indexOf(",");
+    const text = url.slice(0, comma).endsWith(";base64")
+      ? atob(url.slice(comma + 1))
+      : decodeURIComponent(url.slice(comma + 1));
+    const drawn = new DOMParser().parseFromString(
+      text,
+      "image/svg+xml",
+    ).documentElement;
+    const own = {
+      width: Number.parseFloat(drawn.getAttribute("width") ?? ""),
+      height: Number.parseFloat(drawn.getAttribute("height") ?? ""),
+    };
+    if (drawn.localName !== "svg" || !(own.width > 0 && own.height > 0))
+      continue;
+    // Placed in the padding box, as an absolute child is; another origin moves it by the edge.
+    const rect = el.getBoundingClientRect();
+    const edge = (side: string) =>
+      Number.parseFloat(style.getPropertyValue(side)) || 0;
+    const padding = {
+      width:
+        rect.width - edge("border-left-width") - edge("border-right-width"),
+      height:
+        rect.height - edge("border-top-width") - edge("border-bottom-width"),
+    };
+    const shift = { x: 0, y: 0, width: 0, height: 0 };
+    if (style.backgroundOrigin === "content-box") {
+      shift.x = edge("padding-left");
+      shift.y = edge("padding-top");
+      shift.width = -shift.x - edge("padding-right");
+      shift.height = -shift.y - edge("padding-bottom");
+    } else if (style.backgroundOrigin === "border-box") {
+      shift.x = -edge("border-left-width");
+      shift.y = -edge("border-top-width");
+      shift.width = -shift.x + edge("border-right-width");
+      shift.height = -shift.y + edge("border-bottom-width");
+    }
+    const at = backgroundPlacement(
+      {
+        width: padding.width + shift.width,
+        height: padding.height + shift.height,
+      },
+      own,
+      style.backgroundPosition,
+      style.backgroundSize,
+    );
+    if (!at) continue;
+    const svg = document.importNode(drawn, true) as unknown as SVGSVGElement;
+    svg.setAttribute("width", String(at.width));
+    svg.setAttribute("height", String(at.height));
+    svg.setAttribute("aria-hidden", "true");
+    svg.style.cssText = `position:absolute;left:${at.x + shift.x}px;top:${at.y + shift.y}px;z-index:-1;pointer-events:none`;
+    twin.style.backgroundImage = "none";
+    twin.style.isolation = "isolate";
+    if (style.position === "static") twin.style.position = "relative";
+    twin.append(svg);
+  }
+  // WebKit draws no CSS filter function on a part of an SVG (mermaid's shadowed nodes), only an
+  // SVG filter: a drop shadow there goes in as one, in sRGB as CSS's is.
+  let shadowed = 0;
+  for (const el of live) {
+    if (!(el instanceof SVGGraphicsElement) || el instanceof SVGSVGElement)
+      continue;
+    const twin = twinOf.get(el);
+    const host = twin?.parentElement?.closest("svg");
+    if (!(twin instanceof SVGElement) || !host || !copy.contains(twin))
+      continue;
+    const shadows = dropShadows(getComputedStyle(el).filter);
+    if (!shadows) continue;
+    // The region as a share of the part's own box: Chrome reads a region in user space against
+    // the parent's, before the part's own transform. A part with no area draws nothing to shade.
+    const bbox = el.getBBox();
+    if (bbox.width === 0 || bbox.height === 0) continue;
+    const pad =
+      Math.max(
+        ...shadows.map(
+          ({ dx, dy, deviation }) =>
+            Math.abs(dx) + Math.abs(dy) + 3 * deviation,
+        ),
+      ) + 1;
+    const ns = "http://www.w3.org/2000/svg";
+    const filter = document.createElementNS(ns, "filter");
+    const id = `wall-shadow-${++shadowed}`;
+    for (const [name, value] of [
+      ["id", id],
+      ["x", -pad / bbox.width],
+      ["y", -pad / bbox.height],
+      ["width", 1 + (2 * pad) / bbox.width],
+      ["height", 1 + (2 * pad) / bbox.height],
+      ["color-interpolation-filters", "sRGB"],
+    ] as const)
+      filter.setAttribute(name, String(value));
+    for (const { color, dx, dy, deviation } of shadows) {
+      const shadow = document.createElementNS(ns, "feDropShadow");
+      shadow.setAttribute("dx", String(dx));
+      shadow.setAttribute("dy", String(dy));
+      shadow.setAttribute("stdDeviation", String(deviation));
+      shadow.setAttribute("flood-color", color);
+      filter.append(shadow);
+    }
+    let defs = [...host.children].find((child) => child.localName === "defs");
+    if (!defs) {
+      defs = document.createElementNS(ns, "defs");
+      host.prepend(defs);
+    }
+    defs.append(filter);
+    twin.style.filter = `url(#${id})`;
   }
   // A box scrolled along shows its content moved by as much.
   for (const el of live) {
@@ -605,6 +780,8 @@ export function pageScript(options: SnapshotOptions): string {
     balanced,
     scopeShadowSelector,
     cssUrls,
+    dropShadows,
+    backgroundPlacement,
     escapeXml,
     snapshot,
   ].map((fn) => fn.toString());

@@ -155,7 +155,9 @@ export function pictureProblems(
   )) {
     if (!/^(?:data:|#)/.test(href ?? "")) problems.push(`loads ${href}`);
   }
-  for (const url of cssUrls(svg)) problems.push(`loads ${url} from its CSS`);
+  // An attribute writes its quotes as &quot;.
+  for (const url of cssUrls(svg.replaceAll("&quot;", '"')))
+    problems.push(`loads ${url} from its CSS`);
   if (/@import\b/.test(svg)) problems.push("imports CSS");
   if (svg.length > MAX_PICTURE_BYTES)
     problems.push(`is ${svg.length} bytes, over ${MAX_PICTURE_BYTES}`);
