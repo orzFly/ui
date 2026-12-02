@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* source(none): Tailwind's own search starts at the Vite root and skips only what git ignores,
+   so in a copy of the tree that is not a git checkout it reads every package in node_modules,
+   gigabytes of them. The site's classes come from the @source lines below. */
+@import "tailwindcss" source(none);
 @import "@orz/ui/styles.css";
 @import "@orz/ui/fonts.css";
 @import "@orz/ui/styles/raymond.css";

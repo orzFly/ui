@@ -1,4 +1,7 @@
-@import "tailwindcss";
+/* source(none): Tailwind's own search starts at the Vite root and skips only what git ignores,
+   so in a copy of the tree that is not a git checkout it reads every package in node_modules,
+   gigabytes of them. The stories' classes come from the @source lines below. */
+@import "tailwindcss" source(none);
 @import "overlayscrollbars/overlayscrollbars.css";
 @import "@orz/ui/styles.css";
 @import "@orz/ui/fonts.css";
@@ -19,5 +22,6 @@
    anyone remembers to add a line here. A glob ending in a directory
    scans nothing, so this one spells out the files. */
 @source "../../../packages/*/src/**/*.{ts,tsx}";
+@source "./";
 @source "../src";
 @source "../../fixtures/src";
