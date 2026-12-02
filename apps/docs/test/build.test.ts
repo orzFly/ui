@@ -8,6 +8,7 @@ import { siteUrl } from "../../../scripts/site.ts";
 import { buildSite } from "../scripts/build.ts";
 import { navOrder, SKILL_PATH } from "../scripts/llms.ts";
 import { closeSearch, searchFiles } from "../scripts/search.ts";
+import { demoPages, PUBLIC_DEMOS, wallShots } from "../scripts/wall.ts";
 import { nav, pages } from "../src/pages.ts";
 import { MOVED } from "../src/redirect.ts";
 import { routeOf } from "../src/routes.ts";
@@ -92,6 +93,32 @@ describe("a build under /ui/", () => {
         page,
       ).toBe(true);
     }
+  });
+
+  it("carries the repository's demo pictures, which /demos/ shows under /ui/", () => {
+    // The build itself takes none: `pnpm build` retakes them once it has ended (wall.ts --site).
+    const shots = wallShots(demoPages());
+    for (const { file } of shots) {
+      const built = readFileSync(join(dist, "demos", file));
+      expect(built.equals(readFileSync(join(PUBLIC_DEMOS, file))), file).toBe(
+        true,
+      );
+    }
+    const html = readFileSync(join(dist, "demos/index.html"), "utf8");
+    const links = [...html.matchAll(/<h2[^>]*><a[^>]*href="([^"]*)"/g)].map(
+      ([, href]) => href,
+    );
+    expect(links.sort()).toEqual(
+      demoPages()
+        .map(({ dir }) => `/ui/demos/${dir}/`)
+        .sort(),
+    );
+    const pictures = [
+      ...html.matchAll(/<(?:img[^>]*\ssrc|source[^>]*\ssrcset)="([^"]*)"/gi),
+    ].map(([, url]) => url);
+    expect(pictures.sort()).toEqual(
+      shots.map(({ file }) => `/ui/demos/${file}`).sort(),
+    );
   });
 
   it("writes no blob: URL into a page", () => {

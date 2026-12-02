@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/build.ts",
+    "build": "node scripts/build.ts && node scripts/wall.ts --site dist",
     "build:package": "node scripts/build-package.ts",
     "wall": "node scripts/wall.ts",
     "preview": "vite preview",
