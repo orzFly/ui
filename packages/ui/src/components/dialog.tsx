@@ -15,6 +15,7 @@ import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
+import { CAPTION_BUTTONS, CAPTION_WORD_BUTTONS } from "./caption.ts";
 import { ModuleMarker } from "./card.tsx";
 import {
   CommandTooltip,
@@ -550,11 +551,11 @@ function DialogTitleBar({
         className={cn(
           "-mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)]",
           "raymond:mx-[calc(var(--spacing)*-4+3px)] raymond:mt-[calc(var(--spacing)*-4+3px)] raymond:min-h-4.5 raymond:touch:min-h-touch raymond:border-b-0 raymond:bg-[linear-gradient(to_right,var(--caption),color-mix(in_oklab,var(--caption),var(--caption-gradient))_60%,var(--caption-gradient))] raymond:py-0 raymond:pr-0.5 raymond:pl-[3px] raymond:font-bold raymond:text-(--caption-foreground) raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:bg-[linear-gradient(to_right,var(--caption-inactive),var(--caption-inactive-gradient))] raymond:in-[[data-slot=dialog-content]:not(:focus-within)]:text-(--caption-inactive-foreground) raymond:[--muted-foreground:currentColor] raymond:[&_[data-slot=module-marker]]:bg-transparent raymond:[&_[data-slot=module-marker]]:text-current raymond:gap-0.5",
-          "raymond:[&_button[data-size^=icon]]:h-3.5 raymond:[&_button[data-size^=icon]]:w-4 raymond:[&_button[data-size^=icon]]:min-w-0 raymond:touch:[&_button[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:[&_button[data-size^=icon]]:bg-(--3d-face) raymond:[&_button[data-size^=icon]]:text-foreground raymond:[&_button[data-size^=icon]]:shadow-raised raymond:[&_button[data-size^=icon]:active]:shadow-pressed raymond:[&_button[data-size^=icon][aria-pressed=true]]:shadow-pressed raymond:[&_button[data-size^=icon]:hover]:bg-(--3d-face) raymond:[&_button[data-size^=icon]:hover]:shadow-raised raymond:[&_button[data-size^=icon]:focus-visible]:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[&_button[data-size^=icon]]:[--focus-offset:-3px] raymond:[&_button[data-size^=icon]_svg]:size-2.5 raymond:[&_button[data-size^=icon]_svg]:stroke-3",
+          `${CAPTION_BUTTONS} raymond:[&_:is(button,a)[data-size^=icon][aria-pressed=true]]:shadow-pressed`,
           // Its buttons with words are raised boxes of the same height, the
           // window text on the face: the caption's white over the light end
           // of its gradient reads at about 2:1. One held on sinks.
-          "raymond:[&_button:not([data-size^=icon])]:h-3.5 raymond:[&_button:not([data-size^=icon])]:min-h-0 raymond:[&_button:not([data-size^=icon])]:px-1 raymond:[&_button:not([data-size^=icon])]:bg-(--3d-face) raymond:[&_button:not([data-size^=icon])]:text-foreground raymond:[&_button:not([data-size^=icon])]:font-normal raymond:[&_button:not([data-size^=icon])]:shadow-raised raymond:[&_button:not([data-size^=icon])]:[--muted-foreground:var(--foreground)] raymond:[&_button:not([data-size^=icon]):hover]:bg-(--3d-face) raymond:[&_button:not([data-size^=icon]):hover]:shadow-raised raymond:[&_button:not([data-size^=icon]):active]:shadow-pressed raymond:[&_button:not([data-size^=icon])[aria-pressed=true]]:shadow-pressed raymond:[&_button:not([data-size^=icon]):focus-visible]:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[&_button:not([data-size^=icon])]:[--focus-offset:-3px] raymond:[&_button:not([data-size^=icon])_svg]:size-3",
+          CAPTION_WORD_BUTTONS,
           // A search field in it is a field on the window colour, lettered
           // and greyed as any field is, not in the caption's white.
           "raymond:[&_[data-slot=toolbar-search-field]]:font-normal raymond:[&_[data-slot=toolbar-search-field]]:text-foreground raymond:[&_[data-slot=toolbar-search-field]]:[--muted-foreground:var(--field-muted-foreground)]",

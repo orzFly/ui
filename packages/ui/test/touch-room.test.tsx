@@ -162,7 +162,7 @@ describe("an icon button's room on touch", () => {
       <Pane purpose="titlebar" data-testid="titlebar" />,
     );
     const room =
-      "raymond:touch:[&_button[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)]";
+      "raymond:touch:[&_:is(button,a)[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)]";
     expect(
       classesOf(container.querySelector("[data-testid=titlebar]") as Element),
     ).toContain(room);
