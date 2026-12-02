@@ -4,20 +4,20 @@ import {
   type InboxThread,
 } from "@orz/fixtures/inbox.ts";
 import { Badge } from "@orz/ui/components/badge";
-import { Checkbox } from "@orz/ui/components/checkbox";
 import {
   FilterMenu,
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
 import { Frame } from "@orz/ui/components/frame";
-import { List, ListItem } from "@orz/ui/components/list";
+import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import {
   ToolbarButton,
   ToolbarItem,
   ToolbarLabel,
 } from "@orz/ui/components/toolbar";
+import { useSelection } from "@orz/ui/hooks/use-selection";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ArchiveIcon,
@@ -39,26 +39,28 @@ const LABELS = [...new Set(THREADS.flatMap((thread) => thread.labels))];
 // then go into the ⋯, as the bar's own width asks.
 export function SelectedThreads() {
   const [threads, setThreads] = useState(THREADS);
-  const [selected, setSelected] = useState<ReadonlySet<string>>(
-    new Set([THREADS[1]?.id ?? ""]),
+  const selection = useSelection(
+    threads.map(({ id }) => id),
+    { defaultSelected: [THREADS[1]?.id ?? ""] },
   );
+  const count = selection.selected.length;
   const [query, setQuery] = useState("");
   // The threads as the menu opened, which a label partly picked goes back to.
   const [opened, setOpened] = useState(threads);
-  const chosen = threads.filter(({ id }) => selected.has(id));
+  const chosen = threads.filter(({ id }) => selection.isSelected(id));
   const anyUnread = chosen.some((thread) => thread.unread);
-  const count = (label: string) =>
+  const labelled = (label: string) =>
     chosen.filter((thread) => thread.labels.includes(label)).length;
   const act = (verb: string) => {
-    toast(
-      `${selected.size} ${selected.size === 1 ? "conversation" : "conversations"} ${verb}`,
-    );
-    setSelected(new Set());
+    toast(`${count} ${count === 1 ? "conversation" : "conversations"} ${verb}`);
+    selection.clear();
   };
   const change = (each: (thread: InboxThread) => Partial<InboxThread>) =>
     setThreads((all) =>
       all.map((thread) =>
-        selected.has(thread.id) ? { ...thread, ...each(thread) } : thread,
+        selection.isSelected(thread.id)
+          ? { ...thread, ...each(thread) }
+          : thread,
       ),
     );
   return (
@@ -66,10 +68,10 @@ export function SelectedThreads() {
       <SelectionBar
         aria-label="Inbox"
         edge="bottom"
-        count={selected.size}
+        count={count}
         total={threads.length}
-        onSelectAll={() => setSelected(new Set(threads.map(({ id }) => id)))}
-        onClear={() => setSelected(new Set())}
+        onSelectAll={selection.toggleAll}
+        onClear={selection.clear}
         idle={
           <ToolbarItem flex minWidth={80}>
             <span className="truncate px-1 font-medium">Inbox</span>
@@ -84,9 +86,11 @@ export function SelectedThreads() {
         </ToolbarButton>
         <FilterMenu
           selection="multiple"
-          selectedIds={LABELS.filter((label) => count(label) === chosen.length)}
+          selectedIds={LABELS.filter(
+            (label) => labelled(label) === chosen.length,
+          )}
           mixedIds={LABELS.filter(
-            (label) => count(label) > 0 && count(label) < chosen.length,
+            (label) => labelled(label) > 0 && labelled(label) < chosen.length,
           )}
           onOpenChange={(open) => {
             if (open) setOpened(threads);
@@ -133,25 +137,12 @@ export function SelectedThreads() {
           </ToolbarLabel>
         </ToolbarButton>
       </SelectionBar>
-      <List purpose="listbox">
+      <List purpose="listbox" selection={selection}>
         <ul>
           {threads.map((thread) => (
-            <ListItem
-              asChild
-              key={thread.id}
-              selected={selected.has(thread.id)}
-            >
+            <ListItem asChild key={thread.id} value={thread.id}>
               <li className="flex min-h-row items-center gap-3 px-3 py-1.5">
-                <Checkbox
-                  checked={selected.has(thread.id)}
-                  onCheckedChange={(on) => {
-                    const next = new Set(selected);
-                    if (on === true) next.add(thread.id);
-                    else next.delete(thread.id);
-                    setSelected(next);
-                  }}
-                  aria-label={`Select “${thread.subject}”`}
-                />
+                <ListItemSelect aria-label={`Select “${thread.subject}”`} />
                 <span
                   className={cn(
                     "min-w-0 flex-1 truncate",

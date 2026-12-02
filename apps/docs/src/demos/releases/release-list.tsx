@@ -1,6 +1,5 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
-import { Checkbox } from "@orz/ui/components/checkbox";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -36,8 +35,10 @@ import {
   TableCell,
   TableHead,
   TableHeader,
+  TableHeadSelect,
   TableRow,
   TableRowLink,
+  TableRowSelect,
 } from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import {
@@ -400,24 +401,21 @@ const NARROW = "@min-[40rem]:hidden";
 
 function ReleaseRow({
   release,
-  selection,
   open,
   counts,
   actions,
 }: {
   release: Release;
-  selection: Selection<string>;
   open: boolean;
   counts: Readonly<Record<string, number>>;
   actions: ListActions;
 }) {
   const { place } = useNavigation();
   const name = `${release.service} ${release.version}`;
-  const selected = selection.isSelected(release.id);
   return (
     <TableRow
+      value={release.id}
       data-release={release.id}
-      data-state={selected ? "selected" : undefined}
       aria-current={open ? "true" : undefined}
       onClick={(event) => {
         const target = event.target as Element;
@@ -428,13 +426,7 @@ function ReleaseRow({
       className="cursor-default"
     >
       <TableCell className="pl-3">
-        <Checkbox
-          checked={selected}
-          onClick={(event) =>
-            selection.toggle(release.id, { extend: event.shiftKey })
-          }
-          aria-label={`Select ${name}`}
-        />
+        <TableRowSelect aria-label={`Select ${name}`} />
       </TableCell>
       <TableCell
         className={cn(
@@ -601,7 +593,7 @@ export function ReleaseTable({
         })).filter((group) => group.rows.length > 0)
       : [{ service: null, rows }];
   return (
-    <Table>
+    <Table selection={selection}>
       <TableHeader className="sticky top-0 z-10">
         <TableRow>
           <TableHead className="w-px pl-3">
@@ -626,7 +618,6 @@ export function ReleaseTable({
         ) : (
           groups.map((group) => {
             const ids = group.rows.map((row) => row.id);
-            const state = selection.groupState(ids);
             return (
               <Fragment key={group.service ?? "all"}>
                 {group.service && (
@@ -637,15 +628,8 @@ export function ReleaseTable({
                       className="pl-3"
                     >
                       <span className="flex items-center gap-2">
-                        <Checkbox
-                          checked={
-                            state === "all"
-                              ? true
-                              : state === "some"
-                                ? "indeterminate"
-                                : false
-                          }
-                          onCheckedChange={() => selection.toggleGroup(ids)}
+                        <TableHeadSelect
+                          keys={ids}
                           aria-label={`Select every ${group.service} release`}
                         />
                         <ServiceBadge service={group.service} />
@@ -660,7 +644,6 @@ export function ReleaseTable({
                   <ReleaseRow
                     key={release.id}
                     release={release}
-                    selection={selection}
                     open={release.id === openId}
                     counts={counts}
                     actions={actions}
