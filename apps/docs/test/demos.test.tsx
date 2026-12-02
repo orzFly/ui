@@ -242,7 +242,11 @@ describe("pull-request", () => {
       container.querySelector("ul[aria-label=Jobs] [aria-current]")
         ?.textContent,
     ).toContain("Build");
-    expect(container.textContent).toContain("build.log");
+    // The log's viewer, and its name with it, draws once its renderer has loaded.
+    await until(
+      () => container.textContent?.includes("build.log") ?? false,
+      "the build job's log",
+    );
   });
 
   // A job and a commit are places on a code host too: an address that names one, opened in a new
