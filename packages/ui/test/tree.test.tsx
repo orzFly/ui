@@ -1449,6 +1449,34 @@ describe("Tree, dragged", () => {
     expect(marked("data-drop-after")).toEqual([2]);
   });
 
+  // A line straddles the edge between two rows; one hanging past the tree's first or last row
+  // made the scroller of a tree that fits scroll by its half.
+  it("draws a line only while a drop has one, and inside the row at the tree's top and bottom", () => {
+    render(renderTree({ onMove: vi.fn(), expanded: OPEN }));
+    for (const index of [0, 10]) {
+      expect(rowAt(index).className.split(/\s+/)).toEqual(
+        expect.arrayContaining([
+          "before:content-none",
+          "data-drop-before:before:content-['']",
+          "data-drop-edge:before:top-0",
+          "after:content-none",
+          "data-drop-after:after:content-['']",
+          "data-drop-edge:after:bottom-0",
+        ]),
+      );
+    }
+    fireDrag("dragStart", item("utils"), data);
+    fireDrag("dragOver", rowAt(10), data, { clientY: y(10, 0.9) });
+    expect(marked("data-drop-after")).toEqual([10]);
+    expect(marked("data-drop-edge")).toEqual([10]);
+    fireDrag("dragOver", rowAt(0), data, { clientY: y(0, 0.1) });
+    expect(marked("data-drop-before")).toEqual([0]);
+    expect(marked("data-drop-edge")).toEqual([0]);
+    fireDrag("dragOver", rowAt(2), data, { clientY: y(2, 0.6) });
+    expect(marked("data-drop-after")).toEqual([2]);
+    expect(marked("data-drop-edge")).toEqual([]);
+  });
+
   it("falls back to into when canDrop takes nothing else", () => {
     const onMove = vi.fn();
     render(

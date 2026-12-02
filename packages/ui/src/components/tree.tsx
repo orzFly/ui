@@ -1683,6 +1683,11 @@ function Tree<T extends TreeNode<T>>({
           "data-drop-inside": !pinned && inside.has(id),
           "data-drop-before": !pinned && id === lineBefore,
           "data-drop-after": !pinned && id === lineAfter,
+          // The line on the tree's top or bottom edge, with no row beyond.
+          "data-drop-edge":
+            !pinned &&
+            ((id === lineBefore && indexOf.get(id) === 0) ||
+              (id === lineAfter && indexOf.get(id) === rows.length - 1)),
           // raymond's highlight leaves the current row for the drop target
           // while a drag has one, as a tree view's does.
           "data-yield": isCurrent && dropInto !== undefined && id !== dropInto,
@@ -1969,9 +1974,14 @@ const TOGGLE =
  * row's upper or lower edge, from where its item starts. raymond fills only
  * the target's label, as a tree view's drop highlight, and draws the line
  * black with a short upright at each end.
+ *
+ * The line straddles the edge between two rows, so it only exists while a
+ * drop has one: a line at rest, even an empty one, would hang past the first
+ * and the last rows and make the scroller of a tree that fits scroll. On the
+ * tree's own first and last edges it stays inside its row.
  */
 const DROP =
-  "data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary raymond:data-drop-inside:bg-transparent raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0 before:pointer-events-none before:absolute before:-top-[3px] before:right-0 before:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] raymond:before:bg-position-[left_center,right_center,center] raymond:before:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-before:before:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))] after:pointer-events-none after:absolute after:-bottom-[3px] after:right-0 after:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] raymond:after:bg-position-[left_center,right_center,center] raymond:after:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-after:after:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))]";
+  "data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary raymond:data-drop-inside:bg-transparent raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0 before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] raymond:before:bg-position-[left_center,right_center,center] raymond:before:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-before:before:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] raymond:after:bg-position-[left_center,right_center,center] raymond:after:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-after:after:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))]";
 
 /** A dragged row's image, off screen; raymond's is its label, highlighted and faint. */
 const DRAG_IMAGE =
