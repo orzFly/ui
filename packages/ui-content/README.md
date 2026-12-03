@@ -555,12 +555,12 @@ link.
   textPreviewHardMaxBytes={10 * 1024 * 1024} // text above this never previews
   imageLook={{ background, smoothing }}      // controlled image look; default: held in memory
   onImageLookChange={(look) => void}
-  state={{ items, index } | { compare, index } | null} // controlled; default: held by the provider
+  state={{ items, index } | { compare, index, solo? } | null} // controlled; default: held by the provider
   onStateChange={(state) => void}            // each opening below it, each page, and null to close
 >
 
-useAttachmentViewer(): { open(items, index), show(file, { previewAnyway }?), openCompare(pairs, index) } | null // null outside a provider
-useViewerCompare(pair, anchor): (() => void) | undefined // a comparison's onOpen, paging the provider's comparisons
+useAttachmentViewer(): { open(items, index), show(file, { previewAnyway }?), openCompare(pairs, index, { solo }?) } | null // null outside a provider
+useViewerCompare(pair, anchor): ((solo?) => void) | undefined // a comparison's onOpen, paging the provider's comparisons, opening on the side shown alone
 useCanPreview(file): boolean   // whether a plain click should open the viewer; never when pending
 useViewHref(file): string      // viewHref(file) ?? file.url ?? ""; file.url ?? "" when pending
 useStoredImageLook(storageKey): [ImageLook, (look: ImageLook) => void]
@@ -771,8 +771,10 @@ side by side, by swipe, by onion skin or by difference. It is a block as any oth
 `ContentFrame` under a `ContentHeader`. `icon` is its marker, an image's by default; `title` its
 name, set in monospace unless `mono={false}`, and "Comparison" where nothing names it, as the viewer
 calls an untitled pair. The modes stand on the header and, short of room, fold to a dropdown of
-the chosen one, then go into its `⋯`. `actions` are the comparison's own commands after them, and
-`onOpen` adds ⤢ and makes each side's picture open the viewer. `CompareModeProvider` switches every
+the chosen one, then go into its `⋯`. Each side's label is a toggle showing that side alone, in
+any mode, until it is pressed again or a mode is chosen (`solo`, `onSoloChange`). `actions` are
+the comparison's own commands after the modes, and `onOpen` adds ⤢ and makes each side's picture
+open the viewer, on the side shown alone if there is one. `CompareModeProvider` switches every
 comparison below it together.
 
 ## Entry points

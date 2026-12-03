@@ -645,8 +645,12 @@ function ImageChanges({ change }: { change: ImageChange }) {
             ? names.after
             : `${names.before} → ${names.after}`
         }
-        onOpen={() =>
-          viewer.onStateChange({ compare: [{ before, after }], index: 0 })
+        onOpen={(solo) =>
+          viewer.onStateChange({
+            compare: [{ before, after }],
+            index: 0,
+            ...(solo && { solo }),
+          })
         }
       />
       <AttachmentViewer

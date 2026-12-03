@@ -102,7 +102,12 @@ export type ViewerSource = FileSource | InlineSource;
  */
 export type AttachmentViewerState =
   | { items: ViewerSource[]; index: number }
-  | { compare: ComparePair[]; index: number };
+  | {
+      compare: ComparePair[];
+      index: number;
+      /** The side the viewer opens showing alone; absent shows both. Read when the viewer opens. */
+      solo?: "before" | "after";
+    };
 
 /**
  * What an opening knows of the item it opens on, from where the reader opened it (a card, say),
@@ -127,8 +132,12 @@ export type AttachmentViewerControls = {
   ): void;
   /** Opens the viewer on one file, paging through the set `group` gives it. */
   show(file: FileSource, options?: AttachmentViewerOpenOptions): void;
-  /** Opens the viewer on `pairs[index]`, paging through `pairs`. */
-  openCompare(pairs: ComparePair[], index: number): void;
+  /** Opens the viewer on `pairs[index]`, paging through `pairs`; `options.solo` opens it on that side alone. */
+  openCompare(
+    pairs: ComparePair[],
+    index: number,
+    options?: { solo?: "before" | "after" | null },
+  ): void;
 };
 
 /** The options of the opening that set the state, for the item it opened on (`openingKey`). */
@@ -272,7 +281,16 @@ export function AttachmentViewerProvider({
     [setState],
   );
   const openCompare = useCallback(
-    (compare: ComparePair[], index: number) => setState({ compare, index }),
+    (
+      compare: ComparePair[],
+      index: number,
+      options?: { solo?: "before" | "after" | null },
+    ) =>
+      setState(
+        options?.solo
+          ? { compare, index, solo: options.solo }
+          : { compare, index },
+      ),
     [setState],
   );
   const value = useMemo(
@@ -900,9 +918,26 @@ export function AttachmentViewer({
   // A comparison's mode carries across paging, shared with the comparisons
   // on the page when a CompareModeProvider holds them all. Its split and
   // opacity carry across paging and modes, and start over at every opening.
+  // So does the side shown alone, which a mode ends, and which an opening
+  // takes from the state.
   const [chosenMode, setMode] = useCompareMode();
   const [cut, setCut] = useState(50);
   const [fade, setFade] = useState(50);
+  const [solo, setSolo] = useState<"before" | "after" | null>(null);
+  // Read in the render that opens a comparison, so no frame shows both
+  // first, and never again while it is open: an app may hand back a new
+  // state object on every render, its `solo` still the opening's. A
+  // document in here opens its comparisons in this viewer while it is open.
+  const comparing = pair !== undefined;
+  const [wasComparing, setWasComparing] = useState(false);
+  if (comparing !== wasComparing) {
+    setWasComparing(comparing);
+    setSolo(
+      comparing && state !== null && "compare" in state
+        ? (state.solo ?? null)
+        : null,
+    );
+  }
   useEffect(() => {
     if (open) return;
     setCut(50);
@@ -1120,6 +1155,7 @@ export function AttachmentViewer({
                     cut={cut}
                     onCut={setCut}
                     fade={fade}
+                    solo={solo}
                   />
                 </ViewerPane>
                 <CompareBar
@@ -1128,6 +1164,8 @@ export function AttachmentViewer({
                   onModeChange={setMode}
                   fade={fade}
                   onFade={setFade}
+                  solo={solo}
+                  onSoloChange={setSolo}
                 />
                 {/* Keyed by page, so a copy's check does not carry over to the next. */}
                 {pair.footer ?? (

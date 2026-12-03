@@ -23,7 +23,7 @@ export function SettingsRedesign() {
           size: after.size,
         }}
         title={`${before.file.name} → ${after.file.name}`}
-        onOpen={() =>
+        onOpen={(solo) =>
           setViewer({
             compare: [
               {
@@ -32,6 +32,7 @@ export function SettingsRedesign() {
               },
             ],
             index: 0,
+            ...(solo && { solo }),
           })
         }
       />

@@ -34,7 +34,8 @@ import { fitWidth, readFonts, useDiagram } from "./use-diagram.ts";
  *
  * Both are drawn at one scale, the wider filling its side. Where that would shrink it below 75%,
  * both are laid out again within the side's width instead, alike: a pair of left-to-right
- * flowcharts turns top to bottom together. The viewer shows them as written.
+ * flowcharts turns top to bottom together. A side shown alone has the whole column, and the two
+ * are laid out to that. The viewer shows them as written.
  *
  * Until both renders are back, and when neither parses, it is the source
  * diff; Source switches to it and back. A side that does not parse shows its
@@ -65,9 +66,16 @@ export function MermaidCompare({
   const old = useDiagram(probe, before);
   const next = useDiagram(probe, after);
   const [showSource, setShowSource] = useState(false);
+  // Held here only so the side's width is read again when it changes: the
+  // comparison need not change size going alone, and its cell does.
+  const [solo, setSolo] = useState<"before" | "after" | null>(null);
   const pending = old === null || next === null;
   const neither = old?.ok === false && next?.ok === false;
-  const sideWidth = useSideWidth(probe, !pending && !neither && !showSource);
+  const sideWidth = useSideWidth(
+    probe,
+    !pending && !neither && !showSource,
+    solo,
+  );
   const shown = useFittedPair(probe, before, after, old, next, sideWidth);
 
   // During render rather than in an effect: the colours have to arrive with
@@ -156,6 +164,8 @@ export function MermaidCompare({
         backdrop="page"
         icon={WorkflowIcon}
         title={title}
+        solo={solo}
+        onSoloChange={setSolo}
         onOpen={open}
         // Given even while there is no Source (as false), so the header is
         // there from the first frame rather than arriving with the drawings.
@@ -199,20 +209,22 @@ function colourPair(
 
 /**
  * The width a side of the comparison has, read off its cell in `MediaCompare`: half the
- * comparison, or all of it once the two stack. Undefined until the sides are drawn.
+ * comparison, or all of it once the two stack or one is shown alone. Undefined until the sides
+ * are drawn.
  */
 function useSideWidth(
   probe: RefObject<HTMLElement | null>,
   drawn: boolean,
+  solo: "before" | "after" | null,
 ): number | undefined {
   const [width, setWidth] = useState<number | undefined>(undefined);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: read again on the commit that shows a side alone or both, whose cell is another
   useLayoutEffect(() => {
     const root = probe.current;
     if (!drawn || root === null) return;
     const read = () => {
-      const cell = root.querySelector<HTMLElement>(
-        "[data-slot=compare-sides] > [data-side]",
-      );
+      // A pane side by side; the stage's, the whole column, for a side alone.
+      const cell = root.querySelector<HTMLElement>("[data-slot=compare-cell]");
       const column = cell === null ? 0 : Math.floor(cell.clientWidth);
       setWidth(column > 0 ? column : undefined);
     };
@@ -222,7 +234,7 @@ function useSideWidth(
     const observer = new ResizeObserver(read);
     observer.observe(root);
     return () => observer.disconnect();
-  }, [probe, drawn]);
+  }, [probe, drawn, solo]);
   return width;
 }
 

@@ -193,7 +193,11 @@ const pairs: ComparePair[] = [
 
 const [state, setState] = useState<AttachmentViewerState | null>(null);
 
-<MediaCompare before={…} after={…} onOpen={() => setState({ compare: pairs, index: 0 })} />
+<MediaCompare
+  before={…}
+  after={…}
+  onOpen={(solo) => setState({ compare: pairs, index: 0, ...(solo && { solo }) })}
+/>
 <AttachmentViewer
   state={state}
   onNavigate={(index) => setState((s) => s && { ...s, index })}
@@ -201,7 +205,7 @@ const [state, setState] = useState<AttachmentViewerState | null>(null);
 />
 
 // Below an AttachmentViewerProvider instead:
-useAttachmentViewer()?.openCompare(pairs, 0);`;
+useAttachmentViewer()?.openCompare(pairs, 0, { solo });`;
 
 const PLAYGROUND = `import { ContentRenderers } from "@orz/ui-content";
 import {
@@ -620,7 +624,11 @@ export const Compare: StoryObj<typeof AttachmentViewerView> = {
               <img src={SETTINGS_PAIR.after.file.url} alt="Settings, v2" />
             ),
           }}
-          onOpen={() => updateArgs({ state: { compare: PAIRS, index: 0 } })}
+          onOpen={(solo) =>
+            updateArgs({
+              state: { compare: PAIRS, index: 0, ...(solo && { solo }) },
+            })
+          }
         />
         <AttachmentViewerView
           state={args.state ?? null}

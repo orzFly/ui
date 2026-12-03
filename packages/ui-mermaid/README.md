@@ -110,10 +110,10 @@ labels with no partner on the other side. Past half the units changed, both side
 since the colour would no longer point at anything.
 
 Both versions are drawn at one scale, the wider filling its side, half the comparison or all of it
-once the two stack. Where that would shrink it below 75%, both are laid out again within the
-side's width, as a narrow column lays out a block's diagram, and alike: where one of two
-left-to-right flowcharts has to turn top to bottom, the other turns with it. The viewer shows the
-two as written, at one zoom.
+once the two stack or one side is shown alone. Where that would shrink it below 75%, both are laid
+out again within the side's width, as a narrow column lays out a block's diagram, and alike: where
+one of two left-to-right flowcharts has to turn top to bottom, the other turns with it. The viewer
+shows the two as written, at one zoom.
 
 `labels` defaults to Before and After, and `title` names the header, after the diagram's marker.
 Until both renders are back, and when neither parses, the comparison is `@orz/ui-code`'s
@@ -121,8 +121,9 @@ Until both renders are back, and when neither parses, the comparison is `@orz/ui
 parse shows the parser's message and its source. Within an `AttachmentViewerProvider`, either
 picture, or the header's **Open in the viewer**, opens both in the viewer as drawings at one zoom, left and right,
 or one above the other in a viewer as narrow as a page on which the comparison stacks, paging
-through the provider's other comparisons. The viewer's footer names the diagrams' type, both when
-the two versions differ in it, and copies either version's source.
+through the provider's other comparisons; a side shown alone opens alone there too. The viewer's
+footer names the diagrams' type, both when the two versions differ in it, and copies either
+version's source.
 
 ## Theme
 

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { type ReactNode, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CompareSet } from "../../src/attachment/compare-set.tsx";
 import {
   AttachmentViewer,
   AttachmentViewerProvider,
@@ -38,9 +39,12 @@ const PAIRS = { a: pair("a.png"), b: pair("b.png"), c: pair("c.png") };
 function Comparison({
   name,
   value = PAIRS[name as keyof typeof PAIRS] ?? pair(`${name}.png`),
+  solo = null,
 }: {
   name: string;
   value?: ComparePair | null;
+  /** The side shown alone as it is opened. */
+  solo?: "before" | "after" | null;
 }) {
   const anchor = useRef<HTMLDivElement>(null);
   const open = useViewerCompare(value, anchor);
@@ -49,7 +53,7 @@ function Comparison({
       <button
         type="button"
         data-opens={open === undefined ? "no" : "yes"}
-        onClick={open}
+        onClick={() => open?.(solo)}
       >
         {name}
       </button>
@@ -166,6 +170,50 @@ describe("useViewerCompare", () => {
     });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
+
+  it("hands openCompare the side shown alone, and none when given none", () => {
+    const openCompare = vi.fn();
+    function Probe() {
+      const anchor = useRef<HTMLDivElement>(null);
+      const open = useViewerCompare(PAIRS.a, anchor);
+      return (
+        <div ref={anchor}>
+          <button type="button" onClick={() => open?.("after")}>
+            alone
+          </button>
+          <button type="button" onClick={() => open?.()}>
+            both
+          </button>
+        </div>
+      );
+    }
+    render(
+      <CompareSet openCompare={openCompare}>
+        <Probe />
+      </CompareSet>,
+    );
+    fireEvent.click(opener("alone"));
+    expect(openCompare).toHaveBeenLastCalledWith([PAIRS.a], 0, {
+      solo: "after",
+    });
+    fireEvent.click(opener("both"));
+    expect(openCompare.mock.lastCall?.[2]?.solo).toBeUndefined();
+  });
+
+  it("writes the side shown alone into the state it opens", () => {
+    const onStateChange = vi.fn();
+    render(
+      <AttachmentViewerProvider state={null} onStateChange={onStateChange}>
+        <Comparison name="a" solo="after" />
+      </AttachmentViewerProvider>,
+    );
+    fireEvent.click(opener("a"));
+    expect(onStateChange).toHaveBeenCalledWith({
+      compare: [PAIRS.a],
+      index: 0,
+      solo: "after",
+    });
+  });
 });
 
 describe("useViewerCompare in the viewer's body", () => {
@@ -210,6 +258,29 @@ describe("useViewerCompare in the viewer's body", () => {
     expect(screen.getByText("2 / 2")).toBeTruthy();
     next();
     expect(title()).toBe("x.png");
+  });
+
+  it("shows the side alone that a document's comparison opens on", () => {
+    const solo: ContentRenderer = {
+      ...doc,
+      Component: () => <Comparison name="x" solo="before" />,
+    };
+    render(
+      <ContentRenderers renderers={[solo]}>
+        <AttachmentViewerProvider>
+          <Open />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    fireEvent.click(opener("open"));
+    fireEvent.click(opener("x"));
+    expect(title()).toBe("x.png");
+    const shown = [
+      ...document.querySelectorAll<HTMLElement>(
+        '[data-slot="compare-layer"]:not([inert])',
+      ),
+    ].map((layer) => layer.dataset.side);
+    expect(shown).toEqual(["before"]);
   });
 
   it("opens nothing in a viewer no provider holds", () => {

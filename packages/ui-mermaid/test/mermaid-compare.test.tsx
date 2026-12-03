@@ -320,6 +320,81 @@ describe("MermaidCompare", () => {
         dialog.querySelector('g.pele-node[data-id="queue"][data-change=added]'),
       ).not.toBeNull();
     });
+
+    describe("with a side shown alone", () => {
+      // A pane side by side is the narrow cell; the stage's cell, round a
+      // side alone, has the whole column: 1000px less the padding.
+      beforeEach(() => {
+        vi.spyOn(
+          HTMLElement.prototype,
+          "clientWidth",
+          "get",
+        ).mockImplementation(function (this: HTMLElement) {
+          return this.matches('[data-slot="compare-cell"]:not([data-side])')
+            ? 976
+            : 482;
+        });
+        vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+          600,
+        );
+      });
+      const label = (root: ParentNode, which: "before" | "after") =>
+        root.querySelector<HTMLElement>(
+          `[data-slot="compare-label"][data-side="${which}"]`,
+        ) as HTMLElement;
+
+      it("lays both out again to the whole column", async () => {
+        const container = mount(
+          <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />,
+        );
+        await waitFor(() => expect(drawn(container)).toHaveLength(2));
+        for (const [width = 0, height = 0] of shapes(container))
+          expect(height).toBeGreaterThan(width);
+        const after = label(container, "after");
+        expect(after.tagName).toBe("BUTTON");
+        expect(after.getAttribute("aria-pressed")).toBe("false");
+        fireEvent.click(after);
+        expect(label(container, "after").getAttribute("aria-pressed")).toBe(
+          "true",
+        );
+        await waitFor(() => {
+          for (const [width = 0, height = 0] of shapes(container))
+            expect(width).toBeGreaterThan(height);
+        });
+      });
+
+      it("opens the viewer from the stage on that side alone, as written", async () => {
+        const onStateChange = vi.fn();
+        const container = mount(
+          <AttachmentViewerProvider onStateChange={onStateChange}>
+            <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />
+          </AttachmentViewerProvider>,
+        );
+        await waitFor(() => expect(drawn(container)).toHaveLength(2));
+        fireEvent.click(label(container, "after"));
+        fireEvent.click(
+          container.querySelector(
+            '[data-slot="compare-stage"] > button[data-slot="compare-box"]',
+          ) as HTMLElement,
+        );
+        expect(onStateChange).toHaveBeenLastCalledWith(
+          expect.objectContaining({ index: 0, solo: "after" }),
+        );
+        const dialog = await screen.findByRole("dialog");
+        for (const [width = 0, height = 0] of shapes(dialog))
+          expect(width).toBeGreaterThan(height);
+        expect(
+          [
+            ...dialog.querySelectorAll<HTMLElement>(
+              '[data-slot="compare-layer"]:not([inert])',
+            ),
+          ].map((layer) => layer.dataset.side),
+        ).toEqual(["after"]);
+        expect(label(dialog, "after").getAttribute("aria-pressed")).toBe(
+          "true",
+        );
+      });
+    });
   });
 
   it("opens nothing outside a viewer", async () => {

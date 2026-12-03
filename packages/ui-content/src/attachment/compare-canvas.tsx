@@ -141,8 +141,8 @@ type Hover = { pane: number; x: number; y: number };
  * same view: two images left and right or one above the other, whichever
  * draws them larger, and a drawing left and right unless the canvas rests
  * as narrow as a page where `MediaCompare` stacks its sides; the overlay
- * modes stack both in one. Mount it keyed by the pair, as ImageCanvas is by
- * its image.
+ * modes stack both in one, as does a side shown alone, the other unseen.
+ * Mount it keyed by the pair, as ImageCanvas is by its image.
  */
 export function CompareCanvas({
   pair,
@@ -158,10 +158,17 @@ export function CompareCanvas({
   cut,
   onCut,
   fade,
+  solo,
 }: {
   pair: ComparePair;
   /** The pair's mode, from `pairMode`. */
   mode: CompareMode;
+  /**
+   * The side shown alone: one pane, both sides in it under the one view and
+   * the other unseen, so trading them keeps the zoom and the position. Null
+   * draws the mode.
+   */
+  solo: "before" | "after" | null;
   maximized: boolean;
   toolbar: ContentTitleBarSlot;
   look: ImageLook;
@@ -177,7 +184,10 @@ export function CompareCanvas({
   fade: number;
 }) {
   const isDrawn = drawn(pair);
-  const twoUp = mode === "2up";
+  const twoUp = mode === "2up" && solo === null;
+  // What the mode draws over the two: nothing while one is shown alone.
+  const shown = solo === null ? mode : null;
+  const hidden = (which: "before" | "after") => solo !== null && solo !== which;
   const [failed, setFailed] = useState(false);
   const { before, after } = pair;
   const natural = useMemo(
@@ -358,8 +368,12 @@ export function CompareCanvas({
         }
         className={cn(
           "group/stage relative touch-none overflow-hidden select-none",
-          ((!isDrawn && look.background === "black") || mode === "diff") &&
+          ((!isDrawn && look.background === "black") || shown === "diff") &&
             "bg-black",
+          // The shown side's colour along the top, as a pane's.
+          solo !== null &&
+            "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
+          solo !== null && STRIP[solo],
           maximized ? "h-full" : "max-h-(--attachment-pane-height) min-h-24",
           fitted
             ? "cursor-zoom-in"
@@ -404,19 +418,22 @@ export function CompareCanvas({
                 className={cn(
                   "absolute inset-0 overflow-hidden",
                   // `isolation` keeps the blend off the dialog.
-                  mode === "diff" && "isolate",
+                  shown === "diff" && "isolate",
                 )}
               >
-                {mode !== "diff" &&
+                {shown !== "diff" &&
                   checker({ width: natural.w, height: natural.h }, false)}
                 <div
                   data-slot="compare-layer"
                   data-side="before"
+                  aria-hidden={hidden("before") || undefined}
+                  inert={hidden("before")}
                   className={cn(
                     layer,
-                    mode === "swipe" &&
+                    shown === "swipe" &&
                       "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
-                    mode === "diff" && "[&_img]:bg-white",
+                    shown === "diff" && "[&_img]:bg-white",
+                    hidden("before") && "opacity-0",
                   )}
                 >
                   {picture(before, false)}
@@ -424,18 +441,23 @@ export function CompareCanvas({
                 <div
                   data-slot="compare-layer"
                   data-side="after"
+                  aria-hidden={hidden("after") || undefined}
+                  inert={hidden("after")}
                   className={cn(
                     layer,
-                    mode === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
-                    mode === "diff" && "mix-blend-difference [&_img]:bg-white",
+                    shown === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
+                    shown === "diff" && "mix-blend-difference [&_img]:bg-white",
+                    hidden("after") && "opacity-0",
                   )}
-                  style={mode === "onion" ? { opacity: fade / 100 } : undefined}
+                  style={
+                    shown === "onion" ? { opacity: fade / 100 } : undefined
+                  }
                 >
                   {picture(after, false)}
                 </div>
               </div>
             )}
-        {mode === "swipe" && (
+        {shown === "swipe" && (
           <>
             <SwipeHandle
               className="z-4"
@@ -543,8 +565,9 @@ function sideOf(item: CompareItem): CompareSide {
 }
 
 /**
- * Under the canvas: the two sides' tags with the modes between them, and
- * onion skin's opacity or difference's key on a second row.
+ * Under the canvas: the two sides' tags, each a toggle showing its side
+ * alone, with the modes between them, and onion skin's opacity or
+ * difference's key on a second row.
  */
 export function CompareBar({
   pair,
@@ -552,16 +575,23 @@ export function CompareBar({
   onModeChange,
   fade,
   onFade,
+  solo,
+  onSoloChange,
 }: {
   pair: ComparePair;
   mode: CompareMode;
   onModeChange(mode: CompareMode): void;
   fade: number;
   onFade(fade: number): void;
+  /** The side shown alone, or null. */
+  solo: "before" | "after" | null;
+  /** Called by a label's toggle, and with null by a mode pressed while one side is alone. */
+  onSoloChange(solo: "before" | "after" | null): void;
 }) {
   const modes = pairModes(pair);
   const before = sideOf(pair.before);
   const after = sideOf(pair.after);
+  const shown = solo === null ? mode : null;
   const extra =
     "col-span-full flex justify-center text-muted-foreground text-ui-sm";
   return (
@@ -575,12 +605,17 @@ export function CompareBar({
           which="before"
           side={before}
           other={after}
-          className="@max-[40rem]:row-start-2"
+          soloed={solo === "before"}
+          onSoloChange={(pressed) => onSoloChange(pressed ? "before" : null)}
+          className="justify-self-start @max-[40rem]:row-start-2"
         />
         {modes.length > 1 ? (
           <CompareModes
             mode={mode}
-            onModeChange={onModeChange}
+            onModeChange={(next) => {
+              if (solo !== null) onSoloChange(null);
+              onModeChange(next);
+            }}
             overlayable
             modes={modes}
             className="@max-[40rem]:col-span-full @max-[40rem]:row-start-1 @max-[40rem]:justify-self-center"
@@ -592,9 +627,11 @@ export function CompareBar({
           which="after"
           side={after}
           other={before}
+          soloed={solo === "after"}
+          onSoloChange={(pressed) => onSoloChange(pressed ? "after" : null)}
           className="justify-self-end @max-[40rem]:row-start-2"
         />
-        {mode === "onion" && (
+        {shown === "onion" && (
           <div className={extra}>
             <Slider
               min={0}
@@ -607,7 +644,7 @@ export function CompareBar({
             />
           </div>
         )}
-        {mode === "diff" && (
+        {shown === "diff" && (
           <div className={extra}>Unchanged pixels are black.</div>
         )}
       </div>
