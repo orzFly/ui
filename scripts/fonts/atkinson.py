@@ -484,9 +484,13 @@ class Merge:
         # Atkinson's characters past both ranges (≤ ≥ ≠ ∞ ...), but not its few Greek letters:
         # Greek is Noto Sans's, so a Greek word is drawn by one face.
         extras = {c for c in self.atk.cmap if c not in latin and c not in latin_ext and not 0x370 <= c <= 0x3FF}
+        first = (latin | extras | set(ARROWS)) - (noto - everyday)
+        # What both of fontsource's ranges name (ı, Œ, †) goes in latin alone, but a combining
+        # mark in both: a letter and the mark after it are shaped from one file.
+        shared = {c for c in first if not unicodedata.category(chr(c)).startswith("M")}
         return {
-            "latin": (latin | extras | set(ARROWS)) - (noto - everyday),
-            "latin-ext": latin_ext - noto,
+            "latin": first,
+            "latin-ext": latin_ext - noto - shared,
             "rare": noto - everyday,
         }
 

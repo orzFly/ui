@@ -14,8 +14,9 @@ from common import FONTS, SOURCES, google_font
 
 def main():
     os.makedirs(FONTS, exist_ok=True)
+    licence = openmono.build()
     with open(os.path.join(FONTS, "OFL-OpenMono.txt"), "wb") as fh:
-        fh.write(openmono.build())
+        fh.write(licence)
     atkinson.build()
     # One licence for the merged face, so it names both projects whose outlines it holds.
     text = open(google_font(SOURCES["atkinson"]["license"]), encoding="utf-8").read()

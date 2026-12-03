@@ -104,6 +104,11 @@ def cut(data, unicodes, features, name_ids=None, notdef_outline=False):
     subsetter = subset.Subsetter(options)
     subsetter.populate(unicodes=unicodes)
     subsetter.subset(font)
+    # The subsetter keeps every codepoint of a glyph it keeps (⫮ beside ∤, which share one), so
+    # a file would map characters its unicode-range never sends it.
+    for table in font["cmap"].tables:
+        if table.format != 14:
+            table.cmap = {cp: glyph for cp, glyph in table.cmap.items() if cp in unicodes}
     return font
 
 
