@@ -3,6 +3,7 @@ import {
   SegmentedControlItem,
 } from "@orz/ui/components/segmented-control";
 import { Slider } from "@orz/ui/components/slider";
+import { Toggle } from "@orz/ui/components/toggle";
 import { useToolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronsLeftRightIcon, ImageIcon } from "lucide-react";
@@ -553,11 +554,17 @@ export function CompareLabel({
   which,
   side,
   other,
+  soloed = false,
+  onSoloChange,
   className,
 }: {
   which: "before" | "after";
   side: CompareSide;
   other: CompareSide;
+  /** Held down: this side is shown alone. */
+  soloed?: boolean;
+  /** Given, the label is a `Toggle` that shows its side alone; without it, the label is text, as before. */
+  onSoloChange?(soloed: boolean): void;
   className?: string;
 }) {
   // A drawing's natural size can be a fraction (a mermaid viewBox is), but the
@@ -585,15 +592,8 @@ export function CompareLabel({
       value
     );
   };
-  return (
-    <span
-      data-slot="compare-label"
-      data-side={which}
-      className={cn(
-        "inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm leading-none",
-        className,
-      )}
-    >
+  const parts = (
+    <>
       <CompareTick which={which} />
       {/* A version is always short; an author's own tag need not be. */}
       <span
@@ -604,10 +604,48 @@ export function CompareLabel({
         {side.label}
       </span>
       {side.size !== null && (
-        <span className="flex-none font-mono text-muted-foreground text-ui-xs leading-none tabular-nums">
+        <span
+          className={cn(
+            "flex-none font-mono text-ui-xs leading-none tabular-nums",
+            // On a key the key's own ink: the quiet grey holds 4.5:1 on the
+            // page, not on a held key's darker face.
+            onSoloChange === undefined && "text-muted-foreground",
+          )}
+        >
           {dimension("width")}×{dimension("height")}
         </span>
       )}
+    </>
+  );
+  if (onSoloChange !== undefined) {
+    return (
+      <Toggle
+        data-slot="compare-label"
+        data-side={which}
+        pressed={soloed}
+        onPressedChange={onSoloChange}
+        // In the foreground at rest too: a toggle sets its ink only while
+        // held, and the grey of the row it stands in reads as disabled.
+        className={cn(
+          "min-w-0 max-w-full gap-1.5 whitespace-nowrap text-foreground leading-none",
+          className,
+        )}
+      >
+        <span className="sr-only">Show only </span>
+        {parts}
+      </Toggle>
+    );
+  }
+  return (
+    <span
+      data-slot="compare-label"
+      data-side={which}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1.5 whitespace-nowrap text-foreground text-ui-sm leading-none",
+        className,
+      )}
+    >
+      {parts}
     </span>
   );
 }

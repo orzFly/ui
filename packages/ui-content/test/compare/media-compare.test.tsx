@@ -9,6 +9,7 @@ import {
 import { WorkflowIcon } from "lucide-react";
 import { describe, expect, it, vi } from "vitest";
 import {
+  CompareLabel,
   type CompareMode,
   CompareModeProvider,
   CompareModes,
@@ -339,6 +340,67 @@ describe("MediaCompare", () => {
     );
     expect(box?.style.left).toBe("25%");
     expect(box?.style.width).toBe("50%");
+  });
+});
+
+describe("CompareLabel", () => {
+  it("is a toggle given onSoloChange, named for what it shows alone", () => {
+    const onSoloChange = vi.fn();
+    const { rerender } = render(
+      <CompareLabel
+        which="before"
+        side={side("v1", SAME)}
+        other={side("v2", SAME)}
+        onSoloChange={onSoloChange}
+      />,
+    );
+    const key = screen.getByRole("button", { name: "Show only v1 720×400" });
+    expect(key.dataset.slot).toBe("compare-label");
+    expect(key.dataset.side).toBe("before");
+    expect(key.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(key);
+    expect(onSoloChange).toHaveBeenCalledWith(true);
+    rerender(
+      <CompareLabel
+        which="before"
+        side={side("v1", SAME)}
+        other={side("v2", SAME)}
+        soloed
+        onSoloChange={onSoloChange}
+      />,
+    );
+    expect(key.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(key);
+    expect(onSoloChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it("sets the size on a key in the key's own ink", () => {
+    render(
+      <CompareLabel
+        which="after"
+        side={side("v2", SAME)}
+        other={side("v1", SAME)}
+        onSoloChange={() => {}}
+      />,
+    );
+    const size = screen.getByText("720×400");
+    expect(size.className.split(/\s+/)).not.toContain("text-muted-foreground");
+  });
+
+  it("is text, as before, without onSoloChange", () => {
+    render(
+      <CompareLabel
+        which="after"
+        side={side("v2", SAME)}
+        other={side("v1", SAME)}
+      />,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    const label = slot("compare-label");
+    expect(label?.tagName).toBe("SPAN");
+    expect(screen.getByText("720×400").className.split(/\s+/)).toContain(
+      "text-muted-foreground",
+    );
   });
 });
 
