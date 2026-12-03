@@ -263,6 +263,7 @@ export function useScrollInsets({
     const observed = new Set<Element>();
     let observer: ResizeObserver | null = null;
     let pressed: Node | null = null;
+    let last = "";
 
     const watch = (el: Element) => {
       if (observed.has(el)) return;
@@ -305,6 +306,13 @@ export function useScrollInsets({
       const topInset =
         BREATHING_ROOM + edges.top + Math.max(0, overlays - slid);
       bottomInset += edges.bottom;
+      // It measures on every scroll of the visual viewport: a write of the
+      // same padding would have the page's style worked out again for
+      // nothing, all through the scroll. Written again where anything else
+      // took it off.
+      const next = `${topInset}/${bottomInset}`;
+      if (next === last && root.style.scrollPaddingTop !== "") return;
+      last = next;
       root.style.scrollPaddingTop = `${topInset}px`;
       root.style.scrollPaddingBottom = `${bottomInset}px`;
     };

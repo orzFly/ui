@@ -13,13 +13,22 @@ import { type RefObject, useEffect } from "react";
  *
  * A pinch zoom moves the visual viewport too, and there the sticky edges have
  * to stay where the page put them: both values are zero unless the scale is 1.
+ *
+ * An edge less than a pixel in, a CSS pixel or a device pixel, whichever is
+ * more, is zero: no keyboard and no pan is that small. Firefox at a zoom that
+ * is no whole number scrolls the visual viewport by fractions and the layout
+ * viewport by whole device pixels, and the gap between the two, under a
+ * device pixel, changes on every scroll: followed, it shook every sticky
+ * edge on the page through the whole of it.
  */
 export function visualViewportInsets(): { top: number; bottom: number } {
   const vv = window.visualViewport;
   if (vv == null || Math.abs(vv.scale - 1) > 0.01) return { top: 0, bottom: 0 };
+  const least = Math.max(1, 1 / window.devicePixelRatio);
+  const edge = (px: number) => (px < least ? 0 : px);
   return {
-    top: Math.max(0, vv.offsetTop),
-    bottom: Math.max(0, window.innerHeight - vv.height - vv.offsetTop),
+    top: edge(vv.offsetTop),
+    bottom: edge(window.innerHeight - vv.height - vv.offsetTop),
   };
 }
 

@@ -5,6 +5,7 @@ import {
   belowHeader,
   useAutoHideHeader,
   useVisualViewportInsets,
+  VIEWPORT_CHROME_EVENT,
   visualViewportInsets,
 } from "../src/hooks/viewport-chrome.ts";
 
@@ -23,11 +24,18 @@ function stubVisualViewport(state: {
     scale: { get: () => state.scale ?? 1 },
   });
   vi.stubGlobal("visualViewport", vv);
-  return (next: Partial<typeof state>) => {
+  return (
+    next: Partial<typeof state>,
+    type: "resize" | "scroll" = "resize",
+  ) => {
     Object.assign(state, next);
-    vv.dispatchEvent(new Event("resize"));
+    vv.dispatchEvent(new Event(type));
   };
 }
+
+// Firefox at 175% (1.7647), mid-scroll with a wheel: where the visual viewport
+// sat against the layout one, frame after frame (UI-460).
+const SHAKE = [0.083, -0.217, 0.267, 0.1, -0.283, 0.017, 0];
 
 afterEach(() => {
   cleanup();
@@ -59,6 +67,33 @@ describe("visual viewport insets", () => {
     expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
   });
 
+  it("reads an edge less than a pixel in as none", () => {
+    vi.stubGlobal("devicePixelRatio", 1.7647);
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    for (const offsetTop of SHAKE) {
+      move({ offsetTop });
+      expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
+    }
+    // The visual viewport a fraction taller or shorter than the window.
+    move({ offsetTop: 0, height: 713.15 });
+    expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
+  });
+
+  it("reads less than a device pixel as none where that is more than a CSS pixel", () => {
+    // Zoomed out to 80%, one device pixel is 1.25 CSS pixels.
+    vi.stubGlobal("devicePixelRatio", 0.8);
+    stubVisualViewport({ offsetTop: 1.2, height: 714 });
+    expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
+  });
+
+  it("keeps a keyboard's edges to the fraction", () => {
+    vi.stubGlobal("devicePixelRatio", 1.7647);
+    stubVisualViewport({ offsetTop: 300.4, height: 376.6 });
+    const { top, bottom } = visualViewportInsets();
+    expect(top).toBe(300.4);
+    expect(bottom).toBeCloseTo(37, 9);
+  });
+
   it("publishes both edges on <html> and follows the keyboard", () => {
     const move = stubVisualViewport({ offsetTop: 0, height: 714 });
     const view = render(
@@ -77,6 +112,32 @@ describe("visual viewport insets", () => {
 
     view.unmount();
     expect(root.style.getPropertyValue("--vv-top")).toBe("");
+  });
+
+  it("writes nothing while the viewport shakes by less than a pixel, and still follows the keyboard", () => {
+    vi.stubGlobal("devicePixelRatio", 1.7647);
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    render(
+      createElement(() => {
+        useVisualViewportInsets();
+        return null;
+      }),
+    );
+    const writes = vi.spyOn(root.style, "setProperty");
+    const announced = vi.fn();
+    window.addEventListener(VIEWPORT_CHROME_EVENT, announced);
+    for (const offsetTop of SHAKE) move({ offsetTop }, "scroll");
+    expect(writes).not.toHaveBeenCalled();
+    expect(announced).not.toHaveBeenCalled();
+    expect(root.style.getPropertyValue("--vv-top")).toBe("0px");
+    expect(root.style.getPropertyValue("--vv-bottom")).toBe("0px");
+
+    move({ height: 377 });
+    expect(root.style.getPropertyValue("--vv-bottom")).toBe("337px");
+    move({ offsetTop: 300 }, "scroll");
+    expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
+    expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
+    window.removeEventListener(VIEWPORT_CHROME_EVENT, announced);
   });
 });
 

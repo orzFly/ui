@@ -285,6 +285,44 @@ describe("useScrollInsets (T-299)", () => {
     expect(insets()).toEqual({ top: "205px", bottom: "330px" });
   });
 
+  it("leaves the padding alone while the visual viewport shakes by less than a pixel", () => {
+    stubHeights();
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(714);
+    vi.stubGlobal("devicePixelRatio", 1.7647);
+    const state = { offsetTop: 0, height: 714 };
+    const vv = new EventTarget();
+    Object.defineProperties(vv, {
+      offsetTop: { get: () => state.offsetTop },
+      height: { get: () => state.height },
+      scale: { value: 1 },
+    });
+    vi.stubGlobal("visualViewport", vv);
+    const move = (next: Partial<typeof state>) => {
+      Object.assign(state, next);
+      vv.dispatchEvent(new Event("scroll"));
+    };
+    render(createElement(Harness, { composer: "mounted" }));
+    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+
+    // Firefox at 175%, mid-scroll with a wheel (UI-460).
+    const writes = new MutationObserver(() => {});
+    writes.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["style"],
+    });
+    for (const offsetTop of [0.083, -0.217, 0.267, 0.1, -0.283, 0]) {
+      move({ offsetTop });
+    }
+    expect(writes.takeRecords()).toEqual([]);
+    expect(insets()).toEqual({ top: "105px", bottom: "93px" });
+
+    // The keyboard, as the test above has it, still counts.
+    move({ offsetTop: 100, height: 377 });
+    expect(writes.takeRecords()).not.toEqual([]);
+    expect(insets()).toEqual({ top: "205px", bottom: "330px" });
+    writes.disconnect();
+  });
+
   it("takes a slid-away header's share off the top", () => {
     stubHeights();
     document.documentElement.style.setProperty("--header-hide", "57px");
