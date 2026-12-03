@@ -434,6 +434,28 @@ class Merge:
         coords = {w: [xy for _, xy in c] + [(0, 0), (a, 0), (0, 0), (0, 0)] for w, (c, a) in layouts.items()}
         self.variations(name, coords, True, [])
 
+    def blanks(self):
+        """The characters text holds but nothing draws: tab, line feed and carriage return as the
+        space, NULL and every format character of the two ranges (ZWSP, ZWJ, the bidi controls,
+        the BOM) as an empty glyph with no width, the soft hyphen as the hyphen. A browser
+        looks each one up in the font stack like any character, and finding it in no Atkinson
+        file, fetches Noto Sans's latin file, whose range starts at U+0000: WebKit for a line
+        break in running text, Chromium for a soft hyphen or a ZWSP."""
+        cmap = self.atk.cmap
+        latin, latin_ext = self.ranges["latin"], self.ranges["latin-ext"]
+        empty = "blank"
+        self.register(empty, TTGlyphPen(None).glyph(), 0, None, False)
+        self.font["gvar"].variations[empty] = []
+        glyphs = {0x09: cmap[0x20], 0x0A: cmap[0x20], 0x0D: cmap[0x20], 0x00: empty, 0xAD: cmap[0x2D]}
+        for cp in sorted(latin | latin_ext):
+            if cp not in glyphs and cp not in cmap and unicodedata.category(chr(cp)) == "Cf":
+                glyphs[cp] = empty
+        for cp, name in glyphs.items():
+            for table in self.font["cmap"].tables:
+                if table.format in (4, 12) and table.isUnicode():
+                    table.cmap[cp] = name
+        self.report["blanks"] = sorted(glyphs)
+
     def rename(self):
         for rec in self.font["name"].names:
             text = rec.toUnicode()
@@ -469,6 +491,7 @@ class Merge:
                 continue
             self.add_simple(name, {w: self.whole(cp, w) for w in SAMPLES}, cp, mark)
             self.report["noto"].append(cp)
+        self.blanks()
         add_HVAR(self.font)
         self.rename()
         return to_bytes(self.font)

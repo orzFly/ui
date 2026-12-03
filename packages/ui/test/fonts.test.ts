@@ -326,7 +326,7 @@ describe("Atkinson Hyperlegible Next UI", () => {
   };
 
   it.each(styles)(
-    "covers every Latin character Noto Sans's latin and latin-ext files draw, once (%s)",
+    "covers every character Noto Sans's latin and latin-ext rules send their files, once (%s)",
     (style) => {
       const files = ["latin", "latin-ext", "rare"].map((name) =>
         cut(name, style),
@@ -351,12 +351,34 @@ describe("Atkinson Hyperlegible Next UI", () => {
         );
         expect(start).toBeGreaterThanOrEqual(0);
         const missing = charactersOf(noto).filter(
-          (cp) =>
-            range.has(cp) &&
-            !seen.has(cp) &&
-            !/\p{Cc}|\p{Cf}/u.test(String.fromCodePoint(cp)),
+          (cp) => range.has(cp) && !seen.has(cp),
         );
         expect(missing.map((cp) => cp.toString(16))).toEqual([]);
+      }
+    },
+  );
+
+  it.each(styles)(
+    "claims what text holds and nothing draws, so no browser fetches Noto's latin file for it (%s)",
+    (style) => {
+      const font = cut("latin", style);
+      const id = (cp: number) => font.glyphForCodePoint(cp).id;
+      // A line break or a tab in running text, which WebKit looks up as a character.
+      for (const cp of [0x09, 0x0a, 0x0d]) expect(id(cp)).toBe(id(0x20));
+      expect(id(0xad)).toBe(id(0x2d));
+      const start = NOTO_CSS.indexOf(`/* noto-sans-latin-wght-${style} */`);
+      const format = [
+        ...codepoints(
+          /unicode-range: ([^;]+);/.exec(NOTO_CSS.slice(start))?.[1] ?? "",
+        ),
+      ].filter((cp) => cp !== 0xad && /\p{Cf}/u.test(String.fromCodePoint(cp)));
+      // ZWSP, ZWJ and ZWNJ, the bidi controls, the word joiner, the BOM.
+      expect(format).toEqual(expect.arrayContaining([0x200b, 0x200d, 0xfeff]));
+      for (const cp of [0x00, ...format]) {
+        const glyph = font.glyphForCodePoint(cp);
+        expect(glyph.id, `U+${cp.toString(16)}`).not.toBe(0);
+        expect(glyph.advanceWidth, `U+${cp.toString(16)}`).toBe(0);
+        expect(glyph.path.commands, `U+${cp.toString(16)}`).toEqual([]);
       }
     },
   );
