@@ -723,3 +723,93 @@ describe.each([
     });
   },
 );
+
+/** A ⋯ whose item asks before it acts, with an Archive command beside it. */
+function AsksFromMore({ there }: { there: Document }) {
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <Toolbar aria-label="Thread actions">
+        <ToolbarButton aria-label="Archive">A</ToolbarButton>
+        <ToolbarOverflow>
+          <DropdownMenuItem onSelect={() => setAsking(true)}>
+            Delete forever…
+          </DropdownMenuItem>
+        </ToolbarOverflow>
+      </Toolbar>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Delete this conversation forever?"
+        confirmLabel="Delete forever"
+        onConfirm={() => setAsking(false)}
+        container={there.body}
+      />
+    </>
+  );
+}
+
+const tooltips = (doc: Document) =>
+  [...doc.querySelectorAll("[data-slot=tooltip-content]")].map((el) =>
+    el.textContent?.trim(),
+  );
+
+describe.each([
+  { win: "this window", other: false, realm: false, where: "" },
+  { win: "another window", other: true, realm: false, where: "" },
+  {
+    win: "another window",
+    other: true,
+    realm: true,
+    where: ", of its own realm",
+  },
+])("a ⋯'s tooltip in $win$where (UI-467)", ({ other: elsewhere, realm }) => {
+  if (realm) ownRealm();
+
+  async function asking() {
+    const there = elsewhere ? otherWindow() : document;
+    if (elsewhere) renderThere(there, <AsksFromMore there={there} />);
+    else render(<AsksFromMore there={document} />);
+    const more = button(there, "More actions") as HTMLElement;
+    await openMenu(there, more);
+    const item = byRole(there, "menuitem", "Delete forever…") as HTMLElement;
+    item.focus();
+    fireEvent.keyDown(item, { key: "Enter" });
+    await waitFor(() =>
+      expect(there.querySelector("[role=dialog]")).not.toBeNull(),
+    );
+    await waitFor(() => expect(there.querySelector("[role=menu]")).toBeNull());
+    await tick();
+    return { there, more };
+  }
+
+  it("shows no tooltip over the dialog its item opened", async () => {
+    const { there } = await asking();
+    expect(tooltips(there)).toEqual([]);
+  });
+
+  it("shows none once the focus passes through the ⋯ and back into the dialog", async () => {
+    const { there, more } = await asking();
+    const dialog = there.querySelector("[role=dialog]") as HTMLElement;
+    // A focus that lands behind the dialog and is sent straight back, in
+    // one go, as a late restore and the dialog's trap do.
+    act(() => more.focus());
+    await tick();
+    expect(dialog.contains(there.activeElement)).toBe(true);
+    expect(tooltips(there)).toEqual([]);
+  });
+
+  it("shows it with the focus back on the ⋯ once the dialog closes, and not without", async () => {
+    const { there, more } = await asking();
+    act(() => button(there, "Cancel")?.click());
+    await waitFor(() =>
+      expect(there.querySelector("[role=dialog]")).toBeNull(),
+    );
+    await waitFor(() => expect(there.activeElement).toBe(more));
+    await tick();
+    expect(tooltips(there)).toEqual(["More actions"]);
+    act(() => more.blur());
+    await tick();
+    expect(tooltips(there)).toEqual([]);
+  });
+});

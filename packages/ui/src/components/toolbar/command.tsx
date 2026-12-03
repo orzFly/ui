@@ -245,7 +245,18 @@ export function CommandTooltip({
       open={enabled && open}
       onOpenChange={(next) => setOpen(enabled && next)}
     >
-      <TooltipTrigger asChild {...props}>
+      <TooltipTrigger
+        asChild
+        {...props}
+        // Radix reports a change of `open` only against the last render's: a
+        // focus that comes and goes in one go, as one a dialog's trap sends
+        // straight back does, asked it open and its close went unheard, the
+        // tooltip left over the dialog and after it (UI-467). Closed here too.
+        onBlur={(event) => {
+          props.onBlur?.(event);
+          setOpen(false);
+        }}
+      >
         {children}
       </TooltipTrigger>
       <TooltipContent container={container}>
