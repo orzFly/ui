@@ -79,6 +79,7 @@ const MERGES: Record<string, (name: string) => [string, string, string][]> = {
     [`text-${n}`, "text-red-500", `text-${n} text-red-500`],
   ],
   leading: (n) => [[`leading-${n}`, "leading-none", "leading-none"]],
+  "max-width": (n) => [[`max-w-${n}`, "max-w-none", "max-w-none"]],
   font: (n) => [
     [`font-${n}`, "font-serif", "font-serif"],
     [`font-${n}`, "font-bold", `font-${n} font-bold`],
