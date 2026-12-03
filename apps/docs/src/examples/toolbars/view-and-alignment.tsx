@@ -29,7 +29,7 @@ export function ViewAndAlignment() {
   const [align, setAlign] = useState("left");
   const [marks, setMarks] = useState<string[]>([]);
   return (
-    <Frame inset className="w-lg min-w-40 max-w-full resize-x">
+    <Frame inset className="w-lg min-w-40 max-w-full resize-x overflow-hidden">
       <Toolbar aria-label="Document" className="px-2 py-1.5">
         <SegmentedControl
           aria-label="View"

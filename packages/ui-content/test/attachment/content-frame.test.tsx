@@ -25,7 +25,7 @@ describe("ContentFrame", () => {
         "ring-border",
         "bg-card",
         "[--background:var(--card)]",
-        "overflow-hidden",
+        "overflow-clip",
         "raymond:shadow-sunken",
         "raymond:[--background:var(--window)]",
         "marked",

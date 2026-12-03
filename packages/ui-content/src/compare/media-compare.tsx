@@ -246,9 +246,7 @@ export function MediaCompare({
       ref={frame}
       data-slot="media-compare"
       data-backdrop={backdrop}
-      // Clipped without scrolling, so the row under a side shown alone
-      // sticks to the page's scroller rather than to this frame.
-      className={cn("@container overflow-clip select-none", className)}
+      className={cn("@container select-none", className)}
     >
       {head && (
         <ContentHeader
@@ -324,9 +322,9 @@ function scrollerOf(el: Element): Element | null {
 }
 
 /**
- * What a sticky element sticks to: its nearest ancestor that is a scroll container, a frame that
- * hides its overflow included, though it never scrolls; null for the document. Seen through that
- * one, a row it holds whole is never taken for stuck where it cannot stick.
+ * What a sticky element sticks to: its nearest ancestor that is a scroll container, a box that
+ * hides its overflow included (a cut body's), though it never scrolls; null for the document.
+ * Seen through that one, a row it holds whole is never taken for stuck where it cannot stick.
  */
 function stickyRootOf(el: Element): Element | null {
   const body = el.ownerDocument.body;

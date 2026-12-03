@@ -38,12 +38,48 @@ describe("Frame", () => {
         "ring-1",
         "ring-border",
         "shadow-lift",
-        "overflow-hidden",
         "[--background:var(--card)]",
         "marked",
       ]),
     );
     expect(frame.hasAttribute("data-inset")).toBe(false);
+  });
+
+  // A hidden overflow would make it a scroll container that never scrolls:
+  // a sticky part inside would stick to it rather than to the page.
+  it("clips what it holds without being a scroller, keeping its margins inside", () => {
+    render(
+      <>
+        <Frame data-testid="raised" />
+        <Frame inset data-testid="inset" />
+      </>,
+    );
+    for (const id of ["raised", "inset"]) {
+      const frame = classes(screen.getByTestId(id));
+      expect(frame).toEqual(
+        expect.arrayContaining(["overflow-clip", "flow-root"]),
+      );
+      expect(frame).not.toContain("overflow-hidden");
+    }
+  });
+
+  it("takes a caller's display and overflow over its own", () => {
+    render(
+      <>
+        <Frame data-testid="flex" className="flex flex-col" />
+        <Frame
+          data-testid="resized"
+          inset
+          className="resize-x overflow-hidden"
+        />
+      </>,
+    );
+    const flex = classes(screen.getByTestId("flex"));
+    expect(flex).toContain("flex");
+    expect(flex).not.toContain("flow-root");
+    const resized = classes(screen.getByTestId("resized"));
+    expect(resized).toContain("overflow-hidden");
+    expect(resized).not.toContain("overflow-clip");
   });
 
   it("sets an inset sample on a quiet ground, edged and not lifted", () => {
@@ -70,6 +106,9 @@ describe("Frame", () => {
     const article = screen.getByRole("article", { name: "Comment" });
     expect(article.dataset.slot).toBe("frame");
     expect(classes(article)).toContain("ring-border");
+    expect(classes(article)).toContain("overflow-clip");
+    // The element keeps its own display: Slot joins classes without merging.
+    expect(classes(article)).not.toContain("flow-root");
   });
 
   it("takes a caller's data-slot", () => {

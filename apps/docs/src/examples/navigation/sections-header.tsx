@@ -17,7 +17,7 @@ const SECTIONS = ["List", "Board", "Insights", "Settings"];
 export function SectionsHeader() {
   const [section, setSection] = useState("Board");
   return (
-    <Frame inset className="w-3xl min-w-48 max-w-full resize-x">
+    <Frame inset className="w-3xl min-w-48 max-w-full resize-x overflow-hidden">
       <Pane
         purpose="banner"
         edge="bottom"

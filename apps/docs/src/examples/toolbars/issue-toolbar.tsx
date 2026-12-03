@@ -23,7 +23,7 @@ export function IssueToolbar() {
   const [status, setStatus] = useState<keyof typeof STATUS>("open");
   const [owner, setOwner] = useState<keyof typeof OWNER>("anyone");
   return (
-    <Frame inset className="w-xl min-w-48 max-w-full resize-x">
+    <Frame inset className="w-xl min-w-48 max-w-full resize-x overflow-hidden">
       <Toolbar aria-label="Issues" size="sm" className="gap-2 px-2 py-1.5">
         <ToolbarSearch
           label="Search issues"

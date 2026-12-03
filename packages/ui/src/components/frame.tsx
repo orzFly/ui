@@ -21,12 +21,19 @@ type FrameIntent = SurfaceIntent;
 // on the page and in a card. Not the key's edge: that is drawn to show where a
 // control is, and round a page of code blocks it outweighed the text. Clipped,
 // so its bars and what runs edge to edge between them keep to its corners;
-// the ring is a shadow, which the clip leaves whole. A sample shown on its own
-// sits lower: a quiet ground with a rule round it, and no lift.
+// the ring is a shadow, which the clip leaves whole. Clipped rather than
+// hidden, as a Card is: a hidden overflow makes the frame a scroll container
+// that never scrolls, which a sticky part inside (a comparison's row under a
+// side shown alone) sticks to instead of the page, and which a focus could
+// scroll out of place. A clip makes no formatting context of its own, so
+// `Frame` adds `flow-root`, or a margin inside (a code view's) would fall
+// through its edge. A frame the caller resizes (`resize-x`) needs
+// `overflow-hidden` back: a clipped box takes no resize handle. A sample shown
+// on its own sits lower: a quiet ground with a rule round it, and no lift.
 const LOOK = {
   raised:
-    "relative overflow-hidden rounded-frame bg-card shadow-lift ring-1 ring-border [--background:var(--card)]",
-  inset: "relative overflow-hidden rounded-frame border bg-muted/40",
+    "relative overflow-clip rounded-frame bg-card shadow-lift ring-1 ring-border [--background:var(--card)]",
+  inset: "relative overflow-clip rounded-frame border bg-muted/40",
 } as const;
 
 // A frame in an intent: its rule in the status colour, and what it holds on
@@ -89,7 +96,9 @@ const INTENT_STYLE: Record<FrameBarSide, string> = {
  * with their panels. Its lid and its foot are `FrameBar`s, and what lies
  * between them runs edge to edge. `inset` is a sample shown on its own, such
  * as a preview of an editor's text. With `asChild` it is the caller's element
- * (an `article`, a `form`).
+ * (an `article`, a `form`). It clips what it holds without being a scroller,
+ * so a sticky part inside sticks to the page's; one made resizable with
+ * `resize-x` takes `overflow-hidden` too.
  */
 function Frame({
   inset = false,
@@ -120,6 +129,10 @@ function Frame({
         data-intent={intent}
         className={cn(
           LOOK[look],
+          // Not on the caller's element: Slot joins its classes to the
+          // element's without merging them, and `flow-root` would fight its
+          // own display (a Pane's grid). A caller's display here wins.
+          !asChild && "flow-root",
           intent && [INTENT_COLOUR[intent], INTENT_LOOK[look]],
           className,
         )}

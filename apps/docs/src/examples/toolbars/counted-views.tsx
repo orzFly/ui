@@ -18,7 +18,7 @@ export function CountedViews() {
   const [state, setState] = useState("open");
   const [starred, setStarred] = useState(false);
   return (
-    <Frame inset className="w-lg min-w-40 max-w-full resize-x">
+    <Frame inset className="w-lg min-w-40 max-w-full resize-x overflow-hidden">
       <Toolbar aria-label="Issues" className="px-2 py-1.5">
         <SegmentedControl
           aria-label="State"

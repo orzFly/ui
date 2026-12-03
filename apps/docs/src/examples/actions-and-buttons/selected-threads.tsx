@@ -64,7 +64,7 @@ export function SelectedThreads() {
       ),
     );
   return (
-    <Frame inset className="w-xl min-w-48 max-w-full resize-x">
+    <Frame inset className="w-xl min-w-48 max-w-full resize-x overflow-hidden">
       <SelectionBar
         aria-label="Inbox"
         edge="bottom"
