@@ -317,10 +317,7 @@ describe("gallery", () => {
   it("counts each package's tiles in the Package menu, a link to its section", async () => {
     const container = await draw();
     await type(filter(container), "hex");
-    const trigger = [...container.querySelectorAll("button")].find((each) =>
-      each.textContent?.startsWith("Package:"),
-    );
-    await click(trigger);
+    await click(container.querySelector("button[data-slot=toolbar-menu]"));
     const row = (dir: string) =>
       document.querySelector<HTMLElement>(`a[href="#pkg-${dir}"]`);
     expect(row("ui-hex")?.textContent).toMatch(/@orz\/ui-hex\s*3$/);

@@ -41,12 +41,12 @@ import { Timestamp } from "@orz/ui/components/timestamp";
 import {
   Toolbar,
   ToolbarButton,
+  ToolbarMenuButton,
   ToolbarSearch,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
 import { isPlainClick } from "@orz/ui/lib/link";
 import {
-  ChevronDownIcon,
   DownloadIcon,
   EllipsisIcon,
   LogOutIcon,
@@ -138,11 +138,11 @@ function PlaceFilter({
       toolbarValue={label}
       toolbarActive={value !== "any"}
     >
-      <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">{name}:</span>
-        {value === "any" ? "Any" : label}
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton
+        variant="outline"
+        label={name}
+        value={value === "any" ? "Any" : label}
+      />
     </FilterMenu>
   );
 }

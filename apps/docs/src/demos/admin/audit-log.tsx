@@ -21,8 +21,12 @@ import {
   TableRow,
 } from "@orz/ui/components/table";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import { Toolbar, ToolbarSearch } from "@orz/ui/components/toolbar";
-import { ChevronDownIcon, ScrollTextIcon, SearchXIcon } from "lucide-react";
+import {
+  Toolbar,
+  ToolbarMenuButton,
+  ToolbarSearch,
+} from "@orz/ui/components/toolbar";
+import { ScrollTextIcon, SearchXIcon } from "lucide-react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PageHead, PersonAvatar, useAdmin, useWorkspace } from "./parts.tsx";
 import { AUDIT_PAGE, LATENCY_MS } from "./state.ts";
@@ -75,11 +79,7 @@ function Pick({
       toolbarValue={label}
       toolbarActive={value !== choices[0].id}
     >
-      <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">{name}:</span>
-        {label}
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton variant="outline" label={name} value={label} />
     </FilterMenu>
   );
 }

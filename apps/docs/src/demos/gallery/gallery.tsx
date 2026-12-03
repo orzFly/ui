@@ -7,11 +7,15 @@ import {
   matchText,
 } from "@orz/ui/components/filter-menu";
 import { GroupHeading } from "@orz/ui/components/group-heading";
-import { Toolbar, ToolbarSearch } from "@orz/ui/components/toolbar";
+import {
+  Toolbar,
+  ToolbarMenuButton,
+  ToolbarSearch,
+} from "@orz/ui/components/toolbar";
 import { TooltipProvider } from "@orz/ui/components/tooltip";
 import { ContentRenderers } from "@orz/ui-content";
 import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
-import { ChevronDownIcon, SearchXIcon } from "lucide-react";
+import { SearchXIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { RENDERERS } from "./renderers.ts";
 import { nameOf, ScrollerContext, type Tile, TileFrame } from "./tile.tsx";
@@ -186,11 +190,11 @@ function PackageMenu({
       toolbarLabel="Package"
       toolbarValue={packageName(current)}
     >
-      <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">Package:</span>
-        <span className="font-mono">{packageName(current)}</span>
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton
+        variant="outline"
+        label="Package"
+        value={<span className="font-mono">{packageName(current)}</span>}
+      />
     </FilterMenu>
   );
 }

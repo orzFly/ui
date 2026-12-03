@@ -1,14 +1,12 @@
 import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import { Badge } from "@orz/ui/components/badge";
-import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
   type FilterMenuSection,
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
-import { ChevronDownIcon } from "lucide-react";
+import { ToolbarButton, ToolbarMenuButton } from "@orz/ui/components/toolbar";
 import { type ReactNode, useState } from "react";
 import {
   DEFAULT_FILTERS,
@@ -108,11 +106,7 @@ function Filter({
       toolbarValue={label}
       toolbarActive={value !== fallback}
     >
-      <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">{name}:</span>
-        {label}
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton variant="outline" label={name} value={label} />
     </FilterMenu>
   );
 }
@@ -164,11 +158,12 @@ function LabelFilter({
       toolbarValue={shown}
       toolbarActive={value.length > 0}
     >
-      <Button variant="outline" size="sm" className="max-w-60 shrink-0">
-        <span className="text-muted-foreground">Label:</span>
-        <span className="truncate">{shown}</span>
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton
+        variant="outline"
+        label="Label"
+        value={shown}
+        className="max-w-60"
+      />
     </FilterMenu>
   );
 }

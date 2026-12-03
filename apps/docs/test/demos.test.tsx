@@ -128,6 +128,25 @@ async function draw(Demo: ComponentType, width: number) {
   return container;
 }
 
+/** A toolbar filter's button, by its name (`Status`), its value after it. */
+function filterButton(root: ParentNode, name: string) {
+  return [
+    ...root.querySelectorAll<HTMLElement>("button[data-slot=toolbar-menu]"),
+  ].find(
+    (each) =>
+      each.querySelector("[data-slot=toolbar-label]")?.textContent === name,
+  );
+}
+
+/** What `aria-labelledby` names an element: the texts of the elements it lists. */
+function spokenName(element: Element | undefined) {
+  return element
+    ?.getAttribute("aria-labelledby")
+    ?.split(" ")
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(" ");
+}
+
 /**
  * The site mounts one Toaster for every page; a describe whose demo toasts mounts one here too,
  * afresh for each test. A Toaster takes in every toast not yet dismissed when it mounts, so the
@@ -1350,10 +1369,7 @@ describe("tasks", () => {
     });
   /** Opens a toolbar filter and picks a row of its menu. */
   async function pick(container: HTMLElement, name: string, option: string) {
-    const trigger = [...container.querySelectorAll("button")].find((each) =>
-      each.textContent?.startsWith(`${name}:`),
-    );
-    await click(trigger);
+    await click(filterButton(container, name));
     const choice = [...document.querySelectorAll("[role=option]")].find(
       (each) => each.textContent === option,
     );
@@ -1403,18 +1419,15 @@ describe("tasks", () => {
     [...document.querySelectorAll<HTMLElement>("[role=option]")].find(
       (each) => each.textContent === name,
     );
-  const trigger = (container: HTMLElement, name: string) =>
-    [...container.querySelectorAll("button")].find((each) =>
-      each.textContent?.startsWith(`${name}:`),
-    );
-
   it("lists only the tasks with every label picked, the menu open for the next", async () => {
     const container = await draw(Tasks, WIDTHS.desktop);
     await pick(container, "Label", "bug");
     expect(option("bug")?.getAttribute("aria-checked")).toBe("true");
     await click(option("docs"));
     expect(document.querySelector("[role=listbox]")).not.toBeNull();
-    expect(trigger(container, "Label")?.textContent).toBe("Label:bug, docs");
+    expect(spokenName(filterButton(container, "Label"))).toBe(
+      "Label bug, docs",
+    );
     const shown = keys(container);
     expect(shown.length).toBeGreaterThan(0);
     for (const key of shown) {
@@ -2189,7 +2202,7 @@ describe("releases", () => {
       await click(
         byText(container, "aside button[aria-pressed]", empty.service),
       );
-      await click(byStart(container, "button", "Status:"));
+      await click(filterButton(container, "Status"));
       await click(
         byText(document, "[role=option]", STATUS_LABEL[empty.status]),
       );
@@ -3164,10 +3177,7 @@ describe("admin", () => {
       if (!search) throw new Error("no search");
       await type(search, "new browser");
       expect(container.querySelectorAll("tbody tr").length).toBeGreaterThan(0);
-      const kind = [...container.querySelectorAll("button")].find((each) =>
-        each.textContent?.startsWith("Kind:"),
-      );
-      await click(kind);
+      await click(filterButton(container, "Kind"));
       await click(
         [...document.querySelectorAll("[role=option]")].find(
           (each) => each.textContent === "Tokens",

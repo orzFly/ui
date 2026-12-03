@@ -45,6 +45,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
   ToolbarMenu,
+  ToolbarMenuButton,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
 import {
@@ -56,7 +57,6 @@ import type { Selection } from "@orz/ui/hooks/use-selection";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ArrowUpFromLineIcon,
-  ChevronDownIcon,
   CopyIcon,
   EllipsisIcon,
   LinkIcon,
@@ -189,11 +189,7 @@ function Filter({
       toolbarValue={label}
       toolbarActive={value !== fallback}
     >
-      <Button variant="outline" size="sm" className="shrink-0">
-        <span className="text-muted-foreground">{name}:</span>
-        {label}
-        <ChevronDownIcon className="text-muted-foreground" />
-      </Button>
+      <ToolbarMenuButton variant="outline" label={name} value={label} />
     </FilterMenu>
   );
 }
