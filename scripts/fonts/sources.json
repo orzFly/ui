@@ -1,0 +1,75 @@
+{
+  "openmono": {
+    "url": "https://github.com/anomalyco/openmono/releases/download/v1.001/OpenMono-1.001.zip",
+    "sha256": "9432b508cb1e7a839262616e6967c58cdafcf18d1ef6dba46d11ac3695637477",
+    "license": "OpenMono-1.001/OFL.txt",
+    "styles": {
+      "Regular": {
+        "file": "OpenMono-1.001/ttf/OpenMono-Regular.ttf",
+        "weight": 400,
+        "style": "normal"
+      },
+      "Medium": {
+        "file": "OpenMono-1.001/ttf/OpenMono-Medium.ttf",
+        "weight": 500,
+        "style": "normal"
+      },
+      "SemiBold": {
+        "file": "OpenMono-1.001/ttf/OpenMono-SemiBold.ttf",
+        "weight": 600,
+        "style": "normal"
+      },
+      "Bold": {
+        "file": "OpenMono-1.001/ttf/OpenMono-Bold.ttf",
+        "weight": 700,
+        "style": "normal"
+      },
+      "Italic": {
+        "file": "OpenMono-1.001/ttf/OpenMono-Italic.ttf",
+        "weight": 400,
+        "style": "italic"
+      },
+      "BoldItalic": {
+        "file": "OpenMono-1.001/ttf/OpenMono-BoldItalic.ttf",
+        "weight": 700,
+        "style": "italic"
+      }
+    }
+  },
+  "googleFonts": {
+    "commit": "a3ce071dcb9e6fee84b92523b8064a9eee8742ad",
+    "files": {
+      "ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf": "5a455d1cfa099b601ab70751bb9673e8fe1854dc4500c80e1a220d0d75e31745",
+      "ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext-Italic[wght].ttf": "ce9cffed32742ad2d9238c561a93220385e5934cdc02b8eb4097a50efa957dc6",
+      "ofl/atkinsonhyperlegiblenext/OFL.txt": "aca6a428580965d2297d1b718042dd427c2a9443ece3b0d02d758e161e0c4030",
+      "ofl/notosans/NotoSans[wdth,wght].ttf": "bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d",
+      "ofl/notosans/NotoSans-Italic[wdth,wght].ttf": "58e6e0ebd1931b29a365aa2d3e2ee9a9e831a3af7cf3ad1462d4e72154f0b291",
+      "ofl/notosans/OFL.txt": "cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a"
+    }
+  },
+  "atkinson": {
+    "normal": "ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext[wght].ttf",
+    "italic": "ofl/atkinsonhyperlegiblenext/AtkinsonHyperlegibleNext-Italic[wght].ttf",
+    "license": "ofl/atkinsonhyperlegiblenext/OFL.txt",
+    "notoNormal": "ofl/notosans/NotoSans[wdth,wght].ttf",
+    "notoItalic": "ofl/notosans/NotoSans-Italic[wdth,wght].ttf",
+    "notoCopyright": "Copyright 2022 The Noto Project Authors (https://github.com/notofonts/latin-greek-cyrillic)",
+    "everyday": "U+00B5,U+02BB-02BC,U+2000-200A,U+2010-2012,U+2015,U+2032-2033,U+FFFD"
+  },
+  "fontsourceRangesFrom": "wght.css of @fontsource-variable/noto-sans 5.3.0 and @fontsource-variable/noto-sans-mono 5.3.0, which agree on these seven",
+  "fontsourceRanges": {
+    "latin": "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD",
+    "latin-ext": "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF",
+    "vietnamese": "U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB",
+    "greek": "U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF",
+    "greek-ext": "U+1F00-1FFF",
+    "cyrillic": "U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116",
+    "cyrillic-ext": "U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F"
+  },
+  "symbolRanges": {
+    "arrows": "U+2190-21FF,U+2300-23FF,U+27F0-27FF,U+2900-297F",
+    "box": "U+2500-25FF",
+    "controls": "U+2400-243F",
+    "symbols": "U+2100-218F,U+2200-22FF,U+2600-27BF,U+27C0-27EF,U+2B00-2BFF"
+  }
+}
