@@ -86,12 +86,12 @@ describe("visual viewport insets", () => {
     expect(visualViewportInsets()).toEqual({ top: 0, bottom: 0 });
   });
 
-  it("keeps a keyboard's edges to the fraction", () => {
+  it("rounds a keyboard's edges to whole pixels", () => {
     vi.stubGlobal("devicePixelRatio", 1.7647);
-    stubVisualViewport({ offsetTop: 300.4, height: 376.6 });
-    const { top, bottom } = visualViewportInsets();
-    expect(top).toBe(300.4);
-    expect(bottom).toBeCloseTo(37, 9);
+    const move = stubVisualViewport({ offsetTop: 300.4, height: 376.3 });
+    expect(visualViewportInsets()).toEqual({ top: 300, bottom: 37 });
+    move({ offsetTop: 299.6, height: 376.6 });
+    expect(visualViewportInsets()).toEqual({ top: 300, bottom: 38 });
   });
 
   it("publishes both edges on <html> and follows the keyboard", () => {
@@ -135,6 +135,15 @@ describe("visual viewport insets", () => {
     move({ height: 377 });
     expect(root.style.getPropertyValue("--vv-bottom")).toBe("337px");
     move({ offsetTop: 300 }, "scroll");
+    expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
+    expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
+
+    // The same shake over a panned keyboard page moves neither edge.
+    writes.mockClear();
+    announced.mockClear();
+    for (const shake of SHAKE) move({ offsetTop: 300 + shake }, "scroll");
+    expect(writes).not.toHaveBeenCalled();
+    expect(announced).not.toHaveBeenCalled();
     expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
     expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
     window.removeEventListener(VIEWPORT_CHROME_EVENT, announced);
