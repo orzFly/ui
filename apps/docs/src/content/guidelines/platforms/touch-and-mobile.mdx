@@ -78,14 +78,15 @@ what keeps a finger on the right target rather than on drawing a dense screen la
 |---|---|---|
 | `Input`, `HighlightedInput` (so `QueryBox`'s field) | {same(px(classes.input), px(classes.highlightedInput))} | {same(touch(classes.input), touch(classes.highlightedInput))}, at {font(classes.input, coarse)}px text |
 | The search field of `FilterMenu` and of a filtering `DropdownMenu` submenu | {px(classes.filterBox)} | {touch(classes.filterBox)}, at {font(classes.filterBox, coarse)}px text |
-| `Select` trigger, default / `sm` | {px(classes.selectTrigger)} / {px(classes.selectTrigger, { size: "sm" })} | {px(classes.selectTrigger, coarse)} / {px(classes.selectTrigger, { ...coarse, size: "sm" })} |
+| `Select` trigger and `SelectButton`, default / `sm` | {px(classes.selectTrigger)} / {px(classes.selectTrigger, { size: "sm" })} | {px(classes.selectTrigger, coarse)} / {px(classes.selectTrigger, { ...coarse, size: "sm" })} |
 | `DropdownMenu` items, `Select` items, `FilterMenu` rows | {same(px(classes.dropdownMenuItem), px(classes.selectItem), px(classes.filterOption))} | {same(touch(classes.dropdownMenuItem), touch(classes.selectItem), touch(classes.filterOption))} |
 | `QueryBox` suggestions | {px(classes.queryOption)} | {touch(classes.queryOption)} |
 | `RadioGroup` rows | {gap(classes.radioGroup)} apart | {gap(classes.radioGroup, coarse)} apart, centres {gap(classes.radioGroup, coarse) + px(classes.radioGroupItem)} apart |
 
 Sizes are in CSS pixels. "Pointer" is what a mouse gets, and what the [Density](/guidelines/foundations/density/)
-page's sizes are. A `Select` trigger is as tall as a field, so the two line up in a form; its text
-stays the size it is.
+page's sizes are. A `Select` trigger is as tall as a field, so the two line up in a form, and its
+text grows with a field's, to {font(classes.selectTrigger, coarse)}px; a `SelectButton`, which a
+`FilterMenu` that picks one value in a form opens from, does the same.
 
 <Example of={AccountSettings} />
 

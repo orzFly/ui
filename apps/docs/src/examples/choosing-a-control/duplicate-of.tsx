@@ -1,5 +1,4 @@
 import { TASKS, type Task } from "@orz/fixtures/tasks.ts";
-import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
   type FilterMenuSection,
@@ -7,7 +6,7 @@ import {
   matchText,
 } from "@orz/ui/components/filter-menu";
 import { Label } from "@orz/ui/components/label";
-import { ChevronDownIcon } from "lucide-react";
+import { SelectButton } from "@orz/ui/components/select";
 import { useState } from "react";
 
 interface TaskRow {
@@ -63,14 +62,13 @@ export function DuplicateOf() {
         align="start"
         className="w-80"
       >
-        <Button
-          variant="outline"
+        <SelectButton
           aria-labelledby="do-duplicate-of"
-          className="w-full justify-between"
+          placeholder="Pick a task"
+          className="w-full"
         >
-          <span className="truncate">{label ?? "Pick a task"}</span>
-          <ChevronDownIcon className="text-muted-foreground" />
-        </Button>
+          {label}
+        </SelectButton>
       </FilterMenu>
     </div>
   );

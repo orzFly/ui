@@ -1,12 +1,12 @@
-import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
   type FilterMenuSection,
   MatchedText,
   matchText,
 } from "@orz/ui/components/filter-menu";
+import { SelectButton } from "@orz/ui/components/select";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ChevronDownIcon, PlusIcon } from "lucide-react";
+import { PlusIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
@@ -142,6 +142,7 @@ function inRegion(query: string): { region: string; rest: string } | null {
 }
 
 const STAYING_OPEN_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+import { SelectButton } from "@orz/ui/components/select";
 
 <FilterMenu
   query={query}
@@ -164,10 +165,11 @@ const STAYING_OPEN_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/co
   placeholder="Filter cities…"
   listLabel="Cities"
 >
-  <Button variant="outline">{label}</Button>
+  <SelectButton>{label}</SelectButton>
 </FilterMenu>`;
 
 const LINKS_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/components/filter-menu";
+import { SelectButton } from "@orz/ui/components/select";
 
 <FilterMenu
   query={query}
@@ -182,7 +184,7 @@ const LINKS_SOURCE = `import { FilterMenu, MatchedText } from "@orz/ui/component
   placeholder="Filter cities…"
   listLabel="Cities"
 >
-  <Button variant="outline">{label}</Button>
+  <SelectButton>{label}</SelectButton>
 </FilterMenu>`;
 
 const meta = {
@@ -210,7 +212,7 @@ const meta = {
     listLabel: "Cities",
     className: "w-64",
     // Required by the type; the render puts a trigger showing the pick here.
-    children: <Button variant="outline">City</Button>,
+    children: <SelectButton>City</SelectButton>,
   },
   argTypes: {
     query: { control: false },
@@ -279,17 +281,11 @@ const meta = {
           }
         }}
       >
-        <Button variant="outline" className="w-48 justify-between">
-          {multiple ? (
-            <span className="truncate">
-              {selectedIds.map((id) => labelOf(id, added)).join(", ") ||
-                "Cities"}
-            </span>
-          ) : (
-            labelOf(args.selectedSubmenuId ?? args.selectedId ?? "")
-          )}
-          <ChevronDownIcon />
-        </Button>
+        <SelectButton className="w-48" placeholder="Cities">
+          {multiple
+            ? selectedIds.map((id) => labelOf(id, added)).join(", ")
+            : labelOf(args.selectedSubmenuId ?? args.selectedId ?? "")}
+        </SelectButton>
       </FilterMenu>
     );
   },
@@ -450,10 +446,9 @@ export const StayingOpen: Story = {
           updateArgs({ selectedId: row.id });
         }}
       >
-        <Button variant="outline" className="w-48 justify-between">
+        <SelectButton className="w-48">
           {labelOf(args.selectedId ?? "")}
-          <ChevronDownIcon />
-        </Button>
+        </SelectButton>
       </FilterMenu>
     );
   },
@@ -505,10 +500,9 @@ export const Loading: Story = {
           updateArgs({ selectedId: row.id });
         }}
       >
-        <Button variant="outline" className="w-48 justify-between">
+        <SelectButton className="w-48">
           {labelOf(args.selectedId ?? "")}
-          <ChevronDownIcon />
-        </Button>
+        </SelectButton>
       </FilterMenu>
     );
   },

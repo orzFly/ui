@@ -82,6 +82,24 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
+/**
+ * A field's trigger, `SelectTrigger`'s and `SelectButton`'s alike. Raised, as
+ * a button is: it is pressed to choose, where a field is typed into. Under
+ * raymond a sunken field, as Textarea's, with the raised drop-down button
+ * inside its right edge, pressed while open, and the value filled with the
+ * highlight while it has the focus. The value is one line. A small avatar is
+ * as tall as a small trigger, and fills even a default one's room inside its
+ * border and bevel, so an avatar the chosen item shows is drawn at the line's
+ * height, as QueryBox's lead draws one; under raymond at the style's small
+ * size, whatever size the item gave it.
+ */
+const SELECT_TRIGGER =
+  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control touch:data-[size=default]:h-field-touch data-[size=sm]:h-control-sm data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 **:data-[slot=avatar]:size-4.5 touch:hit-area touch:text-base raymond:bg-field raymond:hover:bg-field raymond:bg-clip-padding raymond:pr-5 raymond:shadow-sunken raymond:[--focus-offset:-4px] raymond:[--input:transparent] raymond:focus-visible:*:data-[slot=select-value]:bg-primary raymond:focus-visible:*:data-[slot=select-value]:text-primary-foreground raymond:data-[state=open]:*:data-[slot=select-icon]:shadow-pressed raymond:**:data-[slot=avatar]:size-4";
+
+/** The ▾ at a field trigger's end; under raymond its drop-down button. */
+const SELECT_ICON =
+  "pointer-events-none size-4 text-muted-foreground raymond:absolute raymond:inset-y-0.5 raymond:right-0.5 raymond:h-auto raymond:touch:h-auto raymond:w-4 raymond:bg-(--3d-face) raymond:fill-current raymond:p-0.75 raymond:text-foreground raymond:shadow-raised";
+
 function SelectTrigger({
   ref,
   className,
@@ -100,29 +118,55 @@ function SelectTrigger({
       aria-haspopup={form?.sheet ? "dialog" : undefined}
       data-slot="select-trigger"
       data-size={size}
-      className={cn(
-        // Raised, as a button is: it is pressed to choose, where a field is
-        // typed into. Under raymond a sunken field, as Textarea's, with the
-        // raised drop-down button inside its right edge, pressed while open, and
-        // the value filled with the highlight while it has the focus.
-        // The value is one line. A small avatar is as tall as a small trigger,
-        // and fills even a default one's room inside its border and bevel, so
-        // an avatar the chosen item shows is drawn at the line's height, as
-        // QueryBox's lead draws one; under raymond at the style's small size,
-        // whatever size the item gave it.
-        "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control touch:data-[size=default]:h-field-touch data-[size=sm]:h-control-sm data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 **:data-[slot=avatar]:size-4.5 touch:hit-area touch:text-base raymond:bg-field raymond:hover:bg-field raymond:bg-clip-padding raymond:pr-5 raymond:shadow-sunken raymond:[--focus-offset:-4px] raymond:[--input:transparent] raymond:focus-visible:*:data-[slot=select-value]:bg-primary raymond:focus-visible:*:data-[slot=select-value]:text-primary-foreground raymond:data-[state=open]:*:data-[slot=select-icon]:shadow-pressed raymond:**:data-[slot=avatar]:size-4",
-        className,
-      )}
+      className={cn(SELECT_TRIGGER, className)}
       {...props}
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <ChevronDownIcon
-          data-slot="select-icon"
-          className="pointer-events-none size-4 text-muted-foreground raymond:absolute raymond:inset-y-0.5 raymond:right-0.5 raymond:h-auto raymond:touch:h-auto raymond:w-4 raymond:bg-(--3d-face) raymond:fill-current raymond:p-0.75 raymond:text-foreground raymond:shadow-raised"
-        />
+        <ChevronDownIcon data-slot="select-icon" className={SELECT_ICON} />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
+  );
+}
+
+/**
+ * A button drawn as a `SelectTrigger`, for a field whose list is another
+ * component's, a `FilterMenu`'s: in a form it lines up with the fields
+ * beside it, under every style and on touch. Its children are the value;
+ * `placeholder`, muted, stands in while there is none.
+ */
+function SelectButton({
+  className,
+  size = "default",
+  placeholder,
+  children,
+  ...props
+}: Omit<React.ComponentProps<"button">, "placeholder"> & {
+  size?: "sm" | "default";
+  placeholder?: React.ReactNode;
+}) {
+  const empty =
+    children === undefined ||
+    children === null ||
+    children === false ||
+    children === "";
+  return (
+    <button
+      type="button"
+      {...props}
+      // Its own, over the slot a trigger it is given to names it by.
+      data-slot="select-button"
+      data-size={size}
+      data-placeholder={empty ? "" : undefined}
+      className={cn(SELECT_TRIGGER, className)}
+    >
+      <span data-slot="select-value">{empty ? placeholder : children}</span>
+      <ChevronDownIcon
+        aria-hidden
+        data-slot="select-icon"
+        className={SELECT_ICON}
+      />
+    </button>
   );
 }
 
@@ -333,6 +377,7 @@ function SelectScrollDownButton({
 
 export {
   Select,
+  SelectButton,
   SelectContent,
   SelectGroup,
   SelectItem,

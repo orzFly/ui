@@ -82,7 +82,7 @@ one, and the box above them turns partly checked; press it to select none.
 | One of two or three modes of the tool in hand, in its toolbar | Immediately | `SegmentedControl` |
 | One of a few icon toggles in a toolbar: an alignment | Immediately | `ToolbarGroup` with `selection="single"` |
 | Any number of tags or filters over a list, each on or off | Immediately | `Toggle`s, side by side |
-| Exactly one of a list too long to scan, or one that grows with people's own data: a task, a person, a label | Either | `FilterMenu`, behind a button that shows the pick |
+| Exactly one of a list too long to scan, or one that grows with people's own data: a task, a person, a label | Either | `FilterMenu`, behind a `SelectButton` that shows the pick |
 | Any number of a short set the app fixes, from a menu: a release's tags, a view's options | Immediately, each pick | `DropdownMenuCheckboxItem`s in a `DropdownMenu` |
 | Any number of a list too long to scan, or one that grows with people's own data: labels, assignees | Immediately, each pick | `FilterMenu` with `selection="multiple"` |
 | A number people know exactly: a count, a port, a font size | Either | `NumberInput` |
@@ -126,7 +126,9 @@ a Checkbox. Its time zone is one of thirteen, too many to lay out side by side, 
 
 A task is a duplicate of one of sixty others. A Select would make people scroll for it; people
 already know a word of its title or its number, so `FilterMenu` lets them type it. The trigger is a
-button that names the pick, and the menu closes on it. Use it once a list runs past what fits on
+`SelectButton`, drawn as a Select's trigger, so the field reads as one: as tall as the fields beside
+it on touch, in their type rather than a button's heavier one, and sunk into the form under a style
+that sinks fields. It names the pick, and the menu closes on it. Use it once a list runs past what fits on
 one screen, or holds things people add themselves, whose number nobody can promise; a fixed set
 that fits, like the time zones above, stays a Select. A `FilterMenu` whose rows are places, a
 project switcher, goes rather than picks: each row is a link

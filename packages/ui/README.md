@@ -534,6 +534,7 @@ passes the sections in, so it decides what a match means (aliases, ids, other fi
 
 ```tsx
 import { FilterMenu, MatchedText, matchText } from "@orz/ui/components/filter-menu";
+import { SelectButton } from "@orz/ui/components/select";
 
 const [query, setQuery] = useState("");
 const rows = FRUIT.filter((fruit) => matchText(fruit.label, query));
@@ -547,9 +548,12 @@ const rows = FRUIT.filter((fruit) => matchText(fruit.label, query));
   renderRow={(row) => <MatchedText text={row.label} query={query} />}
   inputLabel="Filter fruit"
 >
-  <Button variant="outline">{label}</Button>
+  <SelectButton placeholder="Pick a fruit">{label}</SelectButton>
 </FilterMenu>;
 ```
+
+The trigger that shows the pick is a `SelectButton`, from `@orz/ui/components/select`: a button
+drawn as a `Select`'s trigger, so in a form it lines up with the fields beside it.
 
 On opening, the query is cleared and the highlight rests on `selectedId`. `onHighlight(row)` reports
 each highlight the user moves to, and `onHighlight(null)` a return to the committed state (the

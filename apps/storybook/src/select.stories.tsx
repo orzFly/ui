@@ -1,9 +1,15 @@
 import { TIME_ZONES } from "@orz/fixtures/account.ts";
 import { TASK_PEOPLE } from "@orz/fixtures/tasks.ts";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
+import {
+  FilterMenu,
+  MatchedText,
+  matchText,
+} from "@orz/ui/components/filter-menu";
 import { Label } from "@orz/ui/components/label";
 import {
   Select,
+  SelectButton as SelectButtonView,
   SelectContent,
   SelectGroup,
   SelectItem,
@@ -13,6 +19,7 @@ import {
   SelectValue,
 } from "@orz/ui/components/select";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { fn } from "storybook/test";
 
 const FRUIT_ITEMS = (
@@ -108,6 +115,63 @@ export const People: Story = {
       </SelectContent>
     </Select>
   ),
+};
+
+/**
+ * A `SelectButton` opens a `FilterMenu`, for a list a Select cannot hold, and
+ * is drawn as the Select above it: the two line up in a form under every
+ * style and on touch. `placeholder` stands in until a person is picked.
+ */
+export const SelectButton: Story = {
+  args: { defaultValue: "pear" },
+  render: function Render(args) {
+    const [query, setQuery] = useState("");
+    const [person, setPerson] = useState<string>();
+    const rows = TASK_PEOPLE.filter(({ name }) => matchText(name, query)).map(
+      ({ login, name }) => ({ id: login, label: name }),
+    );
+    return (
+      <div className="grid w-56 gap-3">
+        <div className="grid gap-1.5">
+          <Label id="select-button-fruit">Fruit</Label>
+          <Select {...args}>
+            <SelectTrigger
+              aria-labelledby="select-button-fruit"
+              className="w-full"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>{FRUIT_ITEMS}</SelectContent>
+          </Select>
+        </div>
+        <div className="grid gap-1.5">
+          <Label id="select-button-assignee">Assignee</Label>
+          <FilterMenu
+            query={query}
+            onQueryChange={setQuery}
+            sections={[{ id: "people", rows }]}
+            selectedId={person}
+            onSelect={(row) => setPerson(row.id)}
+            renderRow={(row, state) => (
+              <MatchedText text={row.label} query={state.query} />
+            )}
+            inputLabel="Filter people"
+            placeholder="Filter people…"
+            listLabel="People"
+            align="start"
+          >
+            <SelectButtonView
+              aria-labelledby="select-button-assignee"
+              placeholder="Pick a person"
+              className="w-full"
+            >
+              {TASK_PEOPLE.find(({ login }) => login === person)?.name}
+            </SelectButtonView>
+          </FilterMenu>
+        </div>
+      </div>
+    );
+  },
 };
 
 /**

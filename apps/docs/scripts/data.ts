@@ -175,7 +175,7 @@ const INTERNAL = {
   checkbox: ["checkbox/mark.tsx", "CHECKBOX_BOX"],
   radioGroup: ["radio-group.tsx", "slot:radio-group"],
   radioGroupItem: ["radio-group.tsx", "slot:radio-group-item"],
-  selectTrigger: ["select.tsx", "slot:select-trigger"],
+  selectTrigger: ["select.tsx", "SELECT_TRIGGER"],
   selectItem: ["select.tsx", "slot:select-item"],
   tabsTrigger: ["tabs.tsx", "TAB"],
   dropdownMenuItem: ["dropdown-menu.tsx", "slot:dropdown-menu-item"],
