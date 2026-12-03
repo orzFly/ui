@@ -235,8 +235,8 @@ export function releaseFocus(event: Event): void {
 const locks = new WeakMap<Document, { count: number; release: () => void }>();
 
 /**
- * Locks `owner`'s own scrolling while a dialog covers it, counted, so the
- * last of several dialogs open there releases it.
+ * Locks `owner`'s own scrolling while a dialog covers it, or a menu holds
+ * it, counted, so the last of several open there releases it.
  *
  * Only the root: the scrim and the dialog are fixed, so a wheel that runs
  * out over them goes to the viewport and never to a scroller of the page
@@ -271,5 +271,42 @@ export function lockScroll(owner: Document): () => void {
     if (lock.count > 0) return;
     lock.release();
     locks.delete(owner);
+  };
+}
+
+const pointerHolds = new WeakMap<
+  Document,
+  { count: number; release: () => void }
+>();
+
+/**
+ * Takes `owner`'s page off the pointer while a menu holds it, as Radix's
+ * modal menu takes this window's: a press lands on no control of the page,
+ * only on the menu, which keeps the pointer for itself. Counted, as
+ * `lockScroll` is.
+ */
+export function holdPointer(owner: Document): () => void {
+  const held = pointerHolds.get(owner);
+  if (held !== undefined) held.count++;
+  else {
+    const body = owner.body;
+    const before = body.style.pointerEvents;
+    body.style.pointerEvents = "none";
+    pointerHolds.set(owner, {
+      count: 1,
+      release() {
+        body.style.pointerEvents = before;
+      },
+    });
+  }
+  let released = false;
+  return () => {
+    const hold = pointerHolds.get(owner);
+    if (released || hold === undefined) return;
+    released = true;
+    hold.count--;
+    if (hold.count > 0) return;
+    hold.release();
+    pointerHolds.delete(owner);
   };
 }

@@ -675,6 +675,26 @@ describe.each([
       await waitFor(() => expect(other.activeElement).toBe(trigger));
     });
 
+    it("holds that window while it is open: no scrolling there, and no pointer but the menu's", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      expect(other.documentElement.style.overflow).toBe("hidden");
+      expect(other.body.style.pointerEvents).toBe("none");
+      const menu = other.querySelector(
+        "[data-slot=dropdown-menu-content]",
+      ) as HTMLElement;
+      expect(menu.className.split(/\s+/)).toContain("pointer-events-auto");
+
+      fireEvent.keyDown(other.activeElement as HTMLElement, { key: "Escape" });
+
+      await waitFor(() =>
+        expect(other.querySelector("[role=menu]")).toBeNull(),
+      );
+      expect(other.documentElement.style.overflow).toBe("");
+      expect(other.body.style.pointerEvents).toBe("");
+    });
+
     it("leaves this window's scrolling alone", async () => {
       const other = otherWindow();
       renderThere(other, <Actions />);

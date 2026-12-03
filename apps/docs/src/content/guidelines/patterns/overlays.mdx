@@ -166,6 +166,11 @@ Closed, a menu, a Popover or a `FilterMenu` there hands the focus back to what o
 window, as it does here, and so does a dialog one of a menu's items opened: Escape or **Cancel** in a
 `Toolbar`'s `⋯` lands on the `⋯`, and the main window keeps whatever it had.
 
+A `DropdownMenu` there works as it does here: opened from the keys, it starts on its first item, the
+arrow keys and a typed letter move through it, → enters a submenu, and a press outside closes it.
+While it is open it holds that window as it would hold this one, its page still and out of the
+pointer's reach, and leaves the main window alone.
+
 ## On each platform
 
 ### Desktop & pointer

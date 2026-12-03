@@ -15,8 +15,10 @@ import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import {
   documentOf,
+  holdPointer,
   isElement,
   isNode,
+  lockScroll,
   otherDocument,
   windowOf,
 } from "../lib/other-window.ts";
@@ -385,6 +387,18 @@ function DropdownMenu({
   // A sheet covers the page: what it covers takes no tap, no focus and no
   // scrolling. Radix's own default is modal too.
   const held = form.sheet || modal !== false;
+  // In another window, where Radix's modal menu would hold this one, the
+  // menu holds its own window as Radix holds this one: the page there takes
+  // no pointer and does not scroll; the menu keeps the pointer.
+  useLayoutEffect(() => {
+    if (elsewhere === null || !open || !held) return;
+    const releaseScroll = lockScroll(elsewhere);
+    const releasePointer = holdPointer(elsewhere);
+    return () => {
+      releaseScroll();
+      releasePointer();
+    };
+  }, [elsewhere, open, held]);
   return (
     <OpenContext.Provider
       value={{
@@ -643,11 +657,12 @@ function DropdownMenuContent({
           if (menu?.elsewhere) keysElsewhere(event);
         }}
         {...entryElsewhere(menu, false)}
-        className={
+        className={cn(
           sheet
             ? cn(className, MENU_SHEET, SHEET_PARENT)
-            : cn(FLOATING_MENU, className)
-        }
+            : cn(FLOATING_MENU, className),
+          menu?.elsewhere && menu.modal && "pointer-events-auto",
+        )}
         {...props}
         {...sheetForm}
       >
@@ -1621,6 +1636,7 @@ function DropdownMenuSubContent({
               filter &&
                 "flex max-h-[min(24rem,calc(100dvh-1rem))] flex-col overflow-hidden p-0",
               className,
+              menu?.elsewhere && menu.modal && "pointer-events-auto",
             )
       }
       {...(filter ? unnamed : props)}
