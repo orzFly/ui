@@ -13,6 +13,7 @@ import {
   type ToolbarSearchHandle,
 } from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
+import { isElement } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCopy,
@@ -1002,7 +1003,7 @@ function JsonViewBody({
   const suppressClick = useRef(false);
 
   const rowAt = (target: EventTarget | null) => {
-    if (!(target instanceof Element)) return null;
+    if (!isElement(target)) return null;
     if (target.closest("[data-slot=json-row-menu]")) return null;
     const el = target.closest<HTMLElement>("[data-row]");
     if (!el) return null;

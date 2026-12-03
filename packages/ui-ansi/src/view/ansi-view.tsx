@@ -4,6 +4,7 @@ import {
   type ToolbarSearchHandle,
 } from "@orz/ui/components/toolbar";
 import { cellWidth as codePointCells } from "@orz/ui/lib/cell-width";
+import { documentOf, isElement } from "@orz/ui/lib/other-window";
 import { rowsInViewport } from "@orz/ui/lib/scroll-map";
 import { cn } from "@orz/ui/lib/utils";
 import {
@@ -310,14 +311,14 @@ function selectionPoint(
   // may still be caught detached.
   if (!node.isConnected) return kept;
   if (!view.contains(node)) return null;
-  const el = node instanceof Element ? node : node.parentElement;
+  const el = isElement(node) ? node : node.parentElement;
   const row = el?.closest("[data-line]");
   if (row && view.contains(row)) return rowPoint(row, node, offset);
   // Between rows, e.g. a drag past the last one: the start of the next row,
   // or the end of the last.
   const rows = view.querySelectorAll("[data-line]");
   if (rows.length === 0) return null;
-  const probe = document.createRange();
+  const probe = view.ownerDocument.createRange();
   probe.setStart(node, offset);
   let lo = 0;
   let hi = rows.length;
@@ -769,9 +770,12 @@ export function AnsiView({
     [],
   );
   useEffect(() => {
+    // The view's own document, which holds its selection: one in a
+    // Picture-in-Picture window is not this one.
+    const owner = documentOf(scrollRef.current);
     const onChange = () => {
       const view = scrollRef.current;
-      const selection = document.getSelection();
+      const selection = owner.getSelection();
       const range =
         selection && selection.rangeCount > 0 ? selection.getRangeAt(0) : null;
       kept.current =
@@ -782,12 +786,12 @@ export function AnsiView({
           ? selectionPoints(view, range)
           : null;
     };
-    document.addEventListener("selectionchange", onChange);
-    return () => document.removeEventListener("selectionchange", onChange);
+    owner.addEventListener("selectionchange", onChange);
+    return () => owner.removeEventListener("selectionchange", onChange);
   }, [selectionPoints]);
 
   const onCopy = (event: ClipboardEvent<HTMLElement>) => {
-    const selection = window.getSelection();
+    const selection = event.currentTarget.ownerDocument.getSelection();
     if (!selection || selection.rangeCount === 0) return;
     const range = selection.getRangeAt(0);
     if (range.collapsed) return;

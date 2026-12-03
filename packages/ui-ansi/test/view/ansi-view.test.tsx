@@ -13,8 +13,12 @@ import {
   within,
 } from "@testing-library/react";
 import { type ReactNode, StrictMode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  closeWindows,
+  openWindow,
+  renderThere,
+} from "../../../ui/test/other-window.tsx";
 import { stripAnsi } from "../../src/parse/parser.ts";
 import { AnsiView, type AnsiViewLent } from "../../src/view/ansi-view.tsx";
 
@@ -956,5 +960,29 @@ describe("AnsiView React", () => {
     // The section is remounted under a new parent; the probe and the
     // ResizeObserver must move with it, or every metric stays stale.
     expect(probeIn(screen.getByRole("region"))).toBe(true);
+  });
+});
+
+describe("AnsiView in another window (UI-466)", () => {
+  afterEach(closeWindows);
+
+  it("copies the selection made there", () => {
+    const other = openWindow();
+    renderThere(
+      other,
+      <AnsiView chrome="pane" text={"\x1b[32mfirst\x1b[0m\nmiddle\nlast"} />,
+    );
+    const all = [...other.querySelectorAll<HTMLElement>("[data-line]")];
+    const range = other.createRange();
+    range.setStart(textNode(all[0]), 2);
+    range.setEnd(textNode(all[2]), 3);
+    const selection = other.getSelection() as Selection;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    const setData = vi.fn();
+    fireEvent.copy(other.querySelector("section") as HTMLElement, {
+      clipboardData: { setData },
+    });
+    expect(setData).toHaveBeenCalledWith("text/plain", "rst\nmiddle\nlas");
   });
 });

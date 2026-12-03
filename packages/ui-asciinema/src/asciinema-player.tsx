@@ -1,5 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { MediaControls } from "@orz/ui/components/media-controls";
+import { documentOf, isElement, isNode } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
 import { useTerminalTheme } from "@orz/ui/theme";
 import { ContentFrame } from "@orz/ui-content/attachment";
@@ -215,7 +216,7 @@ function CastPlayer({
         time: player.getCurrentTime(),
         playing: playingRef.current,
         started: startedRef.current,
-        focused: player.el.contains(document.activeElement),
+        focused: player.el.contains(player.el.ownerDocument.activeElement),
       };
       player.dispose();
       if (playerRef.current === player) playerRef.current = null;
@@ -243,24 +244,27 @@ function CastPlayer({
   }, [playing, sync]);
 
   useEffect(() => {
-    setFullscreenEnabled(document.fullscreenEnabled === true);
+    // The frame's own document: one in a Picture-in-Picture window or a
+    // frame says there whether it may go full screen.
+    const owner = documentOf(frameRef.current);
+    setFullscreenEnabled(owner.fullscreenEnabled === true);
     const onChange = () =>
       setFullscreen(
-        document.fullscreenElement !== null &&
-          document.fullscreenElement === frameRef.current,
+        owner.fullscreenElement !== null &&
+          owner.fullscreenElement === frameRef.current,
       );
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    owner.addEventListener("fullscreenchange", onChange);
+    return () => owner.removeEventListener("fullscreenchange", onChange);
   }, []);
 
   const toggleFullscreen = useCallback(() => {
     const frame = frameRef.current;
-    if (frame === null || !document.fullscreenEnabled) return;
+    if (frame === null || !frame.ownerDocument.fullscreenEnabled) return;
     // Refused when the call lacks a user gesture, say; the frame just stays as
     // it is.
     const ignore = () => {};
-    if (document.fullscreenElement === frame) {
-      document.exitFullscreen().catch(ignore);
+    if (frame.ownerDocument.fullscreenElement === frame) {
+      frame.ownerDocument.exitFullscreen().catch(ignore);
     } else {
       frame.requestFullscreen().catch(ignore);
     }
@@ -298,7 +302,7 @@ function CastPlayer({
   const onKeyDownCapture = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.altKey || event.metaKey || event.ctrlKey) return;
     // React brings a portalled menu's keys through this frame too.
-    if (event.target instanceof Element && event.target.closest(OWNS_KEYS)) {
+    if (isElement(event.target) && event.target.closest(OWNS_KEYS)) {
       return;
     }
     // Caught on the way down, so the player's own handler never sees them: its
@@ -318,7 +322,7 @@ function CastPlayer({
     if (
       PLAYER_KEYS.test(event.key) &&
       player !== null &&
-      event.target instanceof Node &&
+      isNode(event.target) &&
       player.el.contains(event.target)
     ) {
       leavePoster(player);
