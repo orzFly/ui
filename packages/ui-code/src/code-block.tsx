@@ -400,9 +400,7 @@ export function PlainCodeFallback({
 }) {
   return (
     <div className={className}>
-      <div
-        className="my-2 flex bg-(--plain-code-bg) py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [--plain-code-bg:var(--background)] [tab-size:var(--diffs-tab-size,2)] raymond:[--plain-code-bg:var(--window)]"
-      >
+      <div className="my-2 flex bg-(--plain-code-bg) py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [--plain-code-bg:var(--background)] [tab-size:var(--diffs-tab-size,2)] raymond:[--plain-code-bg:var(--window)]">
         {lineNumbers && (
           <pre
             aria-hidden

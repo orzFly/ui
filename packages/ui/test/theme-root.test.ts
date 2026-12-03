@@ -12,10 +12,10 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8")
 const ROOT = "[data-orz-theme-root]:where([data-style])";
 
 /** The declarations of the first block that opens with `head` at or after `from`, by name. */
-function block(head: string, from = 0): Map<string, string> {
-  const start = THEME.indexOf(`${head} {`, from);
+function block(head: string, from = 0, text = THEME): Map<string, string> {
+  const start = text.indexOf(`${head} {`, from);
   expect(start, head).toBeGreaterThanOrEqual(0);
-  const body = THEME.slice(start + head.length + 2, THEME.indexOf("}", start));
+  const body = text.slice(start + head.length + 2, text.indexOf("}", start));
   return new Map(
     body
       .split(/;(?![^(]*\))/)
@@ -80,6 +80,46 @@ describe("theme.css, a root of its own", () => {
   it("draws the root as <body> is, from its own tokens, under a class", () => {
     expect(THEME).toContain(
       `@layer base { ${ROOT} { background-color: var(--background); color: var(--foreground); font-family: var(--font-ui);`,
+    );
+  });
+});
+
+describe("theme.css, the faces", () => {
+  const RAYMOND = readFileSync(
+    join(import.meta.dirname, "../styles/raymond.css"),
+    "utf8",
+  )
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ");
+
+  it("starts every stack from the style's own face", () => {
+    const tokens = block("@theme static");
+    expect(tokens.get("--font-ui-face")).toMatch(
+      /^"Atkinson Hyperlegible Next UI", "Noto Sans Variable"/,
+    );
+    expect(tokens.get("--font-ui")).toMatch(/^var\(--font-ui-face\), /);
+    expect(tokens.get("--font-mono")).toMatch(/^"OpenMono", /);
+  });
+
+  it.each([
+    ":lang(zh-Hans), :lang(zh-CN), :lang(zh-SG)",
+    ":lang(zh-Hant), :lang(zh-TW), :lang(zh-HK)",
+    ":lang(ja)",
+    ":lang(ko)",
+  ])(
+    "keeps the style's face first in %s, then the CJK faces, Linux's among them",
+    (head) => {
+      const stack = block(head).get("--font-ui") ?? "";
+      expect(stack).toMatch(/^var\(--font-ui-face\), /);
+      expect(stack).toContain('"Noto Sans CJK ');
+    },
+  );
+
+  it("is given raymond's own face, and the stack again worked out from it", () => {
+    const tokens = block('[data-style="raymond"]', 0, RAYMOND);
+    expect(tokens.get("--font-ui-face")).toMatch(/^Tahoma, /);
+    expect(tokens.get("--font-ui")).toBe(
+      block("@theme static").get("--font-ui"),
     );
   });
 });

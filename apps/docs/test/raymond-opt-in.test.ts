@@ -232,7 +232,10 @@ describe("a root of its own", () => {
       ].map(([, name, value]) => [name, value.replace(/\s+/g, " ")]),
     );
     expect(own.get("--spacing-control")).toBe("1.75rem");
-    expect(own.get("--font-ui")).toMatch(/^"Noto Sans Variable"/);
+    expect(own.get("--font-ui-face")).toMatch(
+      /^"Atkinson Hyperlegible Next UI", "Noto Sans Variable"/,
+    );
+    expect(own.get("--font-ui")).toMatch(/^var\(--font-ui-face\)/);
     // Made from other variables, worked out again on the root.
     expect(own.get("--color-key")).toMatch(/^oklch\( from var\(--card\)/);
     expect(own.get("--radius-md")).toBe("calc(var(--radius) * 0.8)");

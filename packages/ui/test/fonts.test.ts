@@ -1,0 +1,467 @@
+// @vitest-environment node
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { join } from "node:path";
+import * as fontkit from "fontkit";
+import { describe, expect, it } from "vitest";
+
+// The faces fonts.css ships, read as a browser gets them: the woff2 files and the rules naming
+// them. scripts/fonts/ writes both; these hold what the library leans on.
+
+// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+const PACKAGE = join(import.meta.dirname, "..");
+const FONTS = join(PACKAGE, "fonts");
+const require = createRequire(join(PACKAGE, "package.json"));
+
+function codepoints(spec: string): Set<number> {
+  const out = new Set<number>();
+  for (const part of spec.split(",")) {
+    const [a, b = a] = part.trim().replace(/^U\+/i, "").split("-");
+    for (let cp = Number.parseInt(a, 16); cp <= Number.parseInt(b, 16); cp++)
+      out.add(cp);
+  }
+  return out;
+}
+
+interface Rule {
+  name: string;
+  file: string;
+  weight: string;
+  style: string;
+  range: Set<number>;
+  body: string;
+}
+
+/** A generated stylesheet's rules, each with the comment naming it, as fontsource writes them. */
+function rules(css: string): Rule[] {
+  const text = readFileSync(join(FONTS, css), "utf8");
+  return [...text.matchAll(/\/\* ([\w-]+) \*\/\s*@font-face \{([^}]*)\}/g)].map(
+    ([, name, body]) => {
+      const prop = (key: string) =>
+        new RegExp(`${key}:\\s*([^;]+);`).exec(body)?.[1].trim() ?? "";
+      return {
+        name,
+        file: /url\("\.\/([^"]+)"\)/.exec(body)?.[1] ?? "",
+        weight: prop("font-weight"),
+        style: prop("font-style"),
+        range: codepoints(prop("unicode-range")),
+        body,
+      };
+    },
+  );
+}
+
+// The tables fontkit parses but does not type.
+interface Coverage {
+  version: number;
+  glyphs?: number[];
+  rangeRecords?: { start: number; end: number; startCoverageIndex: number }[];
+}
+interface SingleSubst {
+  version: number;
+  coverage: Coverage;
+  deltaGlyphID?: number;
+  // restructure's lazy array
+  substitute?: { get(index: number): number };
+}
+interface Tables {
+  GSUB?: {
+    featureList: { tag: string; feature: { lookupListIndexes: number[] } }[];
+    lookupList: {
+      get(i: number): { lookupType: number; subTables: SingleSubst[] };
+    };
+  };
+  GDEF?: {
+    glyphClassDef?: {
+      version: number;
+      startGlyph?: number;
+      classValueArray?: number[];
+      classRangeRecord?: { start: number; end: number; class: number }[];
+    };
+  };
+  italicAngle: number;
+}
+
+type Font = fontkit.Font & Tables;
+
+const cache = new Map<string, Font>();
+/** A font file, at a weight for a variable one. */
+function open(path: string, wght?: number): Font {
+  const key = `${path}@${wght}`;
+  let font = cache.get(key);
+  if (font === undefined) {
+    font = fontkit.create(readFileSync(path)) as Font;
+    if (wght !== undefined) font = font.getVariation({ wght }) as Font;
+    cache.set(key, font);
+  }
+  return font;
+}
+
+/** The characters a file maps to a glyph; fontkit lists cmap's 0xFFFF end marker too. */
+const charactersOf = (font: Font) =>
+  font.characterSet.filter((cp) => font.glyphForCodePoint(cp).id !== 0);
+
+function glyphClass(font: Font, id: number): number {
+  const def = font.GDEF?.glyphClassDef;
+  if (def === undefined) return 0;
+  if (def.version === 1) {
+    return def.classValueArray?.[id - (def.startGlyph ?? 0)] ?? 0;
+  }
+  return (
+    def.classRangeRecord?.find((r) => r.start <= id && id <= r.end)?.class ?? 0
+  );
+}
+
+/** What a feature's single substitutions turn the glyph `id` into. */
+function substituted(font: Font, tag: string, id: number): number | undefined {
+  const gsub = font.GSUB;
+  const feature = gsub?.featureList.find((f) => f.tag === tag);
+  for (const index of feature?.feature.lookupListIndexes ?? []) {
+    const lookup = gsub?.lookupList.get(index);
+    if (lookup?.lookupType !== 1) continue;
+    for (const table of lookup.subTables) {
+      const { coverage } = table;
+      let at = -1;
+      if (coverage.version === 1) at = coverage.glyphs?.indexOf(id) ?? -1;
+      else {
+        const range = coverage.rangeRecords?.find(
+          (r) => r.start <= id && id <= r.end,
+        );
+        if (range) at = range.startCoverageIndex + id - range.start;
+      }
+      if (at < 0) continue;
+      if (table.version === 1) return id + (table.deltaGlyphID ?? 0);
+      return table.substitute?.get(at);
+    }
+  }
+  return undefined;
+}
+
+type Point = [number, number];
+
+/** A glyph's contours as their on- and off-curve points, unslanted by the face's italic angle. */
+function contours(font: Font, id: number, unslant = true): Point[][] {
+  const slant = unslant ? Math.tan((-font.italicAngle * Math.PI) / 180) : 0;
+  const out: Point[][] = [];
+  for (const { command, args } of font.getGlyph(id).path.commands) {
+    if (command === "moveTo") out.push([]);
+    for (let i = 0; i + 1 < args.length; i += 2) {
+      out.at(-1)?.push([args[i] - args[i + 1] * slant, args[i + 1]]);
+    }
+  }
+  return out;
+}
+
+/**
+ * Whether a zero's slash runs from top left to bottom right: its ring and the two counters the
+ * slash cuts it into, the upper of which reaches lowest on the right of the ring's middle.
+ */
+function reverseSlashed(font: Font, id: number): boolean {
+  const shapes = contours(font, id);
+  if (shapes.length !== 3) return false;
+  const xs = (shape: Point[]) => shape.map(([x]) => x);
+  const width = (shape: Point[]) =>
+    Math.max(...xs(shape)) - Math.min(...xs(shape));
+  const [ring, ...counters] = [...shapes].sort((a, b) => width(b) - width(a));
+  const middle = (Math.min(...xs(ring)) + Math.max(...xs(ring))) / 2;
+  const meanY = (shape: Point[]) =>
+    shape.reduce((sum, [, y]) => sum + y, 0) / shape.length;
+  const [upper] = counters.sort((a, b) => meanY(b) - meanY(a));
+  const lowest = upper.reduce((low, point) =>
+    point[1] < low[1] ? point : low,
+  );
+  return lowest[0] > middle;
+}
+
+const OPENMONO = rules("openmono.css");
+const NOTO_CSS = ["wght.css", "wght-italic.css"]
+  .map((css) =>
+    readFileSync(
+      require.resolve(`@fontsource-variable/noto-sans/${css}`),
+      "utf8",
+    ),
+  )
+  .join("\n");
+const ATKINSON = rules("atkinson-hyperlegible-next-ui.css");
+const FONTSOURCE = [
+  "latin",
+  "latin-ext",
+  "vietnamese",
+  "greek",
+  "greek-ext",
+  "cyrillic",
+  "cyrillic-ext",
+];
+const SYMBOLS = ["arrows", "box", "controls", "symbols"];
+const rangeOf = (rule: Rule) => /^openmono-(.+)-\d+-\w+$/.exec(rule.name)?.[1];
+
+describe("OpenMono", () => {
+  const files = OPENMONO.map((rule) => ({
+    rule,
+    font: open(join(FONTS, rule.file)),
+  }));
+
+  it("ships six styles across fontsource's seven ranges and four of symbols", () => {
+    const styles = new Set(OPENMONO.map((r) => `${r.weight} ${r.style}`));
+    expect([...styles].sort()).toEqual([
+      "400 italic",
+      "400 normal",
+      "500 normal",
+      "600 normal",
+      "700 italic",
+      "700 normal",
+    ]);
+    const ranges = new Set(OPENMONO.map(rangeOf));
+    expect([...ranges].sort()).toEqual([...FONTSOURCE, ...SYMBOLS].sort());
+  });
+
+  it("draws every glyph one cell wide, and a combining mark or a joiner none", () => {
+    for (const { rule, font } of files) {
+      const chars = new Map<number, number[]>();
+      for (const cp of charactersOf(font)) {
+        const id = font.glyphForCodePoint(cp).id;
+        chars.set(id, [...(chars.get(id) ?? []), cp]);
+      }
+      // ZWJ and ZWNJ, which a browser never draws, and the soft hyphen, drawn a cell wide where
+      // a line breaks at it.
+      const format = (id: number) =>
+        (chars.get(id) ?? []).length > 0 &&
+        (chars.get(id) ?? []).every((cp) =>
+          /\p{Cf}/u.test(String.fromCodePoint(cp)),
+        );
+      for (let id = 1; id < font.numGlyphs; id++) {
+        const glyph = font.getGlyph(id);
+        if (glyph.path.commands.length === 0) continue;
+        const widths =
+          glyphClass(font, id) === 3 ? [0] : format(id) ? [0, 600] : [600];
+        expect(widths, `${rule.file} glyph ${id}`).toContain(
+          glyph.advanceWidth,
+        );
+      }
+    }
+  });
+
+  it.each(["→", "…", "—", "●", "⌘", "⏎", "⌫"])(
+    "draws %s, two cells wide by default, in one",
+    (char) => {
+      const cp = char.codePointAt(0) ?? 0;
+      const holding = files.filter(
+        ({ rule, font }) =>
+          rule.weight === "400" &&
+          rule.style === "normal" &&
+          charactersOf(font).includes(cp),
+      );
+      expect(holding.length).toBeGreaterThan(0);
+      for (const { font } of holding) {
+        expect(font.glyphForCodePoint(cp).advanceWidth).toBe(600);
+      }
+    },
+  );
+
+  it("joins nothing, and keeps no feature that brings another zero back", () => {
+    for (const { rule, font } of files) {
+      const tags = new Set(font.GSUB?.featureList.map((f) => f.tag));
+      for (const tag of [
+        "calt",
+        "dlig",
+        "NWID",
+        "WWID",
+        "zero",
+        "cv01",
+        "onum",
+      ]) {
+        expect(tags.has(tag), `${rule.file} ${tag}`).toBe(false);
+      }
+    }
+  });
+
+  it("slashes its zero from top left to bottom right, as numerator and denominator too", () => {
+    const latin = files.filter(({ rule }) => rangeOf(rule) === "latin");
+    expect(latin).toHaveLength(6);
+    for (const { rule, font } of latin) {
+      const zero = font.glyphForCodePoint(0x30).id;
+      expect(reverseSlashed(font, zero), rule.file).toBe(true);
+      for (const tag of ["numr", "dnom"]) {
+        const sub = substituted(font, tag, zero);
+        expect(sub, `${rule.file} ${tag}`).toBeDefined();
+        expect(sub).not.toBe(zero);
+        expect(reverseSlashed(font, sub ?? 0), `${rule.file} ${tag}`).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it("keeps its symbol ranges apart from each other and from fontsource's", () => {
+    const regular = OPENMONO.filter(
+      (r) => r.weight === "400" && r.style === "normal",
+    );
+    const taken = new Set(
+      regular
+        .filter((r) => FONTSOURCE.includes(rangeOf(r) ?? ""))
+        .flatMap((r) => [...r.range]),
+    );
+    const seen = new Set<number>();
+    for (const rule of regular.filter((r) =>
+      SYMBOLS.includes(rangeOf(r) ?? ""),
+    )) {
+      for (const cp of rule.range) {
+        expect(taken.has(cp), `${rule.name} U+${cp.toString(16)}`).toBe(false);
+        expect(seen.has(cp), `${rule.name} U+${cp.toString(16)}`).toBe(false);
+        seen.add(cp);
+      }
+    }
+    expect(seen.size).toBeGreaterThan(0);
+  });
+});
+
+describe("Atkinson Hyperlegible Next UI", () => {
+  const styles = ["normal", "italic"] as const;
+  const cut = (name: string, style: string, wght?: number) => {
+    const rule = ATKINSON.find(
+      (r) => r.name === `atkinson-hyperlegible-next-ui-${name}-${style}`,
+    );
+    if (rule === undefined) throw new Error(`no ${name} ${style}`);
+    return open(join(FONTS, rule.file), wght);
+  };
+
+  it.each(styles)(
+    "covers every Latin character Noto Sans's latin and latin-ext files draw, once (%s)",
+    (style) => {
+      const files = ["latin", "latin-ext", "rare"].map((name) =>
+        cut(name, style),
+      );
+      const seen = new Map<number, number>();
+      for (const font of files) {
+        for (const cp of charactersOf(font))
+          seen.set(cp, (seen.get(cp) ?? 0) + 1);
+      }
+      const twice = [...seen].filter(([, n]) => n > 1).map(([cp]) => cp);
+      // The two marks fontsource's latin and latin-ext ranges both name.
+      expect(twice.sort()).toEqual([0x304, 0x308]);
+      for (const subset of ["latin", "latin-ext"]) {
+        const name = `noto-sans-${subset}-wght-${style}`;
+        const noto = open(
+          require.resolve(`@fontsource-variable/noto-sans/files/${name}.woff2`),
+        );
+        // What its rule sends it: the file maps a few characters more.
+        const start = NOTO_CSS.indexOf(`/* ${name} */`);
+        const range = codepoints(
+          /unicode-range: ([^;]+);/.exec(NOTO_CSS.slice(start))?.[1] ?? "",
+        );
+        expect(start).toBeGreaterThanOrEqual(0);
+        const missing = charactersOf(noto).filter(
+          (cp) =>
+            range.has(cp) &&
+            !seen.has(cp) &&
+            !/\p{Cc}|\p{Cf}/u.test(String.fromCodePoint(cp)),
+        );
+        expect(missing.map((cp) => cp.toString(16))).toEqual([]);
+      }
+    },
+  );
+
+  it.each([400, 700])(
+    "builds ĉ, ǚ and ḍ on Atkinson's own c, u and d at %i",
+    (wght) => {
+      for (const style of styles) {
+        const ext = cut("latin-ext", style, wght);
+        const latin = cut("latin", style, wght);
+        for (const [accented, base] of [
+          ["ĉ", "c"],
+          ["ǚ", "u"],
+          ["ḍ", "d"],
+        ]) {
+          const glyph = ext.glyphForCodePoint(accented.codePointAt(0) ?? 0);
+          const letter = latin.glyphForCodePoint(base.codePointAt(0) ?? 0);
+          expect(glyph.path.toSVG()).toContain(letter.path.toSVG());
+          expect(glyph.advanceWidth).toBe(letter.advanceWidth);
+        }
+      }
+    },
+  );
+
+  it("draws Noto Sans's letters at Atkinson's weights and x-height", () => {
+    for (const style of styles) {
+      const eng = 0x14b;
+      expect(
+        cut("rare", style, 700).glyphForCodePoint(eng).advanceWidth,
+      ).not.toBe(cut("rare", style, 400).glyphForCodePoint(eng).advanceWidth);
+      // Round, so it overshoots the x-height as Atkinson's o does.
+      const schwa = cut("rare", style, 400).glyphForCodePoint(0x259).bbox.maxY;
+      const o = cut("latin", style, 400).glyphForCodePoint(0x6f).bbox.maxY;
+      expect(Math.abs(schwa - o) / o).toBeLessThan(0.02);
+    }
+  });
+
+  it.each([400, 700])("draws its arrows to its minus at %i", (wght) => {
+    for (const style of styles) {
+      const font = cut("latin", style, wght);
+      const minus = font.glyphForCodePoint(0x2212).bbox;
+      const thickness = minus.maxY - minus.minY;
+      // The shaft at its tail, the points furthest from the head; upright in the italic too.
+      const right = contours(
+        font,
+        font.glyphForCodePoint(0x2192).id,
+        false,
+      ).flat();
+      const tail = Math.min(...right.map(([x]) => x));
+      const ys = right
+        .filter(([x]) => Math.abs(x - tail) < 1)
+        .map(([, y]) => y);
+      expect(
+        Math.abs(Math.max(...ys) - Math.min(...ys) - thickness),
+      ).toBeLessThanOrEqual(1);
+      const up = font.glyphForCodePoint(0x2191).bbox;
+      expect(up.minY).toBe(0);
+      expect(up.maxY).toBe(font.capHeight);
+    }
+  });
+
+  it("names itself apart from fontsource's Atkinson", () => {
+    for (const rule of ATKINSON) {
+      expect(open(join(FONTS, rule.file)).familyName).toBe(
+        "Atkinson Hyperlegible Next UI",
+      );
+    }
+  });
+
+  it("is drawn at 105% and leaves the line box to the face", () => {
+    expect(ATKINSON).toHaveLength(6);
+    for (const rule of ATKINSON) {
+      expect(rule.body).toContain("size-adjust: 105%;");
+      expect(rule.body).not.toMatch(
+        /ascent-override|descent-override|line-gap-override/,
+      );
+      expect(rule.weight).toBe("200 800");
+    }
+  });
+});
+
+describe("the font stylesheets", () => {
+  const files: string[] = JSON.parse(
+    readFileSync(join(PACKAGE, "package.json"), "utf8"),
+  ).files;
+
+  it("ship the files they name", () => {
+    expect(files).toContain("fonts");
+    for (const rule of [...OPENMONO, ...ATKINSON]) {
+      expect(existsSync(join(FONTS, rule.file)), rule.file).toBe(true);
+    }
+  });
+
+  it("name every character each file draws in its unicode-range", () => {
+    for (const rule of [...OPENMONO, ...ATKINSON]) {
+      const outside = charactersOf(open(join(FONTS, rule.file))).filter(
+        (cp) => !rule.range.has(cp),
+      );
+      expect(outside, rule.file).toEqual([]);
+    }
+  });
+
+  it("load nothing from the machine", () => {
+    for (const css of ["openmono.css", "atkinson-hyperlegible-next-ui.css"]) {
+      expect(readFileSync(join(FONTS, css), "utf8")).not.toContain("local(");
+    }
+  });
+});
