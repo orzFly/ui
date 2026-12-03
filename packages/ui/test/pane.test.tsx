@@ -109,3 +109,29 @@ describe("Pane", () => {
     expect(classes({ purpose: "panel" }).join(" ")).not.toMatch(/--background/);
   });
 });
+
+describe("Pane under raymond, placed by its caller (UI-476)", () => {
+  const classesOf = (className?: string) =>
+    (
+      render(
+        <Pane purpose="toolbar" className={className}>
+          <span>Quote reply</span>
+        </Pane>,
+      ).container.firstElementChild?.getAttribute("class") ?? ""
+    ).split(/\s+/);
+
+  it("holds its bevel with raymond's relative when the caller places it nowhere", () => {
+    expect(classesOf("flex gap-2")).toContain("raymond:relative");
+  });
+
+  it.each(["fixed inset-x-0 bottom-0", "sticky top-0", "absolute inset-0"])(
+    "keeps the caller's %s rather than raymond's relative",
+    (className) => {
+      const classes = classesOf(className);
+      expect(classes).not.toContain("raymond:relative");
+      expect(classes).toContain(className.split(" ")[0]);
+      // The rest of raymond's toolbar is still drawn.
+      expect(classes).toContain("raymond:bg-(--3d-face)");
+    },
+  );
+});

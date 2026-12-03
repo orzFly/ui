@@ -248,6 +248,25 @@ function dockedClasses(docked: PaneResponsive<PaneDocked>) {
 // A well's bevel is an inset shadow, which a scrolling element paints its
 // content over: the well is the frame around a scroller, never the scroller,
 // and its two pixels of padding keep the scroller inside the bevel.
+/**
+ * raymond's `relative` on a toolbar or a status bar, there only to hold the
+ * bevel drawn on its `::before`. A pane its caller places itself (a bar fixed
+ * to the window's foot, a sticky one) holds the bevel as well, and the
+ * style's `relative`, written after, would take the caller's place from it
+ * (UI-476): it gives way to a `fixed`, `sticky` or `absolute` in `className`.
+ */
+// Whole class names, matched by splitting rather than in a pattern: Tailwind
+// reads this file for classes, and a pattern's text would read as one.
+const RELATIVE = "raymond:relative";
+const POSITIONS = new Set(["fixed", "sticky", "absolute"]);
+const positioned = (className: string | undefined) =>
+  className?.split(/\s+/).some((name) => POSITIONS.has(name)) ?? false;
+const withoutRelative = (classes: string) =>
+  classes
+    .split(" ")
+    .filter((name) => name !== RELATIVE)
+    .join(" ");
+
 const PURPOSE: Record<PanePurpose, string> = {
   app: "raymond:gap-0.5 raymond:bg-(--3d-face) raymond:p-0.5",
   banner:
@@ -292,7 +311,9 @@ function Pane({
         LOOK[purpose],
         purpose === "window" && dockedClasses(docked),
         edgeClasses(edge, purpose === "sidebar"),
-        PURPOSE[purpose],
+        positioned(className)
+          ? withoutRelative(PURPOSE[purpose])
+          : PURPOSE[purpose],
         className,
       )}
       {...props}
