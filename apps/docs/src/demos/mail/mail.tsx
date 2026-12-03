@@ -462,9 +462,11 @@ function ThreadList({
                 {place?.title ?? "Search results"}
               </span>
             </ToolbarItem>
-            <span className="px-2 text-muted-foreground text-ui-sm tabular-nums">
-              {threads.length} of {first.total}
-            </span>
+            <ToolbarItem>
+              <span className="px-2 text-muted-foreground text-ui-sm tabular-nums">
+                {threads.length} of {first.total}
+              </span>
+            </ToolbarItem>
           </>
         }
       >
