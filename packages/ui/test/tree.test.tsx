@@ -24,6 +24,12 @@ import {
 } from "../src/lib/tree-rows.ts";
 import { FakeDataTransfer, fireDrag } from "./fake-data-transfer.ts";
 import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
+import {
   H,
   type Layout,
   stubIcons,
@@ -2495,5 +2501,34 @@ describe("Tree, in sections", () => {
         },
       );
     });
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("Tree in another window$where (UI-466)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  const there = (other: Document, name: string) =>
+    [...other.querySelectorAll<HTMLElement>("[role=treeitem]")].find(
+      (el) => el.querySelector("[data-slot=tree-label]")?.textContent === name,
+    ) as HTMLElement;
+
+  it("leaves Enter on a place's link to the link", () => {
+    const other = openWindow();
+    renderThere(other, renderTree());
+    key(there(other, "src"), "Enter");
+    expect(there(other, "src").getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("opens a row's menu on a long press there", () => {
+    const other = openWindow();
+    renderThere(other, renderTree({ menu: MENU }));
+    expect(fireEvent.contextMenu(there(other, "lazy"), { button: 0 })).toBe(
+      false,
+    );
+    expect(other.querySelector("[role=menu]")).not.toBeNull();
   });
 });

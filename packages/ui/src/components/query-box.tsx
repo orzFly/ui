@@ -39,7 +39,7 @@ import type {
   QueryHistoryEntry,
 } from "../hooks/use-query-history.ts";
 import { isPlainClick } from "../lib/link.ts";
-import { documentOf } from "../lib/other-window.ts";
+import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
@@ -749,12 +749,15 @@ export function QueryBox<R, C = never>({
       setMaxHeight(undefined);
       return;
     }
+    // The panel's own window: a box in a Picture-in-Picture window has that
+    // window's height below it, not this one's.
+    const view = windowOf(el);
     const measure = () => {
-      setMaxHeight(window.innerHeight - el.getBoundingClientRect().top - 8);
+      setMaxHeight(view.innerHeight - el.getBoundingClientRect().top - 8);
     };
     measure();
-    window.addEventListener("resize", measure);
-    return () => window.removeEventListener("resize", measure);
+    view.addEventListener("resize", measure);
+    return () => view.removeEventListener("resize", measure);
   }, [open, rows.length, panel]);
 
   // A scroll container can hold the highlight out of sight, and then the

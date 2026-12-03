@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { windowOf } from "../lib/other-window.ts";
 
 /**
  * The live height of one element, for anything that has to sit directly
@@ -20,16 +21,19 @@ export function useElementHeight(
   useEffect(() => {
     const element = find.current();
     if (element === null) return;
+    // The element's own window: this one's observer never hears of one in a
+    // Picture-in-Picture window.
+    const view = windowOf(element);
     const measure = () => setHeight(element.getBoundingClientRect().height);
     measure();
-    window.addEventListener("resize", measure);
+    view.addEventListener("resize", measure);
     const observer =
-      typeof ResizeObserver === "undefined"
+      typeof view.ResizeObserver === "undefined"
         ? null
-        : new ResizeObserver(measure);
+        : new view.ResizeObserver(measure);
     observer?.observe(element);
     return () => {
-      window.removeEventListener("resize", measure);
+      view.removeEventListener("resize", measure);
       observer?.disconnect();
     };
   }, []);

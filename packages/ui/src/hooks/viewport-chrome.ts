@@ -22,15 +22,21 @@ import { type RefObject, useEffect } from "react";
  * edge on the page through the whole of it. An edge further in is rounded to
  * the nearest whole pixel, so the same gap rides a keyboard's edge, or a
  * pan's, without shaking it either.
+ *
+ * `view` is the window to read: a part in another window's document (a
+ * frame) sits in that window's viewport.
  */
-export function visualViewportInsets(): { top: number; bottom: number } {
-  const vv = window.visualViewport;
+export function visualViewportInsets(view: Window = window): {
+  top: number;
+  bottom: number;
+} {
+  const vv = view.visualViewport;
   if (vv == null || Math.abs(vv.scale - 1) > 0.01) return { top: 0, bottom: 0 };
-  const least = Math.max(1, 1 / window.devicePixelRatio);
+  const least = Math.max(1, 1 / view.devicePixelRatio);
   const edge = (px: number) => (px < least ? 0 : Math.round(px));
   return {
     top: edge(vv.offsetTop),
-    bottom: edge(window.innerHeight - vv.height - vv.offsetTop),
+    bottom: edge(view.innerHeight - vv.height - vv.offsetTop),
   };
 }
 

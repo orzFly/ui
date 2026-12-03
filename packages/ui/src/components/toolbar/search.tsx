@@ -1,5 +1,6 @@
 import { ArrowLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
+import { documentOf, isElement, isNode } from "../../lib/other-window.ts";
 import { cn } from "../../lib/utils.ts";
 import { Button } from "../button.tsx";
 import { Input } from "../input.tsx";
@@ -18,9 +19,13 @@ const noSubscribe = () => () => {};
 
 const FIELD = 'input, textarea, [contenteditable="true"]';
 
+// By tag, not `instanceof`: a field in another window is of that window's realm.
 function selectText(field: HTMLElement | null | undefined) {
-  if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)
-    field.select();
+  if (
+    isElement(field) &&
+    (field.tagName === "INPUT" || field.tagName === "TEXTAREA")
+  )
+    (field as HTMLInputElement).select();
 }
 
 /** What a `ToolbarSearch`'s `ref` reaches. */
@@ -138,9 +143,11 @@ export function ToolbarSearch({
   };
 
   React.useLayoutEffect(() => {
+    // The field's own document: another window's, for a bar there.
+    const owner = documentOf(field.current);
     if (empty && clearFocused.current) {
       clearFocused.current = false;
-      if (document.activeElement === document.body) focusField.current = true;
+      if (owner.activeElement === owner.body) focusField.current = true;
     }
     if (focusField.current && !iconView) {
       focusField.current = false;
@@ -158,12 +165,12 @@ export function ToolbarSearch({
     // As the bar narrows or widens, the empty field and its icon take each
     // other's place, and the one coming takes the focus the other held: the
     // icon before the field, made inert, lets go of it.
-    const active = document.activeElement;
+    const active = owner.activeElement;
     if (iconView) {
       if (active && field.current?.contains(active)) {
         icon.current?.focus({ preventScroll: true });
       }
-    } else if (active === null || active === document.body) {
+    } else if (active === null || active === owner.body) {
       const was = lastIcon.current;
       if (was && !was.isConnected && store?.lastFocused === was) {
         field.current
@@ -287,7 +294,7 @@ export function ToolbarSearch({
         }
         onBlur={(event) => {
           const to = event.relatedTarget;
-          if (to instanceof Node && event.currentTarget.contains(to)) return;
+          if (isNode(to) && event.currentTarget.contains(to)) return;
           // Left empty, it gives its room back; with a query it keeps it.
           if (pinned && empty) {
             setPinned(false);

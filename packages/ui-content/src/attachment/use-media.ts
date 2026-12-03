@@ -83,9 +83,8 @@ export function useMedia(
       level: media.volume,
       muted: media.muted,
       speed: media.playbackRate,
-      pip:
-        typeof document !== "undefined" &&
-        document.pictureInPictureElement === media,
+      // The video's own document, which holds its picture-in-picture.
+      pip: media.ownerDocument.pictureInPictureElement === media,
       failed: previous.failed,
       error: previous.error,
     }));
@@ -151,11 +150,13 @@ export function useMedia(
         element.playbackRate = speed;
       },
       togglePip() {
-        if (!(element instanceof HTMLVideoElement)) return;
-        if (document.pictureInPictureElement === element) {
-          document.exitPictureInPicture().catch(ignore);
+        if (element?.tagName !== "VIDEO") return;
+        const video = element as HTMLVideoElement;
+        const owner = video.ownerDocument;
+        if (owner.pictureInPictureElement === video) {
+          owner.exitPictureInPicture().catch(ignore);
         } else {
-          element.requestPictureInPicture().catch(ignore);
+          video.requestPictureInPicture().catch(ignore);
         }
       },
     }),

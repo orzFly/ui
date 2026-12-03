@@ -28,6 +28,12 @@ import {
   useBoardRows,
 } from "../src/components/board.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 
 const START: BoardColumnPlaces[] = [
   { id: "todo", items: ["a", "b", "c"] },
@@ -1648,5 +1654,50 @@ describe("Board sweep", () => {
     await toCard("c");
     await up();
     expect(ticked()).toEqual([]);
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("Board in another window$where (UI-466)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  it("leaves the focus be when a card it has left moves from elsewhere", () => {
+    const other = openWindow();
+    renderThere(
+      other,
+      <Example
+        beside={(move) => (
+          <button
+            type="button"
+            onClick={(event) => {
+              // Gone from the button as the move comes, as a menu's item is.
+              event.currentTarget.blur();
+              move({ ids: ["b"], to: { column: "doing", index: 0 } });
+            }}
+          >
+            Elsewhere
+          </button>
+        )}
+      />,
+    );
+    const linkThere = (id: string) =>
+      other.querySelector(
+        `[data-testid="${id}"] [data-slot=board-card-link]`,
+      ) as HTMLElement;
+    act(() => linkThere("b").focus());
+    const elsewhere = [...other.querySelectorAll("button")].find(
+      (el) => el.textContent === "Elsewhere",
+    ) as HTMLElement;
+    act(() => elsewhere.focus());
+    fireEvent.click(elsewhere);
+    expect(
+      other
+        .querySelector('[data-testid="doing"] [data-slot=board-card]')
+        ?.getAttribute("data-testid"),
+    ).toBe("b");
+    expect(other.activeElement).toBe(other.body);
   });
 });

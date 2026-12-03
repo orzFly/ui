@@ -20,6 +20,7 @@ import {
   ContentTitleBarOutlet,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
+import { ownRealm } from "../../ui/test/other-window.tsx";
 import { JsonView } from "../src/json-view.tsx";
 import { parseJson } from "../src/parse.ts";
 import { ROW_BUDGET } from "../src/tree.ts";
@@ -1366,5 +1367,18 @@ describe("JsonView for a screen reader", () => {
     await waitFor(() => expect(rowOf("$[190]")).not.toBeNull());
     expect(rowOf("$[0]")).not.toBeNull();
     expect(tree().getAttribute("aria-activedescendant")).toBe(first.id);
+  });
+});
+
+// A view in another window is of that window's realm: this one's `Element`
+// names none of its nodes. Its rows stand in this document, under classes
+// swapped as `ownRealm` swaps them.
+describe("JsonView, its rows of another realm (UI-466)", () => {
+  ownRealm();
+
+  it("opens a container with one click on its value", () => {
+    render(<JsonView value={value} defaultExpandDepth={1} />);
+    pressOn(part("$.metadata", "value"));
+    expect(paths()).toContain("$.metadata.user_id");
   });
 });

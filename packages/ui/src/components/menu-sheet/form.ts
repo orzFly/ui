@@ -6,17 +6,23 @@ import {
   useRef,
 } from "react";
 import { MD_UP } from "../../hooks/use-media-query.ts";
+import { windowOf } from "../../lib/other-window.ts";
 import { finePointer } from "../dropdown-menu/filter-box.tsx";
 import { inHandoff } from "./handoff.ts";
 
 /**
  * Whether a menu opened from `trigger` rises from the bottom of the screen as
  * a sheet: a phone, which is narrower than `md` and has no fine pointer at the
- * trigger. Without `matchMedia` (the server, an old engine) it never does.
+ * trigger. Narrower is the trigger's own window, where the menu opens: a
+ * narrow frame or Picture-in-Picture window beside a wide page is as narrow
+ * as a phone (UI-466). Without `matchMedia` (the server, an old engine) it
+ * never does.
  */
 export function sheetFormAt(trigger: Element | null): boolean {
   if (typeof matchMedia !== "function") return false;
-  return !finePointer(trigger) && !matchMedia(MD_UP).matches;
+  const view = windowOf(trigger);
+  if (typeof view.matchMedia !== "function") return false;
+  return !finePointer(trigger) && !view.matchMedia(MD_UP).matches;
 }
 
 /**

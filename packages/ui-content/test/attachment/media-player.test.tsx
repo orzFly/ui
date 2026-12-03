@@ -1,5 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "../../../ui/test/other-window.tsx";
 import { AudioPlayer, VideoPlayer } from "../../src/attachment/index.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
@@ -396,5 +402,66 @@ describe("AudioPlayer", () => {
     fire(media(), "error");
     expect(screen.getByText("This browser can't play this file.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Play" })).toBeNull();
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("VideoPlayer in another window$where (UI-466)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  const named = (other: Document, name: string) =>
+    [
+      ...other.querySelectorAll<HTMLElement>("button, [role=menuitemradio]"),
+    ].find(
+      (el) =>
+        (el.getAttribute("aria-label") ?? el.textContent?.trim()) === name,
+    ) ?? null;
+
+  it("offers full screen and picture-in-picture as that window's document does", () => {
+    // This window offers both; a Picture-in-Picture window offers neither.
+    setDocumentFlag("fullscreenEnabled", true);
+    setDocumentFlag("pictureInPictureEnabled", true);
+    const other = openWindow();
+    renderThere(other, <VideoPlayer src="clip.webm" title="clip.webm" />);
+    expect(named(other, "Full screen")).toBeNull();
+    expect(named(other, "Picture in picture")).toBeNull();
+  });
+
+  it("turns picture-in-picture on for a video there", () => {
+    const other = openWindow();
+    Object.defineProperty(other, "pictureInPictureEnabled", { value: true });
+    renderThere(other, <VideoPlayer src="clip.webm" title="clip.webm" />);
+    const requestPictureInPicture = vi.fn(() => Promise.resolve());
+    Object.defineProperty(
+      other.querySelector("video"),
+      "requestPictureInPicture",
+      { configurable: true, value: requestPictureInPicture },
+    );
+    fireEvent.click(named(other, "Picture in picture") as HTMLElement);
+    expect(requestPictureInPicture).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves keys to the bar's open ⋯ menu there", async () => {
+    const other = openWindow();
+    renderThere(other, <VideoPlayer src="clip.webm" title="clip.webm" />);
+    const video = other.querySelector("video") as HTMLVideoElement;
+    set(video, { duration: 100, currentTime: 20 });
+    fire(video, "durationchange");
+    fire(video, "timeupdate");
+    fireEvent.pointerDown(named(other, "More controls") as HTMLElement, {
+      button: 0,
+      pointerType: "mouse",
+    });
+    const item = await vi.waitFor(() => {
+      const found = named(other, "2×");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    // The menu's typeahead takes a letter or a digit itself.
+    fireEvent.keyDown(item, { key: "ArrowLeft" });
+    expect(video.currentTime).toBe(20);
   });
 });

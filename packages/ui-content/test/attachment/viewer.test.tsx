@@ -12,6 +12,12 @@ import {
   vi,
 } from "vitest";
 import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "../../../ui/test/other-window.tsx";
+import {
   AttachmentViewer,
   AttachmentViewerProvider,
   type AttachmentViewerProviderProps,
@@ -959,6 +965,41 @@ describe("AttachmentViewer, lending its bars", () => {
     expect(document.activeElement).toBe(dialog);
     fireEvent.keyDown(dialog, { key: "ArrowRight" });
     expect(title()).toBe("b.txt");
+  });
+
+  describe.each([
+    { realm: false, where: "" },
+    { realm: true, where: ", of its own realm" },
+  ])("in another window$where (UI-466)", ({ realm }) => {
+    afterEach(closeWindows);
+    if (realm) ownRealm();
+
+    it("leaves the arrow keys to a field the body draws", () => {
+      const form: ContentRenderer = {
+        name: "form",
+        accepts: (source) =>
+          source.kind === "file" && source.name.endsWith(".form"),
+        Component: () => <input aria-label="Note" />,
+      };
+      const other = openWindow();
+      const onNavigate = vi.fn();
+      renderThere(
+        other,
+        <ContentRenderers renderers={[form, stubText]}>
+          <AttachmentViewer
+            state={{
+              items: [file("a.form"), file("b.txt", { size: 10 })],
+              index: 0,
+            }}
+            onNavigate={onNavigate}
+            onClose={() => {}}
+          />
+        </ContentRenderers>,
+      );
+      const note = other.querySelector('[aria-label="Note"]') as HTMLElement;
+      fireEvent.keyDown(note, { key: "ArrowRight" });
+      expect(onNavigate).not.toHaveBeenCalled();
+    });
   });
 });
 

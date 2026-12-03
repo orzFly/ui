@@ -42,16 +42,23 @@ export function inColumn(el: HTMLElement): boolean {
   );
 }
 
-let context: CanvasRenderingContext2D | null | undefined;
+const contexts = new WeakMap<Document, CanvasRenderingContext2D | null>();
 
-/** How wide `text` is in `el`'s font; `null` without a canvas to measure on. */
+/**
+ * How wide `text` is in `el`'s font; `null` without a canvas to measure on.
+ * On a canvas of `el`'s own document, which has loaded the font it draws
+ * `el` in: another window's may not have, and measures in a fallback.
+ */
 export function fontTextWidth(el: Element, text: string): number | null {
+  const owner = el.ownerDocument;
+  let context = contexts.get(owner);
   if (context === undefined) {
     try {
-      context = document.createElement("canvas").getContext("2d");
+      context = owner.createElement("canvas").getContext("2d");
     } catch {
       context = null;
     }
+    contexts.set(owner, context);
   }
   if (!context) return null;
   const style = getComputedStyle(el);

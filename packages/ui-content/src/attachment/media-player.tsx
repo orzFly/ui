@@ -1,4 +1,5 @@
 import { MediaControls } from "@orz/ui/components/media-controls";
+import { documentOf, isElement } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
 import { Play } from "lucide-react";
 import {
@@ -58,7 +59,7 @@ const SLIDER_KEYS = new Set([
 const BUTTON_KEYS = new Set([" ", "Enter"]);
 
 function ownsKey(target: EventTarget, key: string): boolean {
-  if (!(target instanceof Element)) return false;
+  if (!isElement(target)) return false;
   // The ⋯ menu and the speed list by their surfaces too: on a phone each is a
   // sheet, whose title bar and its Close sit outside the menu or the list.
   if (
@@ -110,25 +111,28 @@ function MediaFrame({
 
   useEffect(() => {
     if (!video) return;
-    setFullscreenEnabled(document.fullscreenEnabled === true);
-    setPipEnabled(document.pictureInPictureEnabled === true);
+    // The frame's own document: one in a Picture-in-Picture window or a
+    // frame says there whether it may go full screen.
+    const owner = documentOf(frameRef.current);
+    setFullscreenEnabled(owner.fullscreenEnabled === true);
+    setPipEnabled(owner.pictureInPictureEnabled === true);
     const onChange = () =>
       setFullscreen(
-        document.fullscreenElement !== null &&
-          document.fullscreenElement === frameRef.current,
+        owner.fullscreenElement !== null &&
+          owner.fullscreenElement === frameRef.current,
       );
-    document.addEventListener("fullscreenchange", onChange);
-    return () => document.removeEventListener("fullscreenchange", onChange);
+    owner.addEventListener("fullscreenchange", onChange);
+    return () => owner.removeEventListener("fullscreenchange", onChange);
   }, [video]);
 
   const toggleFullscreen = useCallback(() => {
     const frame = frameRef.current;
-    if (frame === null || !document.fullscreenEnabled) return;
+    if (frame === null || !frame.ownerDocument.fullscreenEnabled) return;
     // Refused when the call lacks a user gesture, say; the frame just stays as
     // it is.
     const ignore = () => {};
-    if (document.fullscreenElement === frame) {
-      document.exitFullscreen().catch(ignore);
+    if (frame.ownerDocument.fullscreenElement === frame) {
+      frame.ownerDocument.exitFullscreen().catch(ignore);
     } else {
       frame.requestFullscreen().catch(ignore);
     }

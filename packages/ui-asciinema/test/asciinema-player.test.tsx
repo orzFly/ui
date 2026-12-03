@@ -1,4 +1,5 @@
 import { builtinThemes, dracula, type TerminalTokens } from "@orz/themes";
+import { PortalContainerContext } from "@orz/ui/lib/portal-container";
 import {
   createThemeStore,
   ThemeProvider,
@@ -14,6 +15,12 @@ import {
 import type { Options, Player } from "asciinema-player";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "../../ui/test/other-window.tsx";
 import { AsciinemaPlayer } from "../src/asciinema-player.tsx";
 import { playerThemeVars } from "../src/player-theme.ts";
 
@@ -520,5 +527,73 @@ describe("AsciinemaPlayer", () => {
     mount(<AsciinemaPlayer cast="not a cast" />);
     expect(screen.getByText("Line 1: not JSON")).toBeTruthy();
     expect(loadPlayer).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("AsciinemaPlayer in another window$where (UI-466)", ({ realm }) => {
+  afterEach(async () => {
+    delete (document as { fullscreenEnabled?: unknown }).fullscreenEnabled;
+    Reflect.deleteProperty(HTMLElement.prototype, "requestFullscreen");
+    await closeWindows();
+  });
+  if (realm) ownRealm();
+
+  const named = (other: Document, name: string) =>
+    [
+      ...other.querySelectorAll<HTMLElement>("button, [role=menuitemradio]"),
+    ].find(
+      (el) =>
+        (el.getAttribute("aria-label") ?? el.textContent?.trim()) === name,
+    ) ?? null;
+
+  it("offers full screen as that window's document does", async () => {
+    // This window offers it; a Picture-in-Picture window does not.
+    stubFullscreenEnabled(true);
+    const other = openWindow();
+    renderThere(
+      other,
+      <ThemeProvider store={store}>
+        {/* Inside the provider, which gives its own container otherwise. */}
+        <PortalContainerContext value={other.body}>
+          <AsciinemaPlayer cast={CAST} />
+        </PortalContainerContext>
+      </ThemeProvider>,
+    );
+    await built();
+    expect(named(other, "Full screen")).toBeNull();
+  });
+
+  it("leaves keys pressed in the bar's ⋯ menu there to the menu", async () => {
+    stubFullscreenEnabled(true);
+    const other = openWindow();
+    Object.defineProperty(other, "fullscreenEnabled", { value: true });
+    const requestFullscreen = vi.fn(async () => {});
+    HTMLElement.prototype.requestFullscreen = requestFullscreen;
+    renderThere(
+      other,
+      <ThemeProvider store={store}>
+        {/* Inside the provider, which gives its own container otherwise. */}
+        <PortalContainerContext value={other.body}>
+          <AsciinemaPlayer cast={CAST} />
+        </PortalContainerContext>
+      </ThemeProvider>,
+    );
+    await built();
+    fireEvent.pointerDown(named(other, "More controls") as HTMLElement, {
+      button: 0,
+      pointerType: "mouse",
+    });
+    const item = await waitFor(() => {
+      const found = named(other, "2×");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    await act(async () => {
+      fireEvent.keyDown(item, { key: "f" });
+    });
+    expect(requestFullscreen).not.toHaveBeenCalled();
   });
 });

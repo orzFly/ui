@@ -536,6 +536,26 @@ describe("QueryBox · the panel", () => {
     expect(panel.style.maxHeight).toBe(`${window.innerHeight - top - 8}px`);
   });
 
+  it("measures its height against its own window in another (UI-466)", async () => {
+    const view = new Window({ height: 365 });
+    const other = view.document as unknown as Document;
+    try {
+      render(createPortal(<Harness />, other.body));
+      const input = other.querySelector("input") as HTMLInputElement;
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: "label:" } });
+      input.setSelectionRange(6, 6);
+      fireEvent.select(input);
+      const panel = other.querySelector('[role="listbox"]') as HTMLElement;
+      const top = panel.getBoundingClientRect().top;
+      expect(window.innerHeight).not.toBe(365);
+      expect(panel.style.maxHeight).toBe(`${365 - top - 8}px`);
+    } finally {
+      cleanup();
+      await view.happyDOM.close();
+    }
+  });
+
   it("scrolls the highlighted row into view", () => {
     const scroll = vi.fn();
     const original = Element.prototype.scrollIntoView;

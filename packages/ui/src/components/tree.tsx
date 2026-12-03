@@ -5,6 +5,7 @@ import * as React from "react";
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import { edgeScrollBy, scrollerEdges, scrollerOf } from "../lib/edge-scroll.ts";
 import { isPlainPress } from "../lib/link.ts";
+import { isElement, isNode } from "../lib/other-window.ts";
 import {
   ancestorsOf,
   matchAncestors,
@@ -1106,17 +1107,16 @@ function Tree<T extends TreeNode<T>>({
   const handleBlur = (event: React.FocusEvent<HTMLDivElement>) => {
     onBlur?.(event);
     const to = event.relatedTarget;
-    if (!(to instanceof Node && root.current?.contains(to))) {
+    if (!(isNode(to) && root.current?.contains(to))) {
       setHasFocus(false);
       setShownFocus(undefined);
     }
   };
 
   const idAt = (target: EventTarget | null) => {
-    const el =
-      target instanceof Element
-        ? target.closest("[data-slot=tree-item]")
-        : null;
+    const el = isElement(target)
+      ? target.closest("[data-slot=tree-item]")
+      : null;
     for (const [id, item] of elements) if (item === el) return id;
     return undefined;
   };
@@ -1140,8 +1140,9 @@ function Tree<T extends TreeNode<T>>({
   };
 
   const rowAt = (target: EventTarget | null) => {
-    const el =
-      target instanceof Element ? target.closest("[data-slot=tree-row]") : null;
+    const el = isElement(target)
+      ? target.closest("[data-slot=tree-row]")
+      : null;
     if (!el || !root.current?.contains(el)) return undefined;
     const id = rowIds.get(el);
     return id === undefined || !indexOf.has(id) ? undefined : { el, id };
@@ -1356,8 +1357,11 @@ function Tree<T extends TreeNode<T>>({
       }
       case "Enter":
         // A link or a button clicks itself; a grouping node has no click.
-        if (event.target instanceof HTMLAnchorElement) return;
-        if (event.target instanceof HTMLButtonElement) return;
+        if (
+          isElement(event.target) &&
+          (event.target.tagName === "A" || event.target.tagName === "BUTTON")
+        )
+          return;
         if (opens) setOpen(id, !row.expanded);
         break;
       default: {
@@ -1392,10 +1396,9 @@ function Tree<T extends TreeNode<T>>({
   const dropAt = (target: EventTarget | null, clientY: number): typeof drop => {
     const session = drag.current;
     const source = itemsOf(session?.sources);
-    const el =
-      target instanceof Element
-        ? target.closest("[data-slot=tree-row], [data-slot=tree-heading]")
-        : null;
+    const el = isElement(target)
+      ? target.closest("[data-slot=tree-row], [data-slot=tree-heading]")
+      : null;
     if (!source || !el || !root.current?.contains(el)) return undefined;
     if (el.hasAttribute("data-pinned")) {
       const id = rowIds.get(el);
@@ -1493,7 +1496,7 @@ function Tree<T extends TreeNode<T>>({
     if (!item || !el || group.length === 0 || !group.every(movable)) return;
     const data = event.dataTransfer;
     // Dragged out of the tree, a row is the link it is.
-    const href = el instanceof HTMLAnchorElement ? el.href : "";
+    const href = el.tagName === "A" ? (el as HTMLAnchorElement).href : "";
     if (href) data.setData("text/uri-list", href);
     data.setData("text/plain", href || (textValue?.(item) ?? labelText(el)));
     data.setData(DRAG_TYPE, dragToken);
@@ -1603,7 +1606,7 @@ function Tree<T extends TreeNode<T>>({
   const handleDragLeave = (event: React.DragEvent<HTMLDivElement>) => {
     onDragLeave?.(event);
     const to = event.relatedTarget;
-    if (drag.current && !(to instanceof Node && root.current?.contains(to)))
+    if (drag.current && !(isNode(to) && root.current?.contains(to)))
       clearDrop();
   };
 

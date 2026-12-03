@@ -35,8 +35,14 @@ export function documentOf(node: Node | null | undefined): Document {
   return node?.ownerDocument ?? document;
 }
 
-/** The window `node` is in, which hears the presses made there. */
-export function windowOf(node: Node | null | undefined): Window {
+/**
+ * The window `node` is in, which hears the presses made there. Only its own
+ * observers, media queries and frames follow how that window lays the node
+ * out: this window's never hear of a Picture-in-Picture window's (UI-466).
+ */
+export function windowOf(
+  node: Node | null | undefined,
+): Window & typeof globalThis {
   return documentOf(node).defaultView ?? window;
 }
 

@@ -22,6 +22,7 @@ import {
   matchText,
 } from "../src/components/filter-menu.tsx";
 import { roundedEdgePadding } from "../src/lib/collision-padding.ts";
+import { closeWindows, openWindow, renderThere } from "./other-window.tsx";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -780,5 +781,47 @@ describe("FilterMenu's frame", () => {
       menu: frame(box.closest('[data-slot="popover-content"]')),
       sub: frame(submenu),
     }).toEqual(expected);
+  });
+});
+
+describe("FilterMenu submenus in another window (UI-466)", () => {
+  afterEach(closeWindows);
+
+  it("opens the submenu below its row where that window has room on neither side", async () => {
+    // This window has room beside the menu; that one, 400 across, has none.
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(
+      1000,
+    );
+    const other = openWindow();
+    const root = other.documentElement;
+    vi.spyOn(root, "clientWidth", "get").mockReturnValue(400);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(240);
+    renderThere(other, <Harness />);
+    const named = (role: string, name: string) =>
+      [...other.querySelectorAll<HTMLElement>(`[role=${role}]`)].find(
+        (el) =>
+          (el.getAttribute("aria-label") ?? el.textContent?.trim()) === name,
+      ) as HTMLElement;
+    fireEvent.click(
+      [...other.querySelectorAll("button")].find(
+        (el) => el.textContent === "Pick",
+      ) as HTMLElement,
+    );
+    const box = named("combobox", "Filter fruit");
+    const surface = box.closest('[data-slot="popover-content"]') as HTMLElement;
+    vi.spyOn(surface, "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 16, y: 20, width: 256, height: 300 }),
+    );
+    vi.spyOn(named("option", "Apple"), "getBoundingClientRect").mockReturnValue(
+      DOMRect.fromRect({ x: 21, y: 80, width: 246, height: 28 }),
+    );
+
+    key(box, "ArrowUp");
+
+    const sub = named("listbox", "Apple varieties").closest(
+      '[data-slot="popover-content"]',
+    ) as HTMLElement;
+    await waitFor(() => expect(sub.dataset.side).toBe("bottom"));
   });
 });

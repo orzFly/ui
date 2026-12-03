@@ -25,6 +25,12 @@ import {
   TableRow,
 } from "../src/components/table.tsx";
 import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
+import {
   H,
   HEAD,
   type ReorderLayout,
@@ -1153,5 +1159,32 @@ describe("Reorder drag", () => {
     expect(layout.state.scrollTop).toBe(28);
     expect(row("r0").getBoundingClientRect().top).toBe(175);
     release(190);
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("Reorder in another window$where (UI-466)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  const named = (other: Document, name: string) =>
+    other.querySelector<HTMLElement>(`[aria-label="${name}"]`) as HTMLElement;
+  const alt = (el: Element, k: string) =>
+    fireEvent.keyDown(el, { key: k, altKey: true });
+
+  it("leaves Alt+arrows to a text field in a row there", () => {
+    const other = openWindow();
+    const onMove = vi.fn();
+    renderThere(
+      other,
+      <List
+        onMove={onMove}
+        extra={(id) => <input aria-label={`Note for ${id}`} />}
+      />,
+    );
+    alt(named(other, "Note for email"), "ArrowUp");
+    expect(onMove).not.toHaveBeenCalled();
   });
 });

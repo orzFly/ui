@@ -5,6 +5,7 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { edgeScrollBy, scrollerEdges, scrollerOf } from "../lib/edge-scroll.ts";
+import { isElement } from "../lib/other-window.ts";
 import { isApplePlatform } from "../lib/platform.ts";
 import {
   nearestPlace,
@@ -198,7 +199,7 @@ const hasTransition = (el: HTMLElement) => {
 };
 
 const isTextEntry = (target: EventTarget | null) =>
-  target instanceof HTMLElement &&
+  isElement(target) &&
   (target.isContentEditable ||
     target.tagName === "INPUT" ||
     target.tagName === "TEXTAREA" ||
@@ -513,7 +514,7 @@ class Engine {
       !!el &&
       el.isConnected &&
       !!row?.contains(el) &&
-      !(el instanceof HTMLButtonElement && el.disabled);
+      !(el.tagName === "BUTTON" && (el as HTMLButtonElement).disabled);
     const { held } = pending;
     if (usable(held)) {
       if (held.ownerDocument.activeElement !== held) held.focus();
@@ -1123,7 +1124,7 @@ function ReorderItem({
           engine.press(
             id,
             event.key === "ArrowUp" ? -1 : 1,
-            active instanceof HTMLElement ? active : null,
+            isElement(active) ? active : null,
           );
         }}
         {...props}

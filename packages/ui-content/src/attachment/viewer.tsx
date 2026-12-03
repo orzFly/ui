@@ -20,6 +20,7 @@ import {
 } from "@orz/ui/components/toolbar";
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { isElement } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
 import {
   CheckIcon,
@@ -823,7 +824,7 @@ function isTextField(element: HTMLElement): boolean {
 
 function keepsArrowKeys(target: EventTarget): boolean {
   return (
-    target instanceof HTMLElement &&
+    isElement(target) &&
     (target.isContentEditable ||
       target.closest("input, textarea, select, video, audio, [role=slider]") !==
         null)

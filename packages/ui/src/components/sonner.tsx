@@ -10,6 +10,7 @@ import {
 import { DismissableLayer } from "radix-ui/internal";
 import { useEffect, useState } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
+import { isElement, isNode } from "../lib/other-window.ts";
 import { addToastRegion } from "../lib/toast-region.ts";
 import { useTheme } from "../theme/index.ts";
 
@@ -44,13 +45,13 @@ function useFocusReturn(region: HTMLElement | null) {
     };
     const onFocusIn = (event: FocusEvent) => {
       const from = event.relatedTarget;
-      if (from instanceof HTMLElement && !region.contains(from)) origin = from;
+      if (isElement(from) && !region.contains(from)) origin = from;
     };
     const onFocusOut = (event: FocusEvent) => {
       // A focusout to nothing is the window losing the focus, or the
       // focused toast leaving; either way the return is still owed.
       const to = event.relatedTarget;
-      if (to instanceof Node && !region.contains(to)) origin = null;
+      if (isNode(to) && !region.contains(to)) origin = null;
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || !region.contains(owner.activeElement))
