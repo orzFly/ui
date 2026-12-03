@@ -40,6 +40,7 @@ const meta = {
     align: "start",
     backdrop: "checker",
     onModeChange: fn(),
+    onSoloChange: fn(),
   },
   argTypes: {
     before: { control: false },
@@ -51,6 +52,10 @@ const meta = {
       control: "inline-radio",
       options: ["2up", "swipe", "onion", "diff"],
     },
+    solo: {
+      control: "inline-radio",
+      options: ["before", "after"],
+    },
   },
   decorators: [withWidth("max-w-3xl")],
   render: function Render(args, context) {
@@ -61,6 +66,10 @@ const meta = {
         onModeChange={(mode) => {
           args.onModeChange?.(mode);
           if (args.mode !== undefined) update({ mode });
+        }}
+        onSoloChange={(solo) => {
+          args.onSoloChange?.(solo);
+          if (args.solo !== undefined) update({ solo });
         }}
       />
     );
@@ -84,6 +93,11 @@ export const OnionSkin: Story = { args: { mode: "onion" } };
 
 /** Each pixel's difference: what did not change is black. */
 export const Difference: Story = { args: { mode: "diff" } };
+
+/**
+ * One side alone in the room both shared: pressing its label again, or a mode, shows both.
+ */
+export const Solo: Story = { args: { solo: "after" } };
 
 /** `modes` limits what is offered; with one there is no mode control. */
 export const Modes: Story = { args: { modes: ["2up", "swipe"] } };
