@@ -5,6 +5,8 @@ import {
 import { Slider } from "@orz/ui/components/slider";
 import { Toggle } from "@orz/ui/components/toggle";
 import { useToolbar } from "@orz/ui/components/toolbar";
+import { tallScrollerOf } from "@orz/ui/lib/edge-scroll";
+import { documentOf } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronsLeftRightIcon, ImageIcon } from "lucide-react";
 import {
@@ -12,6 +14,9 @@ import {
   type CSSProperties,
   type PointerEvent,
   type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
   useState,
 } from "react";
 import { ContentOpen } from "../attachment/content-commands.tsx";
@@ -109,13 +114,20 @@ export type MediaCompareProps = {
   /** Where an uncontrolled comparison outside a provider starts. Default `"2up"`. */
   defaultMode?: CompareMode;
   onModeChange?(mode: CompareMode): void;
+  /** The side shown alone, controlled; null shows both as the mode draws them. Default: the comparison's own, starting at null. */
+  solo?: Which | null;
+  /** Called when a label's toggle, or a mode, changes the side shown alone. */
+  onSoloChange?(solo: Which | null): void;
   /**
    * Opens both in a viewer, from ⤢ in the header and from each side's picture, which is then a
-   * button and its content has to be phrasing content to sit in one.
+   * button and its content has to be phrasing content to sit in one; `solo` is the side shown
+   * alone, for the viewer to open on it alone, or null.
    */
-  onOpen?(): void;
+  onOpen?(solo: Which | null): void;
   className?: string;
 };
+
+type Which = "before" | "after";
 
 /**
  * Two versions of a picture, compared side by side, by swipe, by onion skin
@@ -127,6 +139,10 @@ export type MediaCompareProps = {
  * bigger, and in the overlay modes a pixel sits on the pixel it replaced.
  * The overlay modes wait until both sides have a size, and a side that
  * failed leaves side by side the only one.
+ *
+ * Each side's label, once both could overlay, is a toggle: pressed, the
+ * comparison shows that side alone in the room the two shared, in any mode;
+ * pressed again, or a mode chosen, it shows both as the mode draws them.
  */
 export function MediaCompare({
   before,
@@ -142,6 +158,8 @@ export function MediaCompare({
   mode: controlled,
   defaultMode,
   onModeChange,
+  solo: controlledSolo,
+  onSoloChange,
   onOpen,
   className,
 }: MediaCompareProps) {
@@ -150,6 +168,8 @@ export function MediaCompare({
     defaultMode,
     onModeChange,
   });
+  const [ownSolo, setOwnSolo] = useState<Which | null>(null);
+  const solo = controlledSolo === undefined ? ownSolo : controlledSolo;
   const overlayable =
     before.size !== null &&
     after.size !== null &&
@@ -158,6 +178,10 @@ export function MediaCompare({
   // Falling back leaves the chosen mode alone: a comparison that cannot
   // overlay must not switch every other one sharing its mode back with it.
   const mode = overlayable && modes.includes(chosen) ? chosen : "2up";
+  // As with the mode, a side that cannot be shown alone leaves the solo
+  // alone, so a replacement drawn in between gives it back afterwards.
+  const soloable = overlayable && replacement === undefined;
+  const shown = soloable ? solo : null;
   const choosable = modes.length > 1;
   const head =
     choosable ||
@@ -165,11 +189,66 @@ export function MediaCompare({
     actions !== undefined ||
     onOpen !== undefined;
 
+  const frame = useRef<HTMLDivElement>(null);
+  // The side the reader was looking at, where it stood on screen and whether
+  // a label held the keyboard's focus, until the change has been drawn.
+  const held = useRef<{
+    which: Which;
+    to: Which | null;
+    top: number | null;
+    focused: boolean;
+  } | null>(null);
+  const changeSolo = (next: Which | null) => {
+    const which = next ?? shown;
+    const root = frame.current;
+    held.current =
+      which === null || root === null
+        ? null
+        : {
+            which,
+            to: next,
+            top: pictureOf(root, which)?.getBoundingClientRect().top ?? null,
+            focused:
+              documentOf(root)
+                .activeElement?.closest("[data-slot=compare-label]")
+                ?.closest("[data-slot=media-compare]") === root,
+          };
+    if (controlledSolo === undefined) setOwnSolo(next);
+    onSoloChange?.(next);
+  };
+  // Before the paint: the comparison grew or shrank round the side the
+  // reader was looking at, which the scroller brings back to where it was;
+  // and a label that moved from a pane's top to below the stage was mounted
+  // afresh, which would leave the focus on the body.
+  useLayoutEffect(() => {
+    const was = held.current;
+    held.current = null;
+    const root = frame.current;
+    if (was === null || was.to !== shown || root === null) return;
+    const box = pictureOf(root, was.which);
+    if (box !== null && was.top !== null) {
+      const top = box.getBoundingClientRect().top - was.top;
+      if (Math.abs(top) >= 1) scrollerOf(box)?.scrollBy({ top });
+    }
+    if (was.focused) {
+      root
+        .querySelector<HTMLElement>(
+          `[data-slot=compare-label][data-side=${was.which}]`,
+        )
+        ?.focus({ preventScroll: true });
+    }
+  }, [shown]);
+  const open = onOpen === undefined ? undefined : () => onOpen(shown);
+  const onSolo = soloable ? changeSolo : undefined;
+
   return (
     <ContentFrame
+      ref={frame}
       data-slot="media-compare"
       data-backdrop={backdrop}
-      className={cn("@container select-none", className)}
+      // Clipped without scrolling, so the row under a side shown alone
+      // sticks to the page's scroller rather than to this frame.
+      className={cn("@container overflow-clip select-none", className)}
     >
       {head && (
         <ContentHeader
@@ -180,27 +259,46 @@ export function MediaCompare({
           {choosable && (
             <CompareModes
               mode={replacement === undefined ? mode : null}
-              onModeChange={setMode}
+              onModeChange={(next) => {
+                if (solo !== null) changeSolo(null);
+                setMode(next);
+              }}
               overlayable={overlayable}
               modes={modes}
             />
           )}
           {actions}
-          {onOpen !== undefined && <ContentOpen onOpen={onOpen} />}
+          {open !== undefined && <ContentOpen onOpen={open} />}
         </ContentHeader>
       )}
       {replacement ??
-        (mode === "2up" || before.size === null || after.size === null ? (
+        // Both overlays stand in one place, so going alone from swipe or
+        // onion skin and back keeps the split and the fade.
+        (shown !== null && before.size !== null && after.size !== null ? (
+          <Overlay
+            mode={mode}
+            solo={shown}
+            onSolo={onSolo}
+            onOpen={open}
+            before={{ ...before, size: before.size }}
+            after={{ ...after, size: after.size }}
+            align={align}
+            backdrop={backdrop}
+          />
+        ) : mode === "2up" || before.size === null || after.size === null ? (
           <SideBySide
             before={before}
             after={after}
             align={align}
             backdrop={backdrop}
-            onOpen={onOpen}
+            onSolo={onSolo}
+            onOpen={onOpen === undefined ? undefined : () => onOpen(null)}
           />
         ) : (
           <Overlay
             mode={mode}
+            solo={null}
+            onSolo={onSolo}
             before={{ ...before, size: before.size }}
             after={{ ...after, size: after.size }}
             align={align}
@@ -209,6 +307,20 @@ export function MediaCompare({
         ))}
     </ContentFrame>
   );
+}
+
+/** The box a side's picture is drawn in: its pane's, or the stage both share. */
+function pictureOf(root: HTMLElement, which: Which): Element | null {
+  return (
+    root.querySelector(
+      `[data-slot=compare-sides] > [data-side=${which}] > [data-slot=compare-box]`,
+    ) ?? root.querySelector("[data-slot=compare-stage]")
+  );
+}
+
+/** The nearest scroller holding more than it shows, else the document's. */
+function scrollerOf(el: Element): Element | null {
+  return tallScrollerOf(el) ?? el.ownerDocument.scrollingElement;
 }
 
 /**
@@ -268,12 +380,15 @@ function SideBySide({
   after,
   align,
   backdrop,
+  onSolo,
   onOpen,
 }: {
   before: CompareSide;
   after: CompareSide;
   align: "start" | "center";
   backdrop: "checker" | "page";
+  /** Given, each label is a toggle showing its side alone. */
+  onSolo?: (solo: Which | null) => void;
   onOpen?: () => void;
 }) {
   // A side that failed never reports a size, so the other is the widest there
@@ -309,11 +424,22 @@ function SideBySide({
       sized && (backdrop === "checker" ? CHECKER : "bg-background"),
     );
     return (
-      <div data-side={which} className="grid min-w-0 gap-1.5">
+      <div
+        data-slot="compare-cell"
+        data-side={which}
+        className="grid min-w-0 gap-1.5"
+      >
+        {/* A key at its own width: the grid would stretch it across. */}
         <CompareLabel
           which={which}
           side={side}
           other={which === "before" ? after : before}
+          onSoloChange={
+            onSolo === undefined
+              ? undefined
+              : (pressed) => onSolo(pressed ? which : null)
+          }
+          className={onSolo === undefined ? undefined : "justify-self-start"}
         />
         {onOpen !== undefined && !side.failed ? (
           <button
@@ -360,12 +486,25 @@ type SizedSide = CompareSide & { size: Size };
 
 function Overlay({
   mode,
+  solo,
+  onSolo,
+  onOpen,
   before,
   after,
   align,
   backdrop,
 }: {
-  mode: Exclude<CompareMode, "2up">;
+  /** The chosen mode; side by side only while a side is shown alone. */
+  mode: CompareMode;
+  /**
+   * The side shown alone: both stay in the stage, the other unseen, so the
+   * two trade places at one scale with nothing left to load.
+   */
+  solo: Which | null;
+  /** Given, each label is a toggle showing its side alone. */
+  onSolo?: (solo: Which | null) => void;
+  /** Opens the viewer from the stage while a side is shown alone. */
+  onOpen?: () => void;
   before: SizedSide;
   after: SizedSide;
   align: "start" | "center";
@@ -373,6 +512,32 @@ function Overlay({
 }) {
   const [cut, setCut] = useState(50);
   const [fade, setFade] = useState(50);
+  const [row, setRow] = useState<HTMLDivElement | null>(null);
+  const [stuck, setStuck] = useState(false);
+  const alone = solo !== null;
+  // The row under a side shown alone sticks to its scroller's bottom edge by
+  // a pixel more than it has, so it is stuck while not wholly in view and
+  // yet in view at all.
+  useEffect(() => {
+    if (row === null || !alone || typeof IntersectionObserver === "undefined")
+      return;
+    const scroller = tallScrollerOf(row);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry !== undefined)
+          setStuck(entry.intersectionRatio > 0 && entry.intersectionRatio < 1);
+      },
+      { root: scroller ?? null, threshold: [0, 1] },
+    );
+    observer.observe(row);
+    return () => {
+      observer.disconnect();
+      setStuck(false);
+    };
+  }, [row, alone]);
+  // What the mode draws over the two: nothing while one is shown alone.
+  const drawn = alone ? null : mode;
+  const hidden = (which: Which) => alone && solo !== which;
   const width = Math.max(before.size.width, after.size.width);
   const height = Math.max(before.size.height, after.size.height);
   const place = (side: SizedSide): CSSProperties => ({
@@ -383,7 +548,7 @@ function Overlay({
         : 0,
   });
   const stageWidth = `min(100%, ${width}px)`;
-  const diff = mode === "diff";
+  const diff = drawn === "diff";
   // Same-coloured opaque grounds under both sides in difference, so a pixel
   // transparent in both counts as unchanged.
   const box = cn(
@@ -396,88 +561,130 @@ function Overlay({
   // pixels, and two pictures of different sizes cut by their own boxes would
   // be cut in two different places.
   const layer = "pointer-events-none absolute inset-0";
+  const label = (which: Which) => (
+    <CompareLabel
+      which={which}
+      side={which === "before" ? before : after}
+      other={which === "before" ? after : before}
+      soloed={solo === which}
+      onSoloChange={
+        onSolo === undefined
+          ? undefined
+          : (pressed) => onSolo(pressed ? which : null)
+      }
+    />
+  );
 
   return (
     <div className="p-3">
-      <div
-        data-slot="compare-stage"
-        data-mode={mode}
-        className={cn(
-          "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1 raymond:rounded-none raymond:outline-(--3d-shadow)",
-          // `isolation` keeps the blend off the page.
-          diff
-            ? "isolate bg-black"
-            : backdrop === "checker"
-              ? CHECKER
-              : "bg-background",
-        )}
-        style={
-          {
-            width: stageWidth,
-            aspectRatio: `${width} / ${height}`,
-            "--cut": `${cut}%`,
-          } as CSSProperties
-        }
-      >
+      <div data-slot="compare-cell">
         <div
-          data-slot="compare-layer"
-          data-side="before"
+          data-slot="compare-stage"
+          data-mode={mode}
           className={cn(
-            layer,
-            mode === "swipe" &&
-              "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
+            "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1 raymond:rounded-none raymond:outline-(--3d-shadow)",
+            // The shown side's colour along the top, as a pane's.
+            alone &&
+              "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
+            solo !== null && STRIP[solo],
+            // `isolation` keeps the blend off the page.
+            diff
+              ? "isolate bg-black"
+              : backdrop === "checker"
+                ? CHECKER
+                : "bg-background",
           )}
+          style={
+            {
+              width: stageWidth,
+              aspectRatio: `${width} / ${height}`,
+              "--cut": `${cut}%`,
+            } as CSSProperties
+          }
         >
-          <div className={box} style={place(before)}>
-            {before.content}
+          <div
+            data-slot="compare-layer"
+            data-side="before"
+            aria-hidden={hidden("before") || undefined}
+            inert={hidden("before")}
+            className={cn(
+              layer,
+              drawn === "swipe" &&
+                "[clip-path:inset(0_calc(100%-var(--cut))_0_0)]",
+              hidden("before") && "opacity-0",
+            )}
+          >
+            <div className={box} style={place(before)}>
+              {before.content}
+            </div>
           </div>
-        </div>
-        <div
-          data-slot="compare-layer"
-          data-side="after"
-          className={cn(
-            layer,
-            mode === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
-            diff && "mix-blend-difference",
+          <div
+            data-slot="compare-layer"
+            data-side="after"
+            aria-hidden={hidden("after") || undefined}
+            inert={hidden("after")}
+            className={cn(
+              layer,
+              drawn === "swipe" && "[clip-path:inset(0_0_0_var(--cut))]",
+              diff && "mix-blend-difference",
+              hidden("after") && "opacity-0",
+            )}
+            style={drawn === "onion" ? { opacity: fade / 100 } : undefined}
+          >
+            <div className={box} style={place(after)}>
+              {after.content}
+            </div>
+          </div>
+          {alone && onOpen !== undefined && (
+            <button
+              type="button"
+              aria-label="Open in the viewer"
+              data-slot="compare-box"
+              onClick={onOpen}
+              className="absolute inset-0 z-3 cursor-zoom-in outline-none focus-visible:focus-ring focus-visible:-outline-offset-2"
+            />
           )}
-          style={mode === "onion" ? { opacity: fade / 100 } : undefined}
-        >
-          <div className={box} style={place(after)}>
-            {after.content}
-          </div>
-        </div>
-        {mode === "swipe" && (
-          <>
-            <SwipeHandle />
-            {/* The whole stage is the slider. Its thumb is a hair wide so
+          {drawn === "swipe" && (
+            <>
+              <SwipeHandle />
+              {/* The whole stage is the slider. Its thumb is a hair wide so
                 that where the pointer lands is where the cut goes: a native
                 thumb's half-width would put the two up to 8px apart near
                 either edge. */}
-            <input
-              type="range"
-              min={0}
-              max={100}
-              step="any"
-              value={cut}
-              aria-label={`Swipe between ${before.label} (left) and ${after.label} (right)`}
-              onChange={(e) => setCut(Number(e.currentTarget.value))}
-              className="absolute inset-0 z-3 m-0 size-full cursor-ew-resize appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:w-px [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-full [&::-webkit-slider-thumb]:w-px [&::-webkit-slider-thumb]:appearance-none"
-            />
-          </>
-        )}
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step="any"
+                value={cut}
+                aria-label={`Swipe between ${before.label} (left) and ${after.label} (right)`}
+                onChange={(e) => setCut(Number(e.currentTarget.value))}
+                className="absolute inset-0 z-3 m-0 size-full cursor-ew-resize appearance-none bg-transparent opacity-0 [&::-moz-range-thumb]:w-px [&::-moz-range-thumb]:border-0 [&::-webkit-slider-thumb]:h-full [&::-webkit-slider-thumb]:w-px [&::-webkit-slider-thumb]:appearance-none"
+              />
+            </>
+          )}
+        </div>
       </div>
       {/* On touch as tall as the slider's hit area, which the frame
-          clips below, in every mode, so a change of mode moves nothing. */}
+          clips below, in every mode, so a change of mode moves nothing.
+          With a side shown alone it sticks to the scroller's bottom while
+          the stage is in view, on the comparison's ground, so its toggles
+          are at hand all down a tall picture; stuck, a hairline sets it
+          over the picture. */}
       <div
+        ref={setRow}
         data-mode={mode}
+        data-stuck={alone && stuck ? "" : undefined}
         className={cn(
           "mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-muted-foreground text-ui-sm touch:min-h-touch",
-          mode === "onion" ? "justify-center" : "justify-between",
+          drawn === "onion" ? "justify-center" : "justify-between",
+          alone &&
+            "sticky bottom-[-1px] z-4 bg-background pb-2.5 data-stuck:shadow-[0_-1px_0_var(--border)]",
         )}
         style={{ maxWidth: stageWidth }}
       >
-        <CompareLabel which="before" side={before} other={after} />
-        {mode === "onion" && (
+        {label("before")}
+        {drawn === "onion" && (
           <Slider
             min={0}
             max={100}
@@ -492,7 +699,7 @@ function Overlay({
             Unchanged pixels are black.
           </span>
         )}
-        <CompareLabel which="after" side={after} other={before} />
+        {label("after")}
       </div>
     </div>
   );

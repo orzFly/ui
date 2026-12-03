@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import { WorkflowIcon } from "lucide-react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CompareLabel,
   type CompareMode,
@@ -546,5 +546,289 @@ describe("MediaCompare modes", () => {
     expect(
       screen.queryByRole("button", { name: "Open in the viewer" }),
     ).toBeNull();
+  });
+});
+
+const labelOf = (which: "before" | "after", scope: ParentNode = document) =>
+  scope.querySelector<HTMLElement>(
+    `[data-slot="compare-label"][data-side="${which}"]`,
+  ) ??
+  (() => {
+    throw new Error(`no ${which} label`);
+  })();
+
+const layerOf = (which: "before" | "after") =>
+  document.querySelector<HTMLElement>(
+    `[data-slot="compare-layer"][data-side="${which}"]`,
+  );
+
+const rect = (top: number) =>
+  DOMRect.fromRect({ x: 0, y: top, width: 100, height: 100 });
+
+describe("MediaCompare solo", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("makes each label a toggle once both sides have a size and neither failed", () => {
+    const { unmount } = renderCompare();
+    expect(labelOf("before").tagName).toBe("BUTTON");
+    expect(labelOf("after").tagName).toBe("BUTTON");
+    unmount();
+    for (const [before, after] of [
+      [side("v2", null), side("v5", SAME)],
+      [side("v2", SAME), side("v5", SAME, true)],
+    ] as const) {
+      const { unmount } = renderCompare({ before, after });
+      for (const which of ["before", "after"] as const) {
+        expect(labelOf(which).tagName).toBe("SPAN");
+      }
+      unmount();
+    }
+  });
+
+  it("shows the side whose label is pressed alone, in a stage, the mode still chosen", () => {
+    renderCompare();
+    fireEvent.click(labelOf("after"));
+    const stage = slot("compare-stage");
+    expect(stage).not.toBeNull();
+    expect(slot("compare-sides")).toBeNull();
+    expect(layerOf("before")?.getAttribute("aria-hidden")).toBe("true");
+    expect(layerOf("before")?.hasAttribute("inert")).toBe(true);
+    expect(layerOf("before")?.classList.contains("opacity-0")).toBe(true);
+    expect(layerOf("after")?.hasAttribute("aria-hidden")).toBe(false);
+    expect(layerOf("after")?.hasAttribute("inert")).toBe(false);
+    expect(stage?.classList.contains("before:bg-(--diff-addition)")).toBe(true);
+    expect(labelOf("after").getAttribute("aria-pressed")).toBe("true");
+    expect(labelOf("before").getAttribute("aria-pressed")).toBe("false");
+    expect(mode("Side by side").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("shows both again when the pressed label is pressed again", () => {
+    renderCompare();
+    fireEvent.click(labelOf("after"));
+    fireEvent.click(labelOf("after"));
+    expect(slot("compare-sides")).not.toBeNull();
+    expect(slot("compare-stage")).toBeNull();
+  });
+
+  it("trades one side for the other in the same stage", () => {
+    renderCompare();
+    fireEvent.click(labelOf("after"));
+    const stage = slot("compare-stage");
+    fireEvent.click(labelOf("before"));
+    expect(slot("compare-stage")).toBe(stage);
+    expect(layerOf("before")?.hasAttribute("inert")).toBe(false);
+    expect(layerOf("after")?.hasAttribute("inert")).toBe(true);
+    expect(labelOf("before").getAttribute("aria-pressed")).toBe("true");
+    expect(labelOf("after").getAttribute("aria-pressed")).toBe("false");
+    expect(stage?.classList.contains("before:bg-(--diff-deletion)")).toBe(true);
+  });
+
+  it("draws nothing of swipe while alone, and keeps its split for after", () => {
+    renderCompare({ mode: "swipe" });
+    const swipe = { name: "Swipe between v2 (left) and v5 (right)" };
+    fireEvent.change(screen.getByRole("slider", swipe), {
+      target: { value: "30" },
+    });
+    fireEvent.click(labelOf("after"));
+    const stage = slot("compare-stage");
+    expect(stage?.querySelector('input[type="range"]')).toBeNull();
+    expect(stage?.querySelector(".lucide-chevrons-left-right")).toBeNull();
+    expect(layerOf("before")?.className).not.toContain("clip-path");
+    fireEvent.click(labelOf("after"));
+    expect(screen.getByRole<HTMLInputElement>("slider", swipe).value).toBe(
+      "30",
+    );
+    expect(slot("compare-stage")?.style.getPropertyValue("--cut")).toBe("30%");
+  });
+
+  it("draws nothing of onion skin or difference while alone", () => {
+    const { unmount } = renderCompare({ mode: "onion" });
+    fireEvent.click(labelOf("after"));
+    expect(screen.queryByRole("slider")).toBeNull();
+    expect(layerOf("after")?.style.opacity).toBe("");
+    unmount();
+    renderCompare({ mode: "diff" });
+    fireEvent.click(labelOf("before"));
+    expect(screen.queryByText("Unchanged pixels are black.")).toBeNull();
+    expect(slot("compare-stage")?.classList.contains("bg-black")).toBe(false);
+    expect(layerOf("after")?.classList.contains("mix-blend-difference")).toBe(
+      false,
+    );
+  });
+
+  it("ends the solo at any mode pressed, the one held down included", () => {
+    renderCompare();
+    fireEvent.click(labelOf("after"));
+    fireEvent.click(mode("Side by side"));
+    expect(slot("compare-sides")).not.toBeNull();
+    fireEvent.click(labelOf("before"));
+    fireEvent.click(mode("Swipe"));
+    expect(slot("compare-stage")?.dataset.mode).toBe("swipe");
+    expect(layerOf("before")?.hasAttribute("inert")).toBe(false);
+    expect(labelOf("before").getAttribute("aria-pressed")).toBe("false");
+    expect(mode("Swipe").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("only reports a controlled solo, and draws as the mode does where it cannot be", () => {
+    const onSoloChange = vi.fn();
+    const { unmount } = renderCompare({ solo: null, onSoloChange });
+    fireEvent.click(labelOf("after"));
+    expect(onSoloChange).toHaveBeenCalledWith("after");
+    expect(slot("compare-sides")).not.toBeNull();
+    unmount();
+    onSoloChange.mockClear();
+    renderCompare({
+      solo: "after",
+      onSoloChange,
+      before: side("v2", SAME, true),
+    });
+    expect(slot("compare-sides")).not.toBeNull();
+    expect(slot("compare-stage")).toBeNull();
+    expect(onSoloChange).not.toHaveBeenCalled();
+  });
+
+  it("keeps the solo through a replacement", () => {
+    const { rerender } = renderCompare();
+    fireEvent.click(labelOf("after"));
+    rerender(
+      <MediaCompare
+        before={side("v2", SAME)}
+        after={side("v5", SAME)}
+        replacement={<pre>source</pre>}
+      />,
+    );
+    expect(document.querySelector('[data-slot="compare-label"]')).toBeNull();
+    rerender(
+      <MediaCompare before={side("v2", SAME)} after={side("v5", SAME)} />,
+    );
+    expect(labelOf("after").getAttribute("aria-pressed")).toBe("true");
+    expect(layerOf("before")?.hasAttribute("inert")).toBe(true);
+  });
+
+  it("opens the viewer on the side shown alone, from the stage and from ⤢", () => {
+    const onOpen = vi.fn();
+    renderCompare({ onOpen });
+    const [, box] = document.querySelectorAll<HTMLElement>(
+      '[data-slot="compare-sides"] [data-slot="compare-box"]',
+    );
+    fireEvent.click(box as HTMLElement);
+    expect(onOpen).toHaveBeenLastCalledWith(null);
+    fireEvent.click(labelOf("after"));
+    const stageBox = slot("compare-stage")?.querySelector<HTMLElement>(
+      'button[data-slot="compare-box"]',
+    );
+    expect(stageBox?.getAttribute("aria-label")).toBe("Open in the viewer");
+    fireEvent.click(stageBox as HTMLElement);
+    expect(onOpen).toHaveBeenLastCalledWith("after");
+    const header = slot("content-header") as HTMLElement;
+    fireEvent.click(
+      within(header).getByRole("button", { name: "Open in the viewer" }),
+    );
+    expect(onOpen).toHaveBeenLastCalledWith("after");
+    expect(onOpen).toHaveBeenCalledTimes(3);
+  });
+
+  it("clips without scrolling, and sticks the row under a side alone, marked while stuck", () => {
+    const observers: {
+      callback: IntersectionObserverCallback;
+      options?: IntersectionObserverInit;
+    }[] = [];
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(
+          callback: IntersectionObserverCallback,
+          options?: IntersectionObserverInit,
+        ) {
+          observers.push({ callback, options });
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+        takeRecords() {
+          return [];
+        }
+      },
+    );
+    const { container } = renderCompare({ mode: "swipe" });
+    const frame = container.firstElementChild as HTMLElement;
+    expect(frame.classList.contains("overflow-clip")).toBe(true);
+    expect(frame.classList.contains("overflow-hidden")).toBe(false);
+    expect(labelOf("after").parentElement?.classList.contains("sticky")).toBe(
+      false,
+    );
+    expect(observers).toHaveLength(0);
+    fireEvent.click(labelOf("after"));
+    const row = labelOf("after").parentElement as HTMLElement;
+    expect(row.classList.contains("sticky")).toBe(true);
+    const observer = observers.at(-1);
+    expect(observer?.options?.root).toBeNull();
+    expect(observer?.options?.threshold).toEqual([0, 1]);
+    const report = (intersectionRatio: number) =>
+      act(() =>
+        observer?.callback(
+          [{ intersectionRatio } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        ),
+      );
+    report(0.5);
+    expect(row.hasAttribute("data-stuck")).toBe(true);
+    report(1);
+    expect(row.hasAttribute("data-stuck")).toBe(false);
+  });
+
+  it("scrolls the page so the side pressed stays where it stood", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: HTMLElement) {
+        if (this.matches('[data-slot="compare-stage"]')) return rect(40);
+        if (this.matches('[data-side="after"] > [data-slot="compare-box"]'))
+          return rect(800);
+        return rect(0);
+      },
+    );
+    const scroller = document.scrollingElement as Element;
+    const scrollBy = vi
+      .spyOn(scroller, "scrollBy")
+      .mockImplementation(() => {});
+    renderCompare();
+    fireEvent.click(labelOf("after"));
+    expect(scrollBy).toHaveBeenCalledWith({ top: -760 });
+    scrollBy.mockClear();
+    // Trading sides keeps the stage where it is.
+    fireEvent.click(labelOf("before"));
+    expect(scrollBy).not.toHaveBeenCalled();
+  });
+
+  it("takes the keyboard's focus along to the label's new place", () => {
+    renderCompare();
+    const pane = labelOf("after");
+    pane.focus();
+    fireEvent.click(pane);
+    const moved = labelOf("after");
+    expect(moved).not.toBe(pane);
+    expect(document.activeElement).toBe(moved);
+    expect(moved.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("solos one comparison of several sharing a mode", () => {
+    render(
+      <CompareModeProvider>
+        <div data-testid="one">
+          <MediaCompare before={side("v2", SAME)} after={side("v5", SAME)} />
+        </div>
+        <div data-testid="two">
+          <MediaCompare before={side("v2", SAME)} after={side("v5", SAME)} />
+        </div>
+      </CompareModeProvider>,
+    );
+    const one = screen.getByTestId("one");
+    const two = screen.getByTestId("two");
+    fireEvent.click(labelOf("after", one));
+    expect(slot("compare-stage", one)).not.toBeNull();
+    expect(slot("compare-sides", two)).not.toBeNull();
+    expect(labelOf("after", two).getAttribute("aria-pressed")).toBe("false");
   });
 });
