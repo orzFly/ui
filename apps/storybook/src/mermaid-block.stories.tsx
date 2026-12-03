@@ -2,7 +2,7 @@ import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { codeContent } from "@orz/ui-code";
 import { MermaidBlock, mermaidContent } from "@orz/ui-mermaid";
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
 const FLOWCHART = `flowchart LR
@@ -89,6 +89,30 @@ const WIDE = `flowchart LR
   seven --> eight[Step eight] --> nine[Step nine] --> ten[Step ten]
   ten --> eleven[Step eleven] --> twelve[Step twelve]`;
 
+const WIDE_SEQUENCE = `sequenceDiagram
+  participant browser as Browser
+  participant edge as Edge proxy
+  participant api as API server
+  participant queue as Job queue
+  participant worker as Build worker
+  participant store as Artifact store
+  browser->>edge: POST /builds
+  edge->>api: forward with session
+  api->>queue: enqueue build 42
+  queue->>worker: claim the next build
+  worker->>store: upload artifacts
+  store-->>worker: stored at a content address
+  worker-->>api: build 42 finished
+  api-->>browser: 201 Created, build 42`;
+
+const inFrame =
+  (className: string): Decorator =>
+  (Story) => (
+    <Frame className={className}>
+      <Story />
+    </Frame>
+  );
+
 const meta = {
   title: "ui-mermaid/MermaidBlock",
   component: MermaidBlock,
@@ -103,7 +127,10 @@ export const Playground: Story = {
   decorators: [withWidth("max-w-3xl")],
 };
 
-/** One diagram of each common kind. The toolbar's theme switch draws them again in its colours. */
+/**
+ * One diagram of each common kind. The toolbar's theme switch repaints them in its colours at
+ * once, without drawing them again.
+ */
 export const Kinds: Story = {
   decorators: [withWidth("max-w-5xl")],
   render: (args) => (
@@ -140,16 +167,24 @@ export const Viewer: Story = {
   ],
 };
 
-/** Wider than its column: it shrinks down to 75% of its natural width, then scrolls. */
+/**
+ * Wider than its column: a diagram that fits at 75% of its natural width or more shrinks to the
+ * column. Past that it is laid out again to the column's width, a left-to-right flowchart turning
+ * top to bottom in a column under 640px; what still does not fit shrinks to 75%, then scrolls.
+ */
 export const Wide: Story = {
-  decorators: [
-    (Story) => (
-      <Frame className="max-w-xl p-3">
-        <Story />
-      </Frame>
-    ),
-  ],
+  decorators: [inFrame("max-w-xl p-3")],
   args: { source: WIDE },
+};
+
+/**
+ * A sequence diagram keeps its direction: laid out again to a narrow column, its labels wrap and
+ * its participants close up, and what is still too wide shrinks to 75%, then scrolls.
+ */
+export const WideSequence: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [inFrame("max-w-xs p-3")],
+  args: { source: WIDE_SEQUENCE },
 };
 
 /** A diagram that does not parse keeps its source, with the parser's message above it. */

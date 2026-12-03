@@ -22,20 +22,6 @@ vi.mock("../../../packages/ui-asciinema/src/load-player.ts", () => ({
   loadPlayer: () => new Promise(() => {}),
 }));
 
-// mermaid lays a diagram out by measuring text, which happy-dom cannot; any source draws as one
-// fixed picture here.
-vi.mock(
-  "../../../packages/ui-mermaid/src/render.ts",
-  async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    renderDiagram: async () => ({
-      ok: true,
-      svg: '<svg data-testid="diagram"></svg>',
-      width: 100,
-    }),
-  }),
-);
-
 // No server answers a fixture's asset URL here; the file is read from disk instead. Nor does
 // happy-dom fetch a blob: URL, which Node's own registry holds.
 const realFetch = globalThis.fetch;
@@ -239,7 +225,7 @@ describe("gallery", () => {
     "ui-markdown/Content": { file: "appendix.md", mark: "h2 + p" },
     "ui-mermaid/Content": {
       file: "pipeline.mmd",
-      mark: "svg[data-testid=diagram]",
+      mark: "svg.pele",
     },
   };
 

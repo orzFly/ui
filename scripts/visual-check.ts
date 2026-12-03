@@ -62,7 +62,7 @@ const VARIANTS = [
 
 // Runs in every frame before any of the page's scripts: no transitions, no blinking caret, a
 // clock that starts at one instant, so "3 hours ago" reads the same next week, and a seeded
-// Math.random, so a diagram drawn with jitter (mermaid's) jitters the same way each run.
+// Math.random, so a diagram drawn with jitter jitters the same way each run.
 // Animations are settled before each screenshot (SETTLE).
 const FREEZE = `(() => {
   const css = "*, *::before, *::after { transition: none !important; caret-color: transparent !important; }";
