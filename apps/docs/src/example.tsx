@@ -124,7 +124,9 @@ export function Example({
       data-example={source.path}
       className="my-6"
     >
-      <ContentFrame>
+      {/* Clipped without scrolling, as a comparison's own frame is: hiding its overflow would
+          make it the scroller a side shown alone sticks its row to, which never scrolls. */}
+      <ContentFrame className="overflow-clip">
         {/* The file is cut as a fence of its length would be, and shows the rest in place:
             it is text written into the page, which reads where it stands. */}
         <ContentCollapse

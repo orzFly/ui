@@ -778,6 +778,17 @@ describe("MediaCompare solo", () => {
     expect(row.hasAttribute("data-stuck")).toBe(true);
     report(1);
     expect(row.hasAttribute("data-stuck")).toBe(false);
+    cleanup();
+
+    // In a frame that hides its overflow the row sticks to that frame, which
+    // holds it whole, so the frame is what it is seen through.
+    render(
+      <div data-testid="frame" style={{ overflow: "hidden" }}>
+        <MediaCompare before={side("v2", SAME)} after={side("v5", SAME)} />
+      </div>,
+    );
+    fireEvent.click(labelOf("after"));
+    expect(observers.at(-1)?.options?.root).toBe(screen.getByTestId("frame"));
   });
 
   it("scrolls the page so the side pressed stays where it stood", () => {

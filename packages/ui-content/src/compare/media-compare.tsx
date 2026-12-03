@@ -324,6 +324,23 @@ function scrollerOf(el: Element): Element | null {
 }
 
 /**
+ * What a sticky element sticks to: its nearest ancestor that is a scroll container, a frame that
+ * hides its overflow included, though it never scrolls; null for the document. Seen through that
+ * one, a row it holds whole is never taken for stuck where it cannot stick.
+ */
+function stickyRootOf(el: Element): Element | null {
+  const body = el.ownerDocument.body;
+  for (let up = el.parentElement; up && up !== body; up = up.parentElement) {
+    const { overflow, overflowX, overflowY } = getComputedStyle(up);
+    if (
+      /hidden|auto|scroll|overlay/.test(`${overflow} ${overflowX} ${overflowY}`)
+    )
+      return up;
+  }
+  return null;
+}
+
+/**
  * The modes as one segmented control. The overlay three are off until both
  * sides have a size to line up; `mode` null presses none. On a toolbar, which
  * makes a dropdown of it short of room, each says its name in full; off one,
@@ -521,13 +538,12 @@ function Overlay({
   useEffect(() => {
     if (row === null || !alone || typeof IntersectionObserver === "undefined")
       return;
-    const scroller = tallScrollerOf(row);
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry !== undefined)
           setStuck(entry.intersectionRatio > 0 && entry.intersectionRatio < 1);
       },
-      { root: scroller ?? null, threshold: [0, 1] },
+      { root: stickyRootOf(row), threshold: [0, 1] },
     );
     observer.observe(row);
     return () => {
