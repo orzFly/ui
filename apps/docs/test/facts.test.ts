@@ -488,6 +488,11 @@ describe("package READMEs", () => {
       unexported("packages/ui-ansi/src/parse/tokenizer.ts", "STRING_MAX"),
     ],
     [
+      "packages/ui-mermaid/README.md",
+      /The width is taken in (\d+)px steps/,
+      unexported("packages/ui-mermaid/src/use-diagram.ts", "STEP"),
+    ],
+    [
       "packages/ui-content/README.md",
       /← → seek (\d+) s/,
       unexported(

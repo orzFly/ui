@@ -170,7 +170,7 @@ export const Viewer: Story = {
 /**
  * Wider than its column: a diagram that fits at 75% of its natural width or more shrinks to the
  * column. Past that it is laid out again to the column's width, a left-to-right flowchart turning
- * top to bottom in a column under 640px; what still does not fit shrinks to 75%, then scrolls.
+ * top to bottom in a narrow one; what still does not fit shrinks to 75%, then scrolls.
  */
 export const Wide: Story = {
   decorators: [inFrame("max-w-xl p-3")],

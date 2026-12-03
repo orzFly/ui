@@ -8,8 +8,8 @@ const KEYWORD = /^[A-Za-z][\w-]*/;
 /**
  * The keyword a mermaid source opens with, as its author spelled it
  * (`flowchart`, `sequenceDiagram`, `stateDiagram-v2`), rather than the id
- * mermaid's parser reports: that one has several spellings for one type and
- * version suffixes, and is only known once the diagram is drawn.
+ * the engine reports (`flowchart-v2`): that one has several spellings for one
+ * type and version suffixes, and is only known once the engine is loaded.
  */
 export function diagramType(text: string): string | undefined {
   const body = text.replace(FRONTMATTER, "").replace(DIRECTIVE, "");
