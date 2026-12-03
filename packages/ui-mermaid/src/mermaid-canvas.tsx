@@ -37,6 +37,7 @@ export function MermaidCanvas({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
+  // No column: drawn as written, the zoom fitting it to the pane.
   const result = useDiagram(probe, source);
   const drawn = result?.ok === true;
   const { view, setView, switchable } = useContentView(lent, {
@@ -51,8 +52,8 @@ export function MermaidCanvas({
   // Until the first render lands the canvas waits, empty.
   const flush = result !== null && showSource;
   return (
-    // `contents`, so the canvas still fills the viewer's pane; the palette
-    // is read off it all the same, custom properties being inherited.
+    // `contents`, so the canvas still fills the viewer's pane; the fonts are
+    // read off it all the same, being inherited.
     <div
       ref={probe}
       data-content-flush={flush ? "" : undefined}

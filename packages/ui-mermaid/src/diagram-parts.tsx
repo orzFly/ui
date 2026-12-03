@@ -19,9 +19,9 @@ export function ColumnDiagram({
     <div
       className={cn("mermaid-diagram overflow-x-auto", className)}
       style={{ "--diagram-width": `${width}px` } as CSSProperties}
-      // mermaid's own output under securityLevel "strict", which runs labels
-      // through DOMPurify: markup survives, scripts and handlers do not.
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by mermaid, see above
+      // pele's own output: it escapes every label, filters links and styles,
+      // and writes no script, handler or HTML tag.
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by pele, see above
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );
@@ -43,10 +43,10 @@ export function DiagramDrawing({
   return (
     <span
       className={cn("mermaid-drawing block", className)}
-      // mermaid's own output under securityLevel "strict", which runs labels
-      // through DOMPurify: markup survives, scripts and handlers do not. The
-      // colours a comparison adds are styles and rects set here.
-      // biome-ignore lint/security/noDangerouslySetInnerHtml: sanitized by mermaid, see above
+      // pele's own output: it escapes every label, filters links and styles,
+      // and writes no script, handler or HTML tag. The colours a comparison
+      // adds are styles and rects set here.
+      // biome-ignore lint/security/noDangerouslySetInnerHtml: escaped by pele, see above
       dangerouslySetInnerHTML={{ __html: svg }}
     />
   );

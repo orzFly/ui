@@ -22,7 +22,7 @@ import { type ComponentType, type ReactNode, useMemo, useRef } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { MermaidBlock } from "./mermaid-block.tsx";
 import { MermaidCanvas } from "./mermaid-canvas.tsx";
-import { useDiagram } from "./use-diagram.ts";
+import { useColumnWidth, useDiagram } from "./use-diagram.ts";
 
 type MermaidProps = ContentProps & { Next: ComponentType<ContentProps> };
 
@@ -61,7 +61,8 @@ function MermaidCardBody({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
-  const result = useDiagram(probe, source);
+  const column = useColumnWidth(probe, 0);
+  const result = useDiagram(probe, source, { column });
   const diagram = result?.ok === true ? result : null;
   const { view, setView, switchable } = useContentView(lent, {
     initial: "rendered",
@@ -70,7 +71,7 @@ function MermaidCardBody({
   const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   return (
-    // The palette is read in here, off the colours the card paints.
+    // The fonts are read in here, and the column is this element's width.
     <div
       ref={probe}
       data-content-flush={drawn ? undefined : ""}

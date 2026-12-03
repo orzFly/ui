@@ -9,7 +9,7 @@ import { WorkflowIcon } from "lucide-react";
 import { type ReactNode, useMemo, useRef } from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
-import { useDiagram } from "./use-diagram.ts";
+import { useColumnWidth, useDiagram } from "./use-diagram.ts";
 
 /**
  * Mermaid source drawn as its diagram (T-523), in a code block's frame (`FenceFrame`) headed by
@@ -20,10 +20,9 @@ import { useDiagram } from "./use-diagram.ts";
  * diagram in the viewer, where `mermaidContent` zooms it, showing the drawing or the source as the
  * block does.
  *
- * The colors are the theme tokens in effect on this element. The diagram is
- * drawn again whenever `useTheme()` reports a new theme, color scheme,
- * variant or AMOLED; outside a ThemeProvider it keeps the colors present when
- * it was drawn.
+ * The colours are the theme tokens where the block sits, so a new theme repaints it at once; it is
+ * drawn again when its fonts change. A diagram the column would have to shrink below 75% is laid
+ * out again within the column's width, a wide left-to-right flowchart turned top to bottom.
  */
 export function MermaidBlock({
   source,
@@ -46,7 +45,9 @@ export function MermaidBlock({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
-  const result = useDiagram(probe, source);
+  // Less the diagram's own p-4.
+  const column = useColumnWidth(probe, 32);
+  const result = useDiagram(probe, source, { column });
   const viewer = useAttachmentViewer();
   // Already in the viewer, the block is what it would open.
   const inViewer = useViewerImage() !== null;
@@ -105,7 +106,7 @@ export function MermaidBlock({
       }
       className={className}
     >
-      {/* The palette is read in here, off the colours the frame paints. */}
+      {/* The fonts are read in here, and the column is this element's width. */}
       <div ref={probe}>
         {result?.ok === false && <ErrorLine error={result.error} />}
         {drawn ? (
