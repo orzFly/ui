@@ -2,6 +2,7 @@ import { Popover as PopoverPrimitive } from "radix-ui";
 import type * as React from "react";
 import { useContext, useRef, useState } from "react";
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
+import { isElement } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
@@ -92,10 +93,13 @@ function PopoverContent({
           // a menu, a popover's content carries no pointer back to it, and the
           // trigger's aria-controls — the only link there is — is dropped the
           // moment it closes, which is when the restore needs it.
+          // In its own document, another window's for a popover there.
           const content = event.currentTarget;
           trigger.current =
-            content instanceof HTMLElement && content.id !== ""
-              ? (([...document.querySelectorAll("[aria-controls]")].find(
+            isElement(content) && content.id !== ""
+              ? (([
+                  ...content.ownerDocument.querySelectorAll("[aria-controls]"),
+                ].find(
                   (element) =>
                     element.getAttribute("aria-controls") === content.id,
                 ) as HTMLElement | undefined) ?? null)

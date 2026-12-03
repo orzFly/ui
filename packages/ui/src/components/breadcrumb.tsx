@@ -4,6 +4,7 @@ import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
+import { isElement } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import {
   type BreadcrumbSize,
@@ -451,7 +452,7 @@ function BreadcrumbPage({
 const FOCUS_CURRENT = {
   onOpenAutoFocus: (event: Event) => {
     const content = event.currentTarget;
-    if (!(content instanceof HTMLElement)) return;
+    if (!isElement(content)) return;
     const current = content.querySelector<HTMLElement>(
       '[role="menuitem"][aria-current]',
     );

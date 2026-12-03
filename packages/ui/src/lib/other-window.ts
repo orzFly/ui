@@ -1,6 +1,46 @@
 import type * as React from "react";
 
 /**
+ * A part may stand in another window's document: one an app portals into a
+ * Document Picture-in-Picture window, or a frame. That document holds its own
+ * focus and its own ids, which this window's `document` never names, and its
+ * nodes are of that window's realm, whose classes this realm's `instanceof`
+ * rejects. A menu there that read either from this window lost the focus on
+ * closing (UI-463). These read them from the node itself.
+ */
+
+/**
+ * Whether `target` is an element, of this window or another. Typed as an
+ * HTML element, as what a part reads or focuses is.
+ */
+export function isElement(target: unknown): target is HTMLElement {
+  return (
+    typeof target === "object" &&
+    target !== null &&
+    (target as Node).nodeType === 1
+  );
+}
+
+/** Whether `target` is a node, of this window or another. */
+export function isNode(target: unknown): target is Node {
+  return (
+    typeof target === "object" &&
+    target !== null &&
+    typeof (target as Node).nodeType === "number"
+  );
+}
+
+/** The document `node` is in: the one whose focus and ids it sees. */
+export function documentOf(node: Node | null | undefined): Document {
+  return node?.ownerDocument ?? document;
+}
+
+/** The window `node` is in, which hears the presses made there. */
+export function windowOf(node: Node | null | undefined): Window {
+  return documentOf(node).defaultView ?? window;
+}
+
+/**
  * What a modal dialog needs in place of Radix when it is portalled into
  * another window's document, a Picture-in-Picture window or a frame (UI-232).
  * Radix reads the global `document` and this realm's `Node`, so there it

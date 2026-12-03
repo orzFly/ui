@@ -268,15 +268,18 @@ function DialogContent({
   /**
    * The element the dialog is portalled into: by default the portal
    * container of the theme root it is opened in (`usePortalContainer`), else
-   * `document.body`. In another window's document (Picture-in-Picture) the
-   * dialog keeps the focus, closes on its scrim and locks scrolling there, as
-   * it does here.
+   * `document.body`. In another window's document (Picture-in-Picture),
+   * given here or by the portal container, the dialog keeps the focus,
+   * closes on its scrim and locks scrolling there, as it does here.
    */
   container?: React.ComponentProps<typeof DialogPrimitive.Portal>["container"];
   showCloseButton?: boolean;
 }) {
   const dragOrigin = useRef<{ x: number; y: number } | null>(null);
-  const owner = otherDocument(container);
+  // The container it is portalled into, given or from the context: either
+  // may be another window's.
+  const fallback = usePortalContainer();
+  const owner = otherDocument(container ?? fallback);
   const state = React.useContext(DialogOpen);
   return (
     <DialogPortal container={container}>

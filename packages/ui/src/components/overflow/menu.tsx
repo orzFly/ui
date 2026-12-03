@@ -1,4 +1,5 @@
 import * as React from "react";
+import { documentOf } from "../../lib/other-window.ts";
 import {
   DropdownMenuContent,
   DropdownMenuSeparator,
@@ -63,8 +64,13 @@ export function OverflowMenu<M extends PartMeta>({
         // fallen from it to the body. Found on an element, it was put there
         // since (a dialog an item opened, the checkbox of a SelectionBar an
         // item cleared), and taking it to the ⋯ would take it from there.
-        const active = document.activeElement;
-        if (active !== null && active !== document.body) {
+        // Read in the ⋯'s own document, another window's for a bar there:
+        // the event a dialog hands the focus back with comes from no element.
+        const owner = documentOf(
+          store.triggerRef.current ?? (event.currentTarget as Node | null),
+        );
+        const active = owner.activeElement;
+        if (active !== null && active !== owner.body) {
           store.keepFocusOnClose = false;
           event.preventDefault();
           return;

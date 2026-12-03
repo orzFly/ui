@@ -1,4 +1,5 @@
 import type * as React from "react";
+import { documentOf, isElement } from "../../lib/other-window.ts";
 import { outerHeight, outerWidth } from "./util.ts";
 
 /** What every part of a row that folds into a ⋯ tells its row. */
@@ -75,7 +76,7 @@ const FOCUSABLE =
 
 /** Can take the focus where it stands: drawn, in no `inert` element and not disabled. */
 function takesFocus(el: Element): el is HTMLElement {
-  if (!(el instanceof HTMLElement) || !el.isConnected) return false;
+  if (!isElement(el) || !el.isConnected) return false;
   if (!el.matches(FOCUSABLE) || el.matches(":disabled")) return false;
   if (el.closest("[inert]")) return false;
   for (let at: Element | null = el; at; at = at.parentElement)
@@ -386,8 +387,10 @@ export abstract class OverflowStore<
    * nothing is folded. The menu hands on its own (`handFocusFromMenu`).
    */
   private noteFocus(next: R, row: HTMLElement) {
-    const active = document.activeElement;
-    if (!active || active === document.body) return;
+    // The row's own document: another window's, for a bar there.
+    const owner = row.ownerDocument;
+    const active = owner.activeElement;
+    if (!active || active === owner.body) return;
     if (row.contains(active)) {
       for (const id of next.overflow) {
         if (this.viewOf(id) === "overflow") continue;
@@ -449,10 +452,11 @@ export abstract class OverflowStore<
     const rescue = this.rescue;
     this.rescue = null;
     if (!rescue) return;
-    const active = document.activeElement;
+    const owner = documentOf(this.row);
+    const active = owner.activeElement;
     const lost =
       active === null ||
-      active === document.body ||
+      active === owner.body ||
       !active.isConnected ||
       active.closest("[inert]") !== null;
     if (lost) this.rescueElement(rescue)?.focus({ preventScroll: true });

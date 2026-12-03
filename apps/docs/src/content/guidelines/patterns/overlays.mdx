@@ -159,7 +159,12 @@ waiting on a question they cannot see. Any other overlay, such as a `SheetConten
 a Dialog or a Popover instead.
 
 A Dialog there is modal to that window alone: it keeps the focus, closes on a press of its scrim and
-holds that window's page still, while the main window scrolls as before.
+holds that window's page still, while the main window scrolls as before. Wrapping the part in a
+`PortalContainerContext` with that body does for every overlay in it what each `container` does.
+
+Closed, a menu, a Popover or a `FilterMenu` there hands the focus back to what opened it in that
+window, as it does here, and so does a dialog one of a menu's items opened: Escape or **Cancel** in a
+`Toolbar`'s `⋯` lands on the `⋯`, and the main window keeps whatever it had.
 
 ## On each platform
 

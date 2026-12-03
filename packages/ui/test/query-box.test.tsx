@@ -5,8 +5,10 @@ import {
   defineQuerySchema,
   type ValueProviders,
 } from "@orz/query";
-import { act, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { Window } from "happy-dom";
 import { type ComponentProps, type FormEvent, useState } from "react";
+import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import {
@@ -535,6 +537,31 @@ describe("QueryBox · the panel", () => {
       expect(scroll.mock.contexts.at(-1)).toBe(box.options().at(-1));
     } finally {
       Element.prototype.scrollIntoView = original;
+    }
+  });
+
+  it("scrolls the highlighted row into view in another window's document (UI-463)", async () => {
+    const view = new Window();
+    const other = view.document as unknown as Document;
+    try {
+      render(createPortal(<Harness />, other.body));
+      const input = other.querySelector("input") as HTMLInputElement;
+      act(() => input.focus());
+      fireEvent.change(input, { target: { value: "label:" } });
+      input.setSelectionRange(6, 6);
+      fireEvent.select(input);
+      const last = [...other.querySelectorAll('[role="option"]')].at(-1);
+      const scroll = vi.fn();
+      if (last) (last as HTMLElement).scrollIntoView = scroll;
+
+      fireEvent.keyDown(input, { key: "End" });
+
+      expect(scroll).toHaveBeenCalledWith({ block: "nearest" });
+    } finally {
+      // Unmounted first: a closed window's document no longer gives the
+      // portal back.
+      cleanup();
+      await view.happyDOM.close();
     }
   });
 

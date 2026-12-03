@@ -13,6 +13,7 @@ import {
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
+import { documentOf, isElement, windowOf } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
@@ -400,16 +401,15 @@ function DropdownMenuContent({
   const closeAutoFocus = (event: Event, content: EventTarget | null) => {
     onCloseAutoFocus?.(event);
     if (event.defaultPrevented) return;
-    // A sheet is labelled by its own title, not by the trigger.
-    const id =
-      !sheet && content instanceof HTMLElement
-        ? content.getAttribute("aria-labelledby")
-        : null;
+    // A sheet is labelled by its own title, not by the trigger. Found in the
+    // menu's own document: one in another window holds its trigger there.
+    const element = !sheet && isElement(content) ? content : null;
+    const id = element?.getAttribute("aria-labelledby") ?? null;
     const trigger = sheet
       ? (menu?.triggerRef.current ?? null)
-      : id === null
+      : element === null || id === null
         ? null
-        : document.getElementById(id);
+        : element.ownerDocument.getElementById(id);
     // Without a trigger to hand the focus to, fall through to Radix's own
     // restore rather than preventDefault() into a focusless document.
     if (trigger === null) return;
@@ -896,7 +896,7 @@ function DropdownMenuSubTrigger({
         const box = sub.box.current;
         if (
           menu?.sheet ||
-          (sub.open && box !== null && document.activeElement === box)
+          (sub.open && box !== null && documentOf(box).activeElement === box)
         ) {
           event.preventDefault();
         }
@@ -987,7 +987,7 @@ const nothingMatches = (query: string) =>
 /** The trigger a submenu is labelled by, which is where its focus goes back to. */
 function triggerOf(content: Element | null | undefined) {
   const id = content?.getAttribute("aria-labelledby");
-  return id ? document.getElementById(id) : null;
+  return id && content ? content.ownerDocument.getElementById(id) : null;
 }
 
 /**
@@ -1087,7 +1087,7 @@ function useSubFilter(
       const resting = () =>
         opener.current === "mouse" &&
         from !== null &&
-        document.activeElement === from;
+        from.ownerDocument.activeElement === from;
       if (!resting() || !finePointer(from)) return;
       timer = window.setTimeout(() => {
         if (resting()) box.current?.focus({ preventScroll: true });
@@ -1141,7 +1141,9 @@ function useSubFilter(
         if (isComposing(event.nativeEvent)) return;
         event.preventDefault();
         if (highlight.id !== null) {
-          document.getElementById(highlight.id)?.click();
+          event.currentTarget.ownerDocument
+            .getElementById(highlight.id)
+            ?.click();
         }
         return;
       // Radix keeps Tab in the menu, and has seen Escape already.
@@ -1248,7 +1250,8 @@ function useSubFilter(
         event.preventDefault();
         return;
       }
-      const held = document.activeElement;
+      const owner = documentOf(target);
+      const held = owner.activeElement;
       pressing.current = true;
       pressOver.current?.abort();
       const over = new AbortController();
@@ -1256,10 +1259,10 @@ function useSubFilter(
       const back = () => {
         over.abort();
         pressing.current = false;
-        const active = document.activeElement;
+        const active = owner.activeElement;
         if (
-          held instanceof HTMLElement &&
-          active instanceof Element &&
+          isElement(held) &&
+          isElement(active) &&
           active.matches('[role="option"]') &&
           list?.contains(active)
         ) {
@@ -1267,8 +1270,8 @@ function useSubFilter(
         }
       };
       const options = { capture: true, signal: over.signal };
-      window.addEventListener("mouseup", back, options);
-      window.addEventListener("dragend", back, options);
+      windowOf(target).addEventListener("mouseup", back, options);
+      windowOf(target).addEventListener("dragend", back, options);
     },
     onEscapeKeyDown: (event: KeyboardEvent) => {
       props.onEscapeKeyDown?.(event);
@@ -1399,7 +1402,7 @@ function DropdownMenuSubContent({
   // now hides; a screen reader would be left in a menu no longer shown.
   useLayoutEffect(() => {
     if (!sheet || surface === null) return;
-    if (!surface.contains(document.activeElement)) {
+    if (!surface.contains(surface.ownerDocument.activeElement)) {
       surface.focus({ preventScroll: true });
     }
   }, [sheet, surface]);

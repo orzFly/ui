@@ -23,6 +23,12 @@ import {
 } from "react";
 import { usePointerHold } from "../hooks/use-pointer-hold.ts";
 import { isModifiedClick } from "../lib/link.ts";
+import {
+  documentOf,
+  isElement,
+  isNode,
+  windowOf,
+} from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
 import {
@@ -357,7 +363,9 @@ function focusBeside(
   backwards: boolean,
   skip: Element | null,
 ) {
-  const all = [...document.querySelectorAll<HTMLElement>(TABBABLE)].filter(
+  // The trigger's own document: another window's, for a menu there.
+  const owner = from.ownerDocument;
+  const all = [...owner.querySelectorAll<HTMLElement>(TABBABLE)].filter(
     (el) => el === from || (!skip?.contains(el) && el.tabIndex >= 0),
   );
   const index = all.indexOf(from);
@@ -366,7 +374,7 @@ function focusBeside(
     : all.slice(index + 1);
   for (const el of candidates) {
     el.focus({ preventScroll: false });
-    if (document.activeElement === el) return;
+    if (owner.activeElement === el) return;
   }
   // Nothing beyond the trigger takes focus; keep it somewhere useful.
   from.focus({ preventScroll: true });
@@ -1075,11 +1083,12 @@ export function FilterMenu<R extends FilterMenuRow>({
   useLayoutEffect(() => {
     if (!open || sheet) return;
     const target = inSubBox ? subInput.current : input.current;
-    const active = document.activeElement;
+    const owner = documentOf(target);
+    const active = owner.activeElement;
     if (!target || active === target) return;
     if (
       active === null ||
-      active === document.body ||
+      active === owner.body ||
       active === input.current ||
       active === subInput.current
     ) {
@@ -1123,7 +1132,10 @@ export function FilterMenu<R extends FilterMenuRow>({
         : highlightIndex >= 0
           ? optionId(highlightIndex)
           : null;
-    if (id) document.getElementById(id)?.scrollIntoView?.({ block: "nearest" });
+    if (id)
+      documentOf(list.current)
+        .getElementById(id)
+        ?.scrollIntoView?.({ block: "nearest" });
   };
   useLayoutEffect(() => revealHighlight.current());
   // The effect above runs before the portal has mounted the list on open, and
@@ -1298,7 +1310,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   /** Enter: a link row is clicked, so it goes as a plain click would. */
   const clickedByKey = useRef(false);
   const activate = (row: R, id: string, inSubmenu: boolean) => {
-    const el = document.getElementById(id);
+    const el = documentOf(list.current).getElementById(id);
     if (!el?.matches("a[href]")) {
       choose(row, inSubmenu, "key");
       return;
@@ -1338,15 +1350,16 @@ export function FilterMenu<R extends FilterMenuRow>({
     }
     // Opened without a fine pointer, the list holds the focus, and the box
     // taking it back would raise the on-screen keyboard.
-    const held = document.activeElement === list.current ? list.current : null;
+    const owner = documentOf(target);
+    const held = owner.activeElement === list.current ? list.current : null;
     pressOver.current?.abort();
     const over = new AbortController();
     pressOver.current = over;
     const back = () => {
       over.abort();
-      const active = document.activeElement;
+      const active = owner.activeElement;
       if (
-        active instanceof HTMLElement &&
+        isElement(active) &&
         active.matches(ROW_ROLE) &&
         (list.current?.contains(active) || submenu.current?.contains(active))
       ) {
@@ -1355,8 +1368,8 @@ export function FilterMenu<R extends FilterMenuRow>({
       }
     };
     const options = { capture: true, signal: over.signal };
-    window.addEventListener("mouseup", back, options);
-    window.addEventListener("dragend", back, options);
+    windowOf(target).addEventListener("mouseup", back, options);
+    windowOf(target).addEventListener("dragend", back, options);
   };
   const onSurfacePointerDown = (event: PointerEvent) => {
     pressedWith.current = event.pointerType;
@@ -1632,7 +1645,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   const titleId = `${base}-title`;
   const parentRow =
     sheetSub && highlightIndex >= 0
-      ? document.getElementById(optionId(highlightIndex))
+      ? documentOf(list.current).getElementById(optionId(highlightIndex))
       : null;
   const sheetTitle = !sheet
     ? ""
@@ -1894,7 +1907,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           // A sheet's highlight follows no hover.
           if (sheet) return;
           const to = event.relatedTarget;
-          if (to instanceof Node && submenu.current?.contains(to)) return;
+          if (isNode(to) && submenu.current?.contains(to)) return;
           if (onSeam(event)) {
             // However long the pointer lingered on the scrollbar on its way.
             closeUnlessBack(GRACE_MS);
@@ -2209,8 +2222,13 @@ export function FilterMenu<R extends FilterMenuRow>({
             // would close that menu. An exit animation keeps this surface
             // listening long enough to see the move as an outside interaction;
             // without one, nothing else tells it.
-            const active = document.activeElement;
-            if (active !== null && active !== document.body) {
+            // Read in the surface's own document, another window's for a
+            // menu there.
+            const owner = documentOf(
+              (event.currentTarget as Node | null) ?? trigger.current,
+            );
+            const active = owner.activeElement;
+            if (active !== null && active !== owner.body) {
               event.preventDefault();
               return;
             }
@@ -2235,7 +2253,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               event.preventDefault();
               from.focus({ preventScroll: true });
               // A ToolbarOverflow with nothing in it is held out of sight.
-              if (from === more && document.activeElement !== more) {
+              if (from === more && owner.activeElement !== more) {
                 trigger.current?.focus({ preventScroll: true });
               }
               return;
@@ -2290,10 +2308,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 onCloseAutoFocus={(event) => event.preventDefault()}
                 onInteractOutside={(event) => {
                   const target = event.target;
-                  if (
-                    target instanceof Node &&
-                    content.current?.contains(target)
-                  )
+                  if (isNode(target) && content.current?.contains(target))
                     event.preventDefault();
                 }}
                 // The topmost layer gets Escape, so the menu's own keys live here
@@ -2322,7 +2337,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                   if (event.pointerType === "touch") return;
                   pointerIn.current = null;
                   const to = event.relatedTarget;
-                  if (to instanceof Node && list.current?.contains(to)) return;
+                  if (isNode(to) && list.current?.contains(to)) return;
                   if (onSeam(event)) closeUnlessBack(GRACE_MS);
                   else move(null, "pointer");
                 }}

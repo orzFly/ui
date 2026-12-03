@@ -1,6 +1,7 @@
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
+import { documentOf } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
@@ -350,8 +351,10 @@ function SegmentedControl({
     wasDropdown.current = dropdown;
     // Gone into the ⋯, the control is left to the bar, which hands it to the ⋯.
     if (overflowed) return;
-    const active = document.activeElement;
-    const dropped = active === null || active === document.body;
+    // The bar's own document: another window's, for a bar there.
+    const owner = documentOf(items.current);
+    const active = owner.activeElement;
+    const dropped = active === null || active === owner.body;
     const last = unit.internal?.store.lastFocused;
     const gone = dropped && last != null && !last.isConnected ? last : null;
     if (dropdown) {

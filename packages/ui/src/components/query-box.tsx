@@ -39,6 +39,7 @@ import type {
   QueryHistoryEntry,
 } from "../hooks/use-query-history.ts";
 import { isPlainClick } from "../lib/link.ts";
+import { documentOf } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
@@ -762,7 +763,7 @@ export function QueryBox<R, C = never>({
   // heading along, or arrowing up into a group would leave it above the fold.
   useLayoutEffect(() => {
     if (hl === NONE) return;
-    const row = document.getElementById(`${listId}-${hl}`);
+    const row = documentOf(list.current).getElementById(`${listId}-${hl}`);
     const before = row?.previousElementSibling;
     if (before?.getAttribute("data-slot") === "query-group-heading") {
       before.scrollIntoView?.({ block: "nearest" });
