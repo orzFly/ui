@@ -1157,7 +1157,13 @@ function ToolbarMenuButton({
             </ToolbarLabel>
           )}
           {named && (
-            <span id={`${id}-value`} className="min-w-0 truncate">
+            // Clipped across only; the padding, which the margin takes back,
+            // keeps a glyph's overhang at either end out of the clip, where
+            // raymond's small type draws the A of "Anyone" a pixel early.
+            <span
+              id={`${id}-value`}
+              className="-mx-0.5 min-w-0 overflow-x-clip px-0.5 text-ellipsis"
+            >
               {value}
             </span>
           )}
