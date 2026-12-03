@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CompareBar } from "../../src/attachment/compare-canvas.tsx";
 import {
   AttachmentViewer,
   AttachmentViewerProvider,
@@ -78,14 +79,17 @@ function Viewer({
   pairs,
   index = 0,
   mode,
+  solo,
 }: {
   pairs: ComparePair[];
   index?: number;
   mode?: CompareMode;
+  solo?: "before" | "after";
 }) {
   const [state, setState] = useState<AttachmentViewerState | null>({
     compare: pairs,
     index,
+    solo,
   });
   return (
     <CompareModeProvider defaultMode={mode}>
@@ -343,6 +347,101 @@ describe("the viewer's comparison", () => {
     fireEvent.click(screen.getByRole("button", { name: "open" }));
     expect(title()).toBe("b.png");
     expect(screen.getByText("2 / 2")).toBeTruthy();
+  });
+});
+
+describe("the viewer's comparison, one side alone", () => {
+  const layer = (which: "before" | "after") =>
+    canvas().querySelector<HTMLElement>(
+      `[data-slot="compare-layer"][data-side="${which}"]`,
+    );
+
+  it("draws both in one pane, the other unseen, with nothing of the mode", () => {
+    render(<Viewer pairs={[pair("shot.png")]} mode="swipe" solo="after" />);
+    expect(canvas().querySelector('[data-slot="compare-pane"]')).toBeNull();
+    expect(layer("before")?.getAttribute("aria-hidden")).toBe("true");
+    expect(layer("before")?.hasAttribute("inert")).toBe(true);
+    expect(layer("before")?.classList.contains("opacity-0")).toBe(true);
+    expect(layer("before")?.className).not.toContain("clip-path");
+    expect(layer("after")?.hasAttribute("inert")).toBe(false);
+    expect(layer("after")?.hasAttribute("aria-hidden")).toBe(false);
+    expect(canvas().classList.contains("before:bg-(--diff-addition)")).toBe(
+      true,
+    );
+    expect(canvas().querySelector(".lucide-chevrons-left-right")).toBeNull();
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
+
+  it("trades the sides at the same zoom and position", () => {
+    render(<Viewer pairs={[pair("shot.png")]} solo="after" />);
+    fireEvent.wheel(canvas(), { clientX: 300, clientY: 150, deltaY: -200 });
+    const zoom = canvas().dataset.zoom;
+    const was = transforms();
+    fireEvent.click(screen.getByRole("button", { name: /^Show only v1 / }));
+    expect(layer("after")?.hasAttribute("inert")).toBe(true);
+    expect(layer("before")?.hasAttribute("inert")).toBe(false);
+    expect(canvas().dataset.zoom).toBe(zoom);
+    expect(transforms()).toEqual(was);
+  });
+
+  it("shows both again from the pressed label, side by side", () => {
+    render(<Viewer pairs={[pair("shot.png")]} solo="after" />);
+    fireEvent.click(screen.getByRole("button", { name: /^Show only v2 / }));
+    expect(
+      canvas().querySelectorAll('[data-slot="compare-pane"]'),
+    ).toHaveLength(2);
+  });
+});
+
+describe("CompareBar", () => {
+  const bar = (
+    props: Partial<Parameters<typeof CompareBar>[0]> = {},
+  ): Parameters<typeof CompareBar>[0] => ({
+    pair: pair("shot.png"),
+    mode: "2up",
+    onModeChange: () => {},
+    fade: 50,
+    onFade: () => {},
+    solo: null,
+    onSoloChange: () => {},
+    ...props,
+  });
+
+  it("makes each side's label a toggle showing it alone", () => {
+    const onSoloChange = vi.fn();
+    const { rerender } = render(<CompareBar {...bar({ onSoloChange })} />);
+    const after = screen.getByRole("button", { name: /^Show only v2 / });
+    expect(after.getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(after);
+    expect(onSoloChange).toHaveBeenLastCalledWith("after");
+    rerender(<CompareBar {...bar({ onSoloChange, solo: "after" })} />);
+    expect(after.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(after);
+    expect(onSoloChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it("ends the solo before a mode is chosen", () => {
+    const calls: string[] = [];
+    render(
+      <CompareBar
+        {...bar({
+          solo: "after",
+          onSoloChange: (solo) => calls.push(`solo ${solo}`),
+          onModeChange: (mode) => calls.push(`mode ${mode}`),
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Swipe" }));
+    expect(calls).toEqual(["solo null", "mode swipe"]);
+  });
+
+  it("draws neither onion skin's slider nor difference's key while alone", () => {
+    const { rerender } = render(
+      <CompareBar {...bar({ mode: "onion", solo: "after" })} />,
+    );
+    expect(screen.queryByRole("slider")).toBeNull();
+    rerender(<CompareBar {...bar({ mode: "diff", solo: "before" })} />);
+    expect(screen.queryByText("Unchanged pixels are black.")).toBeNull();
   });
 });
 

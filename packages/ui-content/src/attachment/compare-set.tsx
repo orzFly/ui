@@ -17,10 +17,18 @@ type Entry = {
   pair(): ComparePair | null;
 };
 
+type Solo = "before" | "after" | null;
+
+type OpenCompare = (
+  pairs: ComparePair[],
+  index: number,
+  options?: { solo?: Solo },
+) => void;
+
 type CompareSetValue = {
   register(key: symbol, entry: Entry): () => void;
   /** Undefined where no viewer can open: a lone `AttachmentViewer`'s body. */
-  open: ((key: symbol) => void) | undefined;
+  open: ((key: symbol, solo?: Solo) => void) | undefined;
 };
 
 const CompareSetContext = createContext<CompareSetValue | null>(null);
@@ -35,7 +43,7 @@ export function CompareSet({
   openCompare,
   children,
 }: {
-  openCompare: ((pairs: ComparePair[], index: number) => void) | undefined;
+  openCompare: OpenCompare | undefined;
   children?: ReactNode;
 }) {
   const [entries] = useState(() => new Map<symbol, Entry>());
@@ -54,7 +62,7 @@ export function CompareSet({
       open:
         openCompare === undefined
           ? undefined
-          : (key) => {
+          : (key, solo) => {
               const shown = [...entries]
                 .map(([k, entry]) => ({
                   k,
@@ -78,6 +86,7 @@ export function CompareSet({
               openCompare(
                 shown.map((e) => e.pair),
                 index,
+                { solo },
               );
             },
     }),
@@ -94,13 +103,14 @@ export function CompareSet({
  * Puts a comparison drawn on the page in the nearest AttachmentViewerProvider's set:
  * opening any comparison in the set pages through all of them, in document order,
  * starting at this one. `anchor` is an element of the comparison, which places it in
- * that order. Returns what opens it, for MediaCompare's `onOpen`: undefined outside a
- * provider, and while `pair` is null (a side still loading).
+ * that order. Returns what opens it, for MediaCompare's `onOpen`, passing on the side shown
+ * alone for the viewer to open on it alone: undefined outside a provider, and while `pair`
+ * is null (a side still loading).
  */
 export function useViewerCompare(
   pair: ComparePair | null,
   anchor: RefObject<Element | null>,
-): (() => void) | undefined {
+): ((solo?: Solo) => void) | undefined {
   const set = useContext(CompareSetContext);
   // Read at the click, so a pair that changes does not register again.
   const latest = useRef(pair);
@@ -114,6 +124,6 @@ export function useViewerCompare(
     [register, key, anchor],
   );
   const open = set?.open;
-  const openThis = useCallback(() => open?.(key), [open, key]);
+  const openThis = useCallback((solo?: Solo) => open?.(key, solo), [open, key]);
   return open === undefined || pair === null ? undefined : openThis;
 }

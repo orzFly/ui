@@ -2,7 +2,15 @@ import { ToolbarButton, ToolbarSearch } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { useState } from "react";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   AttachmentViewer,
   AttachmentViewerProvider,
@@ -1086,5 +1094,100 @@ describe("AttachmentViewer footer", () => {
         "touch:hit-area",
       );
     }
+  });
+});
+
+describe("AttachmentViewer, a comparison's side alone", () => {
+  // happy-dom lays nothing out; the canvas measures as 800×600.
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const shot = (label: string) => ({
+    label,
+    file: file(`${label}.png`, { mime: "image/png" }),
+    size: { width: 400, height: 300 },
+  });
+  const PAIRS = [
+    { before: shot("v1"), after: shot("v2") },
+    { before: shot("v2"), after: shot("v3") },
+  ];
+
+  /** The sides on view: the panes side by side, or the layers not hidden. */
+  const showing = () => {
+    const layers = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="compare-layer"]'),
+    ];
+    const panes = [
+      ...document.querySelectorAll<HTMLElement>('[data-slot="compare-pane"]'),
+    ];
+    return (
+      layers.length > 0
+        ? layers.filter((layer) => !layer.hasAttribute("inert"))
+        : panes
+    ).map((element) => element.dataset.side);
+  };
+
+  function Openers() {
+    const viewer = useAttachmentViewer();
+    return (
+      <>
+        <button
+          type="button"
+          onClick={() => viewer?.openCompare(PAIRS, 0, { solo: "after" })}
+        >
+          alone
+        </button>
+        <button type="button" onClick={() => viewer?.openCompare(PAIRS, 0)}>
+          both
+        </button>
+      </>
+    );
+  }
+
+  it("opens on the side openCompare names, keeps it through paging, and forgets it on closing", () => {
+    render(
+      <AttachmentViewerProvider>
+        <Openers />
+      </AttachmentViewerProvider>,
+    );
+    fireEvent.click(screen.getByText("alone"));
+    expect(showing()).toEqual(["after"]);
+    fireEvent.click(screen.getByLabelText("Next comparison"));
+    expect(showing()).toEqual(["after"]);
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    expect(screen.queryByRole("dialog")).toBeNull();
+    fireEvent.click(screen.getByText("both"));
+    expect(showing()).toEqual(["before", "after"]);
+  });
+
+  it("opens on the state's side alone", () => {
+    render(
+      <AttachmentViewer
+        state={{ compare: PAIRS, index: 0, solo: "before" }}
+        onNavigate={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(showing()).toEqual(["before"]);
+  });
+
+  it("reads the state's side only as it opens", () => {
+    const viewer = () => (
+      <AttachmentViewer
+        state={{ compare: PAIRS, index: 0, solo: "before" }}
+        onNavigate={() => {}}
+        onClose={() => {}}
+      />
+    );
+    const { rerender } = render(viewer());
+    fireEvent.click(
+      screen.getByRole("button", { name: "Show only v1 400×300" }),
+    );
+    expect(showing()).toEqual(["before", "after"]);
+    rerender(viewer());
+    expect(showing()).toEqual(["before", "after"]);
   });
 });
