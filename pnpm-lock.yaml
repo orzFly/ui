@@ -44,9 +44,6 @@ importers:
       '@fontsource-variable/noto-sans':
         specifier: ^5.3.0
         version: 5.3.0
-      '@fontsource-variable/noto-sans-mono':
-        specifier: ^5.3.0
-        version: 5.3.0
       '@orz/fixtures':
         specifier: workspace:*
         version: link:../fixtures
@@ -251,9 +248,6 @@ importers:
         specifier: ^6.43.9
         version: 6.43.15
       '@fontsource-variable/noto-sans':
-        specifier: ^5.3.0
-        version: 5.3.0
-      '@fontsource-variable/noto-sans-mono':
         specifier: ^5.3.0
         version: 5.3.0
       '@lezer/highlight':
@@ -1378,9 +1372,6 @@ packages:
 
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
-
-  '@fontsource-variable/noto-sans-mono@5.3.0':
-    resolution: {integrity: sha512-EgozyWG4nG2U1OT+zfdyHP1L8O0fUFMUBOilVF9urTshqIdfeGV9/FUQxaNHdPvHtV1cQCs1Ql0W1q93SiPK2w==}
 
   '@fontsource-variable/noto-sans@5.3.0':
     resolution: {integrity: sha512-e3ZuxzY9AL2psXPZlhwhnYrHUHv6PMoyK9MQ7croF0CUgURLqu9EMjW7q2FgVLwij1tjLsIHQrnwQ8aUcg4BiA==}
@@ -5881,8 +5872,6 @@ snapshots:
       react-dom: 19.3.1(react@19.3.1)
 
   '@floating-ui/utils@0.2.12': {}
-
-  '@fontsource-variable/noto-sans-mono@5.3.0': {}
 
   '@fontsource-variable/noto-sans@5.3.0': {}
 

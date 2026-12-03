@@ -184,6 +184,19 @@ export function backgroundPlacement(
 }
 
 /** Text for an XML element's content or an attribute's value. */
+/** An `@font-face` rule's or a `FontFace`'s weight as the range it covers: `400` is 400 to 400,
+ * `200 800` a variable face's span, and no weight at all any. */
+export function fontWeights(text: string): [number, number] {
+  const keyword: Record<string, number> = { normal: 400, bold: 700 };
+  const values = text
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((value) => keyword[value] ?? Number(value));
+  if (values.length === 0 || values.some(Number.isNaN)) return [1, 1000];
+  return [values[0], values.at(-1) ?? values[0]];
+}
+
 export function escapeXml(text: string): string {
   return text
     .replaceAll("&", "&amp;")
@@ -684,12 +697,21 @@ async function snapshot({
         const range = rule.style
           .getPropertyValue("unicode-range")
           .replace(/\s/g, "");
-        const used = loaded.some(
-          (f) =>
+        // A face is one file per weight and style as well as per range
+        // (OpenMono's), and a variable one spans its weights ("200 800").
+        const weight = fontWeights(rule.style.getPropertyValue("font-weight"));
+        const style = rule.style.getPropertyValue("font-style") || "normal";
+        const used = loaded.some((f) => {
+          const loadedWeight = fontWeights(f.weight);
+          return (
             f.family.replace(/["']/g, "") === family &&
             f.unicodeRange.replace(/\s/g, "").toLowerCase() ===
-              (range || "u+0-10ffff").toLowerCase(),
-        );
+              (range || "u+0-10ffff").toLowerCase() &&
+            f.style === style &&
+            loadedWeight[0] <= weight[1] &&
+            weight[0] <= loadedWeight[1]
+          );
+        });
         const url = /url\(["']?([^"')]+\.woff2)["']?\)/.exec(
           rule.style.getPropertyValue("src"),
         )?.[1];
@@ -782,6 +804,7 @@ export function pageScript(options: SnapshotOptions): string {
     cssUrls,
     dropShadows,
     backgroundPlacement,
+    fontWeights,
     escapeXml,
     snapshot,
   ].map((fn) => fn.toString());
