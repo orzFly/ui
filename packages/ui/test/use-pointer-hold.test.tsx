@@ -1,9 +1,10 @@
 import { act, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   POINTER_HOLD_DISTANCE,
   usePointerHold,
 } from "../src/hooks/use-pointer-hold.ts";
+import { closeWindows, openWindow, ownRealm } from "./other-window.tsx";
 
 /** A region 100×100 at (100, 100), laid out as happy-dom never does. */
 function region() {
@@ -17,11 +18,13 @@ function region() {
 function Probe({
   regions,
   enabled = true,
+  anchor,
 }: {
   regions: () => readonly (Element | null)[];
   enabled?: boolean;
+  anchor?: () => Element | null;
 }) {
-  const held = usePointerHold(regions, enabled);
+  const held = usePointerHold(regions, enabled, anchor);
   return <output>{held ? "held" : "free"}</output>;
 }
 
@@ -219,5 +222,70 @@ describe("usePointerHold", () => {
     rerender(<Probe regions={() => [el]} enabled={false} />);
     expect(state(container)).toBe("free");
     el.remove();
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("usePointerHold in another window$where (UI-473)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  /** A region 100×100 at (100, 100) in `doc`. */
+  function regionIn(doc: Document) {
+    const el = doc.createElement("div");
+    el.getBoundingClientRect = () =>
+      DOMRect.fromRect({ x: 100, y: 100, width: 100, height: 100 });
+    doc.body.append(el);
+    return el;
+  }
+
+  function pointerIn(
+    doc: Document,
+    type: "pointermove" | "pointerdown",
+    x: number,
+    y: number,
+  ) {
+    act(() => {
+      doc.body.dispatchEvent(
+        new PointerEvent(type, { clientX: x, clientY: y, bubbles: true }),
+      );
+    });
+  }
+
+  it("holds while the pointer there is on the region, until it has gone the distance", () => {
+    const other = openWindow();
+    const el = regionIn(other);
+    const { container } = render(<Probe regions={() => [el]} />);
+    pointerIn(other, "pointermove", 150, 150);
+    expect(state(container)).toBe("held");
+    pointerIn(other, "pointermove", 201 + POINTER_HOLD_DISTANCE, 150);
+    expect(state(container)).toBe("free");
+  });
+
+  it("hears that window from its anchor while the regions are still to mount", () => {
+    const other = openWindow();
+    const trigger = other.createElement("button");
+    other.body.append(trigger);
+    let mounted: Element | null = null;
+    const { container } = render(
+      <Probe regions={() => [mounted]} anchor={() => trigger} />,
+    );
+    // The surface comes a commit after the hold starts.
+    mounted = regionIn(other);
+    pointerIn(other, "pointermove", 150, 150);
+    expect(state(container)).toBe("held");
+  });
+
+  it("takes no place the pointer had in this window for one in that window", () => {
+    const other = openWindow();
+    // Over where the region will stand, but in this window.
+    pointer("pointermove", 150, 150);
+    const el = regionIn(other);
+    const { container } = render(<Probe regions={() => [el]} />);
+    expect(state(container)).toBe("free");
+    pointerIn(other, "pointermove", 150, 150);
+    expect(state(container)).toBe("held");
   });
 });

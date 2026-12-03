@@ -733,6 +733,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   const holding = usePointerHold(
     () => [content.current, submenu.current],
     open && !sheet,
+    // Mounted before the surface, which comes a commit after it opens: the
+    // window the pointer is followed in.
+    () => trigger.current ?? moreRef?.current,
   );
   const anchorOf = useCallback(
     () => (overflowed ? moreRef?.current : null) ?? trigger.current,

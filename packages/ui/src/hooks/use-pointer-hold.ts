@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { windowOf } from "../lib/other-window.ts";
 
 /**
  * How far, in CSS pixels, the pointer may stray from the regions before a
@@ -7,22 +8,31 @@ import { useEffect, useRef, useState } from "react";
  */
 export const POINTER_HOLD_DISTANCE = 48;
 
-/** The pointer's last place in the window, by any pointer, a touch's included. */
-let last: { x: number; y: number } | null = null;
-let tracking = false;
+/**
+ * The pointer's last place in each window, by any pointer, a touch's
+ * included, in that window's own coordinates: a place in this window says
+ * nothing of where it is over a Picture-in-Picture window's regions.
+ */
+const lasts = new WeakMap<Window, { x: number; y: number }>();
 
 // Kept from the first hold on, so a hold that starts with the pointer
 // already inside a region (a menu opening under it) knows so.
-function track() {
-  if (tracking || typeof window === "undefined") return;
-  tracking = true;
+function track(view: Window) {
+  if (lasts.has(view)) return;
   const note = (event: PointerEvent) => {
-    last = { x: event.clientX, y: event.clientY };
+    lasts.set(view, { x: event.clientX, y: event.clientY });
   };
   const options = { capture: true, passive: true };
-  window.addEventListener("pointermove", note, options);
-  window.addEventListener("pointerdown", note, options);
+  view.addEventListener("pointermove", note, options);
+  view.addEventListener("pointerdown", note, options);
+  // Tracked from now on, the place unknown until the pointer moves there.
+  lasts.set(view, { x: Number.NaN, y: Number.NaN });
 }
+
+const lastIn = (view: Window) => {
+  const at = lasts.get(view);
+  return at && !Number.isNaN(at.x) ? at : null;
+};
 
 /**
  * What the regions have open: the element a control in them names in
@@ -87,16 +97,30 @@ function distanceTo(
  *
  * `regions` is read at each event, so it may name elements that mount later.
  * Disabled, it is false.
+ *
+ * The pointer is followed in the regions' own window: a part drawn in a
+ * Picture-in-Picture window or a frame hears its pointer there, never in
+ * this one. Which window that is is read as the hold starts, from `anchor`,
+ * an element already mounted in it (a menu's trigger, for a menu whose
+ * content mounts a commit after it opens), else from the first region
+ * mounted, else this window.
  */
 export function usePointerHold(
   regions: () => readonly (Element | null | undefined)[],
   enabled = true,
+  anchor?: () => Element | null | undefined,
 ): boolean {
   const [held, setHeld] = useState(false);
   const regionsRef = useRef(regions);
   regionsRef.current = regions;
+  const anchorRef = useRef(anchor);
+  anchorRef.current = anchor;
   useEffect(() => {
-    track();
+    if (typeof window === "undefined") return;
+    const view = windowOf(
+      anchorRef.current?.() ?? regionsRef.current().find((r) => r != null),
+    );
+    track(view);
     if (!enabled) {
       setHeld(false);
       return;
@@ -124,10 +148,12 @@ export function usePointerHold(
     const later = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
+        const last = lastIn(view);
         if (last && away(last.x, last.y).near > 0) set(false);
       });
     };
-    if (last) set(away(last.x, last.y).near === 0);
+    const first = lastIn(view);
+    if (first) set(away(first.x, first.y).near === 0);
     const move = (event: PointerEvent) => {
       const d = away(event.clientX, event.clientY).near;
       if (d === 0) set(true);
@@ -139,6 +165,7 @@ export function usePointerHold(
       if (fromOwn > 0 && near === 0) later();
     };
     const settle = () => {
+      const last = lastIn(view);
       if (!last) return;
       const { fromOwn, near } = away(last.x, last.y);
       if (near > 0) set(false);
@@ -147,23 +174,24 @@ export function usePointerHold(
     // Off the menus a region has open, a click comes after the press that
     // has already decided.
     const choose = () => {
+      const last = lastIn(view);
       if (!last) return;
       const { fromOwn, near } = away(last.x, last.y);
       if (fromOwn > 0 && near === 0) later();
     };
     const passive = { capture: true, passive: true };
-    window.addEventListener("pointermove", move, passive);
-    window.addEventListener("pointerdown", press, passive);
-    window.addEventListener("click", choose, passive);
-    window.addEventListener("keydown", settle, true);
-    window.addEventListener("wheel", settle, passive);
+    view.addEventListener("pointermove", move, passive);
+    view.addEventListener("pointerdown", press, passive);
+    view.addEventListener("click", choose, passive);
+    view.addEventListener("keydown", settle, true);
+    view.addEventListener("wheel", settle, passive);
     return () => {
       clearTimeout(timer);
-      window.removeEventListener("pointermove", move, passive);
-      window.removeEventListener("pointerdown", press, passive);
-      window.removeEventListener("click", choose, passive);
-      window.removeEventListener("keydown", settle, true);
-      window.removeEventListener("wheel", settle, passive);
+      view.removeEventListener("pointermove", move, passive);
+      view.removeEventListener("pointerdown", press, passive);
+      view.removeEventListener("click", choose, passive);
+      view.removeEventListener("keydown", settle, true);
+      view.removeEventListener("wheel", settle, passive);
       setHeld(false);
     };
   }, [enabled]);
