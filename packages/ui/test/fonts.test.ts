@@ -239,7 +239,8 @@ describe("OpenMono", () => {
         );
       }
     }
-  });
+    // Every outline of 66 files: 1.5 s alone, past the default 5 s beside the whole suite.
+  }, 30_000);
 
   it.each(["→", "…", "—", "●", "⌘", "⏎", "⌫"])(
     "draws %s, two cells wide by default, in one",
