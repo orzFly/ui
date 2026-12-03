@@ -175,6 +175,10 @@ holds that window's page still, while the main window scrolls as before.
   at one width and never narrower than its trigger, so two pickers side by side open alike and one
   under a short button keeps its rows whole; a `DropdownMenu`'s longer rows widen it, up to the room
   there is. A menu of actions is as wide as its trigger.
+- A `Select` opens its list over the field, the picked item on the value and its words where the
+  value's were, so the choices around it are a short move away. Its rows stand in from the list's
+  edge as a menu's do. `position="popper"` drops the list below the field instead, as a menu
+  drops, where it should leave what is around the field in view.
 - A menu item that goes somewhere is a link, a `DropdownMenuItem` with `asChild` around an `a`. A
   plain click goes there and closes the menu; a click with a modifier, a middle click or a right
   click is the browser's (a new tab, a window, a download), and the menu stays open. A

@@ -70,7 +70,7 @@ function SelectGroup({
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1 p-1", className)}
+      className={cn("scroll-my-1", className)}
       {...props}
     />
   );
@@ -265,7 +265,9 @@ function SelectContent({
           className={
             sheet
               ? MENU_SHEET_LIST
-              : "data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)"
+              : // Padded as a menu is; under raymond a list box, its rows
+                // against its frame.
+                "p-1 data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width) raymond:p-0"
           }
           {...(sheet && {
             role: "listbox",
@@ -288,7 +290,13 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      className={cn(MENU_GROUP_LABEL, className)}
+      // Set in as far as the items' words, which raymond sets further in
+      // over the field (SelectItem).
+      className={cn(
+        MENU_GROUP_LABEL,
+        "raymond:in-data-[position=item-aligned]:pl-2.5",
+        className,
+      )}
       {...props}
     />
   );
@@ -305,8 +313,11 @@ function SelectItem({
       className={cn(
         // Under raymond a highlighted item takes the highlight colour, the
         // palette's primary; accent stays the soft fill an app's rows use.
-        // The highlight alone marks the picked item: no check.
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 raymond:pr-1.5 raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)]",
+        // The highlight alone marks the picked item: no check. Laid over the
+        // field, Radix puts the picked item's words over the value; under
+        // raymond, whose list has no padding, its words start as far in as
+        // the field's, so the list's edge falls on the field's.
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:**:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 raymond:pr-1.5 raymond:in-data-[position=item-aligned]:pl-2.5 raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)]",
         ROW_ICONS,
         className,
       )}
