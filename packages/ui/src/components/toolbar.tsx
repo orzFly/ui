@@ -1083,7 +1083,10 @@ interface ToolbarMenuButtonProps
   label: string;
   /** Show the icon alone, named and tooltipped by `label`. */
   iconOnly?: boolean;
-  /** The choice its menu holds, shown after its words (`Open`, `Alice`). */
+  /**
+   * The choice its menu holds, shown after its words (`Open`, `Alice`). A
+   * `max-width` on the button cuts a long one short with an ellipsis.
+   */
   value?: React.ReactNode;
   variant?: "ghost" | "outline";
   labelCollapse?: "auto" | "never";
@@ -1153,7 +1156,11 @@ function ToolbarMenuButton({
               <span id={`${id}-label`}>{label}</span>
             </ToolbarLabel>
           )}
-          {named && <span id={`${id}-value`}>{value}</span>}
+          {named && (
+            <span id={`${id}-value`} className="min-w-0 truncate">
+              {value}
+            </span>
+          )}
           {!iconOnly && <ChevronDownIcon className="text-muted-foreground" />}
         </Button>
       </CommandTooltip>
