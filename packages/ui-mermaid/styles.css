@@ -7,8 +7,8 @@
   /* A diagram shrinks to the column, but never below 75% of its natural
      width — past that its labels stop being readable, so it scrolls instead
      (T-523). Never enlarged. `!important` beats the width attribute and the
-     inline max-width mermaid writes onto its own <svg>. */
-  /* biome-ignore-start lint/complexity/noImportantStyles: mermaid's inline style, see above */
+     inline max-width pele writes onto its own <svg>. */
+  /* biome-ignore-start lint/complexity/noImportantStyles: pele's inline style, see above */
   .mermaid-diagram > svg {
     display: block;
     width: min(
@@ -26,5 +26,50 @@
     max-width: none !important;
     height: auto !important;
   }
-  /* biome-ignore-end lint/complexity/noImportantStyles: mermaid's inline style, see above */
+  /* biome-ignore-end lint/complexity/noImportantStyles: pele's inline style, see above */
+
+  /* pele paints through these variables, so the diagram takes the tokens of
+     the place it sits and a new theme repaints it without a render. Set on the
+     package's own wrappers: a .pele an app draws itself is left alone. The
+     fonts are not here: they are handed to pele as it measures, and a second
+     word on them here could draw in a font the layout was not measured in. */
+  .mermaid-diagram,
+  .mermaid-drawing {
+    --pele-bg: var(--background);
+    --pele-fg: var(--foreground);
+    --pele-muted: var(--muted-foreground);
+    /* Edges and messages darker than the boxes they join: pele's arrowheads
+       are one size, so the line's colour is what lifts an edge off a
+       lifeline or a frame. */
+    --pele-line: var(--foreground);
+    --pele-surface: var(--muted);
+    --pele-surface-alt: color-mix(
+      in oklab,
+      var(--muted) 50%,
+      var(--background)
+    );
+    /* The field border, held to 3:1 on the page by every theme, where
+       --border is a hairline that is not. */
+    --pele-border: var(--input);
+    /* pele draws only a gantt's task bars in it: chart data, never the
+       accent that marks where you are or what you can do. */
+    --pele-accent: var(--chart-1);
+    --pele-critical: var(--destructive);
+    --pele-error: var(--destructive);
+    --pele-radius: var(--radius-control);
+    /* The library's bold is semibold. */
+    --pele-title-weight: 600;
+    --pele-heading-weight: 600;
+    --pele-bold-weight: 600;
+    --pele-series-1: var(--chart-1);
+    --pele-series-2: var(--chart-2);
+    --pele-series-3: var(--chart-3);
+    --pele-series-4: var(--chart-4);
+    --pele-series-5: var(--chart-5);
+    /* Themes hold five chart colours; three more are the first three taken
+       toward the ink, so they part from them in lightness in every theme. */
+    --pele-series-6: color-mix(in oklab, var(--chart-1) 60%, var(--foreground));
+    --pele-series-7: color-mix(in oklab, var(--chart-2) 60%, var(--foreground));
+    --pele-series-8: color-mix(in oklab, var(--chart-3) 60%, var(--foreground));
+  }
 }
