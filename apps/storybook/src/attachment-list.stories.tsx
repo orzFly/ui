@@ -3,7 +3,7 @@ import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { TextLink } from "@orz/ui/components/text-link";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -276,7 +276,7 @@ export const Card: Story = {
         listActions={() => (
           <ToolbarButton>
             <DownloadIcon />
-            Download all
+            <ToolbarLabel>Download all</ToolbarLabel>
           </ToolbarButton>
         )}
       />
@@ -306,14 +306,14 @@ export const CardSelectable: Story = {
         listActions={() => (
           <ToolbarButton>
             <DownloadIcon />
-            Download all
+            <ToolbarLabel>Download all</ToolbarLabel>
           </ToolbarButton>
         )}
         selectionActions={() => (
           <>
             <ToolbarButton>
               <DownloadIcon />
-              Download
+              <ToolbarLabel>Download</ToolbarLabel>
             </ToolbarButton>
             <ToolbarButton aria-label="Delete">
               <Trash2Icon />

@@ -1,8 +1,9 @@
 import { formatTimestamp } from "@orz/ui/components/timestamp";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
+import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -742,5 +743,83 @@ describe("an attachment list drawn as a card", () => {
     });
     Reflect.deleteProperty(document, "elementsFromPoint");
     expect(changes.at(-1)).toEqual([1, 2, 3]);
+  });
+});
+
+describe("a closed card's header short of room", () => {
+  // The stub's model: a letter 7px, a label's 6px in the bar's small type, an
+  // icon 16px. The paperclip's cell 16; the title, the count and ten letters
+  // of the names and an ellipsis 77 + 7 + 77; Download all 114 with its
+  // words, 24 without.
+  const WORDS = 16 + 161 + 114;
+  const ICON = 16 + 161 + 24;
+
+  async function header(pointer: "fine" | "coarse", width: number) {
+    const layout = stubToolbarLayout(1000);
+    render(
+      <div data-pointer={pointer}>
+        <ContentRenderers renderers={RENDERERS}>
+          <AttachmentViewerProvider>
+            <AttachmentList
+              items={shots(9)}
+              variant="card"
+              listActions={() => (
+                <ToolbarButton>
+                  <DownloadIcon />
+                  <ToolbarLabel>Download all</ToolbarLabel>
+                </ToolbarButton>
+              )}
+            />
+          </AttachmentViewerProvider>
+        </ContentRenderers>
+      </div>,
+    );
+    await act(async () => {});
+    await layout.resize(width);
+    return layout;
+  }
+  const download = () => screen.getByRole("button", { name: "Download all" });
+
+  it.each(["fine", "coarse"] as const)(
+    "keeps the words of its actions while the names have room, %s",
+    async (pointer) => {
+      const layout = await header(pointer, WORDS);
+      try {
+        expect(download().dataset.size).toBe("sm");
+        expect(download().hasAttribute("data-overflowed")).toBe(false);
+      } finally {
+        layout.restore();
+      }
+    },
+  );
+
+  it.each(["fine", "coarse"] as const)(
+    "hides the words of its actions before the names, its button still named Download all, %s",
+    async (pointer) => {
+      const layout = await header(pointer, WORDS - 1);
+      try {
+        expect(download().dataset.size).toBe("icon-sm");
+        expect(download().hasAttribute("data-overflowed")).toBe(false);
+        expect(download().getAttribute("aria-label")).toBe("Download all");
+        await layout.resize(ICON);
+        expect(download().dataset.size).toBe("icon-sm");
+        expect(download().hasAttribute("data-overflowed")).toBe(false);
+      } finally {
+        layout.restore();
+      }
+    },
+  );
+
+  it("moves an action into the ⋯ before cutting the names past their start", async () => {
+    const layout = await header("coarse", ICON - 1);
+    try {
+      expect(
+        document
+          .querySelector("[data-slot=card-header] [data-overflowed]")
+          ?.getAttribute("data-slot"),
+      ).toBe("toolbar-button");
+    } finally {
+      layout.restore();
+    }
   });
 });

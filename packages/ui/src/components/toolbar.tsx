@@ -140,8 +140,12 @@ function Toolbar({
    * such as a frame's bar or a dialog's title bar.
    */
   pane?: boolean;
-  /** `never` keeps every command's words, moving commands into the menu instead. */
-  labelCollapse?: "auto" | "never";
+  /**
+   * `never` keeps every command's words, moving commands into the menu instead. `always` hides
+   * them under a finger too, before a command goes into the menu: for a bar whose commands
+   * their icons name well enough with no tooltip, beside words that need the room more.
+   */
+  labelCollapse?: "auto" | "never" | "always";
   /** The ⋯ button's name. */
   overflowLabel?: string;
   /** Its name while parts in the menu are set away from their defaults. */
@@ -191,6 +195,10 @@ function Toolbar({
   // A part gone into the ⋯ menu, or a search taking the bar, may take the
   // stop from the command that had it.
   React.useLayoutEffect(() => store.scheduleStop());
+  React.useLayoutEffect(
+    () => store.setLabelsUnderFinger(labelCollapse === "always"),
+    [store, labelCollapse],
+  );
 
   const internal = React.useMemo<ToolbarInternal>(
     () => ({ store, size, labelCollapse }),

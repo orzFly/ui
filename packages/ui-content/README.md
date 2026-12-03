@@ -691,7 +691,9 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   nothing. `variant="card"` draws the list as a `Card` for the page's ground rather than a frame
   in a surface's flow, closed until opened (`open`, `defaultOpen`, `onOpenChange`): its header
   line names the files, the whole header but `listActions` opens and closes it, and open it lists
-  every file, folding none. It opens when the page's address names its `id`, at first or on a
+  every file, folding none. Short of room, the header keeps the start of the names before the
+  words of its actions: give those words a `ToolbarLabel`, and they hide first, under any
+  pointer, each command keeping them as its name. It opens when the page's address names its `id`, at first or on a
   `hashchange`, and when a link to it on the page is followed again. Closing it clears the
   selection.
 - **`<DeletedAttachmentMark name className?>`** is what a document shows for a link or embed of a

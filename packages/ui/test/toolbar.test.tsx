@@ -291,6 +291,32 @@ describe("Toolbar", () => {
     expect(overflowed("Forward")).toBe(true);
   });
 
+  it("hides the words under a finger too where labelCollapse is always, before moving a command", async () => {
+    render(
+      <div data-pointer="coarse">
+        <Toolbar aria-label="Message" labelCollapse="always">
+          <ToolbarButton>
+            <Icon />
+            <ToolbarLabel>Reply</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton>
+            <Icon />
+            <ToolbarLabel>Forward</ToolbarLabel>
+          </ToolbarButton>
+        </Toolbar>
+      </div>,
+    );
+    await settle();
+    await layout.resize(110);
+    // Named by the words it hides.
+    const reply = screen.getByRole("button", { name: "Reply" });
+    expect(reply.dataset.size).toBe("icon");
+    expect(overflowed("Forward")).toBe(false);
+    expect(screen.getByRole("button", { name: "Forward" }).dataset.size).toBe(
+      "icon",
+    );
+  });
+
   it("keeps a primary command's words", async () => {
     render(
       <Toolbar aria-label="Compose">

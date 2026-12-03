@@ -457,7 +457,7 @@ export class ToolbarStore extends OverflowStore<
       overflowTriggerCountWidth: countWidth,
       overflowTriggerWideCountWidth: wideCountWidth,
       permanentOverflow: this.keepsMenu(),
-      coarsePointer: coarse,
+      coarsePointer: coarse && !this.labelsUnderFinger,
       units,
     });
   }
@@ -513,6 +513,19 @@ export class ToolbarStore extends OverflowStore<
     );
   }
 
+  /**
+   * Under a finger too, the words of commands hide before a command goes into the ⋯ menu:
+   * `labelCollapse="always"`.
+   */
+  private labelsUnderFinger = false;
+
+  setLabelsUnderFinger(on: boolean) {
+    if (on === this.labelsUnderFinger) return;
+    this.labelsUnderFinger = on;
+    this.markRelayout();
+    this.schedule();
+  }
+
   /** Lets go of a search's hold on the bar. */
   releaseTakeover() {
     if (!this.result.takeover) return;
@@ -526,7 +539,7 @@ export class ToolbarStore extends OverflowStore<
 export interface ToolbarInternal {
   store: ToolbarStore;
   size: ToolbarSize;
-  labelCollapse: "auto" | "never";
+  labelCollapse: "auto" | "never" | "always";
 }
 
 export const ToolbarInternalContext =
@@ -556,7 +569,10 @@ export const UnitLabelsContext = React.createContext<UnitLabels | null>(null);
 /** The button a `ToolbarLabel` sits in: how it hides, and where its text goes. */
 export interface LabelHost {
   mode: "swap" | "stay";
-  /** Its label may hide: a fine pointer, `labelCollapse` not `never`, and something left to show. */
+  /**
+   * Its label may hide: `labelCollapse` not `never`, and something left to show. The bar hides
+   * it on a fine pointer, and under a finger too for `always`.
+   */
   collapsible: boolean;
   hidden: boolean;
   /** The type its words show in, which they keep while hidden in a button that swaps to an icon size. */

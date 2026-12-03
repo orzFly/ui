@@ -3,7 +3,11 @@ import { Card, CardHeader, CardTitle } from "@orz/ui/components/card";
 import { Checkbox, SelectSlot } from "@orz/ui/components/checkbox";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import { Toolbar, ToolbarItem } from "@orz/ui/components/toolbar";
+import {
+  Toolbar,
+  ToolbarItem,
+  ToolbarItemText,
+} from "@orz/ui/components/toolbar";
 import { type Selection, useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -99,7 +103,9 @@ export type AttachmentListProps = {
    * The actions on every file, at the end of the header while none is selected: `ToolbarButton`s,
    * a Download all. Selecting a file swaps them for `selectionActions`. Return the toolbar's
    * parts themselves (a fragment of them, say), in no element of their own, so a narrow header
-   * of a `selectable` list or of a card can move them into its ⋯. A card shows them closed too.
+   * of a `selectable` list or of a card can move them into its ⋯. A card shows them closed too,
+   * and keeps the start of its file names before them: a command's words in a `ToolbarLabel`
+   * hide first, under any pointer, its name staying, then the command goes into the ⋯.
    */
   listActions?: (items: AttachmentItem[]) => ReactNode;
   className?: string;
@@ -382,15 +388,26 @@ function useOpenOnHash(id: string | undefined, onNamed: () => void) {
 // Under raymond the header is the group box's legend, as a card's is. The
 // toggle and the bar mask the frame running through them in the card's face,
 // whatever gaps the bar leaves between its parts at a pointer's sizes, and
-// the frame's line is drawn again where the bar has room to spare: after the
-// words, and in a spacer. Drawn over the header's whole height, at the
-// middle the card's frame runs through.
+// the frame's line is drawn again where the bar has room to spare: across the
+// title's item, behind its words, and in a spacer. Drawn over the header's
+// whole height, at the middle the card's frame runs through.
 const LEGEND_RULE =
   "raymond:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
+// The words on that line mask it, with half the gap between them on either
+// side, as a card's legend does.
+const LEGEND_WORDS =
+  "raymond:bg-card raymond:[outline:calc(var(--spacing)*1)_solid_var(--card)]";
+/**
+ * How much of the closed card's file names the header keeps before its commands give way: their
+ * words, then the commands themselves into the ⋯ menu. The start of the first name.
+ */
+const SUMMARY_KEEP_CHARS = 10;
 
 // A card's header is a toolbar laid over its toggle: the toggle's hit area
 // covers the header, and the bar lets every press through to it but on its
-// commands.
+// commands. Its commands give up their words under a finger too
+// (`labelCollapse="always"`) before the file names give up theirs: a list's
+// actions, a Download all, are what an icon names well enough.
 const CARD_BAR =
   "pointer-events-none relative z-1 min-w-0 flex-1 p-0 raymond:bg-card [&_:is(a,button,input,label,select,textarea,[tabindex])]:pointer-events-auto raymond:**:data-[slot=toolbar-spacer]:self-stretch raymond:**:data-[slot=toolbar-spacer]:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
 
@@ -532,40 +549,37 @@ export function AttachmentList({
       <ToolbarItem
         flex
         minWidth={80}
-        className="gap-2 self-stretch px-1"
+        keepChars={SUMMARY_KEEP_CHARS}
+        className={cn(
+          "gap-2 self-stretch px-1 raymond:bg-clip-content",
+          LEGEND_RULE,
+        )}
         aria-hidden
       >
-        <CardTitle className="min-w-0 truncate">{title}</CardTitle>
-        <span className="shrink-0 text-muted-foreground tabular-nums">
-          {items.length}
-        </span>
-        {/* Only the room the title and the count leave. */}
+        <CardTitle className={cn("shrink-0", LEGEND_WORDS)}>{title}</CardTitle>
         <span
           className={cn(
-            "@container/summary ml-1 flex min-w-0 flex-1 basis-0 items-center self-stretch",
-            isOpen && "raymond:-ml-1",
+            "shrink-0 text-muted-foreground tabular-nums",
+            LEGEND_WORDS,
           )}
         >
-          {!isOpen && (
-            // Words only, in the list's order: the files are links once open.
-            // Gone where the room left holds no more than a few letters and
-            // the ellipsis, which name no file.
-            <span
-              id={summaryId}
-              className="min-w-0 truncate text-muted-foreground @max-[4rem]/summary:hidden"
-            >
-              {items.map((item) => item.name).join(", ")}
-            </span>
-          )}
-          <span
-            aria-hidden
-            className={cn(
-              "hidden min-w-0 flex-1 self-stretch raymond:block",
-              LEGEND_RULE,
-              !isOpen && "raymond:ml-1",
-            )}
-          />
+          {items.length}
         </span>
+        {!isOpen && (
+          // Words only, in the list's order: the files are links once open.
+          // Only the room the title and the count leave, down to the start of
+          // the first name; under raymond only as wide as its words, the
+          // frame's line after them.
+          <ToolbarItemText
+            id={summaryId}
+            className={cn(
+              "ml-1 flex-1 basis-0 text-muted-foreground raymond:ml-0 raymond:pl-1 raymond:flex-initial raymond:basis-auto",
+              LEGEND_WORDS,
+            )}
+          >
+            {items.map((item) => item.name).join(", ")}
+          </ToolbarItemText>
+        )}
       </ToolbarItem>
     );
     return (
@@ -625,6 +639,7 @@ export function AttachmentList({
             <SelectionBar
               pane={false}
               size="sm"
+              labelCollapse="always"
               className={CARD_BAR}
               count={selection.selected.length}
               total={items.length}
@@ -643,7 +658,12 @@ export function AttachmentList({
               )}
             </SelectionBar>
           ) : (
-            <Toolbar pane={false} size="sm" className={CARD_BAR}>
+            <Toolbar
+              pane={false}
+              size="sm"
+              labelCollapse="always"
+              className={CARD_BAR}
+            >
               {/* The selection bar's box cell, so the paperclip and the
                   title after it stand in one place as the bar turns into a
                   selection bar and back. */}

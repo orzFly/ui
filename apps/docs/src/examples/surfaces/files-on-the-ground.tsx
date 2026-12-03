@@ -6,7 +6,7 @@ import {
   CardTitle,
   ModuleGrid,
 } from "@orz/ui/components/card";
-import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -43,7 +43,7 @@ export function FilesOnTheGround() {
         listActions={() => (
           <ToolbarButton>
             <DownloadIcon />
-            Download all
+            <ToolbarLabel>Download all</ToolbarLabel>
           </ToolbarButton>
         )}
       />

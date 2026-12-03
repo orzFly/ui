@@ -22,8 +22,9 @@ import {
 } from "./store.ts";
 
 /**
- * A command's words, which hide to fit on a fine pointer, its icon staying
- * and its tooltip taking the words over. Outside a toolbar, or in the ⋯
+ * A command's words, which hide to fit on a fine pointer, or under a finger
+ * too in a toolbar whose `labelCollapse` is `always`, its icon staying and its
+ * tooltip and name taking the words over. Outside a toolbar, or in the ⋯
  * menu, it is plain text.
  */
 export function ToolbarLabel({
@@ -168,7 +169,7 @@ export const hasWords = (content: React.ReactNode) =>
  */
 export function mayCollapse(
   own: "auto" | "never" | undefined,
-  toolbar: "auto" | "never",
+  toolbar: "auto" | "never" | "always",
   variant: string | null | undefined,
 ): boolean {
   if (own) return own === "auto";

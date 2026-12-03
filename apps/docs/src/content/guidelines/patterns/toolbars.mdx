@@ -9,6 +9,7 @@ export const meta = {
     "ui/Primitives/SegmentedControl",
     "ui/FilterMenu",
     "ui/SelectionBar",
+    "ui-content/AttachmentList",
   ],
 };
 
@@ -32,8 +33,8 @@ Each step is taken only when the one before has not made enough room, and a wide
 back in reverse, so a width always gets the same layout however it was reached.
 
 1. A `ToolbarSpacer` gives up its room, and a `ToolbarSearch` or a `flex` `ToolbarItem` narrows.
-2. On a fine pointer, the words of commands with an icon hide, the lowest `priority` first, every
-   command of a priority at once. The icon stays, and the tooltip says the words; a count stays
+2. On a fine pointer, or any under `labelCollapse="always"`, the words of commands with an icon
+   hide, the lowest `priority` first, every command of a priority at once. The icon stays, and the tooltip says the words; a count stays
    beside the icon, and the tooltip says it after them. A primary or destructive command keeps its
    words: what it does is said before it is done.
 3. A `SegmentedControl` becomes a dropdown of its value, and an empty search becomes its icon.
@@ -61,8 +62,11 @@ a breakpoint: a command hidden at a breakpoint follows the window rather than th
 hidden when a denser style would have made room for it.
 
 On a coarse pointer no words hide: a tooltip never shows under a finger, so an icon alone would
-lose its name. A command that does not fit moves into the menu whole, words and all, and as it
-stands: a disabled command is a disabled item, one that stays on a check item, and a command or a
+lose its name. The exception is a bar whose commands their icons name well enough, beside words
+of its own that need the room more: a closed `AttachmentList` card's header, whose **Download
+all** gives up its words before the files' names give up theirs. Such a bar sets
+`labelCollapse="always"`, and its words hide under any pointer before a command moves. Otherwise
+a command that does not fit moves into the menu whole, words and all, and as it stands: a disabled command is a disabled item, one that stays on a check item, and a command or a
 segment with an `intent` an item in that colour
 ([Actions & buttons](/guidelines/patterns/actions-and-buttons/#a-verdict-in-colour)). A
 `SegmentedControl` disabled whole offers its choices there disabled too.
