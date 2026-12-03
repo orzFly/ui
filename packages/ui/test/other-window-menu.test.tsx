@@ -1,13 +1,5 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  render,
-  waitFor,
-} from "@testing-library/react";
-import { Window } from "happy-dom";
-import { type ReactNode, useState } from "react";
-import { createPortal } from "react-dom";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   Breadcrumb,
@@ -38,65 +30,16 @@ import {
   ToolbarButton,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
-import { PortalContainerContext } from "../src/lib/portal-container.ts";
+import {
+  closeWindows,
+  opener,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
-/**
- * Menus rendered into another window's document, as an app renders a part of
- * its page into a Document Picture-in-Picture window: every overlay there
- * portals into that window's body. happy-dom's second window has a document
- * of its own, with its own focus and ids, but shares this realm's classes,
- * where a real window's nodes are of its own realm. `ownRealm` stands in for
- * that: it swaps this realm's `Node`, `Element` and `HTMLElement` for classes
- * no node is of, so an `instanceof` against them fails as it does for a real
- * other window's node.
- */
-function ownRealm() {
-  beforeEach(() => {
-    const constants = Object.fromEntries(
-      Object.entries(Object.getOwnPropertyDescriptors(Node))
-        .filter(([key]) => /^[A-Z_]+$/.test(key))
-        .map(([key, { value }]) => [key, value]),
-    );
-    vi.stubGlobal("Node", Object.assign(class {}, constants));
-    vi.stubGlobal("Element", class {});
-    vi.stubGlobal("HTMLElement", class {});
-  });
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
-}
-const windows: Window[] = [];
-// What last had the focus in this window: the button that opened the other.
-const left = document.createElement("button");
-left.textContent = "Open in a window";
-
-afterEach(async () => {
-  cleanup();
-  left.remove();
-  for (const view of windows.splice(0)) await view.happyDOM.close();
-});
-
-function otherWindow() {
-  const view = new Window();
-  windows.push(view);
-  const other = view.document as unknown as Document;
-  document.body.append(left);
-  left.focus();
-  return other;
-}
-
-/** Renders `children` into the other window's body, its overlays with them. */
-function renderThere(other: Document, children: ReactNode) {
-  render(
-    createPortal(
-      <PortalContainerContext.Provider value={other.body}>
-        {children}
-      </PortalContainerContext.Provider>,
-      other.body,
-    ),
-  );
-}
+afterEach(closeWindows);
 
 const byRole = (other: Document, role: string, name: string) =>
   [...other.querySelectorAll<HTMLElement>(`[role=${role}]`)].find(
@@ -190,7 +133,7 @@ describe.each([
   ])(
     "hands the focus back to its trigger there after a dialog an item opened, its container %s",
     async (_, given) => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(
         other,
         <AsksFromMenu
@@ -220,12 +163,12 @@ describe.each([
         expect(other.querySelector("[role=dialog]")).toBeNull(),
       );
       await waitFor(() => expect(other.activeElement).toBe(trigger));
-      expect(document.activeElement).toBe(left);
+      expect(document.activeElement).toBe(opener);
     },
   );
 
   it("hands the focus back to its trigger there when Escape closes it", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(other, <AsksFromMenu inToolbar={inToolbar} />);
     const trigger = button(other, "More actions") as HTMLElement;
     await openMenu(other, trigger);
@@ -236,11 +179,11 @@ describe.each([
 
     await waitFor(() => expect(other.querySelector("[role=menu]")).toBeNull());
     await waitFor(() => expect(other.activeElement).toBe(trigger));
-    expect(document.activeElement).toBe(left);
+    expect(document.activeElement).toBe(opener);
   });
 
   it("hands the focus back to a submenu's trigger there as the submenu closes", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(other, <AsksFromMenu inToolbar={inToolbar} />);
     await openMenu(other, button(other, "More actions") as HTMLElement);
     const sub = byRole(other, "menuitem", "Move to") as HTMLElement;
@@ -280,7 +223,7 @@ describe.each([
   if (realm) ownRealm();
 
   it("closes a DropdownMenu back to its trigger there without scrolling it into view", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(other, <AsksFromMenu inToolbar={false} />);
     const trigger = button(other, "More actions") as HTMLElement;
     await openMenu(other, trigger);
@@ -295,7 +238,7 @@ describe.each([
   });
 
   it("closes a Popover back to its trigger there without scrolling it into view", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(
       other,
       <Popover>
@@ -324,7 +267,7 @@ describe.each([
   });
 
   it("closes a FilterMenu back to its trigger there, this window's focus left where it is", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(other, <Fruit />);
     const trigger = button(other, "Pick") as HTMLElement;
     trigger.focus();
@@ -341,11 +284,11 @@ describe.each([
       expect(other.querySelector("[role=listbox]")).toBeNull(),
     );
     await waitFor(() => expect(other.activeElement).toBe(trigger));
-    expect(document.activeElement).toBe(left);
+    expect(document.activeElement).toBe(opener);
   });
 
   it("closes a FilterMenu on Tab there, the focus past its trigger", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(
       other,
       <>
@@ -373,7 +316,7 @@ describe.each([
   });
 
   it("scrolls a FilterMenu's highlighted row into view there", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     renderThere(other, <Fruit />);
     const trigger = button(other, "Pick") as HTMLElement;
     trigger.focus();
@@ -395,7 +338,7 @@ describe.each([
   });
 
   it("follows a FilterMenu row's link there on Enter", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     const followed = vi.fn((event: Event) => event.preventDefault());
     renderThere(other, <Fruit links />);
     const trigger = button(other, "Pick") as HTMLElement;
@@ -417,7 +360,7 @@ describe.each([
   });
 
   it("picks a filtering submenu's highlighted row there on Enter", async () => {
-    const other = otherWindow();
+    const other = openWindow();
     const picked = vi.fn();
     renderThere(other, <Projects onSelect={picked} />);
     await openMenu(other, button(other, "Actions") as HTMLElement);
@@ -440,7 +383,7 @@ describe.each([
 
   it("opens a Breadcrumb's menu there at its current row", async () => {
     {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(
         other,
         <Breadcrumb>
@@ -580,14 +523,14 @@ describe.each([
     };
 
     it("opens from the keys on its first item", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       expect(focused(other)).toBe("Copy");
     });
 
     it("walks its items with the arrow keys, Home and End", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       const walked: (string | undefined)[] = [];
@@ -605,7 +548,7 @@ describe.each([
     });
 
     it("goes from itself to its first item on ↓ and its last on ↑", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       const menu = other.querySelector("[role=menu]") as HTMLElement;
@@ -624,7 +567,7 @@ describe.each([
     });
 
     it("jumps to an item by its first letter, the next one on the same letter again", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       await press(other, "m");
@@ -634,7 +577,7 @@ describe.each([
     });
 
     it("goes into a submenu → opens, on its first item", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       await press(other, "ArrowDown");
@@ -643,7 +586,7 @@ describe.each([
     });
 
     it("goes into a filtering submenu's box → opens, its first row highlighted", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       await press(other, "End");
@@ -660,7 +603,7 @@ describe.each([
     });
 
     it("closes on a press outside it there, the focus back on its trigger", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       const trigger = await openFromKeys(other);
       const outside = button(other, "Other") as HTMLElement;
@@ -676,7 +619,7 @@ describe.each([
     });
 
     it("holds that window while it is open: no scrolling there, and no pointer but the menu's", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       expect(other.documentElement.style.overflow).toBe("hidden");
@@ -696,7 +639,7 @@ describe.each([
     });
 
     it("leaves this window's scrolling alone", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
       expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
@@ -704,7 +647,7 @@ describe.each([
     });
 
     it("stays open as this window loses the focus to that one, and closes as that one loses it", async () => {
-      const other = otherWindow();
+      const other = openWindow();
       renderThere(other, <Actions />);
       await openFromKeys(other);
 
@@ -767,7 +710,7 @@ describe.each([
   if (realm) ownRealm();
 
   async function asking() {
-    const there = elsewhere ? otherWindow() : document;
+    const there = elsewhere ? openWindow() : document;
     if (elsewhere) renderThere(there, <AsksFromMore there={there} />);
     else render(<AsksFromMore there={document} />);
     const more = button(there, "More actions") as HTMLElement;
