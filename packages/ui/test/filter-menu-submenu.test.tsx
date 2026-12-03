@@ -8,6 +8,15 @@ import {
 import { useMemo, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import {
   FilterMenu,
   type FilterMenuSection,
   matchText,
@@ -724,5 +733,52 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     render(<Harness />);
     open();
     expect(chevron("Apple").className).not.toMatch(/hover:bg-key-hover/);
+  });
+});
+
+/** The classes that draw a surface's edge and depth; a border taken off is no edge. */
+const frame = (el: Element | null) =>
+  (el?.className ?? "")
+    .split(/\s+/)
+    .filter((c) => /^(raymond:)?(shadow|ring|border)(-|$)/.test(c))
+    .filter((c) => !/^(raymond:)?border-0$/.test(c))
+    .sort();
+
+describe("FilterMenu's frame", () => {
+  it("is a menu's, as DropdownMenu draws its menu and its submenu", async () => {
+    const menus = render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuSub open>
+            <DropdownMenuSubTrigger>Sort by</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Updated</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await menus.findByRole("menuitem", { name: "Updated" });
+    const expected = {
+      menu: frame(
+        document.querySelector('[data-slot="dropdown-menu-content"]'),
+      ),
+      sub: frame(
+        document.querySelector('[data-slot="dropdown-menu-sub-content"]'),
+      ),
+    };
+    expect(expected.menu).toContain("shadow-menu");
+    menus.unmount();
+    render(<Harness />);
+    const box = open();
+    key(box, "ArrowUp");
+    const submenu = screen
+      .getByRole("listbox", { name: "Apple varieties" })
+      .closest('[data-slot="popover-content"]');
+    expect({
+      menu: frame(box.closest('[data-slot="popover-content"]')),
+      sub: frame(submenu),
+    }).toEqual(expected);
   });
 });

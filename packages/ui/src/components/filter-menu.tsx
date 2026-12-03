@@ -390,6 +390,16 @@ function insidePolygon(point: Point, polygon: readonly Point[]): boolean {
 /** How long the pointer may take crossing other rows toward an open submenu. */
 const GRACE_MS = 300;
 
+// A menu's frame over the popover's it is built on, as DropdownMenuContent and
+// its submenu draw theirs: a field beside one opening a DropdownMenu or a
+// Select opens the same depth of surface. Floating only; a sheet keeps its own.
+const MENU_FRAME = "border-0 shadow-menu ring-1 ring-border raymond:ring-0";
+// A ring is drawn outside the box. Against the menu's side, the submenu's
+// would run a pixel inside the menu's, stepping where the submenu's top meets
+// it; a pixel out, the two are one line. Raymond's bevel is inside the box.
+const SUBMENU_FRAME =
+  "border-0 ring-1 ring-border raymond:ring-0 data-[side=right]:ml-px data-[side=left]:-ml-px raymond:data-[side=right]:ml-0 raymond:data-[side=left]:ml-0";
+
 // Under raymond the highlighted row fills with the highlight colour, the
 // palette's primary, as DropdownMenu's items do.
 const ROW_CLASS =
@@ -2154,6 +2164,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             // its trigger; not its rows' width, which a filter would change
             // with every key.
             "w-[max(var(--radix-popover-trigger-width),--spacing(72))]",
+            !sheet && MENU_FRAME,
             className,
           )}
           {...(sheet && {
@@ -2269,6 +2280,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                 sideOffset={0}
                 className={cn(
                   "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-60 flex-col overflow-hidden p-0",
+                  SUBMENU_FRAME,
                   // placeSubmenu measures this width to decide whether it fits
                   // beside the menu. Capped to the room beside it, it would
                   // always fit, and stay there ever narrower instead of dropping.
