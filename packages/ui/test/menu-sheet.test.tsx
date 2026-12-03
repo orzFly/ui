@@ -9,6 +9,7 @@ import {
 import { useMenuSheetRoom } from "../src/components/menu-sheet/room.ts";
 import { MenuSheetTitleBar } from "../src/components/menu-sheet/title-bar.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { closeWindows, openWindow } from "./other-window.tsx";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -62,6 +63,56 @@ describe("sheetFormAt", () => {
   it("is never a sheet without matchMedia", () => {
     vi.stubGlobal("matchMedia", undefined);
     expect(sheetFormAt(document.createElement("button"))).toBe(false);
+  });
+});
+
+describe("a sheet in another window (UI-466)", () => {
+  afterEach(closeWindows);
+
+  /** A trigger in another window, that window `wide` or not. */
+  function triggerThere(wide: boolean) {
+    const other = openWindow();
+    Object.assign(other.defaultView as object, {
+      matchMedia: (query: string) => ({
+        matches: query === MD_UP ? wide : false,
+        media: query,
+      }),
+    });
+    const trigger = other.createElement("button");
+    other.body.append(trigger);
+    return trigger;
+  }
+
+  it("is one in a narrow window beside a wide one, and none in a wide one beside a narrow", () => {
+    stubDevice({ fine: false, wide: true });
+    expect(sheetFormAt(triggerThere(false))).toBe(true);
+    stubDevice({ fine: false, wide: false });
+    expect(sheetFormAt(triggerThere(true))).toBe(false);
+  });
+
+  it("still needs no fine pointer", () => {
+    stubDevice({ fine: true, wide: true });
+    expect(sheetFormAt(triggerThere(false))).toBe(false);
+  });
+
+  it("takes the room of the window it opens in", () => {
+    stubVisualViewport(800);
+    const other = openWindow();
+    const target = new EventTarget();
+    const vv = Object.assign(target, { height: 400, offsetTop: 0, scale: 1 });
+    Object.defineProperty(other.defaultView, "visualViewport", { value: vv });
+    Object.defineProperty(other.defaultView, "innerHeight", { value: 400 });
+    const wrapper = other.createElement("div");
+    const surface = other.createElement("div");
+    wrapper.append(surface);
+    other.body.append(wrapper);
+    renderHook(() => useMenuSheetRoom(surface, true));
+    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("400px");
+
+    vv.height = 250;
+    target.dispatchEvent(new Event("resize"));
+    expect(wrapper.style.getPropertyValue("--menu-sheet-bottom")).toBe("150px");
+    expect(wrapper.style.getPropertyValue("--menu-sheet-room")).toBe("250px");
   });
 });
 
