@@ -170,6 +170,14 @@ function SelectButton({
   );
 }
 
+/**
+ * The list, floating or a sheet, hands its own colour down as the ground, as a popover does,
+ * the window colour under raymond: portalled to the page's root, it would otherwise hand down
+ * the page's, and what mixes its fill with the ground, a tag, came out a step darker.
+ */
+const SELECT_GROUND =
+  "[--background:var(--popover)] raymond:[--background:var(--window)]";
+
 // Under raymond a list box dropped from the field: the window colour in a
 // black frame, with no bevel.
 const FLOATING_SELECT =
@@ -229,9 +237,10 @@ function SelectContent({
         ref={surfaceRef}
         className={
           sheet
-            ? cn(className, MENU_SHEET, "raymond:bg-(--window)")
+            ? cn(className, MENU_SHEET, "raymond:bg-(--window)", SELECT_GROUND)
             : cn(
                 FLOATING_SELECT,
+                SELECT_GROUND,
                 position === "popper" &&
                   "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
                 className,

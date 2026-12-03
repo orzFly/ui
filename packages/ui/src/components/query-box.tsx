@@ -1287,8 +1287,9 @@ export function QueryBox<R, C = never>({
                   // Under raymond the suggestions drop from the field as a
                   // combo box's list does: flush under it, on the window
                   // colour, in a one-pixel black frame, the highlighted row
-                  // in the highlight.
-                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay raymond:mt-0 raymond:border-(--3d-dark-shadow) raymond:bg-(--window) raymond:p-0 raymond:shadow-none",
+                  // in the highlight. Its colour is the ground it hands down,
+                  // as a popover's is.
+                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)] raymond:mt-0 raymond:border-(--3d-dark-shadow) raymond:bg-(--window) raymond:p-0 raymond:shadow-none raymond:[--background:var(--window)]",
                   PANEL_ALIGN[listAlign],
                 ],
             panelClassName,

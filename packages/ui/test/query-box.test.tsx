@@ -20,6 +20,7 @@ import {
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
+import { partedGrounds } from "./ground.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -162,6 +163,16 @@ function mount(props: Parameters<typeof Harness>[0] = {}) {
     fireEvent.keyDown(input, { key: k, ...init });
   return { ...utils, input, options, texts, listbox, type, key };
 }
+
+describe("QueryBox · its panel", () => {
+  it("hands its own colour down, under each style (UI-468)", () => {
+    const box = mount();
+    box.type("har");
+    const panel = box.listbox();
+    if (!(panel instanceof HTMLElement)) throw new Error("no panel");
+    expect(partedGrounds(panel.className)).toEqual([]);
+  });
+});
 
 describe("QueryBox · keyboard model", () => {
   it("preselects nothing, so Enter submits what was typed", () => {

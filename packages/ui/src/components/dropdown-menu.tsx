@@ -71,6 +71,14 @@ const OpenContext = createContext<
 const SHEET_PARENT =
   "has-[[data-slot=dropdown-menu-sub-content][data-state=open]]:invisible";
 
+/**
+ * A menu, floating or a sheet, a submenu too, hands its own colour down as the ground, as a
+ * popover does: portalled to the page's root, it would otherwise hand down the page's, and what
+ * mixes its fill with the ground, a tag, came out a step darker than on a card or in a
+ * `FilterMenu`.
+ */
+const MENU_GROUND = "[--background:var(--popover)]";
+
 /** From `DropdownMenuSub` to its trigger and content. */
 interface SubContextValue {
   open: boolean;
@@ -659,8 +667,8 @@ function DropdownMenuContent({
         {...entryElsewhere(menu, false)}
         className={cn(
           sheet
-            ? cn(className, MENU_SHEET, SHEET_PARENT)
-            : cn(FLOATING_MENU, className),
+            ? cn(className, MENU_SHEET, MENU_GROUND, SHEET_PARENT)
+            : cn(FLOATING_MENU, MENU_GROUND, className),
           menu?.elsewhere && menu.modal && "pointer-events-auto",
         )}
         {...props}
@@ -1619,7 +1627,13 @@ function DropdownMenuSubContent({
         sheet
           ? // In place of the menu it came from, with no motion: what
             // changes is what the sheet holds.
-            cn(className, MENU_SHEET, SHEET_PARENT, "animate-none!")
+            cn(
+              className,
+              MENU_SHEET,
+              MENU_GROUND,
+              SHEET_PARENT,
+              "animate-none!",
+            )
           : cn(
               // A submenu is the one surface the collision middleware cannot rescue:
               // MenuSubContent hardwires side="right", and Radix configures shift
@@ -1632,6 +1646,7 @@ function DropdownMenuSubContent({
               // carry: a height cap with the overflow clipped only hides the items
               // it cuts off, which is the symptom being fixed rather than a fix.
               "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border raymond:ring-0 duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
+              MENU_GROUND,
               // Filtering, the box stays put over the list, which scrolls.
               filter &&
                 "flex max-h-[min(24rem,calc(100dvh-1rem))] flex-col overflow-hidden p-0",
