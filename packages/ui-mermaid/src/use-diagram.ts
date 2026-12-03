@@ -1,4 +1,4 @@
-import { useStyle, useTheme } from "@orz/ui/theme";
+import { useTheme } from "@orz/ui/theme";
 import {
   type RefObject,
   useLayoutEffect,
@@ -97,8 +97,8 @@ export function useDiagram(
   source: string,
   { column }: { column?: number } = {},
 ): DiagramResult | null {
-  const { theme, colorScheme, variant, amoled } = useTheme();
-  const { style } = useStyle();
+  // A new style is a new pref, and a style previewed shows its own themes.
+  const { pref, theme, colorScheme, variant, amoled } = useTheme();
   const loaded = useSyncExternalStore(
     watchFonts,
     readFontsLoaded,
@@ -115,7 +115,7 @@ export function useDiagram(
   useLayoutEffect(() => {
     // Read only as a trigger: the fonts come off the computed style below,
     // which the store has already switched by the time it notifies.
-    void [theme, colorScheme, variant, amoled, style];
+    void [pref, theme, colorScheme, variant, amoled];
     const el = probe.current;
     if (el === null) return;
     const next = readFonts(el);
@@ -125,7 +125,7 @@ export function useDiagram(
         ? last
         : next,
     );
-  }, [probe, theme, colorScheme, variant, amoled, style]);
+  }, [probe, pref, theme, colorScheme, variant, amoled]);
 
   const key =
     fonts === null
