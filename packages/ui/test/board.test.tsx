@@ -175,6 +175,14 @@ describe("Board", () => {
     expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
   });
 
+  it("sets a card's title in medium, not bold (UI-461)", () => {
+    render(<Example />);
+    const weights = link("a")
+      .className.split(/\s+/)
+      .filter((name) => name.startsWith("font-"));
+    expect(weights).toEqual(["font-medium"]);
+  });
+
   it("labels a card's box with the card's name from the first render, on the server too", () => {
     const named = (
       <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
