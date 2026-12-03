@@ -112,9 +112,12 @@ the `⋯`, and is read with the words: **Open 12**.
 ## Menus, filters and other parts
 
 A command whose menu should follow it into the `⋯` is a `ToolbarMenu`, which becomes a submenu
-there, its `value` beside its name. A `FilterMenu` in a toolbar becomes a row naming its
-`toolbarLabel` and `toolbarValue`; choosing the row opens the filter against the `⋯` and gives the
-focus back to the `⋯` when it closes. Opening it moves nothing, and while it is open it stays where
+there, its `value` beside its name. A `FilterMenu` in a toolbar opens from a `ToolbarMenuButton`,
+the button a `ToolbarMenu` draws, so a filter and a menu beside it read as one kind of control: its
+icon, its words, its `value` and a ▾, the words hiding to fit while the button keeps its size, its
+value and its ▾. In the `⋯` it becomes a row naming its `toolbarLabel` and `toolbarValue`;
+choosing the row opens the filter against the `⋯` and gives the focus back to the `⋯` when it
+closes. Opening it moves nothing, and while it is open it stays where
 it stood, on the bar or in the `⋯`, however its picks change its width, so a `selection="multiple"`
 one opened from the `⋯` takes several picks in a row and still closes back to the `⋯`. Should a
 pick widen it past the room left, or the bar narrow, the others give way around it, and those

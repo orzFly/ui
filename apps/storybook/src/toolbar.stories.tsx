@@ -36,6 +36,7 @@ import {
   ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
+  ToolbarMenuButton,
   ToolbarOverflow,
   ToolbarSearch,
   ToolbarSeparator,
@@ -791,8 +792,9 @@ export const PinnedTooWide: Story = {
 
 /**
  * Filters at two priorities, one of them a `FilterMenu` whose trigger is a
- * `ToolbarButton` with a `ToolbarLabel`: the sort and grouping drop their
- * words first, then the three filters at once. A width gets the same
+ * `ToolbarMenuButton`, drawn as the `ToolbarMenu`s beside it are: the sort
+ * and grouping drop their words first, then the three filters at once, each
+ * keeping its value and its ▾. A width gets the same
  * layout whether the bar grew or shrank to it, on first drawing too, and
  * opening a filter moves nothing.
  */
@@ -804,6 +806,12 @@ export const LabelsByPriority: Story = {
     const [assignees, setAssignees] = useState<string[]>([]);
     const [sort, setSort] = useState("updated");
     const [group, setGroup] = useState("status");
+    const assigned =
+      assignees.length === 0
+        ? "Anyone"
+        : assignees.length === 1
+          ? TASK_PEOPLE.find((person) => person.login === assignees[0])?.name
+          : `${assignees.length} people`;
     return (
       <Toolbar {...args}>
         <ToolbarMenu
@@ -859,12 +867,14 @@ export const LabelsByPriority: Story = {
           }
           listLabel="Assignee"
           toolbarActive={assignees.length > 0}
+          toolbarValue={assigned}
           priority={3}
         >
-          <ToolbarButton>
-            <UserIcon />
-            <ToolbarLabel>Assignee</ToolbarLabel>
-          </ToolbarButton>
+          <ToolbarMenuButton
+            icon={<UserIcon />}
+            label="Assignee"
+            value={assigned}
+          />
         </FilterMenu>
         <ToolbarSeparator />
         <ToolbarMenu
@@ -907,7 +917,7 @@ export const LabelsByPriority: Story = {
   },
   args: { "aria-label": "Issues", size: "sm" },
   tags: ["edge", "!autodocs"],
-  decorators: [withResizable(760)],
+  decorators: [withResizable(860)],
 };
 
 /**

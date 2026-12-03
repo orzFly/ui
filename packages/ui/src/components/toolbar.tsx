@@ -1011,10 +1011,10 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
   const {
     icon,
     label,
-    iconOnly = false,
+    iconOnly,
     value,
     active,
-    variant = "ghost",
+    variant,
     labelCollapse,
     priority,
     align = "start",
@@ -1022,12 +1022,6 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
     disabled,
     children,
   } = props;
-  const internal = React.useContext(ToolbarInternalContext);
-  const size = internal?.size ?? "default";
-  const collapsible =
-    !iconOnly &&
-    icon !== undefined &&
-    mayCollapse(labelCollapse, internal?.labelCollapse ?? "auto", variant);
   const unit = useToolbarUnit({
     meta: {
       priority,
@@ -1037,47 +1031,22 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
     },
   });
   const overflowed = unit.view === "overflow";
-  const { host, button } = useLabelHost(
-    "stay",
-    collapsible,
-    unit.item.labelHidden,
-  );
-  const hidden = host.hidden;
-  const id = React.useId();
-  const composed = useComposedRef(unit.ref, button);
-  const named = value !== undefined && !iconOnly;
-  const trigger = (
-    <Button
-      {...slotProps(overflowed)}
-      ref={composed}
-      variant={variant}
-      size={iconOnly ? iconSize(size) : textSize(size)}
-      disabled={disabled}
-      data-slot="toolbar-menu"
-      aria-label={iconOnly || (hidden && !named) ? label : undefined}
-      // The words hidden to fit still name it, with the value after them.
-      aria-labelledby={named ? `${id}-label ${id}-value` : undefined}
-      className={cn(variant === "ghost" && FLAT, overflowed && OUT_OF_FLOW)}
-    >
-      {icon}
-      {!iconOnly && (
-        <ToolbarLabel
-          className={value !== undefined ? "text-muted-foreground" : undefined}
-        >
-          <span id={`${id}-label`}>{label}</span>
-        </ToolbarLabel>
-      )}
-      {named && <span id={`${id}-value`}>{value}</span>}
-      {!iconOnly && <ChevronDownIcon className="text-muted-foreground" />}
-    </Button>
-  );
   const menu = (
     <DropdownMenu>
       <Roving disabled={disabled}>
         <DropdownMenuTrigger asChild>
-          <CommandTooltip enabled={iconOnly || hidden} text={label}>
-            {trigger}
-          </CommandTooltip>
+          <ToolbarMenuButton
+            {...slotProps(overflowed)}
+            ref={unit.ref}
+            icon={icon}
+            label={label}
+            iconOnly={iconOnly}
+            value={value}
+            variant={variant}
+            labelCollapse={labelCollapse}
+            disabled={disabled}
+            className={cn(overflowed && OUT_OF_FLOW)}
+          />
         </DropdownMenuTrigger>
       </Roving>
       {/* Named by the label alone: a phone's sheet is titled by it. */}
@@ -1092,7 +1061,7 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
   );
   const body = (
     <ToolbarItemContext.Provider value={unit.item}>
-      <LabelHostContext.Provider value={host}>{menu}</LabelHostContext.Provider>
+      {menu}
     </ToolbarItemContext.Provider>
   );
   return unit.registered ? (
@@ -1101,6 +1070,94 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
     </UnitLabelsContext.Provider>
   ) : (
     body
+  );
+}
+
+interface ToolbarMenuButtonProps
+  extends Omit<
+    React.ComponentProps<typeof Button>,
+    "size" | "variant" | "value" | "children" | "asChild"
+  > {
+  icon?: React.ReactNode;
+  /** Its name: its words, and its tooltip once they hide. */
+  label: string;
+  /** Show the icon alone, named and tooltipped by `label`. */
+  iconOnly?: boolean;
+  /** The choice its menu holds, shown after its words (`Open`, `Alice`). */
+  value?: React.ReactNode;
+  variant?: "ghost" | "outline";
+  labelCollapse?: "auto" | "never";
+}
+
+/**
+ * The button a `ToolbarMenu` opens from, for a menu of the toolbar's that
+ * takes its trigger as a child, a `FilterMenu`: an icon, its words, its
+ * `value` and a ▾. Short of room the words hide, as a command's do, and the
+ * button keeps its size, the ▾ and the value with it. The part around it
+ * holds its place on the bar and in the ⋯ menu; it holds none of its own.
+ */
+function ToolbarMenuButton({
+  icon,
+  label,
+  iconOnly = false,
+  value,
+  variant = "ghost",
+  labelCollapse,
+  className,
+  ref,
+  ...props
+}: ToolbarMenuButtonProps) {
+  const internal = React.useContext(ToolbarInternalContext);
+  const item = React.useContext(ToolbarItemContext);
+  const size = internal?.size ?? "default";
+  const collapsible =
+    !iconOnly &&
+    icon !== undefined &&
+    mayCollapse(labelCollapse, internal?.labelCollapse ?? "auto", variant);
+  const { host, button } = useLabelHost(
+    "stay",
+    collapsible,
+    item?.labelHidden ?? false,
+  );
+  const hidden = host.hidden;
+  const id = React.useId();
+  const composed = useComposedRef(ref, button);
+  const named = value !== undefined && !iconOnly;
+  return (
+    <LabelHostContext.Provider value={host}>
+      <CommandTooltip enabled={iconOnly || hidden} text={label}>
+        <Button
+          {...props}
+          ref={composed}
+          variant={variant}
+          size={iconOnly ? iconSize(size) : textSize(size)}
+          data-slot="toolbar-menu"
+          aria-label={
+            props["aria-label"] ??
+            (iconOnly || (hidden && !named) ? label : undefined)
+          }
+          // The words hidden to fit still name it, with the value after them.
+          aria-labelledby={
+            props["aria-labelledby"] ??
+            (named ? `${id}-label ${id}-value` : undefined)
+          }
+          className={cn(variant === "ghost" && FLAT, className)}
+        >
+          {icon}
+          {!iconOnly && (
+            <ToolbarLabel
+              className={
+                value !== undefined ? "text-muted-foreground" : undefined
+              }
+            >
+              <span id={`${id}-label`}>{label}</span>
+            </ToolbarLabel>
+          )}
+          {named && <span id={`${id}-value`}>{value}</span>}
+          {!iconOnly && <ChevronDownIcon className="text-muted-foreground" />}
+        </Button>
+      </CommandTooltip>
+    </LabelHostContext.Provider>
   );
 }
 
@@ -1500,6 +1557,7 @@ export {
   ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
+  ToolbarMenuButton,
   ToolbarOverflow,
   type ToolbarPriority,
   ToolbarSearch,

@@ -647,7 +647,16 @@ a pen, which hover nothing, on none. Link rows are picked as actions are.
 </FilterMenu>
 ```
 
-In a `Toolbar` opening a `FilterMenu` moves nothing, and an open one stays where it stood, on the bar
+In a `Toolbar` its trigger is a `ToolbarMenuButton`, the button a `ToolbarMenu` draws (an icon, its
+words, its `value` and a ▾), whose words hide to fit while it keeps its size:
+
+```tsx
+<FilterMenu … listLabel="Assignee" toolbarValue={assigned}>
+  <ToolbarMenuButton icon={<UserIcon />} label="Assignee" value={assigned} />
+</FilterMenu>
+```
+
+Opening a `FilterMenu` in a `Toolbar` moves nothing, and an open one stays where it stood, on the bar
 or in the `⋯`, however its picks change its trigger's width, and is laid out again once it has
 closed. Its surface stays put while
 the pointer is on it or near it, so a pick that moves the trigger (the bar folding a part before it,

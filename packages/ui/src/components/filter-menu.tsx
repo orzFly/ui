@@ -147,7 +147,10 @@ export type FilterMenuProps<R extends FilterMenuRow> = FilterMenuBaseProps<R> &
 
 export interface FilterMenuBaseProps<R extends FilterMenuRow> {
   ref?: Ref<FilterMenuHandle>;
-  /** The trigger, rendered through `PopoverTrigger asChild`. */
+  /**
+   * The trigger, rendered through `PopoverTrigger asChild`; in a `Toolbar`,
+   * a `ToolbarMenuButton`.
+   */
   children: ReactElement;
   open?: boolean;
   defaultOpen?: boolean;

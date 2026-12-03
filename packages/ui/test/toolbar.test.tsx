@@ -51,6 +51,7 @@ import {
   ToolbarItemText,
   ToolbarLabel,
   ToolbarMenu,
+  ToolbarMenuButton,
   ToolbarOverflow,
   ToolbarSearch,
   type ToolbarSearchHandle,
@@ -1456,6 +1457,94 @@ describe("FilterMenu with a ToolbarButton for its trigger", () => {
     await settle();
     await settle();
     expect(wordsHidden("Labels")).toBe(true);
+  });
+});
+
+describe("FilterMenu with a ToolbarMenuButton for its trigger", () => {
+  function Assignee({ value }: { value?: string }) {
+    return (
+      <Toolbar aria-label="Issues">
+        <ToolbarButton>
+          <Icon />
+          <ToolbarLabel>Reply</ToolbarLabel>
+        </ToolbarButton>
+        <FilterMenu
+          query=""
+          onQueryChange={() => {}}
+          sections={[{ id: "all", rows: [{ id: "alice" }] }]}
+          renderRow={(row) => row.id}
+          onSelect={() => {}}
+          listLabel="Assignee"
+        >
+          <ToolbarMenuButton icon={<Icon />} label="Assignee" value={value} />
+        </FilterMenu>
+        <ToolbarMenu icon={<Icon />} label="Status" value="Open">
+          <DropdownMenuItem>Open</DropdownMenuItem>
+        </ToolbarMenu>
+      </Toolbar>
+    );
+  }
+
+  const named = (name: string) =>
+    screen.getByRole("button", { name, hidden: true });
+  const label = (button: HTMLElement) =>
+    button.querySelector("[data-slot=toolbar-label]");
+
+  it("is drawn as ToolbarMenu's button: its words, its value and a ▾", async () => {
+    render(<Assignee value="Alice" />);
+    await settle();
+    const assignee = named("Assignee Alice");
+    const status = named("Status Open");
+    expect(assignee.dataset.slot).toBe(status.dataset.slot);
+    expect(assignee.dataset.size).toBe(status.dataset.size);
+    expect(assignee.className).toBe(status.className);
+    expect(assignee.lastElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(label(assignee)?.className).toBe(label(status)?.className);
+  });
+
+  it("hides its words to fit and keeps its size, its value and its ▾", async () => {
+    render(<Assignee value="Alice" />);
+    await settle();
+    // Full: Reply 77, Assignee and Status 161 and 147; their words hidden,
+    // 28, 99 and 99.
+    await layout.resize(240);
+    const assignee = named("Assignee Alice");
+    expect(label(assignee)?.getAttribute("aria-hidden")).toBe("true");
+    expect(label(named("Reply"))?.getAttribute("aria-hidden")).toBe("true");
+    expect(assignee.dataset.size).toBe("default");
+    expect(assignee.lastElementChild?.tagName.toLowerCase()).toBe("svg");
+    expect(assignee.closest("[data-overflowed]")).toBeNull();
+    fireEvent.pointerMove(assignee, { pointerType: "mouse" });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(
+      [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
+        (tooltip) => tooltip.firstChild?.textContent,
+      ),
+    ).toEqual(["Assignee"]);
+  });
+
+  it("is named by its words once they hide, with no value", async () => {
+    render(<Assignee />);
+    await settle();
+    await layout.resize(200);
+    const assignee = named("Assignee");
+    expect(label(assignee)?.getAttribute("aria-hidden")).toBe("true");
+    expect(assignee.getAttribute("aria-label")).toBe("Assignee");
+    expect(assignee.dataset.size).toBe("default");
+  });
+
+  it("opens the filter, one stop for the arrow keys", async () => {
+    render(<Assignee value="Alice" />);
+    await settle();
+    named("Reply").focus();
+    fireEvent.keyDown(document.activeElement ?? document.body, {
+      key: "ArrowRight",
+    });
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(document.activeElement).toBe(named("Assignee Alice"));
+    fireEvent.click(named("Assignee Alice"));
+    await settle();
+    expect(screen.getByRole("listbox", { name: "Assignee" })).toBeTruthy();
   });
 });
 

@@ -18,6 +18,7 @@ import {
   ToolbarItem,
   ToolbarLabel,
   ToolbarMenu,
+  ToolbarMenuButton,
   ToolbarOverflow,
   ToolbarSearch,
   ToolbarSeparator,
@@ -234,10 +235,7 @@ export const ListToolbar: Story = {
               listLabel="Labels"
               toolbarActive={labels.length > 0}
             >
-              <ToolbarButton>
-                <TagIcon />
-                <ToolbarLabel>Labels</ToolbarLabel>
-              </ToolbarButton>
+              <ToolbarMenuButton icon={<TagIcon />} label="Labels" />
             </FilterMenu>
             <ToolbarButton
               aria-label="Starred only"
