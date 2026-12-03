@@ -14,10 +14,10 @@ import {
 import { DownloadIcon } from "lucide-react";
 
 const FILES: AttachmentItem[] = [
-  "fetch-task.ts",
-  "guide.md",
+  "paper.pdf",
   "gradient.png",
   "clip.webm",
+  "tone.ogg",
   "bundle.zip",
 ].map((name, i) => ({
   ...file(name),
