@@ -1,6 +1,7 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useElementHeight } from "../src/hooks/use-element-height.ts";
+import { closeWindows, openWindow } from "./other-window.tsx";
 
 /**
  * happy-dom has no layout engine: `getBoundingClientRect()` answers 0 for
@@ -54,5 +55,22 @@ describe("useElementHeight", () => {
     );
     rerender();
     expect(result.current).toBe(40);
+  });
+});
+
+describe("useElementHeight in another window (UI-466)", () => {
+  afterEach(closeWindows);
+
+  it("follows an element there as that window resizes", () => {
+    const other = openWindow();
+    const element = other.createElement("header");
+    element.getBoundingClientRect = () => ({ height: 97 }) as DOMRect;
+    other.body.append(element);
+    const { result } = renderHook(() => useElementHeight(() => element, 56));
+    expect(result.current).toBe(97);
+
+    element.getBoundingClientRect = () => ({ height: 57 }) as DOMRect;
+    act(() => other.defaultView?.dispatchEvent(new Event("resize")));
+    expect(result.current).toBe(57);
   });
 });

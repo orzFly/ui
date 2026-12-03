@@ -5,6 +5,7 @@ import {
   scrollerEdges,
   tallScrollerOf,
 } from "../lib/edge-scroll.ts";
+import { isElement } from "../lib/other-window.ts";
 
 /** Marks what a sweep may start on: a row's checkbox, or the label around it. */
 export const SWEEP_START = "data-sweep-start";
@@ -239,8 +240,7 @@ export function useSweepSelect<K = string>(
       // content that stood under it before now runs from there to the pointer.
       const scroll = (e: Event) => {
         const target = e.target;
-        const el =
-          target === doc ? doc : target instanceof Element ? target : null;
+        const el = target === doc ? doc : isElement(target) ? target : null;
         if (!el) return;
         const before = scrolled.get(el);
         const now = positionOf(el);
@@ -250,8 +250,8 @@ export function useSweepSelect<K = string>(
         const dy = now.top - before.top;
         if (dx === 0 && dy === 0) return;
         const box =
-          el instanceof Element
-            ? boxOf(el)
+          el !== doc
+            ? boxOf(el as Element)
             : {
                 left: 0,
                 top: 0,
@@ -290,10 +290,9 @@ export function useSweepSelect<K = string>(
         // item, or the box, which would flip back what the sweep painted.
         // Released in another row, it is no row.
         if (!swept || e.type !== "pointerup") return;
-        const row =
-          e.target instanceof Element
-            ? e.target.closest(`[${SWEEP_KEY}]`)
-            : null;
+        const row = isElement(e.target)
+          ? e.target.closest(`[${SWEEP_KEY}]`)
+          : null;
         if (!row || row.getAttribute(SWEEP_KEY) !== raw) return;
         const swallow = (c: MouseEvent) => {
           c.preventDefault();

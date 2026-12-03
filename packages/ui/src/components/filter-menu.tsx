@@ -1008,7 +1008,8 @@ export function FilterMenu<R extends FilterMenuRow>({
     const surface = content.current?.getBoundingClientRect();
     const width = submenu.current?.offsetWidth;
     if (!surface || !width) return;
-    const room = document.documentElement.clientWidth;
+    // The menu's own window's: a Picture-in-Picture window is not this one.
+    const room = documentOf(content.current).documentElement.clientWidth;
     setSubBelow(surface.right + width > room && surface.left - width < 0);
   }, []);
   // Not an effect on opening: the portal mounts the submenu a commit later.
@@ -1021,8 +1022,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   );
   useEffect(() => {
     if (!submenuOpen) return;
-    window.addEventListener("resize", placeSubmenu);
-    return () => window.removeEventListener("resize", placeSubmenu);
+    const view = windowOf(content.current);
+    view.addEventListener("resize", placeSubmenu);
+    return () => view.removeEventListener("resize", placeSubmenu);
   }, [submenuOpen, placeSubmenu]);
 
   // Typing puts the highlight on the best hit, so Enter takes it; clearing the

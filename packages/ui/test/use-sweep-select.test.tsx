@@ -7,6 +7,7 @@ import {
   useSweepSelect,
 } from "../src/hooks/use-sweep-select.ts";
 import { EDGE_SPEED } from "../src/lib/edge-scroll.ts";
+import { ownRealm } from "./other-window.tsx";
 
 // happy-dom has no layout, so rows are stacked by hand: row n spans
 // y = 30n .. 30n + 29 of the content, 300 wide, in a scroller `TOP` down the
@@ -503,6 +504,34 @@ describe("useSweepSelect at a scroller's edge", () => {
     expect(el("root").scrollLeft).toBe(0);
     tick(260);
     expect(el("root").scrollLeft).toBeGreaterThan(0);
+    release(null);
+  });
+});
+
+// A list in another window is of that window's realm: this one's `Element`
+// names none of its nodes. Its rows stand in this document, under classes
+// swapped as `ownRealm` swaps them.
+describe("useSweepSelect, its rows of another realm (UI-466)", () => {
+  ownRealm();
+
+  it("keeps the first box painted when released back on it", () => {
+    setup();
+    press(2);
+    moveTo(3);
+    moveTo(2);
+    release(2);
+    expect(checked()).toEqual([2, 3]);
+  });
+
+  it("counts the rows a wheel's scroll carries under the pointer", () => {
+    const MANY = Array.from({ length: 20 }, (_, i) => i + 1);
+    setup({ keys: MANY, view: 150, innerTall: true });
+    press(2);
+    act(() => {
+      el("scroller").scrollTop = 60;
+      el("scroller").dispatchEvent(new Event("scroll"));
+    });
+    expect(checked(MANY)).toEqual([2, 3, 4]);
     release(null);
   });
 });

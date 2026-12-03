@@ -11,24 +11,26 @@ import { PortalContainerContext } from "../src/lib/portal-container.ts";
  * portals into that window's body. happy-dom's second window has a document
  * of its own, with its own focus and ids, but shares this realm's classes,
  * where a real window's nodes are of its own realm. `ownRealm` stands in for
- * that: it swaps this realm's node classes for classes no node is of, so an
- * `instanceof` against them fails as it does for a real other window's node.
+ * that: it swaps this realm's node classes for ones no node is an instance
+ * of, so an `instanceof` against them fails as it does for a real other
+ * window's node. Everything else about them stands, as it does there: their
+ * constants, and the prototypes a library reads a setter from.
  */
 export function ownRealm() {
   beforeEach(() => {
-    const constants = Object.fromEntries(
-      Object.entries(Object.getOwnPropertyDescriptors(Node))
-        .filter(([key]) => /^[A-Z_]+$/.test(key))
-        .map(([key, { value }]) => [key, value]),
-    );
-    vi.stubGlobal("Node", Object.assign(class {}, constants));
-    for (const name of [
-      "Element",
-      "HTMLElement",
-      "HTMLInputElement",
-      "HTMLTextAreaElement",
-    ])
-      vi.stubGlobal(name, class {});
+    for (const name of Object.getOwnPropertyNames(globalThis)) {
+      if (!/^(Node|Element|CharacterData|Text|HTML\w*Element)$/.test(name))
+        continue;
+      const real: unknown = Reflect.get(globalThis, name);
+      if (typeof real !== "function") continue;
+      vi.stubGlobal(
+        name,
+        new Proxy(real, {
+          get: (target, key) =>
+            key === Symbol.hasInstance ? () => false : Reflect.get(target, key),
+        }),
+      );
+    }
   });
   afterEach(() => {
     vi.unstubAllGlobals();

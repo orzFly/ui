@@ -35,6 +35,12 @@ import {
 } from "../src/components/select.tsx";
 import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
+import {
+  closeWindows,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 
 // A delete inside an overlay is done at once and toasted with Undo, as the
 // Destructive actions guideline has it; the toast comes up while the overlay
@@ -330,5 +336,47 @@ describe("the toasts with no overlay open", () => {
       code: "Escape",
     });
     await waitFor(() => expect(document.activeElement).toBe(archive));
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("the toasts in another window$where (UI-466)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  it("hand the focus back there on Escape", async () => {
+    const other = openWindow();
+    renderThere(
+      other,
+      <>
+        <button type="button">Archive</button>
+        <Toaster />
+      </>,
+    );
+    const named = (name: string) =>
+      [...other.querySelectorAll("button")].find(
+        (el) => el.textContent === name,
+      ) ?? null;
+    const archive = named("Archive") as HTMLElement;
+    act(() => archive.focus());
+    act(() => {
+      toast("Label removed", {
+        duration: Number.POSITIVE_INFINITY,
+        action: { label: "Undo", onClick: () => {} },
+      });
+    });
+    const undo = await waitFor(() => {
+      const found = named("Undo");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    // Tabbed into from the page, as the hotkey, heard in this window, cannot.
+    act(() => undo.focus());
+
+    fireEvent.keyDown(undo, { key: "Escape", code: "Escape" });
+
+    await waitFor(() => expect(other.activeElement).toBe(archive));
   });
 });

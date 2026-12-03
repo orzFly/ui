@@ -19,6 +19,7 @@ import {
   stepCards,
 } from "../lib/board-places.ts";
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
+import { isNode } from "../lib/other-window.ts";
 import { cn, mergeRefs } from "../lib/utils.ts";
 import { Checkbox } from "./checkbox.tsx";
 
@@ -1500,7 +1501,7 @@ function BoardCard({
       onBlur={(event) => {
         onBlur?.(event);
         const to = event.relatedTarget;
-        if (to instanceof Node && !event.currentTarget.contains(to))
+        if (isNode(to) && !event.currentTarget.contains(to))
           engine.held = undefined;
       }}
       // A link would start the browser's own drag of its address.
