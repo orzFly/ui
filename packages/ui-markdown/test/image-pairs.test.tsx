@@ -303,6 +303,35 @@ describe("imagePairs in the viewer", () => {
     expect(heading()).toBe("a.png → b.png");
   });
 
+  it("opens a side shown alone in the viewer alone", () => {
+    const { container } = render(
+      <AttachmentViewerProvider>
+        <Markdown plugins={[imagePairs()]}>
+          {"![old](/c.png) -> ![new](/d.png)\n"}
+        </Markdown>
+      </AttachmentViewerProvider>,
+    );
+    load(container);
+    fireEvent.click(
+      container.querySelector(
+        '[data-slot="compare-label"][data-side="after"]',
+      ) as HTMLElement,
+    );
+    fireEvent.click(
+      container.querySelector(
+        '[data-slot="compare-stage"] > button[data-slot="compare-box"]',
+      ) as HTMLElement,
+    );
+    const dialog = screen.getByRole("dialog");
+    expect(
+      [
+        ...dialog.querySelectorAll<HTMLElement>(
+          '[data-slot="compare-layer"]:not([inert])',
+        ),
+      ].map((layer) => layer.dataset.side),
+    ).toEqual(["after"]);
+  });
+
   it("waits for both sides' sizes before it opens", () => {
     const plugins = [imagePairs()];
     render(
