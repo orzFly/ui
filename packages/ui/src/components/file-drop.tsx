@@ -90,10 +90,13 @@ type FileDropProps = React.ComponentProps<"div"> & {
 /**
  * Takes one file, however it comes: chosen through its `FileDropTrigger`,
  * dropped on it, or pasted while the focus is inside it or the pointer rests
- * on it. While a file is dragged anywhere in the window, every zone draws
- * itself as a place it can go (`data-drag="ready"`), and the one under the
- * pointer as taking it (`"over"`). A file let go outside every zone and
+ * on it. While a file is dragged anywhere in its window, every zone there
+ * draws itself as a place it can go (`data-drag="ready"`), and the one under
+ * the pointer as taking it (`"over"`). A file let go outside every zone and
  * outside a text field is caught, rather than opened in place of the page.
+ * Its window is the one it stands in: a zone portalled into a
+ * Picture-in-Picture window answers a drag or a paste there, and a drag
+ * there lights no zone in the main window.
  *
  * A `group` that adds no tab stop, named by `aria-labelledby` or
  * `aria-label`; the focus stays on the controls it holds.

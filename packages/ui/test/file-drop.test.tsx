@@ -7,6 +7,13 @@ import {
   FileDropTrigger,
 } from "../src/components/file-drop.tsx";
 import { FakeDataTransfer, fireDrag, firePaste } from "./fake-data-transfer.ts";
+import {
+  closeWindows,
+  opener,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 
 const png = (name = "a.png") => new File(["png"], name, { type: "image/png" });
 const text = (name = "notes.txt") =>
@@ -550,5 +557,87 @@ describe("FileDropTrigger", () => {
     expect(() => render(<FileDropTrigger>Upload…</FileDropTrigger>)).toThrow(
       "FileDropTrigger renders inside a FileDrop",
     );
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("FileDrop in another window$where (UI-472)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  const zoneIn = (doc: Document, label = "Avatar") =>
+    doc.querySelector<HTMLElement>(`[aria-label="${label}"]`) as HTMLElement;
+
+  it("takes a file dropped on it there, and keeps the browser from opening one let go beside it", () => {
+    const onFile = vi.fn();
+    const other = openWindow();
+    renderThere(other, <Zone onFile={onFile} />);
+    const zone = zoneIn(other);
+    const file = png();
+    const data = carrying(file);
+    fireDrag("dragEnter", zone, data);
+    expect(fireDrag("dragOver", zone, data)).toBe(false);
+    expect(zone.getAttribute("data-drag")).toBe("over");
+    expect(fireDrag("drop", zone, data)).toBe(false);
+    expect(onFile).toHaveBeenCalledWith(file);
+    expect(fireDrag("dragOver", other.body, carrying(png()))).toBe(false);
+    expect(fireDrag("drop", other.body, carrying(png()))).toBe(false);
+  });
+
+  it("lights only the zones of the window the drag is in", () => {
+    const other = openWindow();
+    render(<Zone label="Here" />);
+    renderThere(other, <Zone label="There" />);
+    const data = carrying(png());
+
+    fireDrag("dragEnter", other.body, data);
+    expect(zoneIn(other, "There").getAttribute("data-drag")).toBe("ready");
+    expect(zoneIn(document, "Here").hasAttribute("data-drag")).toBe(false);
+
+    fireDrag("dragLeave", other.body, data);
+    fireDrag("dragEnter", document.body, data);
+    expect(zoneIn(document, "Here").getAttribute("data-drag")).toBe("ready");
+    expect(zoneIn(other, "There").hasAttribute("data-drag")).toBe(false);
+  });
+
+  it("takes a file pasted with the focus in it there", () => {
+    const onFile = vi.fn();
+    const other = openWindow();
+    renderThere(other, <Zone onFile={onFile} />);
+    const button = [...zoneIn(other).querySelectorAll("button")].find(
+      (el) => el.textContent === "Upload…",
+    ) as HTMLElement;
+    act(() => button.focus());
+    // This window's focus stays where it was, on what opened the other.
+    expect(document.activeElement).toBe(opener);
+    const file = png();
+    expect(firePaste(button, carrying(file))).toBe(false);
+    expect(onFile).toHaveBeenCalledWith(file);
+  });
+
+  it("lets go of a drag there that goes quiet, on that window's clock", () => {
+    const other = openWindow();
+    const timers: (() => void)[] = [];
+    Object.assign(other.defaultView as object, {
+      setTimeout: (callback: () => void) => timers.push(callback),
+      clearTimeout: () => {},
+    });
+    renderThere(other, <Zone />);
+    fireDrag("dragEnter", other.body, carrying(png()));
+    expect(zoneIn(other).getAttribute("data-drag")).toBe("ready");
+    act(() => timers.at(-1)?.());
+    expect(zoneIn(other).hasAttribute("data-drag")).toBe(false);
+  });
+
+  it("stops listening to that window once its last zone goes, and not to this one", () => {
+    const other = openWindow();
+    render(<Zone label="Here" />);
+    const there = renderThere(other, <Zone label="There" />);
+    expect(fireDrag("drop", other.body, carrying(png()))).toBe(false);
+    there.unmount();
+    expect(fireDrag("drop", other.body, carrying(png()))).toBe(true);
+    expect(fireDrag("drop", document.body, carrying(png()))).toBe(false);
   });
 });

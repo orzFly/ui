@@ -1,3 +1,5 @@
+import { isElement, isNode, windowOf } from "../../lib/other-window.ts";
+
 /** What a mounted `FileDrop` gives the store, read afresh at every event. */
 export interface ZoneOptions {
   accept: string | undefined;
@@ -18,6 +20,25 @@ interface State {
   over: Element | null;
 }
 
+/**
+ * One window's zones and the drag in it. A zone may stand in another
+ * window's document, a Picture-in-Picture window or a frame (UI-472): only
+ * that window hears a file dragged, dropped or pasted there, and a drag there
+ * lights no zone in this one.
+ */
+interface Room {
+  view: Window;
+  zones: Map<Element, ZoneRef>;
+  state: State;
+  // The dragenters not yet matched by a dragleave. A new element's dragenter
+  // fires before the old one's dragleave, so it reaches 0 only when the drag
+  // leaves the window.
+  depth: number;
+  stale: number | undefined;
+  /** Takes the room's listeners off its window. */
+  stop: () => void;
+}
+
 interface Dropped {
   file: File;
   directory: boolean;
@@ -32,44 +53,43 @@ const STALE_MS = 1000;
 
 const IDLE: State = { active: false, over: null };
 
-const zones = new Map<Element, ZoneRef>();
+const rooms = new Map<Window, Room>();
 const subscribers = new Set<() => void>();
-let state = IDLE;
-// The dragenters not yet matched by a dragleave. A new element's dragenter
-// fires before the old one's dragleave, so it reaches 0 only when the drag
-// leaves the window.
-let depth = 0;
-let stale: ReturnType<typeof setTimeout> | undefined;
 
-function set(next: State) {
+function set(room: Room, next: State) {
+  const { state } = room;
   if (next.active === state.active && next.over === state.over) return;
-  state = next;
+  room.state = next;
   for (const notify of subscribers) notify();
 }
 
-function reset() {
-  depth = 0;
-  clearTimeout(stale);
-  set(IDLE);
+function reset(room: Room) {
+  room.depth = 0;
+  room.view.clearTimeout(room.stale);
+  set(room, IDLE);
 }
 
-function keepAlive() {
-  clearTimeout(stale);
-  stale = setTimeout(reset, STALE_MS);
+// On the room's own window's clock: a hidden tab's timers are held back, and
+// a Picture-in-Picture window stays on screen while its opener's tab hides.
+function keepAlive(room: Room) {
+  room.view.clearTimeout(room.stale);
+  room.stale = room.view.setTimeout(() => reset(room), STALE_MS);
 }
 
 const carriesFiles = (data: DataTransfer | null): data is DataTransfer =>
   data?.types.includes("Files") === true;
 
+// By node type, not `instanceof`: a node in another window is of that
+// window's realm.
 function elementOf(target: EventTarget | null): Element | null {
-  if (!(target instanceof Node)) return null;
-  return target instanceof Element ? target : target.parentElement;
+  if (!isNode(target)) return null;
+  return isElement(target) ? target : target.parentElement;
 }
 
 /** Where the browser's own handling may be wanted: an editor that takes a dropped file itself, an `<input type=file>`. */
 export function isEditable(target: EventTarget | null): boolean {
   return (
-    target instanceof HTMLElement &&
+    isElement(target) &&
     (target.isContentEditable ||
       ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
   );
@@ -80,16 +100,16 @@ export function isEditable(target: EventTarget | null): boolean {
  * it; none for a zone another copy of the package drew, which its own store
  * answers for.
  */
-function zoneAt(target: EventTarget | null) {
+function zoneAt(room: Room, target: EventTarget | null) {
   const element = elementOf(target)?.closest(SLOT);
   if (!element) return null;
-  return { element, zone: zones.get(element) };
+  return { element, zone: room.zones.get(element) };
 }
 
 /** Of the zones `test` matches (a chain, each inside the last), the innermost. */
-function innermost(test: (element: Element) => boolean) {
+function innermost(room: Room, test: (element: Element) => boolean) {
   let found: [Element, ZoneRef] | undefined;
-  for (const entry of zones) {
+  for (const entry of room.zones) {
     if (test(entry[0]) && (!found || found[0].contains(entry[0])))
       found = entry;
   }
@@ -142,43 +162,43 @@ function take(options: ZoneOptions, dropped: Dropped[]) {
   else if (dropped[0]) options.onReject?.(dropped[0].file);
 }
 
-function onDragEnter(event: DragEvent) {
+function onDragEnter(room: Room, event: DragEvent) {
   if (!carriesFiles(event.dataTransfer)) return;
-  depth++;
-  keepAlive();
-  set({ ...state, active: true });
+  room.depth++;
+  keepAlive(room);
+  set(room, { ...room.state, active: true });
 }
 
-function onDragLeave(event: DragEvent) {
+function onDragLeave(room: Room, event: DragEvent) {
   if (!carriesFiles(event.dataTransfer)) return;
-  depth = Math.max(0, depth - 1);
-  if (depth === 0) reset();
+  room.depth = Math.max(0, room.depth - 1);
+  if (room.depth === 0) reset(room);
 }
 
 // Captured, so a handler that stops the event further in cannot let the drag
 // go stale while it is still in the window.
-function onDragOverCapture(event: DragEvent) {
-  if (carriesFiles(event.dataTransfer) && state.active) keepAlive();
+function onDragOverCapture(room: Room, event: DragEvent) {
+  if (carriesFiles(event.dataTransfer) && room.state.active) keepAlive(room);
 }
 
 // After every other handler: one that already prevented the default is an
 // editor inside a zone taking the file itself, and the zone gives way.
-function onDragOver(event: DragEvent) {
+function onDragOver(room: Room, event: DragEvent) {
   const data = event.dataTransfer;
   if (!carriesFiles(data)) return;
   if (event.defaultPrevented) {
-    set({ ...state, over: null });
+    set(room, { ...room.state, over: null });
     return;
   }
-  const hit = zoneAt(event.target);
+  const hit = zoneAt(room, event.target);
   if (hit && !hit.zone) return;
   if (hit?.zone && !hit.zone.current.disabled) {
     event.preventDefault();
     data.dropEffect = "copy";
-    set({ ...state, over: hit.element });
+    set(room, { ...room.state, over: hit.element });
     return;
   }
-  set({ ...state, over: null });
+  set(room, { ...room.state, over: null });
   // A file let go anywhere else would replace the page with itself.
   if (hit || !isEditable(event.target)) {
     event.preventDefault();
@@ -186,14 +206,14 @@ function onDragOver(event: DragEvent) {
   }
 }
 
-function onDropCapture(event: DragEvent) {
-  if (carriesFiles(event.dataTransfer)) reset();
+function onDropCapture(room: Room, event: DragEvent) {
+  if (carriesFiles(event.dataTransfer)) reset(room);
 }
 
-function onDrop(event: DragEvent) {
+function onDrop(room: Room, event: DragEvent) {
   const data = event.dataTransfer;
   if (!carriesFiles(data) || event.defaultPrevented) return;
-  const hit = zoneAt(event.target);
+  const hit = zoneAt(room, event.target);
   if (hit && !hit.zone) return;
   if (hit?.zone && !hit.zone.current.disabled) {
     event.preventDefault();
@@ -205,14 +225,17 @@ function onDrop(event: DragEvent) {
 
 // A paste goes only to the focused element, so the window hears it and
 // decides from the page as it stands: no flag that could have gone stale.
-function onPaste(event: ClipboardEvent) {
+function onPaste(room: Room, event: ClipboardEvent) {
   const data = event.clipboardData;
   if (event.defaultPrevented || !data) return;
   const files = Array.from(data.files ?? []);
   if (files.length === 0) return;
-  const focus = document.activeElement;
-  const focused = innermost((zone) => focus !== null && zone.contains(focus));
-  const hit = focused ?? innermost((zone) => zone.matches(":hover"));
+  const focus = room.view.document.activeElement;
+  const focused = innermost(
+    room,
+    (zone) => focus !== null && zone.contains(focus),
+  );
+  const hit = focused ?? innermost(room, (zone) => zone.matches(":hover"));
   if (!hit || hit[1].current.disabled) return;
   const options = hit[1].current;
   // Text copied from a spreadsheet or a word processor often carries a
@@ -243,25 +266,45 @@ const LISTENERS = [
   ["paste", onPaste, false],
 ] as const;
 
-function listen(on: boolean) {
+/** A room for `view`, listening to it. */
+function open(view: Window): Room {
+  const controller = new AbortController();
+  const room: Room = {
+    view,
+    zones: new Map(),
+    state: IDLE,
+    depth: 0,
+    stale: undefined,
+    stop: () => controller.abort(),
+  };
   for (const [type, listener, capture] of LISTENERS) {
-    if (on) window.addEventListener(type, listener as EventListener, capture);
-    else window.removeEventListener(type, listener as EventListener, capture);
+    view.addEventListener(
+      type,
+      (event) => (listener as (room: Room, event: Event) => void)(room, event),
+      { capture, signal: controller.signal },
+    );
   }
+  return room;
 }
 
-/** Puts a mounted zone in the store; the window is listened to while any zone is. */
+/**
+ * Puts a mounted zone in the store; its window is listened to while any zone
+ * there is.
+ */
 export function register(element: Element, options: ZoneRef): () => void {
-  if (zones.size === 0) listen(true);
-  zones.set(element, options);
+  const view = windowOf(element);
+  const room = rooms.get(view) ?? open(view);
+  rooms.set(view, room);
+  room.zones.set(element, options);
   return () => {
-    if (zones.get(element) !== options) return;
-    zones.delete(element);
-    if (zones.size === 0) {
-      listen(false);
-      reset();
-    } else if (state.over === element) {
-      set({ ...state, over: null });
+    if (room.zones.get(element) !== options) return;
+    room.zones.delete(element);
+    if (room.zones.size === 0) {
+      room.stop();
+      reset(room);
+      rooms.delete(view);
+    } else if (room.state.over === element) {
+      set(room, { ...room.state, over: null });
     }
   };
 }
@@ -279,6 +322,7 @@ export function subscribe(notify: () => void) {
  */
 export function dragOf(element: Element | null, disabled: boolean): DragState {
   if (!element || disabled) return undefined;
+  const state = rooms.get(windowOf(element))?.state ?? IDLE;
   if (state.over === element) return "over";
   if (!state.active || element.closest('[inert], [aria-hidden="true"]'))
     return undefined;
