@@ -1,0 +1,109 @@
+import type * as React from "react";
+import { isElement } from "../../lib/other-window.ts";
+
+/**
+ * A menu in another window's document (Document Picture-in-Picture, a
+ * frame) takes over what Radix reads from this window for it (UI-465).
+ * Radix tells a keyboard from its `keydown`s in this window's document, so
+ * opened from the keys there it put the focus on no item, nor a submenu's;
+ * and it moves the focus with the arrow keys and a typed letter by comparing
+ * with this window's `document.activeElement`, which never changes there, so
+ * every move ran on to the last item and a letter typed twice never moved
+ * on. These do the same in the menu's own document.
+ */
+
+const ITEMS =
+  '[role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"]';
+
+/** The items of a menu's content that take the focus, in order: its own, not a submenu's. */
+function itemsOf(content: HTMLElement): HTMLElement[] {
+  return [...content.querySelectorAll<HTMLElement>(ITEMS)].filter(
+    (item) =>
+      !item.hasAttribute("data-disabled") &&
+      item.closest("[data-radix-menu-content]") === content,
+  );
+}
+
+/** Focuses the first item of a menu's content; whether there was one. */
+export function focusFirstItem(content: HTMLElement): boolean {
+  const first = itemsOf(content)[0];
+  first?.focus({ preventScroll: true });
+  return first !== undefined;
+}
+
+// Radix's: the keys that go to the first item, and to the last, from the
+// content itself; on an item, ↓ and ↑ go on by one, without wrapping round.
+const FIRST_KEYS = ["ArrowDown", "PageUp", "Home"];
+const LAST_KEYS = ["ArrowUp", "PageDown", "End"];
+
+/** A typed run of letters, kept a second, per content. */
+const searches = new WeakMap<
+  HTMLElement,
+  { text: string; timer: ReturnType<typeof setTimeout> | undefined }
+>();
+
+const textOf = (item: HTMLElement) => item.textContent?.trim() ?? "";
+
+/** Radix's match: from the item after the focused one round, a run of one letter moving on. */
+function nextMatch(
+  items: HTMLElement[],
+  search: string,
+  current: HTMLElement | undefined,
+): HTMLElement | undefined {
+  const repeated =
+    search.length > 1 && [...search].every((char) => char === search[0]);
+  const wanted = (repeated ? search[0] : search)?.toLowerCase() ?? "";
+  const at = current === undefined ? 0 : Math.max(items.indexOf(current), 0);
+  let round = [...items.slice(at), ...items.slice(0, at)];
+  if (wanted.length === 1) round = round.filter((item) => item !== current);
+  const match = round.find((item) =>
+    textOf(item).toLowerCase().startsWith(wanted),
+  );
+  return match === current ? undefined : match;
+}
+
+/**
+ * For the `onKeyDownCapture` of a menu's content in another window: the
+ * arrow keys, Home, End, Page Up and Down, and a typed letter, which it
+ * handles itself and keeps from Radix. A key on a submenu's open trigger,
+ * or in a filtering submenu's box, is left to them.
+ */
+export function keysElsewhere(event: React.KeyboardEvent<HTMLElement>): void {
+  if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
+    return;
+  const content = event.currentTarget;
+  const target = event.target;
+  if (!isElement(target)) return;
+  const onItem =
+    target.matches(ITEMS) &&
+    target.closest("[data-radix-menu-content]") === content;
+  if (target !== content && !onItem) return;
+  const items = itemsOf(content);
+  const current = onItem ? target : undefined;
+  const at = current === undefined ? -1 : items.indexOf(current);
+  let to: HTMLElement | undefined;
+  if (current === undefined && FIRST_KEYS.includes(event.key)) to = items[0];
+  else if (current === undefined && LAST_KEYS.includes(event.key))
+    to = items.at(-1);
+  else if (event.key === "Home" || event.key === "PageUp") to = items[0];
+  else if (event.key === "End" || event.key === "PageDown") to = items.at(-1);
+  else if (event.key === "ArrowDown") to = items[at + 1];
+  else if (event.key === "ArrowUp") to = at > 0 ? items[at - 1] : undefined;
+  else if (event.key.length === 1) {
+    const search = searches.get(content) ?? { text: "", timer: undefined };
+    // Space picks the item, unless it is part of a run being typed.
+    if (event.key === " " && search.text === "") return;
+    if (target.getAttribute("aria-expanded") === "true") return;
+    event.preventDefault();
+    clearTimeout(search.timer);
+    search.text += event.key;
+    search.timer = setTimeout(() => {
+      search.text = "";
+    }, 1000);
+    searches.set(content, search);
+    nextMatch(items, search.text, current)?.focus();
+    return;
+  } else return;
+  event.preventDefault();
+  to?.focus();
+}

@@ -429,10 +429,9 @@ describe.each([
       expect(found).not.toBeNull();
       return found as HTMLElement;
     });
-    // Radix hears which way a submenu opened in this window's document, so
-    // there it leaves the box to a press or a key into it.
-    act(() => box.focus());
-    fireEvent.keyDown(box, { key: "ArrowDown" });
+    // Opened from the keys, the box has the focus and the first row the
+    // highlight (UI-465).
+    await waitFor(() => expect(other.activeElement).toBe(box));
 
     fireEvent.keyDown(box, { key: "Enter" });
 
@@ -517,3 +516,190 @@ function Projects({ onSelect }: { onSelect: (name: string) => void }) {
     </DropdownMenu>
   );
 }
+
+/** A menu with a submenu, a filtering submenu and items around them. */
+function Actions() {
+  const [query, setQuery] = useState("");
+  return (
+    <>
+      <DropdownMenu>
+        <DropdownMenuTrigger>Actions</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuItem>Copy</DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>Move to</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              <DropdownMenuItem>Archive</DropdownMenuItem>
+              <DropdownMenuItem>Trash</DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger>Move to project</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent query={query} onQueryChange={setQuery}>
+              {["Atlas", "Beacon"]
+                .filter((name) => name.toLowerCase().includes(query))
+                .map((name) => (
+                  <DropdownMenuItem key={name}>{name}</DropdownMenuItem>
+                ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          <DropdownMenuItem>Delete</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      <button type="button">Other</button>
+    </>
+  );
+}
+
+const tick = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])(
+  "a DropdownMenu in another window$where, from the keys and outside it (UI-465)",
+  ({ realm }) => {
+    if (realm) ownRealm();
+
+    /** Opens the menu from Enter on its trigger, as a keyboard does. */
+    async function openFromKeys(other: Document) {
+      const trigger = button(other, "Actions") as HTMLElement;
+      act(() => trigger.focus());
+      fireEvent.keyDown(trigger, { key: "Enter" });
+      await waitFor(() =>
+        expect(other.querySelector("[role=menu]")).not.toBeNull(),
+      );
+      await tick();
+      return trigger;
+    }
+    const focused = (other: Document) =>
+      other.activeElement?.textContent?.trim();
+    const press = async (other: Document, key: string) => {
+      fireEvent.keyDown(other.activeElement as HTMLElement, { key });
+      await tick();
+    };
+
+    it("opens from the keys on its first item", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      expect(focused(other)).toBe("Copy");
+    });
+
+    it("walks its items with the arrow keys, Home and End", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      const walked: (string | undefined)[] = [];
+      for (const key of ["ArrowDown", "ArrowDown", "End", "ArrowUp", "Home"]) {
+        await press(other, key);
+        walked.push(focused(other));
+      }
+      expect(walked).toEqual([
+        "Move to",
+        "Move to project",
+        "Delete",
+        "Move to project",
+        "Copy",
+      ]);
+    });
+
+    it("goes from itself to its first item on ↓ and its last on ↑", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      const menu = other.querySelector("[role=menu]") as HTMLElement;
+      // As the pointer leaves an item, Radix gives the menu itself the focus.
+      const leave = () => {
+        fireEvent.pointerMove(other.body, { pointerType: "mouse" });
+        act(() => menu.focus());
+      };
+      leave();
+      expect(other.activeElement).toBe(menu);
+      await press(other, "ArrowDown");
+      expect(focused(other)).toBe("Copy");
+      leave();
+      await press(other, "ArrowUp");
+      expect(focused(other)).toBe("Delete");
+    });
+
+    it("jumps to an item by its first letter, the next one on the same letter again", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      await press(other, "m");
+      const first = focused(other);
+      await press(other, "m");
+      expect([first, focused(other)]).toEqual(["Move to", "Move to project"]);
+    });
+
+    it("goes into a submenu → opens, on its first item", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      await press(other, "ArrowDown");
+      await press(other, "ArrowRight");
+      await waitFor(() => expect(focused(other)).toBe("Archive"));
+    });
+
+    it("goes into a filtering submenu's box → opens, its first row highlighted", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      await press(other, "End");
+      await press(other, "ArrowUp");
+      await press(other, "ArrowRight");
+      const box = await waitFor(() => {
+        const found = other.querySelector<HTMLElement>("[role=combobox]");
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      await waitFor(() => expect(other.activeElement).toBe(box));
+      const id = box.getAttribute("aria-activedescendant");
+      expect(id && other.getElementById(id)?.textContent).toBe("Atlas");
+    });
+
+    it("closes on a press outside it there, the focus back on its trigger", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      const trigger = await openFromKeys(other);
+      const outside = button(other, "Other") as HTMLElement;
+
+      fireEvent.pointerDown(outside, { button: 0, pointerType: "mouse" });
+      fireEvent.pointerUp(outside, { button: 0, pointerType: "mouse" });
+      fireEvent.click(outside);
+
+      await waitFor(() =>
+        expect(other.querySelector("[role=menu]")).toBeNull(),
+      );
+      await waitFor(() => expect(other.activeElement).toBe(trigger));
+    });
+
+    it("leaves this window's scrolling alone", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+      expect(document.body.hasAttribute("data-scroll-locked")).toBe(false);
+      expect(document.body.style.pointerEvents).toBe("");
+    });
+
+    it("stays open as this window loses the focus to that one, and closes as that one loses it", async () => {
+      const other = otherWindow();
+      renderThere(other, <Actions />);
+      await openFromKeys(other);
+
+      act(() => {
+        window.dispatchEvent(new Event("blur"));
+      });
+      await tick();
+      expect(other.querySelector("[role=menu]")).not.toBeNull();
+
+      act(() => {
+        other.defaultView?.dispatchEvent(new Event("blur"));
+      });
+      await waitFor(() =>
+        expect(other.querySelector("[role=menu]")).toBeNull(),
+      );
+    });
+  },
+);

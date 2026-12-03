@@ -13,11 +13,18 @@ import {
 import { roundedEdgePadding } from "../lib/collision-padding.ts";
 import { type MenuReturn, rememberMenu } from "../lib/focus-return.ts";
 import { isModifiedClick } from "../lib/link.ts";
-import { documentOf, isElement, windowOf } from "../lib/other-window.ts";
+import {
+  documentOf,
+  isElement,
+  isNode,
+  otherDocument,
+  windowOf,
+} from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
 import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
+import { focusFirstItem, keysElsewhere } from "./dropdown-menu/elsewhere.ts";
 import {
   FilterBox,
   finePointer,
@@ -47,6 +54,10 @@ const OpenContext = createContext<
       modal: boolean;
       /** Where a dialog or sheet one of its items opens hands the focus back. */
       overlayReturn: MenuReturn;
+      /** The other window's document the menu is in, or null in this one's. */
+      elsewhere: Document | null;
+      /** There, whether the last thing done was a key rather than the pointer. */
+      usingKeys: React.RefObject<boolean>;
     } & SheetForm)
   | null
 >(null);
@@ -186,6 +197,142 @@ function useRowProps(props: Parameters<typeof useFilterRow>[0]) {
   };
 }
 
+/**
+ * What a menu in another window's document needs of that window, which Radix
+ * reads from this one (UI-465): whether the keys are in use there, which
+ * decides whether opening puts the focus on an item; and the window losing
+ * the focus, which closes the menu, where Radix closes it on this window
+ * losing it, as it does to the other window, or to a frame on the press
+ * into it that opened the menu.
+ */
+function useElsewhere(
+  elsewhere: Document | null,
+  open: boolean,
+  usingKeys: React.RefObject<boolean>,
+  thisWindowBlurring: React.RefObject<boolean>,
+  close: () => void,
+) {
+  useEffect(() => {
+    if (elsewhere === null) return;
+    const keys = () => {
+      usingKeys.current = true;
+    };
+    const pointer = () => {
+      usingKeys.current = false;
+    };
+    elsewhere.addEventListener("keydown", keys, true);
+    elsewhere.addEventListener("pointerdown", pointer, true);
+    elsewhere.addEventListener("pointermove", pointer, true);
+    return () => {
+      elsewhere.removeEventListener("keydown", keys, true);
+      elsewhere.removeEventListener("pointerdown", pointer, true);
+      elsewhere.removeEventListener("pointermove", pointer, true);
+    };
+  }, [elsewhere, usingKeys]);
+  const latestClose = useRef(close);
+  useLayoutEffect(() => {
+    latestClose.current = close;
+  });
+  // A layout effect, so its listener comes before Radix's, which an effect
+  // adds once the menu is open.
+  useLayoutEffect(() => {
+    if (elsewhere === null || !open) return;
+    const view = elsewhere.defaultView;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const blurring = () => {
+      thisWindowBlurring.current = true;
+      clearTimeout(timer);
+      // Through the rest of this blur's listeners, Radix's among them.
+      timer = setTimeout(() => {
+        thisWindowBlurring.current = false;
+      }, 0);
+    };
+    const closeOnBlur = () => latestClose.current();
+    window.addEventListener("blur", blurring, true);
+    view?.addEventListener("blur", closeOnBlur);
+    return () => {
+      clearTimeout(timer);
+      thisWindowBlurring.current = false;
+      window.removeEventListener("blur", blurring, true);
+      view?.removeEventListener("blur", closeOnBlur);
+    };
+  }, [elsewhere, open, thisWindowBlurring]);
+}
+
+/**
+ * Radix judges a press outside a menu by `instanceof Node` against this
+ * realm's `Node`, which no node of another window is, so there a press
+ * outside never closed it (UI-465). One that is not of this realm is
+ * judged here instead, as Radix would: the caller's handlers first, then
+ * the menu closes unless one prevented it.
+ */
+function usePressOutsideElsewhere(
+  surface: HTMLElement | null,
+  menu: React.ContextType<typeof OpenContext>,
+  onPointerDownOutside: (
+    event: CustomEvent<{ originalEvent: PointerEvent }>,
+  ) => void,
+  onInteractOutside:
+    | ((event: CustomEvent<{ originalEvent: PointerEvent }>) => void)
+    | undefined,
+) {
+  const latest = useRef({ menu, onPointerDownOutside, onInteractOutside });
+  useLayoutEffect(() => {
+    latest.current = { menu, onPointerDownOutside, onInteractOutside };
+  });
+  const elsewhere = menu?.elsewhere ?? null;
+  const open = menu?.open ?? false;
+  useEffect(() => {
+    if (elsewhere === null || !open || surface === null) return;
+    const press = (event: PointerEvent) => {
+      const target = event.target;
+      // A node of this realm Radix judges itself.
+      if (target instanceof Node || !isNode(target)) return;
+      const { menu, onPointerDownOutside, onInteractOutside } = latest.current;
+      if (
+        surface.contains(target) ||
+        menu?.triggerRef.current?.contains(target) ||
+        (isElement(target) && target.closest("[data-radix-menu-content]"))
+      )
+        return;
+      const view = elsewhere.defaultView ?? window;
+      const outside = new view.CustomEvent(
+        "dismissableLayer.pointerDownOutside",
+        {
+          cancelable: true,
+          detail: { originalEvent: event },
+        },
+      );
+      onPointerDownOutside(outside);
+      onInteractOutside?.(outside);
+      if (!outside.defaultPrevented) menu?.setOpen(false);
+    };
+    elsewhere.addEventListener("pointerdown", press, true);
+    return () => elsewhere.removeEventListener("pointerdown", press, true);
+  }, [elsewhere, open, surface]);
+}
+
+/**
+ * Radix's entry onto a menu's first item as its content takes the focus,
+ * which it does only when it heard a key in this window, and then by
+ * comparing with this window's focus, which ran it on to the last item. In
+ * another window the content does it instead, from the keys heard there. A
+ * filtering submenu's box takes the focus itself.
+ */
+function entryElsewhere(
+  menu: React.ContextType<typeof OpenContext>,
+  filtering: boolean,
+): object {
+  if (!menu?.elsewhere) return {};
+  return {
+    onEntryFocus: (event: Event) => {
+      event.preventDefault();
+      if (filtering || !menu.usingKeys.current) return;
+      if (isElement(event.currentTarget)) focusFirstItem(event.currentTarget);
+    },
+  };
+}
+
 // Held here rather than left to Radix so the trigger can open the menu from a
 // click, which Radix's own trigger never does, and so the menu can decide
 // its form as it opens.
@@ -210,12 +357,25 @@ function DropdownMenu({
   useLayoutEffect(() => {
     live.current = open;
   });
+  // Set while this window loses the focus, as the menu's own window, the
+  // other, takes it: Radix closes the menu on that, which it must not.
+  const thisWindowBlurring = useRef(false);
   const setOpen = (next: boolean) => {
+    if (!next && thisWindowBlurring.current) return;
     live.current = next;
     if (openProp === undefined) setUncontrolled(next);
     onOpenChange?.(next);
   };
   const triggerRef = useRef<HTMLElement | null>(null);
+  const [elsewhere, setElsewhere] = useState<Document | null>(null);
+  useLayoutEffect(() => {
+    const found = otherDocument(triggerRef.current);
+    if (found !== elsewhere) setElsewhere(found);
+  });
+  const usingKeys = useRef(false);
+  useElsewhere(elsewhere, open, usingKeys, thisWindowBlurring, () =>
+    setOpen(false),
+  );
   // Its content gives it `restore`.
   const [overlayReturn] = useState<MenuReturn>(() => ({
     trigger: () => triggerRef.current,
@@ -234,6 +394,8 @@ function DropdownMenu({
         triggerRef,
         modal: held,
         overlayReturn,
+        elsewhere,
+        usingKeys,
         ...form,
       }}
     >
@@ -241,7 +403,10 @@ function DropdownMenu({
         data-slot="dropdown-menu"
         open={open}
         onOpenChange={setOpen}
-        modal={held}
+        // Radix's modal menu locks this window's scrolling and takes this
+        // window's page off the pointer, wherever the menu is; in another
+        // window it runs as a plain one.
+        modal={held && elsewhere === null}
         {...props}
       />
     </OpenContext.Provider>
@@ -379,6 +544,7 @@ function DropdownMenuContent({
   avoidCollisions,
   onCloseAutoFocus,
   onPointerDownOutside,
+  onKeyDownCapture,
   container,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.Content> & {
@@ -435,6 +601,7 @@ function DropdownMenuContent({
     () => menu?.setOpen(false),
     onPointerDownOutside,
   );
+  usePressOutsideElsewhere(surface, menu, tapOutside, props.onInteractOutside);
   const title = sheet ? (props["aria-label"] ?? menu?.name ?? "") : "";
   const sheetForm = sheet
     ? sheetProps({
@@ -471,6 +638,11 @@ function DropdownMenuContent({
         avoidCollisions={sheet ? false : avoidCollisions}
         onPointerDownOutside={tapOutside}
         onCloseAutoFocus={(event) => closeAutoFocus(event, event.currentTarget)}
+        onKeyDownCapture={(event) => {
+          onKeyDownCapture?.(event);
+          if (menu?.elsewhere) keysElsewhere(event);
+        }}
+        {...entryElsewhere(menu, false)}
         className={
           sheet
             ? cn(className, MENU_SHEET, SHEET_PARENT)
@@ -1400,12 +1572,18 @@ function DropdownMenuSubContent({
   useOverlayReturn(surface);
   // Opened by a tap, Radix leaves the focus on the trigger, which the sheet
   // now hides; a screen reader would be left in a menu no longer shown.
+  // Opened by a key in another window, where Radix heard none, the focus is
+  // still on the trigger too.
+  const elsewhere = menu?.elsewhere ?? null;
+  const usingKeys = menu?.usingKeys;
   useLayoutEffect(() => {
-    if (!sheet || surface === null) return;
+    if (surface === null) return;
+    const fromKeysElsewhere = elsewhere !== null && usingKeys?.current;
+    if (!sheet && !fromKeysElsewhere) return;
     if (!surface.contains(surface.ownerDocument.activeElement)) {
       surface.focus({ preventScroll: true });
     }
-  }, [sheet, surface]);
+  }, [sheet, surface, elsewhere, usingKeys]);
   // A filtering submenu is named after its trigger, as its list is.
   const { role: _role, "aria-labelledby": _labelledBy, ...unnamed } = props;
   const title = sheet
@@ -1447,6 +1625,11 @@ function DropdownMenuSubContent({
       }
       {...(filter ? unnamed : props)}
       {...filter}
+      onKeyDownCapture={(event: React.KeyboardEvent<HTMLDivElement>) => {
+        props.onKeyDownCapture?.(event);
+        if (menu?.elsewhere) keysElsewhere(event);
+      }}
+      {...entryElsewhere(menu, filter !== null)}
       {...(sheet && {
         onKeyDown: (event: React.KeyboardEvent<HTMLDivElement>) => {
           props.onKeyDown?.(event);
