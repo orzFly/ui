@@ -59,9 +59,12 @@ export function MermaidCompare({
   const marked = useMemo(
     () =>
       old?.ok === true && next?.ok === true
-        ? colourChanges(old.svg, next.svg)
+        ? colourChanges(
+            { source: before, svg: old.svg },
+            { source: after, svg: next.svg },
+          )
         : null,
-    [old, next],
+    [before, after, old, next],
   );
 
   const filename = title ?? "diagram.mmd";
