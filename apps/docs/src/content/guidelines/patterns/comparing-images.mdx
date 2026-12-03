@@ -22,7 +22,8 @@ and the reader can lay one over the other to see exactly what moved.**
 The settings screenshot gained a field and its Save button moved. Side by side shows both whole;
 **Swipe** drags the newer over the older, **Onion skin** fades it in, and **Difference** blacks
 out every pixel that did not change, so only what changed is left. Click either picture to open
-the pair in the attachment viewer.
+the pair in the attachment viewer; with one side shown alone, click it and the viewer opens on
+that side alone too.
 
 ## Which mode
 
@@ -36,6 +37,14 @@ the pair in the attachment viewer.
 The overlay modes line the two up at their top-left corner, as a screenshot is taken; a picture
 drawn about its centre, as a diagram is, takes `align="center"`. They wait until both sides have
 a size, and a side that failed to load leaves side by side the only mode.
+
+## One side alone
+
+Each side's label is a toggle. Pressed, the comparison shows that side alone in the room the two
+shared, whichever mode is chosen; pressed again, or with a mode chosen, both come back. With one
+side alone, pressing the other's label trades the two in place, at one scale and in one position,
+so what changed jumps where it stands. It earns its place where there is no room for two: on a
+phone, side by side draws both too small, and one above the other too tall to read together.
 
 ## Labels and sizes
 
@@ -63,9 +72,11 @@ pass `onOpen` what `useViewerCompare(pair, anchor)` returns, the anchor being an
 comparison: the provider hands the viewer every comparison below it, in reading order, so paging
 walks through them as the page does, whichever drew them. A nested provider pages its own apart,
 for a surface whose comparisons are read on their own. With a lone `AttachmentViewer` and no
-provider, hand it the page's comparisons yourself, as `{ compare, index }` in its `state`. Both
-versions share one zoom and one position there, so a wheel or a drag over either moves both, and
-the mode bar under them is the page's own when a `CompareModeProvider` holds them all.
+provider, hand it the page's comparisons yourself, as `{ compare, index }` in its `state`, with
+the `solo` that `onOpen` hears when a side was shown alone. Both versions share one zoom and one
+position there, so a wheel or a drag over either moves both, and the mode bar under them is the
+page's own when a `CompareModeProvider` holds them all. Its labels are toggles too, and trading a
+side shown alone for the other keeps the zoom and the position.
 
 A side drawn as a node rather than an image file, such as a diagram's SVG, zooms as vectors, side
 by side being its only mode. The two sit left and right, to be read across, unless the viewer is
