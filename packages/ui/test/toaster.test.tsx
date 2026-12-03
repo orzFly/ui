@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Toaster } from "../src/components/sonner.tsx";
 import { createThemeStore, ThemeProvider } from "../src/theme/index.ts";
+import { dismissToasts } from "./toasts.ts";
 
 /** sonner mounts its list only once a toast exists, and not synchronously. */
 async function toasterTheme() {
@@ -18,10 +19,8 @@ async function toasterTheme() {
   return list.getAttribute("data-sonner-theme");
 }
 
-afterEach(() => {
-  act(() => {
-    toast.dismiss();
-  });
+afterEach(async () => {
+  await dismissToasts();
   localStorage.clear();
   vi.unstubAllGlobals();
 });

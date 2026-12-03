@@ -41,6 +41,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import { dismissToasts } from "./toasts.ts";
 
 // A delete inside an overlay is done at once and toasted with Undo, as the
 // Destructive actions guideline has it; the toast comes up while the overlay
@@ -171,10 +172,8 @@ const LAYERS: Layer[] = [
   },
 ];
 
-afterEach(() => {
-  act(() => {
-    toast.dismiss();
-  });
+afterEach(async () => {
+  await dismissToasts();
   cleanup();
   vi.useRealTimers();
 });

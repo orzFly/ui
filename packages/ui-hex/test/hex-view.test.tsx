@@ -377,10 +377,16 @@ describe("HexView", () => {
     });
 
     describe("once the read outlasts the press, on a page without the Clipboard API", () => {
-      afterEach(() => {
+      // Sonner takes a dismissed toast out a frame and a 200 ms timer later: waited for, so
+      // no timer outlives the file's window and throws in React once it is gone (UI-342).
+      afterEach(async () => {
         act(() => {
           toast.dismiss();
         });
+        await waitFor(() =>
+          expect(document.querySelector("[data-sonner-toast]")).toBeNull(),
+        );
+        await act(async () => {});
       });
 
       /** A copy whose bytes arrive after the press, with the offer's toaster mounted. */

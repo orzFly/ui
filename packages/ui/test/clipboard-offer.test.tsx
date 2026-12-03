@@ -15,6 +15,7 @@ import {
   writeClipboardQuietly,
 } from "../src/lib/clipboard.ts";
 import { fakeCopyCommand } from "./fake-copy-command.ts";
+import { dismissToasts } from "./toasts.ts";
 
 const READY = "Ready to copy";
 const UNAVAILABLE = "Clipboard is unavailable in this browser";
@@ -32,10 +33,8 @@ beforeEach(() => {
   render(<Toaster />);
 });
 
-afterEach(() => {
-  act(() => {
-    toast.dismiss();
-  });
+afterEach(async () => {
+  await dismissToasts();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(document, "execCommand");
 });

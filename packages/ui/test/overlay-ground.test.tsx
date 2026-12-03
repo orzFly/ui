@@ -37,6 +37,7 @@ import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
 import { partedGrounds } from "./ground.ts";
+import { dismissToasts } from "./toasts.ts";
 
 /**
  * Every overlay hands its own colour down as `--background`, under each style: portalled to the
@@ -60,10 +61,8 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => {
-  act(() => {
-    toast.dismiss();
-  });
+afterEach(async () => {
+  await dismissToasts();
   cleanup();
   vi.unstubAllGlobals();
 });

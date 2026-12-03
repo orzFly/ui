@@ -148,7 +148,15 @@ function mountToaster() {
     toaster = createRoot(host);
     await act(async () => toaster.render(<Toaster />));
   });
-  afterEach(() => {
+  // A toast dismissed in the test, by its action or its close, is taken out a frame and a
+  // 200 ms timer later; waited for, so no timer outlives the file's window and throws in React
+  // once it is gone (UI-342).
+  afterEach(async () => {
+    await until(
+      () =>
+        host.querySelector("[data-sonner-toast][data-removed=true]") === null,
+      "the toasts dismissed on their way out",
+    );
     act(() => toaster.unmount());
     host.remove();
   });

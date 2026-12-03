@@ -8,6 +8,7 @@ import {
   SheetTitle,
 } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
+import { dismissToasts } from "./toasts.ts";
 
 type Side = "top" | "right" | "bottom" | "left";
 
@@ -35,11 +36,7 @@ function sheetClasses(side: Side, className?: string) {
   return content.className.split(/\s+/);
 }
 
-afterEach(() => {
-  act(() => {
-    toast.dismiss();
-  });
-});
+afterEach(dismissToasts);
 
 describe("SheetContent safe area", () => {
   for (const side of Object.keys(TOUCHES) as Side[]) {
