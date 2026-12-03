@@ -1,5 +1,6 @@
 import { Slot, Toolbar as ToolbarPrimitive } from "radix-ui";
 import * as React from "react";
+import { otherDocument } from "../../lib/other-window.ts";
 import { cn } from "../../lib/utils.ts";
 import { Kbd } from "../kbd.tsx";
 import {
@@ -245,6 +246,9 @@ export function CommandTooltip({
     <Tooltip
       open={enabled && open}
       onOpenChange={(next) => setOpen(enabled && next)}
+      // A container given here is where the tooltip stands, as the context's
+      // is for one given none.
+      disableHoverableContent={otherDocument(container) !== null || undefined}
     >
       <TooltipTrigger
         asChild

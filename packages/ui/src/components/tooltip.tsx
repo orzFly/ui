@@ -3,6 +3,7 @@
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import type * as React from "react";
 
+import { otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 
@@ -19,10 +20,29 @@ function TooltipProvider({
   );
 }
 
+/**
+ * In another window (a Picture-in-Picture window, a frame: the portal
+ * container's document is not this one), a tooltip closes as the pointer
+ * leaves its trigger. Radix follows a pointer leaving for the content on this
+ * window's document alone: there it never heard it arrive or leave, so the
+ * tooltip stayed open, and while it waited no other trigger under its
+ * provider opened on a hover (UI-475).
+ */
 function Tooltip({
+  disableHoverableContent,
   ...props
 }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
-  return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
+  const container = usePortalContainer();
+  return (
+    <TooltipPrimitive.Root
+      data-slot="tooltip"
+      disableHoverableContent={
+        disableHoverableContent ??
+        (otherDocument(container) !== null || undefined)
+      }
+      {...props}
+    />
+  );
 }
 
 /**
