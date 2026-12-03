@@ -5,7 +5,7 @@
   "keywords": [
     "tanstack-intent"
   ],
-  "license": "BSD-3-Clause",
+  "license": "BSD-3-Clause AND OFL-1.1",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/orzFly/ui.git",
@@ -50,6 +50,7 @@
     "dist",
     "styles.css",
     "fonts.css",
+    "fonts",
     "theme.css",
     "styles",
     "vendor",
@@ -67,7 +68,6 @@
   },
   "peerDependencies": {
     "@fontsource-variable/noto-sans": "^5",
-    "@fontsource-variable/noto-sans-mono": "^5",
     "lucide-react": "^1",
     "overlayscrollbars": "^2",
     "radix-ui": "^1",
@@ -77,9 +77,6 @@
   },
   "peerDependenciesMeta": {
     "@fontsource-variable/noto-sans": {
-      "optional": true
-    },
-    "@fontsource-variable/noto-sans-mono": {
       "optional": true
     },
     "overlayscrollbars": {
@@ -97,12 +94,13 @@
   },
   "devDependencies": {
     "@fontsource-variable/noto-sans": "^5.3.0",
-    "@fontsource-variable/noto-sans-mono": "^5.3.0",
     "@testing-library/react": "^16.3.2",
     "@types/culori": "^4.0.1",
+    "@types/fontkit": "^2.0.9",
     "@types/node": "^22.20.5",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
+    "fontkit": "^2.0.4",
     "happy-dom": "^21.0.3",
     "lucide-react": "^1.31.0",
     "overlayscrollbars": "^2.16.0",
