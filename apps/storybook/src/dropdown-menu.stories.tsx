@@ -29,6 +29,7 @@ import {
   PencilIcon,
   PlusIcon,
   RotateCcwIcon,
+  TagIcon,
   TrashIcon,
   UserIcon,
   XIcon,
@@ -129,6 +130,42 @@ export const Choices: Story = {
   },
 };
 
+/**
+ * Check items, ticked in place: each leads with a box, empty while off, a
+ * dash in it for a label on only some of what is picked. Preventing
+ * `onSelect` keeps the menu open for the next tick.
+ */
+export const Checks: Story = {
+  render: function Render(args) {
+    const [labels, setLabels] = useState<
+      Record<string, boolean | "indeterminate">
+    >({ bug: true, ci: false, docs: "indeterminate", design: false });
+    return (
+      <DropdownMenu {...args}>
+        <DropdownMenuTrigger asChild>
+          <Button variant="outline">
+            <TagIcon /> Labels
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent aria-label="Labels">
+          {Object.entries(labels).map(([label, checked]) => (
+            <DropdownMenuCheckboxItem
+              key={label}
+              checked={checked}
+              onCheckedChange={(on) =>
+                setLabels((was) => ({ ...was, [label]: on }))
+              }
+              onSelect={(event) => event.preventDefault()}
+            >
+              {label}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    );
+  },
+};
+
 export const FilteredSubmenu: Story = {
   render: function Render(args) {
     const [query, setQuery] = useState("");
@@ -221,9 +258,7 @@ export const Inset: Story = {
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-48">
         <DropdownMenuLabel inset>Aligned label</DropdownMenuLabel>
-        <DropdownMenuCheckboxItem checked>
-          With a check
-        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked>Ticked</DropdownMenuCheckboxItem>
         <DropdownMenuItem inset>Inset to match</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

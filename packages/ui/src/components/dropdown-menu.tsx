@@ -1,4 +1,4 @@
-import { CheckIcon, ChevronRightIcon, MinusIcon } from "lucide-react";
+import { ChevronRightIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui";
 import type * as React from "react";
 import {
@@ -16,6 +16,7 @@ import { isModifiedClick } from "../lib/link.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
+import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
 import {
   FilterBox,
   finePointer,
@@ -503,7 +504,7 @@ type MenuIntent = "success" | "warning" | "danger";
 // it is drawn as any other item, as Button's destructive is: the wording
 // carries the verdict.
 const INTENT_LOOK =
-  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:**:text-accent-foreground";
+  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground";
 
 /**
  * An item that is a link (`asChild` around an `a[href]`) goes as a link
@@ -576,14 +577,23 @@ function DropdownMenuItem({
   );
 }
 
+/**
+ * An item ticked on or off: a box before its words, empty while off, the box
+ * a `FilterMenu` row draws under `selection="multiple"`. The box stands in the
+ * icon column, so its words line up with an icon item's.
+ */
 function DropdownMenuCheckboxItem({
   className,
   children,
   checked,
-  inset,
+  inset: _inset,
   intent,
   ...props
 }: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem> & {
+  /**
+   * @deprecated Its words already start where an inset item's do, after its
+   * box; it changes nothing.
+   */
   inset?: boolean;
   /** A status colour, as `DropdownMenuItem`'s `intent`. */
   intent?: MenuIntent;
@@ -593,10 +603,11 @@ function DropdownMenuCheckboxItem({
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      data-inset={inset}
       data-intent={intent}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:pr-2 raymond:pl-6 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        // The highlight's text colour reaches all but the box, which keeps a
+        // Checkbox's own colours on the fill.
+        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         INTENT_LOOK,
         ROW_ICONS,
         className,
@@ -606,19 +617,15 @@ function DropdownMenuCheckboxItem({
       {...row}
       disabled={disabled}
     >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center raymond:right-auto raymond:left-1.5"
-        data-slot="dropdown-menu-checkbox-item-indicator"
-      >
-        {/* Radix shows the indicator for "indeterminate" too, so a mixed
-            item would otherwise wear the same check as a set one. */}
-        <DropdownMenuPrimitive.ItemIndicator>
-          {checked === "indeterminate" ? <MinusIcon /> : <CheckIcon />}
-        </DropdownMenuPrimitive.ItemIndicator>
-      </span>
+      <CheckboxMark state={markOf(checked)} className={ROW_MARK} />
       {children}
     </DropdownMenuPrimitive.CheckboxItem>
   );
+}
+
+function markOf(checked: boolean | "indeterminate" | undefined) {
+  if (checked === "indeterminate") return "indeterminate";
+  return checked ? "checked" : "unchecked";
 }
 
 function DropdownMenuRadioGroup({

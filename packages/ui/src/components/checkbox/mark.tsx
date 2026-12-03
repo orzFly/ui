@@ -21,6 +21,17 @@ export const CHECKBOX_INDICATOR =
   "group grid place-content-center text-current [&>svg]:size-3.5 raymond:size-1.75 raymond:[&>svg]:hidden raymond:bg-no-repeat raymond:data-[state=checked]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M6%200h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z%27/%3E%3C/svg%3E')] raymond:data-[state=indeterminate]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M1%203h5v2H1z%27/%3E%3C/svg%3E')]";
 
 /**
+ * A `CheckboxMark` leading a row marked `group/option`, a `FilterMenu` row
+ * under multiple selection or a `DropdownMenuCheckboxItem`. Under raymond the
+ * box is 13px, and 3px of margin give it an icon's 16px, so an icon row's icon
+ * stands in its column and the names line up. On the highlight's fill the
+ * empty box's input-coloured edge falls under 3:1 in most palettes; the row's
+ * text colour holds it.
+ */
+export const ROW_MARK =
+  "raymond:mr-0.5 raymond:ml-px group-data-highlighted/option:data-[state=unchecked]:border-accent-foreground";
+
+/**
  * A checkbox drawn and not operated: the look of a `Checkbox` in `state`, for
  * a row that is picked as a whole. Hidden from a screen reader, which hears
  * the state from the row.

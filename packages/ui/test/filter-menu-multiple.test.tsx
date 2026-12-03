@@ -8,6 +8,12 @@ import {
 import { createRef, useMemo, useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "../src/components/dropdown-menu.tsx";
+import {
   FilterMenu,
   type FilterMenuHandle,
   type FilterMenuSelectEvent,
@@ -191,6 +197,36 @@ describe("FilterMenu with multiple selection", () => {
     expect(
       create.querySelector("[data-row-state]")?.getAttribute("data-row-state"),
     ).toBe("none");
+  });
+
+  it("ticks a row with DropdownMenuCheckboxItem's box, in each state", async () => {
+    const menu = render(
+      <DropdownMenu open>
+        <DropdownMenuTrigger>Tags</DropdownMenuTrigger>
+        <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked>bug</DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked="indeterminate">
+            docs
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuCheckboxItem checked={false}>
+            ui
+          </DropdownMenuCheckboxItem>
+        </DropdownMenuContent>
+      </DropdownMenu>,
+    );
+    await menu.findByRole("menuitemcheckbox", { name: "ui" });
+    const boxes = (role: string) =>
+      ["bug", "docs", "ui"].map(
+        (name) =>
+          screen
+            .getByRole(role, { name })
+            .querySelector("[data-slot=checkbox-mark]")?.outerHTML,
+      );
+    const expected = boxes("menuitemcheckbox");
+    menu.unmount();
+    render(<Harness />);
+    open();
+    expect(boxes("option")).toEqual(expected);
   });
 
   it("picks on a click or Enter, staying open with the query, the highlight and the focus", () => {

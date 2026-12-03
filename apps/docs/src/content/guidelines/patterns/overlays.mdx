@@ -77,6 +77,21 @@ submenu and leaves the menu open. Press **Touch** above the preview: the box now
 so the on-screen keyboard does not rise over the projects. On a phone the submenu takes the place
 of the menu's sheet, its box under the title bar, and the sheet sits on the keyboard once it rises.
 
+## Ticks and picks
+
+A menu that ticks marks each item with a box before its words, empty while it is off: a
+`DropdownMenuCheckboxItem` and a `FilterMenu` row under `selection="multiple"` draw the same box,
+with a dash in it for what is on only some of what is picked. A menu that picks one marks the pick
+with a check at the end of its row: a `DropdownMenuRadioItem`, and a `FilterMenu` row under single
+selection. So a menu that ticks says so before anything in it is ticked, and an item that toggles,
+**Watch**, reads apart from one that acts, **Copy link**, beside it.
+
+A short set the app fixes, such as Mail's few labels or a release's tags, is a `DropdownMenu` of
+check items; prevent each item's `onSelect` and the menu stays open for the next tick. One that is
+long, or grows with people's own data, such as a project's labels or its people, is a `FilterMenu`
+with `selection="multiple"`, which adds a box to filter it
+([Choosing a control](/guidelines/patterns/choosing-a-control/)). Either way the rows tick alike.
+
 ## Do and don't
 
 <DoDont>

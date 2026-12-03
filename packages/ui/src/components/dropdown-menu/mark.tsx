@@ -27,7 +27,7 @@ export function MarkPlace({
 
 /**
  * The mark of the one chosen of several: a check, and under raymond a
- * bullet, the check staying with an item that is ticked on its own.
+ * bullet, as Windows marks a radio item.
  */
 export function ChoiceMark() {
   return (

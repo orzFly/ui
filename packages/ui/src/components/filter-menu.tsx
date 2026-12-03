@@ -24,7 +24,7 @@ import {
 import { usePointerHold } from "../hooks/use-pointer-hold.ts";
 import { isModifiedClick } from "../lib/link.ts";
 import { cn } from "../lib/utils.ts";
-import { CheckboxMark } from "./checkbox/mark.tsx";
+import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
 import {
   FilterBox,
   finePointer,
@@ -476,16 +476,6 @@ const KEY_GUTTER_CHECK = "right-7 touch:right-9.5";
 const INLINE_INDENT = "pl-7";
 
 /**
- * A row's box under multiple selection. Under raymond the box is 13px, and
- * 3px of margin give it an icon's 16px, so an action row's icon stands in its
- * column and the names line up. On the highlight's fill the empty box's
- * input-coloured edge falls under 3:1 in most palettes; the row's text
- * colour holds it.
- */
-const BOX_CLASS =
-  "raymond:mr-0.5 raymond:ml-px group-data-highlighted/option:data-[state=unchecked]:border-accent-foreground";
-
-/**
  * A row's cell under multiple selection. Under raymond a row is as tall as
  * its text, 21px: with less padding a 16px icon, an action row's, no longer
  * makes its row taller than a 13px box does.
@@ -925,7 +915,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   /** The box a row wears before its content under multiple selection. */
   const boxOf = (pick: Pick) =>
     multiple && pick !== null ? (
-      <CheckboxMark state={BOX_STATE[pick]} className={BOX_CLASS} />
+      <CheckboxMark state={BOX_STATE[pick]} className={ROW_MARK} />
     ) : null;
   // Under multiple selection the state is the row's own, and aria-selected,
   // which a single one's highlight carries, would say it twice.

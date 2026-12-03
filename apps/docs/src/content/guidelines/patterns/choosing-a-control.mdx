@@ -13,6 +13,7 @@ export const meta = {
     "ui/Primitives/Toggle",
     "ui/Primitives/Select",
     "ui/FilterMenu",
+    "ui/Primitives/DropdownMenu",
     "ui/Primitives/NumberInput",
     "ui/Primitives/Slider",
     "ui/Primitives/Meter",
@@ -82,6 +83,7 @@ one, and the box above them turns partly checked; press it to select none.
 | One of a few icon toggles in a toolbar: an alignment | Immediately | `ToolbarGroup` with `selection="single"` |
 | Any number of tags or filters over a list, each on or off | Immediately | `Toggle`s, side by side |
 | Exactly one of a list too long to scan, or one that grows with people's own data: a task, a person, a label | Either | `FilterMenu`, behind a button that shows the pick |
+| Any number of a short set the app fixes, from a menu: a release's tags, a view's options | Immediately, each pick | `DropdownMenuCheckboxItem`s in a `DropdownMenu` |
 | Any number of a list too long to scan, or one that grows with people's own data: labels, assignees | Immediately, each pick | `FilterMenu` with `selection="multiple"` |
 | A number people know exactly: a count, a port, a font size | Either | `NumberInput` |
 | A value along a range, where the exact number matters less than the feel | Either | `Slider` |
@@ -157,6 +159,10 @@ them, the next takes it off all of them, and the one after puts it back on just 
 picked first as the menu opens and as the query changes, never as a row is picked, so nothing moves
 under the pointer. A row that does
 something rather than being one of the choices, `Create “…”`, is an `action`: it takes no box.
+
+A `DropdownMenuCheckboxItem` ticks with the same box, so a short set in a `DropdownMenu` and a long
+one in a `FilterMenu` read alike, and the list's length decides between them, not the look
+([Overlays](/guidelines/patterns/overlays/#ticks-and-picks)).
 
 <Example of={FontSizeNumberInput} />
 

@@ -117,11 +117,14 @@ describe("DropdownMenuTrigger disabled by its element", () => {
 });
 
 describe("DropdownMenuCheckboxItem", () => {
-  it("draws a minus, not a check, for a mixed item", async () => {
+  it("leads with a box, empty, ticked or partly ticked as the item is", async () => {
     const view = render(
       <DropdownMenu defaultOpen>
         <DropdownMenuTrigger>Labels</DropdownMenuTrigger>
         <DropdownMenuContent>
+          <DropdownMenuCheckboxItem checked={false}>
+            ci
+          </DropdownMenuCheckboxItem>
           <DropdownMenuCheckboxItem checked="indeterminate">
             bug
           </DropdownMenuCheckboxItem>
@@ -129,11 +132,23 @@ describe("DropdownMenuCheckboxItem", () => {
         </DropdownMenuContent>
       </DropdownMenu>,
     );
-    const mixed = await view.findByRole("menuitemcheckbox", { name: "bug" });
-    const set = view.getByRole("menuitemcheckbox", { name: "docs" });
-    expect(mixed.querySelector(".lucide-minus")).not.toBeNull();
-    expect(mixed.querySelector(".lucide-check")).toBeNull();
-    expect(set.querySelector(".lucide-check")).not.toBeNull();
+    await view.findByRole("menuitemcheckbox", { name: "docs" });
+    const states = ["ci", "bug", "docs"].map((name) => {
+      const item = view.getByRole("menuitemcheckbox", { name });
+      const box = item.firstElementChild;
+      expect(box?.getAttribute("data-slot")).toBe("checkbox-mark");
+      // Drawn, not operated: a screen reader hears the item.
+      expect(box?.getAttribute("aria-hidden")).toBe("true");
+      return [
+        item.getAttribute("aria-checked"),
+        box?.getAttribute("data-state"),
+      ];
+    });
+    expect(states).toEqual([
+      ["false", "unchecked"],
+      ["mixed", "indeterminate"],
+      ["true", "checked"],
+    ]);
   });
 });
 
