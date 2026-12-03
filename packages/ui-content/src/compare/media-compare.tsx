@@ -685,8 +685,8 @@ function Overlay({
           clips below, in every mode, so a change of mode moves nothing.
           With a side shown alone it sticks to the scroller's bottom while
           the stage is in view, on the comparison's ground, so its toggles
-          are at hand all down a tall picture; stuck, a hairline sets it
-          over the picture. */}
+          are at hand all down a tall picture; stuck, a rule in the border's
+          colour sets it over the picture. */}
       <div
         ref={setRow}
         data-mode={mode}
@@ -695,7 +695,7 @@ function Overlay({
           "mx-auto flex flex-wrap items-center gap-x-3 gap-y-1 pt-2.5 text-muted-foreground text-ui-sm touch:min-h-touch",
           drawn === "onion" ? "justify-center" : "justify-between",
           alone &&
-            "sticky bottom-[-1px] z-4 bg-background pb-2.5 data-stuck:shadow-[0_-1px_0_var(--border)]",
+            "sticky bottom-[-1px] z-4 bg-background pb-2.5 data-stuck:before:absolute data-stuck:before:inset-x-0 data-stuck:before:-top-px data-stuck:before:h-px data-stuck:before:bg-border data-stuck:before:content-['']",
         )}
         style={{ maxWidth: stageWidth }}
       >
