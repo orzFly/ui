@@ -262,7 +262,8 @@ file per route.
   `/ui/` and fails on any URL that escapes the prefix.
 - A page renders on the server first, so nothing reads `window` or `matchMedia` while it renders
   outside `ClientOnly` (`src/hydrated.tsx`); the dev server renders on the server too, so a
-  hydration mismatch shows up in `dev`.
+  hydration mismatch shows up in `dev`, and `test/hydration.test.tsx` renders every page as the
+  prerender does, hydrates each as a page opened afresh, and fails on a mismatch.
 - `pnpm build` builds the docs app after Storybook, which it copies. `?path=` links written for
   Storybook when it sat at the site root are redirected to `storybook/`.
 - A build shares its machine. Each of the site's two Vite builds runs in a process of its own,
