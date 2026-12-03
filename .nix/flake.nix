@@ -22,6 +22,7 @@
               pkgs.nixpkgs-fmt
               pkgs.nodejs_22
               pkgs.pnpm
+              (pkgs.python3.withPackages (ps: [ ps.fonttools ps.brotli ]))
             ];
           }];
         };

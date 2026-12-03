@@ -9,7 +9,7 @@ CSS v4. The theme data itself lives in `@orz/themes`.
 ```bash
 pnpm add @orz/ui @orz/query @orz/themes lucide-react radix-ui react react-dom sonner
 # only for @orz/ui/fonts.css:
-pnpm add @fontsource-variable/noto-sans @fontsource-variable/noto-sans-mono
+pnpm add @fontsource-variable/noto-sans
 # only for @orz/ui/hooks/use-overlay-scrollbars:
 pnpm add overlayscrollbars
 ```
@@ -53,19 +53,25 @@ heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`),
 sizes, fonts, the focus ring and overlay motion. Their values are the default style's. Its shadows
 are mixed from the page's `--background`, so they take the theme's hue.
 
-`--font-ui` and `--font-mono` name Noto Sans and Noto Sans Mono first, then the system's faces.
-`styles.css` loads neither; to draw them, install the two fontsource packages from the install
-block above and import `fonts.css` beside `styles.css`:
+`--font-ui` and `--font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
+system's faces. `styles.css` loads neither; to draw them, import `fonts.css` beside `styles.css`,
+and install the optional fontsource package from the install block above for the scripts
+Atkinson does not draw:
 
 ```css
 @import "@orz/ui/fonts.css";
 ```
 
-`fonts.css` loads Noto Sans and Noto Sans Mono for Latin, Greek, Cyrillic and Vietnamese, and Noto
-Sans for Devanagari too. A browser fetches a script's file only when a page draws its characters.
-Chinese, Japanese and Korean text takes the face its `lang` names from the system, or from a font
-your app loads. An app with fonts of its own sets `--font-ui` and `--font-mono` and skips
-`fonts.css`, and then installs and bundles none of Noto's files.
+`fonts.css` loads Atkinson Hyperlegible Next for Latin, Noto Sans for Cyrillic, Devanagari,
+Greek and Vietnamese, and OpenMono for monospace Cyrillic, Greek, Latin and Vietnamese. Its
+Atkinson is the library's own build: what Atkinson lacks of Latin, such as ĉ, ḍ, ŋ and IPA, is
+filled in from Noto Sans, scaled and weighted to match, and its arrows are drawn to its own
+stroke. OpenMono draws every symbol one cell wide and no ligatures, and both faces slash the zero
+the same way. A browser fetches a script's file only when a page draws its characters. Chinese,
+Japanese and Korean text takes the face its `lang` names from the system, or from a font your
+app loads. An app with fonts of its own sets `--font-ui` and `--font-mono` and skips
+`fonts.css`, and then bundles none of these files. The font files are under the SIL Open Font
+License 1.1, whose texts sit beside them in `fonts/`.
 
 `useOverlayScrollbars` needs the library's own stylesheet, which you import yourself, before or
 after `styles.css`: `@import "overlayscrollbars/overlayscrollbars.css";`. Its bars wear the
@@ -774,7 +780,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `portal-container`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils` |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `useStyle`, `themePaintGuardScript`, `themePaintCookieStyle`, `themePaintCookieRootAttributes`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
-| `@orz/ui/fonts.css` | Noto Sans and Noto Sans Mono, the faces `--font-ui` and `--font-mono` name first |
+| `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
 | `@orz/ui/styles/<name>.css` | `raymond` |
 

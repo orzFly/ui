@@ -11,6 +11,7 @@
       "**",
       "!**/flake.lock",
       "!**/vendor",
+      "!packages/ui/fonts",
       "!apps/docs/public/demos"
     ]
   },

@@ -33,10 +33,7 @@ describe("install", () => {
   it("puts an optional peer under the entry points that import it", () => {
     expect(install("@orz/ui").optional).toEqual([
       {
-        packages: [
-          "@fontsource-variable/noto-sans",
-          "@fontsource-variable/noto-sans-mono",
-        ],
+        packages: ["@fontsource-variable/noto-sans"],
         for: ["@orz/ui/fonts.css"],
       },
       {

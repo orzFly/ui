@@ -5,6 +5,7 @@
 /.opencode/
 
 node_modules/
+__pycache__/
 dist/
 *.tsbuildinfo
 /.tmp/

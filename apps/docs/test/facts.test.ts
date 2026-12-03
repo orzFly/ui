@@ -217,30 +217,39 @@ describe("color", () => {
 
 describe("fonts", () => {
   const require = createRequire(import.meta.url);
-  /** The scripts a face's wght.css covers, an `-ext` subset counted as its script. */
-  const scripts = (face: string) =>
-    new Set(
-      [
-        ...readFileSync(
-          require.resolve(`@fontsource-variable/${face}/wght.css`),
-          "utf8",
-        ).matchAll(
-          new RegExp(`/\\* ${face}-([a-z]+)(?:-ext)?-wght-normal`, "g"),
-        ),
-      ].map(
-        ([, script = ""]) =>
-          `${script.charAt(0).toUpperCase()}${script.slice(1)}`,
-      ),
+  const titled = (script: string) =>
+    `${script.charAt(0).toUpperCase()}${script.slice(1)}`;
+  /** The subsets a stylesheet's rules are named for, in the comment before each. */
+  const subsets = (css: string, pattern: RegExp) =>
+    [...readFileSync(css, "utf8").matchAll(pattern)].map(
+      ([, subset = ""]) => subset,
     );
+  /** A subset's script: an `-ext` one counted as its script. */
+  const script = (subset: string) => titled(subset.replace(/-ext$/, ""));
+  const FONTS = "packages/ui/fonts";
+  const atkinson = subsets(
+    new URL(
+      `../../../${FONTS}/atkinson-hyperlegible-next-ui.css`,
+      import.meta.url,
+    ).pathname,
+    /\/\* atkinson-hyperlegible-next-ui-([a-z-]+)-(?:normal|italic) \*\//g,
+  );
+  const noto = subsets(
+    require.resolve("@fontsource-variable/noto-sans/wght.css"),
+    /\/\* noto-sans-([a-z-]+)-wght-normal \*\//g,
+  );
+  const openmono = subsets(
+    new URL(`../../../${FONTS}/openmono.css`, import.meta.url).pathname,
+    /\/\* openmono-([a-z-]+)-\d+-(?:normal|italic) \*\//g,
+  );
   const listed = (text = "") => text.split(/, | and /).sort();
-  const sans = scripts("noto-sans");
-  const mono = scripts("noto-sans-mono");
-  const both = [...sans].filter((script) => mono.has(script)).sort();
-  const sansOnly = [...sans].filter((script) => !mono.has(script)).sort();
 
-  it("covers no script in the mono face that the sans face lacks", () => {
-    expect(sans.size).toBeGreaterThan(0);
-    expect([...mono].filter((script) => !sans.has(script))).toEqual([]);
+  it("draws Latin in Atkinson alone, its three files all Latin", () => {
+    expect([...new Set(atkinson)].sort()).toEqual([
+      "latin",
+      "latin-ext",
+      "rare",
+    ]);
   });
 
   it.each([
@@ -248,13 +257,34 @@ describe("fonts", () => {
     "apps/docs/src/content/start.mdx",
     "apps/docs/src/content/guidelines/foundations/typography.mdx",
   ])("%s names the scripts fonts.css covers", (path) => {
-    const [, shared, own] =
+    const [, sans, fallback, mono] =
       read(path)
         .replace(/\s+/g, " ")
         .match(
-          /loads Noto Sans and Noto Sans Mono for ([^;.]+?), and Noto Sans for ([^;.]+?) too/,
+          /loads Atkinson Hyperlegible Next for ([^;.]+?), Noto Sans for ([^;.]+?), and OpenMono for monospace ([^;.]+?)\./,
         ) ?? [];
-    expect([listed(shared), listed(own)]).toEqual([both, sansOnly]);
+    const own = ["Latin"];
+    // OpenMono's symbol files (arrows, box, …) are no script.
+    const scripts = (names: string[]) =>
+      [...new Set(names.filter((n) => noto.includes(n)).map(script))].sort();
+    expect([listed(sans), listed(fallback), listed(mono)]).toEqual([
+      own,
+      scripts(noto).filter((s) => !own.includes(s)),
+      scripts(openmono),
+    ]);
+  });
+
+  it("gives the Typography page the size Atkinson is drawn at", () => {
+    const css = read(`${FONTS}/atkinson-hyperlegible-next-ui.css`);
+    const sizes = new Set(
+      [...css.matchAll(/size-adjust: ([\d.]+%);/g)].map(([, size]) => size),
+    );
+    expect(sizes.size).toBe(1);
+    expect(
+      read(
+        "apps/docs/src/content/guidelines/foundations/typography.mdx",
+      ).replace(/\s+/g, " "),
+    ).toContain(`It is set at ${[...sizes][0]},`);
   });
 });
 

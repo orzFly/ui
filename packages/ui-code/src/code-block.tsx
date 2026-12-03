@@ -357,11 +357,6 @@ export function usePierreSyntaxTheme(): SyntaxTheme | null {
   return loaded ? theme : null;
 }
 
-// pierre's own font stack, not the page's monospace, which resolves to a
-// different face and would shift every glyph when pierre lands.
-const PIERRE_FONT_FAMILY =
-  'var(--diffs-font-family, "SF Mono", Monaco, Consolas, "Ubuntu Mono", "Liberation Mono", "Courier New", monospace)';
-
 // `.markdown-body pre` and `code`, which a fence sits inside, draw a grey box,
 // padding and smaller type that pierre never draws; each class here beats them.
 const PLAIN_PRE =
@@ -385,8 +380,9 @@ function wrappedLines(contents: string): ReactNode {
  * shows until pierre has drawn, and for good when it cannot. Anything else
  * jumps when the highlighting arrives (UI-227). So, as pierre: its 8px layout
  * margin, left unpainted, then its background (`diffs-container`'s, in
- * styles.css) with 8px above and below the lines; its font at 13px on 20px
- * lines with tabs two wide, or what pierre's `--diffs-*` properties make them;
+ * styles.css) with 8px above and below the lines; the page's monospace, which
+ * styles.css hands pierre too, at 13px on 20px lines with tabs two wide, or
+ * what pierre's `--diffs-*` properties make them;
  * 1ch either side of a line. A snippet wraps, hanging each line's continuation
  * rows as pierre does; a file scrolls sideways beside its line numbers, which
  * take pierre's gutter: 2ch before, at least 3ch wide, 1ch and its 2px rule
@@ -404,10 +400,7 @@ export function PlainCodeFallback({
 }) {
   return (
     <div className={className}>
-      <div
-        className="my-2 flex bg-(--plain-code-bg) py-2 text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [--plain-code-bg:var(--background)] [tab-size:var(--diffs-tab-size,2)] raymond:[--plain-code-bg:var(--window)]"
-        style={{ fontFamily: PIERRE_FONT_FAMILY }}
-      >
+      <div className="my-2 flex bg-(--plain-code-bg) py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [--plain-code-bg:var(--background)] [tab-size:var(--diffs-tab-size,2)] raymond:[--plain-code-bg:var(--window)]">
         {lineNumbers && (
           <pre
             aria-hidden

@@ -38,37 +38,37 @@ colors:
   tag-gray: "#5f5f5e"
 typography:
   title:
-    fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.9375rem"
     fontWeight: 500
     lineHeight: "1.375rem"
   body:
-    fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: "1.25rem"
   body-sm:
-    fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1.125rem"
   module-title:
-    fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
   block-name:
-    fontFamily: "Noto Sans Mono Variable, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
   label:
-    fontFamily: "Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: "1rem"
   data:
-    fontFamily: "Noto Sans Mono Variable, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 400
 rounded:
@@ -344,10 +344,10 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 
 ## Typography
 
-**Body Font:** Noto Sans Variable (with ui-sans-serif, system-ui, sans-serif)
-**Mono Font:** Noto Sans Mono Variable (with ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)
+**Body Font:** Atkinson Hyperlegible Next UI, then Noto Sans Variable (with ui-sans-serif, system-ui, sans-serif)
+**Mono Font:** OpenMono (with ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)
 
-**Character:** One humanist sans at small sizes, set dense; hierarchy comes from weight, not size. CJK text takes its own language's face (Noto Sans SC/TC/JP/KR, then the system's) by `:lang()`.
+**Character:** A sans drawn for legibility at small sizes, set dense; hierarchy comes from weight, not size. Atkinson Hyperlegible Next makes the letters a glance confuses differ (0 and O, I, l and 1) and is set at 105%, where it stands as tall and runs as wide as the sizes around it were measured for; the Latin it lacks (ĉ, ḍ, ŋ, IPA) is Noto Sans's, scaled and weighted into the same face, and Noto Sans draws Greek, Cyrillic and Vietnamese. OpenMono draws every symbol one cell wide and no ligatures. Both slash the zero the same way, top left to bottom right. CJK text takes its own language's face (Noto Sans SC/TC/JP/KR or Noto Sans CJK, then the system's) by `:lang()`, after the style's own Latin face.
 
 ### Hierarchy
 - **Title** (500, 15px, 22px): dialog and sheet titles.

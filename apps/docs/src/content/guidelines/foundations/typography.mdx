@@ -56,15 +56,25 @@ colour once it is pressed.
 
 ## Family
 
-`--font-ui` is Noto Sans and `--font-mono` Noto Sans Mono, then the system's faces. `styles.css`
-leaves the fonts out so an app with its own pays nothing for them; `@orz/ui/fonts.css` loads Noto
-Sans and Noto Sans Mono for Latin, Greek, Cyrillic and Vietnamese, and Noto Sans for Devanagari
-too. A browser fetches a script's file only when a page draws its characters. Chinese, Japanese and
-Korean come from the page's language: `lang="zh-Hans"` names Noto Sans SC, then PingFang SC and
-Microsoft YaHei, `ja` Noto Sans JP, then Hiragino Sans and Yu Gothic, and so on. None of those is
-shipped, so the system's, or one your app loads, draws them; one family for every language would
-draw Chinese with Japanese glyph shapes. `font-sans` and `--font-heading` are the same family;
-override `--font-heading` only if your app has a display face.
+`--font-ui` is Atkinson Hyperlegible Next and `--font-mono` OpenMono, then the system's faces.
+Atkinson is drawn for legibility: the letters a glance confuses, 0 and O, I, l and 1, are made to
+differ. It is set at 105%, where its letters stand as tall and run as wide as the sizes and
+spacing around them were measured for. What it lacks of Latin, such as ĉ, ḍ, ŋ and IPA, the
+library's build fills in from Noto Sans, scaled and weighted to match. OpenMono draws every symbol,
+an arrow or a box-drawing line, one cell wide, and no ligatures, so `!==` reads as typed. Both
+slash the zero the same way, top left to bottom right, so a version reads alike in either face and
+neither zero looks like Ø.
+
+`styles.css` leaves the fonts out so an app with its own pays nothing for them; `@orz/ui/fonts.css`
+loads Atkinson Hyperlegible Next for Latin, Noto Sans for Cyrillic, Devanagari, Greek and
+Vietnamese, and OpenMono for monospace Cyrillic, Greek, Latin and Vietnamese. A browser fetches a
+script's file only when a page draws its characters. Chinese, Japanese and Korean come from the
+page's language, after the style's own Latin face: `lang="zh-Hans"` names Noto Sans SC or Noto Sans
+CJK SC, then PingFang SC and Microsoft YaHei, `ja` Noto Sans JP or Noto Sans CJK JP, then Hiragino
+Sans and Yu Gothic, and so on. None of those is shipped, so the system's, or one your app loads,
+draws them; one family for every language would draw Chinese with Japanese glyph shapes.
+`font-sans` and `--font-heading` are the same family; override `--font-heading` only if your app
+has a display face.
 
 ## Weight
 

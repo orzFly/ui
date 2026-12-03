@@ -128,10 +128,18 @@
     --text-display-wide--line-height: 2.125rem;
     --leading-prose: 1.25rem;
     --leading-prose-sm: 1.125rem;
+    /* Tailwind's 65ch, the measure its prose was set to: the default's
+       37em answers the width of that style's zero, not Tahoma's. */
+    --max-width-prose: 65ch;
+    --font-ui-face: Tahoma, "Segoe UI", Verdana;
+    /* Again here, not inherited: the root's --font-ui was worked out from
+       the default style's face. */
     --font-ui:
-      Tahoma, "Segoe UI", Verdana, ui-sans-serif, system-ui, sans-serif,
+      var(--font-ui-face), ui-sans-serif, system-ui, sans-serif,
       "Apple Color Emoji", "Segoe UI Emoji";
-    --font-mono: "Courier New", "Lucida Console", ui-monospace, monospace;
+    /* OpenMono where Courier New is missing (Android, most Linux). */
+    --font-mono:
+      "Courier New", "Lucida Console", "OpenMono", ui-monospace, monospace;
     --font-heading: var(--font-ui);
 
     /* Light from the top left: the face's highlight and light on the lit

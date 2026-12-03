@@ -280,13 +280,19 @@
   /* The line height of a paragraph of prose, and of a smaller one. */
   --leading-prose: 1.75rem;
   --leading-prose-sm: 1.5rem;
+  /* A column of prose: max-w-prose. In em, not Tailwind's 65ch: a ch is the
+     width of a zero, and the default face's slashed zero is wider than its
+     letters, which would let a line run past 75 characters. */
+  --max-width-prose: 37em;
 
+  /* The faces that draw the style's letters, first in --font-ui and in each
+     :lang() stack below, so CJK text keeps the style's Latin. */
+  --font-ui-face: "Atkinson Hyperlegible Next UI", "Noto Sans Variable";
   --font-ui:
-    "Noto Sans Variable", ui-sans-serif, system-ui, sans-serif,
+    var(--font-ui-face), ui-sans-serif, system-ui, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono:
-    "Noto Sans Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas,
-    monospace;
+    "OpenMono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-heading: var(--font-ui);
 
   --color-scrim: color-mix(in oklab, #000 10%, transparent);
@@ -423,6 +429,8 @@
     );
     --leading-prose: --theme(--leading-prose inline);
     --leading-prose-sm: --theme(--leading-prose-sm inline);
+    --max-width-prose: --theme(--max-width-prose inline);
+    --font-ui-face: --theme(--font-ui-face inline);
     --font-ui: --theme(--font-ui inline);
     --font-mono: --theme(--font-mono inline);
     --font-heading: --theme(--font-heading inline);
@@ -561,32 +569,35 @@
 
 /* CJK text takes its own language's face: one face for every language would
    draw Chinese with Japanese glyph shapes. None is shipped; the system's, or
-   the app's own, fills in. A nested [lang] element re-reads the stack, which
-   it would otherwise inherit already resolved. */
+   the app's own, fills in ("Noto Sans CJK" is the name Linux distributions
+   install it under). The style's own faces stay first, read from the
+   nearest root's --font-ui-face, so its Latin holds in a CJK paragraph. A
+   nested [lang] element re-reads the stack, which it would otherwise
+   inherit already resolved. */
 @layer base {
   :lang(zh-Hans),
   :lang(zh-CN),
   :lang(zh-SG) {
     --font-ui:
-      "Noto Sans Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei",
-      ui-sans-serif, sans-serif;
+      var(--font-ui-face), "Noto Sans SC", "Noto Sans CJK SC", "PingFang SC",
+      "Microsoft YaHei", ui-sans-serif, sans-serif;
   }
   :lang(zh-Hant),
   :lang(zh-TW),
   :lang(zh-HK) {
     --font-ui:
-      "Noto Sans Variable", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei",
-      ui-sans-serif, sans-serif;
+      var(--font-ui-face), "Noto Sans TC", "Noto Sans CJK TC", "PingFang TC",
+      "Microsoft JhengHei", ui-sans-serif, sans-serif;
   }
   :lang(ja) {
     --font-ui:
-      "Noto Sans Variable", "Noto Sans JP", "Hiragino Sans", "Yu Gothic",
-      ui-sans-serif, sans-serif;
+      var(--font-ui-face), "Noto Sans JP", "Noto Sans CJK JP", "Hiragino Sans",
+      "Yu Gothic", ui-sans-serif, sans-serif;
   }
   :lang(ko) {
     --font-ui:
-      "Noto Sans Variable", "Noto Sans KR", "Apple SD Gothic Neo",
-      "Malgun Gothic", ui-sans-serif, sans-serif;
+      var(--font-ui-face), "Noto Sans KR", "Noto Sans CJK KR",
+      "Apple SD Gothic Neo", "Malgun Gothic", ui-sans-serif, sans-serif;
   }
   :where(body [lang]) {
     font-family: var(--font-ui);

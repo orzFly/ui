@@ -19,6 +19,13 @@ diffs-container {
   --diffs-dark-bg: var(--background);
   --diffs-light: var(--foreground);
   --diffs-dark: var(--foreground);
+  /* The page's faces, not pierre's own stacks: code reads in the monospace
+     of the terminal and the inline code beside it, and in the face the
+     plain text before pierre lands is drawn in (PlainCodeFallback), so
+     nothing shifts when it does. Its separators' "N unmodified lines" take
+     the UI face. */
+  --diffs-font-family: var(--font-mono);
+  --diffs-header-font-family: var(--font-ui);
   /* The variant rather than `.dark diffs-container`, which a light root of
      its own inside a dark page would still match. */
   @variant dark {

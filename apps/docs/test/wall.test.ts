@@ -23,6 +23,7 @@ import {
   cssUrls,
   dropShadows,
   escapeXml,
+  fontWeights,
   pageScript,
   rootSelector,
   scopeShadowSelector,
@@ -283,6 +284,14 @@ describe("wall-page", () => {
     expect(viewportUnits("inline-size: 10vmin", 390, 844)).toBe(
       "inline-size: 39px",
     );
+  });
+
+  it("reads a face's weight as the range it covers", () => {
+    expect(fontWeights("400")).toEqual([400, 400]);
+    expect(fontWeights("200 800")).toEqual([200, 800]);
+    expect(fontWeights("normal")).toEqual([400, 400]);
+    expect(fontWeights("bold")).toEqual([700, 700]);
+    expect(fontWeights("")).toEqual([1, 1000]);
   });
 
   it("puts :root on the page's <html> as well", () => {

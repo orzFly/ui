@@ -316,7 +316,8 @@ describe("CodeBlock highlighting failures", () => {
     const lines = pre?.parentElement;
     expect(lines?.className).not.toContain("bg-muted");
     expect(lines?.className).toContain("--diffs-font-size");
-    expect(lines?.style.fontFamily).toContain("--diffs-font-family");
+    // The page's monospace, which styles.css hands pierre (pierre-font.test.ts).
+    expect(lines?.className).toContain("font-mono");
   });
 
   it("stands in for a file with pierre's line numbers beside its text", async () => {

@@ -12,7 +12,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",
     "entry-size": "node scripts/entry-size.ts",
-    "visual": "node scripts/visual-check.ts"
+    "visual": "node scripts/visual-check.ts",
+    "fonts": "python3 scripts/fonts/build.py"
   },
   "packageManager": "pnpm@10.28.0",
   "devDependencies": {

@@ -51,7 +51,7 @@ const twMerge = extendTailwindMerge({
         "display-wide",
       ],
       leading: ["prose", "prose-sm"],
-      font: ["ui"],
+      font: ["ui", "ui-face"],
       shadow: [
         "raised",
         "sunken",

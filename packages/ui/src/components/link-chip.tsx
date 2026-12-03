@@ -85,10 +85,10 @@ export const RICH_CHIP_LABEL = "";
  *
  * Boxed, it drops RICH_CHIP_SKIN's `py-px`: an inline box paints its
  * background and border around the font's ascent and descent (about 1.36em in
- * Noto Sans), not its line height, so the border alone draws it as tall as a
- * one-line chip, and the padding would have a piece overlap the one on the
- * line above. Nothing here makes the line taller: an inline box's padding and
- * border never do.
+ * the UI face fonts.css loads), not its line height, so the border alone draws
+ * it as tall as a one-line chip, and the padding would have a piece overlap
+ * the one on the line above. Nothing here makes the line taller: an inline
+ * box's padding and border never do.
  *
  * No `overflow-wrap`: a word wider than the column breaks or overflows inside
  * the chip as it would outside it.
