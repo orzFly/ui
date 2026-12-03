@@ -2,6 +2,7 @@ import { file } from "@orz/fixtures/files.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
+import { TextLink } from "@orz/ui/components/text-link";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import {
   type AttachmentItem,
@@ -27,6 +28,16 @@ const LISTED: AttachmentItem[] = [
   key: name,
   createdAt: `2026-09-01T0${i}:15:00Z`,
 }));
+
+// Nine: one past the frame's fold, which a card never makes.
+const CARDED: AttachmentItem[] = [
+  ...LISTED,
+  {
+    ...file("series.patch"),
+    key: "series.patch",
+    createdAt: "2026-09-01T09:15:00Z",
+  },
+];
 
 const ACTIONS_SNIPPET = `import { AttachmentList } from "@orz/ui-content/attachment";
 
@@ -246,6 +257,90 @@ export const ListActions: Story = {
           </ToolbarButton>
         )}
       />
+    );
+  },
+};
+
+/**
+ * `variant="card"` stands the list on the page's ground as a card, closed to its header, which
+ * names the files in one line. The whole header but `listActions` opens it, onto every file.
+ */
+export const Card: Story = {
+  args: { items: CARDED, variant: "card", open: false },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    return (
+      <AttachmentList
+        {...args}
+        onOpenChange={(open) => updateArgs({ open })}
+        listActions={() => (
+          <ToolbarButton>
+            <DownloadIcon />
+            Download all
+          </ToolbarButton>
+        )}
+      />
+    );
+  },
+};
+
+/**
+ * Open, a `selectable` card selects as a frame does: its paperclip selects every file, and the
+ * header turns to the selection's actions. Closing it clears the selection.
+ */
+export const CardSelectable: Story = {
+  args: {
+    items: LISTED.slice(0, 4),
+    variant: "card",
+    open: true,
+    selectable: true,
+    selected: [],
+  },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    return (
+      <AttachmentList
+        {...args}
+        onOpenChange={(open) => updateArgs({ open })}
+        onSelectedChange={(selected) => updateArgs({ selected })}
+        listActions={() => (
+          <ToolbarButton>
+            <DownloadIcon />
+            Download all
+          </ToolbarButton>
+        )}
+        selectionActions={() => (
+          <>
+            <ToolbarButton>
+              <DownloadIcon />
+              Download
+            </ToolbarButton>
+            <ToolbarButton aria-label="Delete">
+              <Trash2Icon />
+            </ToolbarButton>
+          </>
+        )}
+      />
+    );
+  },
+};
+
+/**
+ * A link to the card's `id` opens it: on the page's first frame, when the address changes to it,
+ * and when it is followed again after the reader closed the card.
+ */
+export const CardLinkedTo: Story = {
+  args: { items: CARDED, variant: "card", id: "attachments", open: false },
+  render: function Render(args, context) {
+    const updateArgs = argsUpdater(context);
+    return (
+      <div className="flex flex-col items-start gap-3">
+        <TextLink href="#attachments">All {args.items.length} ↓</TextLink>
+        <AttachmentList
+          {...args}
+          onOpenChange={(open) => updateArgs({ open })}
+        />
+      </div>
     );
   },
 };

@@ -1,19 +1,29 @@
 import { Button } from "@orz/ui/components/button";
+import { Card, CardHeader, CardTitle } from "@orz/ui/components/card";
 import { Checkbox, SelectSlot } from "@orz/ui/components/checkbox";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import { ToolbarItem } from "@orz/ui/components/toolbar";
+import { Toolbar, ToolbarItem } from "@orz/ui/components/toolbar";
 import { type Selection, useSelection } from "@orz/ui/hooks/use-selection";
 import { useSweepSelect } from "@orz/ui/hooks/use-sweep-select";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ChevronDownIcon,
+  ChevronRightIcon,
   ChevronUpIcon,
   DownloadIcon,
   PaperclipIcon,
 } from "lucide-react";
-import { type ReactNode, useId, useMemo, useState } from "react";
+import {
+  type ReactNode,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { formatSize, isImageFile } from "../file-kind.ts";
 import { fileIcon } from "./icon.ts";
 import {
@@ -37,11 +47,30 @@ export type AttachmentListProps = {
   actions?: (item: AttachmentItem) => ReactNode;
   /** Default "Attachments". */
   title?: ReactNode;
-  /** The section's id, for links that jump to it. */
+  /**
+   * The list's id, for links that jump to it. A card opens when the page's address comes to
+   * name it: on its first frame, on `hashchange`, and on a click on a link to it on this page.
+   */
   id?: string;
   /**
+   * Where the list stands. `"frame"`, the default, is a block in a surface's flow under a grey
+   * lid. `"card"` is a module on the page's ground: a `Card` whose header, all of it but
+   * `listActions`, opens and closes it, and which names its files on that one line while
+   * closed. A card never folds; open, it lists every file.
+   */
+  variant?: "frame" | "card";
+  /** A card's open state, when the app holds it. */
+  open?: boolean;
+  /** Whether a card starts open. Default false. */
+  defaultOpen?: boolean;
+  /**
+   * Called as a card opens or closes. Closing it clears its selection, however it closes, so a
+   * closed card holds none.
+   */
+  onOpenChange?: (open: boolean) => void;
+  /**
    * Whether a long list folds to its newest five. Default true; false keeps every row on screen,
-   * for a list whose order is the point (a patch series' numbered files).
+   * for a list whose order is the point (a patch series' numbered files). A card never folds.
    */
   fold?: boolean;
   /**
@@ -70,7 +99,7 @@ export type AttachmentListProps = {
    * The actions on every file, at the end of the header while none is selected: `ToolbarButton`s,
    * a Download all. Selecting a file swaps them for `selectionActions`. Return the toolbar's
    * parts themselves (a fragment of them, say), in no element of their own, so a narrow header
-   * of a `selectable` list can move them into its ⋯.
+   * of a `selectable` list or of a card can move them into its ⋯. A card shows them closed too.
    */
   listActions?: (items: AttachmentItem[]) => ReactNode;
   className?: string;
@@ -285,6 +314,86 @@ function AttachmentThumbnail({
   );
 }
 
+/** Whether `hash`, a URL's `#…`, names the element whose id is `id`. */
+function namesId(hash: string, id: string): boolean {
+  const name = hash.slice(1);
+  if (name === id) return true;
+  try {
+    return decodeURIComponent(name) === id;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Calls `onNamed` each time the page's address comes to name `id`: on the
+ * first frame, on `hashchange`, and on a plain click on a link to it on this
+ * page. That click scrolls to the element again but changes no hash, so
+ * `hashchange` alone would leave a card the reader had closed shut under the
+ * link that just took them to it.
+ */
+function useOpenOnHash(id: string | undefined, onNamed: () => void) {
+  const latest = useRef(onNamed);
+  useLayoutEffect(() => {
+    latest.current = onNamed;
+  });
+  useLayoutEffect(() => {
+    if (id === undefined) return;
+    if (namesId(location.hash, id)) latest.current();
+    const onHashChange = () => {
+      if (namesId(location.hash, id)) latest.current();
+    };
+    // Whatever handled the click before still took the reader there: a
+    // router's link calls preventDefault and moves the address itself.
+    const onClick = (event: MouseEvent) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const link =
+        event.target instanceof Element
+          ? event.target.closest("a[href]")
+          : null;
+      if (
+        link instanceof HTMLAnchorElement &&
+        (link.target === "" || link.target === "_self") &&
+        link.origin === location.origin &&
+        link.pathname === location.pathname &&
+        link.search === location.search &&
+        namesId(link.hash, id)
+      ) {
+        latest.current();
+      }
+    };
+    window.addEventListener("hashchange", onHashChange);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHashChange);
+      document.removeEventListener("click", onClick);
+    };
+  }, [id]);
+}
+
+// Under raymond the header is the group box's legend, as a card's is. The
+// toggle and the bar mask the frame running through them in the card's face,
+// whatever gaps the bar leaves between its parts at a pointer's sizes, and
+// the frame's line is drawn again where the bar has room to spare: after the
+// words, and in a spacer. Drawn over the header's whole height, at the
+// middle the card's frame runs through.
+const LEGEND_RULE =
+  "raymond:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
+
+// A card's header is a toolbar laid over its toggle: the toggle's hit area
+// covers the header, and the bar lets every press through to it but on its
+// commands.
+const CARD_BAR =
+  "pointer-events-none relative z-1 min-w-0 flex-1 p-0 raymond:bg-card [&_:is(a,button,input,label,select,textarea,[tabindex])]:pointer-events-auto raymond:**:data-[slot=toolbar-spacer]:self-stretch raymond:**:data-[slot=toolbar-spacer]:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
+
 /**
  * A list of files. Every row with an address is a real link (so copy-link and
  * middle-click keep working), pointing at the provider's `viewHref` — hence
@@ -299,6 +408,10 @@ export function AttachmentList({
   actions,
   title = "Attachments",
   id,
+  variant = "frame",
+  open,
+  defaultOpen = false,
+  onOpenChange,
   fold = true,
   thumbnails = false,
   selectable = false,
@@ -309,8 +422,17 @@ export function AttachmentList({
   listActions,
   className,
 }: AttachmentListProps) {
+  const card = variant === "card";
   // Not persisted anywhere: expanding is "show me now", not a preference.
   const [expanded, setExpanded] = useState(false);
+  const [openState, setOpenState] = useState(defaultOpen);
+  const isOpen = !card || (open ?? openState);
+  const setOpen = (next: boolean) => {
+    if (open === undefined) setOpenState(next);
+    onOpenChange?.(next);
+  };
+  const bodyId = useId();
+  const summaryId = useId();
   const keys = useMemo(() => items.map((item) => item.key), [items]);
   const selectionState = useSelection(keys, {
     selected,
@@ -329,6 +451,16 @@ export function AttachmentList({
     paint: selectionState.paint,
     parse: (raw) => keyOf.get(raw) ?? raw,
   });
+  useOpenOnHash(card ? id : undefined, () => {
+    if (!isOpen) setOpen(true);
+  });
+  // A closed card shows no rows, so it holds no selection the reader cannot
+  // see, however it came to close.
+  const anySelected = selectionState.selected.length > 0;
+  const clearSelection = selectionState.clear;
+  useEffect(() => {
+    if (!isOpen && anySelected) clearSelection();
+  }, [isOpen, anySelected, clearSelection]);
   if (items.length === 0) return null;
 
   // Each entry keeps its place in `items`, which is what the viewer pages
@@ -339,13 +471,203 @@ export function AttachmentList({
   const rows = entries.filter(({ item }) => !isThumbnail(item));
   const pictures = entries.filter(({ item }) => isThumbnail(item));
 
-  const collapsible = fold && rows.length >= CAP + MIN_HIDDEN;
+  const collapsible = !card && fold && rows.length >= CAP + MIN_HIDDEN;
   const folded = collapsible && !expanded;
   // The fold takes the head off an unchanged ascending list rather than
   // reversing it: the same array is what the viewer's previous/next page
   // through, and a list that read newest-first here would contradict it.
   const shown = folded ? rows.slice(-CAP) : rows;
   const whole = listActions?.(items);
+  const selecting = selection && selection.state !== "none" ? "" : undefined;
+
+  const body = (
+    <>
+      {shown.length > 0 && (
+        <ul
+          className="divide-y raymond:divide-y-0"
+          onPointerDownCapture={
+            selection ? sweep.onPointerDownCapture : undefined
+          }
+        >
+          {shown.map(({ item, index }) => (
+            // The viewer pages through the whole list, so a row hands it its
+            // place in `items` — the fold's offset put the first visible row
+            // somewhere in the middle.
+            <AttachmentRow
+              key={item.key}
+              items={items}
+              index={index}
+              actions={actions}
+              selection={selection}
+            />
+          ))}
+        </ul>
+      )}
+      {pictures.length > 0 && (
+        <div
+          className={cn(
+            "flex flex-wrap gap-3 p-3",
+            shown.length > 0 && "border-t raymond:border-t-0",
+          )}
+        >
+          {pictures.map(({ item, index }) => (
+            <AttachmentThumbnail
+              key={item.key}
+              items={items}
+              index={index}
+              selection={selection}
+            />
+          ))}
+        </div>
+      )}
+    </>
+  );
+
+  if (card) {
+    const clip = <PaperclipIcon className="size-3.5 text-muted-foreground" />;
+    // Hidden from a screen reader: the toggle is named after the title and
+    // the count whatever the bar shows, and described by the summary while
+    // the card is closed.
+    const name = (
+      <ToolbarItem
+        flex
+        minWidth={80}
+        className="gap-2 self-stretch px-1"
+        aria-hidden
+      >
+        <CardTitle className="min-w-0 truncate">{title}</CardTitle>
+        <span className="shrink-0 text-muted-foreground tabular-nums">
+          {items.length}
+        </span>
+        {/* Only the room the title and the count leave. */}
+        <span
+          className={cn(
+            "@container/summary ml-1 flex min-w-0 flex-1 basis-0 items-center self-stretch",
+            isOpen && "raymond:-ml-1",
+          )}
+        >
+          {!isOpen && (
+            // Words only, in the list's order: the files are links once open.
+            // Gone where the room left holds no more than a few letters and
+            // the ellipsis, which name no file.
+            <span
+              id={summaryId}
+              className="min-w-0 truncate text-muted-foreground @max-[4rem]/summary:hidden"
+            >
+              {items.map((item) => item.name).join(", ")}
+            </span>
+          )}
+          <span
+            aria-hidden
+            className={cn(
+              "hidden min-w-0 flex-1 self-stretch raymond:block",
+              LEGEND_RULE,
+              !isOpen && "raymond:ml-1",
+            )}
+          />
+        </span>
+      </ToolbarItem>
+    );
+    return (
+      <Card
+        id={id}
+        data-state={isOpen ? "open" : "closed"}
+        data-selecting={selecting}
+        // As tall as the header's toolbar, which a style that draws the
+        // card's frame through the header's middle reads too. Closed under
+        // raymond, the group box shuts to a strip under its legend, its foot
+        // clear of the bar that masks the frame.
+        className={cn(
+          "gap-0 py-0 [--card-header-h:--spacing(8)] raymond:data-[state=closed]:pb-1.5",
+          className,
+        )}
+      >
+        <CardHeader
+          className={cn(
+            // The toggle, the header's one button of its own, takes the
+            // header's hover, and its focus ring goes round the header above
+            // the bar, which would otherwise cover it where a style masks the
+            // card's frame with it.
+            "relative flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''] has-[>button:hover]:bg-muted/40 has-[>button:focus-visible]:after:focus-ring-inset raymond:has-[>button:hover]:bg-transparent",
+            !isOpen && "border-b-0",
+          )}
+        >
+          <button
+            type="button"
+            data-slot="attachment-list-toggle"
+            aria-expanded={isOpen}
+            aria-controls={bodyId}
+            aria-describedby={isOpen ? undefined : summaryId}
+            onClick={() => setOpen(!isOpen)}
+            className="flex shrink-0 cursor-pointer items-center self-stretch text-muted-foreground outline-none before:absolute before:inset-0 before:content-[''] hover:text-foreground raymond:bg-card"
+          >
+            <ChevronRightIcon
+              aria-hidden
+              className={cn(
+                "size-4 transition-transform duration-150 motion-reduce:transition-none raymond:hidden",
+                isOpen && "rotate-90",
+              )}
+            />
+            {/* Under raymond the tree view's 9px box, as NavList's toggle
+                draws it: a minus open, a plus closed. */}
+            <span
+              aria-hidden
+              className={cn(
+                "relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block",
+                isOpen && "after:hidden",
+              )}
+            />
+            <span className="sr-only">
+              {title} {items.length}
+            </span>
+          </button>
+          {selection && isOpen ? (
+            <SelectionBar
+              pane={false}
+              size="sm"
+              className={CARD_BAR}
+              count={selection.selected.length}
+              total={items.length}
+              onSelectAll={selection.toggleAll}
+              onClear={selection.clear}
+              icon={clip}
+              idle={
+                <>
+                  {name}
+                  {whole}
+                </>
+              }
+            >
+              {selectionActions?.(
+                items.filter((item) => selection.isSelected(item.key)),
+              )}
+            </SelectionBar>
+          ) : (
+            <Toolbar pane={false} size="sm" className={CARD_BAR}>
+              {/* The selection bar's box cell, so the paperclip and the
+                  title after it stand in one place as the bar turns into a
+                  selection bar and back. */}
+              <span className="flex size-8 shrink-0 items-center justify-center touch:w-touch">
+                {clip}
+              </span>
+              {name}
+              {whole}
+            </Toolbar>
+          )}
+        </CardHeader>
+        {/* Under raymond the rows are a list view inside the group box: a
+            sunken well in the window colour, as the frame's are. */}
+        <div
+          id={bodyId}
+          hidden={!isOpen}
+          className="raymond:mx-(--card-spacing) raymond:mb-(--card-spacing) raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken"
+        >
+          {body}
+        </div>
+      </Card>
+    );
+  }
+
   const wholeActions = whole != null && typeof whole !== "boolean" && (
     <span
       data-slot="attachment-list-actions"
@@ -360,7 +682,7 @@ export function AttachmentList({
     // colour, its title on a band of the face across the top, and its rows
     // on the well unruled, as Explorer's details view draws files.
     <section
-      data-selecting={selection && selection.state !== "none" ? "" : undefined}
+      data-selecting={selecting}
       className={cn(
         "rounded-frame ring-1 ring-border raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken raymond:ring-0",
         className,
@@ -421,44 +743,7 @@ export function AttachmentList({
           )}
         </button>
       )}
-      {shown.length > 0 && (
-        <ul
-          className="divide-y raymond:divide-y-0"
-          onPointerDownCapture={
-            selection ? sweep.onPointerDownCapture : undefined
-          }
-        >
-          {shown.map(({ item, index }) => (
-            // The viewer pages through the whole list, so a row hands it its
-            // place in `items` — the fold's offset put the first visible row
-            // somewhere in the middle.
-            <AttachmentRow
-              key={item.key}
-              items={items}
-              index={index}
-              actions={actions}
-              selection={selection}
-            />
-          ))}
-        </ul>
-      )}
-      {pictures.length > 0 && (
-        <div
-          className={cn(
-            "flex flex-wrap gap-3 p-3",
-            shown.length > 0 && "border-t raymond:border-t-0",
-          )}
-        >
-          {pictures.map(({ item, index }) => (
-            <AttachmentThumbnail
-              key={item.key}
-              items={items}
-              index={index}
-              selection={selection}
-            />
-          ))}
-        </div>
-      )}
+      {body}
     </section>
   );
 }

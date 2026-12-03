@@ -675,19 +675,25 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
   `LinkChip` from `@orz/ui/components/link-chip`, which also exports the chip's classes. A file
   marked `deleted` is a `DeletedAttachmentMark`, named by the file rather than by `children`. A
   `pending` one is the same chip, a link to its `url` that a plain click leaves to the browser.
-- **`<AttachmentList items actions? listActions? selectable? selectionActions? title? id? fold?
-  thumbnails? className?>`** lists files (`FileSource` plus a `key` and an optional ISO
-  `createdAt`) with their icon, size, time and a download button. `actions(item)` draws the app's
-  own controls at the end of a row, such as a delete button, and `listActions(items)` its controls
-  on every file at the end of the header, such as a Download all. A `selectable` list heads its
-  rows with a `SelectionBar`; while any file is selected, `selectionActions(selected)` takes the
-  place of `listActions`. Both return toolbar parts such as `ToolbarButton` themselves, in no
-  element of their own, so a narrow header can move them into its ⋯. A list of eight or more rows keeps its newest five and folds the rest
+- **`<AttachmentList items actions? listActions? selectable? selectionActions? title? id?
+  variant? open? defaultOpen? onOpenChange? fold? thumbnails? className?>`** lists files
+  (`FileSource` plus a `key` and an optional ISO `createdAt`) with their icon, size, time and a
+  download button. `actions(item)` draws the app's own controls at the end of a row, such as a
+  delete button, and `listActions(items)` its controls on every file at the end of the header,
+  such as a Download all. A `selectable` list heads its rows with a `SelectionBar`; while any file
+  is selected, `selectionActions(selected)` takes the place of `listActions`. Both return toolbar
+  parts such as `ToolbarButton` themselves, in no element of their own, so a narrow header can
+  move them into its ⋯. A list of eight or more rows keeps its newest five and folds the rest
   behind a toggle; `fold={false}` keeps them all, for a list whose order is the point.
   `thumbnails` draws each image that has a `url` as a thumbnail under the rows instead of as a
   row. A plain click on a row or a thumbnail opens the viewer on the whole list, in its own order;
   a row with no address that the viewer can draw is a button that opens it. An empty list renders
-  nothing.
+  nothing. `variant="card"` draws the list as a `Card` for the page's ground rather than a frame
+  in a surface's flow, closed until opened (`open`, `defaultOpen`, `onOpenChange`): its header
+  line names the files, the whole header but `listActions` opens and closes it, and open it lists
+  every file, folding none. It opens when the page's address names its `id`, at first or on a
+  `hashchange`, and when a link to it on the page is followed again. Closing it clears the
+  selection.
 - **`<DeletedAttachmentMark name className?>`** is what a document shows for a link or embed of a
   deleted file: the name struck through, with the word "deleted". `@orz/ui-markdown`'s
   `attachmentLinks` and `markdownEmbeds` draw it for a file their resolver marks `deleted`.

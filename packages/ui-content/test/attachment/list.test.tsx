@@ -2,7 +2,7 @@ import { formatTimestamp } from "@orz/ui/components/timestamp";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -526,5 +526,221 @@ describe("a selectable attachment list", () => {
     drawWith([shot(1), shot(2)], { selectable: true, thumbnails: true });
     fireEvent.click(box("select shot-2.png"));
     expect(status()).toBe("1 selected");
+  });
+});
+
+describe("an attachment list drawn as a card", () => {
+  const nine = shots(9);
+  const toggle = () => screen.getByRole("button", { name: "Attachments 9" });
+  const body = () =>
+    document.getElementById(
+      toggle().getAttribute("aria-controls") as string,
+    ) as HTMLElement;
+  const expanded = () => toggle().getAttribute("aria-expanded");
+
+  function drawCard(props: Omit<AttachmentListProps, "items"> = {}) {
+    return drawWith(nine, { variant: "card", id: "attachments", ...props });
+  }
+
+  afterEach(() => {
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("stands closed as a card, its header naming the files in order", () => {
+    const { container } = drawCard();
+    const card = container.querySelector("[data-slot=card]") as HTMLElement;
+    expect(card.id).toBe("attachments");
+    expect(card.dataset.state).toBe("closed");
+    expect(expanded()).toBe("false");
+    expect(body().hidden).toBe(true);
+    expect(card.contains(body())).toBe(true);
+    const summary = document.getElementById(
+      toggle().getAttribute("aria-describedby") as string,
+    );
+    expect(summary?.textContent).toBe(nine.map((item) => item.name).join(", "));
+    expect(summary?.closest("[data-slot=card-header]")).toBeTruthy();
+    // Words, not links: the files are links once the card is open.
+    expect(summary?.querySelector("a")).toBeNull();
+  });
+
+  it("opens onto every file, with no fold, and closes again", () => {
+    const changes: boolean[] = [];
+    const { container } = drawCard({ onOpenChange: (o) => changes.push(o) });
+    fireEvent.click(toggle());
+    expect(expanded()).toBe("true");
+    expect(body().hidden).toBe(false);
+    expect(container.querySelectorAll("li")).toHaveLength(9);
+    expect(screen.queryByTestId("attachment-fold-toggle")).toBeNull();
+    // The summary goes once the files show.
+    expect(toggle().hasAttribute("aria-describedby")).toBe(false);
+    fireEvent.click(toggle());
+    expect(expanded()).toBe("false");
+    expect(body().hidden).toBe(true);
+    expect(changes).toEqual([true, false]);
+  });
+
+  it("starts open when asked, and follows the open state the app holds", () => {
+    const changes: boolean[] = [];
+    const tree = (props: Omit<AttachmentListProps, "items">) => (
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <AttachmentList items={nine} variant="card" {...props} />
+        </AttachmentViewerProvider>
+      </ContentRenderers>
+    );
+    const { rerender } = render(tree({ defaultOpen: true }));
+    expect(expanded()).toBe("true");
+    rerender(tree({ open: false, onOpenChange: (o) => changes.push(o) }));
+    expect(expanded()).toBe("false");
+    fireEvent.click(toggle());
+    expect(changes).toEqual([true]);
+    expect(expanded()).toBe("false");
+  });
+
+  it("keeps its list actions on the header, where a press on them opens nothing", () => {
+    let downloads = 0;
+    drawCard({
+      listActions: () => (
+        <ToolbarButton onClick={() => downloads++}>
+          <DownloadIcon />
+          Download all
+        </ToolbarButton>
+      ),
+    });
+    const download = screen.getByRole("button", { name: "Download all" });
+    expect(download.closest("[data-slot=card-header]")).toBeTruthy();
+    fireEvent.click(download);
+    expect(downloads).toBe(1);
+    expect(expanded()).toBe("false");
+  });
+
+  it("opens when the address already names it", () => {
+    window.history.replaceState(null, "", "/#attachments");
+    drawCard();
+    expect(expanded()).toBe("true");
+  });
+
+  it("opens when the address comes to name it, and not for another", () => {
+    drawCard();
+    act(() => {
+      window.history.replaceState(null, "", "/#elsewhere");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(expanded()).toBe("false");
+    act(() => {
+      window.history.replaceState(null, "", "/#attachments");
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(expanded()).toBe("true");
+  });
+
+  it("opens again when a link to it is followed again, but not on a modified click", () => {
+    window.history.replaceState(null, "", "/#attachments");
+    const { container } = render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <a href="#attachments">All 9</a>
+          <AttachmentList items={nine} variant="card" id="attachments" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    fireEvent.click(toggle());
+    expect(expanded()).toBe("false");
+    const link = container.querySelector("a[href='#attachments']") as Element;
+    // A new tab is the reader's, not this page's.
+    fireEvent.click(link, { ctrlKey: true });
+    expect(expanded()).toBe("false");
+    // The hash does not change, so no hashchange comes.
+    fireEvent.click(link);
+    expect(expanded()).toBe("true");
+  });
+
+  it("clears its selection as it closes", () => {
+    const changes: AttachmentItem["key"][][] = [];
+    drawCard({
+      selectable: true,
+      defaultOpen: true,
+      onSelectedChange: (keys) => changes.push(keys),
+    });
+    const box = () =>
+      screen.getByRole("checkbox", { name: "select shot-2.png" });
+    fireEvent.click(box());
+    expect(changes.at(-1)).toEqual([2]);
+    fireEvent.click(toggle());
+    expect(changes.at(-1)).toEqual([]);
+    fireEvent.click(toggle());
+    expect(box().getAttribute("aria-checked")).toBe("false");
+  });
+
+  it("offers no select-all while closed", () => {
+    drawCard({ selectable: true });
+    expect(screen.queryByRole("checkbox", { name: "Select all" })).toBeNull();
+    fireEvent.click(toggle());
+    expect(screen.getByRole("checkbox", { name: "Select all" })).toBeTruthy();
+  });
+
+  it("selects open as a frame does: a range, every file, and the selection's actions", () => {
+    const { container } = drawCard({
+      selectable: true,
+      defaultOpen: true,
+      listActions: () => <button type="button">Download all</button>,
+      selectionActions: (items) => (
+        <button type="button">Download {items.length}</button>
+      ),
+    });
+    const box = (name: string) => screen.getByRole("checkbox", { name });
+    fireEvent.click(box("select shot-1.png"));
+    fireEvent.click(box("select shot-3.png"), { shiftKey: true });
+    expect(screen.getByRole("status").textContent).toBe("3 selected");
+    expect(screen.queryByRole("button", { name: "Download all" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Download 3" })).toBeTruthy();
+    expect(
+      container
+        .querySelector("[data-slot=card]")
+        ?.hasAttribute("data-selecting"),
+    ).toBe(true);
+    fireEvent.click(box("Select all"));
+    expect(screen.getByRole("status").textContent).toBe("9 selected");
+    // The toggle stays as the bar turns, still named for the list.
+    expect(expanded()).toBe("true");
+  });
+
+  it("sweeps a drag down the boxes once open", () => {
+    const changes: AttachmentItem["key"][][] = [];
+    const { container } = drawCard({
+      selectable: true,
+      defaultOpen: true,
+      onSelectedChange: (keys) => changes.push(keys),
+    });
+    const rows = [...container.querySelectorAll("li")];
+    Object.defineProperty(document, "elementsFromPoint", {
+      configurable: true,
+      value: (_x: number, y: number) => {
+        const row = rows[Math.floor(y / 30)];
+        return row ? [row] : [];
+      },
+    });
+    fireEvent.pointerDown(
+      screen.getByRole("checkbox", { name: "select shot-1.png" }),
+      {
+        pointerId: 1,
+        pointerType: "mouse",
+        button: 0,
+        clientX: 5,
+        clientY: 15,
+      },
+    );
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", {
+          pointerId: 1,
+          clientX: 5,
+          clientY: 75,
+        }),
+      );
+      window.dispatchEvent(new PointerEvent("pointerup", { pointerId: 1 }));
+    });
+    Reflect.deleteProperty(document, "elementsFromPoint");
+    expect(changes.at(-1)).toEqual([1, 2, 3]);
   });
 });

@@ -13,6 +13,7 @@ export const meta = {
     "ui/Primitives/Table",
     "ui/Primitives/Tabs",
     "ui-content/ContentFrame",
+    "ui-content/AttachmentList",
     "ui-code/FenceFrame",
     "ui/Board",
   ],
@@ -20,6 +21,7 @@ export const meta = {
 
 import { AwaitingAnswer } from "../../../examples/surfaces/awaiting-answer.tsx";
 import { CardInCard } from "../../../examples/surfaces/card-in-card.tsx";
+import { FilesOnTheGround } from "../../../examples/surfaces/files-on-the-ground.tsx";
 import { Layers } from "../../../examples/surfaces/layers.tsx";
 import { LinkCardsInCard } from "../../../examples/surfaces/link-cards-in-card.tsx";
 import { RowsInCard } from "../../../examples/surfaces/rows-in-card.tsx";
@@ -80,6 +82,16 @@ each belongs to. What reads as parts of one module is parts of one card: the row
 A box that stands on its own on the ground, such as a column of links beside a page, is a card
 with a header. A frame's grey band is the lid of a block in a surface's flow; standing on the
 ground it reads as a block with its content missing.
+
+**A list of files takes the look of where it stands.** Set among what a card or a pane holds, an
+`AttachmentList` is a frame, its rows under a lid. Standing on the ground beside the page's other
+modules, it is a card, `variant="card"`, and closed to its header line: the line names the files,
+so the reader sees what is there without the list pushing the page down, and the whole of it but
+the list's actions opens it. A link to the card's `id`, such as an **All 5 ↓** in a sidebar, opens
+it too. Start it open (`defaultOpen`) where the files are what the page is for, rather than what
+it is about.
+
+<Example of={FilesOnTheGround} ground />
 
 **A module whose title says how something stands, "Nightly backup failed" or "Replica db-2 is
 behind", takes the card's `intent`, drawn as a frame's is.** Its edge, header and footer take the
