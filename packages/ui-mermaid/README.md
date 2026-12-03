@@ -1,9 +1,9 @@
 # @orz/ui-mermaid
 
-[Mermaid](https://www.npmjs.com/package/mermaid) diagrams drawn in the active `@orz/ui` theme. The
-package contributes a renderer to `@orz/ui-content`'s registry, so a ```` ```mermaid ```` fence in
-`@orz/ui-markdown` and a `.mmd` file in a viewer both become diagrams without importing this package
-from either.
+Diagrams written in [Mermaid](https://mermaid.js.org)'s syntax, drawn by
+[pele](https://pele.run) in the active `@orz/ui` theme. The package contributes a renderer to
+`@orz/ui-content`'s registry, so a ```` ```mermaid ```` fence in `@orz/ui-markdown` and a `.mmd`
+file in a viewer both become diagrams without importing this package from either.
 
 ## Install
 
@@ -14,7 +14,7 @@ pnpm add @orz/ui-mermaid @orz/query @orz/themes @orz/ui @orz/ui-code @orz/ui-con
 ```
 <!-- /generated -->
 
-`mermaid` is a regular dependency: installing this package is the whole setup.
+`pele` is a regular dependency: installing this package is the whole setup.
 `@orz/ui-content` is a peer dependency so that the app and every content package share one registry.
 
 ## CSS
@@ -26,8 +26,9 @@ pnpm add @orz/ui-mermaid @orz/query @orz/themes @orz/ui @orz/ui-code @orz/ui-con
 ```
 
 Import it after `@orz/ui/styles.css`. It holds the diagram's fit rule: a diagram shrinks to its
-column down to 75% of its natural width, then scrolls, and is never enlarged. Like `@orz/ui`'s
-stylesheet, it registers `@source "./dist"` on its own.
+column down to 75% of its natural width, then scrolls, and is never enlarged. It also gives pele's
+colour variables the theme's tokens (see Theme). Like `@orz/ui`'s stylesheet, it registers
+`@source "./dist"` on its own.
 
 ## `mermaidContent`
 
@@ -59,6 +60,12 @@ shows the message and a Retry button.
 A file embedded in an embed card (`attachmentCard` from `@orz/ui-content/attachment`) puts Source
 and Copy in the card's header and draws the diagram bare in the card's body, the card being its
 one frame; its source view fills the card edge to edge.
+
+A diagram that its column, a block's or a card's, would shrink below 75% is laid out again within
+the column's width instead of scrolling: its labels wrap, its spacing closes up, and a
+left-to-right flowchart in a narrow column turns top to bottom. The width is taken in 40px steps,
+so a few pixels' change lays nothing out again. What still does not fit shrinks to 75%,
+then scrolls. The viewer and a comparison draw a diagram as its author wrote it.
 
 Within an `AttachmentViewerProvider`, the block's header also has **Open in the viewer**, which
 opens its source in the viewer as an inline source named by its `title`, else its tag, showing the
@@ -113,23 +120,33 @@ the two versions differ in it, and copies either version's source.
 
 ## Theme
 
-A diagram is drawn in the theme tokens in effect on its element (`--background`, `--foreground`,
-`--muted`, `--muted-foreground`, `--border`), so every `@orz/ui` theme gets its own colours with no
-table to maintain. The palette is baked into the SVG, so the diagram is drawn again whenever
-`@orz/ui`'s `useTheme()` reports a new theme, color scheme or variant. Outside a `ThemeProvider` a diagram keeps the colours
-present when it was drawn and does not follow a later switch.
+pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …), and `styles.css`
+sets them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
+messages in `--foreground`, boxes on `--muted` edged in `--input`, a gantt's bars and a chart's
+series in `--chart-1` to `--chart-5`, corners in `--radius-control`.
+Every `@orz/ui` theme and style gets its own colours with no table to maintain, and a new theme,
+colour scheme, variant or AMOLED repaints a diagram at once, without drawing it again, inside a
+`ThemeProvider` or not. A `.pele` drawing an app makes itself is left alone.
+
+Text is measured in the fonts in effect on the diagram's element, `font-family` and `--font-mono`,
+so a diagram is drawn again when they change, as a style with fonts of its own changes them, and
+when a web font finishes loading, once a frame however many of its files land.
 
 ## Loading
 
-mermaid is only reached through `import("mermaid")`, so a bundler splits it into chunks of its own,
-fetched the first time a page holds a diagram. A chunk that fails to load leaves the diagram on its
-source, and the next render tries the import again; whether that refetches is the browser's call,
-since some cache a failed module fetch for the life of the page. Labels go through mermaid's
-`securityLevel: "strict"`, which sanitises them: markup survives, scripts and handlers do not.
+pele is only reached through `import("pele/lazy")`, where each diagram type is a chunk of its own,
+so a page fetches the engine the first time it holds a diagram, and then the types it holds. Once
+a type is in, a later diagram of it is drawn before the first paint. A chunk that fails to load
+leaves the diagram on its source, and the next render tries the import again; whether that
+refetches is the browser's call, since some cache a failed module fetch for the life of the page.
+
+pele escapes every label and writes no script, event handler or HTML tag. Links go where a link in
+the Markdown around a fence goes, `http`, `https`, `mailto` and `tel`, and images come from `http`
+and `https`; `javascript:` and `data:` never pass. A link opens with `rel="noopener noreferrer"`.
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
 | `@orz/ui-mermaid` | `mermaidContent`, `MermaidBlock`, `MermaidCompare` |
-| `@orz/ui-mermaid/styles.css` | the `.mermaid-diagram` fit rule, and the `.mermaid-drawing` one a box sizes |
+| `@orz/ui-mermaid/styles.css` | the `.mermaid-diagram` fit rule, the `.mermaid-drawing` one a box sizes, and pele's colours from the theme |

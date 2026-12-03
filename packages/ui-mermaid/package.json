@@ -40,7 +40,7 @@
     "react": "^19"
   },
   "dependencies": {
-    "mermaid": "^12.2.0"
+    "pele": "^1.13.0"
   },
   "devDependencies": {
     "@orz/themes": "workspace:*",

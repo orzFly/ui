@@ -1,4 +1,5 @@
-import { scratchHost } from "../render.ts";
+import type { FlowchartModel, SequenceModel } from "pele/lazy";
+import { parseLoaded, scratchHost } from "../render.ts";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -43,6 +44,9 @@ type Change = "removed" | "added";
  */
 type Unit = { key: string; measure: (change: Change) => () => void };
 
+/** One version of a diagram: its source, and pele's drawing of it. */
+export type DrawnSide = { source: string; svg: string };
+
 const color = (change: Change) =>
   change === "removed" ? "var(--diff-deletion)" : "var(--diff-addition)";
 
@@ -50,27 +54,32 @@ const tint = (change: Change, percent: number) =>
   `color-mix(in oklab, ${color(change)} ${percent}%, transparent)`;
 
 /**
- * The two renders with what changed between them coloured, red on the old
- * side and green on the new. Sequence diagrams and flowcharts are
- * read as units; any other type, or an output whose attributes no longer
- * look like what this reads, falls back to boxing the unpaired labels
- * for both sides alike.
+ * The two drawings with what changed between them coloured, red on the old
+ * side and green on the new. Sequence diagrams and flowcharts are read as
+ * units, keyed by pele's model of each source and found in the drawing by
+ * their `data-id`; any other type, or a drawing that no longer holds what the
+ * model names, falls back to boxing the unpaired labels for both sides alike.
  */
 export function colourChanges(
-  before: string,
-  after: string,
+  before: DrawnSide,
+  after: DrawnSide,
 ): { before: string; after: string } {
   let host: HTMLDivElement | undefined;
   try {
     // Measured in a laid-out host: getBBox() needs a layout box.
     host = scratchHost();
-    const [old, next] = [before, after].map((svg) => {
+    const [old, next] = [before, after].map(({ svg }) => {
       const side = document.createElement("div");
       side.innerHTML = svg;
       host?.append(side);
       return side;
     }) as [HTMLDivElement, HTMLDivElement];
-    const [oldUnits, nextUnits] = pairedUnits(old, next);
+    const [oldUnits, nextUnits] = pairedUnits(
+      old,
+      next,
+      parseLoaded(before.source),
+      parseLoaded(after.source),
+    );
     const marks = surplusLabels(
       oldUnits.map((u) => u.key),
       nextUnits.map((u) => u.key),
@@ -78,7 +87,8 @@ export function colourChanges(
     const total = oldUnits.length + nextUnits.length;
     const changed =
       marks.before.filter(Boolean).length + marks.after.filter(Boolean).length;
-    if (total === 0 || changed / total > MAX_CHANGED) return { before, after };
+    if (total === 0 || changed / total > MAX_CHANGED)
+      return { before: before.svg, after: after.svg };
     const paints = [
       ...oldUnits.flatMap((u, i) =>
         marks.before[i] ? [u.measure("removed")] : [],
@@ -91,86 +101,143 @@ export function colourChanges(
     return { before: old.innerHTML, after: next.innerHTML };
   } catch {
     // The colours are an aid; a diagram is never held back for them.
-    return { before, after };
+    return { before: before.svg, after: after.svg };
   } finally {
     host?.remove();
   }
 }
 
+type Model = ReturnType<typeof parseLoaded>;
+
 /** Both sides read the same way, so a key on one means what it does on the other. */
-function pairedUnits(old: Element, next: Element): [Unit[], Unit[]] {
+function pairedUnits(
+  old: Element,
+  next: Element,
+  oldModel: Model,
+  nextModel: Model,
+): [Unit[], Unit[]] {
   const oldSvg = old.querySelector("svg");
   const nextSvg = next.querySelector("svg");
-  const type = oldSvg?.getAttribute("aria-roledescription");
-  const read =
-    type === "sequence"
-      ? sequenceUnits
-      : type === "flowchart-v2" || type === "flowchart"
-        ? flowchartUnits
-        : null;
   if (
-    read !== null &&
-    oldSvg != null &&
-    nextSvg != null &&
-    nextSvg.getAttribute("aria-roledescription") === type
+    oldSvg !== null &&
+    nextSvg !== null &&
+    oldModel !== null &&
+    oldModel.type === nextModel?.type
   ) {
-    const oldUnits = read(oldSvg);
-    const nextUnits = read(nextSvg);
+    const oldUnits = modelUnits(oldSvg, oldModel);
+    const nextUnits = modelUnits(nextSvg, nextModel);
     if (oldUnits !== null && nextUnits !== null) return [oldUnits, nextUnits];
   }
   return [boxUnits(old), boxUnits(next)];
 }
 
-const norm = (el: Element) =>
-  (el.textContent ?? "").replace(/\s+/g, " ").trim();
+function modelUnits(svg: SVGSVGElement, model: NonNullable<Model>) {
+  if (model.type === "sequence") return sequenceUnits(svg, model);
+  if (model.type === "flowchart") return flowchartUnits(svg, model);
+  return null;
+}
 
-function ink(el: SVGElement, change: Change) {
-  el.setAttribute("data-change", change);
-  el.style.setProperty("fill", color(change));
-  el.style.setProperty("font-weight", "600");
+const norm = (text: string) => text.replace(/\s+/g, " ").trim();
+
+/** The drawing's elements of `selector`, by their `data-id`. */
+function byDataId(svg: Element, selector: string): Map<string, SVGElement[]> {
+  const found = new Map<string, SVGElement[]>();
+  for (const el of svg.querySelectorAll<SVGElement>(selector)) {
+    const id = el.getAttribute("data-id");
+    if (id === null) continue;
+    found.set(id, [...(found.get(id) ?? []), el]);
+  }
+  return found;
 }
 
 /**
- * Participants by their author id and name, both boxes together; messages by
- * sender id → receiver id and text, so renaming a participant colours only
- * the participant; alt / loop / else conditions by text.
+ * Words in the change's colour taken most of the way to the ink, as an
+ * intent's words are: the colour itself is too light to read on the page.
+ * Semibold, so a mark never rests on its hue alone.
  */
-function sequenceUnits(svg: SVGSVGElement): Unit[] | null {
-  const texts = [...svg.querySelectorAll<SVGTextElement>("text.messageText")];
-  const lines = [
-    ...svg.querySelectorAll<SVGGraphicsElement>('[data-et="message"]'),
-  ];
-  // mermaid draws each message's text, then its line; counts that disagree
-  // mean the output is not the one this pairs.
-  if (texts.length !== lines.length) return null;
+function ink(text: SVGElement, change: Change) {
+  text.setAttribute("data-change", change);
+  text.style.setProperty(
+    "fill",
+    `color-mix(in oklab, ${color(change)} 35%, var(--foreground))`,
+  );
+  text.style.setProperty("font-weight", "600");
+}
+
+/** A node's or a participant's shapes tinted and edged, its words inked. */
+function shapes(g: Element, change: Change) {
+  g.setAttribute("data-change", change);
+  for (const shape of g.querySelectorAll<SVGElement>(
+    ":scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse",
+  )) {
+    // Only what pele fills: a cylinder's rim or a stick figure's limbs are
+    // lines, which a fill would close into shapes.
+    if (shape.getAttribute("fill") !== "none")
+      shape.style.setProperty("fill", tint(change, 16));
+    shape.style.setProperty("stroke", color(change));
+    shape.style.setProperty("stroke-width", "2px");
+  }
+  for (const text of g.querySelectorAll<SVGElement>("text")) ink(text, change);
+}
+
+/** An edge's or a message's line drawn heavier in the change's colour, with its arrowheads. */
+function line(g: Element, change: Change) {
+  g.setAttribute("data-change", change);
+  for (const path of g.querySelectorAll<SVGElement>(":scope > path")) {
+    if (!path.classList.contains("pele-marker")) {
+      path.style.setProperty("stroke", color(change));
+      path.style.setProperty("stroke-width", "2.5px");
+    }
+  }
+  // An arrowhead is filled, a cross is stroked, each as pele drew it.
+  for (const marker of g.querySelectorAll<SVGElement>(
+    ":scope > .pele-marker",
+  )) {
+    const fill = marker.getAttribute("fill");
+    if (fill !== null && fill !== "none")
+      marker.style.setProperty("fill", color(change));
+    if (marker.getAttribute("stroke") !== "none")
+      marker.style.setProperty("stroke", color(change));
+  }
+}
+
+function label(g: Element | undefined, change: Change) {
+  if (g === undefined) return;
+  g.setAttribute("data-change", change);
+  for (const text of g.querySelectorAll<SVGElement>("text")) ink(text, change);
+}
+
+// LINETYPE.NOTE: a note sits among the messages in the model, and is drawn
+// as a note.
+const NOTE = 2;
+
+/**
+ * Participants by their id and name, both boxes together; messages by sender
+ * id → receiver id and text, so renaming a participant colours only the
+ * participant; alt / loop / else conditions by text.
+ */
+function sequenceUnits(
+  svg: SVGSVGElement,
+  model: SequenceModel,
+): Unit[] | null {
   const view = viewBox(svg);
-  if (view === null) return null;
+  // pele draws the whole diagram in one translated group, which a band is
+  // laid in.
+  const host = svg.querySelector<SVGGElement>(":scope > g");
+  if (view === null || host === null) return null;
+  const shift = translateX(host);
+  const actors = byDataId(svg, "g.pele-actor");
+  const messages = byDataId(svg, "g.pele-message");
+  const labels = byDataId(svg, "g.pele-edge-label");
   const units: Unit[] = [];
 
-  const actors = new Map<
-    string,
-    { name: string; parts: Array<[SVGElement, SVGElement]> }
-  >();
-  for (const text of svg.querySelectorAll<SVGElement>("text.actor")) {
-    const rect = text.previousElementSibling as SVGElement | null;
-    const id = rect?.getAttribute("name");
-    if (rect == null || rect.tagName.toLowerCase() !== "rect" || id == null)
-      continue;
-    const entry = actors.get(id) ?? { name: norm(text), parts: [] };
-    entry.parts.push([rect, text]);
-    actors.set(id, entry);
-  }
-  for (const [id, actor] of actors) {
+  for (const [id, actor] of model.actors) {
+    const parts = actors.get(id);
+    if (parts === undefined) return null;
     units.push({
-      key: `actor ${id} ${actor.name}`,
+      key: `actor ${id} ${norm(actor.description)}`,
       measure: (change) => () => {
-        for (const [rect, text] of actor.parts) {
-          rect.setAttribute("data-change", change);
-          rect.style.setProperty("fill", tint(change, 16));
-          rect.style.setProperty("stroke", color(change));
-          rect.style.setProperty("stroke-width", "1.5px");
-          ink(text, change);
-        }
+        for (const g of parts) shapes(g, change);
       },
     });
   }
@@ -179,42 +246,50 @@ function sequenceUnits(svg: SVGSVGElement): Unit[] | null {
     const rect = document.createElementNS(SVG_NS, "rect");
     rect.setAttribute("data-band", "");
     rect.setAttribute("data-change", change);
-    rect.setAttribute("x", String(view.x));
+    rect.setAttribute("x", String(view.x - shift));
     rect.setAttribute("y", String(top));
     rect.setAttribute("width", String(view.width));
     rect.setAttribute("height", String(bottom - top));
     rect.setAttribute("style", `fill:${tint(change, 11)};pointer-events:none`);
     // Under everything, the lifelines included.
-    svg.insertBefore(rect, svg.firstElementChild);
+    host.insertBefore(rect, host.firstElementChild);
   };
 
-  texts.forEach((text, i) => {
-    const line = lines[i] as SVGGraphicsElement;
-    const from = line.getAttribute("data-from");
-    const to = line.getAttribute("data-to");
+  for (const message of model.messages) {
+    const { from, to, type, message: text } = message;
+    if (
+      from === undefined ||
+      to === undefined ||
+      type === NOTE ||
+      typeof text !== "string"
+    )
+      continue;
+    // pele's id for the message's drawing, its model id prefixed.
+    const dataId = `i${message.id}`;
+    const g = messages.get(dataId)?.[0] as SVGGraphicsElement | undefined;
+    if (g === undefined) return null;
+    const words = labels.get(dataId)?.[0] as SVGGraphicsElement | undefined;
     units.push({
       key: `message ${from} > ${to} ${norm(text)}`,
       measure: (change) => {
-        const t = text.getBBox();
-        const l = line.getBBox();
+        const l = g.getBBox();
+        const t = words?.getBBox() ?? l;
         const top = Math.min(t.y, l.y) - 5;
         const bottom = Math.max(t.y + t.height, l.y + l.height) + 7;
         return () => {
           band(top, bottom, change);
-          ink(text, change);
-          line.setAttribute("data-change", change);
-          line.style.setProperty("stroke", color(change));
-          recolourMarker(svg, line, change);
+          line(g, change);
+          label(words, change);
         };
       },
     });
-  });
+  }
 
   for (const text of svg.querySelectorAll<SVGTextElement>(
-    "text.loopText, text.sectionTitle",
+    "text.pele-frame-label",
   )) {
     units.push({
-      key: `condition ${norm(text)}`,
+      key: `condition ${norm(text.textContent ?? "")}`,
       measure: (change) => {
         const t = text.getBBox();
         return () => {
@@ -228,96 +303,51 @@ function sequenceUnits(svg: SVGSVGElement): Unit[] | null {
 }
 
 /**
- * Nodes by author id and text; edges by the author ids of both ends and their
- * label, so an edge with no label is a unit too.
+ * Nodes by id and text; edges by the ids of both ends and their label, so an
+ * edge with no label is a unit too.
  */
-function flowchartUnits(svg: SVGSVGElement): Unit[] | null {
-  const nodes = new Map<string, SVGElement>();
-  for (const g of svg.querySelectorAll<SVGElement>("g.node")) {
-    const id = /-flowchart-(.+)-\d+$/.exec(g.id)?.[1];
-    if (id !== undefined) nodes.set(id, g);
-  }
-  const edges = svg.querySelectorAll<SVGPathElement>('path[data-et="edge"]');
-  if (nodes.size === 0 && edges.length === 0) return null;
+function flowchartUnits(
+  svg: SVGSVGElement,
+  model: FlowchartModel,
+): Unit[] | null {
+  const nodes = byDataId(svg, "g.pele-node");
+  const edges = byDataId(svg, "g.pele-edge");
+  const labels = byDataId(svg, "g.pele-edge-label");
+  // A subgraph an edge ends on is a node in the model, drawn as a cluster.
+  const clusters = new Set(model.subgraphs.map((s) => s.id));
   const units: Unit[] = [];
-  // Not bold: a label's foreignObject is sized for the weight it was drawn in.
-  const labelInk = (el: Element, change: Change) => {
-    for (const span of el.querySelectorAll<HTMLElement>("span, p"))
-      span.style.setProperty("color", color(change));
-  };
 
-  for (const [id, g] of nodes) {
+  for (const [id, node] of model.nodes) {
+    if (clusters.has(id)) continue;
+    const g = nodes.get(id)?.[0];
+    if (g === undefined) return null;
     units.push({
-      key: `node ${id} ${norm(g)}`,
-      measure: (change) => () => {
-        g.setAttribute("data-change", change);
-        for (const shape of g.querySelectorAll<SVGElement>(
-          ":scope > rect, :scope > polygon, :scope > path, :scope > circle, :scope > ellipse, :scope > g > path",
-        )) {
-          shape.style.setProperty("fill", tint(change, 16));
-          shape.style.setProperty("stroke", color(change));
-          shape.style.setProperty("stroke-width", "1.5px");
-        }
-        labelInk(g, change);
-      },
+      key: `node ${id} ${norm(node.text ?? id)}`,
+      measure: (change) => () => shapes(g, change),
     });
   }
 
-  // `L_<from>_<to>_<n>`, where either id may itself hold underscores: cut
-  // where both halves are known nodes.
-  const ends = (dataId: string) => {
-    const body = dataId.replace(/^L_/, "").replace(/_\d+$/, "");
-    for (let i = body.indexOf("_"); i !== -1; i = body.indexOf("_", i + 1)) {
-      const from = body.slice(0, i);
-      const to = body.slice(i + 1);
-      if (nodes.has(from) && nodes.has(to)) return `${from} > ${to}`;
-    }
-    return body;
-  };
-  const labels = [...svg.querySelectorAll(".edgeLabel .label[data-id]")];
-  for (const path of edges) {
-    const dataId = path.getAttribute("data-id") ?? "";
-    const label = labels.find((el) => el.getAttribute("data-id") === dataId);
+  for (const edge of model.edges) {
+    const drawn = edge.id === undefined ? undefined : edges.get(edge.id);
+    // An edge's id is spelled from its ends' ids, so `a_b → c` and
+    // `a → b_c` can share one, and which drawing is which is not known.
+    if (edge.id === undefined || drawn?.length !== 1) return null;
+    const [g] = drawn as [SVGElement];
+    const words = labels.get(edge.id)?.[0];
     units.push({
-      key: `edge ${ends(dataId)} ${label === undefined ? "" : norm(label)}`,
+      key: `edge ${edge.start} > ${edge.end} ${norm(edge.text)}`,
       measure: (change) => () => {
-        path.setAttribute("data-change", change);
-        path.style.setProperty("stroke", color(change));
-        path.style.setProperty("stroke-width", "2.5px");
-        recolourMarker(svg, path, change);
-        if (label !== undefined) {
-          label.closest(".edgeLabel")?.setAttribute("data-change", change);
-          labelInk(label, change);
-        }
+        line(g, change);
+        label(words, change);
       },
     });
   }
   return units;
 }
 
-/**
- * Points the line's arrowhead at a copy of its marker in the change's
- * colour, made once per marker and colour in each diagram.
- */
-function recolourMarker(svg: SVGSVGElement, line: Element, change: Change) {
-  const ref = /url\(#([^)]+)\)/.exec(
-    line.getAttribute("marker-end") ?? "",
-  )?.[1];
-  if (ref === undefined) return;
-  const id = `${ref}-${change}`;
-  const markers = [...svg.querySelectorAll("marker")];
-  if (!markers.some((m) => m.id === id)) {
-    const marker = markers.find((m) => m.id === ref);
-    if (marker === undefined) return;
-    const copy = marker.cloneNode(true) as Element;
-    copy.id = id;
-    for (const path of copy.querySelectorAll<SVGElement>("path")) {
-      path.style.setProperty("fill", color(change));
-      path.style.setProperty("stroke", color(change));
-    }
-    marker.after(copy);
-  }
-  line.setAttribute("marker-end", `url(#${id})`);
+function translateX(g: Element): number {
+  const x = /translate\(\s*(-?[\d.]+)/.exec(g.getAttribute("transform") ?? "");
+  return x === null ? 0 : Number(x[1]);
 }
 
 function viewBox(svg: SVGSVGElement) {
@@ -336,15 +366,10 @@ function viewBox(svg: SVGSVGElement) {
 
 type Label = { element: SVGGraphicsElement; text: string };
 
-// A label is a foreignObject (flowchart, class, state …) or a <text> that is
-// not itself inside another <text> (sequence, gantt …).
 function collectLabels(root: Element): Label[] {
   const labels: Label[] = [];
-  for (const element of root.querySelectorAll<SVGGraphicsElement>(
-    "foreignObject, text",
-  )) {
-    if (element.parentElement?.closest("text, foreignObject")) continue;
-    const text = norm(element);
+  for (const element of root.querySelectorAll<SVGGraphicsElement>("text")) {
+    const text = norm(element.textContent ?? "");
     if (text !== "") labels.push({ element, text });
   }
   return labels;
@@ -361,7 +386,7 @@ function boxUnits(root: Element): Unit[] {
   return collectLabels(root).map(({ element, text }) => ({
     key: text,
     measure: (change) => {
-      const node = element.closest<SVGGraphicsElement>("g.node");
+      const node = element.closest<SVGGraphicsElement>("g.pele-node");
       if (node !== null) {
         if (boxed.has(node)) return () => {};
         boxed.add(node);
@@ -386,8 +411,6 @@ function markRect(box: DOMRect, pad: number, change: Change): SVGRectElement {
   rect.setAttribute("width", String(box.width + pad * 2));
   rect.setAttribute("height", String(box.height + pad * 2));
   rect.setAttribute("rx", "4");
-  // Inline, because mermaid's own sheet colors rects through id-scoped
-  // selectors (`#mermaid-3 .node rect`) that no class rule outranks.
   rect.setAttribute(
     "style",
     `fill:${tint(change, 18)};stroke:${color(change)};stroke-width:1.5px;vector-effect:non-scaling-stroke;pointer-events:none`,

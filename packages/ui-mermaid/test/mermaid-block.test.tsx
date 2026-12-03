@@ -25,28 +25,48 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mermaidContent } from "../src/content.tsx";
-import type { DiagramPalette } from "../src/render.ts";
+import type {
+  DiagramOptions,
+  DiagramResult,
+  renderDiagram as RenderDiagram,
+  renderLoaded as RenderLoaded,
+} from "../src/render.ts";
 
-// mermaid itself cannot lay anything out under happy-dom (no getBBox), so the
-// renderer is the seam: these cases pin what the block does with each answer.
+// The renderer is the seam: these cases pin what the block does with each
+// answer. Nothing is ever loaded, so every drawing goes through renderDiagram.
 const result = vi.hoisted(() => ({
-  next: { ok: true, svg: "", width: 0, height: 0 } as
-    | { ok: true; svg: string; width: number; height: number }
-    | { ok: false; error: string },
+  next: { ok: true, svg: "", width: 0, height: 0 } as DiagramResult,
 }));
 const renderDiagram = vi.hoisted(() =>
-  vi.fn(
-    async (_source: string, _palette: DiagramPalette, _fontFamily: string) =>
-      result.next,
+  vi.fn<typeof RenderDiagram>(
+    async (_source: string, _options: DiagramOptions) => result.next,
+  ),
+);
+const renderLoaded = vi.hoisted(() =>
+  vi.fn<typeof RenderLoaded>(
+    (_source: string, _options: DiagramOptions) => null,
   ),
 );
 vi.mock("@orz/ui/lib/clipboard", () => ({
   writeClipboard: vi.fn(async () => true),
 }));
+const forgetTextWidths = vi.hoisted(() => vi.fn());
 vi.mock("../src/render.ts", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/render.ts")>()),
   renderDiagram,
+  renderLoaded,
+  forgetTextWidths,
 }));
+
+// happy-dom has no FontFaceSet; the block listens for web fonts on this, and
+// a toolbar in the frame waits on `ready`.
+const fontFaces = Object.assign(new EventTarget(), {
+  ready: Promise.resolve(),
+});
+Object.defineProperty(document, "fonts", {
+  configurable: true,
+  value: fontFaces,
+});
 
 const SVG =
   '<svg id="mermaid-1" viewBox="0 0 1360 164"><text>游戏连接或回放</text></svg>';
@@ -75,7 +95,9 @@ const WITH_PROBE = [mermaidContent, probe];
 const ALONE = [mermaidContent];
 
 beforeEach(() => {
-  renderDiagram.mockClear();
+  // Back to answering result.next, and nothing loaded.
+  renderDiagram.mockReset();
+  renderLoaded.mockReset();
 });
 
 afterEach(() => {
@@ -114,11 +136,7 @@ describe("mermaid sources (T-523)", () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const container = mount(INLINE);
     await drawn(container);
-    expect(renderDiagram).toHaveBeenCalledWith(
-      DIAGRAM,
-      expect.anything(),
-      expect.anything(),
-    );
+    expect(renderDiagram).toHaveBeenCalledWith(DIAGRAM, expect.anything());
     const diagram = container.querySelector<HTMLElement>(".mermaid-diagram");
     expect(diagram?.style.getPropertyValue("--diagram-width")).toBe("1360px");
     expect(screen.queryByTestId("probe")).toBeNull();
@@ -171,7 +189,7 @@ describe("mermaid sources (T-523)", () => {
     expect(container.querySelector(".mermaid-diagram")).toBeNull();
   });
 
-  it("re-renders when the theme changes", async () => {
+  it("repaints in a new theme's colours without drawing again, and draws again in its fonts", async () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const store = createThemeStore({
       storageKey: "test-theme",
@@ -185,18 +203,23 @@ describe("mermaid sources (T-523)", () => {
     await act(async () => {
       store.setPref({ ui: { theme: "solarized", mode: "dark" } });
     });
-    await waitFor(() => {
-      expect(renderDiagram.mock.calls.length).toBe(calls + 1);
-    });
-    // Same theme, scheme and variant, in AMOLED: the surfaces still change.
     await act(async () => {
       store.setPref({
         ui: { theme: "solarized", mode: "dark", amoled: true },
       });
     });
-    await waitFor(() => {
-      expect(renderDiagram.mock.calls.length).toBe(calls + 2);
+    expect(renderDiagram.mock.calls.length).toBe(calls);
+
+    // A theme whose fonts differ: happy-dom applies no theme stylesheet, so
+    // the font the probe inherits is set here, as the theme would.
+    container.style.fontFamily = "serif";
+    await act(async () => {
+      store.setPref({ ui: { theme: "solarized", mode: "light" } });
     });
+    await waitFor(() => {
+      expect(renderDiagram.mock.calls.length).toBe(calls + 1);
+    });
+    expect(renderDiagram.mock.lastCall?.[1].fontFamily).toBe("serif");
     store.dispose();
     delete document.documentElement.dataset.theme;
     delete document.documentElement.dataset.variant;
@@ -256,6 +279,129 @@ describe("mermaid sources (T-523)", () => {
     const root = container.firstElementChild;
     expect(root?.classList.contains("marked")).toBe(true);
     expect(root?.classList.contains("relative")).toBe(true);
+  });
+});
+
+describe("a block drawing again", () => {
+  const NATURAL: DiagramResult = {
+    ok: true,
+    svg: SVG,
+    width: 1360,
+    height: 164,
+  };
+  const width = (container: HTMLElement) =>
+    container
+      .querySelector<HTMLElement>(".mermaid-diagram")
+      ?.style.getPropertyValue("--diagram-width");
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("draws with pele itself", async () => {
+    const actual =
+      await vi.importActual<typeof import("../src/render.ts")>(
+        "../src/render.ts",
+      );
+    renderDiagram.mockImplementation(actual.renderDiagram);
+    renderLoaded.mockImplementation(actual.renderLoaded);
+    const container = mount(INLINE);
+    await waitFor(() => {
+      expect(
+        container.querySelector(".mermaid-diagram > svg.pele-flowchart"),
+      ).not.toBeNull();
+    });
+    expect(container.querySelector(".mermaid-diagram")?.textContent).toContain(
+      "游戏连接或回放",
+    );
+  });
+
+  it("lays a diagram its column would shrink below 75% out again, in 40px steps", async () => {
+    // Each step's drawing a little narrower than the width it was given.
+    renderDiagram.mockImplementation(async (_source, { maxWidth }) =>
+      maxWidth === undefined
+        ? NATURAL
+        : { ok: true, svg: SVG, width: maxWidth - 20, height: 400 },
+    );
+    const resizes: { target: Element; report: (width: number) => void }[] = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        callback: ResizeObserverCallback;
+        constructor(callback: ResizeObserverCallback) {
+          this.callback = callback;
+        }
+        observe(target: Element) {
+          resizes.push({
+            target,
+            report: (width) =>
+              this.callback(
+                [{ target, contentRect: { width } } as ResizeObserverEntry],
+                this as unknown as ResizeObserver,
+              ),
+          });
+        }
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    // The probe's width; the column is that less the diagram's p-4.
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+      1100 + 32,
+    );
+    const container = mount(INLINE);
+    await drawn(container);
+    // At 1100px, 1360px shrinks to 81%: drawn once, as written.
+    expect(renderDiagram.mock.calls.map(([, o]) => o.maxWidth)).toEqual([
+      undefined,
+    ]);
+    expect(width(container)).toBe("1360px");
+
+    const probe = container.querySelector(".mermaid-diagram")?.parentElement;
+    const resize = (column: number) =>
+      act(async () => {
+        for (const { target, report } of resizes)
+          if (target === probe) report(column + 32);
+      });
+    const fitted = () =>
+      renderDiagram.mock.calls.slice(1).map(([, o]) => o.maxWidth);
+
+    await resize(400);
+    await waitFor(() => expect(width(container)).toBe("380px"));
+    expect(fitted()).toEqual([400]);
+    // Within the step: nothing drawn again.
+    await resize(439);
+    expect(fitted()).toEqual([400]);
+    await resize(440);
+    await waitFor(() => expect(width(container)).toBe("420px"));
+    expect(fitted()).toEqual([400, 440]);
+    // Wide enough again: back to the drawing as written, with no new render.
+    await resize(1100);
+    await waitFor(() => expect(width(container)).toBe("1360px"));
+    expect(fitted()).toEqual([400, 440]);
+  });
+
+  it("draws again once a frame for the web fonts that land in it", async () => {
+    result.next = NATURAL;
+    const container = mount(INLINE);
+    await drawn(container);
+    const calls = renderDiagram.mock.calls.length;
+    forgetTextWidths.mockClear();
+    // A font in two files, a subset each.
+    act(() => {
+      fontFaces.dispatchEvent(new Event("loadingdone"));
+      fontFaces.dispatchEvent(new Event("loadingdone"));
+    });
+    expect(forgetTextWidths).toHaveBeenCalledTimes(2);
+    await waitFor(() => {
+      expect(renderDiagram.mock.calls.length).toBe(calls + 1);
+    });
+    await act(
+      () =>
+        new Promise<void>((resolve) => requestAnimationFrame(() => resolve())),
+    );
+    expect(renderDiagram.mock.calls.length).toBe(calls + 1);
   });
 });
 
@@ -353,7 +499,7 @@ describe("a mermaid source's frame", () => {
     ).toBeTruthy();
   });
 
-  it("reads its palette inside the frame, off the colours it paints", async () => {
+  it("draws inside the frame, in the fonts the frame sets", async () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const container = mount(INLINE);
     await drawn(container);
@@ -386,11 +532,7 @@ describe("mermaid files", () => {
 
     await act(async () => resolve(DIAGRAM));
     await drawn(container);
-    expect(renderDiagram).toHaveBeenCalledWith(
-      DIAGRAM,
-      expect.anything(),
-      expect.anything(),
-    );
+    expect(renderDiagram).toHaveBeenCalledWith(DIAGRAM, expect.anything());
     expect(container.firstElementChild?.classList.contains("marked")).toBe(
       true,
     );
@@ -612,6 +754,23 @@ describe("a diagram in the viewer", () => {
     });
   });
 
+  it("draws the viewer's diagram as written, with no column to fit", async () => {
+    const container = mountInViewer(INLINE);
+    await drawn(container);
+    // The block, in its 768px column, laid the 1360px diagram out again.
+    expect(renderDiagram.mock.calls.map(([, o]) => o.maxWidth)).toContain(760);
+    const calls = renderDiagram.mock.calls.length;
+    fireEvent.click(screen.getByRole("button", OPEN));
+    const dialog = await screen.findByRole("dialog");
+    const canvas = await within(dialog).findByTestId("diagram-canvas");
+    await waitFor(() => {
+      expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+    });
+    const viewer = renderDiagram.mock.calls.slice(calls);
+    expect(viewer.length).toBeGreaterThan(0);
+    for (const [, options] of viewer) expect(options.maxWidth).toBeUndefined();
+  });
+
   it("shows the source under the error when the viewer's render fails", async () => {
     const container = mountInViewer(INLINE);
     await drawn(container);
@@ -812,33 +971,3 @@ function precedes(a: Element | null, b: Element): boolean {
     (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
   );
 }
-
-// Runs last: the block keeps the first 2D context it gets, so the stub stays
-// in place for anything after it.
-describe("the palette", () => {
-  it("is resolved to hex, with dark read off the background", async () => {
-    let pixel = [255, 255, 255, 255];
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
-      clearRect() {},
-      fillRect() {},
-      fillStyle: "",
-      getImageData: () => ({ data: pixel }),
-    } as unknown as CanvasRenderingContext2D);
-    result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
-
-    mount(INLINE);
-    await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(1));
-    expect(renderDiagram.mock.calls[0]?.[1]).toMatchObject({
-      dark: false,
-      background: "#ffffff",
-    });
-
-    pixel = [40, 42, 54, 255];
-    mount(INLINE);
-    await waitFor(() => expect(renderDiagram).toHaveBeenCalledTimes(2));
-    expect(renderDiagram.mock.calls[1]?.[1]).toMatchObject({
-      dark: true,
-      background: "#282a36",
-    });
-  });
-});

@@ -1,95 +1,143 @@
-/**
- * Colors a diagram is drawn in, already resolved to `#rrggbb`: mermaid's
- * color math (khroma) cannot parse the app's oklch() custom properties.
- */
-export type DiagramPalette = {
-  dark: boolean;
-  background: string;
-  foreground: string;
-  muted: string;
-  mutedForeground: string;
-  border: string;
-};
+import type { ParsedDiagramModel } from "pele/lazy";
 
 export type DiagramResult =
   | { ok: true; svg: string; width: number; height: number }
   | { ok: false; error: string };
 
-type Mermaid = typeof import("mermaid")["default"];
+/** What a diagram is laid out for: the fonts its text is measured in, and the width it fits. */
+export type DiagramOptions = {
+  fontFamily: string;
+  fontFamilyMono: string;
+  /** The width to lay the diagram out within; pele wraps, tightens and turns it to fit. */
+  maxWidth?: number;
+};
 
-// mermaid is heavy (T-523); it is only ever reached through this dynamic
-// import, so its chunks are fetched the first time a page actually holds a
-// diagram.
-let loaded: Promise<Mermaid> | undefined;
-function loadMermaid(): Promise<Mermaid> {
-  loaded ??= import("mermaid").then((m) => m.default);
-  return loaded;
+type Pele = typeof import("pele/lazy");
+
+// Each diagram type is a chunk of its own behind pele/lazy, and pele/lazy
+// itself is only ever reached through this dynamic import: nothing is fetched
+// until a page holds a diagram, and then only the types it holds.
+let loading: Promise<Pele> | undefined;
+let engine: Pele | undefined;
+
+function loadEngine(): Promise<Pele> {
+  loading ??= import("pele/lazy").then(
+    (pele) => {
+      engine = pele;
+      return pele;
+    },
+    (error: unknown) => {
+      // A chunk that failed once (a dropped connection) would stay rejected
+      // in the memo and leave every later diagram on its source for the life
+      // of the page: forget it so the next render imports again. Whether that
+      // refetches is the browser's call; some still cache a failed module
+      // fetch.
+      loading = undefined;
+      throw error;
+    },
+  );
+  return loading;
 }
 
-// `initialize` is global state, so a render for one palette must not
-// interleave with a render for another: every call waits for the last.
-let queue: Promise<unknown> = Promise.resolve();
 let sequence = 0;
 
-export function renderDiagram(
+/**
+ * `source` drawn once its diagram type's chunk is in; a type pele does not know, or a source that
+ * does not parse, comes back as the parser's message.
+ */
+export async function renderDiagram(
   source: string,
-  palette: DiagramPalette,
-  fontFamily: string,
+  options: DiagramOptions,
 ): Promise<DiagramResult> {
-  const run = queue.then(async (): Promise<DiagramResult> => {
-    try {
-      let mermaid: Mermaid;
-      try {
-        mermaid = await loadMermaid();
-      } catch (error) {
-        // A chunk that failed once (a dropped connection) would stay rejected
-        // in the memo and leave every later diagram on its source for the
-        // life of the page: forget it so the next render imports again.
-        // Whether that refetches is the browser's call; some still cache a
-        // failed module fetch.
-        loaded = undefined;
-        throw error;
-      }
-      mermaid.initialize({
-        startOnLoad: false,
-        securityLevel: "strict",
-        layout: "elk",
-        theme: "base",
-        fontFamily,
-        themeVariables: themeVariables(palette, fontFamily),
-      });
-      const scratch = scratchHost();
-      try {
-        // parse() first: a source that does not parse would otherwise be
-        // drawn as mermaid's error diagram before render() throws the same
-        // message.
-        await mermaid.parse(source);
-        const { svg } = await mermaid.render(
-          `mermaid-${++sequence}`,
-          source,
-          scratch,
-        );
-        return { ok: true, svg, ...viewBoxSize(svg) };
-      } finally {
-        scratch.remove();
-      }
-    } catch (error) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
-  });
-  queue = run.catch(() => undefined);
-  return run;
+  try {
+    const pele = await loadEngine();
+    // Its own type's chunk forgets a failed import too, so a later render
+    // fetches it again.
+    await pele.load(typeOf(pele, source));
+    return draw(pele, source, options);
+  } catch (error) {
+    return failure(error);
+  }
 }
 
 /**
- * A host for mermaid's measuring pass, already appended to `<body>`; the caller removes it once
- * the render is done. Left to itself mermaid appends that scratch drawing to the end of `<body>`
- * in flow, where it shows below the page for as long as layout takes (a whole queue of diagrams
- * on a long document) and for good if drawing throws. Hidden rather than `display: none`, because
- * text is measured with getBBox(), which needs a layout box.
+ * `source` drawn there and then when the engine and its diagram type are already in, so a page's
+ * second diagram of a type lands in the first frame; null until they are.
+ */
+export function renderLoaded(
+  source: string,
+  options: DiagramOptions,
+): DiagramResult | null {
+  const pele = loadedFor(source);
+  return pele === undefined ? null : draw(pele, source, options);
+}
+
+/** pele's model of `source`, when the engine and its diagram type are in and it parses. */
+export function parseLoaded(source: string): ParsedDiagramModel | null {
+  const pele = loadedFor(source);
+  if (pele === undefined) return null;
+  try {
+    return pele.parse(source);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Drops the text widths pele has measured: measured before a web font loads, they are the
+ * fallback's.
+ */
+export function forgetTextWidths() {
+  engine?.forgetTextWidths();
+}
+
+function loadedFor(source: string): Pele | undefined {
+  if (engine === undefined) return undefined;
+  const type = typeOf(engine, source);
+  return type !== null && engine.registered(type) ? engine : undefined;
+}
+
+// A source whose type cannot be told goes on to render(), which reports it in
+// its own words ("No diagram type detected …").
+function typeOf(pele: Pele, source: string) {
+  try {
+    return pele.detectType(source);
+  } catch {
+    return null;
+  }
+}
+
+function draw(
+  pele: Pele,
+  source: string,
+  { fontFamily, fontFamilyMono, maxWidth }: DiagramOptions,
+): DiagramResult {
+  try {
+    const { svg, width, height } = pele.render(source, {
+      fontFamily,
+      fontFamilyMono,
+      ...(maxWidth === undefined ? {} : { maxWidth }),
+      // The ids an accessible title or a gradient takes, unique on the page.
+      idPrefix: `diagram-${++sequence}`,
+      // As a link in the markdown around the fence goes.
+      linkRel: "noopener noreferrer",
+    });
+    return { ok: true, svg, width, height };
+  } catch (error) {
+    return failure(error);
+  }
+}
+
+function failure(error: unknown): DiagramResult {
+  return {
+    ok: false,
+    error: error instanceof Error ? error.message : String(error),
+  };
+}
+
+/**
+ * A host to measure a drawing in, already appended to `<body>`; the caller removes it once done.
+ * Hidden rather than `display: none`, because getBBox() needs a layout box.
  */
 export function scratchHost(): HTMLDivElement {
   const host = document.createElement("div");
@@ -100,47 +148,10 @@ export function scratchHost(): HTMLDivElement {
   return host;
 }
 
-function themeVariables(p: DiagramPalette, fontFamily: string) {
-  return {
-    darkMode: p.dark,
-    fontFamily,
-    background: p.background,
-    primaryColor: p.muted,
-    primaryTextColor: p.foreground,
-    primaryBorderColor: p.mutedForeground,
-    secondaryColor: p.muted,
-    tertiaryColor: p.background,
-    mainBkg: p.muted,
-    nodeBorder: p.mutedForeground,
-    textColor: p.foreground,
-    nodeTextColor: p.foreground,
-    lineColor: p.mutedForeground,
-    clusterBkg: p.background,
-    clusterBorder: p.border,
-    edgeLabelBackground: p.background,
-    titleColor: p.foreground,
-    noteBkgColor: p.muted,
-    noteTextColor: p.foreground,
-    noteBorderColor: p.border,
-  };
-}
-
 /**
- * The diagram's natural size: the width the fit rule in styles.css scales from, and the height a
- * comparison or the viewer's zoom lays it out at.
- */
-export function viewBoxSize(svg: string): { width: number; height: number } {
-  const match =
-    /viewBox="[-\d.]+[\s,]+[-\d.]+[\s,]+([\d.]+)[\s,]+([\d.]+)/.exec(svg);
-  return match
-    ? { width: Number(match[1]), height: Number(match[2]) }
-    : { width: 0, height: 0 };
-}
-
-/**
- * mermaid's parse errors quote the offending line and draw a caret under it,
- * which only lines up in the monospace block the error came from. The
- * summary above the source keeps where it failed, and what it got there.
+ * The parser's errors quote the offending line and draw a caret under it, which only lines up in
+ * the monospace block the error came from. The summary above the source keeps where it failed,
+ * and what it got there.
  */
 export function errorSummary(message: string): string {
   const lines = message

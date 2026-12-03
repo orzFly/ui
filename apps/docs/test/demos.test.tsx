@@ -57,20 +57,6 @@ vi.mock("../../../packages/ui-asciinema/src/load-player.ts", () => ({
   loadPlayer: () => new Promise(() => {}),
 }));
 
-// mermaid lays a diagram out by measuring text, which happy-dom cannot; any source draws as one
-// fixed picture here.
-vi.mock(
-  "../../../packages/ui-mermaid/src/render.ts",
-  async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    renderDiagram: async () => ({
-      ok: true,
-      svg: '<svg data-testid="diagram"></svg>',
-      width: 100,
-    }),
-  }),
-);
-
 /** Every page under content/demos/, by its file name, and the component it shows. */
 const DEMOS: Record<string, ComponentType> = {
   admin: Admin,
@@ -1074,7 +1060,7 @@ describe("notes", () => {
     expect(container.querySelector("#note-title")?.textContent).toBe(
       "Retry design",
     );
-    expect(preview?.querySelector("[data-testid=diagram]")).not.toBeNull();
+    expect(preview?.querySelector("svg.pele")).not.toBeNull();
     expect(preview?.querySelector("table")).not.toBeNull();
   });
 

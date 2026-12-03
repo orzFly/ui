@@ -49,6 +49,7 @@ export function MermaidCompare({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
+  // No column: both sides drawn as written, so they are laid out alike.
   const old = useDiagram(probe, before);
   const next = useDiagram(probe, after);
   const [showSource, setShowSource] = useState(false);
@@ -58,9 +59,12 @@ export function MermaidCompare({
   const marked = useMemo(
     () =>
       old?.ok === true && next?.ok === true
-        ? colourChanges(old.svg, next.svg)
+        ? colourChanges(
+            { source: before, svg: old.svg },
+            { source: after, svg: next.svg },
+          )
         : null,
-    [old, next],
+    [before, after, old, next],
   );
 
   const filename = title ?? "diagram.mmd";
@@ -121,7 +125,7 @@ export function MermaidCompare({
   const open = useViewerCompare(pair, probe);
 
   return (
-    // The palette is read in here, off the colours the comparison paints.
+    // The fonts are read in here.
     <div ref={probe} className={className}>
       <MediaCompare
         before={side(labels.before, old, before, marked?.before)}

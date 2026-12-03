@@ -11,7 +11,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MermaidCompare } from "../src/mermaid-compare.tsx";
-import type { DiagramResult } from "../src/render.ts";
+import type { DiagramOptions, DiagramResult } from "../src/render.ts";
 
 // The code views stand in for themselves: what is asserted is which one is
 // drawn, and with what.
@@ -25,12 +25,13 @@ vi.mock("@orz/ui-code", async (importOriginal) => ({
   ),
 }));
 
-// mermaid cannot lay anything out under happy-dom, so the renderer is the
-// seam, answering by source.
+// The renderer is the seam, answering by source: each case picks the drawings
+// and errors it needs. Nothing is loaded, so the comparison reads no model and
+// colours by label.
 const results = vi.hoisted(() => new Map<string, DiagramResult>());
 const renderDiagram = vi.hoisted(() =>
   vi.fn(
-    async (source: string): Promise<DiagramResult> =>
+    async (source: string, _options: DiagramOptions): Promise<DiagramResult> =>
       results.get(source) ?? { ok: false, error: "No diagram type detected" },
   ),
 );
@@ -53,7 +54,7 @@ beforeEach(() => {
   results.clear();
   results.set(OLD, { ok: true, svg: OLD_SVG, width: 552, height: 328 });
   results.set(NEW, { ok: true, svg: NEW_SVG, width: 1360, height: 164 });
-  renderDiagram.mockClear();
+  renderDiagram.mockReset();
 });
 
 afterEach(() => {
@@ -195,6 +196,31 @@ describe("MermaidCompare", () => {
           },
       );
     }
+  });
+
+  it("colours what changed, read off pele's model of each side", async () => {
+    const actual =
+      await vi.importActual<typeof import("../src/render.ts")>(
+        "../src/render.ts",
+      );
+    renderDiagram.mockImplementation(actual.renderDiagram);
+    vi.spyOn(SVGGraphicsElement.prototype, "getBBox").mockReturnValue(
+      new DOMRect(0, 0, 1, 1),
+    );
+    const before = "flowchart LR\n  a[Ask] --> b[Answer]\n  b --> c[Close]";
+    const container = mount(
+      <MermaidCompare before={before} after={`${before}\n  a --> c`} />,
+    );
+    await waitFor(() => expect(drawn(container)).toHaveLength(2));
+    const after = container.querySelector('[data-side="after"]') as Element;
+    expect(
+      [...after.querySelectorAll("g.pele-edge[data-change=added]")].map((g) =>
+        g.getAttribute("data-id"),
+      ),
+    ).toEqual(["L_a_c_0"]);
+    expect(
+      container.querySelectorAll('[data-side="before"] [data-change]'),
+    ).toHaveLength(0);
   });
 
   it("opens nothing outside a viewer", async () => {

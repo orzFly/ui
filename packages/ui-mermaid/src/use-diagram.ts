@@ -1,87 +1,217 @@
 import { useTheme } from "@orz/ui/theme";
-import { type RefObject, useEffect, useState } from "react";
 import {
-  type DiagramPalette,
+  type RefObject,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import {
+  type DiagramOptions,
   type DiagramResult,
+  forgetTextWidths,
   renderDiagram,
+  renderLoaded,
 } from "./render.ts";
 
-let canvas: CanvasRenderingContext2D | null | undefined;
+type Fonts = Pick<DiagramOptions, "fontFamily" | "fontFamilyMono">;
 
-/**
- * Any CSS color → `#rrggbb`, composited over `under` so translucent tokens
- * (the dark themes' borders) come out as the color they actually paint.
- */
-function toHex(color: string, under: string): string {
-  canvas ??= document.createElement("canvas").getContext("2d", {
-    willReadFrequently: true,
-  });
-  if (canvas == null) return color;
-  canvas.clearRect(0, 0, 1, 1);
-  canvas.fillStyle = under;
-  canvas.fillRect(0, 0, 1, 1);
-  canvas.fillStyle = color;
-  canvas.fillRect(0, 0, 1, 1);
-  const [r = 0, g = 0, b = 0] = canvas.getImageData(0, 0, 1, 1).data;
-  return `#${[r, g, b].map((v) => v.toString(16).padStart(2, "0")).join("")}`;
+/** The least share of its natural width a diagram is shrunk to in a column (`.mermaid-diagram`). */
+const MIN_SCALE = 0.75;
+/** A column's width is taken in these steps, so a few pixels either way lay nothing out again. */
+const STEP = 40;
+
+// Web fonts arriving: one listener for the page, and one redraw a frame
+// however many files land in it, a font being a file per weight and per
+// unicode-range subset.
+let fontsLoaded = 0;
+let fontsWatched = false;
+let frame = 0;
+const fontListeners = new Set<() => void>();
+
+function watchFonts(listener: () => void): () => void {
+  if (!fontsWatched && typeof document !== "undefined" && "fonts" in document) {
+    fontsWatched = true;
+    document.fonts.addEventListener("loadingdone", () => {
+      // pele keeps the widths it has measured, by font: before the font
+      // arrived, those were its fallback's.
+      forgetTextWidths();
+      if (frame !== 0) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        fontsLoaded++;
+        for (const notify of fontListeners) notify();
+      });
+    });
+  }
+  fontListeners.add(listener);
+  return () => {
+    fontListeners.delete(listener);
+  };
 }
 
-/** WCAG relative luminance of a `#rrggbb` color. */
-function luminance(hex: string): number {
-  const [r = 0, g = 0, b = 0] = [1, 3, 5].map((at) => {
-    const c = Number.parseInt(hex.slice(at, at + 2), 16) / 255;
-    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-  });
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-}
+const readFontsLoaded = () => fontsLoaded;
 
-function readPalette(el: Element): DiagramPalette {
+function readFonts(el: Element): Fonts {
   const style = getComputedStyle(el);
-  const token = (name: string) => style.getPropertyValue(name).trim();
-  const background = toHex(token("--background") || "#fff", "#fff");
-  const hex = (name: string) => toHex(token(name), background);
   return {
-    // Read off the painted background rather than `.dark` on <html>: the
-    // theme root can be any element, and there may be no ThemeProvider at all.
-    dark: luminance(background) < 0.5,
-    background,
-    foreground: hex("--foreground"),
-    muted: hex("--muted"),
-    mutedForeground: hex("--muted-foreground"),
-    border: hex("--border"),
+    fontFamily: style.fontFamily,
+    fontFamilyMono: style.getPropertyValue("--font-mono").trim() || "monospace",
   };
 }
 
 /**
- * `source` drawn in the theme tokens and font in effect on `probe`, again
- * whenever `useTheme()` reports a new theme, color scheme, variant or AMOLED;
- * null until the first render is back.
+ * The width to lay a diagram out again within, in `column`: none while it fits there at its
+ * natural size, or shrunk to no less than `MIN_SCALE`.
+ */
+function fitWidth(
+  natural: DiagramResult,
+  column: number | undefined,
+): number | undefined {
+  if (column === undefined || !natural.ok) return undefined;
+  if (natural.width * MIN_SCALE <= column) return undefined;
+  return Math.max(STEP, Math.floor(column / STEP) * STEP);
+}
+
+type Drawing = {
+  /** What it is drawn from: the source, its fonts, and the web fonts loaded by then. */
+  key: string;
+  /** The diagram as written, at its natural size. */
+  natural: DiagramResult;
+  /** The width it was laid out again within, if it had to be. */
+  fit: number | undefined;
+  /** What shows: `natural`, or the drawing laid out within `fit`. */
+  result: DiagramResult;
+};
+
+/**
+ * `source` drawn in the fonts in effect on `probe`; null until the first drawing is back. The
+ * colours are CSS variables (styles.css), so a new theme repaints it as it stands; it is drawn
+ * again when the fonts change, a style's own or a web font arriving.
+ *
+ * Given the `column` it sits in, a diagram that would shrink below 75% there is laid out again
+ * within the column's width, taken in 40px steps.
  */
 export function useDiagram(
   probe: RefObject<HTMLElement | null>,
   source: string,
+  { column }: { column?: number } = {},
 ): DiagramResult | null {
-  const { theme, colorScheme, variant, amoled } = useTheme();
-  const [result, setResult] = useState<DiagramResult | null>(null);
+  // A new style is a new pref, and a style previewed shows its own themes.
+  const { pref, theme, colorScheme, variant, amoled } = useTheme();
+  const loaded = useSyncExternalStore(
+    watchFonts,
+    readFontsLoaded,
+    readFontsLoaded,
+  );
+  const [fonts, setFonts] = useState<Fonts | null>(null);
+  const [drawing, setDrawing] = useState<Drawing | null>(null);
+  // Read by a render that lands later, which lays out for the column then.
+  const columnNow = useRef(column);
+  useLayoutEffect(() => {
+    columnNow.current = column;
+  });
 
-  useEffect(() => {
-    // Read only as a trigger: the colors come off the computed style below,
+  useLayoutEffect(() => {
+    // Read only as a trigger: the fonts come off the computed style below,
     // which the store has already switched by the time it notifies.
-    void [theme, colorScheme, variant, amoled];
+    void [pref, theme, colorScheme, variant, amoled];
     const el = probe.current;
     if (el === null) return;
+    const next = readFonts(el);
+    setFonts((last) =>
+      last?.fontFamily === next.fontFamily &&
+      last.fontFamilyMono === next.fontFamilyMono
+        ? last
+        : next,
+    );
+  }, [probe, pref, theme, colorScheme, variant, amoled]);
+
+  const key =
+    fonts === null
+      ? null
+      : JSON.stringify([
+          source,
+          fonts.fontFamily,
+          fonts.fontFamilyMono,
+          loaded,
+        ]);
+  const current = drawing?.key === key ? drawing : null;
+  const fit = current === null ? undefined : fitWidth(current.natural, column);
+  const settled = current !== null && current.fit === fit;
+
+  // A layout effect, so a diagram whose engine and type are already in lands
+  // in the first frame: a page's second diagram of a type, the viewer opened
+  // on a drawn one.
+  useLayoutEffect(() => {
+    if (fonts === null || key === null || settled) return;
     let live = true;
-    renderDiagram(
-      source,
-      readPalette(el),
-      getComputedStyle(el).fontFamily,
-    ).then((next) => {
-      if (live) setResult(next);
-    });
+    const land = (
+      natural: DiagramResult,
+      within: number | undefined,
+      result: DiagramResult,
+    ) => {
+      if (live) setDrawing({ key, natural, fit: within, result });
+    };
+    const layOut = (natural: DiagramResult, within: number | undefined) => {
+      if (within === undefined) {
+        land(natural, within, natural);
+        return;
+      }
+      const options = { ...fonts, maxWidth: within };
+      const now = renderLoaded(source, options);
+      if (now !== null) land(natural, within, now);
+      else
+        void renderDiagram(source, options).then((later) =>
+          land(natural, within, later),
+        );
+    };
+    if (current !== null) {
+      layOut(current.natural, fit);
+    } else {
+      const now = renderLoaded(source, fonts);
+      if (now !== null) layOut(now, fitWidth(now, columnNow.current));
+      else
+        void renderDiagram(source, fonts).then((later) => {
+          if (live) layOut(later, fitWidth(later, columnNow.current));
+        });
+    }
     return () => {
       live = false;
     };
-  }, [probe, source, theme, colorScheme, variant, amoled]);
+  }, [source, fonts, key, current, fit, settled]);
 
-  return result;
+  return drawing?.result ?? null;
+}
+
+/**
+ * The width of `ref`'s content box less `inset`, in whole pixels, followed as it resizes and read
+ * before the first paint; undefined while the element has no width, not laid out.
+ */
+export function useColumnWidth(
+  ref: RefObject<HTMLElement | null>,
+  inset: number,
+): number | undefined {
+  const [width, setWidth] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el === null) return;
+    const take = (content: number) => {
+      const column = Math.floor(content - inset);
+      setWidth(content > 0 && column > 0 ? column : undefined);
+    };
+    const style = getComputedStyle(el);
+    take(
+      el.clientWidth -
+        (Number.parseFloat(style.paddingLeft) || 0) -
+        (Number.parseFloat(style.paddingRight) || 0),
+    );
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry !== undefined) take(entry.contentRect.width);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, inset]);
+  return width;
 }

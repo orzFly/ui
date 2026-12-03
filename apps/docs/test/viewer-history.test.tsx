@@ -23,19 +23,6 @@ vi.mock("../../../packages/ui-asciinema/src/load-player.ts", () => ({
   loadPlayer: () => new Promise(() => {}),
 }));
 
-// mermaid lays a diagram out by measuring text, which happy-dom cannot.
-vi.mock(
-  "../../../packages/ui-mermaid/src/render.ts",
-  async (importOriginal) => ({
-    ...(await importOriginal<object>()),
-    renderDiagram: async () => ({
-      ok: true,
-      svg: '<svg data-testid="diagram"></svg>',
-      width: 100,
-    }),
-  }),
-);
-
 // No server answers a fixture's asset URL here; the file is read from disk instead.
 const realFetch = globalThis.fetch;
 vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {

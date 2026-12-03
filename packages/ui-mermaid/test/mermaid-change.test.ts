@@ -1,23 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   colourChanges,
+  type DrawnSide,
   MAX_CHANGED,
   surplusLabels,
 } from "../src/lib/mermaid-change.ts";
-import flowNewRaw from "./fixtures/flow-new.svg?raw";
-import flowOldRaw from "./fixtures/flow-old.svg?raw";
-import seqEditRaw from "./fixtures/seq-edit.svg?raw";
-import seqNewRaw from "./fixtures/seq-new.svg?raw";
-import seqOldRaw from "./fixtures/seq-old.svg?raw";
-
-// happy-dom's parser stops at mermaid's <style> and drops everything after
-// it; the sheet only colours, and nothing here reads colour off it.
-const unstyled = (svg: string) => svg.replace(/<style>[\s\S]*?<\/style>/, "");
-const flowNew = unstyled(flowNewRaw);
-const flowOld = unstyled(flowOldRaw);
-const seqEdit = unstyled(seqEditRaw);
-const seqNew = unstyled(seqNewRaw);
-const seqOld = unstyled(seqOldRaw);
+import { parseLoaded, renderDiagram } from "../src/render.ts";
 
 describe("surplusLabels", () => {
   it("marks nothing when both sides hold the same labels", () => {
@@ -49,6 +37,19 @@ describe("surplusLabels", () => {
   });
 });
 
+/**
+ * `source` as pele draws it. Under happy-dom pele measures text with its own width table, so a
+ * source draws the same each time.
+ */
+async function drawn(source: string): Promise<DrawnSide> {
+  const result = await renderDiagram(source, {
+    fontFamily: "sans-serif",
+    fontFamilyMono: "monospace",
+  });
+  if (!result.ok) throw new Error(result.error);
+  return { source, svg: result.svg };
+}
+
 // happy-dom answers getBBox() with an empty box, so each case installs the
 // box it needs, or a getBBox that throws as a browser does on a detached tree.
 const proto = SVGGraphicsElement.prototype;
@@ -70,112 +71,202 @@ function parse(markup: string): SVGSVGElement {
   return svg;
 }
 
-const changed = (svg: Element, selector = "[data-change]") =>
-  [...svg.querySelectorAll(selector)].map((el) => el.textContent?.trim());
+const texts = (svg: Element, selector: string) =>
+  [...svg.querySelectorAll(selector)].map((el) =>
+    el.textContent?.replace(/\s+/g, " ").trim(),
+  );
+const ids = (svg: Element, selector: string) =>
+  [...svg.querySelectorAll(selector)].map((el) => el.getAttribute("data-id"));
 
-/** The fixture with one attribute value swapped, as a hand edit of mermaid's output. */
-function edit(svg: string, from: string, to: string): string {
-  expect(svg).toContain(from);
-  return svg.replace(from, to);
-}
+const ADDED_INK =
+  "color-mix(in oklab, var(--diff-addition) 35%, var(--foreground))";
+
+const SEQ_OLD = `sequenceDiagram
+  participant U as 作者
+  participant G as Gerrit
+  participant B as bump (ci 建)
+  U->>G: patchset N
+  G->>B: 触发
+  B->>B: nix-check: 每个 profile unchanged
+  B-->>G: Verified +1
+  alt 通过
+    G-->>U: 可以合并
+  else 失败
+    G-->>U: 修复
+  end`;
+
+// B renamed, its self-message rewritten, and a message added.
+const SEQ_EDIT = `sequenceDiagram
+  participant U as 作者
+  participant G as Gerrit
+  participant B as bump 作业
+  U->>G: patchset N
+  G->>B: 触发
+  B->>B: nix-check: 每个 profile 都 unchanged?
+  B-->>G: Verified +1
+  B->>U: 回报 impact 结果
+  alt 通过
+    G-->>U: 可以合并
+  else 失败
+    G-->>U: 修复
+  end`;
+
+const SEQ_NEW = `sequenceDiagram
+  participant C as Client
+  participant S as Server
+  C->>S: GET /cards
+  S-->>C: 200
+  C->>S: PATCH /cards/1
+  S-->>C: 409 Conflict`;
 
 describe("colourChanges: sequence diagrams", () => {
   beforeEach(() => stubBBox(() => ({ x: 10, y: 100, width: 30, height: 20 })));
 
-  it("colours a renamed participant without its messages, and the rewritten and new messages", () => {
-    const out = colourChanges(seqOld, seqEdit);
+  it("colours a renamed participant without its messages, and the rewritten and new messages", async () => {
+    const out = colourChanges(await drawn(SEQ_OLD), await drawn(SEQ_EDIT));
     const before = parse(out.before);
     const after = parse(out.after);
 
     // Participant B, renamed: both its boxes and both its names.
-    expect(
-      [...before.querySelectorAll("rect.actor[data-change]")].map((r) =>
-        r.getAttribute("name"),
-      ),
-    ).toEqual(["B", "B"]);
-    expect(changed(before, "text.actor[data-change]")).toEqual([
+    expect(ids(before, "g.pele-actor[data-change]")).toEqual(["B", "B"]);
+    expect(texts(before, "g.pele-actor[data-change] text")).toEqual([
       "bump (ci 建)",
       "bump (ci 建)",
     ]);
-    expect(changed(after, "text.actor[data-change]")).toEqual([
+    expect(texts(after, "g.pele-actor[data-change] text")).toEqual([
       "bump 作业",
       "bump 作业",
     ]);
-    expect(
-      [...before.querySelectorAll("rect.actor[data-change]")].every(
-        (r) => r.getAttribute("data-change") === "removed",
-      ),
-    ).toBe(true);
+    for (const el of before.querySelectorAll("[data-change]"))
+      expect(el.getAttribute("data-change")).toBe("removed");
 
-    expect(changed(before, "text.messageText[data-change]")).toEqual([
+    expect(texts(before, "g.pele-edge-label[data-change]")).toEqual([
       "nix-check: 每个 profile unchanged",
     ]);
-    expect(changed(after, "text.messageText[data-change]")).toEqual([
+    expect(texts(after, "g.pele-edge-label[data-change]")).toEqual([
       "nix-check: 每个 profile 都 unchanged?",
       "回报 impact 结果",
     ]);
-    // Every message to or from B kept its text, so none is coloured.
-    for (const svg of [before, after]) {
-      const toB = svg.querySelectorAll(
-        '[data-et="message"][data-to="B"], [data-et="message"][data-from="B"]',
-      );
-      expect(toB.length).toBeGreaterThan(0);
-      for (const line of toB)
-        expect(line.hasAttribute("data-change")).toBe(false);
-    }
+    // Every other message to or from B kept its text, so none is coloured.
+    expect(before.querySelectorAll("g.pele-message[data-change]")).toHaveLength(
+      1,
+    );
+    expect(after.querySelectorAll("g.pele-message[data-change]")).toHaveLength(
+      2,
+    );
 
-    // Lines go with their text; a band under each coloured message.
-    expect(
-      before.querySelectorAll('[data-et="message"][data-change]'),
-    ).toHaveLength(1);
-    expect(
-      after.querySelectorAll('[data-et="message"][data-change]'),
-    ).toHaveLength(2);
+    // A band under each coloured message, first in the translated group and
+    // shifted back by its translation to span the whole drawing.
     expect(before.querySelectorAll("[data-band]")).toHaveLength(1);
     expect(after.querySelectorAll("[data-band]")).toHaveLength(2);
-    const band = after.querySelector("[data-band]");
-    expect(band?.getAttribute("x")).toBe("-50");
-    expect(band?.getAttribute("width")).toBe("1042.5");
+    const group = after.querySelector(":scope > g") as SVGGElement;
+    const shift = Number(
+      /translate\(([-\d.]+)/.exec(group.getAttribute("transform") ?? "")?.[1],
+    );
+    expect(shift).toBeGreaterThan(0);
+    const [, , width] = (after.getAttribute("viewBox") ?? "")
+      .split(" ")
+      .map(Number);
+    const band = group.firstElementChild;
+    expect(band?.hasAttribute("data-band")).toBe(true);
+    expect(band?.getAttribute("x")).toBe(String(-shift));
+    expect(band?.getAttribute("width")).toBe(String(width));
     expect(band?.getAttribute("y")).toBe("95");
     expect(band?.getAttribute("height")).toBe("32");
-    expect(after.firstElementChild?.hasAttribute("data-band")).toBe(true);
-
-    // One green arrowhead, shared by both new lines.
-    expect(
-      after.querySelectorAll('marker[id$="-arrowhead-added"]'),
-    ).toHaveLength(1);
-    for (const line of after.querySelectorAll(
-      '[data-et="message"][data-change]',
-    ))
-      expect(line.getAttribute("marker-end")).toBe(
-        "url(#mlseqEdit-arrowhead-added)",
-      );
-    expect(
-      after
-        .querySelector('marker[id$="-arrowhead-added"] path')
-        ?.getAttribute("style"),
-    ).toContain("var(--diff-addition)");
   });
 
-  it("colours a message whose text stayed but whose receiver changed", () => {
-    // The first message, U → G "patchset N", now goes to B.
-    const moved = edit(
-      seqEdit,
-      'data-from="U" data-to="G"',
-      'data-from="U" data-to="B"',
+  it("keys a message's drawing by its model id", async () => {
+    const out = colourChanges(await drawn(SEQ_OLD), await drawn(SEQ_EDIT));
+    const added = parseLoaded(SEQ_EDIT);
+    if (added?.type !== "sequence") throw new Error("not parsed");
+    const id = added.messages.find((m) => m.message === "回报 impact 结果")?.id;
+    expect(id).toBeDefined();
+    expect(ids(parse(out.after), "g.pele-message[data-change]")).toContain(
+      `i${id}`,
     );
-    const after = parse(colourChanges(seqOld, moved).after);
-    expect(changed(after, "text.messageText[data-change]")).toContain(
+  });
+
+  it("draws what it marks semibold, in ink taken toward the foreground, the line heavier", async () => {
+    const out = colourChanges(await drawn(SEQ_OLD), await drawn(SEQ_EDIT));
+    const after = parse(out.after);
+    const text = after.querySelector<SVGElement>(
+      "g.pele-edge-label[data-change] text",
+    );
+    expect(text?.style.getPropertyValue("font-weight")).toBe("600");
+    expect(text?.style.getPropertyValue("fill")).toBe(ADDED_INK);
+    const message = after.querySelector("g.pele-message[data-change]");
+    const path = message?.querySelector<SVGElement>(
+      ":scope > path:not(.pele-marker)",
+    );
+    expect(path?.style.getPropertyValue("stroke")).toBe("var(--diff-addition)");
+    expect(path?.style.getPropertyValue("stroke-width")).toBe("2.5px");
+    expect(
+      message
+        ?.querySelector<SVGElement>(".pele-marker")
+        ?.style.getPropertyValue("fill"),
+    ).toBe("var(--diff-addition)");
+    const box = after.querySelector<SVGElement>(
+      "g.pele-actor[data-change] > rect",
+    );
+    expect(box?.style.getPropertyValue("stroke-width")).toBe("2px");
+    expect(box?.style.getPropertyValue("stroke")).toBe("var(--diff-addition)");
+  });
+
+  it("colours a message whose text stayed but whose receiver changed", async () => {
+    const moved = SEQ_EDIT.replace("U->>G: patchset N", "U->>B: patchset N");
+    const after = parse(
+      colourChanges(await drawn(SEQ_OLD), await drawn(moved)).after,
+    );
+    expect(texts(after, "g.pele-edge-label[data-change]")).toContain(
       "patchset N",
     );
   });
 
-  it("falls back to boxes when texts and lines do not pair up", () => {
-    const missing = seqEdit.replace(
-      /<line[^>]*data-et="message"[^>]*>(<\/line>)?/,
-      "",
+  it("pairs a message a participant sends itself by both its ends", async () => {
+    const self = `sequenceDiagram
+  participant A
+  participant B
+  A->>B: ask
+  B->>B: retry
+  B-->>A: done`;
+    const unchanged = parse(
+      colourChanges(await drawn(self), await drawn(`${self}\n  A->>B: thanks`))
+        .after,
     );
-    const after = parse(colourChanges(seqOld, missing).after);
+    expect(texts(unchanged, "g.pele-edge-label[data-change]")).toEqual([
+      "thanks",
+    ]);
+    // Same text, now to A.
+    const turned = parse(
+      colourChanges(
+        await drawn(self),
+        await drawn(self.replace("B->>B: retry", "B->>A: retry")),
+      ).after,
+    );
+    expect(texts(turned, "g.pele-edge-label[data-change]")).toEqual(["retry"]);
+  });
+
+  it("colours a changed condition", async () => {
+    const out = colourChanges(
+      await drawn(SEQ_OLD),
+      await drawn(SEQ_OLD.replace("alt 通过", "alt 全部通过")),
+    );
+    expect(
+      texts(parse(out.after), "text.pele-frame-label[data-change]"),
+    ).toEqual(["[全部通过]"]);
+  });
+
+  it("falls back to boxes when the drawing no longer holds a message the model names", async () => {
+    const edit = await drawn(SEQ_EDIT);
+    const missing = {
+      ...edit,
+      svg: edit.svg.replace(
+        /<g class="pele-edge pele-message" data-id="i0">[\s\S]*?<\/g>/,
+        "",
+      ),
+    };
+    expect(missing.svg).not.toBe(edit.svg);
+    const after = parse(colourChanges(await drawn(SEQ_OLD), missing).after);
     expect(after.querySelectorAll("[data-band]")).toHaveLength(0);
     expect(after.querySelectorAll("rect[data-change]").length).toBeGreaterThan(
       0,
@@ -183,168 +274,196 @@ describe("colourChanges: sequence diagrams", () => {
     expect(after.querySelectorAll("text[data-change]")).toHaveLength(0);
   });
 
-  it("draws a rewrite past the threshold plain", () => {
-    expect(colourChanges(seqOld, seqNew)).toEqual({
-      before: seqOld,
-      after: seqNew,
+  it("draws a rewrite past the threshold plain", async () => {
+    const before = await drawn(SEQ_OLD);
+    const after = await drawn(SEQ_NEW);
+    expect(colourChanges(before, after)).toEqual({
+      before: before.svg,
+      after: after.svg,
     });
   });
 });
 
-/** A sequence diagram of messages A → B, one per text, as mermaid draws them. */
-function sequence(id: string, messages: readonly string[]): string {
-  const body = messages
-    .map(
-      (text, i) =>
-        `<text class="messageText" y="${i * 10}">${text}</text>` +
-        `<line data-et="message" data-from="A" data-to="B" marker-end="url(#${id}-arrowhead)"></line>`,
-    )
-    .join("");
-  return (
-    `<svg id="${id}" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-roledescription="sequence">` +
-    `<defs><marker id="${id}-arrowhead"><path d="M0,0"></path></marker></defs>${body}</svg>`
-  );
-}
+/** A sequence diagram of messages A → B, one per text. */
+const sequence = (messages: readonly string[]) =>
+  `sequenceDiagram\n  participant A\n  participant B\n${messages
+    .map((text) => `  A->>B: ${text}`)
+    .join("\n")}`;
 
 describe("colourChanges: the threshold", () => {
   beforeEach(() => stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 })));
 
-  it("colours exactly half changed, and nothing past it", () => {
+  it("colours exactly half changed, and nothing past it", async () => {
     expect(MAX_CHANGED).toBe(0.5);
-    // 4 units, 2 unpaired: one each side.
+    // 12 units, the two participants and four messages a side; 6 unpaired.
     const half = colourChanges(
-      sequence("a", ["x", "y"]),
-      sequence("b", ["x", "z"]),
+      await drawn(sequence(["x", "y", "z", "w"])),
+      await drawn(sequence(["x", "p", "q", "r"])),
     );
-    expect(parse(half.before).querySelectorAll("[data-band]")).toHaveLength(1);
-    expect(parse(half.after).querySelectorAll("[data-band]")).toHaveLength(1);
-    // 5 units, 3 unpaired.
-    const before = sequence("a", ["x", "y"]);
-    const after = sequence("b", ["x", "z", "w"]);
-    expect(colourChanges(before, after)).toEqual({ before, after });
+    expect(parse(half.before).querySelectorAll("[data-band]")).toHaveLength(3);
+    expect(parse(half.after).querySelectorAll("[data-band]")).toHaveLength(3);
+    // 13 units, 7 unpaired.
+    const before = await drawn(sequence(["x", "y", "z", "w"]));
+    const after = await drawn(sequence(["x", "p", "q", "r", "s"]));
+    expect(colourChanges(before, after)).toEqual({
+      before: before.svg,
+      after: after.svg,
+    });
   });
 
-  it("holds for diagrams that fall back to boxes, by label", () => {
-    const klass = (labels: readonly string[]) =>
-      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50" aria-roledescription="class">${labels
-        .map(
-          (l) =>
-            `<g class="node"><foreignObject><div>${l}</div></foreignObject></g>`,
-        )
-        .join("")}</svg>`;
-    const half = colourChanges(klass(["a", "b"]), klass(["a", "c"]));
+  it("holds for diagrams that fall back to boxes, by label", async () => {
+    const klass = (names: readonly string[]) =>
+      `classDiagram\n${names.map((n) => `  class ${n}`).join("\n")}`;
+    const half = colourChanges(
+      await drawn(klass(["Alpha", "Beta"])),
+      await drawn(klass(["Alpha", "Gamma"])),
+    );
     expect(
       parse(half.before).querySelectorAll("rect[data-change]"),
     ).toHaveLength(1);
     expect(
       parse(half.after).querySelectorAll("rect[data-change]"),
     ).toHaveLength(1);
-    const before = klass(["a"]);
-    const after = klass(["b", "c"]);
-    expect(colourChanges(before, after)).toEqual({ before, after });
+    const before = await drawn(klass(["Alpha"]));
+    const after = await drawn(klass(["Beta", "Gamma"]));
+    expect(colourChanges(before, after)).toEqual({
+      before: before.svg,
+      after: after.svg,
+    });
   });
 
-  it("boxes both sides when only one is a type it reads", () => {
-    const out = colourChanges(seqOld, flowNew);
+  it("boxes both sides when only one is a type it reads", async () => {
+    const before = await drawn(SEQ_OLD);
+    const flow = await drawn(FLOW_NEW);
     // Past the threshold either way: the two share no label.
-    expect(out).toEqual({ before: seqOld, after: flowNew });
+    expect(colourChanges(before, flow)).toEqual({
+      before: before.svg,
+      after: flow.svg,
+    });
     const mixed = colourChanges(
-      sequence("a", ["x", "y", "z"]),
-      sequence("b", ["x", "y", "w"]).replace('"sequence"', '"class"'),
+      await drawn(sequence(["Alpha", "Beta"])),
+      await drawn(
+        "classDiagram\n  class A\n  class B\n  class Alpha\n  class Gamma",
+      ),
     );
-    expect(parse(mixed.before).querySelectorAll("[data-band]")).toHaveLength(0);
+    const sequenceSide = parse(mixed.before);
+    expect(sequenceSide.querySelectorAll("[data-band]")).toHaveLength(0);
     expect(
-      parse(mixed.before).querySelectorAll("rect[data-change]"),
-    ).toHaveLength(1);
+      sequenceSide.querySelectorAll("rect[data-change]").length,
+    ).toBeGreaterThan(0);
   });
 });
+
+const FLOW_OLD = `flowchart LR
+  pending[待审] -->|approve| ok[通过]
+  pending --> cr[改动请求]
+  cr --> push[再推]`;
+
+// A node added, with an unlabelled edge in and a labelled edge out.
+const FLOW_NEW = `${FLOW_OLD}
+  pending --> wd[撤回]
+  wd -->|again| push`;
 
 describe("colourChanges: flowcharts", () => {
   beforeEach(() => stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 })));
 
-  it("colours the added node and both its unlabelled and labelled edges", () => {
-    const out = colourChanges(flowOld, flowNew);
+  it("colours the added node and both its unlabelled and labelled edges", async () => {
+    const out = colourChanges(await drawn(FLOW_OLD), await drawn(FLOW_NEW));
     expect(parse(out.before).querySelectorAll("[data-change]")).toHaveLength(0);
     const after = parse(out.after);
-    expect(
-      [...after.querySelectorAll("g.node[data-change]")].map((g) => g.id),
-    ).toEqual(["mlflowNew-flowchart-wd-7"]);
-    expect(
-      [...after.querySelectorAll('path[data-et="edge"][data-change]')].map(
-        (p) => p.getAttribute("data-id"),
-      ),
-    ).toEqual(["L_pending_wd_0", "L_wd_push_0"]);
+    expect(ids(after, "g.pele-node[data-change]")).toEqual(["wd"]);
+    expect(ids(after, "g.pele-edge[data-change]")).toEqual([
+      "L_pending_wd_0",
+      "L_wd_push_0",
+    ]);
+    expect(texts(after, "g.pele-edge-label[data-change]")).toEqual(["again"]);
     for (const el of after.querySelectorAll("[data-change]"))
       expect(el.getAttribute("data-change")).toBe("added");
-    expect(
-      after
-        .querySelector("g.node[data-change] > :is(rect, path, polygon)")
-        ?.getAttribute("style"),
-    ).toContain("var(--diff-addition)");
+
+    const shape = after.querySelector<SVGElement>(
+      "g.pele-node[data-change] > rect",
+    );
+    expect(shape?.style.getPropertyValue("stroke")).toBe(
+      "var(--diff-addition)",
+    );
+    expect(shape?.style.getPropertyValue("stroke-width")).toBe("2px");
+    const label = after.querySelector<SVGElement>(
+      "g.pele-node[data-change] text",
+    );
+    expect(label?.style.getPropertyValue("font-weight")).toBe("600");
+    expect(label?.style.getPropertyValue("fill")).toBe(ADDED_INK);
+    const edge = after.querySelector<SVGElement>(
+      'g.pele-edge[data-id="L_pending_wd_0"] > path:not(.pele-marker)',
+    );
+    expect(edge?.style.getPropertyValue("stroke-width")).toBe("2.5px");
   });
 
-  it("cuts an edge between ids that hold underscores", () => {
-    const rename = (svg: string) =>
-      svg
-        .replaceAll("-flowchart-cr-", "-flowchart-c_r-")
-        .replaceAll("L_pending_cr_0", "L_pending_c_r_0")
-        .replaceAll("L_cr_push_0", "L_c_r_push_0");
-    const out = colourChanges(rename(flowOld), rename(flowNew));
+  it("pairs edges by the ends the model names, ids with underscores and all", async () => {
+    const rename = (source: string) => source.replaceAll("cr", "c_r");
+    const out = colourChanges(
+      await drawn(rename(FLOW_OLD)),
+      await drawn(rename(FLOW_NEW)),
+    );
     const after = parse(out.after);
-    expect(
-      [...after.querySelectorAll('path[data-et="edge"][data-change]')].map(
-        (p) => p.getAttribute("data-id"),
-      ),
-    ).toEqual(["L_pending_wd_0", "L_wd_push_0"]);
+    expect(ids(after, "g.pele-edge[data-change]")).toEqual([
+      "L_pending_wd_0",
+      "L_wd_push_0",
+    ]);
   });
 
-  it("colours only the edge whose label changed", () => {
-    const relabel = edit(flowNew, "<p>approve</p>", "<p>accept</p>");
-    const out = colourChanges(flowOld, relabel);
+  it("colours only the edge whose label changed", async () => {
+    const out = colourChanges(
+      await drawn(FLOW_OLD),
+      await drawn(FLOW_OLD.replace("|approve|", "|accept|")),
+    );
     const after = parse(out.after);
-    expect(
-      [...after.querySelectorAll('path[data-et="edge"][data-change]')].map(
-        (p) => p.getAttribute("data-id"),
-      ),
-    ).toContain("L_pending_ok_0");
-    expect(
-      after.querySelector(
-        '.edgeLabel[data-change] .label[data-id="L_pending_ok_0"]',
-      ),
-    ).not.toBeNull();
-    expect(
-      after
-        .querySelector('g.node[id$="-flowchart-ok-3"]')
-        ?.hasAttribute("data-change"),
-    ).toBe(false);
+    expect(ids(after, "g.pele-edge[data-change]")).toEqual(["L_pending_ok_0"]);
+    expect(texts(after, "g.pele-edge-label[data-change]")).toEqual(["accept"]);
+    expect(after.querySelectorAll("g.pele-node[data-change]")).toHaveLength(0);
+  });
+
+  it("falls back to boxes when two edges share an id", async () => {
+    // L_a_b_c_0 both: a_b → c, and a → b_c.
+    const clash = `flowchart LR
+  a_b[AB] --> c[C]
+  a[A] --> b_c[BC]
+  c --> d[D]`;
+    const out = colourChanges(
+      await drawn(clash),
+      await drawn(clash.replace("[D]", "[E]")),
+    );
+    const after = parse(out.after);
+    expect(after.querySelectorAll("g.pele-edge[data-change]")).toHaveLength(0);
+    expect(after.querySelectorAll("rect[data-change]")).toHaveLength(1);
   });
 });
 
 describe("colourChanges: boxes", () => {
-  const svg = (node: string, edge: string) =>
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">` +
-    `<g class="node" id="n"><rect></rect><foreignObject><div>${node}</div></foreignObject></g>` +
-    `<text transform="translate(5, 6)">  ${edge}\n </text>` +
-    `<text>same</text><text>also</text></svg>`;
-
-  it("boxes only the unpaired labels, a node's label on its node", () => {
+  it("boxes only the unpaired labels, a node's label on its node", async () => {
     stubBBox(() => ({ x: 10, y: 20, width: 30, height: 40 }));
-    const out = colourChanges(svg("old", "same edge"), svg("new", "edge"));
+    const state = (to: string, edge: string) =>
+      `stateDiagram-v2\n  Idle --> ${to}: ${edge}\n  Idle --> Done: same`;
+    const out = colourChanges(
+      await drawn(state("Old", "go")),
+      await drawn(state("New", "went")),
+    );
     const before = parse(out.before);
     const after = parse(out.after);
 
-    const node = before.querySelector("g.node");
+    const node = before.querySelector('g.pele-node[data-id="Old"]');
     expect(node?.lastElementChild?.getAttribute("data-change")).toBe("removed");
     expect(node?.lastElementChild?.getAttribute("x")).toBe("8");
     expect(
       after
-        .querySelector("g.node > rect:last-child")
+        .querySelector('g.pele-node[data-id="New"] > rect:last-child')
         ?.getAttribute("data-change"),
     ).toBe("added");
 
-    const edge = after.querySelector("svg > rect[data-change]");
-    expect(edge?.previousElementSibling?.textContent).toContain("edge");
-    expect(edge?.getAttribute("transform")).toBe("translate(5, 6)");
+    // The edge's label boxed over it, outside any node.
+    const edge = [...after.querySelectorAll("rect[data-change]")].find(
+      (rect) => rect.closest("g.pele-node") === null,
+    );
+    expect(edge?.previousElementSibling?.textContent).toContain("went");
     expect(edge?.getAttribute("x")).toBe("7");
     expect(edge?.getAttribute("style")).toContain("var(--diff-addition)");
 
@@ -352,21 +471,29 @@ describe("colourChanges: boxes", () => {
     expect(after.querySelectorAll("[data-change]")).toHaveLength(2);
   });
 
-  it("leaves both renders alone when nothing can be measured", () => {
+  it("leaves both renders alone when nothing can be measured", async () => {
     stubBBox(() => {
       throw new TypeError("getBBox is not a function");
     });
     for (const [before, after] of [
-      [svg("old", "a"), svg("new", "a")],
-      [seqOld, seqEdit],
+      [
+        await drawn("stateDiagram-v2\n  A --> B\n  A --> C"),
+        await drawn("stateDiagram-v2\n  A --> B\n  A --> D"),
+      ],
+      [await drawn(SEQ_OLD), await drawn(SEQ_EDIT)],
     ] as const)
-      expect(colourChanges(before, after)).toEqual({ before, after });
+      expect(colourChanges(before, after)).toEqual({
+        before: before.svg,
+        after: after.svg,
+      });
   });
 
-  it("takes its measuring host down again", () => {
+  it("takes its measuring host down again", async () => {
     stubBBox(() => ({ x: 0, y: 0, width: 1, height: 1 }));
+    const before = await drawn(SEQ_OLD);
+    const after = await drawn(SEQ_EDIT);
     const childCount = document.body.childElementCount;
-    colourChanges(seqOld, seqEdit);
+    colourChanges(before, after);
     expect(document.body.childElementCount).toBe(childCount);
   });
 });
