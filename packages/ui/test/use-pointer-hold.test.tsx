@@ -117,6 +117,32 @@ describe("usePointerHold", () => {
     el.remove();
   });
 
+  it("lets go as a mouse leaves the window, and not as a finger lifts off a region", () => {
+    const el = region();
+    const { container } = render(<Probe regions={() => [el]} />);
+    const out = (relatedTarget: EventTarget | null, pointerType: string) =>
+      act(() => {
+        el.dispatchEvent(
+          new PointerEvent("pointerout", {
+            relatedTarget,
+            pointerType,
+            bubbles: true,
+          }),
+        );
+      });
+    pointer("pointermove", 150, 150);
+    // A finger lifting leaves for nowhere, still on the region.
+    out(null, "touch");
+    expect(state(container)).toBe("held");
+    // Onto another element of the page, whose moves say where it is.
+    out(document.body, "mouse");
+    expect(state(container)).toBe("held");
+    // Out of the window, where none of its events follow it.
+    out(null, "mouse");
+    expect(state(container)).toBe("free");
+    el.remove();
+  });
+
   it("counts every region it is given, read as the pointer moves", () => {
     const first = region();
     const second = document.createElement("div");
@@ -287,5 +313,23 @@ describe.each([
     expect(state(container)).toBe("free");
     pointerIn(other, "pointermove", 150, 150);
     expect(state(container)).toBe("held");
+  });
+
+  it("lets go as a mouse leaves that window (UI-477)", () => {
+    const other = openWindow();
+    const el = regionIn(other);
+    const { container } = render(<Probe regions={() => [el]} />);
+    pointerIn(other, "pointermove", 150, 150);
+    expect(state(container)).toBe("held");
+    act(() => {
+      el.dispatchEvent(
+        new PointerEvent("pointerout", {
+          relatedTarget: null,
+          pointerType: "mouse",
+          bubbles: true,
+        }),
+      );
+    });
+    expect(state(container)).toBe("free");
   });
 });

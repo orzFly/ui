@@ -83,10 +83,11 @@ function distanceTo(
 /**
  * Whether the pointer is on `regions`, or was and has not gone far: true from
  * the moment it is over one, until it is more than `POINTER_HOLD_DISTANCE`
- * from all of them, or until, outside them, a key, a press or a wheel says it
- * is no longer on its way back. A part that would move as its content changes
- * (a menu whose trigger the bar moves, a dialog whose height follows a zoom)
- * keeps still while held, so it does not slide out from under the pointer.
+ * from all of them or a mouse leaves the window, or until, outside them, a
+ * key, a press or a wheel says it is no longer on its way back. A part that
+ * would move as its content changes (a menu whose trigger the bar moves, a
+ * dialog whose height follows a zoom) keeps still while held, so it does not
+ * slide out from under the pointer.
  *
  * A menu a region has open, drawn elsewhere and named by its trigger's
  * `aria-controls` (as a Radix trigger names its menu), counts with the
@@ -179,9 +180,17 @@ export function usePointerHold(
       const { fromOwn, near } = away(last.x, last.y);
       if (fromOwn > 0 && near === 0) later();
     };
+    // A mouse gone out of the window, or into a frame, moves on where none of
+    // this window's events say where it is: it has gone. Not a finger, which
+    // leaves as it lifts, still on the region.
+    const leave = (event: PointerEvent) => {
+      if (event.relatedTarget === null && event.pointerType === "mouse")
+        set(false);
+    };
     const passive = { capture: true, passive: true };
     view.addEventListener("pointermove", move, passive);
     view.addEventListener("pointerdown", press, passive);
+    view.addEventListener("pointerout", leave, passive);
     view.addEventListener("click", choose, passive);
     view.addEventListener("keydown", settle, true);
     view.addEventListener("wheel", settle, passive);
@@ -189,6 +198,7 @@ export function usePointerHold(
       clearTimeout(timer);
       view.removeEventListener("pointermove", move, passive);
       view.removeEventListener("pointerdown", press, passive);
+      view.removeEventListener("pointerout", leave, passive);
       view.removeEventListener("click", choose, passive);
       view.removeEventListener("keydown", settle, true);
       view.removeEventListener("wheel", settle, passive);

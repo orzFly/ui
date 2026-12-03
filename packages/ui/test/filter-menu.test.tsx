@@ -805,6 +805,99 @@ describe("FilterMenu picks under single selection", () => {
   });
 });
 
+describe("FilterMenu as its trigger moves", () => {
+  /** Lays the trigger out at `x()` and the open surface where it opened, as a page would. */
+  function layOut(surface: HTMLElement, x: () => number) {
+    // happy-dom lays nothing out, so floating-ui would clamp into a 0×0 viewport.
+    const root = document.documentElement;
+    vi.spyOn(root, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(root, "clientHeight", "get").mockReturnValue(800);
+    const trigger = screen.getByRole("button", { name: "Pick" });
+    vi.spyOn(trigger, "getBoundingClientRect").mockImplementation(() =>
+      DOMRect.fromRect({ x: x(), y: 10, width: 60, height: 28 }),
+    );
+    // Where the surface is drawn, for the pointer's distance from it.
+    vi.spyOn(surface, "getBoundingClientRect").mockImplementation(() =>
+      DOMRect.fromRect({ x: 40, y: 42, width: 288, height: 200 }),
+    );
+  }
+  const wrapperOf = (surface: HTMLElement) =>
+    surface.closest("[data-radix-popper-content-wrapper]") as HTMLElement;
+  const pointer = (x: number, y: number) =>
+    fireEvent.pointerMove(window, {
+      clientX: x,
+      clientY: y,
+      pointerType: "mouse",
+    });
+  /** The trigger moved, and floating-ui told so, as it is by a resize or a scroll. */
+  const moveTrigger = async (to: { x: number }, x: number) => {
+    to.x = x;
+    await act(async () => {
+      window.dispatchEvent(new Event("resize"));
+    });
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it("stands where it was while the pointer is on it, and goes to the trigger once the pointer has gone", async () => {
+    render(<Harness />);
+    const surface = open().closest(
+      '[data-slot="popover-content"]',
+    ) as HTMLElement;
+    const at = { x: 40 };
+    layOut(surface, () => at.x);
+    await moveTrigger(at, 40);
+    const wrapper = wrapperOf(surface);
+    await waitFor(() =>
+      expect(wrapper.style.transform).toMatch(/^translate\(40px,/),
+    );
+
+    act(() => {
+      pointer(120, 120);
+    });
+    await moveTrigger(at, 160);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(wrapper.style.transform).toMatch(/^translate\(40px,/);
+
+    // Past the hold's distance from the surface's right edge.
+    act(() => {
+      pointer(328 + 70, 120);
+    });
+    await waitFor(() =>
+      expect(wrapper.style.transform).toMatch(/^translate\(160px,/),
+    );
+  });
+
+  // A small window's menu reaches its edge, as in Picture-in-Picture, and the
+  // window hears nothing of a mouse once it is out (UI-477).
+  it("goes to the trigger as the mouse leaves the window from on it", async () => {
+    render(<Harness />);
+    const surface = open().closest(
+      '[data-slot="popover-content"]',
+    ) as HTMLElement;
+    const at = { x: 40 };
+    layOut(surface, () => at.x);
+    await moveTrigger(at, 40);
+    const wrapper = wrapperOf(surface);
+    act(() => {
+      pointer(120, 230);
+    });
+    await moveTrigger(at, 160);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(wrapper.style.transform).toMatch(/^translate\(40px,/);
+
+    act(() => {
+      fireEvent.pointerOut(surface, {
+        relatedTarget: null,
+        pointerType: "mouse",
+      });
+    });
+    await waitFor(() =>
+      expect(wrapper.style.transform).toMatch(/^translate\(160px,/),
+    );
+  });
+});
+
 /** A touch screen's primary pointer, which is not fine. */
 function stubTouchScreen() {
   vi.stubGlobal("matchMedia", (query: string) => ({
