@@ -517,6 +517,14 @@ describe("AsciinemaPlayer", () => {
   it("offers Retry when the player's module fails to load", async () => {
     loadPlayer.mockRejectedValueOnce(new Error("chunk failed"));
     mount(<AsciinemaPlayer cast={CAST} />);
+    // What failed as the title, the module's own words beneath it, on the
+    // frame's ground rather than the terminal's.
+    const failure = await screen.findByRole("status");
+    expect(failure.textContent).toContain("Couldn't load the player.");
+    expect(screen.getByText("chunk failed")).toBeTruthy();
+    expect(failure.parentElement?.className.split(/\s+/)).toEqual(
+      expect.arrayContaining(["bg-background", "text-foreground"]),
+    );
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
     await built();
     expect(loadPlayer).toHaveBeenCalledTimes(2);

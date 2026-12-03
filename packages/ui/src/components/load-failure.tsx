@@ -114,7 +114,9 @@ export function LoadFailure({
             Retry
           </Button>
         }
-        className={className}
+        // The raw error can be one long word, an address: it breaks
+        // anywhere rather than run out of the pane and take Retry with it.
+        className={cn("wrap-anywhere", className)}
       >
         {detail}
       </EmptyState>

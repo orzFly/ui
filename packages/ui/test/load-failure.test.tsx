@@ -92,6 +92,22 @@ describe("LoadFailure with an orientation", () => {
     );
   });
 
+  // A module's address in the raw error ran out of a phone's pane, Retry with it (UI-356).
+  it("breaks a raw error that is one long word anywhere", () => {
+    render(
+      <LoadFailure
+        orientation="vertical"
+        message="Couldn't load the player."
+        detail="Failed to fetch https://app.example/assets/dist-0123456789abcdef.js"
+        onRetry={() => {}}
+        retrying={false}
+      />,
+    );
+    expect(screen.getByRole("status").className.split(/\s+/)).toContain(
+      "wrap-anywhere",
+    );
+  });
+
   it("wires Retry as the line does: disabled while retrying, reachable through retryRef", () => {
     const onRetry = vi.fn();
     const retryRef = createRef<HTMLButtonElement>();

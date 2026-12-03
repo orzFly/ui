@@ -1,4 +1,4 @@
-import { Button } from "@orz/ui/components/button";
+import { LoadFailure } from "@orz/ui/components/load-failure";
 import { MediaControls } from "@orz/ui/components/media-controls";
 import { documentOf, isElement, isNode } from "@orz/ui/lib/other-window";
 import { cn } from "@orz/ui/lib/utils";
@@ -371,24 +371,26 @@ function CastPlayer({
             className={cn(
               "grid w-full place-items-center text-terminal-foreground text-ui",
               capped && "absolute inset-0",
+              // No terminal came, so the failure stands on the frame's own
+              // ground rather than the terminal's, which its colours are not
+              // drawn for: Windows Standard's terminal is black under black
+              // text.
+              load instanceof Error && "bg-background text-foreground",
             )}
             style={capped ? undefined : { aspectRatio: ratio }}
           >
             {load instanceof Error && (
-              <div className="grid justify-items-center gap-2 p-4 text-center">
-                <span>Could not load the player: {load.message}</span>
-                <Button
-                  type="button"
-                  size="xs"
-                  variant="outline"
-                  onClick={() => {
-                    setLoad("loading");
-                    setAttempt((n) => n + 1);
-                  }}
-                >
-                  Retry
-                </Button>
-              </div>
+              <LoadFailure
+                orientation="vertical"
+                message="Couldn't load the player."
+                detail={load.message}
+                onRetry={() => {
+                  setLoad("loading");
+                  setAttempt((n) => n + 1);
+                }}
+                retrying={false}
+                className="p-4"
+              />
             )}
           </div>
         )}
