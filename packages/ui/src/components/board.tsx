@@ -313,10 +313,11 @@ class Engine {
     };
     this.press = press;
     if (touch) press.timer = setTimeout(() => this.begin(), HOLD_MS);
-    this.listen();
+    this.listen(touch ? target : undefined);
   }
 
-  private listen() {
+  /** Listens for the press's moves and its end; `origin` is the node a finger came down on. */
+  private listen(origin?: Element) {
     const win = this.root?.ownerDocument.defaultView;
     if (!win) return;
     const move = (e: PointerEvent) => this.pointerMove(e);
@@ -333,7 +334,7 @@ class Engine {
       this.cancel();
     };
     // A finger that has lifted a card drags it, not the page under it.
-    const touchMove = (e: TouchEvent) => {
+    const touchMove = (e: Event) => {
       if (this.drag) e.preventDefault();
     };
     const menu = (e: Event) => {
@@ -348,6 +349,11 @@ class Engine {
       capture: true,
       passive: false,
     });
+    // A touch's moves all go to the node it came down on, even once that node has left the
+    // page, and from there they never reach `window`: a column that draws only the rows near
+    // its view takes a lifted card's node off. Let through, the first one starts a scroll, whose
+    // `pointercancel` calls the drag off.
+    origin?.addEventListener("touchmove", touchMove, { passive: false });
     win.addEventListener("contextmenu", menu, true);
     this.root?.addEventListener("scroll", scroll, true);
     const root = this.root;
@@ -357,6 +363,7 @@ class Engine {
       win.removeEventListener("pointercancel", cancel, true);
       win.removeEventListener("keydown", key, true);
       win.removeEventListener("touchmove", touchMove, true);
+      origin?.removeEventListener("touchmove", touchMove);
       win.removeEventListener("contextmenu", menu, true);
       root?.removeEventListener("scroll", scroll, true);
     };

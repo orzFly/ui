@@ -1189,7 +1189,142 @@ describe("Board column that draws only the rows near its view", () => {
       vi.useRealTimers();
     }
   });
+
+  /** A finger down on Done's 21st card, on its link: the node the touch's events go to. */
+  const touchDown = () => {
+    const origin = link("d21");
+    fireEvent.pointerDown(origin, {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: "touch",
+      clientX: row(21).x,
+      clientY: row(21).y + 20,
+    });
+    return origin;
+  };
+  /** The board's HOLD_MS: a finger resting this long lifts the card. */
+  const hold = () =>
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+
+  /**
+   * A move of the finger that came down on `origin`, as the browser sends it: to that node for
+   * as long as the touch lasts, though it has left the page since. Its default is the
+   * browser's scroll, which calls the drag off with a `pointercancel`.
+   */
+  const touchMove = (origin: Element) => {
+    const event = new TouchEvent("touchmove", {
+      bubbles: true,
+      cancelable: true,
+    });
+    origin.dispatchEvent(event);
+    return event;
+  };
+
+  it("keeps a finger's moves its own once the card it lifted is no row, and drops the card", async () => {
+    vi.useFakeTimers();
+    try {
+      const onMove = vi.fn();
+      render(<Virtual onMove={onMove} />);
+      scrolled();
+      const origin = touchDown();
+      // Before the hold the finger scrolls.
+      expect(touchMove(origin).defaultPrevented).toBe(false);
+      hold();
+      expect(screen.queryByTestId("d21")).toBeNull();
+      expect(origin.isConnected).toBe(false);
+      expect(touchMove(origin).defaultPrevented).toBe(true);
+      // Below c, the last in To do.
+      await pointer("pointermove", 100, 200);
+      expect(touchMove(origin).defaultPrevented).toBe(true);
+      await pointer("pointerup", 100, 200);
+      expect(onMove).toHaveBeenCalledExactlyOnceWith({
+        ids: ["d21"],
+        to: { column: "todo", index: 3 },
+      });
+      act(() => {
+        vi.runOnlyPendingTimers();
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("leaves no listener behind once a finger's drag is dropped, called off, or its board goes", async () => {
+    vi.useFakeTimers();
+    try {
+      for (const end of ["drop", "cancel", "unmount"] as const) {
+        const { unmount } = render(<Virtual />);
+        scrolled();
+        const added = listening({ window, origin: link("d21") });
+        try {
+          touchDown();
+          hold();
+          await pointer("pointermove", 100, 200);
+          expect(added.live()).toEqual(
+            expect.arrayContaining(["window touchmove", "origin touchmove"]),
+          );
+          if (end === "unmount") {
+            unmount();
+            expect(
+              added.live().filter((each) => each.endsWith("move")),
+            ).toEqual([]);
+          }
+          await pointer(
+            end === "cancel" ? "pointercancel" : "pointerup",
+            100,
+            200,
+          );
+          act(() => {
+            vi.runOnlyPendingTimers();
+          });
+          expect(added.live()).toEqual([]);
+        } finally {
+          added.stop();
+          if (end !== "unmount") unmount();
+        }
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
+
+/**
+ * The listeners put on each of `targets` since, less those taken off, as `<name> <type>`: what
+ * a drag would leave listening.
+ */
+function listening(targets: Record<string, EventTarget>) {
+  const capture = (options?: boolean | EventListenerOptions) =>
+    typeof options === "boolean" ? options : Boolean(options?.capture);
+  const spied = Object.entries(targets).map(([name, target]) => ({
+    name,
+    add: vi.spyOn(target, "addEventListener"),
+    remove: vi.spyOn(target, "removeEventListener"),
+  }));
+  return {
+    live: () =>
+      spied.flatMap(({ name, add, remove }) => {
+        const left = [...add.mock.calls];
+        for (const [type, listener, options] of remove.mock.calls) {
+          const at = left.findIndex(
+            ([t, l, o]) =>
+              t === type && l === listener && capture(o) === capture(options),
+          );
+          if (at >= 0) left.splice(at, 1);
+        }
+        return left.map(([type]) => `${name} ${type}`);
+      }),
+    stop: () => {
+      for (const { add, remove } of spied) {
+        add.mockRestore();
+        remove.mockRestore();
+      }
+    },
+  };
+}
 
 describe("Board column a field orders, scrolled past where cards land", () => {
   /** The board's COLUMN_DWELL_MS: how long a drag stays over a column before it scrolls. */
