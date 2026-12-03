@@ -1,4 +1,5 @@
 import * as React from "react";
+import { windowOf } from "../../lib/other-window.ts";
 import { useOverflowPart } from "../overflow/part.ts";
 import {
   OverflowStore,
@@ -286,9 +287,10 @@ export class ToolbarStore extends OverflowStore<
   }
 
   override connect(): () => void {
+    const view = windowOf(this.row);
     const stop = super.connect();
     return () => {
-      if (this.frame) cancelAnimationFrame(this.frame);
+      if (this.frame) view.cancelAnimationFrame(this.frame);
       this.frame = 0;
       stop();
     };
@@ -476,15 +478,17 @@ export class ToolbarStore extends OverflowStore<
     if (!row || tallest <= 0) return;
     this.minHeight = `${tallest}px`;
     if (row.style.minHeight === this.minHeight) return;
+    // The row's window's frame, as `markRelayout` takes.
+    const view = windowOf(row);
     if (
       row.style.minHeight === "" ||
-      typeof requestAnimationFrame !== "function"
+      typeof view.requestAnimationFrame !== "function"
     ) {
       row.style.minHeight = this.minHeight;
       return;
     }
     if (this.frame) return;
-    this.frame = requestAnimationFrame(() => {
+    this.frame = view.requestAnimationFrame(() => {
       this.frame = 0;
       if (this.row) this.row.style.minHeight = this.minHeight;
     });

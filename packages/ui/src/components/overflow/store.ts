@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { documentOf, isElement } from "../../lib/other-window.ts";
+import { documentOf, isElement, windowOf } from "../../lib/other-window.ts";
 import { outerHeight, outerWidth } from "./util.ts";
 
 /** What every part of a row that folds into a ⋯ tells its row. */
@@ -244,35 +244,42 @@ export abstract class OverflowStore<
     this.observer?.unobserve(el);
   }
 
-  /** Starts watching sizes, the pointer and the style; the returned function stops. */
+  /**
+   * Starts watching sizes, the pointer and the style; the returned function
+   * stops. All in the row's own window, which lays it out: one a bar was
+   * portalled into, a Picture-in-Picture window's, is not this one.
+   */
   connect(): () => void {
     const solve = () => this.solve();
-    if (typeof ResizeObserver !== "undefined") {
-      this.observer = new ResizeObserver(solve);
+    const view = windowOf(this.row);
+    if (typeof view.ResizeObserver !== "undefined") {
+      this.observer = new view.ResizeObserver(solve);
       for (const el of this.observed) this.observer.observe(el);
     }
     const media =
-      typeof matchMedia === "function" ? matchMedia("(pointer: coarse)") : null;
+      typeof view.matchMedia === "function"
+        ? view.matchMedia("(pointer: coarse)")
+        : null;
     media?.addEventListener("change", solve);
     // A style or a forced pointer redraws the parts at other sizes, and a
     // margin that changes (the touch room beside an icon button) is no
     // resize of the part itself.
     const mutations =
-      typeof MutationObserver === "undefined"
+      typeof view.MutationObserver === "undefined"
         ? null
-        : new MutationObserver(solve);
-    mutations?.observe(document.documentElement, {
+        : new view.MutationObserver(solve);
+    mutations?.observe(view.document.documentElement, {
       attributes: true,
       attributeFilter: ["data-style", "data-pointer"],
       subtree: true,
     });
     let live = true;
-    document.fonts?.ready.then(() => {
+    view.document.fonts?.ready.then(() => {
       if (live) solve();
     });
     return () => {
       live = false;
-      if (this.relayoutFrame) cancelAnimationFrame(this.relayoutFrame);
+      if (this.relayoutFrame) view.cancelAnimationFrame(this.relayoutFrame);
       this.relayoutFrame = 0;
       this.relayoutRow?.removeAttribute("data-relayout");
       this.relayoutRow = null;
@@ -299,9 +306,10 @@ export abstract class OverflowStore<
       ?.getAttribute("data-pointer");
     if (forced === "coarse") return true;
     if (forced === "fine") return false;
+    const view = windowOf(this.row);
     return (
-      typeof matchMedia === "function" &&
-      matchMedia("(pointer: coarse)").matches
+      typeof view.matchMedia === "function" &&
+      view.matchMedia("(pointer: coarse)").matches
     );
   }
 
@@ -538,15 +546,18 @@ export abstract class OverflowStore<
    * over the parts at the start, until it is done; one coming back would ease
    * from hidden, leaving a hole for a frame. The mark goes at the start of
    * the next frame, once the values have stopped changing, so taking it off
-   * starts nothing either.
+   * starts nothing either. The row's window's frame: this window's stop
+   * while its tab is hidden, and a Picture-in-Picture window's go on.
    */
   protected markRelayout() {
     const row = this.row;
-    if (!row || typeof requestAnimationFrame !== "function") return;
+    if (!row) return;
+    const view = windowOf(row);
+    if (typeof view.requestAnimationFrame !== "function") return;
     row.setAttribute("data-relayout", "");
     this.relayoutRow = row;
     if (this.relayoutFrame) return;
-    this.relayoutFrame = requestAnimationFrame(() => {
+    this.relayoutFrame = view.requestAnimationFrame(() => {
       this.relayoutFrame = 0;
       this.relayoutRow?.removeAttribute("data-relayout");
       this.relayoutRow = null;
