@@ -223,6 +223,105 @@ describe("MermaidCompare", () => {
     ).toHaveLength(0);
   });
 
+  describe("in a side narrower than the wider drawing at 75%", () => {
+    const FLOW_BEFORE = `flowchart LR
+  open[Open] --> review{Review}
+  review -- approve --> merged[Merged]
+  review -- request changes --> open`;
+    const FLOW_AFTER = `flowchart LR
+  open[Open] --> review{Review}
+  review -- approve --> queue[Merge queue]
+  queue --> merged[Merged]
+  review -- request changes --> open`;
+    /** Each side's drawing as `[width, height]` off its SVG. */
+    const shapes = (root: Element) =>
+      [...root.querySelectorAll(".mermaid-drawing svg")].map((svg) => [
+        Number(svg.getAttribute("width")),
+        Number(svg.getAttribute("height")),
+      ]);
+
+    beforeEach(async () => {
+      const actual =
+        await vi.importActual<typeof import("../src/render.ts")>(
+          "../src/render.ts",
+        );
+      renderDiagram.mockImplementation(actual.renderDiagram);
+      vi.spyOn(SVGGraphicsElement.prototype, "getBBox").mockReturnValue(
+        new DOMRect(0, 0, 1, 1),
+      );
+    });
+
+    it("lays both out again within the side, turned top to bottom alike", async () => {
+      // Each side's cell, as the comparison's grid gives it: 1000px less
+      // padding and the gap, halved.
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        482,
+      );
+      const container = mount(
+        <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />,
+      );
+      await waitFor(() => expect(drawn(container)).toHaveLength(2));
+      const sides = shapes(container);
+      for (const [width = 0, height = 0] of sides) {
+        expect(height).toBeGreaterThan(width);
+        expect(width).toBeLessThanOrEqual(480);
+      }
+      // Their sizes are the drawings', and what changed is still coloured.
+      expect(
+        [...container.querySelectorAll('[data-slot="compare-label"]')].map(
+          (label) => label.lastElementChild?.textContent,
+        ),
+      ).toEqual(sides.map(([width, height]) => `${width}×${height}`));
+      expect(
+        container.querySelector(
+          '[data-side="after"] g.pele-node[data-id="queue"][data-change=added]',
+        ),
+      ).not.toBeNull();
+    });
+
+    it("keeps both as written in a side they fit", async () => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        1200,
+      );
+      const container = mount(
+        <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />,
+      );
+      await waitFor(() => expect(drawn(container)).toHaveLength(2));
+      for (const [width = 0, height = 0] of shapes(container))
+        expect(width).toBeGreaterThan(height);
+    });
+
+    it("opens the pair as written in the viewer", async () => {
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        482,
+      );
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+        600,
+      );
+      const container = mount(
+        <AttachmentViewerProvider>
+          <MermaidCompare before={FLOW_BEFORE} after={FLOW_AFTER} />
+        </AttachmentViewerProvider>,
+      );
+      await waitFor(() => expect(drawn(container)).toHaveLength(2));
+      for (const [width = 0, height = 0] of shapes(container))
+        expect(height).toBeGreaterThan(width);
+      fireEvent.click(
+        screen.getAllByRole("button", {
+          name: "Open in the viewer",
+        })[0] as HTMLElement,
+      );
+      const dialog = await screen.findByRole("dialog");
+      const viewer = shapes(dialog);
+      expect(viewer).toHaveLength(2);
+      for (const [width = 0, height = 0] of viewer)
+        expect(width).toBeGreaterThan(height);
+      expect(
+        dialog.querySelector('g.pele-node[data-id="queue"][data-change=added]'),
+      ).not.toBeNull();
+    });
+  });
+
   it("opens nothing outside a viewer", async () => {
     const container = mount();
     await waitFor(() => expect(drawn(container)).toHaveLength(2));

@@ -40,7 +40,10 @@ export const Labels: Story = {
   args: { labels: { before: "v1", after: "v2" }, title: "review.mmd" },
 };
 
-/** A flowchart that gained a node: the node and both its edges are coloured. */
+/**
+ * A flowchart that gained a node: the node and both its edges are coloured. A side too narrow for
+ * the newer one at 75% lays both out again, top to bottom alike.
+ */
 export const Flowchart: Story = {
   args: { before: FLOW_BEFORE, after: FLOW_AFTER },
 };

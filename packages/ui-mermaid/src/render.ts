@@ -1,4 +1,4 @@
-import type { ParsedDiagramModel } from "pele/lazy";
+import type { DiagramModel, ParsedDiagramModel } from "pele/lazy";
 
 export type DiagramResult =
   | { ok: true; svg: string; width: number; height: number }
@@ -8,8 +8,13 @@ export type DiagramResult =
 export type DiagramOptions = {
   fontFamily: string;
   fontFamilyMono: string;
-  /** The width to lay the diagram out within; pele wraps, tightens and turns it to fit. */
+  /**
+   * The width to lay the diagram out within: pele wraps and tightens it, and in a narrow width
+   * turns a left-to-right one top to bottom when that is not enough.
+   */
   maxWidth?: number;
+  /** Whether pele may turn it to fit `maxWidth`. Default true. */
+  turn?: boolean;
 };
 
 type Pele = typeof import("pele/lazy");
@@ -72,6 +77,27 @@ export function renderLoaded(
   return pele === undefined ? null : draw(pele, source, options);
 }
 
+/**
+ * `source` laid out top to bottom whatever direction it was written in, as pele turns a diagram
+ * that does not fit across; null until the engine and its type are in, or when the source does
+ * not parse or its type has no direction to turn.
+ */
+export function renderTurnedLoaded(
+  source: string,
+  options: DiagramOptions,
+): DiagramResult | null {
+  const model = parseLoaded(source);
+  if (model === null || !("direction" in model)) return null;
+  try {
+    // pele draws a model only as parse() returned it, so this one is turned
+    // in place; some types hold their direction read-only.
+    (model as { direction?: string }).direction = "TB";
+  } catch {
+    return null;
+  }
+  return draw(engine as Pele, model, { ...options, turn: false });
+}
+
 /** pele's model of `source`, when the engine and its diagram type are in and it parses. */
 export function parseLoaded(source: string): ParsedDiagramModel | null {
   const pele = loadedFor(source);
@@ -109,14 +135,15 @@ function typeOf(pele: Pele, source: string) {
 
 function draw(
   pele: Pele,
-  source: string,
-  { fontFamily, fontFamilyMono, maxWidth }: DiagramOptions,
+  source: string | DiagramModel,
+  { fontFamily, fontFamilyMono, maxWidth, turn = true }: DiagramOptions,
 ): DiagramResult {
   try {
     const { svg, width, height } = pele.render(source, {
       fontFamily,
       fontFamilyMono,
       ...(maxWidth === undefined ? {} : { maxWidth }),
+      autoDirection: turn,
       // The ids an accessible title or a gradient takes, unique on the page.
       idPrefix: `diagram-${++sequence}`,
       // As a link in the markdown around the fence goes.

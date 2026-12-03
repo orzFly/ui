@@ -11,12 +11,19 @@ import {
   MediaCompare,
 } from "@orz/ui-content/compare";
 import { WorkflowIcon } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import {
+  type RefObject,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
+import { type DiagramPair, fitPair } from "./lib/fit-pair.ts";
 import { colourChanges } from "./lib/mermaid-change.ts";
 import type { DiagramResult } from "./render.ts";
-import { useDiagram } from "./use-diagram.ts";
+import { fitWidth, readFonts, useDiagram } from "./use-diagram.ts";
 
 /**
  * Two versions of a mermaid diagram drawn side by side, what changed
@@ -24,6 +31,10 @@ import { useDiagram } from "./use-diagram.ts";
  * participants, messages and conditions, a flowchart's nodes and edges, and
  * for any other type the labels with no partner on the other side. Past half
  * the diagram changed, both draw plain.
+ *
+ * Both are drawn at one scale, the wider filling its side. Where that would shrink it below 75%,
+ * both are laid out again within the side's width instead, alike: a pair of left-to-right
+ * flowcharts turns top to bottom together. The viewer shows them as written.
  *
  * Until both renders are back, and when neither parses, it is the source
  * diff; Source switches to it and back. A side that does not parse shows its
@@ -49,27 +60,31 @@ export function MermaidCompare({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
-  // No column: both sides drawn as written, so they are laid out alike.
+  // Drawn as written, each for itself: the viewer shows these, and the page
+  // lays the two out again together where they do not fit a side.
   const old = useDiagram(probe, before);
   const next = useDiagram(probe, after);
   const [showSource, setShowSource] = useState(false);
+  const pending = old === null || next === null;
+  const neither = old?.ok === false && next?.ok === false;
+  const sideWidth = useSideWidth(probe, !pending && !neither && !showSource);
+  const shown = useFittedPair(probe, before, after, old, next, sideWidth);
 
   // During render rather than in an effect: the colours have to arrive with
   // the diagrams, or they would paint one frame plain first.
   const marked = useMemo(
+    () => colourPair(before, after, shown.before, shown.after),
+    [before, after, shown.before, shown.after],
+  );
+  const markedAsWritten = useMemo(
     () =>
-      old?.ok === true && next?.ok === true
-        ? colourChanges(
-            { source: before, svg: old.svg },
-            { source: after, svg: next.svg },
-          )
-        : null,
-    [before, after, old, next],
+      shown.before === old && shown.after === next
+        ? marked
+        : colourPair(before, after, old, next),
+    [before, after, old, next, shown.before, shown.after, marked],
   );
 
   const filename = title ?? "diagram.mmd";
-  const pending = old === null || next === null;
-  const neither = old?.ok === false && next?.ok === false;
   const sourceDiff = (
     <CodeDiffBlock filename={filename} before={before} after={after} />
   );
@@ -101,7 +116,7 @@ export function MermaidCompare({
         };
 
   const pair: ComparePair | null =
-    marked === null || old?.ok !== true || next?.ok !== true
+    markedAsWritten === null || old?.ok !== true || next?.ok !== true
       ? null
       : {
           title,
@@ -109,7 +124,10 @@ export function MermaidCompare({
             label: labels.before,
             size: { width: old.width, height: old.height },
             content: (
-              <DiagramDrawing svg={marked.before} className="size-full" />
+              <DiagramDrawing
+                svg={markedAsWritten.before}
+                className="size-full"
+              />
             ),
             source: inline(before),
           },
@@ -117,7 +135,10 @@ export function MermaidCompare({
             label: labels.after,
             size: { width: next.width, height: next.height },
             content: (
-              <DiagramDrawing svg={marked.after} className="size-full" />
+              <DiagramDrawing
+                svg={markedAsWritten.after}
+                className="size-full"
+              />
             ),
             source: inline(after),
           },
@@ -128,8 +149,8 @@ export function MermaidCompare({
     // The fonts are read in here.
     <div ref={probe} className={className}>
       <MediaCompare
-        before={side(labels.before, old, before, marked?.before)}
-        after={side(labels.after, next, after, marked?.after)}
+        before={side(labels.before, shown.before, before, marked?.before)}
+        after={side(labels.after, shown.after, after, marked?.after)}
         modes={["2up"]}
         align="center"
         backdrop="page"
@@ -160,6 +181,88 @@ export function MermaidCompare({
       />
     </div>
   );
+}
+
+function colourPair(
+  before: string,
+  after: string,
+  old: DiagramResult | null,
+  next: DiagramResult | null,
+) {
+  return old?.ok === true && next?.ok === true
+    ? colourChanges(
+        { source: before, svg: old.svg },
+        { source: after, svg: next.svg },
+      )
+    : null;
+}
+
+/**
+ * The width a side of the comparison has, read off its cell in `MediaCompare`: half the
+ * comparison, or all of it once the two stack. Undefined until the sides are drawn.
+ */
+function useSideWidth(
+  probe: RefObject<HTMLElement | null>,
+  drawn: boolean,
+): number | undefined {
+  const [width, setWidth] = useState<number | undefined>(undefined);
+  useLayoutEffect(() => {
+    const root = probe.current;
+    if (!drawn || root === null) return;
+    const read = () => {
+      const cell = root.querySelector<HTMLElement>(
+        "[data-slot=compare-sides] > [data-side]",
+      );
+      const column = cell === null ? 0 : Math.floor(cell.clientWidth);
+      setWidth(column > 0 ? column : undefined);
+    };
+    read();
+    if (typeof ResizeObserver === "undefined") return;
+    // The cells follow the comparison's own width, the stacking included.
+    const observer = new ResizeObserver(read);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [probe, drawn]);
+  return width;
+}
+
+/**
+ * The two drawings a side each: as written while the wider fits its side at 75% or more, and past
+ * that both laid out again within the side's width, in 40px steps, alike (`fitPair`). Drawn in a
+ * layout effect, so the pair as written never shows first.
+ */
+function useFittedPair(
+  probe: RefObject<HTMLElement | null>,
+  before: string,
+  after: string,
+  old: DiagramResult | null,
+  next: DiagramResult | null,
+  sideWidth: number | undefined,
+): { before: DiagramResult | null; after: DiagramResult | null } {
+  const within =
+    old?.ok === true && next?.ok === true
+      ? fitWidth(old.width >= next.width ? old : next, sideWidth)
+      : undefined;
+  const [fitted, setFitted] = useState<{
+    old: DiagramResult;
+    next: DiagramResult;
+    within: number;
+    pair: DiagramPair;
+  } | null>(null);
+  useLayoutEffect(() => {
+    const el = probe.current;
+    if (within === undefined || old === null || next === null || el === null)
+      return;
+    const pair = fitPair(before, after, { ...readFonts(el), maxWidth: within });
+    if (pair?.before.ok && pair.after.ok)
+      setFitted({ old, next, within, pair });
+  }, [probe, before, after, old, next, within]);
+  return fitted !== null &&
+    fitted.old === old &&
+    fitted.next === next &&
+    fitted.within === within
+    ? fitted.pair
+    : { before: old, after: next };
 }
 
 const inline = (text: string): InlineSource => ({

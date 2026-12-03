@@ -52,7 +52,7 @@ function watchFonts(listener: () => void): () => void {
 
 const readFontsLoaded = () => fontsLoaded;
 
-function readFonts(el: Element): Fonts {
+export function readFonts(el: Element): Fonts {
   const style = getComputedStyle(el);
   return {
     fontFamily: style.fontFamily,
@@ -64,7 +64,7 @@ function readFonts(el: Element): Fonts {
  * The width to lay a diagram out again within, in `column`: none while it fits there at its
  * natural size, or shrunk to no less than `MIN_SCALE`.
  */
-function fitWidth(
+export function fitWidth(
   natural: DiagramResult,
   column: number | undefined,
 ): number | undefined {

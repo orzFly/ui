@@ -109,6 +109,12 @@ gives, so renaming a participant colours the participant alone. Any other diagra
 labels with no partner on the other side. Past half the units changed, both sides draw plain,
 since the colour would no longer point at anything.
 
+Both versions are drawn at one scale, the wider filling its side, half the comparison or all of it
+once the two stack. Where that would shrink it below 75%, both are laid out again within the
+side's width, as a narrow column lays out a block's diagram, and alike: where one of two
+left-to-right flowcharts has to turn top to bottom, the other turns with it. The viewer shows the
+two as written, at one zoom.
+
 `labels` defaults to Before and After, and `title` names the header, after the diagram's marker.
 Until both renders are back, and when neither parses, the comparison is `@orz/ui-code`'s
 `CodeDiffBlock` of the two sources; Source switches to that diff and back. A side that does not
