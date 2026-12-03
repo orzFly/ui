@@ -30,6 +30,16 @@ export function isNode(target: unknown): target is Node {
   );
 }
 
+/** Whether `node` is a shadow root, of this window or another. */
+export function isShadowRoot(node: unknown): node is ShadowRoot {
+  return isNode(node) && node.nodeType === 11 && "host" in node;
+}
+
+/** Whether `node` is text, a comment or another node of characters. */
+export function isCharacterData(node: unknown): node is CharacterData {
+  return isNode(node) && [3, 4, 7, 8].includes(node.nodeType);
+}
+
 /** The document `node` is in: the one whose focus and ids it sees. */
 export function documentOf(node: Node | null | undefined): Document {
   return node?.ownerDocument ?? document;

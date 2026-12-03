@@ -64,11 +64,12 @@ function pixelsOf(value: string): number {
  * sit deep inside components that know nothing about the page's overlays, and
  * `scroll-padding` is already the value the engine itself obeys.
  */
-export function usableViewport(): UsableViewport {
-  const style = getComputedStyle(document.documentElement);
+export function usableViewport(doc: Document = document): UsableViewport {
+  const view = doc.defaultView ?? window;
+  const style = view.getComputedStyle(doc.documentElement);
   const top = pixelsOf(style.scrollPaddingTop);
   const bottom = pixelsOf(style.scrollPaddingBottom);
-  return { top, height: window.innerHeight - top - bottom };
+  return { top, height: view.innerHeight - top - bottom };
 }
 
 /** One-shot highlight; restartable when the same target is revealed again. */

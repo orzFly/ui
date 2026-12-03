@@ -13,6 +13,13 @@ import {
   useSelectionRegion,
 } from "../src/components/selection-action.tsx";
 import { POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import {
+  closeWindows,
+  opener,
+  openWindow,
+  ownRealm,
+  renderThere,
+} from "./other-window.tsx";
 
 /** One timeline entry: a header outside the region, and the body inside it. */
 function Entry({ id, body }: { id: string; body: string }) {
@@ -791,6 +798,49 @@ describe("SelectionAction", () => {
       expect(selection.text).toBe("mma delta.\n\n  code\n  more");
     });
 
+    describe.each([
+      { realm: false, where: "" },
+      { realm: true, where: ", of its own realm" },
+    ])("in another window$where (UI-471)", ({ realm }) => {
+      afterEach(closeWindows);
+      if (realm) ownRealm();
+
+      it("moves the end of a selection run past the region's end there to that end", async () => {
+        const other = openWindow();
+        const seen = vi.fn();
+        renderThere(
+          other,
+          <SelectionActionProvider>
+            <File overflow="clamp" />
+            <SelectionAction<string>>
+              {(selection) => {
+                seen(selection);
+                return <button type="button">Comment</button>;
+              }}
+            </SelectionAction>
+          </SelectionActionProvider>,
+        );
+        const file = other.querySelector('[data-testid="file"]') as Element;
+        const gamma = file.querySelectorAll("p")[1]?.firstChild as Text;
+        const after = other.querySelector('[data-testid="after"]')
+          ?.firstChild as Text;
+        const range = other.createRange();
+        range.setStart(gamma, 2);
+        range.setEnd(after, 3);
+        const chosen = other.getSelection() as Selection;
+        chosen.removeAllRanges();
+        chosen.addRange(range);
+        await waitFor(() => expect(seen).toHaveBeenCalled());
+        const selection = seen.mock.lastCall?.[0];
+        expect(selection.clamped).toEqual({ start: false, end: true });
+        expect(selection.end).toEqual({
+          node: file,
+          offset: file.childNodes.length,
+        });
+        expect(selection.text).toBe("mma delta.\n\n  code\n  more");
+      });
+    });
+
     it("moves the start of a selection run in from before the region to its start", async () => {
       const { seen, file, title, alpha } = mountFile();
       select(title, 2, alpha, 5);
@@ -831,6 +881,252 @@ describe("SelectionAction", () => {
       select(title, 0, last, (last as Text).length);
       await settle();
       expect(comment()).toBeNull();
+    });
+  });
+});
+
+describe.each([
+  { realm: false, where: "" },
+  { realm: true, where: ", of its own realm" },
+])("SelectionAction in another window$where (UI-471)", ({ realm }) => {
+  afterEach(closeWindows);
+  if (realm) ownRealm();
+
+  function mountThere(other: Document) {
+    const onQuote = vi.fn();
+    renderThere(
+      other,
+      <SelectionActionProvider>
+        <Entry id="first" body="Alpha beta gamma." />
+        <Entry id="second" body="Zeta eta." />
+        <SelectionAction<string>>
+          {({ text, value, dismiss }) => (
+            <button
+              type="button"
+              onClick={() => {
+                onQuote(value, text);
+                dismiss();
+              }}
+            >
+              Quote reply
+            </button>
+          )}
+        </SelectionAction>
+      </SelectionActionProvider>,
+    );
+    return onQuote;
+  }
+
+  const textThere = (other: Document, id: string) =>
+    other.querySelector(`[data-testid="${id}"] p`)?.firstChild as Node;
+
+  function selectThere(
+    other: Document,
+    start: Node,
+    from: number,
+    end: Node,
+    to: number,
+  ) {
+    const range = other.createRange();
+    range.setStart(start, from);
+    range.setEnd(end, to);
+    const selection = other.getSelection() as Selection;
+    selection.removeAllRanges();
+    selection.addRange(range);
+  }
+
+  const actionThere = (other: Document) =>
+    [...other.querySelectorAll("button")].find(
+      (el) => el.textContent === "Quote reply",
+    ) ?? null;
+
+  const shownThere = (other: Document) =>
+    waitFor(() => {
+      const found = actionThere(other);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+
+  it("acts on text selected there, with that region's value", async () => {
+    const other = openWindow();
+    const onQuote = mountThere(other);
+    const alpha = textThere(other, "first");
+    selectThere(other, alpha, 0, alpha, 5);
+    fireEvent.click(await shownThere(other));
+    expect(onQuote).toHaveBeenCalledWith("first", "Alpha");
+    expect(other.getSelection()?.rangeCount).toBe(0);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it("stays away when the selection there runs into the next region", async () => {
+    const other = openWindow();
+    mountThere(other);
+    selectThere(
+      other,
+      textThere(other, "first"),
+      0,
+      textThere(other, "second"),
+      4,
+    );
+    await settle();
+    expect(actionThere(other)).toBeNull();
+  });
+
+  it("goes once the selection there does", async () => {
+    const other = openWindow();
+    mountThere(other);
+    const alpha = textThere(other, "first");
+    selectThere(other, alpha, 0, alpha, 5);
+    await shownThere(other);
+    other.getSelection()?.removeAllRanges();
+    await waitFor(() => expect(actionThere(other)).toBeNull());
+  });
+
+  it("survives its own press there collapsing the selection", async () => {
+    const other = openWindow();
+    const onQuote = mountThere(other);
+    const zeta = textThere(other, "second");
+    selectThere(other, zeta, 0, zeta, 4);
+    const button = await shownThere(other);
+    fireEvent.pointerDown(button);
+    other.getSelection()?.removeAllRanges();
+    fireEvent.pointerUp(button);
+    await settle();
+    fireEvent.click(button);
+    expect(onQuote).toHaveBeenCalledWith("second", "Zeta");
+  });
+
+  it("waits for a drag there to end before it shows", async () => {
+    const other = openWindow();
+    mountThere(other);
+    const first = other.querySelector('[data-testid="first"]') as HTMLElement;
+    fireEvent.pointerDown(first);
+    const alpha = textThere(other, "first");
+    selectThere(other, alpha, 0, alpha, 5);
+    await settle();
+    expect(actionThere(other)).toBeNull();
+    fireEvent.pointerUp(first);
+    await shownThere(other);
+  });
+
+  describe("in a window 328 × 365 there, this one 800 × 600", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+      for (const key of ["clientWidth", "clientHeight"] as const)
+        Reflect.deleteProperty(document.documentElement, key);
+    });
+
+    /** That window's size, a selection and its region, the action 120 × 28. */
+    function stage(
+      other: Document,
+      selection: { top: number; bottom: number },
+      region: { top: number; bottom: number; right: number },
+    ) {
+      const sizes = [
+        [document.documentElement, 800, 600],
+        [other.documentElement, 328, 365],
+      ] as const;
+      for (const [root, width, height] of sizes) {
+        Object.defineProperty(root, "clientWidth", {
+          configurable: true,
+          value: width,
+        });
+        Object.defineProperty(root, "clientHeight", {
+          configurable: true,
+          value: height,
+        });
+      }
+      Object.defineProperty(other.defaultView, "innerHeight", { value: 365 });
+      const lines = DOMRect.fromRect({
+        x: 0,
+        y: selection.top,
+        width: 40,
+        height: selection.bottom - selection.top,
+      });
+      // happy-dom gives each window a Range class of its own.
+      const there = (other.defaultView as unknown as typeof window).Range;
+      for (const ranges of [Range, there]) {
+        vi.spyOn(ranges.prototype, "getBoundingClientRect").mockReturnValue(
+          lines,
+        );
+        vi.spyOn(ranges.prototype, "getClientRects").mockReturnValue([
+          lines,
+        ] as unknown as DOMRectList);
+      }
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          if (this.getAttribute("data-slot") === "selection-action")
+            return DOMRect.fromRect({ x: 0, y: 0, width: 120, height: 28 });
+          return DOMRect.fromRect({
+            x: 0,
+            y: region.top,
+            width: region.right,
+            height: region.bottom - region.top,
+          });
+        },
+      );
+    }
+
+    async function placed(other: Document) {
+      const alpha = textThere(other, "first");
+      selectThere(other, alpha, 0, alpha, 5);
+      return waitFor(() => {
+        const box = other.querySelector<HTMLElement>(
+          "[data-slot=selection-action]",
+        );
+        if (!box?.style.top) throw new Error("not placed");
+        return box;
+      });
+    }
+
+    it("floats over the selection's first line where that window ends below it, inside its edge", async () => {
+      const other = openWindow();
+      stage(
+        other,
+        { top: 300, bottom: 330 },
+        { top: 0, bottom: 340, right: 600 },
+      );
+      mountThere(other);
+      const box = await placed(other);
+      // Under the last line, 336 to 364, would run past 365 less 8.
+      expect(box.style.top).toBe(`${300 - 6 - 28}px`);
+      expect(box.style.left).toBe(`${328 - 8}px`);
+    });
+
+    it("keeps off the bars that window's scroll-padding marks", async () => {
+      const other = openWindow();
+      other.documentElement.style.scrollPaddingTop = "60px";
+      stage(
+        other,
+        { top: 20, bottom: 40 },
+        { top: 0, bottom: 340, right: 300 },
+      );
+      mountThere(other);
+      const box = await placed(other);
+      expect(box.style.visibility).toBe("hidden");
+    });
+
+    it("is a bar along that window's foot for touch", async () => {
+      const other = openWindow();
+      stage(
+        other,
+        { top: 100, bottom: 120 },
+        { top: 0, bottom: 340, right: 300 },
+      );
+      Object.assign(other.defaultView as object, {
+        matchMedia: (query: string) => ({
+          matches: query !== POINTER_FINE,
+          media: query,
+          addEventListener: () => {},
+          removeEventListener: () => {},
+        }),
+      });
+      mountThere(other);
+      const alpha = textThere(other, "first");
+      selectThere(other, alpha, 0, alpha, 5);
+      const bar = (await shownThere(other)).parentElement;
+      expect(bar?.getAttribute("data-purpose")).toBe("toolbar");
+      expect(bar?.className).toContain("bottom-0");
     });
   });
 });

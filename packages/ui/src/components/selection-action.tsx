@@ -3,6 +3,12 @@ import { createPortal } from "react-dom";
 
 import { usableViewport } from "../hooks/scroll-insets.ts";
 import { POINTER_FINE } from "../hooks/use-media-query.ts";
+import {
+  documentOf,
+  isCharacterData,
+  isElement,
+  isShadowRoot,
+} from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
 import { Pane } from "./pane.tsx";
@@ -114,10 +120,12 @@ function useSelectionRegion<T>(
 }
 
 /** The element `node` hangs from: a shadow root's host for the root and the nodes at its top. */
+// By node type throughout, never `instanceof`: a region in another window's
+// document (a Picture-in-Picture window, a frame) is of that window's realm.
 function parentOf(node: Node): Element | null {
-  const parent = node instanceof ShadowRoot ? node : node.parentNode;
-  if (parent instanceof ShadowRoot) return parent.host;
-  return parent instanceof Element ? parent : null;
+  const parent = isShadowRoot(node) ? node : node.parentNode;
+  if (isShadowRoot(parent)) return parent.host;
+  return isElement(parent) ? parent : null;
 }
 
 /** Whether `node` is `el` or inside it, shadow roots included. */
@@ -133,7 +141,7 @@ type Found = { el: Element; region: Region };
 /** The innermost region `node` lies in, shadow roots included. */
 function regionAround(regions: Map<Element, Region>, node: Node): Found | null {
   for (
-    let el: Element | null = node instanceof Element ? node : parentOf(node);
+    let el: Element | null = isElement(node) ? node : parentOf(node);
     el !== null;
     el = parentOf(el)
   ) {
@@ -228,7 +236,7 @@ function textOf(
   const holding = new Set<Node>();
   for (let at: Node | null = start.node; at !== null; ) {
     holding.add(at);
-    at = at instanceof ShadowRoot ? at.host : at.parentNode;
+    at = isShadowRoot(at) ? at.host : at.parentNode;
   }
   let inside = false;
   let done = false;
@@ -251,18 +259,19 @@ function textOf(
     point.node === node && point.offset === offset;
   const visit = (node: Node, keep: boolean) => {
     if (done || (!inside && !holding.has(node))) return;
-    if (node instanceof Text) {
+    if (node.nodeType === 3) {
+      const text = node as Text;
       const from = node === start.node ? start.offset : 0;
       if (node === start.node) inside = true;
-      const to = node === end.node ? end.offset : node.length;
-      write(node.data.slice(from, to), keep);
+      const to = node === end.node ? end.offset : text.length;
+      write(text.data.slice(from, to), keep);
       if (node === end.node) done = true;
       return;
     }
     let breaks = 0;
     let cell = false;
     let content: Node = node;
-    if (node instanceof Element) {
+    if (isElement(node)) {
       if (UNREAD.has(node.localName)) return;
       const style = getComputedStyle(node);
       if (style.display === "none" || style.userSelect === "none") return;
@@ -277,8 +286,8 @@ function textOf(
     }
     owe(breaks);
     const kids =
-      content instanceof HTMLSlotElement
-        ? content.assignedNodes({ flatten: true })
+      isElement(content) && content.localName === "slot"
+        ? (content as HTMLSlotElement).assignedNodes({ flatten: true })
         : [...content.childNodes];
     for (let i = 0; i <= kids.length; i++) {
       if (at(content, i, start)) inside = true;
@@ -297,7 +306,7 @@ function textOf(
 
 /** Every open shadow root in `scope`, nested ones too. */
 function addShadowRoots(scope: Element | ShadowRoot, into: Set<ShadowRoot>) {
-  const own = scope instanceof Element ? scope.shadowRoot : null;
+  const own = isElement(scope) ? scope.shadowRoot : null;
   if (own !== null) {
     into.add(own);
     addShadowRoots(own, into);
@@ -357,7 +366,7 @@ function hostsOf(node: Node): Node[] {
   const chain = [node];
   for (
     let root = node.getRootNode();
-    root instanceof ShadowRoot;
+    isShadowRoot(root);
     root = root.host.getRootNode()
   ) {
     chain.push(root.host);
@@ -367,7 +376,7 @@ function hostsOf(node: Node): Node[] {
 
 /** The offset of the end of `node`'s content. */
 function lengthOf(node: Node): number {
-  return node instanceof CharacterData ? node.length : node.childNodes.length;
+  return isCharacterData(node) ? node.length : node.childNodes.length;
 }
 
 /**
@@ -380,7 +389,9 @@ function lengthOf(node: Node): number {
  * in a box as tall as the host and every line inside it.
  */
 function spansOf(ends: AbstractRange): { pieces: Range[]; whole: Range } {
-  if (ends instanceof Range) return { pieces: [ends], whole: ends };
+  // A live range, of any realm, as `getRangeAt` gives; not a static one.
+  if (typeof (ends as Range).getClientRects === "function")
+    return { pieces: [ends as Range], whole: ends as Range };
   const { startContainer, startOffset, endContainer, endOffset } = ends;
   const from = hostsOf(startContainer);
   const to = hostsOf(endContainer);
@@ -458,7 +469,7 @@ function placesOf(pieces: Range[], region: Element): Places {
     const el =
       last === undefined
         ? region
-        : last instanceof Element
+        : isElement(last)
           ? last
           : (parentOf(last) ?? region);
     first = el.getBoundingClientRect();
@@ -497,7 +508,7 @@ function clippersOf(node: Node): Element[] {
   const doc = node.ownerDocument;
   const found: Element[] = [];
   for (
-    let el: Element | null = node instanceof Element ? node : parentOf(node);
+    let el: Element | null = isElement(node) ? node : parentOf(node);
     el !== null && el !== doc?.documentElement && el !== doc?.body;
     el = parentOf(el)
   ) {
@@ -601,7 +612,8 @@ function place(
  * in, takes it out of sight. On touch, where the platform's own bubble floats against the
  * selection, it is a bar along the window's foot. It stays away while a drag is still selecting,
  * and when the selection runs out of its region (unless the region clamps it) or across two. A
- * press on it keeps the selection it would collapse, so the action still has it.
+ * press on it keeps the selection it would collapse, so the action still has it. Its window is
+ * the one its portal container stands in (`PortalContainerContext`), or else its regions'.
  *
  * `children` draws the action from the selection: a `Button`, or several, or `null` for a
  * selection it has nothing for, which brings up nothing at all. It is the only way to the action
@@ -617,6 +629,17 @@ function SelectionAction<T>({
 }) {
   const regions = React.useContext(RegionsContext);
   const container = usePortalContainer();
+  /**
+   * The document the regions and the action stand in, whose selection and
+   * events these are: the portal container's, as an app gives a part it
+   * draws in another window (a Picture-in-Picture window, a frame), or else
+   * the regions' own, or this one.
+   */
+  const ownerOf = React.useCallback((): Document => {
+    if (container) return container.ownerDocument;
+    const first = regions?.keys().next().value;
+    return documentOf(first);
+  }, [container, regions]);
   const [shown, setShown] = React.useState<Shown | null>(null);
   const shownRef = React.useRef(shown);
   shownRef.current = shown;
@@ -625,7 +648,9 @@ function SelectionAction<T>({
 
   const decide = React.useCallback(() => {
     if (!regions) return;
-    const selection = window.getSelection();
+    const owner = ownerOf();
+    const view = owner.defaultView ?? window;
+    const selection = view.getSelection();
     if (
       selection === null ||
       selection.rangeCount === 0 ||
@@ -646,8 +671,8 @@ function SelectionAction<T>({
     const { el, region, start, end, clamped } = taken;
     const moved = clamped.start || clamped.end;
     const fine =
-      typeof window.matchMedia !== "function" ||
-      window.matchMedia(POINTER_FINE).matches;
+      typeof view.matchMedia !== "function" ||
+      view.matchMedia(POINTER_FINE).matches;
     const { pieces, whole } = spansOf(
       moved
         ? {
@@ -674,11 +699,13 @@ function SelectionAction<T>({
       clippers: clippersAround(start.node, end.node),
       at: fine ? placesOf(pieces, el) : null,
     });
-  }, [regions]);
+  }, [regions, ownerOf]);
 
   // Every way a selection changes: the keyboard, a drag released anywhere,
   // a touch's long press.
   React.useEffect(() => {
+    const owner = ownerOf();
+    const view = owner.defaultView ?? window;
     const controller = new AbortController();
     const { signal } = controller;
     let frame: number | null = null;
@@ -687,7 +714,7 @@ function SelectionAction<T>({
     const schedule = (read = true) => {
       if (read) reading = true;
       if (frame !== null) return;
-      frame = requestAnimationFrame(() => {
+      frame = view.requestAnimationFrame(() => {
         frame = null;
         if (reading) {
           reading = false;
@@ -702,7 +729,7 @@ function SelectionAction<T>({
     const endPress = () => {
       pressingOwn.current = false;
       if (pressTimer !== null) {
-        window.clearTimeout(pressTimer);
+        view.clearTimeout(pressTimer);
         pressTimer = null;
       }
     };
@@ -712,13 +739,12 @@ function SelectionAction<T>({
       endPress();
       schedule();
     };
-    document.addEventListener("selectionchange", () => schedule(), { signal });
-    document.addEventListener(
+    owner.addEventListener("selectionchange", () => schedule(), { signal });
+    owner.addEventListener(
       "pointerdown",
       (event) => {
         const own =
-          event.target instanceof Element &&
-          event.target.closest(`[${OWN}]`) !== null;
+          isElement(event.target) && event.target.closest(`[${OWN}]`) !== null;
         if (!own) {
           dragging.current = true;
           return;
@@ -726,11 +752,11 @@ function SelectionAction<T>({
         pressingOwn.current = true;
         // A press that slides off the action fires neither a click nor a
         // pointercancel, and must not leave a dead action on screen.
-        pressTimer = window.setTimeout(releaseOwn, PRESS_MS);
+        pressTimer = view.setTimeout(releaseOwn, PRESS_MS);
       },
       { capture: true, signal },
     );
-    document.addEventListener(
+    owner.addEventListener(
       "pointerup",
       () => {
         dragging.current = false;
@@ -738,7 +764,7 @@ function SelectionAction<T>({
       },
       { signal },
     );
-    document.addEventListener(
+    owner.addEventListener(
       "pointercancel",
       () => {
         dragging.current = false;
@@ -746,25 +772,25 @@ function SelectionAction<T>({
       },
       { signal },
     );
-    document.addEventListener("click", releaseOwn, { signal });
+    owner.addEventListener("click", releaseOwn, { signal });
     // A resize or a scroll moves the layout, not the selection: the one
     // already read is measured again, as reading it walks the regions it
     // touches for shadow roots.
     const follow = () => {
       if (shownRef.current?.at) schedule(false);
     };
-    window.addEventListener("resize", follow, { signal });
-    document.addEventListener("scroll", follow, {
+    view.addEventListener("resize", follow, { signal });
+    owner.addEventListener("scroll", follow, {
       capture: true,
       passive: true,
       signal,
     });
     return () => {
       controller.abort();
-      if (frame !== null) cancelAnimationFrame(frame);
+      if (frame !== null) view.cancelAnimationFrame(frame);
       endPress();
     };
-  }, [decide]);
+  }, [decide, ownerOf]);
 
   // Placed once drawn, before it is painted: where it fits takes its size.
   const floating = React.useRef<HTMLDivElement>(null);
@@ -773,18 +799,21 @@ function SelectionAction<T>({
     const at = shown?.at;
     if (!el || !at) return;
     const box = el.getBoundingClientRect();
-    const root = document.documentElement;
-    const usable = usableViewport();
+    // The window the action floats in, which is the selection's.
+    const owner = el.ownerDocument;
+    const view = owner.defaultView ?? window;
+    const root = owner.documentElement;
+    const usable = usableViewport(owner);
     const { top, right, hidden } = place(
       at,
       box,
       {
-        width: root.clientWidth || window.innerWidth,
-        height: root.clientHeight || window.innerHeight,
+        width: root.clientWidth || view.innerWidth,
+        height: root.clientHeight || view.innerHeight,
       },
       {
         top: usable.top,
-        bottom: window.innerHeight - usable.top - usable.height,
+        bottom: view.innerHeight - usable.top - usable.height,
       },
       {
         first: bandOf(shown.clippers.first),
@@ -801,7 +830,7 @@ function SelectionAction<T>({
 
   const dismiss = () => {
     setShown(null);
-    window.getSelection()?.removeAllRanges();
+    (ownerOf().defaultView ?? window).getSelection()?.removeAllRanges();
   };
   const content = children({
     text: shown.text,
