@@ -5,7 +5,6 @@ import {
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import type { Extension } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
 import { inCodeContext } from "@orz/ui-codemirror/extensions/code-context";
 import { completionWith } from "@orz/ui-codemirror/extensions/completion";
 import { applyWithSpace } from "@orz/ui-codemirror/extensions/completion-space";
@@ -99,17 +98,6 @@ function hashtags(tags: () => readonly [string, number][]): CompletionSource {
   };
 }
 
-const icons = EditorView.theme({
-  ".cm-completionIcon-block::after": {
-    content: "'/'",
-    color: "var(--primary)",
-  },
-  ".cm-completionIcon-hashtag::after": {
-    content: "'#'",
-    color: "var(--primary)",
-  },
-});
-
 /**
  * The notebook's completion: block templates on `/`, its tags on `#`, and — from `completionWith`
  * itself — the `<details>` template on `<det`. `tags` is read when the panel opens, so a tag
@@ -118,5 +106,5 @@ const icons = EditorView.theme({
 export function noteCompletions(
   tags: () => readonly [string, number][],
 ): Extension {
-  return [completionWith([blocks, hashtags(tags)]), icons];
+  return completionWith([blocks, hashtags(tags)]);
 }

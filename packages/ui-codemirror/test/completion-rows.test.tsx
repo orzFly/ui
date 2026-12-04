@@ -572,3 +572,78 @@ describe("slash-command argument rows drawn by the app", () => {
     expect([style.display, style.order]).toEqual(["inline-block", "-1"]);
   });
 });
+
+describe("the package's own rows", () => {
+  const registry = createCommandRegistry([
+    {
+      name: "close",
+      detail: "close it",
+      args: [],
+      summarize: () => "close",
+      compile: () => "close",
+    },
+  ]);
+
+  function mountCommands() {
+    return render(
+      <MarkdownEditor
+        ariaLabel="Body"
+        extensions={completionWith([commandCompletionSource(() => registry)])}
+      />,
+    );
+  }
+
+  /** Every icon a mounted theme draws, by the completion type it is for. */
+  function typeIcons(): Map<string, string> {
+    const css = [...document.querySelectorAll("style")]
+      .map((style) => style.textContent)
+      .join("\n");
+    const icons = new Map<string, string>();
+    for (const [, selectors = "", body = ""] of css.matchAll(
+      /([^{}]+)\{([^}]*)\}/g,
+    )) {
+      const content = /content:\s*(['"])(.*?)\1/.exec(body)?.[2];
+      if (content === undefined) continue;
+      for (const [, type] of selectors.matchAll(
+        /\.cm-completionIcon-([\w-]+):{1,2}after/g,
+      )) {
+        if (type !== undefined) icons.set(type, content);
+      }
+    }
+    return icons;
+  }
+
+  // The label is what gets typed, so a screen reader reads it and the
+  // typed text matches it; an icon of its first character shows it twice.
+  it.each([
+    ["/", "/close"],
+    ["<", "<details>"],
+  ])("draws no icon of the %s its label starts with", async (typed, label) => {
+    const { container } = mountCommands();
+    act(() => cmType(container, typed));
+    await waitFor(() =>
+      expect(container.querySelector(".cm-completionLabel")?.textContent).toBe(
+        label,
+      ),
+    );
+    const icon = container.querySelector(".cm-completionIcon");
+    const type = [...(icon?.classList ?? [])]
+      .find((name) => name.startsWith("cm-completionIcon-"))
+      ?.slice("cm-completionIcon-".length);
+    if (type === undefined) throw new Error("row has no type");
+    // CodeMirror's own types do draw one here, so the search finds rules.
+    expect(typeIcons().size).toBeGreaterThan(0);
+    expect(typeIcons().has(type)).toBe(false);
+  });
+
+  it("holds the row's line in the icon column, icon or none", async () => {
+    const { container } = mountCommands();
+    act(() => cmType(container, "/"));
+    await waitFor(() =>
+      expect(container.querySelector(".cm-completionIcon")).not.toBeNull(),
+    );
+    expect(themeRule(".cm-completionIcon::before")).toMatch(
+      /content: ?['"]\\200b['"]/,
+    );
+  });
+});

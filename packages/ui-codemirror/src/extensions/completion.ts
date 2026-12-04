@@ -146,7 +146,11 @@ export const completionRowClass = {
  * palette. What only a style or a coarse pointer changes is in the package's
  * `styles.css`, where their variants reach.
  *
- * Only the package's own completion types have icons here. A caller adds
+ * The package's own rows, a command and a tag, draw no type icon: a label
+ * is what gets typed, from the character that opened the panel (`/assign`,
+ * `<details>`), so a screen reader reads it and the typed text matches it,
+ * and an icon of that character would show it twice. Their icon column
+ * stays, empty, so their text starts where a drawn row's does. A caller adds
  * icons for its own `type`s with an `EditorView.theme` of its own, passed
  * next to `completionWith(...)`.
  */
@@ -294,12 +298,9 @@ export const completionTheme = EditorView.theme({
     paddingRight: "0",
     opacity: "1",
   },
-  ".cm-completionIcon-command::after": {
-    content: "'/'",
-    color: "var(--primary)",
-  },
-  ".cm-completionIcon-tag::after": {
-    content: "'<'",
-    color: "var(--primary)",
-  },
+  // The column holds the row's line, in the row's face, whether or not its
+  // type draws an icon: a row with neither an icon nor a detail would stand
+  // on its label's shorter line, its code a pixel off every other row's.
+  // CodeMirror and callers draw an icon in ::after.
+  ".cm-completionIcon::before": { content: "'\\200b'" },
 });

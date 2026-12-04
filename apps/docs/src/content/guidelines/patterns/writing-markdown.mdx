@@ -63,6 +63,10 @@ offer to those files, and leaves an image pasted as a line of Markdown as its au
 
 ## People and values in completion
 
+A completion row's label is the text it completes, from the character that opened the panel:
+`/close`, `@alice`, `#bug`. A screen reader reads the row as it will be written, and what was typed
+is what lights up in it. Give a row's type no icon of that character, or the row shows it twice.
+
 A completion row that names a person shows the person as everywhere else in the app, an `Avatar`
 before the login, and a row that names a status or a label shows its pill or chip. Draw them with
 `reactOption` and the row classes `completionWith` takes, so the row reads the way the same thing

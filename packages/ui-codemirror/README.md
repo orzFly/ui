@@ -173,7 +173,6 @@ time it was pasted. With `plain`, the placeholder is plain text.
 
 ```tsx
 import type { CompletionSource } from "@codemirror/autocomplete";
-import { EditorView } from "@codemirror/view";
 import { completionWith } from "@orz/ui-codemirror/extensions/completion";
 import { applyWithSpace } from "@orz/ui-codemirror/extensions/completion-space";
 
@@ -186,14 +185,9 @@ const mentions: CompletionSource = (context) => {
   };
 };
 
-// Icons for your own completion types.
-const icons = EditorView.theme({
-  ".cm-completionIcon-mention::after": { content: "'@'", color: "var(--primary)" },
-});
-
 // Build this once (module scope or useMemo): a new identity reconfigures the editor and closes
 // the open panel.
-const extensions = [completionWith([mentions]), icons];
+const extensions = [completionWith([mentions])];
 
 <MarkdownEditor extensions={extensions} />;
 ```
@@ -201,6 +195,11 @@ const extensions = [completionWith([mentions]), icons];
 Pass every source through one `completionWith` call. It installs the only `autocompletion()` for
 the editor, binds Tab only while a panel is open, adds the `<details>` tag template, and keeps the
 space after an accepted row out of the way of punctuation typed next.
+
+A row's label is what it completes, the character that opened the panel included (`@alice`,
+`/close`, `<details>`), and the package's own rows draw no type icon, leaving the icon column empty. An
+icon for a `type` of your own goes in an `EditorView.theme` passed beside `completionWith`; one of
+the label's first character shows it twice.
 
 A row can draw more than a label: `completionWith`'s second argument takes CodeMirror's
 `optionClass` and `addToOptions`. `reactOption(position, className, draw)` is an `addToOptions`
