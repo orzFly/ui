@@ -17,6 +17,7 @@ colors:
   key-held-edge: "#4b4b45"
   well: "#dbdbdb"
   quiet-fill: "#efefec"
+  code: "#efefef"
   quiet-ink: "#5b5b57"
   state-fill: "#eaeae6"
   sidebar: "#fafaf8"
@@ -320,6 +321,7 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 - **Key Edge** (field-edge, key-held-edge): a key's edge is the field edge at rest and steps -0.22 toward the words when held or on. Dark: both sit 0.14 under the field edge, softened, and a held key keeps its edge rather than gain a light rim.
 - **Well** (well): a slider's sunken track, the card stepped -0.11 (dark -0.06).
 - **Quiet Fill** (quiet-fill): table heads, a row's or a chip's hover fill, and a link tile at rest. Never a card's header, a block's band or a dialog's title bar. Dark: `oklch(0.25 0.004 286)`.
+- **Code Fill** (code): a code span's chip, the ink laid over whatever it sits on, 7% of it on light and 4% on dark, so it steps a card, a tint, a selected row and a status wash the same way and keeps their hue; its words the line's own colour with 20% ink, which holds every text pair the theme holds to 4.5:1. Under raymond a code span has no chip: the fixed-width face alone, or in a document the static edge.
 - **Quiet Ink** (quiet-ink): secondary text, inactive tabs flat on the tab band, a module's icon and a media length after the time played; held to 4.5:1 on the page and on the quiet fill.
 - **State Fill** (state-fill): the highlighted or selected row's fill, always paired with the ink tick. A sidebar (sidebar), a shade lighter than the page, hands its rows **Sidebar State Fill** (sidebar-state-fill) as their accent.
 - **Hairline Rule** (rule): every module edge and row divider, a block's plate and the rule under its band, the one edge every box takes; a card's header and footer, and a dialog's title, rule off at 60% of it. Dark: `oklch(0.31 0.004 286)`.
