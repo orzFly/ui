@@ -5,6 +5,7 @@ export const meta = {
   order: 30,
   api: [
     "ui/Primitives/Switch",
+    "ui/Primitives/Field",
     "ui/Primitives/Checkbox",
     "ui/Primitives/RadioGroup",
     "ui/Primitives/SegmentedControl",
@@ -212,8 +213,8 @@ draw a second edge inside the pane's and take a gutter from every panel.
 
 ### Desktop & pointer
 
-- The label is part of the hit area: pair every control with a `Label` through `htmlFor`, so a
-  click on the words toggles it.
+- The label is part of the hit area: put every control in a `Field`, or pair it with a `Label`
+  through `htmlFor`, so a click on the words toggles it.
 - Space toggles a Switch or Checkbox; the arrow keys move within a RadioGroup, and Tab leaves it.
 - Rows stay compact. A settings list reads as a column of labels with the controls on one edge.
 
@@ -222,5 +223,5 @@ draw a second edge inside the pane's and take a gutter from every panel.
 - The controls take their touch sizes on a coarse pointer by themselves; there is no prop to set.
   **Touch**, above an example, previews them.
 - In a settings list, put the label on the leading edge and the Switch on the trailing edge, as the
-  phone's own settings do.
+  phone's own settings do: a `Field` with `purpose="setting"` lays them out so.
 - A Select opens a list the width of the trigger: keep option names short enough to read in it.

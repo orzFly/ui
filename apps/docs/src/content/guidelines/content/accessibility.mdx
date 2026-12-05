@@ -6,6 +6,7 @@ export const meta = {
   api: [
     "ui/Primitives/Button",
     "ui/Primitives/Tooltip",
+    "ui/Primitives/Field",
     "ui/Primitives/Label",
     "ui/Primitives/Dialog",
     "ui/Primitives/DropdownMenu",
@@ -178,8 +179,8 @@ is marked invalid and takes the focus, and a screen reader reads the error with 
 Fix it and save: the toast that confirms it is announced without moving the focus.
 
 - **Every control has a name** a screen reader can announce
-  ([SC 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value)). A field gets a `Label` with
-  `htmlFor`; an icon-only button gets an `aria-label`, and the same words in a `Tooltip` for sighted
+  ([SC 4.1.2](https://www.w3.org/TR/WCAG22/#name-role-value)). A field sits in a `Field`, whose
+  label names it; an icon-only button gets an `aria-label`, and the same words in a `Tooltip` for sighted
   readers. A placeholder is not a name: it is gone once the reader types.
 - **The visible words start the name** ([SC 2.5.3](https://www.w3.org/TR/WCAG22/#label-in-name)): a
   button that shows "Save" is not named "Submit form", or a speech user saying "click Save" misses
@@ -191,7 +192,8 @@ Fix it and save: the toast that confirms it is announced without moving the focu
   rows, or its empty state's words, or while a `loading` menu's rows are on their way its
   `loadingLabel`.
 - **An error says what to fix** ([SC 3.3.1](https://www.w3.org/TR/WCAG22/#error-identification)), in
-  text beside the field, and the field gets `aria-invalid`, which @orz/ui's inputs draw in red.
+  text beside the field, and the field gets `aria-invalid`, which @orz/ui's inputs draw in red. A
+  `Field`'s `error` does both.
 - **Structure is markup.** Headings are `h1`–`h3` in order, lists are lists, and a table of data is
   a `Table`, so a screen reader's headings and table navigation work. A `Markdown` under the page's
   own `h1`, such as an issue's body under its title, takes `headingLevel={2}`, so the body's `#` is

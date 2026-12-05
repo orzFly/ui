@@ -15,7 +15,7 @@ export const meta = {
     "ui/Primitives/Table",
     "ui/Primitives/Textarea",
     "ui/Primitives/InfoPopover",
-    "ui/Primitives/FieldDescription",
+    "ui/Primitives/Field",
     "ui/Primitives/Timestamp",
   ],
 };
@@ -113,15 +113,16 @@ cannot show, and put that behind an `InfoPopover`.
 |---|---|
 | What a setting, an option or a section does, or why it is there | Behind an (i), when the label alone does not say it |
 | What the screen already shows: the heading again, "Changes apply at once" over switches, "Saved when you press Save" beside a Save button | Nowhere |
-| A limit the reader needs while typing: a format, a length | Under the field, as a `FieldDescription` |
-| What is wrong with a field | Under the field, as a `FieldError` |
+| A limit the reader needs while typing: a format, a length | Under the field, as its `Field`'s `description` |
+| What is wrong with a field | Under the field, as its `Field`'s `error` |
 | Empty, failed, done | On screen, as the message (see **Messages** below) |
 | What a confirmation's action does, and that it cannot be undone | In the dialog's description |
 
 - **One (i) per thing explained**, right after its label or title, never at the far end of the
   row, where the row's own control sits.
 - **Name it** when a view holds more than one: `label="About format on save"`, so a screen reader
-  tells them apart. A lone one may keep its default, "More information".
+  tells them apart. A lone one may keep its default, "More information". A `Field`'s `info`
+  names its own after the label.
 - **A sentence or two.** It may end in a link to where the subject is told in full; anything longer
   is a page of its own.
 - **Never the only copy of what the task needs.** A required format, a consequence that cannot be

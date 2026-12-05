@@ -9,6 +9,7 @@ export const meta = {
     "ui/Primitives/Dialog",
     "ui/Primitives/Frame",
     "ui/Primitives/Input",
+    "ui/Primitives/Field",
     "ui/Primitives/Label",
     "ui/Primitives/Button",
     "ui/Primitives/CopyButton",
@@ -40,8 +41,8 @@ control that can fix it.
 
 <DoDont>
   <Do show={<InlineFieldError />}>
-    Put a validation error under its field, mark the field `aria-invalid`, and point
-    `aria-describedby` at the message.
+    Put a validation error under its field, as its `Field`'s `error`, which marks the field
+    invalid and has a screen reader read the message with it.
   </Do>
   <Dont show={<ErrorAsToast />}>
     Send a validation error as a toast: it disappears before the field is fixed, and never says

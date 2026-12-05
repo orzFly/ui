@@ -44,7 +44,7 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { FieldDescription } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
@@ -417,19 +417,15 @@ function DropdownMenuBody() {
   );
 }
 
-function FieldDescriptionBody() {
+function FieldBody() {
   return (
-    <div className="grid w-full gap-1.5">
-      <Label htmlFor="gs-email">Email</Label>
-      <Input
-        id="gs-email"
-        defaultValue="alice@example.com"
-        aria-describedby="gs-email-hint"
-      />
-      <FieldDescription id="gs-email-hint">
-        Like name@example.com.
-      </FieldDescription>
-    </div>
+    <Field
+      label="Email"
+      description="Like name@example.com."
+      className="w-full"
+    >
+      <Input defaultValue="alice@example.com" />
+    </Field>
   );
 }
 
@@ -1195,10 +1191,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/CopyButton`, Body: CopyButtonBody },
   { title: `${P}/Dialog`, Body: DialogBody },
   { title: `${P}/DropdownMenu`, Body: DropdownMenuBody },
-  {
-    title: `${P}/FieldDescription`,
-    Body: FieldDescriptionBody,
-  },
+  { title: `${P}/Field`, Body: FieldBody },
   { title: `${P}/FileDrop`, Body: FileDropBody },
   { title: `${P}/Frame`, Body: FrameBody },
   { title: `${P}/GroupHeading`, Body: GroupHeadingBody },

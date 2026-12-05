@@ -4,8 +4,8 @@ export const meta = {
     "A form is a column of labelled fields with one submit. Labels stay visible, errors sit under their fields, and nothing is lost on the way out.",
   order: 34,
   api: [
+    "ui/Primitives/Field",
     "ui/Primitives/Label",
-    "ui/Primitives/FieldDescription",
     "ui/Primitives/FileDrop",
     "ui/Primitives/InfoPopover",
     "ui/Primitives/Input",
@@ -43,7 +43,7 @@ saved.
 
 <DoDont>
   <Do show={<LabelAboveField />}>
-    Give every field a `Label` that stays visible, joined through `htmlFor`. A placeholder can show
+    Put every control in a `Field`, whose label stays visible and names it. A placeholder can show
     an example value.
   </Do>
   <Dont show={<PlaceholderAsLabel />}>
@@ -64,6 +64,12 @@ saved.
 </DoDont>
 
 ## Fields
+
+Each control sits in a `Field`: its `label` above, the control, and under it its `description` or
+`error`. The `Field` gives the control an id, names it by the label, a `RadioGroup` or a
+`FileDrop` as well as an input, and has a screen reader read the error and the description with
+it; a `Select` hands all of it to its trigger. A control among other things, a number beside its
+`Slider`, a unit after it, takes the same from a function: `{(control) => …}`.
 
 | The value | Use |
 |---|---|
@@ -96,9 +102,9 @@ each puts it in the avatar. A PDF gets the message under the row.
   a file either; the button is the one way in that works everywhere.
 - Make the zone the whole field, the row with the picture and its buttons, not the picture alone:
   an avatar is too small a place to aim a dragged file at.
-- Name the zone with `aria-labelledby`, pointing at its `Label`. That it takes a drop or a paste is
-  said behind an `InfoPopover` after the label, not in a line beside the controls.
-- Pass `onReject`, and say what the field takes in a `FieldError` under it: "Choose a PNG, JPEG or
+- Put the zone in a `Field`, which names it by its label. That it takes a drop or a paste is the
+  `Field`'s `info`, behind an (i) after the label, not a line beside the controls.
+- Pass `onReject`, and say what the field takes in the `Field`'s `error`: "Choose a PNG, JPEG or
   WebP image." A file the app turns away after reading it, too large or not an image after all, is
   reported the same way, saying what happened (see [Principles](/guidelines/principles/#say-what-happened)).
 - A viewer or an editor that opens the file dropped on it is a `FileDrop` with `purpose="pane"`, put
@@ -107,11 +113,12 @@ each puts it in the avatar. A PDF gets the message under the row.
 
 ## Errors
 
-- The message is a `FieldError` under its field, the field gets `aria-invalid`, and
-  `aria-describedby` points at the message, so a screen reader reads it with the field. A limit
-  the reader needs before anything goes wrong, a format or a length, is a `FieldDescription`,
-  wired the same way. What the field is for, when its label does not say, goes behind an
-  `InfoPopover` after the label instead; see [Writing](/guidelines/content/writing/#explanations).
+- The message is the `Field`'s `error`: it lands under the field, marks it `aria-invalid`, and
+  is read with it by a screen reader, before anything else. A limit the reader needs before
+  anything goes wrong, a format or a length, is its `description`, read the same way. Give both
+  only when the limit still helps beside the error; the profile form above shows one in place of
+  the other. What the field is for, when its label does not say, is its `info`, behind an (i)
+  after the label instead; see [Writing](/guidelines/content/writing/#explanations).
 - After a failed submit, move focus to the first invalid field.
 - Say how to fix it: "Enter an email address, like alice@example.com", not "Invalid input".
 - An error from the server about the whole form, a lost connection or a conflict, sits above the
@@ -148,7 +155,9 @@ async function saveAndOpen() {
 ```
 
 Settings that apply as they change (Switches, see [Choosing a control](/guidelines/patterns/choosing-a-control/))
-have nothing unsaved, so a settings page of Switches needs no guard and no Save button.
+have nothing unsaved, so a settings page of Switches needs no guard and no Save button. Each is a
+`Field` with `purpose="setting"`: the label on the leading edge, the control on the trailing one,
+and the row's spacing and the separators between rows left to the list around it.
 
 ## On each platform
 

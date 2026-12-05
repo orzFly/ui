@@ -28,21 +28,36 @@ const SelectFormContext = createContext<
       triggerRef: React.RefObject<HTMLButtonElement | null>;
       open: boolean;
       setOpen: (open: boolean) => void;
+      control: SelectControlProps;
     } & SheetForm)
   | null
 >(null);
+
+/** What names a select, which `Select` hands its trigger. */
+type SelectControlProps = Pick<
+  React.ComponentProps<"button">,
+  "id" | "aria-labelledby" | "aria-describedby" | "aria-invalid"
+>;
 
 /**
  * On a phone, narrower than `md` with no fine pointer at the trigger, the
  * list opens as a sheet from the bottom edge, the whole width, under a title
  * bar naming it after the trigger's label, with a close button.
+ *
+ * `id` and the `aria-` props that name, describe and mark a control go to its
+ * trigger, under any the trigger sets itself, so a `Field` wires a `Select` as
+ * it wires an input.
  */
 function Select({
   open: openProp,
   defaultOpen = false,
   onOpenChange,
+  id,
+  "aria-labelledby": labelledBy,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+}: React.ComponentProps<typeof SelectPrimitive.Root> & SelectControlProps) {
   const [uncontrolled, setUncontrolled] = useState(defaultOpen);
   const open = openProp ?? uncontrolled;
   const setOpen = (next: boolean) => {
@@ -52,7 +67,20 @@ function Select({
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const form = useSheetForm(open, triggerRef);
   return (
-    <SelectFormContext.Provider value={{ triggerRef, open, setOpen, ...form }}>
+    <SelectFormContext.Provider
+      value={{
+        triggerRef,
+        open,
+        setOpen,
+        control: {
+          id,
+          "aria-labelledby": labelledBy,
+          "aria-describedby": describedBy,
+          "aria-invalid": invalid,
+        },
+        ...form,
+      }}
+    >
       <SelectPrimitive.Root
         data-slot="select"
         open={open}
@@ -116,6 +144,7 @@ function SelectTrigger({
       ref={triggerRef}
       // A sheet is a dialog around the list.
       aria-haspopup={form?.sheet ? "dialog" : undefined}
+      {...form?.control}
       data-slot="select-trigger"
       data-size={size}
       className={cn(SELECT_TRIGGER, className)}
