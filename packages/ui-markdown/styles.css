@@ -281,11 +281,16 @@
 
   /* Code styling stays intentionally shallow: a registered renderer usually
      replaces the <pre>, so these rules only carry the unrendered fallback
-     (T-31). */
+     (T-31). Inline code takes InlineCode's chip and words from @orz/ui's
+     theme.css (--color-code, --color-code-ink): the ink laid thin over
+     whatever it sits on, so a tinted or highlighted line keeps its colour
+     under it, and the line's words with a little ink, which holds what the
+     theme holds to 4.5:1 on the ground. */
   .markdown-body code {
     padding: 0.2em 0.4em;
     border-radius: min(var(--radius-chip), 6px);
-    background-color: var(--muted);
+    background-color: --theme(--color-code inline);
+    color: --theme(--color-code-ink inline);
     font-size: 0.85em;
   }
   .markdown-body pre {
@@ -299,6 +304,7 @@
     padding: 0;
     border-radius: 0;
     background-color: transparent;
+    color: inherit;
   }
 
   /* Under raymond. Each rule nests `@variant raymond` inside its selector, so
@@ -306,12 +312,18 @@
      Inline code keeps the body's size, since Courier New at 85% of 11px
      drops under nine pixels, and its chip is a static edge, Windows 2000's
      one-pixel sunken border, which reads on the face and the window alike.
+     That edge is the whole chip, as Windows 2000 lays no fill under code:
+     on the face, the window and a highlighted row alike, the ground and the
+     words are the line's own.
      The unrendered fence is a read-only field: sunken, on the window
      colour. */
+  /* biome-ignore lint/style/noDescendingSpecificity: inside a fence the rule above outranks this one, as it should; it sets the same ground and words */
   .markdown-body code {
     @variant raymond {
       padding: 0 0.25em;
       font-size: 1em;
+      background-color: transparent;
+      color: inherit;
       box-shadow:
         inset 1px 1px var(--3d-shadow),
         inset -1px -1px var(--3d-highlight);

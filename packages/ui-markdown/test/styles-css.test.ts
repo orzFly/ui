@@ -23,4 +23,30 @@ describe("styles.css", () => {
   it("uses no Tailwind directives", () => {
     expect(STYLES).not.toMatch(/@(apply|source|import)\b/);
   });
+
+  it("draws inline code with @orz/ui's code tokens, and under raymond only its edge", () => {
+    const flat = STYLES.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ");
+    // Every block opened by `selector {`, a nested `@variant` block included.
+    const blocks = (selector: string) =>
+      [
+        ...flat.matchAll(
+          new RegExp(`${selector} \\{ ([^{}]*(?:\\{[^{}]*\\}[^{}]*)*)\\}`, "g"),
+        ),
+      ].map((m) => m[1]);
+    const code = blocks("\\.markdown-body code");
+    const plain = code.filter((body) => !body.includes("@variant"));
+    const raymond = code.filter((body) => body.includes("@variant raymond"));
+    expect(plain.join(" ")).toContain(
+      "background-color: --theme(--color-code inline);",
+    );
+    expect(plain.join(" ")).toContain(
+      "color: --theme(--color-code-ink inline);",
+    );
+    expect(raymond.join(" ")).toContain("background-color: transparent;");
+    expect(raymond.join(" ")).toContain("color: inherit;");
+    const fenced = blocks("\\.markdown-body pre code").filter(
+      (body) => !body.includes("@variant"),
+    );
+    expect(fenced.join(" ")).toContain("color: inherit;");
+  });
 });
