@@ -436,6 +436,54 @@ describe("search", () => {
     expect(document.activeElement).toBe(searchBox());
   });
 
+  // A block's header is an xs bar: the box is an xs control, as the bar's
+  // commands are, and its buttons, which an `icon-xs` would make as tall as
+  // the box, are as tall as its inside; on touch the box is a field's height.
+  it("is as tall as its header's commands, its buttons inside it", () => {
+    const { container } = renderLog();
+    const row = container.querySelector("[data-slot=ansi-search]");
+    const classes = row?.className.split(/\s+/) ?? [];
+    expect(classes).toContain("h-control-xs");
+    expect(classes).toContain("touch:h-field-touch");
+    expect(
+      screen
+        .getByRole("button", { name: "Wrap lines" })
+        .getAttribute("data-size"),
+    ).toBe("icon-xs");
+    const inside = row?.querySelectorAll("button") ?? [];
+    expect(inside.length).toBe(5);
+    for (const button of inside) {
+      expect(button.className.split(/\s+/)).toEqual(
+        expect.arrayContaining([
+          "size-[calc(var(--spacing-control-xs)-2px)]",
+          "touch:size-control-xs",
+        ]),
+      );
+    }
+  });
+
+  it("takes the size of a caller's bar it is handed to", () => {
+    const { container } = render(
+      <AnsiView
+        chrome="file"
+        filename="server.log"
+        levels
+        text={LOG}
+        toolbar={(parts) => (
+          <Toolbar aria-label="Viewer" size="sm">
+            {parts}
+          </Toolbar>
+        )}
+      />,
+    );
+    const row = container.querySelector("[data-slot=ansi-search]");
+    expect(row?.className.split(/\s+/)).toContain("h-control-sm");
+    for (const button of row?.querySelectorAll("button") ?? []) {
+      expect(button.getAttribute("data-size")).toBe("icon-xs");
+      expect(button.className).not.toContain("--spacing-control-xs)-2px");
+    }
+  });
+
   it("draws its icons on the well's lit middle, below the box's", () => {
     const { container } = renderLog();
     const row = container.querySelector("[data-slot=ansi-search]");

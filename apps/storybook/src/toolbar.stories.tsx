@@ -957,3 +957,30 @@ export const SegmentedBesideCommands: Story = {
   args: { "aria-label": "Issues", fit: true },
   tags: ["edge", "!autodocs"],
 };
+
+/**
+ * A `ToolbarSearch`, one empty and one holding a query, beside a command with
+ * words and one with an icon, on a bar of each size: its field is as tall as
+ * their boxes, its clear button inside it.
+ */
+export const SearchBesideCommands: Story = {
+  render: (args) => (
+    <div className="grid justify-items-start gap-4">
+      {(["xs", "sm", "default"] as const).map((size) => (
+        <Toolbar key={size} {...args} size={size}>
+          <ToolbarSearch label="Search issues" placeholder="Search…" />
+          <ToolbarSearch label="Filter labels" defaultValue="bug" />
+          <ToolbarButton>
+            <UserIcon />
+            <ToolbarLabel>Assignee</ToolbarLabel>
+          </ToolbarButton>
+          <ToolbarButton aria-label="Archive">
+            <ArchiveIcon />
+          </ToolbarButton>
+        </Toolbar>
+      ))}
+    </div>
+  ),
+  args: { "aria-label": "Issues", fit: true },
+  tags: ["edge", "!autodocs"],
+};

@@ -187,9 +187,11 @@ shows, while its choice is not the default one.
 
 ## Search
 
-A `ToolbarSearch`'s field takes the bar's `size`, as its commands do, so on a fine pointer a bar
-with a search is as tall as one without. On touch a field is taller, to hold its larger text, and
-the bar keeps that height while the icon stands in for it.
+A `ToolbarSearch`'s field takes the bar's `size`, as its commands do, down to the `xs` of a
+block's header, so on a fine pointer a bar with a search is as tall as one without. A field of
+your own in its place, given as its `children`, takes the size too, from `useToolbar()`, and so
+do the buttons inside it, as the log's search does with its steps and modes. On touch a field is
+taller, to hold its larger text, and the bar keeps that height while the icon stands in for it.
 
 A `ToolbarSearch` with a query never becomes its icon. Pressing the icon opens the field again at
 its narrowest, moving other commands into the menu to make room; only when nothing else could make

@@ -1,6 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { InfoPopover } from "@orz/ui/components/info-popover";
-import { CommandTooltip } from "@orz/ui/components/toolbar";
+import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
 import {
   CaseSensitiveIcon,
@@ -21,6 +21,19 @@ export type LevelKey = LogLevel | "other";
 export const LEVEL_KEYS: readonly LevelKey[] = [...LEVELS, "other"];
 
 const formatCount = (n: number) => n.toLocaleString("en-US");
+
+/** The search box's height at its bar's size, as a `ToolbarSearch`'s own field takes it. */
+const BOX_HEIGHT = {
+  xs: "h-control-xs",
+  sm: "h-control-sm",
+  default: "h-control",
+} as const;
+
+// In an `xs` box the buttons are as tall as its inside, which `icon-xs`
+// buttons, as tall as the box, would overflow. On touch the box is a field's
+// own height, and they keep their own.
+const IN_XS_BOX =
+  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
 
 // Under raymond a button that latches is a toolbar button, as WordPad's bold
 // is, and while on sunk by a pixel over the face dithered with its highlight,
@@ -142,11 +155,13 @@ function Toggle({
   label,
   pressed,
   onPressed,
+  className,
   children,
 }: {
   label: string;
   pressed: boolean;
   onPressed: (on: boolean) => void;
+  className?: string;
   children: ReactNode;
 }) {
   return (
@@ -156,7 +171,7 @@ function Toggle({
         variant="ghost"
         aria-label={label}
         aria-pressed={pressed}
-        className={RAYMOND_LATCH}
+        className={cn(RAYMOND_LATCH, className)}
         onClick={() => onPressed(!pressed)}
       >
         {children}
@@ -192,6 +207,8 @@ export function SearchBox({
     }
   };
   const invalid = counter.error !== null && query !== "";
+  const size = useToolbar()?.size ?? "default";
+  const inBox = size === "xs" ? IN_XS_BOX : undefined;
   return (
     <div
       data-slot="ansi-search"
@@ -199,7 +216,10 @@ export function SearchBox({
       // the window colour. Its icons, the glass's and the buttons', move
       // down to the well's lit middle, below the box's; the words stay on
       // the line their height gives them.
-      className="flex h-control-sm w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent] [&_svg]:translate-y-(--sunken-centre)"
+      className={cn(
+        "flex w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent] [&_svg]:translate-y-(--sunken-centre)",
+        BOX_HEIGHT[size],
+      )}
     >
       <SearchIcon
         aria-hidden
@@ -231,6 +251,7 @@ export function SearchBox({
           size="icon-xs"
           variant="ghost"
           aria-label="Previous match"
+          className={inBox}
           onClick={() => onStep(true)}
         >
           <ChevronUpIcon />
@@ -241,6 +262,7 @@ export function SearchBox({
           size="icon-xs"
           variant="ghost"
           aria-label="Next match"
+          className={inBox}
           onClick={() => onStep(false)}
         >
           <ChevronDownIcon />
@@ -250,16 +272,23 @@ export function SearchBox({
         label="Match case"
         pressed={caseSensitive}
         onPressed={onCaseSensitive}
+        className={inBox}
       >
         <CaseSensitiveIcon />
       </Toggle>
-      <Toggle label="Regular expression" pressed={regex} onPressed={onRegex}>
+      <Toggle
+        label="Regular expression"
+        pressed={regex}
+        onPressed={onRegex}
+        className={inBox}
+      >
         <RegexIcon />
       </Toggle>
       <Toggle
         label="Only matching lines"
         pressed={onlyMatching}
         onPressed={onOnlyMatching}
+        className={inBox}
       >
         <ListFilterIcon />
       </Toggle>

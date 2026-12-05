@@ -19,6 +19,14 @@ const noSubscribe = () => () => {};
 
 const FIELD = 'input, textarea, [contenteditable="true"]';
 
+/**
+ * The clear button in an `xs` field: as tall as the field's inside, which an
+ * `icon-xs` button, as tall as the field, would overflow. On touch the field
+ * is a field's own height, and the button its own.
+ */
+const IN_XS_FIELD =
+  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
+
 // By tag, not `instanceof`: a field in another window is of that window's realm.
 function selectText(field: HTMLElement | null | undefined) {
   if (
@@ -58,7 +66,8 @@ export interface ToolbarSearchProps {
   className?: string;
   /**
    * A field of the caller's own (a `QueryBox`) in place of the plain one.
-   * Pass `value` too, so the search knows whether it is empty.
+   * Pass `value` too, so the search knows whether it is empty. It takes the
+   * bar's size itself, which `useToolbar()` reads.
    */
   children?: React.ReactNode;
   ref?: React.Ref<ToolbarSearchHandle>;
@@ -126,9 +135,7 @@ export function ToolbarSearch({
     }),
   });
   const store = unit.internal?.store;
-  // A field has no smaller size than `sm`.
-  const barSize = unit.internal?.size ?? "default";
-  const size = barSize === "xs" ? "sm" : barSize;
+  const size = unit.internal?.size ?? "default";
   const takeover = React.useSyncExternalStore(
     store?.subscribe ?? noSubscribe,
     () => store?.result.takeover ?? false,
@@ -223,7 +230,12 @@ export function ToolbarSearch({
       {/* On the field's well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
-        className="pointer-events-none absolute start-2.5 top-sunken-centre size-4 -translate-y-1/2 text-muted-foreground"
+        className={cn(
+          "pointer-events-none absolute start-2.5 top-sunken-centre size-4 -translate-y-1/2 text-muted-foreground",
+          // As small as an `xs` command's icon; on touch, in a field's own
+          // height, a field's own.
+          size === "xs" && "start-2 size-3 touch:start-2.5 touch:size-4",
+        )}
       />
       <Input
         type="search"
@@ -246,7 +258,8 @@ export function ToolbarSearch({
           "ps-8 text-foreground [&::-webkit-search-cancel-button]:appearance-none",
           // The bar's size, as its commands are; touch keeps a field's own.
           size === "sm" && "h-control-sm",
-          clearable && !empty && "pe-8",
+          size === "xs" && "h-control-xs ps-6 touch:ps-8",
+          clearable && !empty && (size === "xs" ? "pe-6 touch:pe-8" : "pe-8"),
         )}
       />
       {clearable && !empty && (
@@ -257,7 +270,10 @@ export function ToolbarSearch({
           aria-label="Clear"
           // The button fills the well's inside, so only its icon moves down
           // to the well's lit middle; moved whole, it would sit on the foot.
-          className="absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre)"
+          className={cn(
+            "absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre)",
+            size === "xs" && IN_XS_FIELD,
+          )}
           onFocus={() => {
             clearFocused.current = true;
           }}

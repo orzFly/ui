@@ -55,8 +55,13 @@ export function box(el: Element, style: Style) {
   for (const utility of utilities(el, style)) {
     const [, kind, value = ""] =
       /^(h|size|p|py|text)-(.+)$/.exec(utility) ?? [];
+    const less = /^\[calc\(var\(--spacing-(control[\w-]*)\)-(\d+)px\)\]$/.exec(
+      value,
+    );
     if ((kind === "h" || kind === "size") && value.startsWith("control"))
       height = token(style, `spacing-${value}`);
+    else if ((kind === "h" || kind === "size") && less)
+      height = token(style, `spacing-${less[1]}`) - Number(less[2]);
     else if (kind === "h" && value === "auto") height = undefined;
     else if ((kind === "p" || kind === "py") && value in SPACING)
       padding = SPACING[value] ?? 0;

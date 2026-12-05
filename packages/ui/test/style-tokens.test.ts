@@ -79,6 +79,24 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason:
       "the swipe line's ring keeps it visible on any picture; it is its drawing, not depth",
   },
+  // An `xs` field draws what it holds smaller to fit an `xs` control's height;
+  // on touch the field is a field's own height, and these go back to the sizes
+  // they take in any other field there, not larger.
+  {
+    file: "ui/src/components/toolbar/search.tsx",
+    utility: "touch:size-4",
+    reason: "an xs search field's glass, back to a field's own on touch",
+  },
+  {
+    file: "ui/src/components/toolbar/search.tsx",
+    utility: "touch:size-control-xs",
+    reason: "an xs search field's clear button, back to its own on touch",
+  },
+  {
+    file: "ui-ansi/src/view/toolbar.tsx",
+    utility: "touch:size-control-xs",
+    reason: "an xs log search box's buttons, back to their own on touch",
+  },
 ];
 
 function walk(dir: string, out: string[] = []): string[] {
