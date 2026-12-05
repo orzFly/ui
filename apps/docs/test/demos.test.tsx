@@ -1974,6 +1974,13 @@ describe("releases", () => {
     container.querySelector(
       "section[aria-labelledby] h2, section[aria-labelledby] h3",
     )?.textContent;
+  /** The plan's title field, which its label points at. */
+  const planTitle = (container: HTMLElement) => {
+    const id = byText(container, "form label", "Title")?.getAttribute("for");
+    return id
+      ? container.querySelector<HTMLInputElement>(`[id="${id}"]`)
+      : null;
+  };
   const type = (input: HTMLInputElement | null, value: string) =>
     act(async () => {
       if (!input) throw new Error("no field");
@@ -2152,9 +2159,7 @@ describe("releases", () => {
 
     it("guards the plan's unsaved edits, and a saved title reaches the list", async () => {
       const container = await draw(Releases, WIDTHS.desktop);
-      const title = container.querySelector<HTMLInputElement>(
-        "form input[id$='-title']",
-      );
+      const title = planTitle(container);
       await type(title, "Retry twice");
       await click(titleLink(container, "worker@v1.9.3"));
       expect(dialog()?.textContent).toContain("Leave with unsaved changes?");
@@ -2165,10 +2170,7 @@ describe("releases", () => {
       expect(detailTitle(container)).toBe(at("worker@v1.9.3").title);
 
       await click(titleLink(container, FIRST_OPEN));
-      await type(
-        container.querySelector<HTMLInputElement>("form input[id$='-title']"),
-        "Retry twice",
-      );
+      await type(planTitle(container), "Retry twice");
       await act(async () =>
         container
           .querySelector<HTMLFormElement>("section[aria-labelledby] form")
@@ -2269,8 +2271,7 @@ describe("releases", () => {
 
     it("clears the filters held in state without asking about the plan it leaves open", async () => {
       const container = await draw(Releases, WIDTHS.desktop);
-      const title = () =>
-        container.querySelector<HTMLInputElement>("form input[id$='-title']");
+      const title = () => planTitle(container);
       await type(title(), "Retry twice");
       await narrowToNone(container);
 

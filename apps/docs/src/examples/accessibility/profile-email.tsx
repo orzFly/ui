@@ -1,8 +1,7 @@
 import { PROFILE } from "@orz/fixtures/account.ts";
 import { Button } from "@orz/ui/components/button";
-import { FieldDescription, FieldError } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { Input } from "@orz/ui/components/input";
-import { Label } from "@orz/ui/components/label";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -27,11 +26,13 @@ export function ProfileEmail() {
         else toast.success("Profile saved");
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="a11y-email">Email</Label>
+      <Field
+        label="Email"
+        description={error ? undefined : "Like name@example.com."}
+        error={error}
+      >
         <Input
           ref={input}
-          id="a11y-email"
           type="email"
           autoComplete="email"
           value={email}
@@ -39,17 +40,8 @@ export function ProfileEmail() {
             setEmail(event.target.value);
             if (error) setError(check(event.target.value));
           }}
-          aria-invalid={error !== undefined}
-          aria-describedby={error ? "a11y-email-error" : "a11y-email-hint"}
         />
-        {error ? (
-          <FieldError id="a11y-email-error">{error}</FieldError>
-        ) : (
-          <FieldDescription id="a11y-email-hint">
-            Like name@example.com.
-          </FieldDescription>
-        )}
-      </div>
+      </Field>
       <Button type="submit" className="justify-self-start">
         Save profile
       </Button>

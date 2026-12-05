@@ -8,7 +8,7 @@ import { defineQuerySchema, type ValueProviders } from "@orz/query";
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
-import { FieldError } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { Label } from "@orz/ui/components/label";
 import { QueryBox } from "@orz/ui/components/query-box";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
@@ -69,38 +69,31 @@ export function MailFilterForm() {
         toast.success("Filter created");
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="filter-query">Matching</Label>
-        <QueryBox
-          schema={SCHEMA}
-          providers={PROVIDERS}
-          value={query}
-          onValueChange={(value) => {
-            setQuery(value);
-            if (error && value.trim() !== "") setError(undefined);
-          }}
-          onSubmit={() => form.current?.requestSubmit()}
-          renderSubmitRow={(value, option) => (
-            <div {...option}>Use “{value}”</div>
-          )}
-          listAlign="start"
-          inputProps={{
-            id: "filter-query",
-            enterKeyHint: "go",
-            placeholder: "from:ci label:release",
-            "aria-invalid": error !== undefined,
-            "aria-describedby": error ? "filter-query-error" : undefined,
-          }}
-        />
-        {error && <FieldError id="filter-query-error">{error}</FieldError>}
-      </div>
-      <div className="grid gap-2">
-        <Label id="filter-then-label">Then</Label>
-        <RadioGroup
-          defaultValue="archive"
-          aria-labelledby="filter-then-label"
-          name="then"
-        >
+      <Field label="Matching" id="filter-query" error={error}>
+        {(control) => (
+          <QueryBox
+            schema={SCHEMA}
+            providers={PROVIDERS}
+            value={query}
+            onValueChange={(value) => {
+              setQuery(value);
+              if (error && value.trim() !== "") setError(undefined);
+            }}
+            onSubmit={() => form.current?.requestSubmit()}
+            renderSubmitRow={(value, option) => (
+              <div {...option}>Use “{value}”</div>
+            )}
+            listAlign="start"
+            inputProps={{
+              ...control,
+              enterKeyHint: "go",
+              placeholder: "from:ci label:release",
+            }}
+          />
+        )}
+      </Field>
+      <Field label="Then">
+        <RadioGroup defaultValue="archive" name="then">
           {THEN.map(({ value, label }) => (
             <div key={value} className="flex items-center gap-2">
               <RadioGroupItem value={value} id={`filter-then-${value}`} />
@@ -108,11 +101,10 @@ export function MailFilterForm() {
             </div>
           ))}
         </RadioGroup>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="filter-label">Label it</Label>
+      </Field>
+      <Field label="Label it">
         <Select defaultValue="ci" name="label">
-          <SelectTrigger id="filter-label" className="w-full">
+          <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -125,13 +117,16 @@ export function MailFilterForm() {
             ))}
           </SelectContent>
         </Select>
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="filter-reply">
-          Reply with <span className="text-muted-foreground">(optional)</span>
-        </Label>
-        <Textarea id="filter-reply" name="reply" rows={3} />
-      </div>
+      </Field>
+      <Field
+        label={
+          <>
+            Reply with <span className="text-muted-foreground">(optional)</span>
+          </>
+        }
+      >
+        <Textarea name="reply" rows={3} />
+      </Field>
       <div className="flex items-center gap-2">
         <Checkbox id="filter-existing" name="existing" />
         <Label htmlFor="filter-existing">

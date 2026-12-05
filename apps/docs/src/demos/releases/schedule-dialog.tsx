@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@orz/ui/components/dialog";
+import { Field } from "@orz/ui/components/field";
 import { Label } from "@orz/ui/components/label";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
 import {
@@ -65,10 +66,9 @@ export function ScheduleDialog({
             onSchedule(env, new Date(now + hours * 3_600_000).toISOString());
           }}
         >
-          <div className="grid gap-1.5">
-            <Label htmlFor={`${id}-env`}>To</Label>
+          <Field label="To">
             <Select value={env} onValueChange={(next) => setEnv(next as Env)}>
-              <SelectTrigger id={`${id}-env`} className="w-full">
+              <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -79,14 +79,9 @@ export function ScheduleDialog({
                 ))}
               </SelectContent>
             </Select>
-          </div>
-          <fieldset className="grid gap-2">
-            <legend className="mb-1.5 font-medium text-ui">When</legend>
-            <RadioGroup
-              aria-label="When"
-              value={window}
-              onValueChange={setWindow}
-            >
+          </Field>
+          <Field label="When">
+            <RadioGroup value={window} onValueChange={setWindow}>
               {WINDOWS.map((each) => (
                 <div key={each.id} className="flex items-center gap-2">
                   <RadioGroupItem value={each.id} id={`${id}-${each.id}`} />
@@ -94,7 +89,7 @@ export function ScheduleDialog({
                 </div>
               ))}
             </RadioGroup>
-          </fieldset>
+          </Field>
         </form>
         <DialogFooter>
           <DialogClose asChild>

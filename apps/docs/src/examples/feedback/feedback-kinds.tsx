@@ -8,9 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { FieldDescription, FieldError } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { Input } from "@orz/ui/components/input";
-import { Label } from "@orz/ui/components/label";
 import { List, ListItem } from "@orz/ui/components/list";
 import { RefreshFailure } from "@orz/ui/components/load-failure";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
@@ -55,7 +54,7 @@ export function FeedbackKinds() {
         </DropdownMenu>
       </div>
       <form
-        className="grid max-w-md gap-2"
+        className="max-w-md"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -64,29 +63,27 @@ export function FeedbackKinds() {
           if (!problem) toast.success("Profile saved");
         }}
       >
-        <Label htmlFor="fb-email">Email</Label>
-        <div className="flex gap-2">
-          <Input
-            id="fb-email"
-            type="email"
-            autoComplete="email"
-            value={email}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              if (error) setError(check(event.target.value));
-            }}
-            aria-invalid={error !== undefined}
-            aria-describedby={error ? "fb-email-error" : "fb-email-hint"}
-          />
-          <Button type="submit">Save profile</Button>
-        </div>
-        {error ? (
-          <FieldError id="fb-email-error">{error}</FieldError>
-        ) : (
-          <FieldDescription id="fb-email-hint">
-            Like name@example.com.
-          </FieldDescription>
-        )}
+        <Field
+          label="Email"
+          description={error ? undefined : "Like name@example.com."}
+          error={error}
+        >
+          {(control) => (
+            <div className="flex gap-2">
+              <Input
+                {...control}
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(event) => {
+                  setEmail(event.target.value);
+                  if (error) setError(check(event.target.value));
+                }}
+              />
+              <Button type="submit">Save profile</Button>
+            </div>
+          )}
+        </Field>
       </form>
       <div className="grid gap-2">
         {stale && (

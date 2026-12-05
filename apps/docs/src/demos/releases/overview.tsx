@@ -1,8 +1,8 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { file, textFile } from "@orz/fixtures/files.ts";
 import { ColorPickerPopover } from "@orz/ui/components/color-picker";
+import { Field } from "@orz/ui/components/field";
 import { HighlightedInput } from "@orz/ui/components/highlighted-input";
-import { InfoPopover } from "@orz/ui/components/info-popover";
 import { InlineCode } from "@orz/ui/components/inline-code";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
@@ -32,7 +32,7 @@ import {
   type AttachmentItem,
   AttachmentList,
 } from "@orz/ui-content/attachment";
-import { type ReactNode, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import { useHydrated } from "../../hydrated.tsx";
 import { ENV_COLORS, logOf, type Release } from "./data.ts";
 import { Author, EnvName } from "./parts.tsx";
@@ -105,34 +105,6 @@ function gateText(text: string) {
         </span>
       );
     });
-}
-
-function Field({
-  id,
-  label,
-  info,
-  children,
-  className,
-}: {
-  id: string;
-  label: string;
-  info?: ReactNode;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className ?? "grid gap-1.5"}>
-      <div className="flex items-center gap-1">
-        <Label htmlFor={id}>{label}</Label>
-        {info && (
-          <InfoPopover label={`About ${label.toLowerCase()}`}>
-            {info}
-          </InfoPopover>
-        )}
-      </div>
-      {children}
-    </div>
-  );
 }
 
 /**
@@ -233,62 +205,64 @@ export function Overview({
       </div>
       <Separator />
       <div className="grid gap-4 p-3">
-        <Field id={id("title")} label="Title">
+        <Field label="Title">
           <Input
-            id={id("title")}
             value={plan.title}
             onChange={(event) => onChange({ title: event.target.value })}
           />
         </Field>
         <Field
-          id={id("rollout")}
           label="Traffic"
           info="The share of requests the new version takes. The rest stay on the version before it."
         >
-          <div className="flex items-center gap-3">
-            <Slider
-              aria-label="Traffic"
-              min={0}
-              max={100}
-              step={5}
-              value={[plan.rollout]}
-              onValueChange={([rollout]) => onChange({ rollout })}
-              className="flex-1"
-            />
-            <div className="flex items-center gap-1.5">
-              <NumberInput
-                id={id("rollout")}
+          {(control) => (
+            <div className="flex items-center gap-3">
+              <Slider
+                aria-label="Traffic"
                 min={0}
                 max={100}
                 step={5}
-                value={plan.rollout}
-                onValueChange={(rollout) => onChange({ rollout })}
-                className="w-20 touch:w-32"
+                value={[plan.rollout]}
+                onValueChange={([rollout]) => onChange({ rollout })}
+                className="flex-1"
               />
-              <span className="text-muted-foreground text-ui">%</span>
+              <div className="flex items-center gap-1.5">
+                <NumberInput
+                  {...control}
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={plan.rollout}
+                  onValueChange={(rollout) => onChange({ rollout })}
+                  className="w-20 touch:w-32"
+                />
+                <span className="text-muted-foreground text-ui">%</span>
+              </div>
             </div>
-          </div>
+          )}
         </Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field id={id("bake")} label="Bake for">
-            <div className="flex items-center gap-1.5">
-              <NumberInput
-                id={id("bake")}
-                min={0}
-                max={120}
-                value={plan.bake}
-                onValueChange={(bake) => onChange({ bake })}
-                className="w-20 touch:w-32"
-              />
-              <span className="text-muted-foreground text-ui">min</span>
-            </div>
+          <Field label="Bake for">
+            {(control) => (
+              <div className="flex items-center gap-1.5">
+                <NumberInput
+                  {...control}
+                  min={0}
+                  max={120}
+                  value={plan.bake}
+                  onValueChange={(bake) => onChange({ bake })}
+                  className="w-20 touch:w-32"
+                />
+                <span className="text-muted-foreground text-ui">min</span>
+              </div>
+            )}
           </Field>
-          <Field id={id("region")} label="Regions">
+          <Field label="Regions">
             <Select
               value={plan.region}
               onValueChange={(region) => onChange({ region })}
             >
-              <SelectTrigger id={id("region")} className="w-full">
+              <SelectTrigger className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -303,10 +277,8 @@ export function Overview({
             </Select>
           </Field>
         </div>
-        <fieldset className="grid gap-1.5">
-          <legend className="mb-1.5 font-medium text-ui">Strategy</legend>
+        <Field label="Strategy">
           <RadioGroup
-            aria-label="Strategy"
             value={plan.strategy}
             onValueChange={(strategy) =>
               onChange({ strategy: strategy as Plan["strategy"] })
@@ -320,54 +292,49 @@ export function Overview({
               </div>
             ))}
           </RadioGroup>
-        </fieldset>
+        </Field>
         <Field
-          id={id("gate")}
           label="Promote when"
           info="Read every minute while the release bakes, over the last 5 minutes of the canary's traffic. A broken gate rolls the release back."
         >
           <HighlightedInput
-            id={id("gate")}
             value={plan.gate}
             onValueChange={(gate) => onChange({ gate })}
             render={gateText}
             className="font-mono"
           />
         </Field>
-        <Field id={id("color")} label="Environment colour">
-          <ColorPickerPopover
-            aria-label={`Colour of ${release.env}`}
-            value={plan.envColor}
-            onValueChange={(envColor) => onChange({ envColor })}
-            swatches={SWATCHES}
-            resetValue={ENV_COLORS[release.env]}
-            alpha={false}
-            align="start"
-          />
+        {/* The picker's trigger keeps its own name, which reads the colour out; the label names
+            nothing it could point at. */}
+        <Field label="Environment colour">
+          {() => (
+            <ColorPickerPopover
+              aria-label={`Colour of ${release.env}`}
+              value={plan.envColor}
+              onValueChange={(envColor) => onChange({ envColor })}
+              swatches={SWATCHES}
+              resetValue={ENV_COLORS[release.env]}
+              alpha={false}
+              align="start"
+            />
+          )}
         </Field>
         <div className="grid gap-2">
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor={id("pause")}>
-              Pause when the error budget burns
-            </Label>
+          <Field purpose="setting" label="Pause when the error budget burns">
             <Switch
-              id={id("pause")}
               checked={plan.pause}
               onCheckedChange={(pause) => onChange({ pause })}
             />
-          </div>
-          <div className="flex items-center justify-between gap-3">
-            <Label htmlFor={id("notify")}>Post each step to #releases</Label>
+          </Field>
+          <Field purpose="setting" label="Post each step to #releases">
             <Switch
-              id={id("notify")}
               checked={plan.notify}
               onCheckedChange={(notify) => onChange({ notify })}
             />
-          </div>
+          </Field>
         </div>
-        <Field id={id("summary")} label="Summary">
+        <Field label="Summary">
           <Textarea
-            id={id("summary")}
             rows={3}
             value={plan.summary}
             onChange={(event) => onChange({ summary: event.target.value })}

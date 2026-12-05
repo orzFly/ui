@@ -6,7 +6,7 @@ import {
 } from "@orz/fixtures/account.ts";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
-import { FieldDescription, FieldError } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import {
@@ -57,20 +57,20 @@ export function ProfileForm() {
         });
       }}
     >
-      <div className="grid gap-2">
-        <Label htmlFor="profile-name">Display name</Label>
+      <Field label="Display name">
         <Input
-          id="profile-name"
           autoComplete="nickname"
           value={draft.name}
           onChange={(event) => edit({ name: event.target.value })}
         />
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="profile-email">Email</Label>
+      </Field>
+      <Field
+        label="Email"
+        description={error ? undefined : "Like name@example.com."}
+        error={error}
+      >
         <Input
           ref={emailRef}
-          id="profile-email"
           type="email"
           autoComplete="email"
           value={draft.email}
@@ -78,26 +78,14 @@ export function ProfileForm() {
             edit({ email: event.target.value });
             if (error) setError(checkEmail(event.target.value));
           }}
-          aria-invalid={error !== undefined}
-          aria-describedby={
-            error ? "profile-email-error" : "profile-email-hint"
-          }
         />
-        {error ? (
-          <FieldError id="profile-email-error">{error}</FieldError>
-        ) : (
-          <FieldDescription id="profile-email-hint">
-            Like name@example.com.
-          </FieldDescription>
-        )}
-      </div>
-      <div className="grid gap-2">
-        <Label htmlFor="profile-time-zone">Time zone</Label>
+      </Field>
+      <Field label="Time zone">
         <Select
           value={draft.timeZone}
           onValueChange={(timeZone) => edit({ timeZone })}
         >
-          <SelectTrigger id="profile-time-zone" className="w-full">
+          <SelectTrigger className="w-full">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -108,7 +96,7 @@ export function ProfileForm() {
             ))}
           </SelectContent>
         </Select>
-      </div>
+      </Field>
       <div className="flex items-center gap-2">
         <Checkbox
           id="profile-show-email"

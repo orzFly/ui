@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
-import { FieldDescription, FieldError } from "@orz/ui/components/field";
+import { Field, FieldDescription, FieldError } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
@@ -104,38 +104,6 @@ interface PreferenceProps {
   onChange(next: Partial<Preferences>): void;
 }
 
-/**
- * A label on the leading edge, its control on the trailing edge, as a phone's settings lay them
- * out. `info` is what the setting does, behind an (i) after the label.
- */
-function SettingRow({
-  id,
-  label,
-  info,
-  disabled = false,
-  children,
-}: {
-  id: string;
-  label: string;
-  info?: ReactNode;
-  disabled?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4 py-3 touch:min-h-touch">
-      <div className="group flex items-center gap-1" data-disabled={disabled}>
-        <Label htmlFor={id}>{label}</Label>
-        {info && (
-          <InfoPopover label={`About ${label.toLowerCase()}`}>
-            {info}
-          </InfoPopover>
-        )}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 function Group({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="grid">
@@ -206,51 +174,54 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
   return (
     <div className="grid gap-4">
       <Group>
-        <SettingRow id="settings-wrap" label="Wrap long lines">
+        <Field purpose="setting" label="Wrap long lines" className="py-3">
           <Switch
             id="settings-wrap"
             checked={prefs.wrap}
             onCheckedChange={(wrap) => onChange({ wrap })}
           />
-        </SettingRow>
-        <SettingRow id="settings-line-numbers" label="Show line numbers">
+        </Field>
+        <Field purpose="setting" label="Show line numbers" className="py-3">
           <Switch
             id="settings-line-numbers"
             checked={prefs.lineNumbers}
             onCheckedChange={(lineNumbers) => onChange({ lineNumbers })}
           />
-        </SettingRow>
-        <SettingRow
-          id="settings-format"
+        </Field>
+        <Field
+          purpose="setting"
           label="Format on save"
           info="Tidies indentation and trailing spaces each time a file is saved."
+          className="py-3"
         >
           <Switch
             id="settings-format"
             checked={prefs.formatOnSave}
             onCheckedChange={(formatOnSave) => onChange({ formatOnSave })}
           />
-        </SettingRow>
-        <SettingRow id="settings-font-size" label="Font size">
-          <div className="flex items-center gap-2">
-            <NumberInput
-              id="settings-font-size"
-              min={11}
-              max={20}
-              value={prefs.fontSize}
-              onValueChange={(fontSize) => onChange({ fontSize })}
-              aria-describedby="settings-font-size-unit"
-              className="w-20"
-            />
-            <span
-              id="settings-font-size-unit"
-              className="text-muted-foreground text-ui"
-            >
-              px
-            </span>
-          </div>
-        </SettingRow>
-        <SettingRow id="settings-language" label="New files open as">
+        </Field>
+        <Field purpose="setting" label="Font size" className="py-3">
+          {(control) => (
+            <div className="flex items-center gap-2">
+              <NumberInput
+                {...control}
+                min={11}
+                max={20}
+                value={prefs.fontSize}
+                onValueChange={(fontSize) => onChange({ fontSize })}
+                aria-describedby="settings-font-size-unit"
+                className="w-20 touch:w-32"
+              />
+              <span
+                id="settings-font-size-unit"
+                className="text-muted-foreground text-ui"
+              >
+                px
+              </span>
+            </div>
+          )}
+        </Field>
+        <Field purpose="setting" label="New files open as" className="py-3">
           <Select
             value={prefs.language}
             onValueChange={(language) => onChange({ language })}
@@ -266,7 +237,7 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
               ))}
             </SelectContent>
           </Select>
-        </SettingRow>
+        </Field>
       </Group>
       <Group title="Indent with">
         <RadioGroup
@@ -371,17 +342,18 @@ export function NotificationsSection({ prefs, onChange }: PreferenceProps) {
         </Reorder>
       </Group>
       <Group>
-        <SettingRow
-          id="settings-weekly"
+        <Field
+          purpose="setting"
           label="Weekly summary"
           info="A Monday email of what changed last week, sent even when notifications are off."
+          className="py-3"
         >
           <Switch
             id="settings-weekly"
             checked={prefs.weekly}
             onCheckedChange={(weekly) => onChange({ weekly })}
           />
-        </SettingRow>
+        </Field>
       </Group>
     </div>
   );
@@ -399,59 +371,65 @@ function ThemeRows() {
   return (
     <>
       <Group>
-        <SettingRow
-          id="settings-theme"
+        <Field
+          purpose="setting"
           label="Theme"
           info="Shared with the menu in this site's top bar: a pick repaints the whole page."
+          className="py-3"
         >
-          <ThemeMenu
-            onCustomize={customize}
-            trigger={({ Icon, label }) => (
-              <Button
-                id="settings-theme"
-                variant="outline"
-                aria-label={`${label}: ${theme.label}`}
-                className="max-w-48"
-              >
-                <Icon />
-                <span className="truncate">
-                  {theme.label}
-                  {variant !== "default" && `, ${variant}`}
-                  {amoled && ", AMOLED"}
-                </span>
-                <span className="sr-only">, {colorScheme}</span>
-              </Button>
-            )}
-          />
-        </SettingRow>
-        <SettingRow
-          id="settings-terminal-theme"
+          {(control) => (
+            <ThemeMenu
+              onCustomize={customize}
+              trigger={({ Icon, label }) => (
+                <Button
+                  id={control.id}
+                  variant="outline"
+                  aria-label={`${label}: ${theme.label}`}
+                  className="max-w-48"
+                >
+                  <Icon />
+                  <span className="truncate">
+                    {theme.label}
+                    {variant !== "default" && `, ${variant}`}
+                    {amoled && ", AMOLED"}
+                  </span>
+                  <span className="sr-only">, {colorScheme}</span>
+                </Button>
+              )}
+            />
+          )}
+        </Field>
+        <Field
+          purpose="setting"
           label="Terminal theme"
           info="For logs and recordings, such as a pull request's test output."
+          className="py-3"
         >
-          <ThemeMenu
-            slot="terminal"
-            onCustomize={customize}
-            trigger={({ Icon, label }) => (
-              <Button
-                id="settings-terminal-theme"
-                variant="outline"
-                aria-label={`${label}: ${terminal.following ? "follows the theme" : terminal.theme.label}`}
-                className="max-w-48"
-              >
-                <Icon />
-                <span className="truncate">
-                  {terminal.following
-                    ? "Follows the theme"
-                    : terminal.theme.label}
-                </span>
-              </Button>
-            )}
-          />
-        </SettingRow>
+          {(control) => (
+            <ThemeMenu
+              slot="terminal"
+              onCustomize={customize}
+              trigger={({ Icon, label }) => (
+                <Button
+                  id={control.id}
+                  variant="outline"
+                  aria-label={`${label}: ${terminal.following ? "follows the theme" : terminal.theme.label}`}
+                  className="max-w-48"
+                >
+                  <Icon />
+                  <span className="truncate">
+                    {terminal.following
+                      ? "Follows the theme"
+                      : terminal.theme.label}
+                  </span>
+                </Button>
+              )}
+            />
+          )}
+        </Field>
       </Group>
       <Group>
-        <SettingRow id="settings-custom-themes" label="Custom themes">
+        <Field purpose="setting" label="Custom themes" className="py-3">
           <Button
             id="settings-custom-themes"
             variant="outline"
@@ -460,7 +438,7 @@ function ThemeRows() {
             <PaletteIcon />
             Edit…
           </Button>
-        </SettingRow>
+        </Field>
       </Group>
       <ThemeEditor
         open={editing !== null}

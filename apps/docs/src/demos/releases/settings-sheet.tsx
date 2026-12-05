@@ -1,9 +1,8 @@
 import { Button } from "@orz/ui/components/button";
 import { CopyButton } from "@orz/ui/components/copy-button";
+import { Field } from "@orz/ui/components/field";
 import { GroupHeading } from "@orz/ui/components/group-heading";
-import { InfoPopover } from "@orz/ui/components/info-popover";
 import { Input } from "@orz/ui/components/input";
-import { Label } from "@orz/ui/components/label";
 import { List, ListItem } from "@orz/ui/components/list";
 import {
   moveItem,
@@ -25,7 +24,6 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 import { Switch } from "@orz/ui/components/switch";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import { useTheme } from "@orz/ui/theme";
-import { useId, useState } from "react";
 import { ClientOnly } from "../../hydrated.tsx";
 import { type Env, HOSTS } from "./data.ts";
 import { Heading } from "./headings.tsx";
@@ -52,32 +50,6 @@ function ThemeRow({ id }: { id: string }) {
   );
 }
 
-function SwitchRow({
-  label,
-  info,
-  defaultChecked,
-}: {
-  label: string;
-  info?: string;
-  defaultChecked?: boolean;
-}) {
-  const id = useId();
-  const [on, setOn] = useState(defaultChecked ?? false);
-  return (
-    <div className="flex items-center justify-between gap-4 py-2 touch:min-h-touch">
-      <div className="flex items-center gap-1">
-        <Label htmlFor={id}>{label}</Label>
-        {info && (
-          <InfoPopover label={`About ${label.toLowerCase()}`}>
-            {info}
-          </InfoPopover>
-        )}
-      </div>
-      <Switch id={id} checked={on} onCheckedChange={setOn} />
-    </div>
-  );
-}
-
 /** The team's settings: the order releases are promoted in, alerts and the look. */
 export function SettingsSheet({
   open,
@@ -92,7 +64,6 @@ export function SettingsSheet({
   onOrder: (order: Env[]) => void;
   envColors: Record<Env, string>;
 }) {
-  const themeId = useId();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
@@ -141,15 +112,26 @@ export function SettingsSheet({
             <GroupHeading asChild>
               <Heading offset={1}>Alerts</Heading>
             </GroupHeading>
-            <SwitchRow label="A release fails" defaultChecked />
+            <Field purpose="setting" label="A release fails" className="py-2">
+              <Switch defaultChecked />
+            </Field>
             <Separator purpose="row" />
-            <SwitchRow
+            <Field
+              purpose="setting"
               label="A gate is close to breaking"
               info="When a metric in a release's gate comes within a tenth of its limit."
-              defaultChecked
-            />
+              className="py-2"
+            >
+              <Switch defaultChecked />
+            </Field>
             <Separator purpose="row" />
-            <SwitchRow label="Every step of every release" />
+            <Field
+              purpose="setting"
+              label="Every step of every release"
+              className="py-2"
+            >
+              <Switch />
+            </Field>
           </section>
           <section className="grid gap-2">
             <GroupHeading asChild>
@@ -172,16 +154,20 @@ export function SettingsSheet({
             <GroupHeading asChild>
               <Heading offset={1}>Look</Heading>
             </GroupHeading>
-            <div className="flex items-center justify-between gap-4">
-              <Label htmlFor={themeId}>Theme</Label>
-              <ClientOnly
-                fallback={
-                  <Skeleton className="h-control-sm w-28" aria-hidden="true" />
-                }
-              >
-                <ThemeRow id={themeId} />
-              </ClientOnly>
-            </div>
+            <Field purpose="setting" label="Theme">
+              {(control) => (
+                <ClientOnly
+                  fallback={
+                    <Skeleton
+                      className="h-control-sm w-28"
+                      aria-hidden="true"
+                    />
+                  }
+                >
+                  <ThemeRow id={control.id} />
+                </ClientOnly>
+              )}
+            </Field>
           </section>
         </SheetBody>
       </SheetContent>

@@ -1,9 +1,7 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@orz/ui/components/avatar";
 import { Button } from "@orz/ui/components/button";
-import { FieldError } from "@orz/ui/components/field";
+import { Field } from "@orz/ui/components/field";
 import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
-import { InfoPopover } from "@orz/ui/components/info-popover";
-import { Label } from "@orz/ui/components/label";
 import { Trash2Icon, UploadIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -19,16 +17,14 @@ export function AvatarField() {
     [src],
   );
   return (
-    <div className="grid max-w-md gap-2">
-      <div className="flex items-center gap-1">
-        <Label id="avatar-field-label">Avatar</Label>
-        <InfoPopover label="About the avatar">
-          Choose an image, drop one on this row, or paste one.
-        </InfoPopover>
-      </div>
+    <Field
+      label="Avatar"
+      info="Choose an image, drop one on this row, or paste one."
+      infoLabel="About the avatar"
+      error={error}
+      className="max-w-md"
+    >
       <FileDrop
-        aria-labelledby="avatar-field-label"
-        aria-describedby={error ? "avatar-field-error" : undefined}
         accept="image/png,image/jpeg,image/webp"
         onFile={(file) => {
           setError(undefined);
@@ -54,7 +50,6 @@ export function AvatarField() {
           Remove
         </Button>
       </FileDrop>
-      {error && <FieldError id="avatar-field-error">{error}</FieldError>}
-    </div>
+    </Field>
   );
 }
