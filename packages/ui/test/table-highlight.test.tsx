@@ -37,4 +37,23 @@ describe("a table row's raymond highlight", () => {
       `${HIGHLIGHT}:*:[--primary:var(--primary-foreground)]`,
     );
   });
+
+  // In the ring's own colour, a focused name link's dotted rectangle was dark
+  // dots on the highlight; a List's and a Tree's rows already took their text.
+  it("draws a focus rectangle in it in the highlight's text colour", () => {
+    const { container } = render(
+      <Table>
+        <TableBody>
+          <TableRow aria-current="true">
+            <TableCell>Ready</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+    // biome-ignore lint/style/noNonNullAssertion: the table renders its one row
+    const classes = container.querySelector("tr")!.className.split(/\s+/);
+    expect(classes).toContain(
+      `${HIGHLIGHT}:[--ring:var(--primary-foreground)]`,
+    );
+  });
 });

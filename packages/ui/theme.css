@@ -843,12 +843,15 @@
 
 /* The focus indicator, under `focus-visible:` or `focus-within:`. A colour
    beside it (`focus-visible:outline-destructive`) still wins: Tailwind sorts
-   a one-property utility after this one. */
+   a one-property utility after this one. The ring is read here, not through
+   --color-ring, which resolves where the theme sets it: a row that sets
+   --ring to its highlight's text (raymond's current rows) reaches the ring of
+   what is focused in it. */
 @utility focus-ring {
   outline-style: var(--focus-style);
   outline-width: var(--focus-width);
   outline-offset: var(--focus-offset);
-  outline-color: var(--color-ring);
+  outline-color: var(--ring);
 }
 /* The highlighted or selected row: a fill alone measures barely over 1:1
    against the list, so the row's own text colour draws a 2px tick on its
@@ -905,7 +908,7 @@
   outline-style: var(--focus-style);
   outline-width: var(--focus-width);
   outline-offset: calc(var(--focus-width) * -1);
-  outline-color: var(--color-ring);
+  outline-color: var(--ring);
 }
 
 @theme inline {

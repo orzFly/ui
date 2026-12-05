@@ -76,3 +76,17 @@ describe("theme.css sunken centre", () => {
     );
   });
 });
+
+describe("theme.css focus ring", () => {
+  // --color-ring resolves where the theme sets it, so a row that sets --ring
+  // to its highlight's text (raymond's current rows) never reached the ring
+  // of what was focused in it: dark dots on the highlight.
+  it("reads --ring itself, so a row's own ring colour reaches it", () => {
+    for (const name of ["focus-ring", "focus-ring-inset"]) {
+      const body = new RegExp(`@utility ${name} \\{([^}]*)\\}`).exec(
+        STYLES,
+      )?.[1];
+      expect(body, name).toMatch(/outline-color:\s*var\(--ring\);/);
+    }
+  });
+});
