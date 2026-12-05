@@ -8,6 +8,7 @@ import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
 import { NumberInput } from "@orz/ui/components/number-input";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
+import { SaveBar } from "@orz/ui/components/save-bar";
 import {
   Select,
   SelectContent,
@@ -22,12 +23,6 @@ import { Slider } from "@orz/ui/components/slider";
 import { Switch } from "@orz/ui/components/switch";
 import { Textarea } from "@orz/ui/components/textarea";
 import { Timestamp } from "@orz/ui/components/timestamp";
-import {
-  Toolbar,
-  ToolbarButton,
-  ToolbarItem,
-  ToolbarSpacer,
-} from "@orz/ui/components/toolbar";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -341,41 +336,7 @@ export function Overview({
           />
         </Field>
       </div>
-      {/* Held at the foot of the panel that scrolls. The box sticks rather than the bar, whose
-          position a style may set for what it draws. */}
-      <div className="sticky bottom-0 mt-auto">
-        <Toolbar
-          aria-label="Plan"
-          size="sm"
-          edge="top"
-          className="bg-background px-3 py-2"
-        >
-          {dirty && (
-            <ToolbarItem>
-              <span className="text-muted-foreground text-ui-sm">
-                Unsaved changes
-              </span>
-            </ToolbarItem>
-          )}
-          <ToolbarSpacer />
-          <ToolbarButton
-            type="button"
-            variant="outline"
-            disabled={!dirty}
-            onClick={onDiscard}
-          >
-            Discard
-          </ToolbarButton>
-          <ToolbarButton
-            type="submit"
-            variant="default"
-            priority="pin"
-            disabled={!dirty}
-          >
-            Save plan
-          </ToolbarButton>
-        </Toolbar>
-      </div>
+      <SaveBar dirty={dirty} onDiscard={onDiscard} saveLabel="Save plan" />
     </form>
   );
 }
