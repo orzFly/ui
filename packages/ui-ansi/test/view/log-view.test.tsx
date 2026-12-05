@@ -16,6 +16,7 @@ import {
 } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { touchTextPx } from "../../../ui/test/touch-text.ts";
 
 import { stripAnsi } from "../../src/parse/parser.ts";
 import { AnsiView } from "../../src/view/ansi-view.tsx";
@@ -482,6 +483,19 @@ describe("search", () => {
       expect(button.getAttribute("data-size")).toBe("icon-xs");
       expect(button.className).not.toContain("--spacing-control-xs)-2px");
     }
+  });
+
+  // iOS Safari zooms the page into a focused field whose text is under 16px;
+  // the header's own words are 12px, which the field keeps with a mouse.
+  it("draws its text at 16px on touch at every width, at the bar's size with a mouse", () => {
+    renderLog();
+    const input = searchBox();
+    expect(touchTextPx(input, { wide: true })).toBeGreaterThanOrEqual(16);
+    expect(touchTextPx(input, { wide: false })).toBeGreaterThanOrEqual(16);
+    const own = input.className
+      .split(/\s+/)
+      .filter((name) => /^(?:md:)?text-(?:base|ui|data|\[)/.test(name));
+    expect(own).toEqual([]);
   });
 
   it("draws its icons on the well's lit middle, below the box's", () => {

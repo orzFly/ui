@@ -235,7 +235,10 @@ export function SearchBox({
         onKeyDown={onKeyDown}
         // The browser's own placeholder, the text at half strength, reads
         // below 4.5:1 on a title bar's field; a field's muted grey does not.
-        className="h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive"
+        // Under a finger a field's 16px, which iOS Safari needs not to zoom
+        // the page on focus; with a mouse the bar's own size, which 16px
+        // would overfill in an `xs` box.
+        className="h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base"
       />
       <span
         aria-live="polite"

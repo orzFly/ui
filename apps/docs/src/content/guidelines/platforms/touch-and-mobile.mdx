@@ -209,11 +209,14 @@ it for their controls.
 
 ## Text fields
 
-- Fields are 16px text on touch at every width: `Input`, `Textarea`, `HighlightedInput` and the
-  search field of a `FilterMenu` or of a filtering `DropdownMenu` submenu all are. Safari zooms the page into a field whose text is smaller
+- Fields are 16px text on touch at every width: `Input`, `Textarea`, `HighlightedInput`, the
+  search field of a `FilterMenu` or of a filtering `DropdownMenu` submenu, a log's search, and
+  `CodeEditor` and `MarkdownEditor`, read-only ones too, as they still take the focus, all are. Safari zooms the page into a field whose text is smaller
   ([how Safari decides](https://thingsthemselves.com/no-input-zoom-in-safari-on-iphone-the-pixel-perfect-way/)),
-  and leaves it zoomed after. A field you build takes `text-base md:text-ui touch:text-base`, and
-  `h-control touch:h-field-touch` for the height that text needs, so it lines up with ours.
+  and leaves it zoomed after, on a tablet as on a phone. A field you build takes
+  `text-base md:text-ui touch:text-base` on its own element, since one that inherits its size
+  takes the small text of the bar or the row it stands in, and `h-control touch:h-field-touch`
+  for the height that text needs, so it lines up with ours.
 - Give a field the keyboard it needs: `type="email"`, `inputMode="numeric"`, `autoComplete`, and
   `enterKeyHint` (`"search"`, `"send"`, `"next"`) for the label on the return key.
 - Do not focus a field on arrival on a phone; that raises the keyboard over a page the person came

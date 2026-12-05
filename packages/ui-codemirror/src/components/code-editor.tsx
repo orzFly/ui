@@ -386,13 +386,15 @@ export function CodeEditor({
       data-read-only={readOnly ? "true" : undefined}
       data-purpose={purpose}
       className={cn(
-        // text-base below md is not cosmetic: iOS auto-zooms a focused field
-        // under 16px. Same rule `@orz/ui`'s Textarea follows. Under raymond
+        // text-base below md and under a finger is not cosmetic: iOS
+        // auto-zooms a focused field under 16px, a tablet's at md and up
+        // too, and a read-only editor still takes the focus and the
+        // keyboard. Same rule `@orz/ui`'s Textarea follows. Under raymond
         // both purposes are sunken wells on the window colour, as an edit
         // control and Notepad's page are; a field draws its focus rectangle
         // inside the bevel, and a document, like Notepad, shows the caret
         // alone.
-        "flex w-full flex-col bg-transparent text-base transition-colors md:text-ui raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken",
+        "flex w-full flex-col bg-transparent text-base transition-colors md:text-ui touch:text-base raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken",
         purpose === "field" &&
           "rounded-frame border border-input bg-field shadow-sunken focus-within:focus-ring raymond:border-transparent raymond:[--focus-offset:-4px]",
         // A document set in a document pane leaves the well to the pane.

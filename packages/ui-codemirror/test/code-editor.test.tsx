@@ -10,6 +10,7 @@ import { hasUnsavedWork } from "@orz/ui/lib/unsaved-guard";
 import { render, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { TYPED, touchTextPx } from "../../ui/test/touch-text.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
@@ -192,5 +193,21 @@ describe("CodeEditor input attributes", () => {
   it("does the same when jsonSupport comes in after the shell, through extensions", () => {
     const view = render(<CodeEditor extensions={jsonSupport} />);
     expect(inputAttributes(view.container)).toEqual(code);
+  });
+});
+
+// iOS Safari zooms the page into a focused field whose text is under 16px, a
+// tablet's at `md` and up too, and a read-only editor still takes the focus.
+describe("CodeEditor's text on touch", () => {
+  it.each([false, true])("is 16px at every width, read-only %s", (readOnly) => {
+    const view = render(
+      <div className="text-ui-sm">
+        <CodeEditor readOnly={readOnly} initialValue="text" />
+      </div>,
+    );
+    const content = view.container.querySelector(TYPED);
+    if (content === null) throw new Error("no editable content");
+    expect(touchTextPx(content, { wide: true })).toBeGreaterThanOrEqual(16);
+    expect(touchTextPx(content, { wide: false })).toBeGreaterThanOrEqual(16);
   });
 });

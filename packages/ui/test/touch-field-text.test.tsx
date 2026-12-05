@@ -1,0 +1,192 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { render } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
+import { ColorPicker } from "../src/components/color-picker.tsx";
+import { FilterBox } from "../src/components/dropdown-menu/filter-box.tsx";
+import { HighlightedInput } from "../src/components/highlighted-input.tsx";
+import { Input } from "../src/components/input.tsx";
+import { NumberInput } from "../src/components/number-input.tsx";
+import { PasswordInput } from "../src/components/password-input.tsx";
+import { QueryBox } from "../src/components/query-box.tsx";
+import { Textarea } from "../src/components/textarea.tsx";
+import { Toolbar, ToolbarSearch } from "../src/components/toolbar.tsx";
+import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
+import { TYPED, touchTextPx } from "./touch-text.ts";
+
+// iOS Safari zooms the page into a focused field whose text is under 16px and
+// leaves it zoomed, so under a finger every field draws 16px text at every
+// width, a tablet's included, where `md:` sizes apply. A field sets that
+// itself: each one here is drawn inside small text, which a field that
+// inherits its size would take.
+
+let layout: ReturnType<typeof stubToolbarLayout>;
+beforeEach(() => {
+  layout = stubToolbarLayout(1000);
+});
+afterEach(() => layout.restore());
+
+const FIELDS: [string, () => ReactNode][] = [
+  ["Input", () => <Input aria-label="Name" />],
+  ["Textarea", () => <Textarea aria-label="Body" />],
+  [
+    "HighlightedInput",
+    () => (
+      <HighlightedInput
+        aria-label="Query"
+        value="is:open"
+        onValueChange={() => {}}
+        render={(value) => <span>{value}</span>}
+      />
+    ),
+  ],
+  ["NumberInput", () => <NumberInput aria-label="Count" defaultValue={1} />],
+  ["PasswordInput", () => <PasswordInput aria-label="Password" />],
+  ["FilterBox", () => <FilterBox aria-label="Filter" expanded={false} />],
+  [
+    "QueryBox",
+    () => (
+      <QueryBox
+        schema={todouSchema}
+        providers={{}}
+        value=""
+        onValueChange={() => {}}
+        onSubmit={() => {}}
+        inputProps={{ "aria-label": "Search" }}
+      />
+    ),
+  ],
+  [
+    "ColorPicker",
+    () => <ColorPicker value="#3366cc" onValueChange={() => {}} />,
+  ],
+  ...(["xs", "sm", "default"] as const).map(
+    (size): [string, () => ReactNode] => [
+      `ToolbarSearch in a ${size} bar`,
+      () => (
+        <Toolbar aria-label="Bar" size={size}>
+          <ToolbarSearch label="Search" defaultValue="bug" />
+        </Toolbar>
+      ),
+    ],
+  ),
+];
+
+describe("a field's text on touch", () => {
+  it.each(FIELDS)("%s draws 16px text at every width", (_name, field) => {
+    const { container } = render(
+      <div className="text-ui-sm md:text-ui-xs">{field()}</div>,
+    );
+    const typed = [...container.querySelectorAll(TYPED)];
+    expect(typed.length).toBeGreaterThan(0);
+    for (const el of typed) {
+      expect(touchTextPx(el, { wide: true })).toBeGreaterThanOrEqual(16);
+      expect(touchTextPx(el, { wide: false })).toBeGreaterThanOrEqual(16);
+    }
+  });
+
+  it("reads a size a field inherits, and the touch one over md's", () => {
+    const { container } = render(
+      <div className="text-ui-sm">
+        <input aria-label="Inherits" />
+        <input aria-label="Own" className="text-base md:text-ui" />
+        <input
+          aria-label="Touch"
+          className="text-base md:text-ui touch:text-base"
+        />
+      </div>,
+    );
+    const [inherits, own, touch] = [...container.querySelectorAll("input")];
+    expect(touchTextPx(inherits as Element)).toBe(12);
+    expect(touchTextPx(own as Element, { wide: false })).toBe(16);
+    expect(touchTextPx(own as Element, { wide: true })).toBe(13);
+    expect(touchTextPx(touch as Element, { wide: true })).toBe(16);
+  });
+});
+
+// Where a package draws a field of its own, rather than through one of the
+// parts above, the test that holds its text to 16px on touch.
+const PACKAGES = join(import.meta.dirname, "../..");
+const DRAWN: Record<string, string> = {
+  "ui/src/components/input.tsx": "this file",
+  "ui/src/components/textarea.tsx": "this file",
+  "ui/src/components/highlighted-input.tsx": "this file",
+  "ui/src/components/number-input.tsx": "this file",
+  "ui/src/components/password-input.tsx": "this file",
+  "ui/src/components/dropdown-menu/filter-box.tsx": "this file",
+  "ui-ansi/src/view/toolbar.tsx": "ui-ansi/test/view/log-view.test.tsx",
+  "ui-codemirror/src/components/code-editor.tsx":
+    "ui-codemirror/test/code-editor.test.tsx",
+};
+
+const NOT_TYPED = new Set([
+  "checkbox",
+  "radio",
+  "range",
+  "file",
+  "hidden",
+  "color",
+  "button",
+  "submit",
+  "reset",
+  "image",
+]);
+
+function sources(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return sources(path);
+    return /\.tsx?$/.test(entry.name) ? [path] : [];
+  });
+}
+
+const files = readdirSync(PACKAGES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((entry) => {
+    const src = join(PACKAGES, entry.name, "src");
+    try {
+      return sources(src);
+    } catch {
+      return [];
+    }
+  });
+
+/** Whether a source draws a field that takes typing itself; what its comments name does not count. */
+function drawsField(text: string): boolean {
+  const source = text
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+  for (const [tag] of source.matchAll(/<input\b[\s\S]*?\/>/g)) {
+    const type = /\btype="(\w+)"/.exec(tag)?.[1];
+    if (type === undefined || !NOT_TYPED.has(type)) return true;
+  }
+  return (
+    /<textarea\b/.test(source) ||
+    /\bcontentEditable\b/.test(source) ||
+    /\bnew EditorView\(/.test(source)
+  );
+}
+
+describe("the fields the packages draw", () => {
+  it("are each held to 16px text on touch by a test", () => {
+    const found = files
+      .filter((path) => drawsField(readFileSync(path, "utf8")))
+      .map((path) => relative(PACKAGES, path))
+      .sort();
+    expect(found).toEqual(Object.keys(DRAWN).sort());
+  });
+
+  it("set no text under 16px for touch", () => {
+    const small: string[] = [];
+    for (const path of files) {
+      for (const [utility, step] of readFileSync(path, "utf8").matchAll(
+        /\btouch:text-(ui[\w-]*|xs|sm|data|\[[\d.]+(?:px|rem)\])/g,
+      )) {
+        if (step) small.push(`${relative(PACKAGES, path)}: ${utility}`);
+      }
+    }
+    expect(small).toEqual([]);
+  });
+});
