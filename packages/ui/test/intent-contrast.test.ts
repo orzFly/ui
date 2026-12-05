@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import {
   builtinThemes,
   DEFAULT_STYLE,
@@ -11,12 +9,20 @@ import {
   variantsOf,
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
+import {
+  contrast,
+  hexOklab,
+  type Lab,
+  lab,
+  lch,
+  mix,
+  oklab,
+  read,
+  scalar,
+  THEME,
+  token,
+} from "./theme-colour.ts";
 
-// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
-// class, which node:fs refuses as a file URL.
-const read = (file: string) =>
-  readFileSync(join(import.meta.dirname, file), "utf8");
-const THEME = read("../theme.css");
 const BUTTON = read("../src/components/button.tsx");
 const SEGMENT = read("../src/components/segmented-control.tsx");
 const INTENT = read("../src/components/intent.ts");
@@ -29,9 +35,6 @@ const AA = 4.5;
 const NON_TEXT = 3;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
-
-type Rgb = [number, number, number];
-type Lab = [number, number, number];
 
 // Every palette of a theme the default style draws, under every variant it
 // offers; raymond draws a button as a push button on its face, which none of
@@ -52,24 +55,6 @@ const PALETTES = builtinThemes
       });
     }),
   );
-
-/**
- * One scalar an `@layer theme` block of theme.css sets under `selector`, one of the selectors its
- * rule lists (`:root, [data-orz-theme-root]…`).
- */
-function scalar(selector: ":root" | ".dark", name: string): number {
-  for (const head of THEME.matchAll(
-    /\n {2}((?:[^{}\n]+,\n {2})*[^{}\n]+) \{/g,
-  )) {
-    const selectors = head[1].split(",").map((s) => s.trim());
-    if (!selectors.includes(selector)) continue;
-    const start = head.index + head[0].length;
-    const body = THEME.slice(start, THEME.indexOf("\n  }", start));
-    const m = new RegExp(`--${name}:\\s*(-?[\\d.]+)(%?);`).exec(body);
-    if (m) return Number(m[1]) / (m[2] ? 100 : 1);
-  }
-  throw new Error(`theme.css sets no --${name} under ${selector}`);
-}
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */
 function scalars(scheme: string) {
@@ -103,87 +88,6 @@ const REVERSED =
   /--color-reversed: oklch\(\s*from var\(--primary\) clamp\(([\d.]+), \(([\d.]+) - l\) \* 1000, 1\) 0 0\s*\);/.exec(
     THEME,
   );
-
-/** A `--color-*` token's value as theme.css's `@theme inline` block writes it, its wrapping undone. */
-function token(name: string): string {
-  const m = new RegExp(`\\n {2}--color-${name}: ([^;]+);`).exec(THEME);
-  if (!m) throw new Error(`theme.css declares no --color-${name}`);
-  return m[1].replace(/\s+/g, " ").replace(/\( /g, "(").replace(/ \)/g, ")");
-}
-
-/** sRGB `#rrggbb` through CSS Color 4's matrices. */
-function hexOklab(hex: string): Lab {
-  const [r, g, b] = [1, 3, 5].map((i) => {
-    const v = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  });
-  const long = Math.cbrt(
-    0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b,
-  );
-  const medium = Math.cbrt(
-    0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b,
-  );
-  const short = Math.cbrt(
-    0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b,
-  );
-  return [
-    0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
-    1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
-    0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short,
-  ];
-}
-
-function oklab(spec: string): Lab {
-  if (/^#[0-9a-f]{6}$/i.test(spec)) return hexOklab(spec);
-  const m = /^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(spec);
-  if (!m) throw new Error(`not a plain oklch() or hex colour: ${spec}`);
-  return lab(Number(m[1]), Number(m[2]), Number(m[3]));
-}
-
-const lab = (l: number, c: number, h: number): Lab => [
-  l,
-  c * Math.cos((h * Math.PI) / 180),
-  c * Math.sin((h * Math.PI) / 180),
-];
-const lch = ([l, a, b]: Lab) => ({
-  l,
-  c: Math.hypot(a, b),
-  h: (Math.atan2(b, a) * 180) / Math.PI,
-});
-
-/** CSS Color 4's Oklab matrices, then the sRGB transfer function. */
-function srgb([lightness, a, b]: Lab): Rgb {
-  const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
-  const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
-  const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
-  const encode = (v: number) => {
-    const e = v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055;
-    return Math.min(255, Math.max(0, Math.round(e * 255)));
-  };
-  return [
-    encode(4.0767416621 * long - 3.3077115913 * medium + 0.2309699292 * short),
-    encode(-1.2684380046 * long + 2.6097574011 * medium - 0.3413193965 * short),
-    encode(-0.0041960863 * long - 0.7034186147 * medium + 1.707614701 * short),
-  ];
-}
-
-/** `color-mix(in oklab, x t, y)`. */
-const mix = (x: Lab, y: Lab, t: number): Lab =>
-  x.map((v, i) => v * t + y[i] * (1 - t)) as Lab;
-
-/** WCAG 2.x relative luminance and the (L1+0.05)/(L2+0.05) ratio. */
-function contrast(x: Lab, y: Lab): number {
-  const luminance = (c: Rgb) => {
-    const [r, g, b] = c.map((v) => {
-      const s = v / 255;
-      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-    });
-    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  };
-  const a = luminance(srgb(x));
-  const b = luminance(srgb(y));
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-}
 
 /** The colours theme.css works out of a palette for one colour in the primary's place. */
 function looks(tokens: Tokens, scheme: string, colour: string) {
