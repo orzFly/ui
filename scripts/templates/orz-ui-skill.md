@@ -31,8 +31,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Never hand-draw a control the library has (nav rows are `NavList`, a tree of places `Tree`,
   a tree of files `FileTree`, sections `TabNav`, a path up to the page `Breadcrumb`, menus
   `DropdownMenu`, a label with its control and the error or limit under it `Field`, a setting
-  row `Field purpose="setting"`, a form field that opens a `FilterMenu` `SelectButton`, confirmations
-  `ConfirmDialog`, the count and actions over selected rows `SelectionBar`, the box that ticks a
+  row `Field purpose="setting"`, the Discard and Save at the foot of a form `SaveBar`, a form
+  field that opens a `FilterMenu` `SelectButton`, confirmations `ConfirmDialog`, the count and actions over selected rows `SelectionBar`, the box that ticks a
   row `TableRowSelect` or `ListItemSelect` under a `Table` or `List` given a `selection`, a list
   ordered by hand `Reorder`, cards moved between columns `Board`, a row of commands `Toolbar`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
