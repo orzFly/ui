@@ -45,6 +45,20 @@ describe.each(STYLES)("ToolbarSearch's field under %s", (style) => {
     },
   );
 
+  // A field's 16px below `md` would overfill an `xs` box; a finger still gets it.
+  it("on an xs bar keeps a field's text with a mouse at every width, and 16px on touch", async () => {
+    render(
+      <Toolbar aria-label="Issues" size="xs">
+        <ToolbarSearch label="Search issues" />
+      </Toolbar>,
+    );
+    await settle();
+    const classes = screen.getByRole("searchbox").className.split(/\s+/);
+    expect(classes).toContain("text-ui");
+    expect(classes).not.toContain("text-base");
+    expect(classes).toContain("touch:text-base");
+  });
+
   it("on an xs bar gives way to an icon of the bar's commands' size", async () => {
     render(
       <Toolbar aria-label="Issues" size="xs">

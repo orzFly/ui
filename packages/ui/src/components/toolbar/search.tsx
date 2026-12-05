@@ -258,7 +258,9 @@ export function ToolbarSearch({
           "ps-8 text-foreground [&::-webkit-search-cancel-button]:appearance-none",
           // The bar's size, as its commands are; touch keeps a field's own.
           size === "sm" && "h-control-sm",
-          size === "xs" && "h-control-xs ps-6 touch:ps-8",
+          // A field's 16px below `md` would overfill an `xs` box, and only a
+          // finger needs it: with a mouse, the field's text at every width.
+          size === "xs" && "h-control-xs ps-6 text-ui touch:ps-8",
           clearable && !empty && (size === "xs" ? "pe-6 touch:pe-8" : "pe-8"),
         )}
       />
