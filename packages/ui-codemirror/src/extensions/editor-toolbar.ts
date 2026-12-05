@@ -1,11 +1,27 @@
-import { EditorView } from "@codemirror/view";
+import { EditorView, type Tooltip, type TooltipView } from "@codemirror/view";
 
 /**
- * The look and the keys every after-the-fact toolbar under the caret shares:
- * the paste options (`paste-as.ts`) and the image-pair offer
+ * The look, the place and the keys every after-the-fact toolbar at the caret
+ * shares: the paste options (`paste-as.ts`) and the image-pair offer
  * (`image-pairs.ts`). Each toolbar's own class sits beside this one.
  */
 export const TOOLBAR_CLASS = "cm-editor-toolbar";
+
+/**
+ * A toolbar above the caret's line. An app puts its own controls under its
+ * editor (a comment box's send button), which a toolbar below would cover,
+ * and CodeMirror sends a popup the other way only when the window runs out,
+ * never for an app's button. Above is also clear of a finger and of a
+ * phone's keyboard, where a phone's own paste menu stands. It covers the
+ * line before the caret's while it is up; with no room in the window above,
+ * CodeMirror opens it below.
+ */
+export function caretToolbar(
+  pos: number,
+  create: (view: EditorView) => TooltipView,
+): Tooltip {
+  return { pos, above: true, create };
+}
 
 export const toolbarTheme = EditorView.theme({
   // Dressed like the completion panel (completionTheme): the two are the
@@ -45,13 +61,21 @@ export const toolbarTheme = EditorView.theme({
   },
 });
 
+/**
+ * What a finger needs, in classes, as the theme reaches no variant: the
+ * strip the touch spacing tall, as a toolbar pane is, and each button, at
+ * the size it is drawn, the touch spacing's hit area, as a `Button` has.
+ */
+const TOOLBAR_TOUCH = "touch:min-h-touch";
+const BUTTON_TOUCH = "relative touch:hit-area touch:min-w-touch";
+
 /** A toolbar element, `role="toolbar"`, wearing the shared class and its own. */
 export function createToolbarDom(
   className: string,
   label: string,
 ): HTMLDivElement {
   const dom = document.createElement("div");
-  dom.className = `${TOOLBAR_CLASS} ${className}`;
+  dom.className = `${TOOLBAR_CLASS} ${className} ${TOOLBAR_TOUCH}`;
   dom.setAttribute("role", "toolbar");
   dom.setAttribute("aria-label", label);
   return dom;
@@ -61,6 +85,7 @@ export function createToolbarDom(
 export function toolbarButton(label: string): HTMLButtonElement {
   const element = document.createElement("button");
   element.type = "button";
+  element.className = BUTTON_TOUCH;
   element.textContent = label;
   element.tabIndex = -1;
   return element;

@@ -24,6 +24,7 @@ import {
 } from "../lib/paste-converter.ts";
 import { modKeyLabels } from "../lib/platform.ts";
 import {
+  caretToolbar,
   createToolbarDom,
   toolbarButton,
   toolbarTheme,
@@ -344,7 +345,7 @@ function focusToolbar(view: EditorView): boolean {
 }
 
 function toolbarTooltip(live: Live): Tooltip {
-  return { pos: live.end, above: false, create: createToolbar };
+  return caretToolbar(live.end, createToolbar);
 }
 
 function createToolbar(view: EditorView): TooltipView {

@@ -1,4 +1,5 @@
 import { undo } from "@codemirror/commands";
+import { showTooltip } from "@codemirror/view";
 import { act, render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -188,6 +189,30 @@ describe("the offer to compare", () => {
     });
     expect(document.activeElement).toBe(cm().contentDOM);
     expect(cm().state.selection.main.head).toBe(end);
+  });
+
+  it("opens above the caret's line, clear of what the app puts under the editor", () => {
+    const { root, cm } = editor(`${A}\n\n`);
+    insert(root, cm().state.doc.length, B);
+    const shown = cm()
+      .state.facet(showTooltip)
+      .filter((tip) => tip !== null && tip.pos === cm().state.doc.length);
+    expect(shown.map((tip) => tip?.above)).toEqual([true]);
+  });
+
+  it("is a strip a finger can tap, its button with its hit area", () => {
+    const { root, cm } = editor(`${A}\n\n`);
+    insert(root, cm().state.doc.length, B);
+    expect(root.querySelector(".cm-image-pair-offer")?.classList).toContain(
+      "touch:min-h-touch",
+    );
+    expect([...(offer(root)?.classList ?? [])]).toEqual(
+      expect.arrayContaining([
+        "relative",
+        "touch:hit-area",
+        "touch:min-w-touch",
+      ]),
+    );
   });
 });
 

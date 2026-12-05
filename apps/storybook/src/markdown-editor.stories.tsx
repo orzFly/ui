@@ -374,7 +374,7 @@ export const StagedFiles: Story = {
 
 /**
  * Copy part of a web page or a document and paste it here: links, emphasis, lists, tables and
- * code come through as Markdown, and a toolbar under the paste switches it to plain text or a
+ * code come through as Markdown, and a toolbar above its last line switches it to plain text or a
  * quote (Mod-. reaches it from the keyboard). Mod-Shift-V pastes plain text, Mod-Alt-V a quote.
  * Built into every MarkdownEditor.
  */
@@ -399,7 +399,7 @@ export const QuoteToggle: Story = {
  * Two images with `→` or `->` between them, alone in a paragraph, get a green
  * arrow: a renderer that knows the convention shows them as one comparison.
  * Copy `![after](/after.png)` and paste it on the empty last line, and a
- * toolbar under it offers to join it to the image above (Mod-. reaches it).
+ * toolbar above it offers to join it to the image above (Mod-. reaches it).
  * Built into every MarkdownEditor.
  */
 export const ImagePairs: Story = {

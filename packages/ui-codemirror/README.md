@@ -86,8 +86,8 @@ draft switching under them.
 tables and code survive, and a paste that is one line keeps only its inline formatting, so a copied
 heading dropped into a sentence stays in it. Code copied out of an editor (VS Code's clipboard
 type, or HTML that is all preformatted) goes in as plain text, with a fenced block on offer. After
-a multi-line or formatted paste a toolbar under it switches the pasted range between Plain text
-and Markdown and toggles Quote, one undo step per switch.
+a multi-line or formatted paste a toolbar above its last line switches the pasted range between
+Plain text and Markdown and toggles Quote, one undo step per switch.
 
 | Key | Does |
 |---|---|

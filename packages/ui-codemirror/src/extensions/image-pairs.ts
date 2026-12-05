@@ -22,6 +22,7 @@ import {
 
 import { stagedKeys } from "../lib/staged-keys.ts";
 import {
+  caretToolbar,
   createToolbarDom,
   toolbarButton,
   toolbarTheme,
@@ -342,7 +343,7 @@ const offerField = StateField.define<Offer | null>({
       tr.docChanged &&
       (tr.isUserEvent("input.paste") || tr.isUserEvent("input.drop"))
     ) {
-      // A paste whose own options are up already has a toolbar under the
+      // A paste whose own options are up already has a toolbar at the
       // caret; two would cover each other.
       if (pasteOptionsShown(tr.state)) return null;
       const ranges: Array<{ from: number; to: number }> = [];
@@ -359,9 +360,7 @@ const offerField = StateField.define<Offer | null>({
   },
   provide: (field) =>
     showTooltip.from(field, (offer) =>
-      offer === null
-        ? null
-        : { pos: offer.end, above: false, create: createOfferToolbar },
+      offer === null ? null : caretToolbar(offer.end, createOfferToolbar),
     ),
 });
 
@@ -427,7 +426,7 @@ const pairTheme = EditorView.theme({
 /**
  * The green arrow of a recognised pair, and the offer to make one: after a
  * paste or a drop that puts one image in beside another image alone in its
- * paragraph (or two images at once), a toolbar under the caret offers to
+ * paragraph (or two images at once), a toolbar above the caret offers to
  * join them with an arrow. Mod-. reaches it, Escape dismisses it, and the
  * next edit or caret move takes it away. `MarkdownEditor` carries it.
  *

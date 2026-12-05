@@ -1,5 +1,6 @@
 import { undo } from "@codemirror/commands";
 import { EditorSelection } from "@codemirror/state";
+import { showTooltip } from "@codemirror/view";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -308,6 +309,39 @@ describe("paste toolbar", () => {
     expect(document.activeElement).toBe(editor.contentDOM);
     expect(editor.state.selection.main.head).toBe(PAGE_MD.length);
     expect(toolbar(view.container)).not.toBeNull();
+  });
+
+  it("opens above the paste's last line, clear of what the app puts under the editor", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, PAGE);
+    const editor = cmView(view.container);
+    const shown = editor.state
+      .facet(showTooltip)
+      .filter((tip) => tip !== null && tip.pos === editor.state.doc.length);
+    expect(shown.map((tip) => tip?.above)).toEqual([true]);
+  });
+
+  // The theme reaches no variant, so the classes carry what a finger needs.
+  it("is a strip a finger can tap: the touch spacing tall, each button its hit area", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, PAGE);
+    const strip = toolbar(view.container);
+    expect(strip?.classList).toContain("touch:min-h-touch");
+    const buttons = [...(strip?.querySelectorAll("button") ?? [])];
+    expect(buttons.map((b) => b.textContent)).toEqual([
+      "Plain text",
+      "Markdown",
+      "Quote",
+    ]);
+    for (const b of buttons) {
+      expect([...b.classList]).toEqual(
+        expect.arrayContaining([
+          "relative",
+          "touch:hit-area",
+          "touch:min-w-touch",
+        ]),
+      );
+    }
   });
 });
 
