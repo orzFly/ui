@@ -24,3 +24,27 @@ export const InASentence: Story = {
     </p>
   ),
 };
+
+/** Its chip is laid over whatever it sits on: a tinted row, a highlighted one, a well, a card. */
+export const OnAFill: Story = {
+  render: (args) => (
+    <div className="grid gap-2">
+      <p className="rounded-item bg-tint p-2 text-ui">
+        Put a secondary line in <InlineCode {...args} />, never a grey of your
+        own.
+      </p>
+      <p className="rounded-item bg-accent p-2 text-ui">
+        Put a secondary line in <InlineCode {...args} />, never a grey of your
+        own.
+      </p>
+      <p className="rounded-item bg-muted p-2 text-ui">
+        Put a secondary line in <InlineCode {...args} />, never a grey of your
+        own.
+      </p>
+      <p className="rounded-item border bg-card p-2 text-ui">
+        Put a secondary line in <InlineCode {...args} />, never a grey of your
+        own.
+      </p>
+    </div>
+  ),
+};

@@ -10,6 +10,7 @@ export const meta = {
     "ui/Primitives/Button",
     "ui/Primitives/Card",
     "ui/Primitives/DropdownMenu",
+    "ui/Primitives/InlineCode",
     "ui/Primitives/Pane",
   ],
 };
@@ -60,7 +61,8 @@ the contrast of the pair in the theme you are looking at.
 | A secondary line, a timestamp, a hint | — | `text-muted-foreground` |
 | A card, a panel set off from the page | `bg-card` | `text-card-foreground` |
 | A menu, popover, dialog or sheet | `bg-popover` | `text-popover-foreground` |
-| A well, a code span, a quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
+| A well, a quiet fill | `bg-muted` | `text-muted-foreground` or `text-foreground` |
+| A name from code in a sentence: an `InlineCode` | `bg-code`, the ink laid thin over whatever it sits on | `text-code-ink`, the line's own colour with a little ink |
 | A sidebar set beside the rest on one sheet, as an app's is below `md` | `bg-sidebar` | `text-sidebar-foreground` |
 | The one main action in view | `bg-primary` | `text-primary-foreground` |
 | What the primary marks as on: a box ticked, a radio chosen, a switch on, a slider's run | `bg-primary` | `text-primary-foreground` |
@@ -81,8 +83,8 @@ fill.
 The Mail demo in miniature, on the surfaces in the table: the folders on the app's ground with no
 fill of their own (on `sidebar` below `md`, where the app is one sheet), **Compose** on `primary`,
 the current folder in the primary's tint, the open conversation on `accent`, names and dates on the
-page's `foreground` and `muted-foreground`, a code span on `muted`, and **More actions** opening on
-`popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
+page's `foreground` and `muted-foreground`, a code span in `bg-code`, and **More actions** opening
+on `popover`. The merge box above is the card. On a phone the folders hide, as they do in the demo.
 
 The components already make these choices: a `Card` is `bg-card`, a `Button` is `bg-primary`, and
 a `Pane` decides when a sidebar is `bg-sidebar` ([Surfaces](/guidelines/foundations/surfaces/#panes)).

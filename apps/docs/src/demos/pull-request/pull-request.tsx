@@ -1,5 +1,6 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
+import { InlineCode } from "@orz/ui/components/inline-code";
 import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { logContent } from "@orz/ui-ansi";
@@ -161,13 +162,8 @@ function PullRequestHeader() {
             {PULL_REQUEST.author}
           </span>{" "}
           wants to merge {COMMITS.length} commits into{" "}
-          <code className="rounded bg-muted px-1 font-mono text-ui-sm">
-            {PULL_REQUEST.base}
-          </code>{" "}
-          from{" "}
-          <code className="rounded bg-muted px-1 font-mono text-ui-sm">
-            {PULL_REQUEST.head}
-          </code>
+          <InlineCode>{PULL_REQUEST.base}</InlineCode> from{" "}
+          <InlineCode>{PULL_REQUEST.head}</InlineCode>
         </span>
       </p>
     </header>

@@ -468,6 +468,8 @@
     --color-intent-wash: --theme(--color-intent-wash inline);
     --color-intent-ink: --theme(--color-intent-ink inline);
     --color-intent-reversed: --theme(--color-intent-reversed inline);
+    --color-code: --theme(--color-code inline);
+    --color-code-ink: --theme(--color-code-ink inline);
     --color-sidebar-ring: --theme(--color-sidebar-ring inline);
     --color-sidebar-border: --theme(--color-sidebar-border inline);
     --color-sidebar-accent-foreground: --theme(
@@ -706,6 +708,13 @@
        takes, so what is read inside keeps the contrast it has on a card.
        The same on dark. */
     --share-wash: 5%;
+    /* How much ink a code span's chip lays over whatever it sits on: on the
+       default palette's card this much ink makes the quiet fill exactly, so
+       a chip on a card looks as it always did. Its words take this share of
+       ink, so every pair of words the theme holds to 4.5:1 on a ground holds
+       it on a chip there too (test/code-contrast.test.ts). */
+    --share-code: 7%;
+    --share-code-ink: 20%;
     --tint-ink-least: 0;
     --tint-ink-most: 0.4;
     /* How the primary's face moves under the pointer and held down. */
@@ -763,6 +772,8 @@
     --share-tint-hover: 24%;
     --share-tint-held: 10%;
     --share-tint-chosen: 26%;
+    /* The quiet fill again, on the default palette's dark card. */
+    --share-code: 4%;
     --tint-ink-least: 0.86;
     --tint-ink-most: 1;
     --step-primary-hover: 0.04;
@@ -1015,6 +1026,23 @@
   );
   --color-intent-reversed: oklch(
     from var(--intent) clamp(0.2, (0.6 - l) * 1000, 1) 0 0
+  );
+  /* A code span's chip, and its words. An opaque grey sits lighter than a
+     tinted row and darker than a dark one; the ink laid thin over whatever
+     is under it steps every ground the same way and keeps its hue. Inline,
+     worked out on the element: on a frame's lid --foreground is the lid's
+     ink, so a chip there takes the lid's hue. Declared on a root of its
+     own, below, it is worked out at the root, so only through a utility or
+     --theme(… inline). */
+  --color-code: color-mix(
+    in oklab,
+    var(--foreground) var(--share-code),
+    transparent
+  );
+  --color-code-ink: color-mix(
+    in oklab,
+    currentColor,
+    var(--foreground) var(--share-code-ink)
   );
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
