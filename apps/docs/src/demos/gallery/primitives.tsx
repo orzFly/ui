@@ -26,6 +26,10 @@ import {
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -355,6 +359,20 @@ function CopyButtonBody() {
         Copy link
       </CopyButton>
     </div>
+  );
+}
+
+function DescriptionListBody() {
+  return (
+    <DescriptionList className="w-full">
+      <DescriptionItem term="Shipped by">alice</DescriptionItem>
+      <DescriptionItem term="Started">
+        <Timestamp value="2026-01-15T09:30:00Z" />
+      </DescriptionItem>
+      <DescriptionItem term="Commit">
+        <InlineCode>9f2c1e4</InlineCode>
+      </DescriptionItem>
+    </DescriptionList>
   );
 }
 
@@ -1189,6 +1207,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/Card`, Body: CardBody },
   { title: `${P}/Checkbox`, Body: CheckboxBody },
   { title: `${P}/CopyButton`, Body: CopyButtonBody },
+  { title: `${P}/DescriptionList`, Body: DescriptionListBody },
   { title: `${P}/Dialog`, Body: DialogBody },
   { title: `${P}/DropdownMenu`, Body: DropdownMenuBody },
   { title: `${P}/Field`, Body: FieldBody },
