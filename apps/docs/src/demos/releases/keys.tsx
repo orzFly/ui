@@ -1,4 +1,8 @@
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -80,16 +84,13 @@ export function ShortcutsDialog({
             The keys the release console answers to
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-ui">
+        <DescriptionList purpose="keys">
           {Object.values(KEYS).map(({ key, label }) => (
-            <div key={key} className="contents">
-              <dt>{label}</dt>
-              <dd className="justify-self-end">
-                <Kbd>{printed(key)}</Kbd>
-              </dd>
-            </div>
+            <DescriptionItem key={key} term={label}>
+              <Kbd>{printed(key)}</Kbd>
+            </DescriptionItem>
           ))}
-        </dl>
+        </DescriptionList>
       </DialogContent>
     </Dialog>
   );

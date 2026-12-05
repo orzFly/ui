@@ -7,6 +7,10 @@ import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   FilterMenu,
   MatchedText,
   matchText,
@@ -31,7 +35,7 @@ import {
   TagIcon,
   Trash2Icon,
 } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { isOpen, labelColor, STATUSES, taskKey } from "./board.ts";
 import { taskHref } from "./location.ts";
 import { IconButton, PersonAvatar, StatusDot } from "./parts.tsx";
@@ -50,29 +54,6 @@ export interface DetailActions {
   onDelete: () => void;
   /** Show another task's details in place of these. */
   onOpen: (id: number) => void;
-}
-
-function Field({
-  id,
-  label,
-  children,
-}: {
-  id?: string;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="grid grid-cols-[6rem_1fr] items-center gap-2 text-ui">
-      {id ? (
-        <label htmlFor={id} className="text-muted-foreground">
-          {label}
-        </label>
-      ) : (
-        <span className="text-muted-foreground">{label}</span>
-      )}
-      <div className="min-w-0">{children}</div>
-    </div>
-  );
 }
 
 interface LabelRow {
@@ -207,8 +188,8 @@ export function TaskDetails({
   const fieldId = `task-${task.id}`;
   return (
     <div className="grid gap-5">
-      <div className="grid gap-3">
-        <Field id={`${fieldId}-status`} label="Status">
+      <DescriptionList>
+        <DescriptionItem term="Status" htmlFor={`${fieldId}-status`}>
           <Select
             value={task.status}
             onValueChange={(status) => actions.onStatus(status as TaskStatus)}
@@ -224,8 +205,8 @@ export function TaskDetails({
               ))}
             </SelectContent>
           </Select>
-        </Field>
-        <Field id={`${fieldId}-assignee`} label="Assignee">
+        </DescriptionItem>
+        <DescriptionItem term="Assignee" htmlFor={`${fieldId}-assignee`}>
           <Select
             value={task.assignee ?? "nobody"}
             onValueChange={(login) =>
@@ -249,8 +230,8 @@ export function TaskDetails({
               ))}
             </SelectContent>
           </Select>
-        </Field>
-        <Field label="Labels">
+        </DescriptionItem>
+        <DescriptionItem term="Labels">
           <span className="flex flex-wrap items-center gap-1">
             {task.labels.length === 0 ? (
               <span className="text-muted-foreground">None</span>
@@ -263,11 +244,11 @@ export function TaskDetails({
             )}
             <EditLabels task={task} labels={labels} actions={actions} />
           </span>
-        </Field>
-        <Field label="Updated">
+        </DescriptionItem>
+        <DescriptionItem term="Updated">
           <Timestamp value={task.updated} />
-        </Field>
-      </div>
+        </DescriptionItem>
+      </DescriptionList>
       <section className="grid gap-2 text-ui">
         <GroupHeading asChild>
           <h3>Description</h3>

@@ -1,4 +1,8 @@
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -139,16 +143,13 @@ export function OverlayMotion() {
                 The keys Mail answers to
               </DialogDescription>
             </DialogHeader>
-            <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5 text-ui">
+            <DescriptionList purpose="keys">
               {KEYS.map(({ key, label }) => (
-                <div key={key} className="contents">
-                  <dt>{label}</dt>
-                  <dd className="justify-self-end">
-                    <Kbd>{key}</Kbd>
-                  </dd>
-                </div>
+                <DescriptionItem key={key} term={label}>
+                  <Kbd>{key}</Kbd>
+                </DescriptionItem>
               ))}
-            </dl>
+            </DescriptionList>
           </DialogContent>
         </Dialog>
       </Pane>

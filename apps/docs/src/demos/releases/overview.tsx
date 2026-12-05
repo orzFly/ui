@@ -1,6 +1,10 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { file, textFile } from "@orz/fixtures/files.ts";
 import { ColorPickerPopover } from "@orz/ui/components/color-picker";
+import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
 import { Field } from "@orz/ui/components/field";
 import { HighlightedInput } from "@orz/ui/components/highlighted-input";
 import { InlineCode } from "@orz/ui/components/inline-code";
@@ -177,24 +181,20 @@ export function Overview({
         onSave();
       }}
     >
-      <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-1.5 p-3 text-ui">
-        <dt className="text-muted-foreground">Shipped by</dt>
-        <dd>
+      <DescriptionList className="p-3">
+        <DescriptionItem term="Shipped by">
           <Author login={release.author} count={authorCount} withName />
-        </dd>
-        <dt className="text-muted-foreground">Started</dt>
-        <dd>
+        </DescriptionItem>
+        <DescriptionItem term="Started">
           <Timestamp value={release.at} />
-        </dd>
-        <dt className="text-muted-foreground">To</dt>
-        <dd>
+        </DescriptionItem>
+        <DescriptionItem term="To">
           <EnvName env={release.env} color={envColor} />
-        </dd>
-        <dt className="text-muted-foreground">Commit</dt>
-        <dd>
+        </DescriptionItem>
+        <DescriptionItem term="Commit">
           <InlineCode>{release.commit}</InlineCode>
-        </dd>
-      </dl>
+        </DescriptionItem>
+      </DescriptionList>
       <div className="px-3 pb-3">
         <Evidence release={release} />
       </div>

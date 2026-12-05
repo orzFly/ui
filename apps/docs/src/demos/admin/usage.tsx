@@ -9,6 +9,10 @@ import {
   ModuleGrid,
 } from "@orz/ui/components/card";
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   Dialog,
   DialogClose,
   DialogContent,
@@ -283,20 +287,19 @@ function Billing() {
         </CardAction>
       </CardHeader>
       <CardContent className="grid gap-4">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1">
-          <dt className="text-muted-foreground">Plan</dt>
-          <dd>
+        <DescriptionList>
+          <DescriptionItem term="Plan">
             {ws.plan.name}, {ws.plan.seats} seats
-          </dd>
-          <dt className="text-muted-foreground">Each month</dt>
-          <dd className="tabular-nums">
-            {euros.format((plan?.perSeat ?? 0) * ws.plan.seats)}
-          </dd>
-          <dt className="text-muted-foreground">Renews</dt>
-          <dd>
+          </DescriptionItem>
+          <DescriptionItem term="Each month">
+            <span className="tabular-nums">
+              {euros.format((plan?.perSeat ?? 0) * ws.plan.seats)}
+            </span>
+          </DescriptionItem>
+          <DescriptionItem term="Renews">
             <Timestamp value={ws.plan.renewsOn} format="date" />
-          </dd>
-        </dl>
+          </DescriptionItem>
+        </DescriptionList>
         <div className="grid gap-2">
           <h4 className="flex items-center gap-1.5 font-semibold text-ui-sm">
             <ReceiptIcon
