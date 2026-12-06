@@ -11,6 +11,7 @@ import { Input } from "../src/components/input.tsx";
 import { NumberInput } from "../src/components/number-input.tsx";
 import { PasswordInput } from "../src/components/password-input.tsx";
 import { QueryBox } from "../src/components/query-box.tsx";
+import { SearchInput } from "../src/components/search-input.tsx";
 import { Textarea } from "../src/components/textarea.tsx";
 import { Toolbar, ToolbarSearch } from "../src/components/toolbar.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
@@ -44,6 +45,7 @@ const FIELDS: [string, () => ReactNode][] = [
   ],
   ["NumberInput", () => <NumberInput aria-label="Count" defaultValue={1} />],
   ["PasswordInput", () => <PasswordInput aria-label="Password" />],
+  ["SearchInput", () => <SearchInput aria-label="Search" defaultValue="bug" />],
   ["FilterBox", () => <FilterBox aria-label="Filter" expanded={false} />],
   [
     "QueryBox",
@@ -115,6 +117,7 @@ const DRAWN: Record<string, string> = {
   "ui/src/components/highlighted-input.tsx": "this file",
   "ui/src/components/number-input.tsx": "this file",
   "ui/src/components/password-input.tsx": "this file",
+  "ui/src/components/search-input.tsx": "this file",
   "ui/src/components/dropdown-menu/filter-box.tsx": "this file",
   "ui-ansi/src/view/toolbar.tsx": "ui-ansi/test/view/log-view.test.tsx",
   "ui-codemirror/src/components/code-editor.tsx":

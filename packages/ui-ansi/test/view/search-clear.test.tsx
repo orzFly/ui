@@ -54,7 +54,7 @@ describe("the log search's clear button", () => {
   // A browser draws its own for `type="search"`: Chromium a blue ✕ that no
   // style or theme reaches, WebKit its GTK or platform icon, Firefox none at
   // all. Why `display: none` and not `appearance`, engine by engine:
-  // `packages/ui/test/search-cancel-button.test.ts`.
+  // `packages/ui/test/search-cancel-button.test.tsx`.
   it("replaces the browser's own, and is laid over the field, taking none of its room", async () => {
     renderLog("fine");
     await settle();

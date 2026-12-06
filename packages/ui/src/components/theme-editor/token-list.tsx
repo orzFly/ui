@@ -381,10 +381,7 @@ function TokenListView<N extends string>({
             data-keeps-escape={query !== "" ? "" : undefined}
             placeholder="Find a colour…"
             aria-label="Find a colour"
-            className={cn(
-              "w-full [&::-webkit-search-cancel-button]:hidden",
-              query !== "" && "pe-8",
-            )}
+            className={cn("w-full", query !== "" && "pe-8")}
           />
           {query !== "" && (
             <Button

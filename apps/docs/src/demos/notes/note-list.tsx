@@ -1,12 +1,12 @@
 import { Button } from "@orz/ui/components/button";
 import { EmptyState } from "@orz/ui/components/empty-state";
-import { Input } from "@orz/ui/components/input";
 import { List, ListItem, ListLabel } from "@orz/ui/components/list";
 import { Pane } from "@orz/ui/components/pane";
+import { SearchInput } from "@orz/ui/components/search-input";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import { Toggle } from "@orz/ui/components/toggle";
 import { isPlainClick } from "@orz/ui/lib/link";
-import { NotebookIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { NotebookIcon, PlusIcon } from "lucide-react";
 import { NOTE_FOLDERS, snippetOf, titleOf } from "./notebook.ts";
 
 /** A note as the list shows it: the text as it stands, and when it last changed. */
@@ -100,21 +100,13 @@ export function NoteList({
             New note
           </Button>
         </div>
-        <div className="relative">
-          <SearchIcon
-            aria-hidden
-            className="pointer-events-none absolute top-sunken-centre left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            aria-label="Filter notes"
-            placeholder="Filter notes…"
-            enterKeyHint="search"
-            value={query}
-            onChange={(event) => onQuery(event.target.value)}
-            className="pl-8"
-          />
-        </div>
+        <SearchInput
+          aria-label="Filter notes"
+          placeholder="Filter notes…"
+          enterKeyHint="search"
+          value={query}
+          onValueChange={onQuery}
+        />
         {tags.length > 0 && (
           <fieldset aria-label="Tags" className="flex min-w-0 flex-wrap gap-1">
             {tags.map(([tag, count]) => (

@@ -3,7 +3,7 @@ export const meta = {
   description:
     "A box people search from keeps the queries they ran and draws values as the app does: which boxes keep them, in which bucket, when a query counts as searched, how a value looks, the words an app finishes, groups and the status line, where the panel goes, slash commands, and a box that only jumps.",
   order: 38,
-  api: ["ui/QueryBox"],
+  api: ["ui/Primitives/SearchInput", "ui/Toolbar", "ui/QueryBox"],
 };
 
 import { IssueSearch } from "../../../examples/search/issue-search.tsx";
@@ -18,6 +18,24 @@ Search for `is:open` and then for `flaky test`, and click into the empty box: bo
 newest first. Type `fl` and the one it begins rises above the submit row; type `test` and the one
 it only appears in waits below it. Tab loads a past query to keep editing; Enter or a click runs
 it again.
+
+## Which box
+
+`SearchInput` is the plain one: a field with a magnifier on its leading edge and, once something
+is typed, a button on its trailing edge that empties it. Reach for it where words narrow a list as
+they are typed — files in a tree, notes in a sidebar. It holds one string, `value` with
+`onValueChange` keeping the query beside what it filters, and offers nothing back.
+
+In a bar the field is `ToolbarSearch`, which takes the bar's size and, short of room, gives way to
+its icon ([Toolbars](/guidelines/patterns/toolbars/)).
+
+`QueryBox` is for a query with syntax to finish or a history worth keeping; everything below this
+section is its. A field that only narrows a list needs none of it.
+
+None of the three is a bare `<input type="search">`, and nor should an app's own field be: the
+browser draws a clear button for one, in its own colours, which no style or theme reaches, and in
+Chromium only while the field has the focus. `Input` hides it, so a plain field written through
+the library carries none; `SearchInput` draws the library's own in its place.
 
 ## An empty box
 

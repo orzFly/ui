@@ -1,7 +1,7 @@
 import { Button } from "@orz/ui/components/button";
 import { Frame } from "@orz/ui/components/frame";
-import { Input } from "@orz/ui/components/input";
 import { Pane } from "@orz/ui/components/pane";
+import { SearchInput } from "@orz/ui/components/search-input";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { PlusIcon } from "lucide-react";
@@ -44,8 +44,7 @@ export function SectionsHeader() {
               </TabNavLink>
             ))}
           </TabNav>
-          <Input
-            type="search"
+          <SearchInput
             aria-label="Search issues"
             placeholder="Search…"
             className="my-2 max-w-64 min-w-32 flex-1 basis-0"

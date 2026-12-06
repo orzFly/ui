@@ -289,11 +289,11 @@ export function ToolbarSearch({
             if (empty || holding) close();
           }
         }}
-        // The browser's own clear button would sit beside this one. What is
-        // typed is in ink on a bar that rests its commands in quiet ink (a
-        // dialog's title bar, a block's header).
+        // What is typed is in ink on a bar that rests its commands in quiet
+        // ink (a dialog's title bar, a block's header). The browser's own
+        // clear button, which would sit beside this one, Input hides.
         className={cn(
-          "ps-8 text-foreground [&::-webkit-search-cancel-button]:hidden",
+          "ps-8 text-foreground",
           // The bar's size, as its commands are; touch keeps a field's own.
           size === "sm" && "h-control-sm",
           // A field's 16px below `md` would overfill an `xs` box, and only a

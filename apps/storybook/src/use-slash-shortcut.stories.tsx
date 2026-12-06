@@ -1,13 +1,13 @@
 import { Checkbox } from "@orz/ui/components/checkbox";
-import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
+import { SearchInput } from "@orz/ui/components/search-input";
 import { Textarea } from "@orz/ui/components/textarea";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef, useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
-const USAGE = `import { Input } from "@orz/ui/components/input";
+const USAGE = `import { SearchInput } from "@orz/ui/components/search-input";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
 import { useRef } from "react";
 
@@ -15,7 +15,7 @@ function Search() {
   const input = useRef<HTMLInputElement>(null);
   // Ignored while the reader is typing in an input, textarea, select or contenteditable.
   useSlashShortcut(() => input.current?.focus());
-  return <Input ref={input} type="search" placeholder="Search (press /)" />;
+  return <SearchInput ref={input} placeholder="Search (press /)" />;
 }`;
 
 const meta = {
@@ -43,9 +43,8 @@ export const Usage: Story = {
 
     return (
       <div className="grid gap-3">
-        <Input
+        <SearchInput
           ref={search}
-          type="search"
           placeholder="Search (press /)"
           aria-label="Search"
         />
@@ -58,7 +57,7 @@ export const Usage: Story = {
   },
 };
 
-const ENABLED = `import { Input } from "@orz/ui/components/input";
+const ENABLED = `import { SearchInput } from "@orz/ui/components/search-input";
 import { useSlashShortcut } from "@orz/ui/hooks/use-slash-shortcut";
 import { useRef } from "react";
 
@@ -67,7 +66,7 @@ function Search({ shortcuts }: { shortcuts: boolean }) {
   // A single-key shortcut must be possible to turn off (WCAG 2.1.4):
   // wire \`enabled\` to the app's keyboard-shortcuts setting.
   useSlashShortcut(() => input.current?.focus(), { enabled: shortcuts });
-  return <Input ref={input} type="search" placeholder="Search" />;
+  return <SearchInput ref={input} placeholder="Search" />;
 }`;
 
 /**
@@ -90,9 +89,8 @@ export const Enabled: Story = {
           />
           Keyboard shortcuts
         </Label>
-        <Input
+        <SearchInput
           ref={search}
-          type="search"
           placeholder={shortcuts ? "Search (press /)" : "Search"}
           aria-label="Search"
         />

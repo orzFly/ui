@@ -1,11 +1,14 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { Input } from "../src/components/input.tsx";
 
 // A browser draws a search field's clear button itself: Chromium a blue ✕ on a
 // light colour-scheme and a white one on a dark, WebKit its theme's icon,
-// Firefox none at all — none of them reached by a style or a theme. A field a
-// package draws hides it and draws the library's own.
+// Firefox none at all — none of them reached by a style or a theme. So the
+// library hides it and draws its own, and says so in one place: `Input`, for
+// every field in every package and app that goes through it.
 //
 // It hides it with `display: none`, the one recipe every engine honours.
 // Measured on 2026-12-06 for UI-483, the three candidates side by side on one
@@ -24,13 +27,17 @@ import { describe, expect, it } from "vitest";
 // device here to measure on, and WebKitGTK draws form controls from its own
 // GTK theme, so it does not stand in for one. Changing this class means
 // measuring each engine again and rewriting this note.
+//
+// What the tests below can hold is the asking, not the hiding: that the one
+// place asks, that nothing going round it forgets to, and that the recipe
+// WebKit ignores stays out.
 
 const RECIPE = "[&::-webkit-search-cancel-button]:hidden";
 
 /** The recipe UI-483 measured WebKit ignoring; never a substitute for `RECIPE`. */
 const DISCREDITED = "[&::-webkit-search-cancel-button]:appearance-none";
 
-const PACKAGES = join(import.meta.dirname, "../..");
+const ROOT = join(import.meta.dirname, "../../..");
 
 function sources(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -40,15 +47,18 @@ function sources(dir: string): string[] {
   });
 }
 
-const files = readdirSync(PACKAGES, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .flatMap((entry) => {
-    try {
-      return sources(join(PACKAGES, entry.name, "src"));
-    } catch {
-      return [];
-    }
-  });
+/** Every source in the workspace: an app's as much as a package's. */
+const files = ["packages", "apps"].flatMap((group) =>
+  readdirSync(join(ROOT, group), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .flatMap((entry) => {
+      try {
+        return sources(join(ROOT, group, entry.name, "src"));
+      } catch {
+        return [];
+      }
+    }),
+);
 
 /** Each JSX opening tag in a source, as written. */
 function tags(source: string): string[] {
@@ -67,14 +77,28 @@ function tags(source: string): string[] {
   return out;
 }
 
-describe("a search field a package draws", () => {
-  it("hides the browser's own clear button", () => {
+describe("the browser's own clear button", () => {
+  it("is hidden by `Input`, and by nothing else it draws", () => {
+    render(
+      <>
+        <Input type="search" aria-label="Search" />
+        <Input type="text" aria-label="Name" />
+      </>,
+    );
+    expect(screen.getByRole("searchbox").className).toContain(RECIPE);
+    expect(screen.getByRole("textbox").className).not.toContain(RECIPE);
+  });
+
+  it("is hidden by a bare `input` too, which goes round `Input`", () => {
     const found: string[] = [];
     const bare: string[] = [];
     for (const path of files) {
       for (const tag of tags(readFileSync(path, "utf8"))) {
+        // `Input` and the fields built on it hide it themselves; a lowercase
+        // `input` is the browser's own element and carries it on the tag.
+        if (tag.slice(1).match(/^[\w.]+/)?.[0] !== "input") continue;
         if (!/\btype="search"/.test(tag)) continue;
-        const name = `${relative(PACKAGES, path)}: ${tag.split(/\s/)[0]}`;
+        const name = relative(ROOT, path);
         found.push(name);
         if (!tag.includes(RECIPE)) bare.push(name);
       }
@@ -83,10 +107,10 @@ describe("a search field a package draws", () => {
     expect(bare).toEqual([]);
   });
 
-  it("hides it with `display: none`, which WebKit honours and `appearance` does not", () => {
+  it("is hidden with `display: none`, which WebKit honours and `appearance` does not", () => {
     const back = files
       .filter((path) => readFileSync(path, "utf8").includes(DISCREDITED))
-      .map((path) => relative(PACKAGES, path));
+      .map((path) => relative(ROOT, path));
     expect(back).toEqual([]);
   });
 });

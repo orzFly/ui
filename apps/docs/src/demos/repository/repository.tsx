@@ -25,10 +25,10 @@ import {
   FileTree,
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
-import { Input } from "@orz/ui/components/input";
 import { List, ListItem } from "@orz/ui/components/list";
 import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
+import { SearchInput } from "@orz/ui/components/search-input";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -336,12 +336,11 @@ export function Repository() {
                   className="flex min-h-0 flex-1 flex-col"
                 >
                   <div className="flex items-center gap-1 p-2">
-                    <Input
-                      type="search"
+                    <SearchInput
                       aria-label="Filter files"
                       placeholder="Filter files"
                       value={query}
-                      onChange={(event) => setQuery(event.target.value)}
+                      onValueChange={setQuery}
                       className="min-w-0 flex-1"
                     />
                     <DropdownMenu>

@@ -96,6 +96,7 @@ import {
   PreviewCardTitle,
 } from "@orz/ui/components/preview-card";
 import { RadioGroup, RadioGroupItem } from "@orz/ui/components/radio-group";
+import { SearchInput } from "@orz/ui/components/search-input";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -828,6 +829,16 @@ function RadioGroupBody() {
   );
 }
 
+function SearchInputBody() {
+  return (
+    <SearchInput
+      aria-label="Search files"
+      placeholder="Search files…"
+      defaultValue="readme"
+    />
+  );
+}
+
 function SegmentedControlBody() {
   return (
     <div className="grid justify-items-center gap-2">
@@ -1235,6 +1246,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/Popover`, Body: PopoverBody },
   { title: `${P}/PreviewCard`, Body: PreviewCardBody },
   { title: `${P}/RadioGroup`, Body: RadioGroupBody },
+  { title: `${P}/SearchInput`, Body: SearchInputBody },
   {
     title: `${P}/SegmentedControl`,
     Body: SegmentedControlBody,
