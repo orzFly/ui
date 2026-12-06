@@ -11,6 +11,7 @@ export const meta = {
     "ui/Primitives/PreviewCard",
     "ui/Primitives/List",
     "ui/Primitives/Table",
+    "ui/Primitives/DescriptionList",
     "ui/Primitives/Tabs",
     "ui-content/ContentFrame",
     "ui-content/AttachmentList",
@@ -182,6 +183,16 @@ is a `PreviewCard`.** Its `PreviewCardPicture` is a card on the ground holding a
 place at the picture's own proportions, and the name, a label and one line stand under it on the
 ground, the name a link that covers the whole card. A place told by its name and a sentence is a
 `LinkCard`: a wall of pictures there would show nothing the words do not.
+
+## Facts about one thing
+
+**The few facts about what a card or pane shows, who shipped a release, when it started, where it
+went, are a `DescriptionList`.** Each `DescriptionItem` sets its term in a narrow column, quieter
+than the value beside it, and a long value runs onto more lines in its own column. A value that
+can be changed where it stands is its control, and the term is its label (`htmlFor`), as a task's
+status and assignee are in the [Tasks demo](/demos/tasks/). Several things that each have the
+same facts are a `Table`, one row each; a form that is filled in and saved is a column of
+`Field`s ([Forms](/guidelines/patterns/forms/)).
 
 ## Boards
 

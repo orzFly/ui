@@ -42,6 +42,7 @@ import {
   ReorderHandle,
   ReorderItem,
 } from "@orz/ui/components/reorder";
+import { SaveBar } from "@orz/ui/components/save-bar";
 import {
   SelectionAction,
   SelectionActionProvider,
@@ -457,6 +458,26 @@ function SelectionActionBody() {
   );
 }
 
+function SaveBarBody() {
+  const [dirty, setDirty] = useState(true);
+  return (
+    <form
+      className="w-full"
+      onSubmit={(event) => {
+        event.preventDefault();
+        setDirty(false);
+        toast.success("Plan saved");
+      }}
+    >
+      <SaveBar
+        dirty={dirty}
+        onDiscard={() => setDirty(false)}
+        saveLabel="Save plan"
+      />
+    </form>
+  );
+}
+
 function SelectionBarBody() {
   const [count, setCount] = useState(2);
   return (
@@ -623,6 +644,7 @@ export const PATTERNS: Tile[] = [
     Body: QueryBoxBody,
   },
   { title: "ui/Reorder", fit: "flush", Body: ReorderBody },
+  { title: "ui/SaveBar", span: "wide", fit: "fill", Body: SaveBarBody },
   {
     title: "ui/SelectionAction",
     span: "wide",

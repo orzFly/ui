@@ -16,6 +16,7 @@ export const meta = {
     "ui/Primitives/Checkbox",
     "ui/Primitives/RadioGroup",
     "ui/QueryBox",
+    "ui/SaveBar",
     "ui/UnsavedChangesDialog",
   ],
 };
@@ -28,6 +29,7 @@ import { LeaveWithUnsavedChanges } from "../../../examples/forms/leave-with-unsa
 import { MailFilterForm } from "../../../examples/forms/mail-filter-form.tsx";
 import { PlaceholderAsLabel } from "../../../examples/forms/placeholder-as-label.tsx";
 import { ProfileForm } from "../../../examples/forms/profile-form.tsx";
+import { SaveInAPane } from "../../../examples/forms/save-in-a-pane.tsx";
 
 **Lay a form out as one column: a visible label above each field, the error or hint under it, and
 one primary button at the end that names what it saves.**
@@ -124,6 +126,22 @@ each puts it in the avatar. A PDF gets the message under the row.
 - An error from the server about the whole form, a lost connection or a conflict, sits above the
   buttons, where people look before pressing them again.
 
+## Saving a long form
+
+A form people come back to and save more than once, in a pane that scrolls (a release's plan, a
+settings page saved by hand), ends in a `SaveBar`: what is unsaved, then **Discard** and **Save**,
+both held back until something changes. With a pointer it sticks to the foot of the pane, over the
+fields scrolled under it, so Save is at hand from any field.
+
+<Example of={SaveInAPane} />
+
+Change the title and scroll: the bar stays at the foot of the box and says what is unsaved.
+**Discard** puts back what was saved. On touch the bar stays under the last field instead, for the
+reason under **Touch** below.
+
+A short form ends in its buttons, as the profile form above does; a `SaveBar` with
+`sticky={false}` is that row, with the words beside it.
+
 ## Leaving with unsaved changes
 
 A form that holds typed work guards it. When people navigate away before saving, ask with
@@ -173,4 +191,5 @@ and the row's spacing and the separators between rows left to the list around it
   pad. `autoComplete` lets the phone fill the field in.
 - Inputs use a 16px font on touch, so the phone does not zoom into the field on focus.
 - The on-screen keyboard covers the lower half of the screen. Keep the submit button in the flow
-  under the last field, not pinned to the bottom, where the keyboard hides it.
+  under the last field, not pinned to the bottom, where the keyboard hides it; a `SaveBar` does so
+  by itself.

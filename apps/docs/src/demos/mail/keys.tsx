@@ -1,4 +1,8 @@
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -148,18 +152,16 @@ export function KeysDialog({
             The keys Mail answers to
           </DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1.5">
+        <DescriptionList
+          purpose="keys"
+          className={enabled ? undefined : "text-muted-foreground"}
+        >
           {Object.values(KEYS).map(({ key, label }) => (
-            <div key={key} className="contents">
-              <dt className={enabled ? undefined : "text-muted-foreground"}>
-                {label}
-              </dt>
-              <dd className="justify-self-end">
-                <Kbd>{printed(key)}</Kbd>
-              </dd>
-            </div>
+            <DescriptionItem key={key} term={label}>
+              <Kbd>{printed(key)}</Kbd>
+            </DescriptionItem>
           ))}
-        </dl>
+        </DescriptionList>
         <div className="flex items-center justify-between gap-4 border-t pt-3">
           <div className="flex items-center gap-1">
             <Label htmlFor="mail-character-keys">Character keys</Label>
