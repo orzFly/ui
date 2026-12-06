@@ -37,17 +37,18 @@ import { AccountSettings } from "../../../examples/touch-and-mobile/account-sett
 import { MailList } from "../../../examples/touch-and-mobile/mail-list.tsx";
 import { button, classes, coarse, font, gap, hit, leastWidth, px, range, same, touch, touchSpacing, width } from "../../../sizes.ts";
 
-**On a coarse pointer every part looks as it does under a mouse, and the components give each
-control a {touchSpacing}px hit area and keep neighbouring targets {touchSpacing}px apart by
-themselves; the app keeps its own controls to the same rule, its edges clear of the notch and the
-keyboard, and every gesture backed by something to tap.**
+**On a coarse pointer every button, segmented control and select is as tall as a field, and the
+components give each control a {touchSpacing}px hit area and keep neighbouring targets
+{touchSpacing}px apart by themselves; the app keeps its own controls to the same rule, its edges
+clear of the notch and the keyboard, and every gesture backed by something to tap.**
 
 <Example of={MailList} />
 
-On a phone this is already the touch layout; on a desk, press **Touch** above the example. Nothing
-is drawn larger: the checkboxes, the `⋯` buttons and **Compose** keep their size and take a
-{touchSpacing}px hit area around it, and the rows of each `⋯` menu are {touchSpacing}px tall. The
-conversations' rows are taller than that already, so they do not grow at all. On a phone each `⋯`
+On a phone this is already the touch layout; on a desk, press **Touch** above the example. The `⋯`
+buttons are drawn {touch(button("icon-xs"))}px square, a field's height, as every button is on
+touch, so they stand as tall as **Compose**; the checkboxes keep their size. Each takes a {touchSpacing}px
+hit area around it, and the rows of each `⋯` menu are {touchSpacing}px tall. The conversations'
+rows are taller than that already, so they do not grow at all. On a phone each `⋯`
 menu also rises from the bottom edge as a sheet the whole width, titled with what it acts on, in
 reach of the thumb and clear of the keyboard; [Overlays](/guidelines/patterns/overlays/#touch)
 has the details. **Touch** alone keeps the desk's width, and the menu beside its button.
@@ -60,18 +61,24 @@ between controls as much as their size
 WCAG asks for 24px ([2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html),
 AA) and 44px ([2.5.5](https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html), AAA).
 @orz/ui takes {touchSpacing}px on a coarse pointer, through its `touch:` variant, and spends it on
-what keeps a finger on the right target rather than on drawing a dense screen larger:
+what keeps a finger on the right target, drawing nothing larger than a field's text needs:
 
-- Every control keeps the size its style draws it at, and takes a transparent `::after`
-  {touchSpacing}px square, centred on it, as its hit area.
+- A field's text grows to {font(classes.input, coarse)}px, and the field to the
+  {touch(classes.input)}px that text needs. Every button, of every size, every `SegmentedControl`
+  and every `Select` trigger is drawn that tall too, so a field and the controls beside it line up
+  in every style, a form's row and a toolbar's alike. An icon button is that height square.
+- Every control takes a transparent `::after` {touchSpacing}px square, centred on it, as its hit
+  area; one smaller than a field, a checkbox, a switch, a chip, keeps the size its style draws it
+  at.
 - Neighbouring targets stand {touchSpacing}px apart, centre to centre, so no two hit areas overlap.
-- Only what has no other way to make that room changes size: a row a finger taps, a strip of small
-  controls along the edge of a box that clips, and a field, whose text grows to
-  {font(classes.input, coarse)}px.
+  A row of icon buttons is as wide as with a mouse: each keeps the rest of {touchSpacing}px beside
+  it, whatever height it is drawn.
+- Beyond that, only what has no other way to make that room changes size: a row a finger taps, and
+  a strip of small controls along the edge of a box that clips.
 
 | Control | Pointer | Touch, drawn | Touch, hit area |
 |---|---|---|---|
-| `Button`, every size | {range(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => px(button(size))))} | {same(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => touch(button(size))))} | {same(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => hit(button(size))))} |
+| `Button`, every size | {range(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => px(button(size))))} | {same(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => px(button(size), coarse)))} | {same(...["lg", "default", "sm", "xs", "icon", "icon-sm", "icon-xs", "icon-lg"].map((size) => hit(button(size))))} |
 | `Switch` ({width(classes.switch)} × {px(classes.switch)}), `Checkbox`, `RadioGroupItem` ({same(px(classes.checkbox), px(classes.radioGroupItem))}) | — | {same(touch(classes.switch), touch(classes.checkbox), touch(classes.radioGroupItem))} | {same(hit(classes.switch), hit(classes.checkbox), hit(classes.radioGroupItem))} |
 | `Tabs` trigger | {px(classes.tabsTrigger)} | {touch(classes.tabsTrigger)} | {hit(classes.tabsTrigger)} |
 
@@ -85,17 +92,18 @@ what keeps a finger on the right target rather than on drawing a dense screen la
 | `RadioGroup` rows | {gap(classes.radioGroup)} apart | {gap(classes.radioGroup, coarse)} apart, centres {gap(classes.radioGroup, coarse) + px(classes.radioGroupItem)} apart |
 
 Sizes are in CSS pixels. "Pointer" is what a mouse gets, and what the [Density](/guidelines/foundations/density/)
-page's sizes are. A `Select` trigger is as tall as a field, so the two line up in a form, and its
+page's sizes are. On touch the sizes a mouse tells apart are one: an `xs` button in a block's
+header is as tall as a default one in a form, each as tall as the field it may stand beside. A `Select` trigger's
 text grows with a field's, to {font(classes.selectTrigger, coarse)}px; a `SelectButton`, which a
 `FilterMenu` that picks one value in a form opens from, does the same.
 
 <Example of={AccountSettings} />
 
-Press **Touch** and **Pointer** in turn. The field and the select change, to make room for the
-field's larger text, and so does the tabs' bar, a strip along the edge of a frame that clips, which
-grows to {touchSpacing}px. **Save profile**, the checkbox, the radio buttons and the switch keep
-their size and take hit areas, and under **Notifications** the radio rows move apart so their hit
-areas do not overlap. Open the time zone select to see its items made {touchSpacing}px rows.
+Press **Touch** and **Pointer** in turn. The field and the select grow to make room for the
+field's larger text, and **Save profile** grows with them, so the three stand as tall; so does the
+tabs' bar, a strip along the edge of a frame that clips, which grows to {touchSpacing}px. The
+checkbox, the radio buttons and the switch keep their size and take hit areas, and under
+**Notifications** the radio rows move apart so their hit areas do not overlap. Open the time zone select to see its items made {touchSpacing}px rows.
 
 `touch:` follows the primary pointer, so a touchscreen laptop driven by its trackpad keeps the
 pointer sizes. `data-pointer="coarse"` or `"fine"` on an element forces either set on everything
@@ -122,7 +130,12 @@ A control you build yourself takes the same room the same way:
   narrower than its words, so it is never cut and runs past its cell; such an item adds
   `touch:min-w-0`, the room to shrink that `truncate` gives it elsewhere.
 - A field takes `touch:h-field-touch`, the height its 16px text needs, as
-  [Text fields](#text-fields) says.
+  [Text fields](#text-fields) says, and so does a control drawn at a button's height
+  (`h-control`, `h-control-sm`), so it stands as tall as the field and the buttons beside it.
+  One drawn square at a button's size takes `touch:size-field-touch touch:mx-hit-field`.
+- A button inside a field's own box, as a search's clear button is, keeps an `xs` button's size,
+  which the field holds inside its border: give it `BUTTON_IN_FIELD` from
+  `@orz/ui/components/button` after its size.
 - Anything else that changes for a finger, such as a keyboard shortcut hint, uses `touch:` too, not
   Tailwind's `pointer-coarse:`, which no `data-pointer` reaches.
 - Tools that hover reveals hide only under `can-hover:`, which holds where the primary pointer can
@@ -157,19 +170,19 @@ comes first in the DOM decides nothing.
   title bar, a framed `Tabs` bar or the attachment viewer's title bar, is at least
   {touchSpacing}px tall, its controls centred in it.
 - `MarkdownEditor`'s completion rows are {touchSpacing}px tall, and the toolbars it puts up after a
-  paste, the paste's options and the offer to compare two images, are a strip that tall, each
-  button keeping its size and taking a {touchSpacing}px hit area, as a text `Button` does.
+  paste, the paste's options and the offer to compare two images, are a strip that tall, each of
+  their small buttons keeping its size and taking a {touchSpacing}px hit area.
 
 With that room, fewer commands fit on a `Toolbar` at the same width. It hides no words on touch,
 since no tooltip would say them under a finger: a command that does not fit moves into its `⋯`
 whole, words and all ([Toolbars](/guidelines/patterns/toolbars/)).
 
-A small control you draw yourself reserves the room the same way: `touch:mx-hit-xs` beside it for
-an `xs` one, `hit-sm` for an `sm` one, `hit` for a default one, `hit-lg` for a large one. A stack of
-them outside a `ListItem` gives each row `touch:min-h-touch`, and a row of buttons that wraps keeps
-its lines apart by twice the token, `touch:gap-y-[calc(2*var(--spacing-hit))]` for default ones.
-The tokens follow the style's control sizes, so the centres stand {touchSpacing}px apart in every
-style.
+A small control you draw yourself reserves the room the same way: `touch:mx-hit-field` beside one
+drawn a field's height, as a button is; `touch:mx-hit-xs` beside one that keeps an `xs` size,
+`hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, and
+a row of buttons that wraps keeps its lines apart by twice the token,
+`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the style's control sizes, so
+the centres stand {touchSpacing}px apart in every style.
 
 Four cases may stand closer:
 
@@ -197,11 +210,11 @@ it for their controls.
 
 <DoDont>
   <Do>
-    Keep the default sizes and let a coarse pointer add the hit areas and the room between them. One
-    layout serves the mouse and the thumb.
+    Keep the default sizes and let a coarse pointer draw the controls a field's height and add the
+    hit areas and the room between them. One layout serves the mouse and the thumb.
   </Do>
   <Dont>
-    Draw controls larger for touch, or branch on screen width to do it: the room between targets is
+    Pass larger sizes for touch, or branch on screen width to do it: the room between targets is
     what keeps a thumb on the right one, a tablet is wide and touched, and a narrow desktop window
     is still clicked.
   </Dont>

@@ -33,16 +33,18 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-// The keys are as tall as a button of the same size in every style, so a
-// run of them lines up with the buttons and fields beside it; on a toolbar
+// The keys are as tall as a button of the same size in every style, and on
+// touch a field's height, as every button is there, so a run of them lines
+// up with the buttons and fields beside it; on a toolbar
 // they also take the commands' type and their icons' size, so the box drawn
 // at rest is no taller than the box a hover draws beside it. A column short
 // of room (a menu's header over its list) would otherwise squeeze the keys to
 // their words' height, which no button beside them is.
 const TRACK: Record<ToolbarSize, string> = {
-  xs: "h-control-xs min-h-control-xs raymond:p-0",
-  sm: "h-control-sm min-h-control-sm raymond:p-0",
-  default: "h-control min-h-control raymond:p-0",
+  xs: "h-control-xs min-h-control-xs touch:h-field-touch touch:min-h-field-touch raymond:p-0",
+  sm: "h-control-sm min-h-control-sm touch:h-field-touch touch:min-h-field-touch raymond:p-0",
+  default:
+    "h-control min-h-control touch:h-field-touch touch:min-h-field-touch raymond:p-0",
 };
 const ICON: Record<ToolbarSize, string> = {
   xs: "[&_svg]:size-3",

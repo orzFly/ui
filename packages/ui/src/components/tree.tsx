@@ -2448,7 +2448,7 @@ function RowMenu({
     return (
       <span aria-hidden className={MENU_CELL}>
         {/* The ⋯'s room as well as its size, so the column lines up on touch. */}
-        <span className="block size-control-xs touch:mx-hit-xs" />
+        <span className="block size-control-xs touch:size-field-touch touch:mx-hit-field" />
       </span>
     );
   }

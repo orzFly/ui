@@ -2,7 +2,7 @@ import { EyeIcon } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
-import { Button } from "./button.tsx";
+import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
 /**
  * A password field with a button on its trailing edge that shows what was typed while it is
@@ -101,7 +101,10 @@ function PasswordInput({
         }}
         // The button fills the well's inside, so only its icon moves down to
         // the well's lit middle.
-        className="[&_svg]:translate-y-(--sunken-centre) raymond:mx-0 raymond:my-0.5 raymond:h-auto raymond:w-4.5 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:active:shadow-pressed raymond:aria-pressed:bg-(--3d-face) raymond:aria-pressed:shadow-sunken raymond:[&_svg]:size-3"
+        className={cn(
+          BUTTON_IN_FIELD,
+          "[&_svg]:translate-y-(--sunken-centre) raymond:mx-0 raymond:my-0.5 raymond:h-auto raymond:w-4.5 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:active:shadow-pressed raymond:aria-pressed:bg-(--3d-face) raymond:aria-pressed:shadow-sunken raymond:[&_svg]:size-3",
+        )}
       >
         <EyeIcon />
       </Button>

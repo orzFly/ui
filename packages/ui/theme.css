@@ -178,7 +178,9 @@
    size of the style it is drawn in.
    `field-touch` is a field's height on touch: 16px text, which iOS Safari
    needs not to zoom the page on focus, takes 32px, and a style whose
-   controls are taller keeps its own. */
+   controls are taller keeps its own. Every control is drawn that tall on
+   touch, a field's neighbours as the field, so a row lines up under every
+   style; `hit-field` is what such a control leaves of P. */
 @theme inline {
   --spacing-hit-xs: calc(
     (var(--spacing-touch) - var(--spacing-control-xs)) /
@@ -194,6 +196,10 @@
     2
   );
   --spacing-field-touch: max(var(--spacing-control), 2rem);
+  --spacing-hit-field: calc(
+    (var(--spacing-touch) - var(--spacing-field-touch)) /
+    2
+  );
 }
 
 /* Style tokens: how the components are drawn, their shape, type, depth,
@@ -370,6 +376,7 @@
     --spacing-hit: --theme(--spacing-hit inline);
     --spacing-hit-lg: --theme(--spacing-hit-lg inline);
     --spacing-field-touch: --theme(--spacing-field-touch inline);
+    --spacing-hit-field: --theme(--spacing-hit-field inline);
     --spacing-touch: --theme(--spacing-touch inline);
     --spacing-control-xs: --theme(--spacing-control-xs inline);
     --spacing-control-sm: --theme(--spacing-control-sm inline);

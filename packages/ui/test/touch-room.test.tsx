@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { Button } from "../src/components/button.tsx";
+import { BUTTON_IN_FIELD, Button } from "../src/components/button.tsx";
 import {
   Card,
   CardAction,
@@ -99,16 +99,32 @@ describe("touch tokens", () => {
 });
 
 describe("an icon button's room on touch", () => {
+  // On touch every size is a field's height; a link keeps its own size,
+  // and the room of it.
   it.each([
     ["icon-xs", "hit-xs"],
     ["icon-sm", "hit-sm"],
     ["icon", "hit"],
     ["icon-lg", "hit-lg"],
   ] as const)(
-    "Button %s keeps the rest of the touch spacing, %s, as inline margin",
+    "Button %s keeps the rest of the touch spacing as inline margin: hit-field, or %s as a link",
     (size, token) => {
-      render(<Button size={size}>B</Button>);
-      expect(classesOf(screen.getByRole("button"))).toEqual(
+      render(
+        <>
+          <Button size={size} aria-label="Key" />
+          <Button size={size} variant="link" aria-label="Link" />
+        </>,
+      );
+      const key = classesOf(screen.getByRole("button", { name: "Key" }));
+      expect(key).toEqual(
+        expect.arrayContaining([
+          "mx-(--hit-room)",
+          "touch:size-field-touch",
+          "touch:[--hit-room:var(--spacing-hit-field)]",
+        ]),
+      );
+      expect(key).not.toContain(`touch:[--hit-room:var(--spacing-${token})]`);
+      expect(classesOf(screen.getByRole("button", { name: "Link" }))).toEqual(
         expect.arrayContaining([
           "mx-(--hit-room)",
           `touch:[--hit-room:var(--spacing-${token})]`,
@@ -116,6 +132,23 @@ describe("an icon button's room on touch", () => {
       );
     },
   );
+
+  it("draws a button inside a field's well an xs one, with an xs one's room", () => {
+    render(
+      <Button size="icon-sm" aria-label="Clear" className={BUTTON_IN_FIELD} />,
+    );
+    const classes = classesOf(screen.getByRole("button"));
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "touch:size-control-xs",
+        "touch:[--hit-room:var(--spacing-hit-xs)]",
+      ]),
+    );
+    expect(classes).not.toContain("touch:size-field-touch");
+    expect(classes).not.toContain(
+      "touch:[--hit-room:var(--spacing-hit-field)]",
+    );
+  });
 
   it("gives a text size no room: it is as wide as its words", () => {
     render(<Button size="xs">Words</Button>);
@@ -160,10 +193,10 @@ describe("an icon button's room on touch", () => {
     );
     expect(trigger).toContain("mx-0");
     expect(trigger).not.toContain("mx-(--hit-room)");
-    // With a pointer it keeps the label's line no taller; on touch it makes
-    // it the touch spacing.
+    // With a pointer it keeps the label's line no taller; on touch, a
+    // field's height, it makes it the touch spacing.
     expect(trigger).toEqual(
-      expect.arrayContaining(["-my-1", "touch:my-hit-xs"]),
+      expect.arrayContaining(["-my-1", "touch:my-hit-field"]),
     );
   });
 
@@ -263,7 +296,7 @@ describe("room on touch", () => {
     expect(classesOf(close)).toEqual(
       expect.arrayContaining([
         "mx-(--hit-room)",
-        "touch:top-hit-sm",
+        "touch:top-hit-field",
         "touch:right-0",
         "raymond:touch:top-[calc(var(--spacing-touch)/2-4px)]",
         "raymond:touch:right-0",

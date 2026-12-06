@@ -398,7 +398,7 @@ function DialogContent({
           // the title bar grows to the touch spacing to keep it there, the X
           // at its middle (the bar's 3px inset, half the bar, less half the
           // 14px box), and the room is what the 16px box leaves of it.
-          <DialogCloseButton className="absolute top-1.5 right-2 touch:top-hit-sm touch:right-0 raymond:top-[5px] raymond:right-[5px] raymond:touch:top-[calc(var(--spacing-touch)/2-4px)] raymond:touch:right-0 raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:h-3.5 raymond:w-4 raymond:min-w-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:hover:shadow-raised raymond:focus-visible:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[--focus-offset:-3px] raymond:[--muted:var(--3d-face)] raymond:active:shadow-pressed" />
+          <DialogCloseButton className="absolute top-1.5 right-2 touch:top-hit-field touch:right-0 raymond:top-[5px] raymond:right-[5px] raymond:touch:top-[calc(var(--spacing-touch)/2-4px)] raymond:touch:right-0 raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)] raymond:h-3.5 raymond:w-4 raymond:min-w-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:hover:shadow-raised raymond:focus-visible:shadow-[inset_-1px_-1px_var(--3d-dark-shadow),inset_1px_1px_var(--3d-highlight),inset_-2px_-2px_var(--3d-shadow),inset_2px_2px_var(--3d-light)] raymond:[--focus-offset:-3px] raymond:[--muted:var(--3d-face)] raymond:active:shadow-pressed" />
         )}
       </DialogPrimitive.Content>
     </DialogPortal>

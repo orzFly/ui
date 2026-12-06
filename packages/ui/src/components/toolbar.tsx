@@ -274,9 +274,11 @@ function Toolbar({
         // of the flow, and may still reach past the bar.
         result.scrollable ? "overflow-x-auto" : "overflow-x-clip",
         fit && "w-fit max-w-full",
-        // `xs` controls keep their height on touch too, so a second line
-        // starts one gap past `control-xs` under either pointer.
-        size === "xs" && "[--toolbar-row-cap:var(--spacing-control-xs)]",
+        // Before the bar is measured, a second line starts one gap past an
+        // `xs` control; on touch, where every control is a field's height,
+        // one gap past that.
+        size === "xs" &&
+          "[--toolbar-row-cap:var(--spacing-control-xs)] touch:[--toolbar-row-cap:var(--spacing-field-touch)]",
         className,
       )}
       onFocus={(event) => {

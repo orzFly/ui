@@ -42,7 +42,7 @@ function InfoPopover({
           // reserves no room beside it: it stands after the text it
           // explains, which takes no tap, and the room would only push the
           // label's words apart.
-          className="-my-1 mx-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground touch:my-hit-xs"
+          className="-my-1 mx-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground touch:my-hit-field"
         >
           <InfoIcon aria-hidden />
         </Button>

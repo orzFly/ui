@@ -294,8 +294,8 @@ describe("JsonView menu", () => {
     const classes = button.className.split(/\s+/);
     expect(classes).toEqual(
       expect.arrayContaining([
-        "touch:mr-hit-xs",
-        "touch:right-hit-xs",
+        "touch:mr-hit-field",
+        "touch:right-hit-field",
         "touch:before:bg-inherit",
       ]),
     );

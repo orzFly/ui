@@ -301,7 +301,8 @@ function TokenListView<N extends string>({
         </div>
       </div>
       {state(entry)}
-      {swatchFor(entry)}
+      {/* As tall as the reset button beside it, on touch too. */}
+      {swatchFor(entry, "touch:size-field-touch")}
     </div>
   );
 

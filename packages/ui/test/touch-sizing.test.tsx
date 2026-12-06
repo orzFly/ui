@@ -90,6 +90,18 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
 const classesOf = (el: Element) => el.className.split(/\s+/);
 
+/** On touch a button is a field's height, and takes the ::after of the touch spacing. */
+function expectFieldHeight(el: Element) {
+  const classes = classesOf(el);
+  expect(classes).toContain("relative");
+  expect(classes).toContain("touch:hit-area");
+  expect(
+    classes
+      .filter((c) => /^touch:(h|size|min-h)-/.test(c))
+      .map((c) => c.replace(/^touch:(h|size)-/, "")),
+  ).toEqual(["field-touch"]);
+}
+
 /** The drawn box keeps its size; touch only adds the ::after of the touch spacing. */
 function expectHitAreaOnly(el: Element) {
   const classes = classesOf(el);
@@ -141,9 +153,9 @@ describe("touch sizes", () => {
     "icon-xs",
     "icon-sm",
     "icon-lg",
-  ] as const)("Button %s keeps its drawn height", (size) => {
+  ] as const)("Button %s is a field's height, with a hit area", (size) => {
     render(<Button size={size}>B</Button>);
-    expectHitAreaOnly(screen.getByRole("button"));
+    expectFieldHeight(screen.getByRole("button"));
   });
 
   it.each(["default", "xs", "sm", "lg"] as const)(
@@ -299,7 +311,7 @@ describe("touch sizes", () => {
     const remove = row.querySelector(
       "[data-slot=query-history-remove]",
     ) as HTMLElement;
-    expectHitAreaOnly(remove);
+    expectFieldHeight(remove);
     // Hidden only where a pointer can hover to bring it up.
     expect(classesOf(remove)).toContain("can-hover:invisible");
     expect(classesOf(remove)).not.toContain("invisible");
@@ -322,7 +334,7 @@ describe("touch sizes", () => {
       const edit = row.querySelector(
         "[data-slot=theme-menu-edit]",
       ) as HTMLElement;
-      expectHitAreaOnly(edit);
+      expectFieldHeight(edit);
       // Hidden only where a pointer can hover onto the row to bring it up.
       expect(classesOf(edit)).toEqual(
         expect.arrayContaining([
@@ -364,7 +376,7 @@ describe("touch sizes", () => {
     }
   });
 
-  it("Select trigger takes a field's height at the default size; its items are rows the touch spacing tall", () => {
+  it("Select trigger takes a field's height at either size; its items are rows the touch spacing tall", () => {
     render(
       <Select open defaultValue="a">
         <SelectTrigger>
@@ -380,7 +392,7 @@ describe("touch sizes", () => {
       expect.arrayContaining([
         "relative",
         "touch:hit-area",
-        "touch:data-[size=default]:h-field-touch",
+        "touch:h-field-touch",
       ]),
     );
     const item = document.querySelector('[data-slot="select-item"]');
@@ -595,10 +607,10 @@ describe("touch sizes", () => {
         expect.arrayContaining([
           "size-control-xs",
           "mx-(--hit-room)",
-          "touch:[--hit-room:var(--spacing-hit-xs)]",
+          "touch:[--hit-room:var(--spacing-hit-field)]",
         ]),
       );
-      expectHitAreaOnly(button);
+      expectFieldHeight(button);
     }
   });
 
@@ -655,18 +667,19 @@ describe("touch sizes", () => {
     expect(classesOf(screen.getByRole("toolbar"))).toContain(
       "touch:min-h-touch",
     );
-    // What a coarse pointer does to the bar is move commands, never draw
-    // them larger: the room beside each is the margin an icon button keeps.
+    // A coarse pointer draws each command a field's height and moves the
+    // commands apart: the room beside each is the margin an icon button
+    // keeps, what that height leaves of the touch spacing.
     for (const name of ["Archive", "More actions"]) {
       const button = screen.getByRole("button", { name });
       expect(classesOf(button)).toEqual(
         expect.arrayContaining([
           "size-control",
           "mx-(--hit-room)",
-          "touch:[--hit-room:var(--spacing-hit)]",
+          "touch:[--hit-room:var(--spacing-hit-field)]",
         ]),
       );
-      expectHitAreaOnly(button);
+      expectFieldHeight(button);
     }
   });
 
@@ -688,7 +701,7 @@ describe("touch sizes", () => {
         "in-data-[slot=button-group]:touch:min-w-touch",
       ]),
     );
-    expectHitAreaOnly(action);
-    expectHitAreaOnly(arrow);
+    expectFieldHeight(action);
+    expectFieldHeight(arrow);
   });
 });

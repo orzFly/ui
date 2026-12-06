@@ -733,7 +733,7 @@
       "A box set in a region's flow, whether a block in a document or a set of tabs with its panels, is one white plate (Frame) in a key's edge, lifted a hair, with a raised grey band (FrameBar) for its lid and, where it closes on its actions or is cut or plays, its foot.",
       "One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
       "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
-      "13px body text, 28px controls and rows under every pointer; under touch, 36px hit areas and spacing, 36px tapped rows, and 16px field text at 32px.",
+      "13px body text, 28px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.",
       "State cues in two channels: fill plus a 2px ink tick; a current tab cut out of its band into the panel, in semibold ink."
     ],
     "rules": [
@@ -790,7 +790,7 @@
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",
-      "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows) and 16px field text under a coarse pointer, whatever the style; draw nothing larger for it.",
+      "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer, whatever the style; draw nothing larger for it.",
       "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.",
       "**Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset."
     ],

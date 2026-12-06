@@ -87,15 +87,17 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     utility: "touch:size-4",
     reason: "an xs search field's glass, back to a field's own on touch",
   },
+  // On touch every button is a field's height; these keep their own size.
   {
-    file: "ui/src/components/toolbar/search.tsx",
+    file: "ui/src/components/button.tsx",
     utility: "touch:size-control-xs",
-    reason: "an xs search field's clear button, back to its own on touch",
+    reason:
+      "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
   },
   {
     file: "ui-ansi/src/view/toolbar.tsx",
-    utility: "touch:size-control-xs",
-    reason: "an xs log search box's buttons, back to their own on touch",
+    utility: "touch:h-control-xs",
+    reason: "a log's level chip, which keeps its size as a Toggle does",
   },
 ];
 
@@ -271,7 +273,7 @@ const CONTROL_HEIGHT = /^(?:min-h|h|size)-(?:6|7|8|9|10)$/;
 
 const TOUCH_SIZE = /^(?:min-|max-)?(?:h|w|size)-(.+)$/;
 const TOUCH_KEYWORDS = ["0", "auto", "full", "fit", "min", "max", "none"];
-const TOUCH_TOKENS = /^(?:touch|field-touch|hit(?:-xs|-sm|-lg)?)$/;
+const TOUCH_TOKENS = /^(?:touch|field-touch|hit(?:-xs|-sm|-lg|-field)?)$/;
 const TOUCH_VAR = /^[[(].*var\(--spacing-(?:touch|field-touch|hit)/;
 
 /** Why a size under `touch:` is not one of the touch tokens, or null when it is. */

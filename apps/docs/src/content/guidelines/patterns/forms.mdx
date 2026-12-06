@@ -189,7 +189,9 @@ and the row's spacing and the separators between rows left to the list around it
 
 - The `type` and `inputMode` pick the on-screen keyboard: `email` gets an @ key, `numeric` a digit
   pad. `autoComplete` lets the phone fill the field in.
-- Inputs use a 16px font on touch, so the phone does not zoom into the field on focus.
+- Inputs use a 16px font on touch, so the phone does not zoom into the field on focus, and are
+  taller to hold it. Every button, select and segmented control stands as tall there, so a field
+  and the button that sends it still make one row.
 - The on-screen keyboard covers the lower half of the screen. Keep the submit button in the flow
   under the last field, not pinned to the bottom, where the keyboard hides it; a `SaveBar` does so
   by itself.

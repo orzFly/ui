@@ -32,7 +32,11 @@ const noSubscribe = () => () => {};
  * button in a `ButtonGroup` keeps none.
  */
 export function overflowClass(count: number, className?: string) {
-  return cn(FLAT, count > 0 && "mx-0 w-auto gap-[3px] px-1", className);
+  return cn(
+    FLAT,
+    count > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto",
+    className,
+  );
 }
 
 /** What the ⋯ button holds: its ellipsis, then how many parts in it are set away from their defaults. */

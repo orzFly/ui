@@ -38,9 +38,7 @@ describe("SelectButton", () => {
       const expected = look(
         document.querySelector("[data-slot=select-trigger]"),
       );
-      expect(expected.className).toContain(
-        "touch:data-[size=default]:h-field-touch",
-      );
+      expect(expected.className).toContain("touch:h-field-touch");
       unmount();
       render(<SelectButton size={size}>Alice</SelectButton>);
       expect(look(screen.getByRole("button"))).toEqual(expected);

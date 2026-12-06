@@ -138,16 +138,16 @@ const JOINS_NEXT = "after:-bottom-[3px]";
  * neighbour is its own row, a target wider than the touch spacing.
  */
 export const SLOT_ROOM =
-  "[--json-slot:calc(var(--spacing-control-xs)+var(--spacing))] touch:[--json-slot:calc(var(--spacing-control-xs)+var(--spacing)/2+var(--spacing-hit-xs))]";
-const SLOT = "mx-0.5 flex-none touch:mr-hit-xs";
+  "[--json-slot:calc(var(--spacing-control-xs)+var(--spacing))] touch:[--json-slot:calc(var(--spacing-field-touch)+var(--spacing)/2+var(--spacing-hit-field))]";
+const SLOT = "mx-0.5 flex-none touch:mr-hit-field";
 /**
  * A ⋯ held to the view's right edge stands in from it on touch by the rest of its hit area, which
  * the view would clip, and draws its own ground over that room, so the text of a long row it is
  * held over does not show beside it.
  */
 const HELD = cn(
-  "sticky right-0 touch:right-hit-xs",
-  "touch:before:absolute touch:before:inset-y-0 touch:before:left-full touch:before:w-hit-xs touch:before:bg-inherit touch:before:content-['']",
+  "sticky right-0 touch:right-hit-field",
+  "touch:before:absolute touch:before:inset-y-0 touch:before:left-full touch:before:w-hit-field touch:before:bg-inherit touch:before:content-['']",
 );
 /**
  * A ⋯ on the last line of what it stands beside, held to the view's bottom edge while that runs
@@ -158,7 +158,7 @@ const HELD = cn(
  * the edge, which would clip the rest of its hit area.
  */
 const ON_LAST_LINE =
-  "bottom-0 my-[calc((var(--spacing-row-dense)-var(--spacing-control-xs))/2)] touch:bottom-hit-xs touch:my-[calc((var(--spacing-touch)-var(--spacing-control-xs))/2)]";
+  "bottom-0 my-[calc((var(--spacing-row-dense)-var(--spacing-control-xs))/2)] touch:bottom-hit-field touch:my-hit-field";
 // Under touch a wrapped row's lines keep the dense line's height, with a band above the first
 // and below the last that makes a one-line row the touch row's height, its line in the middle as
 // an unwrapped row's. The band is margin on what sits on a line, so a selected key's frame stays
@@ -339,7 +339,7 @@ const MenuButton = memo(function MenuButton({
 });
 
 const SELECTION_BUTTON = cn(
-  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-xs raymond:bg-primary raymond:text-primary-foreground",
+  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-field raymond:bg-primary raymond:text-primary-foreground",
   HELD,
   ON_LAST_LINE,
 );
@@ -802,7 +802,10 @@ function JsonRowViewImpl({
         >
           {shown}
         </span>
-        <span aria-hidden className={cn(SLOT, "w-control-xs")} />
+        <span
+          aria-hidden
+          className={cn(SLOT, "w-control-xs touch:w-field-touch")}
+        />
       </div>
     );
   }
@@ -821,7 +824,10 @@ function JsonRowViewImpl({
   const ownMenu = (name: string) =>
     reach ? (
       // The selection's own ⋯ stands in this room.
-      <span aria-hidden className={cn(SLOT, "w-control-xs")} />
+      <span
+        aria-hidden
+        className={cn(SLOT, "w-control-xs touch:w-field-touch")}
+      />
     ) : (
       <MenuButton
         label={labels.rowActions(name)}

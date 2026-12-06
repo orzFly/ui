@@ -45,6 +45,9 @@ describe("sizes", () => {
     // max(control, 2rem): the default style's 28px control is shorter.
     expect(px("h-control touch:h-field-touch", coarse)).toBe(32);
     expect(px("touch:h-hit-xs", coarse)).toBe((36 - 22) / 2);
+    expect(px("touch:h-hit-field", coarse)).toBe((36 - 32) / 2);
+    expect(px(button("icon-xs"), coarse)).toBe(32);
+    expect(px(button("xs"), coarse)).toBe(32);
     expect(leastWidth(button("xs"), coarse)).toBe(36);
     expect(() => leastWidth(button("xs"))).toThrow();
   });

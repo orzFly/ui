@@ -29,6 +29,7 @@ const twMerge = extendTailwindMerge({
         "hit-lg",
         "touch",
         "field-touch",
+        "hit-field",
       ],
       radius: ["control", "item", "frame", "surface", "overlay", "chip"],
       text: [

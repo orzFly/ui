@@ -25,34 +25,65 @@ export function token(style: Style, name: string): number {
   throw new Error(`no --${name}`);
 }
 
-/**
- * The utilities that apply under the style, at rest, on a fine pointer: the
- * plain ones and those under the element's own `data-[size=…]`, then the
- * style's own, which win.
- */
-function utilities(el: Element, style: Style): string[] {
-  const plain: string[] = [];
-  const styled: string[] = [];
-  const size = el.getAttribute("data-size");
-  for (const name of el.className.split(/\s+/)) {
-    const [variant, utility, more] = name.split(":");
-    if (utility === undefined) plain.push(name);
-    else if (more !== undefined) continue;
-    else if (variant === style) styled.push(utility);
-    else if (size !== null && variant === `data-[size=${size}]`)
-      plain.push(utility);
+/** A field's height on touch under the style: its control height, or 32px if that is less. */
+export const fieldTouch = (style: Style) =>
+  Math.max(token(style, "spacing-control"), 32);
+
+/** `touch:data-[size=sm]:h-7` as its variants and its utility, split outside brackets. */
+function split(name: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < name.length; i++) {
+    const char = name[i];
+    if (char === "[") depth++;
+    else if (char === "]") depth--;
+    else if (char === ":" && depth === 0) {
+      parts.push(name.slice(start, i));
+      start = i + 1;
+    }
   }
-  return [...plain, ...styled];
+  parts.push(name.slice(start));
+  return parts;
+}
+
+/**
+ * The utilities that apply under the style, at rest, on a fine pointer, or
+ * on a coarse one: the plain ones and those under the element's own
+ * `data-[size=…]`, then on touch the `touch:` ones, then the style's own,
+ * which win, as the stylesheet writes a style's variant after `touch:`.
+ */
+function utilities(el: Element, style: Style, coarse: boolean): string[] {
+  const order: string[][] = [[], [], [], []];
+  const size = el.getAttribute("data-size");
+  for (const name of el.className.split(/\s+/).filter(Boolean)) {
+    const variants = split(name);
+    const utility = variants.pop() ?? "";
+    let rank = 0;
+    let applies = true;
+    for (const variant of variants) {
+      if (variant === "touch" && coarse) rank |= 1;
+      else if (variant === style) rank |= 2;
+      else if (size === null || variant !== `data-[size=${size}]`)
+        applies = false;
+    }
+    if (applies) order[rank]?.push(utility);
+  }
+  return order.flat();
 }
 
 const SPACING: Record<string, number> = { "0": 0, "0.5": 2, "1": 4 };
 
-export function box(el: Element, style: Style) {
+export function box(
+  el: Element,
+  style: Style,
+  { pointer = "fine" }: { pointer?: "fine" | "coarse" } = {},
+) {
   let height: number | undefined;
   let padding = 0;
   let line: number | undefined;
   let type: string | undefined;
-  for (const utility of utilities(el, style)) {
+  for (const utility of utilities(el, style, pointer === "coarse")) {
     const [, kind, value = ""] =
       /^(h|size|p|py|text)-(.+)$/.exec(utility) ?? [];
     const less = /^\[calc\(var\(--spacing-(control[\w-]*)\)-(\d+)px\)\]$/.exec(
@@ -60,6 +91,8 @@ export function box(el: Element, style: Style) {
     );
     if ((kind === "h" || kind === "size") && value.startsWith("control"))
       height = token(style, `spacing-${value}`);
+    else if ((kind === "h" || kind === "size") && value === "field-touch")
+      height = fieldTouch(style);
     else if ((kind === "h" || kind === "size") && less)
       height = token(style, `spacing-${less[1]}`) - Number(less[2]);
     else if (kind === "h" && value === "auto") height = undefined;

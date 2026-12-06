@@ -15,12 +15,12 @@ export const meta = {
 import { ButtonSizes } from "../../../examples/density/button-sizes.tsx";
 import { CiRunPanel } from "../../../examples/density/ci-run-panel.tsx";
 import { ThreadRows } from "../../../examples/density/thread-rows.tsx";
-import { button, classes, px, same, touchSpacing } from "../../../sizes.ts";
+import { button, classes, coarse, px, same, touchSpacing } from "../../../sizes.ts";
 
 **Use the default size, step down only inside a dense row or toolbar, and leave touch to the
 components.** The default is drawn for a mouse, so a screen shows as much of the work as it can; on
-a coarse pointer the same controls, drawn the same, take hit areas and room between them without
-the app asking.
+a coarse pointer the same controls are drawn a field's height, every size alike, and take hit areas
+and room between them without the app asking.
 
 <Example of={CiRunPanel} ground />
 
@@ -32,7 +32,7 @@ example to see the same tree make room for a thumb.
 
 Every number on this page is the default style's. Another
 [style](/guidelines/foundations/styles/) draws the same sizes at its own heights, and a coarse
-pointer adds the same room around them all the same. Every size of `Button`, as the default style
+pointer draws them all a field's height and adds the same room around them, in every style. Every size of `Button`, as the default style
 draws it:
 
 | Size | Height | Use |
@@ -61,8 +61,8 @@ part in it the bar's `size`, so a row of commands, with a segmented control amon
 
 <DoDont>
   <Do>
-    Keep the default size and let a coarse pointer add the room around it. One layout serves the
-    mouse and the thumb.
+    Keep the default size and let a coarse pointer draw it a field's height and add the room around
+    it. One layout serves the mouse and the thumb.
   </Do>
   <Dont>
     Pass `size="lg"` when the screen is narrow, or branch on width to make touch targets. A narrow
@@ -93,8 +93,10 @@ conversation, then press **Undo** in the toast.
 - **Pointer.** The sizes above. Neighbouring controls can sit 4px apart; a mouse lands reliably
   on a target of WCAG's 24px minimum
   ([2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)).
-- **Touch.** On a coarse pointer `@orz/ui`'s `touch:` variant keeps each control as it is drawn,
-  gives it an invisible {touchSpacing}px hit area, and keeps neighbouring targets that far apart:
+- **Touch.** On a coarse pointer `@orz/ui`'s `touch:` variant draws every button, segmented
+  control and select a field's height, {px(button("xs"), coarse)}px, whatever its size, so a row of
+  them lines up with a field in every style; it gives each control an invisible {touchSpacing}px hit
+  area, and keeps neighbouring targets that far apart:
   between the 28pt Apple allows and the 44pt it gives a control by default
   ([Apple HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)),
   and never below that 24px minimum. [Touch &

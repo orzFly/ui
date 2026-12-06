@@ -2,7 +2,7 @@ import { ArrowLeftIcon, SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 import { documentOf, isElement, isNode } from "../../lib/other-window.ts";
 import { cn } from "../../lib/utils.ts";
-import { Button } from "../button.tsx";
+import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { Input } from "../input.tsx";
 import { CommandTooltip, Roving } from "./command.tsx";
 import { FLAT, iconSize } from "./look.ts";
@@ -22,10 +22,10 @@ const FIELD = 'input, textarea, [contenteditable="true"]';
 /**
  * The clear button in an `xs` field: as tall as the field's inside, which an
  * `icon-xs` button, as tall as the field, would overflow. On touch the field
- * is a field's own height, and the button its own.
+ * is a field's own height, and the button an `xs` one inside it, as in any
+ * field (`BUTTON_IN_FIELD`).
  */
-const IN_XS_FIELD =
-  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
+const IN_XS_FIELD = "size-[calc(var(--spacing-control-xs)-2px)]";
 
 // By tag, not `instanceof`: a field in another window is of that window's realm.
 function selectText(field: HTMLElement | null | undefined) {
@@ -274,6 +274,7 @@ export function ToolbarSearch({
           // to the well's lit middle; moved whole, it would sit on the foot.
           className={cn(
             "absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre)",
+            BUTTON_IN_FIELD,
             size === "xs" && IN_XS_FIELD,
           )}
           onFocus={() => {

@@ -1,4 +1,4 @@
-import { Button } from "@orz/ui/components/button";
+import { BUTTON_IN_FIELD, Button } from "@orz/ui/components/button";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
@@ -31,9 +31,8 @@ const BOX_HEIGHT = {
 
 // In an `xs` box the buttons are as tall as its inside, which `icon-xs`
 // buttons, as tall as the box, would overflow. On touch the box is a field's
-// own height, and they keep their own.
-const IN_XS_BOX =
-  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
+// own height, and they are `xs` ones inside it, as in any field.
+const IN_XS_BOX = "size-[calc(var(--spacing-control-xs)-2px)]";
 
 // Under raymond a button that latches is a toolbar button, as WordPad's bold
 // is, and while on sunk by a pixel over the face dithered with its highlight,
@@ -92,11 +91,11 @@ export function LevelChips({
           aria-pressed={!hidden.has(key)}
           // styles.css gives [data-level] its --log-level, which colours the dot.
           data-level={key === "other" ? undefined : key}
-          // On touch a chip keeps the rest of the touch spacing above and
-          // below it, as a Toggle does, so the lines of chips that wrap
-          // share no tap.
+          // On touch a chip keeps its size, as a Toggle does, where a button
+          // is a field's height, and the rest of the touch spacing above and
+          // below it, so the lines of chips that wrap share no tap.
           className={cn(
-            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs aria-pressed:no-underline aria-pressed:opacity-100",
+            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs touch:h-control-xs aria-pressed:no-underline aria-pressed:opacity-100",
             RAYMOND_LATCH,
           )}
           onClick={onClick(key)}
@@ -208,7 +207,7 @@ export function SearchBox({
   };
   const invalid = counter.error !== null && query !== "";
   const size = useToolbar()?.size ?? "default";
-  const inBox = size === "xs" ? IN_XS_BOX : undefined;
+  const inBox = cn(BUTTON_IN_FIELD, size === "xs" && IN_XS_BOX);
   return (
     <div
       data-slot="ansi-search"

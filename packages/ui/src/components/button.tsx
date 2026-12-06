@@ -4,10 +4,13 @@ import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
 
-// On touch a button keeps the size its style draws it at; only its hit area
-// grows, to the touch spacing P (theme.css, `hit-area`). An icon button
-// reserves the rest of P as margin, half on each side, so a row or a toolbar
-// of them needs no touch spacing of its own. Only the room's value
+// On touch every size of a key is drawn a field's height (theme.css,
+// `field-touch`), which a field takes there for its 16px text, so a button
+// lines up with the field beside it under every style; a link, words on a
+// line, keeps its own. Its hit area is the touch spacing P (`hit-area`). An
+// icon button is that height square and reserves the rest of P as margin,
+// half on each side, so a row or a toolbar of them needs no touch spacing of
+// its own and is as wide as at its own size. Only the room's value
 // (`--hit-room`) is set on touch, and the margin reads it on any pointer, so
 // a caller's margin, which places the button (`ml-auto` pushing it to a
 // bar's end), replaces the room on that side rather than losing to a touch:
@@ -17,6 +20,14 @@ import { cn } from "../lib/utils.ts";
 // drawn P wide.
 const ICON_ROOM =
   "mx-(--hit-room) in-data-[slot=button-group]:mx-0 in-data-[slot=button-group]:touch:min-w-touch";
+/**
+ * A button inside a field's well (a search's clear button, a password's
+ * eye): on touch it keeps an `xs` icon button's size and room, which the
+ * field, a field's height, holds inside its border. Given in `className`
+ * after a size, it replaces the size every button takes on touch.
+ */
+const BUTTON_IN_FIELD =
+  "touch:size-control-xs touch:[--hit-room:var(--spacing-hit-xs)]";
 
 // The secondary button ranks between the primary, solid, and an outline key,
 // grey: the primary's tint, edged in it, its words the primary's ink
@@ -104,6 +115,17 @@ const buttonVariants = cva(
       intent: INTENT,
     },
     compoundVariants: [
+      {
+        variant: ["default", "outline", "secondary", "ghost", "destructive"],
+        size: ["default", "xs", "sm", "lg"],
+        className: "touch:h-field-touch",
+      },
+      {
+        variant: ["default", "outline", "secondary", "ghost", "destructive"],
+        size: ["icon", "icon-xs", "icon-sm", "icon-lg"],
+        className:
+          "touch:size-field-touch touch:[--hit-room:var(--spacing-hit-field)]",
+      },
       // A status colour brings no foreground of its own, and the primary's
       // may not read on it (Prohibitorum Citrus's dark ink on its red): the words are
       // reversed out of the colour itself.
@@ -153,10 +175,12 @@ function Button({
    * The height, one of the style's control sizes (`xs`, `sm`, `default`,
    * `lg`); an `icon` size is the square of the same height, for a button
    * that holds only an icon, which it draws as large as the text size does.
-   * On a coarse pointer every size keeps its drawn height, with a hit area
-   * the touch spacing tall around it. An icon size reserves the rest of that
-   * spacing beside it as margin, so two of them side by side never share a
-   * tap; a margin given in `className` replaces it on its side. A text size
+   * On a coarse pointer every size is drawn a field's height there, so it
+   * lines up with a field beside it (a `link` keeps its own), with a hit area
+   * the touch spacing tall around it. An icon size is that height square and
+   * reserves the rest of that spacing beside it as margin, so two of them side
+   * by side never share a tap; a margin given in `className` replaces it on
+   * its side. A text size
    * is drawn at least that spacing wide, so a short label shares no tap with
    * its neighbour either.
    */
@@ -178,4 +202,4 @@ function Button({
   );
 }
 
-export { Button, buttonVariants };
+export { BUTTON_IN_FIELD, Button, buttonVariants };

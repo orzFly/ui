@@ -973,7 +973,7 @@ export function CodeBlock({
       <CopyButton
         text={contents}
         size="sm"
-        className="m-1 shrink-0 text-muted-foreground touch:m-hit-sm touch:hit-area raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:active:shadow-pressed raymond:[&_svg:not([class*='size-'])]:size-3"
+        className="m-1 shrink-0 text-muted-foreground touch:m-hit-field touch:hit-area raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:active:shadow-pressed raymond:[&_svg:not([class*='size-'])]:size-3"
       />
     </div>
   );

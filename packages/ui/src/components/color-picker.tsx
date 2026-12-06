@@ -1202,7 +1202,9 @@ export function ColorPicker({
           role="img"
           aria-label="Before and after"
           title="Before / after"
-          className="grid h-control-sm w-9 shrink-0 grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border raymond:relative raymond:border-0 raymond:rounded-none raymond:after:pointer-events-none raymond:after:absolute raymond:after:inset-0 raymond:after:shadow-sunken raymond:after:content-['']"
+          // As tall as the value's field and the button beside it, on touch
+          // too.
+          className="grid h-control-sm w-9 shrink-0 touch:h-field-touch grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border raymond:relative raymond:border-0 raymond:rounded-none raymond:after:pointer-events-none raymond:after:absolute raymond:after:inset-0 raymond:after:shadow-sunken raymond:after:content-['']"
           style={CHECKERBOARD}
         >
           <span
