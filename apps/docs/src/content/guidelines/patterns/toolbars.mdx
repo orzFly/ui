@@ -193,7 +193,11 @@ your own in its place, given as its `children`, takes the size too, from `useToo
 do the buttons inside it, as the log's search does with its steps and modes. On touch the field
 and every command are a field's height, at any size, and the bar keeps that height while the icon
 stands in for it; a button inside the field stays an `xs` one, which the field holds
-(`BUTTON_IN_FIELD`).
+(`BUTTON_IN_FIELD`). Its `minWidth` and `maxWidth` are a mouse's: under a finger each button in
+the field keeps the rest of the touch spacing beside it, and the field is wider by that room, so
+it leaves its text as much as before. On a phone that is often more than fits beside the bar's
+other parts, and the field, opened, takes the bar; a field of your own then gives up what it can
+spare there, as the log's search gathers its modes into one menu.
 
 A `ToolbarSearch` with a query never becomes its icon. Pressing the icon opens the field again at
 its narrowest, moving other commands into the menu to make room; only when nothing else could make

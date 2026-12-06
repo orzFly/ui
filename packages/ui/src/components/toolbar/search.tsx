@@ -27,6 +27,25 @@ const FIELD = 'input, textarea, [contenteditable="true"]';
  */
 const IN_XS_FIELD = "size-[calc(var(--spacing-control-xs)-2px)]";
 
+/**
+ * What the field's own buttons take beside them under a finger: Button's
+ * hit room, its margins there, which a `minWidth` and a `maxWidth` written
+ * for a mouse leave out. A button laid over the field, as the clear button
+ * is, takes none.
+ */
+function hitRoom(field: HTMLElement | null): number {
+  if (!field) return 0;
+  let room = 0;
+  for (const button of field.querySelectorAll("button")) {
+    const style = getComputedStyle(button);
+    if (style.position === "absolute" || style.display === "none") continue;
+    room +=
+      (Number.parseFloat(style.marginLeft) || 0) +
+      (Number.parseFloat(style.marginRight) || 0);
+  }
+  return Math.ceil(room);
+}
+
 // By tag, not `instanceof`: a field in another window is of that window's realm.
 function selectText(field: HTMLElement | null | undefined) {
   if (
@@ -54,7 +73,11 @@ export interface ToolbarSearchProps {
   placeholder?: string;
   /** The field's name, and its icon's. */
   label?: string;
-  /** The narrowest the field gets before it gives way to the icon. */
+  /**
+   * The narrowest the field gets before it gives way to the icon, with a
+   * mouse. Under a finger, buttons in the field add their hit room to it and
+   * to `maxWidth`.
+   */
   minWidth?: number;
   /** The widest the field gets. */
   maxWidth?: number;
@@ -114,6 +137,8 @@ export function ToolbarSearch({
   const focusIcon = React.useRef(false);
   /** The clear button had the focus, and goes when the field empties. */
   const clearFocused = React.useRef(false);
+  /** The field's buttons' hit room as last read, which widens it under a finger. */
+  const [room, setRoom] = React.useState(0);
   const unit = useToolbarUnit({
     meta: {
       priority: priority ?? "pin",
@@ -122,7 +147,7 @@ export function ToolbarSearch({
       active: !empty,
     },
     measure: (_view, el) => ({
-      width: minWidth,
+      width: minWidth + roomNow(),
       iconWidth:
         collapse === "icon" && empty && !pinned && probe.current
           ? outerWidth(probe.current)
@@ -135,10 +160,16 @@ export function ToolbarSearch({
     }),
   });
   const store = unit.internal?.store;
+  const roomNow = () => (store?.coarse ? hitRoom(field.current) : 0);
   const size = unit.internal?.size ?? "default";
   const takeover = React.useSyncExternalStore(
     store?.subscribe ?? noSubscribe,
     () => store?.result.takeover ?? false,
+    () => false,
+  );
+  const coarse = React.useSyncExternalStore(
+    store?.subscribe ?? noSubscribe,
+    () => store?.coarse ?? false,
     () => false,
   );
   const holding = takeover && pinned;
@@ -186,6 +217,13 @@ export function ToolbarSearch({
       }
     }
     if (icon.current) lastIcon.current = icon.current;
+  });
+
+  // Read after every render; subscribing to `coarse` renders one as the
+  // pointer changes.
+  React.useLayoutEffect(() => {
+    const next = coarse ? roomNow() : 0;
+    if (next !== room) setRoom(next);
   });
 
   const open = () => {
@@ -309,11 +347,19 @@ export function ToolbarSearch({
             ? undefined
             : holding
               ? { flex: "1 1 auto" }
-              : { flex: `0 1 ${maxWidth}px`, minWidth, maxWidth }
+              : {
+                  flex: `0 1 ${maxWidth + room}px`,
+                  minWidth: minWidth + room,
+                  maxWidth: maxWidth + room,
+                }
         }
         onBlur={(event) => {
           const to = event.relatedTarget;
           if (isNode(to) && event.currentTarget.contains(to)) return;
+          // A menu or popover a part of the field opened stands outside it,
+          // and takes the focus: the field keeps its room until it closes.
+          if (event.currentTarget.querySelector('[aria-expanded="true"]'))
+            return;
           // Left empty, it gives its room back; with a query it keeps it.
           if (pinned && empty) {
             setPinned(false);

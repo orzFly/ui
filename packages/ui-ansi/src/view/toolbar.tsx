@@ -1,4 +1,11 @@
+import { Badge } from "@orz/ui/components/badge";
 import { BUTTON_IN_FIELD, Button } from "@orz/ui/components/button";
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuTrigger,
+} from "@orz/ui/components/dropdown-menu";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { CommandTooltip, useToolbar } from "@orz/ui/components/toolbar";
 import { cn } from "@orz/ui/lib/utils";
@@ -9,6 +16,7 @@ import {
   ListFilterIcon,
   RegexIcon,
   SearchIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react";
 import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
 import type { LevelCounts } from "../parse/level-tracker.ts";
@@ -206,8 +214,15 @@ export function SearchBox({
     }
   };
   const invalid = counter.error !== null && query !== "";
-  const size = useToolbar()?.size ?? "default";
+  const toolbar = useToolbar();
+  const size = toolbar?.size ?? "default";
   const inBox = cn(BUTTON_IN_FIELD, size === "xs" && IN_XS_BOX);
+  // Holding a phone's bar, the box is as wide as the screen and no wider:
+  // the modes, set once a search, give their room to the query and go into
+  // one menu, while the steps a search is gone through stay at hand.
+  const gathered = !!toolbar?.searchTakeover && !!toolbar.coarsePointer;
+  const modesOn = [caseSensitive, regex, onlyMatching].filter(Boolean).length;
+  const mode = cn(inBox, gathered && "hidden");
   return (
     <div
       data-slot="ansi-search"
@@ -274,7 +289,7 @@ export function SearchBox({
         label="Match case"
         pressed={caseSensitive}
         onPressed={onCaseSensitive}
-        className={inBox}
+        className={mode}
       >
         <CaseSensitiveIcon />
       </Toggle>
@@ -282,7 +297,7 @@ export function SearchBox({
         label="Regular expression"
         pressed={regex}
         onPressed={onRegex}
-        className={inBox}
+        className={mode}
       >
         <RegexIcon />
       </Toggle>
@@ -290,10 +305,60 @@ export function SearchBox({
         label="Only matching lines"
         pressed={onlyMatching}
         onPressed={onOnlyMatching}
-        className={inBox}
+        className={mode}
       >
         <ListFilterIcon />
       </Toggle>
+      {gathered && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <CommandTooltip enabled text="Search options">
+              <Button
+                size="icon-xs"
+                variant="ghost"
+                aria-label={
+                  modesOn > 0
+                    ? `Search options (${modesOn} on)`
+                    : "Search options"
+                }
+                // Beside a count it is as wide as it holds, as the ⋯ is.
+                className={cn(
+                  inBox,
+                  modesOn > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto",
+                )}
+              >
+                <SlidersHorizontalIcon />
+                {modesOn > 0 && (
+                  <Badge
+                    variant="marker"
+                    aria-hidden
+                    className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums raymond:h-3.5"
+                  >
+                    {modesOn}
+                  </Badge>
+                )}
+              </Button>
+            </CommandTooltip>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label="Search options">
+            <DropdownMenuCheckboxItem
+              checked={caseSensitive}
+              onCheckedChange={onCaseSensitive}
+            >
+              Match case
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem checked={regex} onCheckedChange={onRegex}>
+              Regular expression
+            </DropdownMenuCheckboxItem>
+            <DropdownMenuCheckboxItem
+              checked={onlyMatching}
+              onCheckedChange={onOnlyMatching}
+            >
+              Only matching lines
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 }
