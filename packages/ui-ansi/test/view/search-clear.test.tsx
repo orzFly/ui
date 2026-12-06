@@ -1,11 +1,5 @@
-import {
-  act,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import { AnsiView } from "../../src/view/ansi-view.tsx";
 import { LOG_SAMPLE } from "../parse/log-sample.ts";
@@ -17,24 +11,7 @@ let layout: ReturnType<typeof stubToolbarLayout>;
 beforeEach(() => {
   layout = stubToolbarLayout(1000);
 });
-afterEach(() => {
-  layout.restore();
-  vi.unstubAllGlobals();
-});
-
-/**
- * A screen at least `md` wide, so a menu opens floating rather than as a
- * sheet, which happy-dom lays out as nothing: this is a tablet, whose pane
- * is narrow while its window is not.
- */
-function stubWideScreen() {
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("min-width"),
-    media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
-  }));
-}
+afterEach(() => layout.restore());
 
 /** The log in a bar of the given width, under the given pointer. */
 function renderLog(pointer: "fine" | "coarse", width = 1000) {
@@ -53,15 +30,6 @@ const classesOf = (el: Element) => el.className.split(/\s+/);
 
 function type(query: string) {
   fireEvent.change(field(), { target: { value: query } });
-}
-
-/** Opens the search from its glass, which on a narrow bar hands it the bar. */
-async function open() {
-  await settle();
-  const glass = button("Search log");
-  if (glass) fireEvent.click(glass);
-  await settle();
-  await settle();
 }
 
 describe("the log search's clear button", () => {

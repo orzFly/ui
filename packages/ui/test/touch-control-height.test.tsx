@@ -63,13 +63,11 @@ describe.each(STYLES)("on touch under %s", (style) => {
     "every size of the %s button is as tall, an icon one square",
     (variant) => {
       render(
-        <>
-          {[...SIZES, ...ICON_SIZES].map((size) => (
-            <Button key={size} variant={variant} size={size}>
-              {size}
-            </Button>
-          ))}
-        </>,
+        [...SIZES, ...ICON_SIZES].map((size) => (
+          <Button key={size} variant={variant} size={size}>
+            {size}
+          </Button>
+        )),
       );
       for (const button of screen.getAllByRole("button")) {
         expect(box(button, style, coarse).height).toBe(field);

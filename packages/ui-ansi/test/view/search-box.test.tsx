@@ -46,14 +46,8 @@ function renderLog(pointer: "fine" | "coarse", width = 1000) {
   );
 }
 
-const field = () =>
-  screen.getByRole("searchbox", { name: "Search log" }) as HTMLInputElement;
 const button = (name: string) => screen.queryByRole("button", { name });
 const classesOf = (el: Element) => el.className.split(/\s+/);
-
-function type(query: string) {
-  fireEvent.change(field(), { target: { value: query } });
-}
 
 /** Opens the search from its glass, which on a narrow bar hands it the bar. */
 async function open() {
