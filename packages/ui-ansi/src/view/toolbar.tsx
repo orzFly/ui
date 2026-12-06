@@ -17,8 +17,14 @@ import {
   RegexIcon,
   SearchIcon,
   SlidersHorizontalIcon,
+  XIcon,
 } from "lucide-react";
-import type { KeyboardEvent, MouseEvent, ReactNode } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  useRef,
+} from "react";
 import type { LevelCounts } from "../parse/level-tracker.ts";
 import { LEVELS, type LogLevel } from "../parse/levels.ts";
 import { MATCH_CAP } from "./search.ts";
@@ -214,6 +220,7 @@ export function SearchBox({
     }
   };
   const invalid = counter.error !== null && query !== "";
+  const field = useRef<HTMLInputElement>(null);
   const toolbar = useToolbar();
   const size = toolbar?.size ?? "default";
   const inBox = cn(BUTTON_IN_FIELD, size === "xs" && IN_XS_BOX);
@@ -239,21 +246,49 @@ export function SearchBox({
         aria-hidden
         className="size-3 shrink-0 text-muted-foreground"
       />
-      <input
-        type="search"
-        aria-label="Search log"
-        placeholder="Search"
-        aria-invalid={invalid || undefined}
-        value={query}
-        onChange={(event) => onQuery(event.target.value)}
-        onKeyDown={onKeyDown}
-        // The browser's own placeholder, the text at half strength, reads
-        // below 4.5:1 on a title bar's field; a field's muted grey does not.
-        // Under a finger a field's 16px, which iOS Safari needs not to zoom
-        // the page on focus; with a mouse the bar's own size, which 16px
-        // would overfill in an `xs` box.
-        className="h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base"
-      />
+      {/* The clear button lies over the field's end, so it takes none of
+          the room the query is read in. */}
+      <div className="relative flex min-w-0 flex-auto items-center">
+        <input
+          ref={field}
+          type="search"
+          aria-label="Search log"
+          placeholder="Search"
+          aria-invalid={invalid || undefined}
+          value={query}
+          onChange={(event) => onQuery(event.target.value)}
+          onKeyDown={onKeyDown}
+          // The browser's own placeholder, the text at half strength, reads
+          // below 4.5:1 on a title bar's field; a field's muted grey does
+          // not. Its own clear button would be drawn in the browser's
+          // colours, or not at all; the box draws the library's, as
+          // ToolbarSearch does. Under a finger a field's 16px, which iOS
+          // Safari needs not to zoom the page on focus; with a mouse the
+          // bar's own size, which 16px would overfill in an `xs` box.
+          className={cn(
+            "h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base [&::-webkit-search-cancel-button]:appearance-none",
+            query !== "" && "pe-5",
+          )}
+        />
+        {query !== "" && (
+          <CommandTooltip enabled text="Clear">
+            <Button
+              size="icon-xs"
+              variant="ghost"
+              aria-label="Clear"
+              className={cn(inBox, "absolute end-0 mx-0")}
+              // The field keeps the focus, and the keyboard with it.
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                onQuery("");
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
+              <XIcon />
+            </Button>
+          </CommandTooltip>
+        )}
+      </div>
       <span
         aria-live="polite"
         className={cn(

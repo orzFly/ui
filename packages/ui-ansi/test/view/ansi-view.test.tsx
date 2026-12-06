@@ -859,9 +859,9 @@ describe("AnsiView chrome details", () => {
 
   it("search box draws a field's edge and rings while its input has focus", () => {
     render(<AnsiView chrome="file" filename="a.log" text="x" />);
-    const box = screen.getByRole("searchbox", { name: "Search log" })
-      .parentElement as HTMLElement;
-    expect(box.dataset.slot).toBe("ansi-search");
+    const box = screen
+      .getByRole("searchbox", { name: "Search log" })
+      .closest("[data-slot=ansi-search]") as HTMLElement;
     expect(box.className).toContain("border-input");
     // Not focus-within: a toggle inside rings itself.
     expect(box.className).toContain("has-[input:focus-visible]:focus-ring");

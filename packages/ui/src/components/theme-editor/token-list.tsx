@@ -8,11 +8,11 @@ import {
   type Tokens,
   tagFill,
 } from "@orz/themes";
-import { ChevronRightIcon, RotateCcwIcon } from "lucide-react";
-import { type Dispatch, useId, useState } from "react";
+import { ChevronRightIcon, RotateCcwIcon, XIcon } from "lucide-react";
+import { type Dispatch, useId, useRef, useState } from "react";
 import { contrastRatio, formatColor, parseColor } from "../../lib/color.ts";
 import { cn } from "../../lib/utils.ts";
-import { Button } from "../button.tsx";
+import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { ColorPickerPopover } from "../color-picker.tsx";
 import { MatchedText, matchText } from "../filter-menu.tsx";
 import { Input } from "../input.tsx";
@@ -175,6 +175,7 @@ function TokenListView<N extends string>({
 }: ViewProps<N>) {
   const id = useId();
   const [query, setQuery] = useState("");
+  const field = useRef<HTMLInputElement>(null);
   const [onlyOverridden, setOnlyOverridden] = useState(false);
   const [ownOpen, setOwnOpen] = useState<Record<string, boolean>>({});
   const opened = controlledOpen ?? ownOpen;
@@ -364,18 +365,47 @@ function TokenListView<N extends string>({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center gap-3">
-        <Input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && query !== "") setQuery("");
-          }}
-          data-keeps-escape={query !== "" ? "" : undefined}
-          placeholder="Find a colour…"
-          aria-label="Find a colour"
-          className="flex-1"
-        />
+        {/* The browser draws its own clear button for a search field, in its
+            own colours or not at all; this one is the library's, laid over
+            the field's end so it takes none of the room the query is read
+            in. */}
+        <div className="relative flex min-w-0 flex-1 items-center">
+          <Input
+            ref={field}
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape" && query !== "") setQuery("");
+            }}
+            data-keeps-escape={query !== "" ? "" : undefined}
+            placeholder="Find a colour…"
+            aria-label="Find a colour"
+            className={cn(
+              "w-full [&::-webkit-search-cancel-button]:appearance-none",
+              query !== "" && "pe-8",
+            )}
+          />
+          {query !== "" && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-xs"
+              aria-label="Clear"
+              className={cn(
+                BUTTON_IN_FIELD,
+                "absolute end-1 mx-0 [&_svg]:translate-y-(--sunken-centre)",
+              )}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => {
+                setQuery("");
+                field.current?.focus({ preventScroll: true });
+              }}
+            >
+              <XIcon />
+            </Button>
+          )}
+        </div>
         {showState && (
           <div className="flex shrink-0 items-center gap-1.5">
             <Switch

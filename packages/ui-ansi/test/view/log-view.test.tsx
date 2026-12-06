@@ -64,7 +64,9 @@ const searchBox = () =>
   screen.getByRole("searchbox", { name: "Search log" }) as HTMLInputElement;
 
 const counter = () =>
-  searchBox().parentElement?.querySelector("[aria-live]") as HTMLElement;
+  searchBox()
+    .closest("[data-slot=ansi-search]")
+    ?.querySelector("[aria-live]") as HTMLElement;
 
 function type(query: string) {
   fireEvent.change(searchBox(), { target: { value: query } });
