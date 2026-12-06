@@ -266,7 +266,7 @@ export function SearchBox({
           // Safari needs not to zoom the page on focus; with a mouse the
           // bar's own size, which 16px would overfill in an `xs` box.
           className={cn(
-            "h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base [&::-webkit-search-cancel-button]:appearance-none",
+            "h-full w-36 min-w-0 flex-auto bg-transparent px-1 font-mono text-foreground outline-none placeholder:text-muted-foreground aria-invalid:text-destructive touch:text-base [&::-webkit-search-cancel-button]:hidden",
             query !== "" && "pe-5",
           )}
         />

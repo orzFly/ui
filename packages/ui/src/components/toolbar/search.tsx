@@ -293,7 +293,7 @@ export function ToolbarSearch({
         // typed is in ink on a bar that rests its commands in quiet ink (a
         // dialog's title bar, a block's header).
         className={cn(
-          "ps-8 text-foreground [&::-webkit-search-cancel-button]:appearance-none",
+          "ps-8 text-foreground [&::-webkit-search-cancel-button]:hidden",
           // The bar's size, as its commands are; touch keeps a field's own.
           size === "sm" && "h-control-sm",
           // A field's 16px below `md` would overfill an `xs` box, and only a
