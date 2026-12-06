@@ -408,6 +408,11 @@ describe("room on touch", () => {
     for (const id of ["text", "select", "button", "link-button"]) {
       const cell = screen.getByTestId(id);
       expect(classesOf(cell), id).toContain(CONTROL_ROW);
+      // On touch a control stands a field's height, which the row's own
+      // height holds only with no padding above and below it.
+      expect(classesOf(cell), id).toContain(
+        CONTROL_ROW.replace(":h-touch", ":py-0"),
+      );
       expect(cell.matches(`:has(${has})`), id).toBe(id !== "text");
     }
   });
