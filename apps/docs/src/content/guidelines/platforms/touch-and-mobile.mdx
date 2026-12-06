@@ -136,6 +136,11 @@ A control you build yourself takes the same room the same way:
 - A button inside a field's own box, as a search's clear button is, keeps an `xs` button's size,
   which the field holds inside its border: give it `BUTTON_IN_FIELD` from
   `@orz/ui/components/button` after its size.
+- Width measured for a mouse is not width for a finger, because those buttons grow: a
+  `NumberInput`'s two step buttons stand side by side at a touch target each. So the field asks
+  for room to read its own range in and takes the rest from the width it was given; write the
+  width a mouse needs and leave the finger to the component, rather than a `touch:` width of
+  your own.
 - Anything else that changes for a finger, such as a keyboard shortcut hint, uses `touch:` too, not
   Tailwind's `pointer-coarse:`, which no `data-pointer` reaches.
 - Tools that hover reveals hide only under `can-hover:`, which holds where the primary pointer can

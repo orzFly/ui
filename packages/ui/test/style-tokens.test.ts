@@ -34,6 +34,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
+    file: "ui/src/components/number-input.tsx",
+    utility: "touch:min-w-[calc(var(--value-room)+2*var(--value-pad))]",
+    reason:
+      "room to read the value in, measured in its own text; it stands under touch only because the step buttons take a touch target each there",
+  },
+  {
     file: "ui/src/components/color-picker.tsx",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)]",
     reason:

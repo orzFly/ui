@@ -73,12 +73,7 @@ export const Settings: Story = {
       </Field>
       <Separator purpose="row" />
       <Field {...args} label="Font size" className="py-2">
-        <NumberInput
-          min={11}
-          max={20}
-          defaultValue={13}
-          className="w-20 touch:w-32"
-        />
+        <NumberInput min={11} max={20} defaultValue={13} className="w-20" />
       </Field>
       <Separator purpose="row" />
       <Field {...args} label="New files open as" className="py-2">
@@ -158,7 +153,7 @@ export const FunctionChildren: Story = {
   {(control) => (
     <div className="flex items-center gap-3">
       <Slider aria-label="Traffic" defaultValue={[25]} className="flex-1" />
-      <NumberInput {...control} defaultValue={25} className="w-20 touch:w-32" />
+      <NumberInput {...control} defaultValue={25} className="w-20" />
       <span className="text-muted-foreground text-ui">%</span>
     </div>
   )}
@@ -180,7 +175,7 @@ export const FunctionChildren: Story = {
             {...control}
             defaultValue={25}
             step={5}
-            className="w-20 touch:w-32"
+            className="w-20"
           />
           <span className="text-muted-foreground text-ui">%</span>
         </div>

@@ -210,7 +210,7 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
                 value={prefs.fontSize}
                 onValueChange={(fontSize) => onChange({ fontSize })}
                 aria-describedby="settings-font-size-unit"
-                className="w-20 touch:w-32"
+                className="w-20"
               />
               <span
                 id="settings-font-size-unit"

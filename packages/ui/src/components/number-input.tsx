@@ -35,6 +35,33 @@ function parseTyped(text: string) {
   );
 }
 
+/** Three digits: what a range with no end to it is taken to reach. */
+const OPEN_DIGITS = 3;
+
+/**
+ * The longest text the range can put in the field. Under a finger the step
+ * buttons stand side by side at a touch target each, three times the column
+ * they make under a mouse, and they take the room out of the field: a width
+ * the caller measured for a mouse leaves nothing to read the value in. So the
+ * field asks for this much of its own, and a caller's wider width still wins.
+ */
+function widestValue(
+  min: number | undefined,
+  max: number | undefined,
+  step: number,
+) {
+  const decimals = Math.max(decimalsOf(step), decimalsOf(min ?? 0));
+  const point = decimals > 0 ? `.${"0".repeat(decimals)}` : "";
+  const open = (sign: string) => `${sign}${"0".repeat(OPEN_DIGITS)}${point}`;
+  const ends = [
+    min === undefined ? open("-") : min.toFixed(decimals),
+    max === undefined
+      ? open(min !== undefined && min < 0 ? "-" : "")
+      : max.toFixed(decimals),
+  ];
+  return ends.reduce((a, b) => (b.length > a.length ? b : a));
+}
+
 /**
  * A number typed or stepped, with step buttons on its trailing edge: a count,
  * a port, a font size. The arrow keys step it, Page Up and Page Down step it
@@ -193,12 +220,21 @@ function NumberInput({
   return (
     <div
       data-slot="number-input"
+      // The field asks for this much text; `min-w-min` under a finger then
+      // adds the buttons, the border and the margins round it, so only the
+      // field's own padding is written twice, as `--value-pad`.
+      style={
+        {
+          "--value-room": `${widestValue(min, max, step).length}ch`,
+        } as React.CSSProperties
+      }
       // Under raymond the field is sunken on the window colour, as Input's,
       // with the up-down control inside its bevel; its focus rectangle goes
       // round the text alone.
       className={cn(
         "flex h-control w-full min-w-0 overflow-hidden rounded-control border border-input bg-field text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 touch:h-field-touch touch:text-base",
-        "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken raymond:has-[input:focus-visible]:outline-none raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100",
+        "[--value-pad:--spacing(2.5)] touch:min-w-min",
+        "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken raymond:has-[input:focus-visible]:outline-none raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100 raymond:[--value-pad:--spacing(0.5)]",
         className,
       )}
     >
@@ -246,7 +282,7 @@ function NumberInput({
           if (text !== null) set(current());
           onBlur?.(event);
         }}
-        className="min-w-0 flex-1 bg-transparent px-2.5 py-1 tabular-nums outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed raymond:mx-0.5 raymond:my-0.75 raymond:px-0.5 raymond:py-0 raymond:focus-visible:focus-ring raymond:focus-visible:[--focus-offset:0px] raymond:disabled:text-(--3d-shadow)"
+        className="w-0 min-w-0 flex-1 bg-transparent px-(--value-pad) py-1 tabular-nums outline-none touch:min-w-[calc(var(--value-room)+2*var(--value-pad))] placeholder:text-muted-foreground disabled:cursor-not-allowed raymond:mx-0.5 raymond:my-0.75 raymond:py-0 raymond:focus-visible:focus-ring raymond:focus-visible:[--focus-offset:0px] raymond:disabled:text-(--3d-shadow)"
         {...props}
       />
       <div

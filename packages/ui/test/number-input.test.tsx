@@ -204,4 +204,57 @@ describe("NumberInput", () => {
     fireEvent.keyDown(field(), { key: "ArrowUp" });
     expect(onValueChange).not.toHaveBeenCalled();
   });
+  // Under a finger the two step buttons stand side by side at a touch target
+  // each, three times the column they make under a mouse, and they take the
+  // room out of a width the caller measured for a mouse: UI-480, where a
+  // `w-20` font-size field was left 20px of typing room, and 4px under
+  // raymond. So the field asks for room enough to read its own range in, and
+  // `min-w-min` adds the buttons and the border round it. happy-dom lays
+  // nothing out, so what is held here is the asking.
+  const room = () =>
+    (
+      document.querySelector("[data-slot=number-input]") as HTMLElement
+    ).style.getPropertyValue("--value-room");
+
+  it("asks for room enough to read the longest value its range reaches", () => {
+    const { unmount } = render(
+      <NumberInput aria-label="Count" min={0} max={30} />,
+    );
+    expect(room()).toBe("2ch");
+    unmount();
+    render(<NumberInput aria-label="Port" min={0} max={65535} />);
+    expect(room()).toBe("5ch");
+  });
+
+  it("counts a decimal point, its places and a minus sign as room too", () => {
+    const { unmount } = render(
+      <NumberInput aria-label="Speed" min={0.25} max={4} step={0.25} />,
+    );
+    expect(room()).toBe("4ch");
+    unmount();
+    render(<NumberInput aria-label="Offset" min={-120} max={12} />);
+    expect(room()).toBe("4ch");
+  });
+
+  it("takes an end left open as three digits, with a sign below zero", () => {
+    const { unmount } = render(<NumberInput aria-label="Count" min={0} />);
+    expect(room()).toBe("3ch");
+    unmount();
+    render(<NumberInput aria-label="Offset" />);
+    expect(room()).toBe("4ch");
+  });
+
+  it("asks for it only under a finger, and lets a wider caller through", () => {
+    const { container } = render(
+      <NumberInput aria-label="Count" min={0} max={30} className="w-32" />,
+    );
+    const box = container.querySelector(
+      "[data-slot=number-input]",
+    ) as HTMLElement;
+    expect(box.className).toContain("touch:min-w-min");
+    expect(box.className).toContain("w-32");
+    expect(field().className).toContain(
+      "touch:min-w-[calc(var(--value-room)+2*var(--value-pad))]",
+    );
+  });
 });

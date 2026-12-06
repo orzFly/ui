@@ -229,7 +229,7 @@ export function Overview({
                   step={5}
                   value={plan.rollout}
                   onValueChange={(rollout) => onChange({ rollout })}
-                  className="w-20 touch:w-32"
+                  className="w-20"
                 />
                 <span className="text-muted-foreground text-ui">%</span>
               </div>
@@ -246,7 +246,7 @@ export function Overview({
                   max={120}
                   value={plan.bake}
                   onValueChange={(bake) => onChange({ bake })}
-                  className="w-20 touch:w-32"
+                  className="w-20"
                 />
                 <span className="text-muted-foreground text-ui">min</span>
               </div>
