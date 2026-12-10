@@ -48,3 +48,15 @@ export function tagInk(
     ? hue
     : `color-mix(in oklab, ${hue}, var(--tag-gray) ${grayShare}%)`;
 }
+
+/**
+ * The CSS colour a tag of `color` is drawn in: `tagInk`'s, or with `exact` a value as it is once
+ * it parses; a name from `TAG_COLORS` is the theme's either way.
+ */
+export function tagInkOf(
+  color: TagColor | (string & {}) | undefined,
+  exact: boolean,
+): string | undefined {
+  if (!exact || color === undefined || isTagColor(color)) return tagInk(color);
+  return parseColor(color) === null ? undefined : color;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { autoTagColor, tagInk } from "../src/lib/tag-color.ts";
+import { autoTagColor, tagInk, tagInkOf } from "../src/lib/tag-color.ts";
 
 describe("autoTagColor", () => {
   // Pinned: the hash and the order of the colours are what every app's tags
@@ -76,5 +76,23 @@ describe("tagInk", () => {
     expect(tagInk(undefined)).toBeUndefined();
     expect(tagInk("var(--x)")).toBeUndefined();
     expect(tagInk("nope")).toBeUndefined();
+  });
+});
+
+describe("tagInkOf", () => {
+  it("is tagInk's without exact", () => {
+    for (const color of ["red", "#d73a4a", "nope", undefined])
+      expect(tagInkOf(color, false)).toBe(tagInk(color));
+  });
+
+  it("keeps a value as it is with exact, once it parses", () => {
+    expect(tagInkOf("#d73a4a", true)).toBe("#d73a4a");
+    expect(tagInkOf("oklch(0.6 0.15 255)", true)).toBe("oklch(0.6 0.15 255)");
+    expect(tagInkOf("nope", true)).toBeUndefined();
+    expect(tagInkOf(undefined, true)).toBeUndefined();
+  });
+
+  it("draws a name as the theme's, exact or not", () => {
+    expect(tagInkOf("green", true)).toBe("var(--tag-green)");
   });
 });

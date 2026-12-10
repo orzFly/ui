@@ -3,8 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ClassValue } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
-import { parseColor } from "../lib/color.ts";
-import { autoTagColor, tagInk } from "../lib/tag-color.ts";
+import { autoTagColor, tagInkOf } from "../lib/tag-color.ts";
 import { cn } from "../lib/utils.ts";
 
 // Under raymond a badge that is not filled is a static edge, Windows 2000's
@@ -150,17 +149,6 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
       }
   );
 
-// The colour a tag is drawn in: from the theme's tag colours, or with `exact`
-// a value as it is, once it parses as a colour.
-function inkOf(
-  color: TagColor | (string & {}) | undefined,
-  exact: boolean,
-): string | undefined {
-  if (!exact || color === undefined) return tagInk(color);
-  if ((TAG_COLORS as readonly string[]).includes(color)) return tagInk(color);
-  return parseColor(color) === null ? undefined : color;
-}
-
 /**
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
@@ -179,7 +167,9 @@ function Badge({
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : "span";
   const ink =
-    variant === "marker" || variant === "dot" ? inkOf(color, exact) : undefined;
+    variant === "marker" || variant === "dot"
+      ? tagInkOf(color, exact)
+      : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
   const status =
     variant === "default" || variant == null ? intent : ALIAS[variant];
