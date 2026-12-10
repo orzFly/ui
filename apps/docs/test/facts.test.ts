@@ -126,6 +126,27 @@ describe("typography", () => {
     }
   });
 
+  it("sets a figure in the prose scale's third heading, bold and in tabular figures", () => {
+    const value = classOf(
+      "description-list.tsx",
+      "group-data-[purpose=figures]/dl:text-heading-3",
+    ).split(" ");
+    expect(value).toEqual(
+      expect.arrayContaining(
+        ["text-heading-3", "font-bold", "tabular-nums"].map(
+          (utility) => `group-data-[purpose=figures]/dl:${utility}`,
+        ),
+      ),
+    );
+    expect(
+      read(
+        "apps/docs/src/content/guidelines/foundations/typography.mdx",
+      ).replace(/\s+/g, " "),
+    ).toContain(
+      'A figure read at a glance, a `DescriptionList` with `purpose="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
+    );
+  });
+
   it("sets a Badge in text-ui-xs", () => {
     expect(classOf("badge.tsx", "group/badge").split(" ")).toContain(
       "text-ui-xs",

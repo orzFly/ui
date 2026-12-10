@@ -429,7 +429,7 @@ The prose scale, its headings set in semibold, and tight (`tracking-tight`) wher
 - **Heading 1** (600, 30px, 36px, -0.025em): a page's title.
 - **Heading 1 wide** (600, 36px, 40px, -0.025em): a page's title from `md`.
 - **Heading 2** (600, 24px, 32px, -0.025em): a page's sections.
-- **Heading 3** (600, 18px, 28px): a section's parts on a page, tight there as the headings above it; in an app, the heading over what is being read, such as a mail's subject.
+- **Heading 3** (600, 18px, 28px): a section's parts on a page, tight there as the headings above it; in an app, the heading a page or a pane opens with, such as a mail's subject; and, in bold, a figure read at a glance (`DescriptionList purpose="figures"`).
 - **Lead** (400, 18px, 28px): a page's lede under its title, in quiet ink.
 - **Prose** (400, 16px, 24px): running text, and a link card's title. A paragraph opens its lines to 28px (`leading-prose`), and a column of prose stops at 37em (`max-w-prose`), about 75 characters: in em, since the face's slashed zero, which a `ch` measures, is wider than its letters.
 - **Prose small** (400, 14px, 20px): what is secondary in prose: a link card's description, on 24px lines (`leading-prose-sm`), a table in a document, a page's contents beside it.

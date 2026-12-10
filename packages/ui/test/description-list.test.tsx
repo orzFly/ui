@@ -51,6 +51,35 @@ describe("DescriptionList", () => {
     );
   });
 
+  // A figure is the item, term over value: the pair is a box of its own, and
+  // the value is set large in the type a style redraws, not Tailwind's steps.
+  it("stacks a figure's term over its value, the value large", () => {
+    const { container } = render(
+      <DescriptionList purpose="figures">
+        <DescriptionItem term="Open">38</DescriptionItem>
+        <DescriptionItem term="Closed this week">112</DescriptionItem>
+      </DescriptionList>,
+    );
+    const dl = container.querySelector("dl");
+    expect(dl?.getAttribute("data-purpose")).toBe("figures");
+    expect(classesOf(dl)).toEqual(
+      expect.arrayContaining(["flex", "flex-wrap"]),
+    );
+    expect(classesOf(dl)).not.toContain("grid");
+    const item = dl?.querySelector("dt")?.parentElement;
+    expect(classesOf(item)).toContain("group-data-[purpose=figures]/dl:grid");
+    expect(classesOf(dl?.querySelector("dt"))).toContain(
+      "group-data-[purpose=figures]/dl:text-muted-foreground",
+    );
+    expect(classesOf(dl?.querySelector("dd"))).toEqual(
+      expect.arrayContaining([
+        "group-data-[purpose=figures]/dl:text-heading-3",
+        "group-data-[purpose=figures]/dl:font-bold",
+        "group-data-[purpose=figures]/dl:tabular-nums",
+      ]),
+    );
+  });
+
   // What a key does takes the list's colour, so a list of keys turned off
   // mutes as a whole; only a fact's term is quiet of its own.
   it("quiets a fact's term only", () => {

@@ -500,7 +500,7 @@
       },
       "heading-3": {
         "displayName": "Heading 3",
-        "purpose": "A section's parts on a page, tight there as the headings above it; in an app, the heading over what is being read, such as a mail's subject."
+        "purpose": "A section's parts on a page, tight there as the headings above it; in an app, the heading a page or a pane opens with, such as a mail's subject; and, in bold, a figure read at a glance (`DescriptionList purpose=\"figures\"`)."
       },
       "prose-lg": {
         "displayName": "Lead",

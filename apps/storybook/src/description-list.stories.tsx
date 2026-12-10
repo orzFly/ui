@@ -63,6 +63,18 @@ export const Keys: Story = {
   ),
 };
 
+/** Numbers read at a glance, each large under its term, side by side. */
+export const Figures: Story = {
+  args: { purpose: "figures" },
+  render: (args) => (
+    <DescriptionList {...args}>
+      <DescriptionItem term="Open">38</DescriptionItem>
+      <DescriptionItem term="Closed this week">112</DescriptionItem>
+      <DescriptionItem term="Oldest open">41 days</DescriptionItem>
+    </DescriptionList>
+  ),
+};
+
 /** A value that is a control takes its term as its label. */
 export const WithControls: Story = {
   render: (args) => (
