@@ -39,22 +39,27 @@ colors:
   tag-gray: "#5f5f5e"
 typography:
   title:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.9375rem"
     fontWeight: 500
     lineHeight: "1.375rem"
   body:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.8125rem"
     fontWeight: 400
     lineHeight: "1.25rem"
+  body-medium:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "0.8125rem"
+    fontWeight: 500
+    lineHeight: "1.25rem"
   body-sm:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.75rem"
     fontWeight: 400
     lineHeight: "1.125rem"
   module-title:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.75rem"
     fontWeight: 600
     lineHeight: "1.125rem"
@@ -64,7 +69,7 @@ typography:
     fontWeight: 600
     lineHeight: "1.125rem"
   label:
-    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
     fontSize: "0.6875rem"
     fontWeight: 500
     lineHeight: "1rem"
@@ -72,6 +77,61 @@ typography:
     fontFamily: "OpenMono, ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
     fontSize: "0.75rem"
     fontWeight: 400
+  display:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "2.25rem"
+    fontWeight: 600
+    lineHeight: "2.5rem"
+    letterSpacing: "-0.025em"
+  display-wide:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "3rem"
+    fontWeight: 600
+    lineHeight: 1
+    letterSpacing: "-0.025em"
+  heading-1:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "1.875rem"
+    fontWeight: 600
+    lineHeight: "2.25rem"
+    letterSpacing: "-0.025em"
+  heading-1-wide:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "2.25rem"
+    fontWeight: 600
+    lineHeight: "2.5rem"
+    letterSpacing: "-0.025em"
+  heading-2:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "1.5rem"
+    fontWeight: 600
+    lineHeight: "2rem"
+    letterSpacing: "-0.025em"
+  heading-3:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "1.125rem"
+    fontWeight: 600
+    lineHeight: "1.75rem"
+  prose-lg:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "1.125rem"
+    fontWeight: 400
+    lineHeight: "1.75rem"
+  prose:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: "1.5rem"
+  prose-sm:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "0.875rem"
+    fontWeight: 400
+    lineHeight: "1.25rem"
+  prose-xs:
+    fontFamily: "Atkinson Hyperlegible Next UI, Noto Sans Variable, ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji"
+    fontSize: "0.75rem"
+    fontWeight: 400
+    lineHeight: "1rem"
 rounded:
   control: "0.125rem"
   chip: "0.125rem"
@@ -95,7 +155,7 @@ components:
   button-primary:
     backgroundColor: "{colors.primary}"
     textColor: "{colors.primary-foreground}"
-    typography: "{typography.body}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.control}"
     padding: "0 10px"
     height: "{spacing.control}"
@@ -213,7 +273,7 @@ components:
   tab:
     backgroundColor: "{colors.key}"
     textColor: "{colors.quiet-ink}"
-    typography: "{typography.body}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.item}"
     padding: "0 12px"
     height: "{spacing.control}"
@@ -223,7 +283,7 @@ components:
   nav-list-current:
     backgroundColor: "{colors.tint}"
     textColor: "{colors.tint-ink}"
-    typography: "{typography.body}"
+    typography: "{typography.body-medium}"
     rounded: "{rounded.item}"
     padding: "0 12px"
     height: "{spacing.row}"
@@ -346,24 +406,41 @@ A near-monochrome palette: ink on white modules over a warm grey page, a graphit
 
 ## Typography
 
-**Body Font:** Atkinson Hyperlegible Next UI, then Noto Sans Variable (with ui-sans-serif, system-ui, sans-serif)
+**Body Font:** Atkinson Hyperlegible Next UI, then Noto Sans Variable (with ui-sans-serif, system-ui, sans-serif, then the system's colour emoji)
 **Mono Font:** OpenMono (with ui-monospace, SFMono-Regular, Menlo, Consolas, monospace)
 
-**Character:** A sans drawn for legibility at small sizes, set dense; hierarchy comes from weight, not size. Atkinson Hyperlegible Next makes the letters a glance confuses differ (0 and O, I, l and 1) and is set at 105%, where it stands as tall and runs as wide as the sizes around it were measured for; the Latin it lacks (ĉ, ḍ, ŋ, IPA) is Noto Sans's, scaled and weighted into the same face, and Noto Sans draws Greek, Cyrillic and Vietnamese. OpenMono draws every symbol one cell wide and no ligatures. Both slash the zero the same way, top left to bottom right. CJK text takes its own language's face (Noto Sans SC/TC/JP/KR or Noto Sans CJK, then the system's) by `:lang()`, after the style's own Latin face.
+**Character:** A sans drawn for legibility at small sizes, set dense; in the UI scale hierarchy comes from size, weight and the quiet ink together, never from a fifth size. Atkinson Hyperlegible Next makes the letters a glance confuses differ (0 and O, I, l and 1) and is set at 105%, where it stands as tall and runs as wide as the sizes around it were measured for; the Latin it lacks (ĉ, ḍ, ŋ, IPA) is Noto Sans's, scaled and weighted into the same face, and Noto Sans draws Greek, Cyrillic, Devanagari and Vietnamese. OpenMono draws every symbol one cell wide and no ligatures. Both slash the zero the same way, top left to bottom right. CJK text takes its own language's face (Noto Sans SC/TC/JP/KR or Noto Sans CJK, then the system's) by `:lang()`, after the style's own Latin face.
+
+Two scales share the face, each a set of tokens of its own, so a style can set them apart. What a tool lays out, its controls, rows, panels and their titles, is in the UI scale (`text-ui` and its steps, `text-title`); what is read as running text, a docs page, a help topic, a mail being read, is in the prose scale (`text-prose` and its steps, `text-heading-*`, `text-display`), a step or more larger. Under raymond the UI scale is Tahoma at one size, and prose stands only a step or two above it, its headings bold, as a help topic's are.
 
 ### Hierarchy
-- **Title** (500, 15px, 22px): dialog and sheet titles.
-- **Body** (400, 13px, 20px): all control, menu, tab and running UI text.
-- **Body small** (400, 12px, 18px): table text, card headers, descriptions, small buttons, toggles and segments.
-- **Module title** (600, 12px): the card title in its header. Table heads use 600 too.
-- **Block name** (mono 600, 12px): a block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size.
-- **Label** (500, 11px, 16px): badges and counts; nothing smaller ships.
+- **Title** (500, 15px, 22px): dialog and sheet titles; a dialog's is set solid (`leading-none`) in its title bar.
+- **Body** (400, 13px, 20px): running UI text, a menu's and a list's rows, a field's value, a select's choice.
+- **Body medium** (500, 13px, 20px): a button's words, a tab, and the current place in a nav list.
+- **Body small** (400, 12px, 18px): table text, card headers, descriptions, toggles and segments; a small button's words take it at the button's 500.
+- **Module title** (600, 12px, 18px): the card title in its header. Table heads use 600 too.
+- **Block name** (mono 600, 12px, 18px): a block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size.
+- **Label** (500, 11px, 16px): a badge, a `marker` badge's count included, and nothing else; a count after a label is body small in quiet ink. Nothing smaller ships.
 - **Data** (mono, 12px): dense data a viewer draws: the hex grid, the JSON tree, a log (on 18px lines). Timestamps and a player's time take tabular numerals.
 
+The prose scale, its headings set in semibold, and tight (`tracking-tight`) where they head a page:
+- **Display** (600, 36px, 40px, -0.025em): a home page's headline.
+- **Display wide** (600, 48px, 48px, -0.025em): the same headline from `md`, where it has the page's width to itself.
+- **Heading 1** (600, 30px, 36px, -0.025em): a page's title.
+- **Heading 1 wide** (600, 36px, 40px, -0.025em): a page's title from `md`.
+- **Heading 2** (600, 24px, 32px, -0.025em): a page's sections.
+- **Heading 3** (600, 18px, 28px): a section's parts on a page, tight there as the headings above it; in an app, the heading over what is being read, such as a mail's subject.
+- **Lead** (400, 18px, 28px): a page's lede under its title, in quiet ink.
+- **Prose** (400, 16px, 24px): running text, and a link card's title. A paragraph opens its lines to 28px (`leading-prose`), and a column of prose stops at 37em (`max-w-prose`), about 75 characters: in em, since the face's slashed zero, which a `ch` measures, is wider than its letters.
+- **Prose small** (400, 14px, 20px): what is secondary in prose: a link card's description, on 24px lines (`leading-prose-sm`), a table in a document, a page's contents beside it.
+- **Prose extra small** (400, 12px, 16px): the least of it, a link card's label above its title.
+
 ### Named Rules
-**The Eleven Pixel Floor Rule.** No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.6875rem).
+**The Eleven Pixel Floor Rule.** No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.6875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.
 
 **The Sixteen Under Thumb Rule.** Text fields render at 16px under a coarse pointer and below `md`, and at 13px only with a fine pointer at `md` and up.
+
+**The Two Scales Rule.** What a tool lays out takes the UI scale and what is read as running text the prose scale, never Tailwind's own steps (`text-sm`, `text-lg`), which no style redraws. A part that stands in both takes the scale of where it stands: a `LinkCard` the prose scale at its default size and the UI scale at `size="sm"`, a `Table` the prose scale as `purpose="prose"`.
 
 ## Layout
 
@@ -501,5 +578,6 @@ The module's icon at the head of a card header, a block's header, the viewer's t
 - **Don't** let a block's name download it: **Download** is a command of its own.
 - **Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.
 - **Don't** set UI text below 11px.
+- **Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale, which a style redraws.
 - **Don't** mark selection or highlight with a fill alone.
 - **Don't** say a state with a tag colour: a red tag is not an error, and a status has its own colours and words.
