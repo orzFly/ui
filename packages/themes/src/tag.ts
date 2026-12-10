@@ -46,6 +46,23 @@ export const TAG_FILL: Readonly<Record<ColorScheme, number>> = {
   dark: 0.24,
 };
 
+/** The share of a board column's colour in its lane, mixed into the lane's ground in OKLab. */
+export const LANE_TINT: Readonly<Record<ColorScheme, number>> = {
+  light: 0.08,
+  dark: 0.11,
+};
+
+/**
+ * The share in a folded column's strip while a drag would drop there: a step past `LANE_TINT`,
+ * as far as the muted text on it keeps 4.5:1 in every built-in palette that keeps it on its own
+ * page, gruvbox's light one the first to fall past it. The ring round the strip, not its fill,
+ * is what marks the target.
+ */
+export const LANE_TARGET: Readonly<Record<ColorScheme, number>> = {
+  light: 0.11,
+  dark: 0.14,
+};
+
 /** WCAG AA for normal-size text. */
 const TEXT = 4.5;
 /** What `tagColorsOf` solves for: 4.5:1 and headroom for a value blended toward gray. */

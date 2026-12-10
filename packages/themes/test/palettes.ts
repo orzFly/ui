@@ -283,6 +283,19 @@ const EXEMPT: Record<string, Record<string, number>> = {
     "catppuccin light mocha-gray chart-3/background": 2.31,
     "prohibitorum light citrus chart-1/background": 1.32,
   },
+  // A board column's count on its lane tinted with a tag colour, the least of
+  // the nine: Catppuccin's muted text, which Latte keeps under 4.5:1 on its
+  // own page already.
+  lane: {
+    "catppuccin light default muted-foreground/background tint": 3.86,
+    "catppuccin light default muted-foreground/background target": 3.7,
+    "catppuccin light mocha-gray muted-foreground/background tint": 3.82,
+    "catppuccin light mocha-gray muted-foreground/background target": 3.66,
+    "catppuccin dark frappe muted-foreground/background tint": 4.36,
+    "catppuccin dark frappe muted-foreground/background target": 4.09,
+    "catppuccin dark frappe-gray muted-foreground/background tint": 4.37,
+    "catppuccin dark frappe-gray muted-foreground/background target": 4.08,
+  },
   // Drawn for the page, these keep 4.5:1 there; a card or popover a step
   // lighter takes a colour of them a hair under.
   syntax: {

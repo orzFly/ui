@@ -139,6 +139,8 @@ export function Tasks() {
   // Kept apart from `deleting` so the dialog keeps its wording while it fades out.
   const [confirming, setConfirming] = useState(false);
   const [creating, setCreating] = useState(false);
+  // The board's folded columns, kept across a trip to the list and back.
+  const [folded, setFolded] = useState<string[]>([]);
   const openId = useOpenTask();
   const view = useView();
   const wide = useWide();
@@ -434,6 +436,8 @@ export function Tasks() {
                     selection.clear();
                     selection.paint(ids, true);
                   }}
+                  folded={folded}
+                  onFoldedChange={setFolded}
                   onMove={move}
                 />
               ) : (

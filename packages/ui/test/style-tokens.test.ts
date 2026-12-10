@@ -67,6 +67,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
+    file: "ui/src/components/board.tsx",
+    utility: "shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
+    reason:
+      "a folded column's ring under a drag is an edge of the strip, drawn as an inset shadow so the strip keeps its size",
+  },
+  {
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
     reason:

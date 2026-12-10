@@ -1,4 +1,8 @@
-import type { Task, TaskStatus } from "@orz/fixtures/tasks.ts";
+import {
+  TASK_STATUS_COLORS,
+  type Task,
+  type TaskStatus,
+} from "@orz/fixtures/tasks.ts";
 import { Badge } from "@orz/ui/components/badge";
 import {
   Board,
@@ -30,10 +34,11 @@ import {
   labelColor,
   personOf,
   STATUSES,
+  statusLabel,
   taskKey,
 } from "./board.ts";
 import { taskHref } from "./location.ts";
-import { PersonAvatar, StatusDot } from "./parts.tsx";
+import { PersonAvatar } from "./parts.tsx";
 import { type RowActions, RowMenu } from "./task-table.tsx";
 
 /** Where a card stands, for the moves its menu offers without a drag. */
@@ -154,11 +159,15 @@ function TaskColumn({
 }) {
   const headingId = useId();
   return (
-    <BoardColumn id={column.status} aria-labelledby={headingId}>
+    <BoardColumn
+      id={column.status}
+      name={statusLabel(column.status)}
+      color={TASK_STATUS_COLORS[column.status]}
+      aria-labelledby={headingId}
+    >
       <BoardColumnHeader>
-        {/* The dot hangs to the left, so the name lines up with the cards' titles. */}
-        <BoardColumnTitle id={headingId} className="-ml-3.5">
-          <StatusDot status={column.status} />
+        <BoardColumnTitle id={headingId}>
+          {statusLabel(column.status)}
         </BoardColumnTitle>
         <BoardColumnCount>{column.tasks.length}</BoardColumnCount>
       </BoardColumnHeader>
@@ -190,7 +199,8 @@ function TaskColumn({
  * run out of room and down each on its own; on a phone a column at a time, snapped into place.
  * A card dragged to another column takes its status, and its place in the column is its place
  * in the list; ticked cards go together. A drag from a card's box across others ticks them all,
- * across columns too.
+ * across columns too. Each column wears the colour its status was given, and folds to a strip from
+ * the button at its header's end.
  */
 export function TaskBoard({
   columns,
@@ -198,6 +208,8 @@ export function TaskBoard({
   actions,
   selected,
   onSelectedChange,
+  folded,
+  onFoldedChange,
   onMove,
 }: {
   columns: readonly Column[];
@@ -205,6 +217,8 @@ export function TaskBoard({
   actions: RowActions;
   selected: readonly number[];
   onSelectedChange: (selected: number[]) => void;
+  folded: readonly string[];
+  onFoldedChange: (folded: string[]) => void;
   onMove: (move: BoardMove) => void;
 }) {
   return (
@@ -217,6 +231,8 @@ export function TaskBoard({
       }))}
       selected={selected.map(String)}
       onSelectedChange={(ids) => onSelectedChange(ids.map(Number))}
+      folded={folded}
+      onFoldedChange={onFoldedChange}
       onMove={onMove}
     >
       {columns.map((column) => (

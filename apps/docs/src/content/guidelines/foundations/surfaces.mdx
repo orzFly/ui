@@ -47,7 +47,7 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
 | Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
-| Lane | A `Board`'s `BoardColumn`, sunk to the ground's colour | A pane, which it cuts through | `BoardCard`s, raised on it |
+| Lane | A `Board`'s `BoardColumn`, sunk to the ground's colour, with a little of its stage's colour where it has one | A pane, which it cuts through | `BoardCard`s, raised on it |
 
 ## What goes inside what
 
@@ -202,8 +202,10 @@ ground's colour, so the pane reads as cut through where its lanes run, and each 
 raised in its lane: the hairline and the surface shadow, a step higher under the pointer, a box
 that can be picked up. It is the one raised box inside a surface, and it keeps the rule: the card
 stands on ground, the lane's, not on the pane. What a board card holds is text and its own
-controls, never a tile or a frame. The Tasks demo's board is one, and a task's details open as a
-pane of their own beside it ([Reordering](/guidelines/patterns/reordering/#boards)).
+controls, never a tile or a frame. A column may wear its stage's colour: a band of it along the
+lane's top, and a little of it mixed into the ground. The lane is still the ground, not a module
+with a coloured head, and its cards stand on it as on any lane. The Tasks demo's board is one, and a task's details open as a pane of their own beside it
+([Reordering](/guidelines/patterns/reordering/#boards)).
 
 ## Edges
 

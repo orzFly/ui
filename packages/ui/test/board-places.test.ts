@@ -205,6 +205,60 @@ describe("stepCards in columns with their own order", () => {
   });
 });
 
+describe("stepCards into a folded column", () => {
+  const FOLDED = new Set(["doing", "done"]);
+
+  it("lands at the folded column's top, whatever index the card holds", () => {
+    const tall = [
+      { id: "todo", items: ["a", "b", "c"] },
+      { id: "doing", items: ["d", "e", "f"] },
+    ];
+    expect(stepCards(tall, "c", ["c"], "right", FOLDED)).toEqual({
+      column: "doing",
+      index: 0,
+    });
+    expect(stepCards(BOARD, "d", ["d"], "right", FOLDED)).toEqual({
+      column: "done",
+      index: 0,
+    });
+  });
+
+  it("lands at its landsAt when it has one", () => {
+    const sorted = [
+      { id: "todo", items: ["a", "b", "c"] },
+      { id: "doing", items: ["d", "e"], landsAt: () => 2 },
+    ];
+    expect(stepCards(sorted, "a", ["a"], "right", FOLDED)).toEqual({
+      column: "doing",
+      index: 2,
+    });
+  });
+
+  it("lands a selection at its top as it does one card", () => {
+    const tall = [
+      { id: "todo", items: ["a", "b", "c"] },
+      { id: "doing", items: ["d", "e", "f"] },
+    ];
+    expect(stepCards(tall, "c", ["b", "c"], "right", FOLDED)).toEqual({
+      column: "doing",
+      index: 0,
+    });
+  });
+
+  it("leaves a step up or down, and a step into an open column, as they were", () => {
+    const open = new Set(["done"]);
+    expect(stepCards(BOARD, "b", ["b"], "down", FOLDED)).toEqual({
+      column: "todo",
+      index: 2,
+    });
+    expect(stepCards(BOARD, "a", ["a"], "up", FOLDED)).toBeUndefined();
+    expect(stepCards(BOARD, "c", ["c"], "right", open)).toEqual({
+      column: "doing",
+      index: 1,
+    });
+  });
+});
+
 describe("dropIndex and columnAt", () => {
   it("counts the middles above the pointer", () => {
     expect(dropIndex([10, 30, 50], 0)).toBe(0);

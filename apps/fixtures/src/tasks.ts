@@ -49,6 +49,14 @@ export const TASK_LABEL_COLORS: Readonly<Record<string, string>> = {
   release: "green",
 };
 
+/** The colour someone gave each status, a tag colour's name, which its board column wears. */
+export const TASK_STATUS_COLORS: Readonly<Record<TaskStatus, string>> = {
+  todo: "gray",
+  "in-progress": "orange",
+  review: "blue",
+  closed: "green",
+};
+
 /** Oldest first: the task at index `i` is `T-<i + 1>`. */
 const TITLES: readonly (readonly [string, string])[] = [
   ["Set up the workspace build", "ci"],
