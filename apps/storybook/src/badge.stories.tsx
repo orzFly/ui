@@ -48,7 +48,7 @@ export const Playground: Story = {};
 
 /** Each `variant`, then each `intent`, a status as a tint of its colour. */
 export const Variants: Story = {
-  render: ({ color: _color, intent: _intent, ...args }) => (
+  render: ({ color: _color, exact: _exact, intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
@@ -65,7 +65,7 @@ export const Variants: Story = {
 };
 
 export const WithIcon: Story = {
-  render: ({ color: _color, intent: _intent, ...args }) => (
+  render: ({ color: _color, exact: _exact, intent: _intent, ...args }) => (
     <div className="flex flex-wrap gap-2">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
@@ -176,6 +176,23 @@ export const ColorValue: Story = {
     <div className="flex flex-wrap gap-2">
       {Object.entries(GITHUB).map(([name, color]) => (
         <Badge {...args} key={name} variant="marker" color={color}>
+          {name}
+        </Badge>
+      ))}
+    </div>
+  ),
+};
+
+/**
+ * `exact`: the same colours as given rather than from the theme's tag colours. Nothing keeps them
+ * readable then: `wontfix`'s white fades into a light page.
+ */
+export const Exact: Story = {
+  args: { variant: "dot", exact: true },
+  render: ({ intent: _intent, ...args }) => (
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+      {Object.entries(GITHUB).map(([name, color]) => (
+        <Badge {...args} key={name} variant="dot" color={color}>
           {name}
         </Badge>
       ))}

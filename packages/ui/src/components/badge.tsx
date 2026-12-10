@@ -3,6 +3,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ClassValue } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import { parseColor } from "../lib/color.ts";
 import { autoTagColor, tagInk } from "../lib/tag-color.ts";
 import { cn } from "../lib/utils.ts";
 
@@ -114,11 +115,19 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
          * Absent, or a value that does not parse, the marker is the accent's.
          */
         color?: TagColor | (string & {});
+        /**
+         * Draw a colour value as it is, not from the theme's tag colours, where
+         * a tag must show the very colour the user picked. The theme no longer
+         * keeps the name readable then: a colour close to the page's fades
+         * into it. A name from `TAG_COLORS` is the theme's either way.
+         */
+        exact?: boolean;
         intent?: never;
       }
     | {
         variant?: "default" | null;
         color?: never;
+        exact?: never;
         /**
          * A status in place of the primary's fill: a tint of the status
          * colour, edged in it, the words in the colour mixed with the
@@ -136,14 +145,27 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
           "marker" | "dot" | "default"
         >;
         color?: never;
+        exact?: never;
         intent?: never;
       }
   );
 
+// The colour a tag is drawn in: from the theme's tag colours, or with `exact`
+// a value as it is, once it parses as a colour.
+function inkOf(
+  color: TagColor | (string & {}) | undefined,
+  exact: boolean,
+): string | undefined {
+  if (!exact || color === undefined) return tagInk(color);
+  if ((TAG_COLORS as readonly string[]).includes(color)) return tagInk(color);
+  return parseColor(color) === null ? undefined : color;
+}
+
 /**
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
- * `dot` is the same tag drawn as a dot of its colour before its name.
+ * `dot` is the same tag drawn as a dot of its colour before its name. Either
+ * takes its colour `exact`, as given.
  */
 function Badge({
   className,
@@ -151,12 +173,13 @@ function Badge({
   intent,
   asChild = false,
   color,
+  exact = false,
   style,
   ...props
 }: BadgeProps) {
   const Comp = asChild ? Slot.Root : "span";
   const ink =
-    variant === "marker" || variant === "dot" ? tagInk(color) : undefined;
+    variant === "marker" || variant === "dot" ? inkOf(color, exact) : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
   const status =
     variant === "default" || variant == null ? intent : ALIAS[variant];

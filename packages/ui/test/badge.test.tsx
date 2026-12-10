@@ -143,9 +143,51 @@ describe("Badge", () => {
       );
   });
 
+  it("draws an exact colour value as it is", () => {
+    render(
+      <>
+        <Badge variant="dot" color="#d73a4a" exact>
+          bug
+        </Badge>
+        <Badge variant="marker" color="oklch(0.97 0.01 90)" exact>
+          pale
+        </Badge>
+      </>,
+    );
+    const bug = screen.getByText("bug");
+    expect(bug.dataset.color).toBe("value");
+    expect(bug.style.getPropertyValue("--tag-ink")).toBe("#d73a4a");
+    expect(screen.getByText("pale").style.getPropertyValue("--tag-ink")).toBe(
+      "oklch(0.97 0.01 90)",
+    );
+  });
+
+  it("draws an exact tag name, or a value that does not parse, as without exact", () => {
+    const plain = plainMarker();
+    render(
+      <>
+        <Badge variant="marker" color="red" exact>
+          named
+        </Badge>
+        <Badge variant="marker" color="var(--x)" exact>
+          odd
+        </Badge>
+      </>,
+    );
+    expect(screen.getByText("named").style.getPropertyValue("--tag-ink")).toBe(
+      "var(--tag-red)",
+    );
+    const odd = screen.getByText("odd");
+    expect(odd.style.getPropertyValue("--tag-ink")).toBe("");
+    expect(odd.className).toBe(plain);
+    expect(odd.hasAttribute("exact")).toBe(false);
+  });
+
   it("takes a colour on marker alone", () => {
     // @ts-expect-error: only a marker takes a tag colour.
     render(<Badge variant="outline" color="red" />);
+    // @ts-expect-error: nor is anything else's colour exact.
+    render(<Badge variant="outline" exact />);
   });
 });
 
