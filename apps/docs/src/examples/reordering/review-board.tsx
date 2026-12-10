@@ -46,6 +46,7 @@ export function ReviewBoard() {
     { id: "merging", items: [] as string[] },
   ]);
   const [selected, setSelected] = useState<string[]>([]);
+  const [folded, setFolded] = useState<string[]>([]);
   const move = (ids: string[], to: { column: string; index: number }) =>
     setColumns((now) => moveCards(now, ids, to));
   return (
@@ -57,6 +58,8 @@ export function ReviewBoard() {
           columns={columns}
           selected={selected}
           onSelectedChange={setSelected}
+          folded={folded}
+          onFoldedChange={setFolded}
           onMove={({ ids, to }) => move(ids, to)}
         >
           {columns.map((column) => (

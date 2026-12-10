@@ -41,7 +41,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - A `Card` stands on the page's ground, in a `ModuleGrid`, never on another card, a pane or a
   dialog. Inside those go rows (`List`, `Table`), links as tiles (`LinkCard variant="tile"`) and
   blocks in frames; a `LinkCard` drawn as a card is for the ground (Surfaces). A `Board` fills a
-  pane, and its cards stand in its lanes, which are the ground again. Tabs that are one block
+  pane, and its cards stand in its lanes, which are the ground again; a column folds to a strip
+  (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are
   `Tabs variant="pane"` under its header, never a framed set filling the pane.
 - A block of content in a card, a pane or a document (a code sample, a file, a diagram, a log)

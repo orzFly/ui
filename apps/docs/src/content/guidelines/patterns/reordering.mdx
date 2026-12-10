@@ -120,6 +120,14 @@ columns at most; more is a table with a status column.
   into it lands there: a drag into it opens that place wherever the pointer is, and scrolls the
   column to it once the drag rests there. A drag within it, and Alt with ↑ or ↓, leave the card
   where it is.
+- **A stage nobody is watching folds to a strip.** What is done, or dropped, takes room the
+  stages at work need: give the board `folded` and `onFoldedChange`, and each column's header
+  has a button that folds it to a narrow strip and opens it again. Folding hides a column, it
+  does not filter it: its cards stay in it, its count still says how many, and a card dragged
+  onto the strip, or moved there with Alt and an arrow, lands at its top. The focus then waits on
+  the strip's button, where Alt and an arrow move the card on. Folding takes the column's cards
+  out of the selection, so nobody moves cards they cannot see; an app that folds a column some
+  other way, from a saved view say, takes them out too.
 
 `onMove` hears each drop and each key press that moves a card, once: the cards, in the board's
 order, and the column and index they land at, counting the cards that stay; into a column a field
@@ -149,5 +157,6 @@ through which a card moved where nothing is drawn still takes the focus.
   else on the row scrolls the page. The buttons are a field's height, as every button is on touch, take
   hit areas, and stand far enough apart that a thumb meant for one never presses the other. A board's card has no handle:
   a finger held still on it lifts it, and one that moves at once scrolls the board. Its box to tick
-  shows throughout, as there is no hover to bring it out, and a finger drawn across the boxes
-  scrolls the board rather than ticking them.
+  shows throughout, as there is no hover to bring it out, and so does a column's button to fold;
+  a finger drawn across the boxes scrolls the board rather than ticking them. A folded column
+  opens to a tap anywhere on its strip.
