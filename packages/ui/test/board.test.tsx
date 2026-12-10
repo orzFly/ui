@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { LANE_TARGET, LANE_TINT } from "@orz/themes";
 import {
   act,
   cleanup,
@@ -29,6 +32,7 @@ import {
   useBoardRows,
 } from "../src/components/board.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
+import { tagInk } from "../src/lib/tag-color.ts";
 import {
   closeWindows,
   openWindow,
@@ -2200,5 +2204,99 @@ describe("Board folded columns under a drag (UI-486)", () => {
       expect.objectContaining({ left: 200 }),
     );
     await pointer("pointerup", 290, 300);
+  });
+});
+
+describe("Board column colours (UI-485)", () => {
+  const column = (
+    props: { color?: string; exact?: boolean },
+    tint?: "column" | "header",
+  ) => {
+    render(
+      <Board
+        columns={[{ id: "done", items: [] }]}
+        onMove={() => {}}
+        tint={tint}
+      >
+        <BoardColumn id="done" data-testid="done" {...props} />
+      </Board>,
+    );
+    const el = screen.getByTestId("done");
+    const look = {
+      color: el.getAttribute("data-color"),
+      tint: el.getAttribute("data-tint"),
+      ink: el.style.getPropertyValue("--board-column-color"),
+      ring: el.style.getPropertyValue("--board-column-ring"),
+    };
+    cleanup();
+    return look;
+  };
+
+  it("draws a name from the theme, exact or not, the whole lane by default", () => {
+    const named = {
+      color: "",
+      tint: "column",
+      ink: "var(--tag-green)",
+      ring: "var(--tag-green)",
+    };
+    expect(column({ color: "green" })).toEqual(named);
+    expect(column({ color: "green", exact: true })).toEqual(named);
+    expect(column({ color: "green" }, "header")).toEqual({
+      ...named,
+      tint: "header",
+    });
+  });
+
+  it("draws a value from the theme's tag colours, or as it is with exact, its ring the theme's", () => {
+    const theme = tagInk("#22c55e");
+    expect(column({ color: "#22c55e" })).toEqual({
+      color: "",
+      tint: "column",
+      ink: theme,
+      ring: theme,
+    });
+    expect(column({ color: "#22c55e", exact: true })).toEqual({
+      color: "",
+      tint: "column",
+      ink: "#22c55e",
+      ring: theme,
+    });
+  });
+
+  it("sets nothing without a colour, or for a value that does not parse", () => {
+    const none = { color: null, tint: null, ink: "", ring: "" };
+    expect(column({})).toEqual(none);
+    expect(column({ color: "nope", exact: true })).toEqual(none);
+    expect(column({ color: "nope" }, "header")).toEqual(none);
+  });
+
+  it("mixes the lane at the shares @orz/themes holds", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "../src/components/board.tsx"),
+      "utf8",
+    );
+    const share = (name: string, dark: boolean) => {
+      const match = new RegExp(
+        String.raw`(?:^|\s|")${dark ? "dark:" : ""}\[--board-${name}:(\d+)%\]`,
+      ).exec(source);
+      return match ? Number(match[1]) / 100 : undefined;
+    };
+    expect({ light: share("tint", false), dark: share("tint", true) }).toEqual(
+      LANE_TINT,
+    );
+    expect({
+      light: share("target", false),
+      dark: share("target", true),
+    }).toEqual(LANE_TARGET);
+    // Every mix of a column's colour takes one of the two shares, never a number of its own.
+    const mixes = [
+      ...source.matchAll(
+        /color-mix\(in_oklab,var\(--board-column-color\)_([^,]+),/g,
+      ),
+    ].map((match) => match[1]);
+    expect(mixes.length).toBeGreaterThan(0);
+    expect(new Set(mixes)).toEqual(
+      new Set(["var(--board-tint)", "var(--board-target)"]),
+    );
   });
 });

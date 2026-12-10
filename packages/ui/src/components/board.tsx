@@ -1,5 +1,6 @@
 "use client";
 
+import type { TagColor } from "@orz/themes";
 import { FoldHorizontalIcon, UnfoldHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -21,6 +22,7 @@ import {
 } from "../lib/board-places.ts";
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
+import { tagInkOf } from "../lib/tag-color.ts";
 import { cn, mergeRefs } from "../lib/utils.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
@@ -86,6 +88,11 @@ export type BoardProps = React.ComponentProps<"div"> & {
   /** No card moves for now, while a move is being saved say. */
   disabled?: boolean;
   labels?: Partial<BoardLabels>;
+  /**
+   * How a column with a `color` wears it: the whole lane (`column`, the default) or only its
+   * header (`header`). The band along its top and a folded column's strip take it either way.
+   */
+  tint?: "column" | "header";
   /** The ids of the columns folded to a strip. */
   folded?: readonly string[];
   /**
@@ -1240,6 +1247,7 @@ interface BoardContextValue {
   /** Whether each column's header draws its button to fold. */
   foldable: boolean;
   carry: Carry | null;
+  tint: "column" | "header";
 }
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
@@ -1282,6 +1290,7 @@ function Board({
   canMove,
   disabled = false,
   labels,
+  tint = "column",
   folded = NONE,
   onFoldedChange,
   className,
@@ -1369,6 +1378,7 @@ function Board({
     folded: shut,
     foldable: onFoldedChange !== undefined,
     carry,
+    tint,
   };
 
   return (
@@ -1404,22 +1414,41 @@ const NONE: readonly string[] = [];
 /**
  * A column of the board: a lane sunk to the page's ground, which its cards stand in. `name`
  * is what a move is said to land in, and what its button to fold names; by default its
- * `BoardColumnTitle`'s text.
+ * `BoardColumnTitle`'s text. A `color` runs a band of it along the lane's top and tints the
+ * lane, or its header (the board's `tint`); `--board-column-color` holds it for a mark of the
+ * app's own in the header.
  */
 function BoardColumn({
   id,
   name,
+  color,
+  exact = false,
   className,
+  style,
   ref,
   ...props
-}: React.ComponentProps<"section"> & { id: string; name?: string }) {
-  const { engine, drag, folded } = useBoard("BoardColumn");
+}: React.ComponentProps<"section"> & {
+  id: string;
+  name?: string;
+  /**
+   * The colour of the column's stage: a name from `TAG_COLORS`, which the theme draws, or any
+   * CSS colour value, drawn from the theme's tag colours at its hue, as `Badge` draws a tag's.
+   * Absent, or a value that does not parse, the lane is the ground's.
+   */
+  color?: TagColor | (string & {});
+  /** Draw a colour value as it is, as `Badge`'s `exact` does. */
+  exact?: boolean;
+}) {
+  const { engine, drag, folded, tint } = useBoard("BoardColumn");
   const register = React.useMemo(
     () => mergeRefs(engine.register(engine.columns, id, name), ref),
     [engine, id, name, ref],
   );
   const shut = folded.has(id);
   const state = React.useMemo(() => ({ folded: shut, name }), [shut, name]);
+  const ink = tagInkOf(color, exact);
+  // A colour as it is may not stand off the strip it rings: the ring takes the theme's at its hue.
+  const ring = tagInkOf(color, false);
   return (
     <ColumnContext.Provider value={id}>
       <ColumnStateContext.Provider value={state}>
@@ -1428,7 +1457,18 @@ function BoardColumn({
           data-slot="board-column"
           data-target={drag?.to?.column === id ? "" : undefined}
           data-folded={shut ? "" : undefined}
+          data-color={ink === undefined ? undefined : ""}
+          data-tint={ink === undefined ? undefined : tint}
           className={cn(COLUMN, className)}
+          style={
+            ink === undefined
+              ? style
+              : ({
+                  "--board-column-color": ink,
+                  "--board-column-ring": ring,
+                  ...style,
+                } as React.CSSProperties)
+          }
           {...props}
         />
       </ColumnStateContext.Provider>
@@ -1437,10 +1477,21 @@ function BoardColumn({
 }
 
 // Folded, the lane is a strip 40px wide at every width, its button's hit area stretched over
-// it. A strip a drag would drop into keeps its fill and takes a ring inside its edge: the
-// primary's, as what may be done; under raymond inside the sunken bevel, which stays.
-const COLUMN =
-  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--primary)] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]";
+// it. A strip a drag would drop into takes a ring inside its edge: the primary's, as what may be
+// done; under raymond inside the sunken bevel, which stays. A colour runs a band 3px tall along
+// the top and is mixed into the lane's ground, the whole lane's or, with the board's tint
+// `header`, the header's alone; a strip takes it whole either way, a step more of it under a
+// drag, and the ring in the colour, the theme's at its hue. The shares are LANE_TINT's and
+// LANE_TARGET's (@orz/themes), written out as Tailwind needs them; a test holds them alike.
+// Under raymond the ground is the window, the band takes the window text's edge a tag's swatch
+// has, and the ring stays the highlight: the style's tag colours are Windows' own, yellow among
+// them.
+const COLUMN = [
+  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]",
+  "[--board-lane:var(--ground)] [--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%] raymond:[--board-lane:var(--window)]",
+  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--board-lane))]",
+  "raymond:data-color:border-t-5 raymond:data-color:[border-image:linear-gradient(var(--foreground)_1px,var(--board-column-color)_1px_4px,var(--foreground)_4px)_5_0_0/5px_0_0]",
+];
 
 /**
  * The button at the end of a column's header that folds it to a strip, and at the top of the
@@ -1508,15 +1559,32 @@ function BoardColumnFold() {
 
 // Open, it stands 6px in from the lane's edge. Where the pointer can hover it shows under the
 // pointer on the header or with the focus, which are written under can-hover: as the class that
-// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way.
+// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way. On
+// touch under raymond it is a pixel taller than the room a band leaves the header, and gives the
+// pixel back rather than push the cards down.
 const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 group-data-dragging/board:invisible group-data-dragging/board:pointer-events-none motion-reduce:transition-none raymond:transition-none";
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 group-data-dragging/board:invisible group-data-dragging/board:pointer-events-none motion-reduce:transition-none raymond:transition-none";
 // Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
 // not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
 // translate would shrink the ::before to the button under the pointer and send the click that
 // ends the press to the header.
 const FOLD_SHUT =
   "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none group-data-dragging/board:pointer-events-none";
+
+// Its text starts where a card's does: the lane's padding, the card's edge and its own. A lane's
+// band takes its height out of the header's, under every pointer, so the cards stay where they
+// were: 3px, and under raymond 5px with its edge.
+const HEADER =
+  "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(--spacing(11)-3px)] group-data-color/board-column:pt-px group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)] raymond:group-data-color/board-column:min-h-[calc(--spacing(11)-5px)] raymond:group-data-color/board-column:pt-0 raymond:group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-5px)]";
+// With the board's tint `header`, the lane's colour is the header's alone; under raymond the
+// header stands inside the well's 2px bevel, its text where it was.
+const HEADER_TINT =
+  "group-data-[tint=header]/board-column:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] raymond:group-data-[tint=header]/board-column:mx-0.5 raymond:group-data-[tint=header]/board-column:mt-0.5 raymond:group-data-[tint=header]/board-column:pr-2.5 raymond:group-data-[tint=header]/board-column:pl-[calc(--spacing(5)-1px)] raymond:group-data-color/board-column:group-data-[tint=header]/board-column:min-h-[calc(--spacing(11)-7px)] raymond:group-data-color/board-column:group-data-[tint=header]/board-column:touch:min-h-[calc(var(--spacing-touch)-7px)]";
+// Down the strip, Han upright and Latin on its side; nothing an app hangs past the header's
+// edge, a dot before the title say, leaves the strip. Its button stands 6px from the strip's
+// top, a band's included.
+const HEADER_FOLDED =
+  "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0 group-data-color/board-column:pt-[3px] raymond:group-data-color/board-column:pt-px";
 
 /**
  * The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions; at
@@ -1533,15 +1601,7 @@ function BoardColumnHeader({
   return (
     <div
       data-slot="board-column-header"
-      className={cn(
-        // Its text starts where a card's does: the lane's padding, the card's edge and its own.
-        "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch",
-        // Down the strip, Han upright and Latin on its side; nothing an app hangs past the
-        // header's edge, a dot before the title say, leaves the strip.
-        folded &&
-          "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0",
-        className,
-      )}
+      className={cn(HEADER, folded ? HEADER_FOLDED : HEADER_TINT, className)}
       {...props}
     >
       {children}
@@ -1632,8 +1692,9 @@ function BoardCards({
         data-slot="board-cards"
         data-open={to ? "" : undefined}
         className={cn(
-          // Padded by the focus ring's room, so a card's ring is not cut by the scroller.
-          "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))]",
+          // Padded by the focus ring's room, so a card's ring is not cut by the scroller; under a
+          // tinted header, by 8px at least, so the first card does not sit against the tint.
+          "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[calc(var(--focus-width)+var(--focus-offset))] group-data-[tint=header]/board-column:pt-[max(--spacing(2),calc(var(--focus-width)+var(--focus-offset)))]",
           className,
         )}
         {...props}

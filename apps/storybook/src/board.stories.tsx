@@ -37,6 +37,16 @@ const STAGES: Record<string, string> = {
   shipped: "Shipped",
 };
 
+/** The colour someone gave each stage, as a tag's. */
+const STAGE_COLORS: Record<string, string> = {
+  triage: "red",
+  draft: "gray",
+  review: "blue",
+  testing: "orange",
+  merging: "purple",
+  shipped: "green",
+};
+
 /** Six stages of eight pull requests each: taller than the pane, and wider. */
 const LONG = Object.keys(STAGES).map((stage, s) => ({
   id: stage,
@@ -117,6 +127,7 @@ const meta = {
     onMove: () => {},
     selected: [],
     disabled: false,
+    tint: "column",
     folded: [],
     "aria-label": "Pull requests",
   },
@@ -132,6 +143,12 @@ const meta = {
     const [columns, setColumns] = useState(args.columns);
     useEffect(() => setColumns(args.columns), [args.columns]);
     const update = argsUpdater(context);
+    // Each column's colour, by its id, which a story names in its parameters: no arg of the
+    // board's carries it.
+    const { colors, exact } = context.parameters as {
+      colors?: Record<string, string>;
+      exact?: boolean;
+    };
     return (
       <Board
         {...args}
@@ -144,7 +161,12 @@ const meta = {
         onFoldedChange={(folded) => update({ folded })}
       >
         {columns.map((column) => (
-          <BoardColumn key={column.id} id={column.id}>
+          <BoardColumn
+            key={column.id}
+            id={column.id}
+            color={colors?.[column.id]}
+            exact={exact}
+          >
             <BoardColumnHeader>
               <BoardColumnTitle>{STAGES[column.id]}</BoardColumnTitle>
               <BoardColumnCount>{column.items.length}</BoardColumnCount>
@@ -305,6 +327,27 @@ export const FoldedColumns: Story = {
   args: { folded: ["merging"] },
 };
 
+/**
+ * Each column in the colour of its stage, a tag colour the theme draws: a band along its top,
+ * and the lane tinted with it. A folded column's strip takes it whole, and a card dragged over
+ * the strip rings it in the colour.
+ */
+export const ColumnColors: Story = {
+  parameters: { colors: STAGE_COLORS },
+};
+
+/**
+ * The colour on the header alone, for a board whose cards already carry colours of their own:
+ * the band, and the header tinted under it, the cards standing on the lane's ground.
+ */
+export const HeaderTint: Story = {
+  args: {
+    tint: "header",
+    columns: [...COLUMNS.slice(0, 2), { id: "merging", items: [] }],
+  },
+  parameters: { colors: STAGE_COLORS },
+};
+
 /** An empty column says so, and gives way to the place a card dragged over it would land. */
 export const EmptyColumn: Story = {
   args: {
@@ -324,6 +367,20 @@ export const EmptyColumn: Story = {
 export const LongColumns: Story = {
   tags: ["edge", "!autodocs"],
   args: { columns: LONG },
+};
+
+/**
+ * Colours drawn as they are given, where a stage must show the very colour someone picked: the
+ * band and the tint keep it, and a strip's ring under a drag takes the theme's at its hue, so it
+ * still stands off the strip. A gray close to the ground fades into it, which `exact` accepts.
+ */
+export const ExactColors: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { folded: ["merging"] },
+  parameters: {
+    colors: { draft: "#94a3b8", review: "#3b82f6", merging: "#f59e0b" },
+    exact: true,
+  },
 };
 
 /**

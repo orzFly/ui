@@ -68,7 +68,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   {
     file: "ui/src/components/board.tsx",
-    utility: "shadow-[inset_0_0_0_2px_var(--primary)]",
+    utility: "shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
     reason:
       "a folded column's ring under a drag is an edge of the strip, drawn as an inset shadow so the strip keeps its size",
   },
