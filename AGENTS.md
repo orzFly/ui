@@ -208,7 +208,9 @@ beside the theme. It is not a redesign of every surface.
   beside its sidecar `.impeccable/design.json`. Its frontmatter's numbers are `theme.css`'s style
   tokens and the default palette's, and its Typography restates the frontmatter's type;
   `packages/ui/test/design-md.test.ts` holds all three together, so a change to a token, or a new
-  text token, changes DESIGN.md in the same commit.
+  text token, changes DESIGN.md in the same commit. The sidecar's `narrative` is DESIGN.md's own
+  words, which `scripts/design.ts` writes (`pnpm fmt`) and `pnpm lint` fails on when stale; the
+  rest of the sidecar is written by hand.
 
 ## Docs site
 
