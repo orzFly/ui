@@ -120,6 +120,13 @@ columns at most; more is a table with a status column.
   into it lands there: a drag into it opens that place wherever the pointer is, and scrolls the
   column to it once the drag rests there. A drag within it, and Alt with ↑ or ↓, leave the card
   where it is.
+- **A stage may wear its colour.** Where someone has given the stages colours, a status's say,
+  give each `BoardColumn` that `color`, as a tag takes it
+  ([Color](/guidelines/foundations/color/#tags)): a band of it runs along the lane's top and the
+  lane takes a little of it, so a stage is found by its colour as a tag is. On a board whose cards
+  carry colours of their own, their labels', give the board `tint="header"`, and only the header
+  takes it. The colour tells the stages apart and says nothing itself, as a tag's does: a red stage
+  is not a failing one. Pass `exact` only where a stage must show the very colour picked.
 - **A stage nobody is watching folds to a strip.** What is done, or dropped, takes room the
   stages at work need: give the board `folded` and `onFoldedChange`, and each column's header
   has a button that folds it to a narrow strip and opens it again. Folding hides a column, it

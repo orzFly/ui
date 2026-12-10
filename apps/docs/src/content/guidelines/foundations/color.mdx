@@ -12,6 +12,7 @@ export const meta = {
     "ui/Primitives/DropdownMenu",
     "ui/Primitives/InlineCode",
     "ui/Primitives/Pane",
+    "ui/Board",
   ],
 };
 
@@ -196,6 +197,10 @@ an environment's in a sidebar, a status bar or a list of facts.
   no colour at all.
 - `autoTagColor`'s colours repeat soon, and a handful of tags will share one. Where every tag must
   look apart, store a colour for each.
+- **A board's stages.** A stage someone has given a colour, a status's, is told apart the same
+  way: a `BoardColumn` takes its `color` and `exact` as a tag does, and draws a band of it along its
+  lane's top and a little of it in the lane
+  ([Reordering](/guidelines/patterns/reordering/#boards)).
 
 The name is the tag; the colour only helps the eye find it. Wherever a tag is picked, in a filter's
 menu, a sidebar or a `Select`, draw the tag itself, as the list does, so the colour that finds it

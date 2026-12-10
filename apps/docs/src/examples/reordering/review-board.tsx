@@ -38,6 +38,12 @@ const STAGES: Record<string, string> = {
   review: "In review",
   merging: "Merging",
 };
+/** The colour someone gave each stage, a tag colour's name. */
+const COLORS: Record<string, string> = {
+  draft: "gray",
+  review: "blue",
+  merging: "purple",
+};
 
 export function ReviewBoard() {
   const [columns, setColumns] = useState([
@@ -63,7 +69,11 @@ export function ReviewBoard() {
           onMove={({ ids, to }) => move(ids, to)}
         >
           {columns.map((column) => (
-            <BoardColumn key={column.id} id={column.id}>
+            <BoardColumn
+              key={column.id}
+              id={column.id}
+              color={COLORS[column.id]}
+            >
               <BoardColumnHeader>
                 <BoardColumnTitle>{STAGES[column.id]}</BoardColumnTitle>
                 <BoardColumnCount>{column.items.length}</BoardColumnCount>
