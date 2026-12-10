@@ -3,6 +3,31 @@
    shipped JS without writing an @source of its own. */
 @source "./dist";
 
+/* Code's own type, in an editor a code language marks cm-code (jsonSupport):
+   the monospace, at CodeBlock's size and line height, where the shell sets
+   its small size, from md up. Those are pierre's, 13px on 20px lines unless
+   an app sets --diffs-font-size and --diffs-line-height, which then size both
+   alike. Under a finger it keeps the shell's 16px, on lines 1.5 tall: iOS
+   zooms into a focused field set any smaller. A rule rather than a
+   CodeMirror theme, which no touch: variant reaches; its two classes outweigh
+   the shell theme's one. The line height goes in a property the content and
+   the line numbers both read, 1.5 where none is set. */
+.cm-editor.cm-code {
+  font-family: var(--font-mono);
+  @variant md {
+    font-size: var(--diffs-font-size, 13px);
+    --orz-cm-leading: var(--diffs-line-height, 20px);
+  }
+}
+/* After md: the branch a data-pointer forces weighs no more than md's query,
+   so the later rule wins. */
+.cm-editor.cm-code {
+  @variant touch {
+    font-size: inherit;
+    --orz-cm-leading: 1.5;
+  }
+}
+
 /* The completion list's looks that a variant decides. CodeMirror draws the
    popup from completionTheme, which no touch: or raymond: class reaches, so
    a rule does. Each class is named twice to outrank completionTheme's own
