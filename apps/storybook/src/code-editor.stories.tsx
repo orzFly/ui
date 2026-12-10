@@ -89,6 +89,7 @@ export const Document: Story = {
     purpose: "document",
     ariaLabel: "deploy.json",
     language: jsonSupport,
+    lineNumbers: true,
     initialValue: JSON.stringify(
       { service: "orders-api", replicas: 3, region: "eu-west" },
       null,
@@ -108,7 +109,7 @@ export const Document: Story = {
   parameters: {
     docs: {
       source: {
-        code: `<CodeEditor purpose="document" ariaLabel="deploy.json" language={jsonSupport} initialValue={json} className="min-h-0 flex-1" />`,
+        code: `<CodeEditor purpose="document" ariaLabel="deploy.json" language={jsonSupport} lineNumbers initialValue={json} className="min-h-0 flex-1" />`,
         language: "tsx",
       },
     },

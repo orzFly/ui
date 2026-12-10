@@ -1,5 +1,3 @@
-import { Prec } from "@codemirror/state";
-import { EditorView } from "@codemirror/view";
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { SAMPLE_PNG, syntheticBytes } from "@orz/fixtures/hex.ts";
 import { EmptyState } from "@orz/ui/components/empty-state";
@@ -109,13 +107,6 @@ export function RecordingTab() {
   );
 }
 
-/** A config file reads by line, in code's own type. */
-const MONO = Prec.highest(
-  EditorView.theme({
-    ".cm-scroller": { fontFamily: "var(--font-mono)", fontSize: "12px" },
-  }),
-);
-
 type ConfigMode = "tree" | "source" | "changes";
 
 export function ConfigTab({
@@ -163,7 +154,6 @@ export function ConfigTab({
             onChange={setText}
             ariaLabel="deploy.json"
             language={jsonSupport}
-            extensions={MONO}
             purpose="document"
             className="min-h-48 py-1"
           />

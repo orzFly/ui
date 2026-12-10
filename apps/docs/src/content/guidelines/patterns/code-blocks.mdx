@@ -10,6 +10,7 @@ export const meta = {
     "ui-mermaid/MermaidBlock",
     "ui-code/PatchView",
     "ui-json/JsonView",
+    "ui-codemirror/CodeEditor",
   ],
 };
 
@@ -50,7 +51,14 @@ A fence, a snippet and a diff wrap a line too long for the column rather than sc
 so a phone shows all of it. Each row a line wraps onto starts a little past the line's own
 indentation, behind a faint ↳, so the reader can tell a statement that goes on from the next one
 at any depth. A commit message is prose and wraps flush. A whole file shown with its line numbers
-scrolls sideways instead, keeping each line on one row beside its number.
+scrolls sideways instead, keeping each line on one row beside its number. A file being edited wraps
+even with its line numbers, each row hanging the same way, so the line under the caret stays in
+view.
+
+A file the reader can change is a `CodeEditor` with `lineNumbers`; one they can only read is a
+`CodeBlock` with `lineNumbers`. The two set a file alike: the same type, the same colours from the
+palette's syntax theme, the same numbers and the same room around them, so a file that turns from
+one into the other stays where it was on screen.
 
 ## Copy
 

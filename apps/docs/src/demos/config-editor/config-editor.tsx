@@ -266,7 +266,8 @@ export function ConfigEditor() {
               view.current = next;
             }}
             purpose="document"
-            className="min-h-0 flex-1 py-1"
+            lineNumbers
+            className="min-h-0 flex-1"
           />
           <Pane purpose="statusbar" asChild>
             <footer
