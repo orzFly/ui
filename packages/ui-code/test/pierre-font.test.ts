@@ -17,3 +17,13 @@ describe("pierre's faces", () => {
     expect(body).toContain("--diffs-header-font-family: var(--font-ui);");
   });
 });
+
+describe("pierre's line numbers", () => {
+  it("take the muted foreground on every diffs-container", () => {
+    const first = STYLES.indexOf("diffs-container {");
+    const body = STYLES.slice(first, STYLES.indexOf("}", first));
+    expect(body).toContain(
+      "--diffs-fg-number-override: var(--muted-foreground);",
+    );
+  });
+});

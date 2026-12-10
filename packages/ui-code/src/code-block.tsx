@@ -352,7 +352,7 @@ function wrappedLines(contents: string): ReactNode {
  * 1ch either side of a line. A snippet wraps, hanging each line's continuation
  * rows as pierre does; a file scrolls sideways beside its line numbers, which
  * take pierre's gutter: 2ch before, at least 3ch wide, 1ch and its 2px rule
- * after, the foreground mixed 65% into the background.
+ * after, in the muted foreground styles.css hands pierre.
  */
 export function PlainCodeFallback({
   contents,
@@ -372,7 +372,7 @@ export function PlainCodeFallback({
             aria-hidden
             className={cn(
               PLAIN_PRE,
-              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-[color-mix(in_lab,var(--foreground)_65%,var(--plain-code-bg))] select-none",
+              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
             )}
           >
             {Array.from(
@@ -810,7 +810,9 @@ export function CodeBlock({
   /**
    * Line numbers suit whole files; snippets read better without. With them a
    * long line scrolls sideways; without, it wraps, each row it wraps onto
-   * starting past the line's own indentation behind a faint ↳.
+   * starting past the line's own indentation behind a faint ↳. A newline at
+   * the end ends the last line rather than starting an empty one, so a file
+   * is numbered as many lines as it has.
    */
   lineNumbers?: boolean;
   /**
@@ -837,6 +839,9 @@ export function CodeBlock({
   className?: string;
 }) {
   const generation = useGeneration(contents);
+  // What is drawn: the text without the newline that ends its last line.
+  // Copy still takes the text as it is.
+  const shown = contents.replace(/\r?\n$/, "");
   const items = useMemo(
     () => [
       {
@@ -844,11 +849,11 @@ export function CodeBlock({
         type: "file" as const,
         version: generation * 2 + (plain ? 1 : 0),
         file: plain
-          ? { name: filename, contents, lang: "text" as const }
-          : { name: filename, contents },
+          ? { name: filename, contents: shown, lang: "text" as const }
+          : { name: filename, contents: shown },
       },
     ],
-    [filename, contents, plain, generation],
+    [filename, shown, plain, generation],
   );
   const syntaxTheme = useSyntaxTheme();
   const options = useMemo(
@@ -858,7 +863,7 @@ export function CodeBlock({
   );
   const workerFactory = useCodeWorkerFactory();
   const [degraded, setDegraded] = useState(false);
-  const [ready, setReady] = useState(contents === "");
+  const [ready, setReady] = useState(shown === "");
   const filenameRef = useRef(filename);
   filenameRef.current = filename;
   const warned = useRef(false);
@@ -882,19 +887,19 @@ export function CodeBlock({
   // gone plain stays plain: re-arming it would only repeat the same failure.
   const block = degraded ? (
     <PlainCodeFallback
-      contents={contents}
+      contents={shown}
       lineNumbers={lineNumbers}
       className={className}
     />
   ) : (
     <CodeViewBoundary
-      contents={contents}
+      contents={shown}
       lineNumbers={lineNumbers}
       className={className}
     >
       {!ready && (
         <LoadingCodeFallback
-          contents={contents}
+          contents={shown}
           lineNumbers={lineNumbers}
           className={className}
         />

@@ -226,17 +226,12 @@ describe("files", () => {
     expect(block.dataset.filename).toBe(highlighted);
   });
 
-  it("drops one final newline, and only one", async () => {
+  // The block ends the last line with it rather than drawing an empty one,
+  // and copies the file as it is.
+  it("hands the block the file with its final newline", async () => {
     draw(file("main.py", { load: async () => "print(1)\n\n" }));
     const block = await screen.findByTestId("code-block");
-    expect(block.textContent).toBe("print(1)\n");
-  });
-
-  it("drops a CRLF ending as one newline", async () => {
-    draw(file("run.bat", { load: async () => "echo 1\r\n" }));
-    expect((await screen.findByTestId("code-block")).textContent).toBe(
-      "echo 1",
-    );
+    expect(block.textContent).toBe("print(1)\n\n");
   });
 
   it("keeps className on its root while loading, failed and ready", async () => {
