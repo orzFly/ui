@@ -1,4 +1,4 @@
-import { defaultClientConditions } from "vite";
+import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -16,6 +16,10 @@ export default defineConfig({
       "@lezer/highlight",
     ],
   },
+  // The colour table's tests run in the `node` environment, which resolves
+  // through Vite's `ssr` environment: it takes its conditions from here and
+  // never reads the ones above.
+  ssr: { resolve: { conditions: ["@orz/source", ...defaultServerConditions] } },
   test: {
     // Its own module cache: the default one is shared at the workspace root, and
     // when the lockfile changes every parallel `pnpm -r test` run clears it at

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   builtinThemes,
+  DEFAULT_SYNTAX,
   resolvePalette,
   schemesOf,
   variantsOf,
@@ -90,6 +91,13 @@ const sides = builtinThemes.flatMap((theme) =>
 );
 
 describe("syntax themes", () => {
+  it("defaults a side that names none to pierre's own pair", () => {
+    expect(DEFAULT_SYNTAX).toEqual({
+      light: "pierre-light",
+      dark: "pierre-dark",
+    });
+  });
+
   it("only names themes shiki actually bundles", () => {
     const unknown = sides.filter(
       (s) => typeof s.syntax === "string" && !SHIKI_THEMES.has(s.syntax),

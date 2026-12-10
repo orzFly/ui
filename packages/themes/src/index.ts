@@ -23,7 +23,7 @@ export {
   stylesOf,
   themesForStyle,
 } from "./styles.ts";
-export { textMateTheme } from "./syntax.ts";
+export { DEFAULT_SYNTAX, textMateTheme } from "./syntax.ts";
 export {
   TAG_COLORS,
   TAG_FILL,

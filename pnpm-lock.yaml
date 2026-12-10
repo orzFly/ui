@@ -648,6 +648,12 @@ importers:
       '@orz/ui':
         specifier: workspace:^
         version: link:../ui
+      '@pierre/diffs':
+        specifier: ^1.7.2
+        version: 1.7.2(@shikijs/themes@4.5.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@pierre/theming':
+        specifier: ^1.0.2
+        version: 1.0.2(@pierre/theme@2.1.0)(@shikijs/themes@4.5.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(shiki@4.5.0)
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -26,6 +26,11 @@ diffs-container {
      the UI face. */
   --diffs-font-family: var(--font-mono);
   --diffs-header-font-family: var(--font-ui);
+  /* Line numbers in the quiet ink every palette holds to 4.5:1, as the code
+     editor draws them. pierre mixes its own from the foreground, which falls
+     short in a dozen palettes. An added or deleted line's number keeps the
+     colour pierre gives it. */
+  --diffs-fg-number-override: var(--muted-foreground);
   /* The variant rather than `.dark diffs-container`, which a light root of
      its own inside a dark page would still match. */
   @variant dark {

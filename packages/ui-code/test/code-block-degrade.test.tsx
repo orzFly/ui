@@ -332,10 +332,10 @@ describe("CodeBlock highlighting failures", () => {
     );
     await screen.findByTestId("code-view");
     const [numbers, text] = container.querySelectorAll("pre");
-    // pierre numbers the empty line after a final newline too.
-    expect(numbers?.textContent).toBe("1\n2\n3");
+    // The final newline ends the last line, as it does in pierre's.
+    expect(numbers?.textContent).toBe("1\n2");
     expect(numbers?.getAttribute("aria-hidden")).toBe("true");
-    expect(text?.textContent).toBe("a\nb\n");
+    expect(text?.textContent).toBe("a\nb");
     expect(text?.className).not.toContain("whitespace-pre-wrap");
   });
 

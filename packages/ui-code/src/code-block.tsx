@@ -1,9 +1,9 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { cn } from "@orz/ui/lib/utils";
 import {
-  type ColorScheme,
-  type TextMateTheme,
-  type Theme,
+  DEFAULT_SYNTAX,
+  type SyntaxSlots,
+  syntaxSlots,
   useTheme,
 } from "@orz/ui/theme";
 import type { CodeViewItem, ParsedPatch, PostRenderPhase } from "@pierre/diffs";
@@ -255,10 +255,7 @@ export async function parsePatch(text: string): Promise<ParsedPatch[] | null> {
   }
 }
 
-export const PIERRE_THEME = {
-  dark: "pierre-dark",
-  light: "pierre-light",
-} as const;
+export const PIERRE_THEME = DEFAULT_SYNTAX;
 
 /**
  * "system" makes pierre inject no color-scheme pin of its own; the actual
@@ -274,50 +271,19 @@ export type SyntaxTheme = { light: string; dark: string };
 // object identity across renders (props-stability guidance below).
 const SYNTAX_THEMES = new Map<string, SyntaxTheme>();
 
-/** The id a dark side declares its own AMOLED form under (`@orz/themes`' `AMOLED_VARIANT`). */
-const AMOLED_FORM = "amoled";
-
-/** The syntax `resolvePalette` would give the side, read without resolving its tokens. */
-function syntaxOf(
-  theme: Theme,
-  scheme: ColorScheme,
-  variant: string | undefined,
-  amoled: boolean,
-): string | TextMateTheme | undefined {
-  const palette = theme[scheme];
-  const variants = palette?.variants;
-  const own = (id: string | undefined) =>
-    id !== undefined && variants && Object.hasOwn(variants, id)
-      ? variants[id]
-      : undefined;
-  // In AMOLED the default variant shows the side's own AMOLED form, which
-  // may carry a syntax of its own.
-  const shown =
-    own(variant) ??
-    (amoled && scheme === "dark" ? own(AMOLED_FORM) : undefined);
-  return shown?.syntax ?? palette?.syntax;
-}
-
 /**
  * Syntax token colors for the theme on screen, a preview included (T-144),
- * so they follow a hovered variant as the page does. Under "system" each slot
- * takes its own palette's shiki theme, because the light/dark choice is then
- * made by CSS light-dark() inside the shadow root rather than by a React
- * render. A pinned mode or a one-palette theme fills both slots from the side
- * on screen: the slot the browser will not paint is irrelevant. A palette
- * with no shiki theme keeps that slot of pierre's own pair, and one that
- * carries its own theme object has it registered with pierre under its name.
+ * as `syntaxSlots` picks them. Under "system" each slot is its own palette's,
+ * because the light/dark choice is then made by CSS light-dark() inside the
+ * shadow root rather than by a React render. A palette that carries its own
+ * theme object has it registered with pierre under its name.
  */
 export function useSyntaxTheme(): SyntaxTheme {
-  const { pick, theme, colorScheme } = useTheme();
-  const variant = pick.variant;
-  const both = pick.mode === "system" && theme.light && theme.dark;
-  const nameOf = (scheme: ColorScheme) => {
-    const syntax = syntaxOf(theme, scheme, variant, pick.amoled === true);
-    return typeof syntax === "object" ? ensureSyntaxTheme(syntax) : syntax;
-  };
-  const light = nameOf(both ? "light" : colorScheme) ?? PIERRE_THEME.light;
-  const dark = nameOf(both ? "dark" : colorScheme) ?? PIERRE_THEME.dark;
+  const slots = syntaxSlots(useTheme());
+  const nameOf = (syntax: SyntaxSlots["light"]) =>
+    typeof syntax === "object" ? ensureSyntaxTheme(syntax) : syntax;
+  const light = nameOf(slots.light);
+  const dark = nameOf(slots.dark);
   const key = `${light}\0${dark}`;
   let cached = SYNTAX_THEMES.get(key);
   if (cached === undefined) {
@@ -386,7 +352,7 @@ function wrappedLines(contents: string): ReactNode {
  * 1ch either side of a line. A snippet wraps, hanging each line's continuation
  * rows as pierre does; a file scrolls sideways beside its line numbers, which
  * take pierre's gutter: 2ch before, at least 3ch wide, 1ch and its 2px rule
- * after, the foreground mixed 65% into the background.
+ * after, in the muted foreground styles.css hands pierre.
  */
 export function PlainCodeFallback({
   contents,
@@ -406,7 +372,7 @@ export function PlainCodeFallback({
             aria-hidden
             className={cn(
               PLAIN_PRE,
-              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-[color-mix(in_lab,var(--foreground)_65%,var(--plain-code-bg))] select-none",
+              "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
             )}
           >
             {Array.from(
@@ -844,7 +810,9 @@ export function CodeBlock({
   /**
    * Line numbers suit whole files; snippets read better without. With them a
    * long line scrolls sideways; without, it wraps, each row it wraps onto
-   * starting past the line's own indentation behind a faint ↳.
+   * starting past the line's own indentation behind a faint ↳. A newline at
+   * the end ends the last line rather than starting an empty one, so a file
+   * is numbered as many lines as it has.
    */
   lineNumbers?: boolean;
   /**
@@ -871,6 +839,9 @@ export function CodeBlock({
   className?: string;
 }) {
   const generation = useGeneration(contents);
+  // What is drawn: the text without the newline that ends its last line.
+  // Copy still takes the text as it is.
+  const shown = contents.replace(/\r?\n$/, "");
   const items = useMemo(
     () => [
       {
@@ -878,11 +849,11 @@ export function CodeBlock({
         type: "file" as const,
         version: generation * 2 + (plain ? 1 : 0),
         file: plain
-          ? { name: filename, contents, lang: "text" as const }
-          : { name: filename, contents },
+          ? { name: filename, contents: shown, lang: "text" as const }
+          : { name: filename, contents: shown },
       },
     ],
-    [filename, contents, plain, generation],
+    [filename, shown, plain, generation],
   );
   const syntaxTheme = useSyntaxTheme();
   const options = useMemo(
@@ -892,7 +863,7 @@ export function CodeBlock({
   );
   const workerFactory = useCodeWorkerFactory();
   const [degraded, setDegraded] = useState(false);
-  const [ready, setReady] = useState(contents === "");
+  const [ready, setReady] = useState(shown === "");
   const filenameRef = useRef(filename);
   filenameRef.current = filename;
   const warned = useRef(false);
@@ -916,19 +887,19 @@ export function CodeBlock({
   // gone plain stays plain: re-arming it would only repeat the same failure.
   const block = degraded ? (
     <PlainCodeFallback
-      contents={contents}
+      contents={shown}
       lineNumbers={lineNumbers}
       className={className}
     />
   ) : (
     <CodeViewBoundary
-      contents={contents}
+      contents={shown}
       lineNumbers={lineNumbers}
       className={className}
     >
       {!ready && (
         <LoadingCodeFallback
-          contents={contents}
+          contents={shown}
           lineNumbers={lineNumbers}
           className={className}
         />

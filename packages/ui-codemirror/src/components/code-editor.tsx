@@ -1,21 +1,33 @@
 import { closeCompletion, completionStatus } from "@codemirror/autocomplete";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { type HighlightStyle, syntaxHighlighting } from "@codemirror/language";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import {
+  Compartment,
+  EditorState,
+  type Extension,
+  Prec,
+  RangeSetBuilder,
+} from "@codemirror/state";
 import type { KeyBinding } from "@codemirror/view";
 import {
+  Decoration,
+  type DecorationSet,
   drawSelection,
   EditorView,
   keymap,
+  lineNumbers as lineNumbersExt,
   placeholder as placeholderExt,
+  ViewPlugin,
+  type ViewUpdate,
 } from "@codemirror/view";
 import { cn } from "@orz/ui";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
-import { useTheme } from "@orz/ui/theme";
+import { syntaxSlots, useTheme } from "@orz/ui/theme";
 import { useEffect, useImperativeHandle, useRef } from "react";
 import { compositionSafeMeasure } from "../extensions/composition-safe-measure.ts";
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
+import { syntaxTheme } from "../lib/syntax-theme.ts";
 
 /**
  * The user event that marks a write as the program's rather than the
@@ -112,6 +124,12 @@ export type CodeEditorProps = {
   /** The underlying EditorView, once mounted — for callers that drive the
    * cursor or the document programmatically. */
   onView?: (view: EditorView | null) => void;
+  /**
+   * Numbers the lines, as `CodeBlock`'s `lineNumbers` does, drawn as it draws
+   * them: the same gutter, the same space around the lines, so a file shown
+   * one way and then the other stays where it was.
+   */
+  lineNumbers?: boolean;
   ref?: React.Ref<CodeEditorHandle>;
 };
 
@@ -149,7 +167,9 @@ const editorTheme = EditorView.theme({
    */
   ".cm-content": {
     padding: "0.5rem 0.625rem",
-    lineHeight: "1.5",
+    // A code language's type sets its own (styles.css), which the gutter
+    // reads too.
+    lineHeight: "var(--orz-cm-leading, 1.5)",
     caretColor: "var(--foreground)",
     alignSelf: "stretch",
     minHeight: "min-content",
@@ -176,9 +196,75 @@ const editorTheme = EditorView.theme({
   // its own layer.
   "&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, .cm-content ::selection":
     { backgroundColor: "var(--selection)" },
+  // The selected text while the editor has no focus, when the native
+  // selection that colours it otherwise is gone.
+  ".cm-selection-text": { color: "var(--selection-foreground)" },
   ".cm-placeholder": { color: "var(--muted-foreground)" },
   ".cm-gutters": { display: "none" },
 });
+
+/**
+ * CodeBlock's file, with its line numbers: no fill behind them, 2ch before a
+ * number as wide as its digits, 1ch and a 2px rule after; 16px above the
+ * first line and below the last, 1ch either side of a line.
+ */
+const lineNumbersTheme = EditorView.theme({
+  ".cm-gutters": {
+    display: "flex",
+    backgroundColor: "transparent",
+    color: "var(--muted-foreground)",
+    // The content's, so each number sits on its line's baseline.
+    lineHeight: "var(--orz-cm-leading, 1.5)",
+  },
+  // As specific as CodeMirror's own rule, which draws a 1px edge here.
+  ".cm-gutters.cm-gutters-before": {
+    border: "none",
+    borderRight: "2px solid transparent",
+  },
+  ".cm-lineNumbers .cm-gutterElement": { padding: "0 1ch 0 2ch" },
+  ".cm-content": { padding: "16px 0", "--orz-cm-line-pad": "1ch" },
+  ".cm-line": { paddingInline: "var(--orz-cm-line-pad)" },
+});
+
+const numbered = (on: boolean): Extension =>
+  on ? [lineNumbersExt(), lineNumbersTheme] : [];
+
+const selectionText = Decoration.mark({ class: "cm-selection-text" });
+
+function unfocusedSelection(view: EditorView): DecorationSet {
+  if (view.hasFocus) return Decoration.none;
+  const builder = new RangeSetBuilder<Decoration>();
+  for (const range of view.state.selection.ranges) {
+    if (!range.empty) builder.add(range.from, range.to, selectionText);
+  }
+  return builder.finish();
+}
+
+/**
+ * The selected text keeps the selection's text colour once the editor loses
+ * the focus: the browser's own selection, which colours it while focused,
+ * goes with the focus, and the text would sit in its syntax colours on the
+ * selection fill CodeMirror still draws. Highest, so the mark is the
+ * innermost element and its colour wins over any token's.
+ */
+const blurredSelection = Prec.highest(
+  ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet;
+
+      constructor(view: EditorView) {
+        this.decorations = unfocusedSelection(view);
+      }
+
+      update(update: ViewUpdate) {
+        if (update.focusChanged || update.selectionSet || update.docChanged) {
+          this.decorations = unfocusedSelection(update.view);
+        }
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  ),
+);
 
 /**
  * The common CodeMirror shell for every editor built on it: mounting, the
@@ -202,6 +288,7 @@ export function CodeEditor({
   onView,
   purpose = "field",
   className,
+  lineNumbers = false,
   ref,
 }: CodeEditorProps) {
   const host = useRef<HTMLDivElement>(null);
@@ -225,8 +312,15 @@ export function CodeEditor({
   // CodeMirror's base theme picks its light or dark colours (snippet fields,
   // the search panel) by this facet, and nothing else tells it the page is
   // dark. Outside a ThemeProvider the scheme reads light.
-  const dark = useTheme().colorScheme === "dark";
+  const shown = useTheme();
+  const dark = shown.colorScheme === "dark";
   const darkSlot = useRef(new Compartment()).current;
+  // The side on screen's syntax theme, for a language to colour its tokens
+  // as the Code view does. A name, or an object from the theme data: either
+  // keeps its identity while the theme does.
+  const syntax = syntaxSlots(shown)[shown.colorScheme];
+  const syntaxSlot = useRef(new Compartment()).current;
+  const lineNumbersSlot = useRef(new Compartment()).current;
 
   // Read through the ref rather than the closure: the EditorView is a
   // different instance after a rebuild, and only the baseline has to survive
@@ -308,7 +402,10 @@ export function CodeEditor({
           ]),
           ...(language ? [language] : []),
           ...(highlightStyle ? [syntaxHighlighting(highlightStyle)] : []),
+          // Ahead of editorTheme, whose gutter and padding its theme redraws.
+          lineNumbersSlot.of(numbered(lineNumbers)),
           editorTheme,
+          blurredSelection,
           parkedTooltip,
           tooltipSpace,
           EditorView.contentAttributes.of({
@@ -341,6 +438,7 @@ export function CodeEditor({
           placeholderSlot.of(placeholderExt(placeholder)),
           readOnlySlot.of(EditorState.readOnly.of(readOnly)),
           darkSlot.of(EditorView.darkTheme.of(dark)),
+          syntaxSlot.of(syntaxTheme.of(syntax)),
           extensionsSlot.of(extensions ?? []),
         ],
       }),
@@ -375,6 +473,18 @@ export function CodeEditor({
 
   useEffect(() => {
     view.current?.dispatch({
+      effects: syntaxSlot.reconfigure(syntaxTheme.of(syntax)),
+    });
+  }, [syntax, syntaxSlot]);
+
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: lineNumbersSlot.reconfigure(numbered(lineNumbers)),
+    });
+  }, [lineNumbers, lineNumbersSlot]);
+
+  useEffect(() => {
+    view.current?.dispatch({
       effects: extensionsSlot.reconfigure(extensions ?? []),
     });
   }, [extensions, extensionsSlot]);
@@ -398,8 +508,12 @@ export function CodeEditor({
         purpose === "field" &&
           "rounded-frame border border-input bg-field shadow-sunken focus-within:focus-ring raymond:border-transparent raymond:[--focus-offset:-4px]",
         // A document set in a document pane leaves the well to the pane.
+        // One that draws its own keeps its scroller 2px inside it, as
+        // CodeBlock's does: the well frames the scroller, and text against
+        // the bevel reads as cut off. A margin on CodeMirror's root rather
+        // than padding here, which would take the place of a caller's.
         purpose === "document" &&
-          "raymond:in-data-[purpose=document]:shadow-none",
+          "raymond:in-data-[purpose=document]:shadow-none raymond:not-in-data-[purpose=document]:*:m-0.5",
         // Under raymond a read-only editor keeps its bevel, on the face.
         readOnly && "opacity-50 raymond:bg-(--3d-face) raymond:opacity-100",
         className,

@@ -54,17 +54,13 @@ function LoadedText({
   // root throughout. The view fills a card edge to edge, as a fence's frame.
   return (
     <div data-content-flush="" className={className}>
-      {
-        // pierre numbers the empty line after a file's final newline, so
-        // every well-formed file would end on a blank numbered line.
-        children(text.text.replace(/\r?\n$/, ""))
-      }
+      {children(text.text)}
     </div>
   );
 }
 
 /**
- * A text file's contents, once loaded and without its final newline, drawn by `children`; while
+ * A text file's contents, once loaded, drawn by `children`; while
  * it loads, or when it fails or is declared over `TEXT_PREVIEW_HARD_MAX_BYTES`, the registry's
  * fallback with a note. Between that and `TEXT_PREVIEW_MAX_BYTES` it loads: the viewer and the
  * embed card ask first, and `children` draws text that large plain.

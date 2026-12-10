@@ -211,3 +211,66 @@ describe("CodeEditor's text on touch", () => {
     expect(touchTextPx(content, { wide: false })).toBeGreaterThanOrEqual(16);
   });
 });
+
+describe("CodeEditor's line numbers", () => {
+  it("come and go without rebuilding the view", () => {
+    const onView = vi.fn<(view: EditorView | null) => void>();
+    const view = render(<CodeEditor initialValue={"a\nb"} onView={onView} />);
+    const gutters = () => view.container.querySelector(".cm-gutters");
+    expect(gutters()).toBeNull();
+
+    view.rerender(
+      <CodeEditor initialValue={"a\nb"} onView={onView} lineNumbers />,
+    );
+    expect(gutters()).not.toBeNull();
+    expect(gutters()?.textContent).toContain("2");
+
+    view.rerender(<CodeEditor initialValue={"a\nb"} onView={onView} />);
+    expect(gutters()).toBeNull();
+    expect(onView).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CodeEditor's selection without the focus", () => {
+  it("keeps the selected text in the selection's colour", async () => {
+    const view = render(<CodeEditor initialValue="select me" />);
+    const cm = cmView(view.container);
+    const marked = () => view.container.querySelector(".cm-selection-text");
+    cm.focus();
+    cm.dispatch({ selection: { anchor: 0, head: 6 } });
+    await waitFor(() => expect(cm.hasFocus).toBe(true));
+    expect(marked()).toBeNull();
+
+    cm.contentDOM.blur();
+    await waitFor(() => expect(marked()?.textContent).toBe("select"));
+
+    cm.focus();
+    await waitFor(() => expect(marked()).toBeNull());
+  });
+
+  it("marks nothing for a caret", async () => {
+    const view = render(<CodeEditor initialValue="caret" />);
+    const cm = cmView(view.container);
+    cm.dispatch({ selection: { anchor: 2 } });
+    expect(view.container.querySelector(".cm-selection-text")).toBeNull();
+  });
+});
+
+describe("CodeEditor as a document", () => {
+  // Under raymond a document that draws its own well keeps its text 2px off
+  // the bevel; one in a document pane leaves the well to the pane.
+  it("keeps 2px inside its own well under raymond, over the caller's padding", () => {
+    const view = render(
+      <CodeEditor purpose="document" className="px-2 py-2" />,
+    );
+    const host = view.container.querySelector('[data-slot="code-editor"]');
+    expect(host?.className).toContain(
+      "raymond:not-in-data-[purpose=document]:*:m-0.5",
+    );
+    expect(host?.className).toMatch(/(^| )px-2 py-2( |$)/);
+    expect(host?.className).not.toMatch(/:p-0\.5\b/);
+    expect(host?.className).toContain(
+      "raymond:in-data-[purpose=document]:shadow-none",
+    );
+  });
+});

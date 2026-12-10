@@ -7,7 +7,6 @@ import {
   PlainCodeFallback,
 } from "../src/code-block.tsx";
 import {
-  leadingIndent,
   WRAP_INDENT_CSS,
   WRAP_LINE_STYLE,
   WRAP_MARKER_STYLE,
@@ -106,29 +105,6 @@ const shadowLines = (host: HTMLElement) =>
       .querySelector("diffs-container")
       ?.shadowRoot?.querySelectorAll("[data-line]") ?? []),
   ] as HTMLElement[];
-
-describe("leadingIndent", () => {
-  it("is null for a line that starts with its text", () => {
-    expect(leadingIndent("export {}")).toBeNull();
-    expect(leadingIndent("")).toBeNull();
-  });
-
-  it("counts spaces as columns and tabs at pierre's tab size", () => {
-    expect(leadingIndent("    x")).toBe("calc(4ch)");
-    expect(leadingIndent("\t\tx")).toBe(
-      "calc(2 * var(--diffs-tab-size, 2) * 1ch)",
-    );
-    expect(leadingIndent("\t  x")).toBe(
-      "calc(1 * var(--diffs-tab-size, 2) * 1ch + 2ch)",
-    );
-  });
-
-  it("runs a tab after spaces on to the next tab stop", () => {
-    expect(leadingIndent("  \tx")).toBe(
-      "calc(round(up, 2ch + 0.5ch, var(--diffs-tab-size, 2) * 1ch))",
-    );
-  });
-});
 
 describe("the hang", () => {
   it("is one rule for pierre's lines and the plain text's", () => {

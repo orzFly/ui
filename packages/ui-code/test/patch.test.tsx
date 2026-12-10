@@ -165,6 +165,9 @@ const collapsedDiffs = () =>
 /** The raw text, as the code block's single file item carries it. */
 const rawText = () => document.querySelector("[data-file]")?.textContent;
 
+/** A text as a code block draws it: its final newline ends its last line. */
+const drawn = (text: string) => text.replace(/\n$/, "");
+
 const RENDERERS: ContentRenderer[] = [patchContent, codeContent];
 
 function draw(source: ContentSource, renderers = RENDERERS) {
@@ -307,7 +310,7 @@ describe("PatchView", () => {
     fireEvent.click(source);
     expect(source.getAttribute("aria-pressed")).toBe("true");
     expect(diffs()).toEqual([]);
-    expect(rawText()).toBe(TWO_FILES);
+    expect(rawText()).toBe(drawn(TWO_FILES));
     // A view's own command goes with its view.
     expect(screen.queryByRole("button", { name: /2 files/ })).toBeNull();
     fireEvent.click(source);
@@ -353,7 +356,7 @@ describe("PatchView", () => {
     );
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     fireEvent.click(screen.getByRole("button", { name: "Source" }));
-    await waitFor(() => expect(rawText()).toBe(TWO_FILES));
+    await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
     expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
   });
 
@@ -361,7 +364,7 @@ describe("PatchView", () => {
     render(<PatchView filename="x.patch" text={TWO_FILES} />);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     fireEvent.click(screen.getByRole("button", { name: "Source" }));
-    await waitFor(() => expect(rawText()).toBe(TWO_FILES));
+    await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
     expect(box()).toMatch(/\bmax-h-screen overflow-y-hidden overflow-x-auto\b/);
   });
 
@@ -369,7 +372,7 @@ describe("PatchView", () => {
     render(<PatchView filename="x.patch" text={SHORT_HUNK} invalidNote />);
     await screen.findByText("Not a valid patch — showing the text.");
     expect(diffs()).toEqual([]);
-    expect(rawText()).toBe(SHORT_HUNK);
+    expect(rawText()).toBe(drawn(SHORT_HUNK));
   });
 
   it("draws text that is not a patch in the box the diffs would take", async () => {
@@ -382,7 +385,7 @@ describe("PatchView", () => {
       />,
     );
     await screen.findByText("Not a valid patch — showing the text.");
-    await waitFor(() => expect(rawText()).toBe(SHORT_HUNK));
+    await waitFor(() => expect(rawText()).toBe(drawn(SHORT_HUNK)));
     expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
   });
 
@@ -601,7 +604,7 @@ describe("patchContent", () => {
     const { dialog, bar } = await openInViewer(patchFile("x.patch", TWO_FILES));
     fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
     // A file is drawn without its final newline.
-    await waitFor(() => expect(rawText()).toBe(TWO_FILES.trimEnd()));
+    await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
     expect(
       within(dialog).getByTestId("codeview").getAttribute("data-class"),
     ).toMatch(/\bmax-h-\[calc\(75vh-3\.5rem\)\] overflow-auto\b/);
