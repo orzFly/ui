@@ -18,6 +18,7 @@ export type {
   Tokens,
   Variant,
 } from "@orz/themes";
+export { DEFAULT_SYNTAX } from "@orz/themes";
 export {
   themePaintCookieRootAttributes,
   themePaintCookieStyle,
@@ -46,3 +47,4 @@ export {
   type ThemeStore,
   type ThemeStoreOptions,
 } from "./store.ts";
+export { type SyntaxSlots, syntaxSlots } from "./syntax.ts";

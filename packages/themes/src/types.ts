@@ -130,7 +130,7 @@ export interface Palette extends TerminalPalette {
   styleTokens?: Record<string, string>;
   /**
    * A shiki theme from pierre's bundled collection, by name, or a theme drawn
-   * for this palette; absent = pierre's own tokens.
+   * for this palette; absent = `DEFAULT_SYNTAX`'s for the palette's scheme.
    */
   syntax?: string | TextMateTheme;
   variants?: Record<string, Variant>;

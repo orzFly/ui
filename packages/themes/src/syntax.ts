@@ -5,6 +5,15 @@ import type {
   Tokens,
 } from "./types.ts";
 
+/**
+ * The syntax theme a side that names none is drawn in: pierre's own pair, by name, whose
+ * light and dark halves go with the scheme of the side.
+ */
+export const DEFAULT_SYNTAX = {
+  light: "pierre-light",
+  dark: "pierre-dark",
+} as const satisfies Record<ColorScheme, string>;
+
 /** Each role's TextMate scopes; `entity.name.tag` reads as a keyword in markup. */
 const SCOPES: Record<keyof SyntaxRoles, string[]> = {
   keyword: ["keyword", "storage", "keyword.operator", "entity.name.tag"],
