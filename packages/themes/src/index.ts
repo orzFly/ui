@@ -25,6 +25,8 @@ export {
 } from "./styles.ts";
 export { DEFAULT_SYNTAX, textMateTheme } from "./syntax.ts";
 export {
+  LANE_TARGET,
+  LANE_TINT,
   TAG_COLORS,
   TAG_FILL,
   TAG_HUES,
