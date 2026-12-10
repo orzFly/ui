@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import {
   NavList,
@@ -30,7 +31,7 @@ import {
   type View,
 } from "./data.ts";
 import { Heading } from "./headings.tsx";
-import { EnvSwatch, PlaceLink, useNavigation } from "./parts.tsx";
+import { PlaceLink, useNavigation } from "./parts.tsx";
 
 const SAVED: { view: View; title: string; Icon: LucideIcon }[] = [
   { view: "mine", title: "My releases", Icon: UserIcon },
@@ -77,8 +78,9 @@ export function Sidebar({
               <NavListItem key={env}>
                 <NavListLink current={current(env)} depth={1} asChild>
                   <PlaceLink to={to(env)}>
-                    <EnvSwatch color={envColors[env]} />
-                    {env}
+                    <Badge variant="dot" color={envColors[env]}>
+                      {env}
+                    </Badge>
                     <NavListCount>{count(env)}</NavListCount>
                   </PlaceLink>
                 </NavListLink>

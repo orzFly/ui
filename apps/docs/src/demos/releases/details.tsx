@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import {
   DropdownMenuCheckboxItem,
@@ -30,7 +31,6 @@ import { Heading } from "./headings.tsx";
 import { KEYS, printed } from "./keys.tsx";
 import { Overview, type Plan } from "./overview.tsx";
 import {
-  EnvName,
   IconButton,
   ServiceBadge,
   StatusBadge,
@@ -123,7 +123,9 @@ export function Details({
             <ServiceBadge service={release.service} />
             <span className="font-mono text-foreground">{release.version}</span>
             <span aria-hidden>→</span>
-            <EnvName env={release.env} color={envColor} />
+            <Badge variant="dot" color={envColor}>
+              {release.env}
+            </Badge>
             <StatusBadge release={release} />
           </div>
           <Heading id={titleId} className="truncate font-semibold text-title">

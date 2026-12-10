@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { Pane } from "@orz/ui/components/pane";
 import {
@@ -62,7 +63,7 @@ import { HeadingLevel } from "./headings.tsx";
 import { type KeyAction, ShortcutsDialog, useReleaseKeys } from "./keys.tsx";
 import { type Place, useReleasesPlace } from "./location.ts";
 import { type Plan, planOf, samePlan } from "./overview.tsx";
-import { EnvSwatch, type Navigation, NavigationContext } from "./parts.tsx";
+import { type Navigation, NavigationContext } from "./parts.tsx";
 import {
   type Grouping,
   type ListActions,
@@ -689,10 +690,11 @@ export function Releases({
                         {rolling} rolling · {failing} failed
                       </span>
                       {inProduction && (
-                        <span className="flex items-center gap-1.5 max-md:hidden">
-                          <EnvSwatch color={envColors.production} />
-                          production on {inProduction.service}{" "}
-                          {inProduction.version}
+                        <span className="flex items-center gap-1 max-md:hidden">
+                          <Badge variant="dot" color={envColors.production}>
+                            production
+                          </Badge>
+                          on {inProduction.service} {inProduction.version}
                         </span>
                       )}
                       <span className="ml-auto max-sm:hidden">

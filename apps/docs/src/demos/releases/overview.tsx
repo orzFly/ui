@@ -1,5 +1,6 @@
 import { CI_RUN } from "@orz/fixtures/ci-run.ts";
 import { file, textFile } from "@orz/fixtures/files.ts";
+import { Badge } from "@orz/ui/components/badge";
 import { ColorPickerPopover } from "@orz/ui/components/color-picker";
 import {
   DescriptionItem,
@@ -34,7 +35,7 @@ import {
 import { useId, useMemo } from "react";
 import { useHydrated } from "../../hydrated.tsx";
 import { ENV_COLORS, logOf, type Release } from "./data.ts";
-import { Author, EnvName } from "./parts.tsx";
+import { Author } from "./parts.tsx";
 
 /** The release's plan, as the Overview edits it and Save keeps it. */
 export interface Plan {
@@ -189,7 +190,9 @@ export function Overview({
           <Timestamp value={release.at} />
         </DescriptionItem>
         <DescriptionItem term="To">
-          <EnvName env={release.env} color={envColor} />
+          <Badge variant="dot" color={envColor}>
+            {release.env}
+          </Badge>
         </DescriptionItem>
         <DescriptionItem term="Commit">
           <InlineCode>{release.commit}</InlineCode>

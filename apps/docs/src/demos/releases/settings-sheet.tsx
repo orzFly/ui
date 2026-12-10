@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { Field } from "@orz/ui/components/field";
@@ -27,7 +28,6 @@ import { useTheme } from "@orz/ui/theme";
 import { ClientOnly } from "../../hydrated.tsx";
 import { type Env, HOSTS } from "./data.ts";
 import { Heading } from "./headings.tsx";
-import { EnvSwatch } from "./parts.tsx";
 
 const WEBHOOK = "https://hooks.app.example/releases/orz_pat_fallback";
 
@@ -93,8 +93,9 @@ export function SettingsSheet({
                         <li className="flex min-h-row items-center gap-2 pr-1">
                           <ReorderHandle />
                           <span className="flex min-w-0 flex-1 items-center gap-2">
-                            <EnvSwatch color={envColors[env]} />
-                            <span>{env}</span>
+                            <Badge variant="dot" color={envColors[env]}>
+                              {env}
+                            </Badge>
                             <span className="truncate text-muted-foreground text-ui-sm">
                               {HOSTS[env]}
                             </span>

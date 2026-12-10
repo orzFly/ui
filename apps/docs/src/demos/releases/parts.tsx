@@ -20,7 +20,6 @@ import {
   useContext,
 } from "react";
 import {
-  type Env,
   personOf,
   type Release,
   SERVICE_COLOR,
@@ -112,26 +111,6 @@ export function StatusBadge({ release }: { release: Release }) {
       {STATUS_LABEL[release.status]}
       {release.status === "rolling" && ` ${release.rollout}%`}
     </Badge>
-  );
-}
-
-/** The environment's own colour, as the team set it, before its name. */
-export function EnvSwatch({ color }: { color: string }) {
-  return (
-    <span
-      aria-hidden
-      className="size-2 shrink-0 rounded-full"
-      style={{ backgroundColor: color }}
-    />
-  );
-}
-
-export function EnvName({ env, color }: { env: Env; color: string }) {
-  return (
-    <span className="inline-flex items-center gap-1.5">
-      <EnvSwatch color={color} />
-      {env}
-    </span>
   );
 }
 
