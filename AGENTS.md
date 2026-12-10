@@ -204,6 +204,11 @@ beside the theme. It is not a redesign of every surface.
 - Adding a style's classes never moves the default style. Check it with `scripts/visual-check.ts`
   (`--compare`), which captures Storybook or, with `--site`, the built docs site, under any
   `--theme` and `--style`, or with a before/after capture of the demos the change touches.
+- `DESIGN.md` records the default style for a design tool (impeccable) and the agents it briefs,
+  beside its sidecar `.impeccable/design.json`. Its frontmatter's numbers are `theme.css`'s style
+  tokens and the default palette's, and its Typography restates the frontmatter's type;
+  `packages/ui/test/design-md.test.ts` holds all three together, so a change to a token, or a new
+  text token, changes DESIGN.md in the same commit.
 
 ## Docs site
 
