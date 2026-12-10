@@ -291,7 +291,7 @@ export function Thread({
           <header className="border-b px-4 py-3">
             <h2
               id="inbox-subject"
-              className="font-semibold text-lg leading-snug"
+              className="font-semibold text-heading-3 leading-snug"
             >
               {thread.subject}
             </h2>

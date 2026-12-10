@@ -530,7 +530,7 @@ export function Tasks() {
                   </span>
                   <h2
                     id="task-details-title"
-                    className="font-semibold text-lg leading-snug"
+                    className="font-semibold text-heading-3 leading-snug"
                   >
                     {task.title}
                   </h2>

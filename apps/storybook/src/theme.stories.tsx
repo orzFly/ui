@@ -127,7 +127,7 @@ export const Usage: Story = {
                   className="size-8 shrink-0 rounded-sm border"
                   style={{ backgroundColor: `var(--${token})` }}
                 />
-                <code className="text-xs">--{token}</code>
+                <code className="text-ui-sm">--{token}</code>
               </Frame>
             ))}
           </div>
@@ -140,8 +140,10 @@ export const Usage: Story = {
             {themes.map((t) => (
               <Frame key={t.id} className="grid content-start gap-2 p-2">
                 <span className="grid">
-                  <span className="text-sm">{t.label}</span>
-                  <code className="text-xs text-muted-foreground">{t.id}</code>
+                  <span className="text-ui">{t.label}</span>
+                  <code className="text-muted-foreground text-ui-sm">
+                    {t.id}
+                  </code>
                 </span>
                 <SegmentedControl
                   aria-label={t.label}
@@ -264,7 +266,7 @@ const bevelThemes: Theme[] = [vs, github].map((theme) => ({
 function StyleReadout() {
   const { style, committed, styles } = useStyle();
   return (
-    <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-sm">
+    <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-ui">
       <dt>style</dt>
       <dd>
         <code>{style}</code>
@@ -372,7 +374,7 @@ export const UseThemeSlots: Story = {
       [stores],
     );
     return (
-      <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-sm">
+      <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-ui">
         <Slots label="The toolbar's store" />
         <ThemeProviderView store={stores.ui}>
           <Slots label="createThemeStore({ themes })" />

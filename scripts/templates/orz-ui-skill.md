@@ -78,8 +78,10 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   name) as `color`.
 - No component for what you need? Compose it from library components before drawing your own.
 - A light tweak on top (a token colour, a size, a weight) is fine when it holds up in every style
-  and theme; check it in each. Prefer leaving a component's hover/current/selected look to it:
-  a style redraws it.
+  and theme; check it in each. A size is the UI scale's in a tool (`text-ui`, `text-ui-sm`,
+  `text-title`) and the prose scale's in text that is read (`text-prose`, `text-heading-3`), never
+  Tailwind's own `text-sm` or `text-lg`, which no style redraws. Prefer leaving a component's
+  hover/current/selected look to it: a style redraws it.
 
 ## Packages
 

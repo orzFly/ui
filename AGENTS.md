@@ -38,7 +38,10 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   component fits, compose one from the library's components before drawing anything. A light tweak
   on top (a muted colour from the tokens, a size, a weight) is allowed when it holds up under every
   style and theme: check it in each, and prefer to leave a component's own hover, current and
-  selected looks to it, since a style redraws those. A look that recurs, or that a style would have
+  selected looks to it, since a style redraws those. A size comes from the type scales a style
+  redraws (`text-ui*`, `text-title`, `text-prose*`, `text-heading-*`), never Tailwind's own steps:
+  each app's `text-steps` test fails on one in its sources (`scripts/text-steps.ts` finds them),
+  as `style-tokens.test.ts` does in the packages'. A look that recurs, or that a style would have
   to draw differently, belongs in the package, as a variant or a pattern with its story and its
   guideline; add it there rather than tweak it in again. A missing look never stops the work to ask the user.
   The rule for apps is written on the Start page and in `skills/orz-ui/SKILL.md`, for readers who

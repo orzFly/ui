@@ -24,7 +24,7 @@ export const Playground: Story = {};
 export const Header: Story = {
   args: {
     header: (
-      <div className="border-b bg-card px-3 py-1 text-card-foreground text-xs">
+      <div className="border-b bg-card px-3 py-1 text-card-foreground text-ui-sm">
         tone.ogg
       </div>
     ),

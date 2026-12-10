@@ -94,13 +94,13 @@ const meta = {
           />
         </div>
         <section className="grid gap-1">
-          <h3 className="font-medium text-sm">wordDiff</h3>
+          <h3 className="font-medium text-ui">wordDiff</h3>
           <p className="whitespace-pre-wrap leading-relaxed">
             {marks(before, after, wordDiff(before, after))}
           </p>
         </section>
         <section className="grid gap-1">
-          <h3 className="font-medium text-sm">coalescedWordDiff</h3>
+          <h3 className="font-medium text-ui">coalescedWordDiff</h3>
           <p className="whitespace-pre-wrap leading-relaxed">
             {marks(before, after, coalescedWordDiff(before, after))}
           </p>

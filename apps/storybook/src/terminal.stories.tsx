@@ -54,8 +54,8 @@ export const Usage: Story = {
                   style={{ backgroundColor: `var(--${name})` }}
                 />
                 <span className="grid">
-                  <code className="text-xs">--{name}</code>
-                  <code className="text-xs text-muted-foreground">
+                  <code className="text-ui-sm">--{name}</code>
+                  <code className="text-muted-foreground text-ui-sm">
                     {terminal.tokens[name]}
                   </code>
                 </span>
@@ -67,7 +67,7 @@ export const Usage: Story = {
           <GroupHeading asChild>
             <h2>Sample</h2>
           </GroupHeading>
-          <pre className="overflow-x-auto rounded-md bg-terminal-background p-4 font-mono text-sm leading-relaxed text-terminal-foreground">
+          <pre className="overflow-x-auto rounded-md bg-terminal-background p-4 font-mono text-data leading-relaxed text-terminal-foreground">
             <span className="text-ansi-green">user@host</span>:
             <span className="text-ansi-blue">~/project</span>$ ls --color{"\n"}
             <span className="text-ansi-bright-blue">src</span>

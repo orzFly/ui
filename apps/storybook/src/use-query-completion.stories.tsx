@@ -118,7 +118,7 @@ export const Usage: Story = {
                     >
                       <code>{row.text}</code>
                       {row.hint && (
-                        <span className="text-muted-foreground text-sm">
+                        <span className="text-muted-foreground text-ui-sm">
                           {row.hint}
                         </span>
                       )}
@@ -130,11 +130,11 @@ export const Usage: Story = {
           </List>
         )}
         {loading && (
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             Asking the member search…
           </p>
         )}
-        <pre className="overflow-auto rounded-lg bg-muted p-3 text-xs">
+        <pre className="overflow-auto rounded-lg bg-muted p-3 text-ui-sm">
           {JSON.stringify(parts, null, 2)}
         </pre>
       </div>

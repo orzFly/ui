@@ -96,10 +96,11 @@ sizes, the states and the user's theme with it.
   neighbours.
 - Where no component fits, compose one from the library's components before drawing anything of
   your own.
-- A light tweak on top, a muted colour from the theme's tokens, a size or a weight, is fine when it
-  holds up in every style and theme: look at it in each. A component's own look for hover, the
-  current place and a selection is best left to it; a style redraws those, and yours would fight
-  it.
+- A light tweak on top, a muted colour from the theme's tokens, a size from the
+  [type scales](/guidelines/foundations/typography/) or a weight, is fine when it holds up in
+  every style and theme: look at it in each. Tailwind's own sizes, `text-sm` or `text-lg`, are in
+  neither scale, and no style redraws them. A component's own look for hover, the current place
+  and a selection is best left to it; a style redraws those, and yours would fight it.
 
 [Navigation](/guidelines/patterns/navigation/) is the worked case: a hand-made nav row draws its
 own current state, and an app's places then read differently from screen to screen; `NavList`

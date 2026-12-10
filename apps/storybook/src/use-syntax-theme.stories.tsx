@@ -72,7 +72,7 @@ export const Usage: Story = {
   render: function Render() {
     const theme = useSyntaxTheme();
     return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 text-ui">
         <dt>light</dt>
         <dd>
           <code>{theme.light}</code>

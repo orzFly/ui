@@ -50,7 +50,7 @@ const framed: ContentRenderer = {
     <Frame asChild className="my-2 p-3">
       <figure>
         <Next {...props} />
-        <figcaption className="mt-2 text-xs text-muted-foreground">
+        <figcaption className="mt-2 text-muted-foreground text-ui-sm">
           drawn by “framed”, then handed to Next
         </figcaption>
       </figure>
@@ -177,7 +177,7 @@ const AUDIO = audioContent();
 const CARD = attachmentCard();
 
 const renderRows = (args: ContentProps) => (
-  <div className="flex flex-col gap-4 text-sm">
+  <div className="flex flex-col gap-4 text-ui">
     {ROWS.map((row) => (
       <section key={row.label} className="flex flex-col gap-1">
         <h3 className="font-medium">{row.label}</h3>
@@ -426,7 +426,7 @@ export const Display: Story = {
   render: function Render(args) {
     const displayOf = useContentDisplayOf();
     return (
-      <table className="text-sm">
+      <table className="text-ui">
         <tbody>
           {ROWS.map((row) => (
             <tr key={row.label} className="border-b align-top">

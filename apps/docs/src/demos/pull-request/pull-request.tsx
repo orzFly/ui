@@ -129,7 +129,7 @@ function NotInDemo({ section }: { section: (typeof SECTIONS)[number] }) {
   return (
     <div className="grid flex-1 place-content-center justify-items-center gap-3 px-4 py-16 text-center">
       <Icon className="size-8 text-muted-foreground" />
-      <h2 className="font-semibold text-lg">
+      <h2 className="font-semibold text-heading-3">
         {section.label} is not part of this demo
       </h2>
       <p className="max-w-sm text-muted-foreground text-ui">
@@ -146,7 +146,7 @@ function NotInDemo({ section }: { section: (typeof SECTIONS)[number] }) {
 function PullRequestHeader() {
   return (
     <header className="grid gap-2">
-      <h2 className="font-semibold text-xl leading-snug md:text-2xl">
+      <h2 className="font-semibold text-heading-3 leading-snug md:text-heading-2">
         {PULL_REQUEST.title}{" "}
         <span className="font-normal text-muted-foreground">
           #{PULL_REQUEST.number}
