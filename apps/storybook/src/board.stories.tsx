@@ -117,11 +117,13 @@ const meta = {
     onMove: () => {},
     selected: [],
     disabled: false,
+    folded: [],
     "aria-label": "Pull requests",
   },
   argTypes: {
     onMove: { control: false },
     onSelectedChange: { control: false },
+    onFoldedChange: { control: false },
   },
   decorators: [withPane],
   render: function Render(args, context) {
@@ -139,6 +141,7 @@ const meta = {
           setColumns((now) => moveCards(now, move.ids, move.to))
         }
         onSelectedChange={(selected) => update({ selected })}
+        onFoldedChange={(folded) => update({ folded })}
       >
         {columns.map((column) => (
           <BoardColumn key={column.id} id={column.id}>
@@ -292,6 +295,16 @@ export const LoadMore: Story = {
   },
 };
 
+/**
+ * A column folded to a strip draws none of its cards and gives the others its room. Its button
+ * opens it again, as a click anywhere on the strip does; an open column's button waits at its
+ * header's end for the pointer. A card dragged onto the strip, or moved into it with Alt and an
+ * arrow, lands at its top.
+ */
+export const FoldedColumns: Story = {
+  args: { folded: ["merging"] },
+};
+
 /** An empty column says so, and gives way to the place a card dragged over it would land. */
 export const EmptyColumn: Story = {
   args: {
@@ -311,6 +324,15 @@ export const EmptyColumn: Story = {
 export const LongColumns: Story = {
   tags: ["edge", "!autodocs"],
   args: { columns: LONG },
+};
+
+/**
+ * Long columns, the first folded: a drag resting at the board's end scrolls it by the column it
+ * brings in, and a card dropped on a strip there lands in it.
+ */
+export const FoldedLongColumns: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { columns: LONG, folded: ["triage"] },
 };
 
 /**

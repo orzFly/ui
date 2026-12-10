@@ -129,6 +129,8 @@ export function stepCards(
   id: string,
   ids: readonly string[],
   step: BoardStep,
+  /** Columns folded to a strip: a step into one lands at its `landsAt`, or its top. */
+  folded?: ReadonlySet<string>,
 ): BoardPlace | undefined {
   const own = placeOf(columns, id, ids);
   if (!own) return undefined;
@@ -138,6 +140,8 @@ export function stepCards(
     if (!next) return undefined;
     const landing = landingOf(next, ids);
     if (landing !== undefined) return { column: next.id, index: landing };
+    // Its cards are not drawn, so the index the card holds here means nothing there.
+    if (folded?.has(next.id)) return { column: next.id, index: 0 };
     const stay = next.items.filter((item) => !ids.includes(item));
     return { column: next.id, index: Math.min(own.index, stay.length) };
   }

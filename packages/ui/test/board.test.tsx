@@ -21,6 +21,7 @@ import {
   BoardColumnHeader,
   type BoardColumnPlaces,
   BoardColumnTitle,
+  type BoardLabels,
   type BoardMove,
   BoardPlaceholder,
   type BoardRow,
@@ -47,6 +48,7 @@ const NAMES: Record<string, string> = {
 };
 
 function Example({
+  start = START,
   onMove,
   apply = true,
   landsAt,
@@ -57,12 +59,18 @@ function Example({
   initialSelected = [],
   onSelectedChange,
   selectable = true,
+  initialFolded = [],
+  onFoldedChange,
+  foldable = false,
+  labels,
   disabled,
   canMove,
   header,
   inside,
   beside,
 }: {
+  /** The columns and their cards to start from. */
+  start?: BoardColumnPlaces[];
   onMove?: (move: BoardMove) => void;
   /** Without it a move the board hands over changes nothing, as one the app turns down. */
   apply?: boolean;
@@ -81,6 +89,13 @@ function Example({
   onSelectedChange?: (selected: string[]) => void;
   /** Without it the board is given no `onSelectedChange`, and no card can be ticked. */
   selectable?: boolean;
+  /** The columns folded to start with, which the example holds. */
+  initialFolded?: string[];
+  /** Hears each change of the folded columns. */
+  onFoldedChange?: (folded: string[]) => void;
+  /** With it the board is given `onFoldedChange`, and its headers their buttons to fold. */
+  foldable?: boolean;
+  labels?: Partial<BoardLabels>;
   /** More for a column's header to hold, after its title. */
   header?: (column: string) => ReactNode;
   disabled?: boolean;
@@ -91,13 +106,14 @@ function Example({
   beside?: (move: (move: BoardMove) => void) => ReactNode;
 }) {
   const [columns, setColumns] = useState(() =>
-    START.map((column) => ({
+    start.map((column) => ({
       ...column,
       landsAt: landsAt?.[column.id],
       count: count?.[column.id],
     })),
   );
   const [selected, setSelected] = useState<string[]>(initialSelected);
+  const [folded, setFolded] = useState<string[]>(initialFolded);
   const move = (move: BoardMove) =>
     setColumns((now) => moveCards(now, move.ids, move.to));
   const board = (
@@ -113,6 +129,16 @@ function Example({
             }
           : undefined
       }
+      folded={folded}
+      onFoldedChange={
+        foldable
+          ? (next) => {
+              onFoldedChange?.(next);
+              setFolded(next);
+            }
+          : undefined
+      }
+      labels={labels}
       disabled={disabled}
       canMove={canMove}
       onMove={(each) => {
@@ -345,8 +371,21 @@ describe("Board", () => {
   });
 });
 
-// Columns 200 wide and 12 apart, their cards shown from 50 down to 600; cards and the open
-// place 40 tall and 8 apart, from 50 down, less how far the column has scrolled.
+/** Each column's left and right edge as `lay` places them: 200 wide, a folded one 40, 12 apart. */
+function spans() {
+  let left = 0;
+  return [
+    ...document.querySelectorAll<HTMLElement>("[data-slot=board-column]"),
+  ].map((el) => {
+    const width = el.hasAttribute("data-folded") ? 40 : 200;
+    const span = { el, left, right: left + width };
+    left += width + 12;
+    return span;
+  });
+}
+
+// Columns 200 wide, a folded one 40, and 12 apart, their cards shown from 50 down to 600; cards
+// and the open place 40 tall and 8 apart, from 50 down, less how far the column has scrolled.
 function lay() {
   const proto = HTMLElement.prototype;
   const real = proto.getBoundingClientRect;
@@ -361,17 +400,17 @@ function lay() {
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const slot = this.dataset.slot;
     const columnEl = this.closest<HTMLElement>("[data-slot=board-column]");
-    const columns = [...document.querySelectorAll("[data-slot=board-column]")];
-    const ci = columnEl ? columns.indexOf(columnEl) : 0;
-    const left = ci * 212;
+    const span = spans().find((each) => each.el === columnEl);
+    const left = span?.left ?? 0;
+    const width = span ? span.right - span.left : 200;
     if (slot === "board-column" || slot === "board-cards") {
       const top = slot === "board-column" ? 0 : 50;
       return {
         left,
-        right: left + 200,
+        right: left + width,
         top,
         bottom: 600,
-        width: 200,
+        width,
         height: 600 - top,
         x: left,
         y: top,
@@ -938,10 +977,13 @@ function Virtual({
   inside,
   beside,
   rowsSeen,
+  folded,
 }: {
   onMove?: (move: BoardMove) => void;
   /** Where cards moved into Done land, which then keeps its own order. */
   landsAt?: number;
+  /** The columns folded, each with its button to open it. */
+  folded?: string[];
   initialSelected?: string[];
   scrollToRow?: (index: number) => void;
   /** Without it Done draws no other rows for `scrollToRow`; `beside`'s `show` scrolls it. */
@@ -972,6 +1014,8 @@ function Virtual({
         columns={columns}
         selected={selected}
         onSelectedChange={setSelected}
+        folded={folded}
+        onFoldedChange={folded && (() => {})}
         onMove={(each) => {
           onMove?.(each);
           move(each);
@@ -1428,19 +1472,18 @@ describe("Board sweep", () => {
       configurable: true,
       value: (x: number, y: number) => {
         const board = document.querySelector("[data-slot=board]") as Element;
-        const columns = [
-          ...document.querySelectorAll("[data-slot=board-column]"),
-        ];
-        const ci = Math.floor(x / 212);
-        const column = columns[ci];
-        if (!column || x - ci * 212 >= 200 || y < 0) return [board, ...OUT()];
+        const span = spans().find((each) => x >= each.left && x < each.right);
+        const column = span?.el;
+        if (!column || y < 0) return [board, ...OUT()];
         const under = [column, board, ...OUT()];
         const head = column.querySelector("[data-slot=board-column-header]");
         if (y < 50) {
           const control = head?.querySelector("[role=checkbox]");
           return [...(control ? [control] : []), head, ...under];
         }
+        // A folded column has no list: the strip itself is all there is.
         const list = column.querySelector("[data-slot=board-cards]");
+        if (!list) return under;
         const i = Math.floor((y - 50) / 48);
         const card = column.querySelectorAll("[data-slot=board-card]")[i];
         if (!card || y - 50 - i * 48 >= 40) return [list, ...under];
@@ -1576,6 +1619,27 @@ describe("Board sweep", () => {
     expect(ticked()).toEqual([]);
   });
 
+  it("crosses a folded column's strip without ticking its cards (UI-486)", async () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        start={[
+          { id: "todo", items: ["a"] },
+          { id: "doing", items: ["c"] },
+          { id: "done", items: ["d"] },
+        ]}
+        initialFolded={["doing"]}
+        inside={tags}
+        onSelectedChange={heard}
+      />,
+    );
+    // To do 0–200, Doing folded 212–252, Done 264–464: from a's box to d's title.
+    pressBox("a");
+    await pointer("pointermove", 330, 60);
+    await up();
+    expect(heard).toHaveBeenLastCalledWith(["a", "d"]);
+  });
+
   it("keeps both of two moves that land before the board renders", async () => {
     render(<Example inside={tags} />);
     pressBox("a");
@@ -1699,5 +1763,442 @@ describe.each([
         ?.getAttribute("data-testid"),
     ).toBe("b");
     expect(other.activeElement).toBe(other.body);
+  });
+});
+
+const foldButton = (name: string) => screen.getByRole("button", { name });
+
+describe("Board folded columns (UI-486)", () => {
+  it("draws a button to fold each column with onFoldedChange, and none without", () => {
+    const { unmount } = render(<Example foldable initialFolded={["done"]} />);
+    expect(foldButton("Fold To do")).toBeTruthy();
+    expect(foldButton("Fold Doing")).toBeTruthy();
+    expect(foldButton("Unfold Done")).toBeTruthy();
+    unmount();
+    render(<Example initialFolded={["done"]} />);
+    expect(document.querySelector("[data-slot=board-column-fold]")).toBeNull();
+    expect(screen.getByTestId("done").hasAttribute("data-folded")).toBe(true);
+  });
+
+  it("names its buttons with labels, the column's name, or its title once drawn", () => {
+    render(
+      <Example
+        foldable
+        initialFolded={["doing"]}
+        labels={{
+          fold: (column) => `Collapse ${column}`,
+          unfold: (column) => `Expand ${column}`,
+        }}
+      />,
+    );
+    expect(foldButton("Collapse To do")).toBeTruthy();
+    expect(foldButton("Expand Doing")).toBeTruthy();
+    cleanup();
+    const board = (
+      <Board
+        columns={[
+          { id: "todo", items: [] },
+          { id: "done", items: [] },
+        ]}
+        onMove={() => {}}
+        folded={["done"]}
+        onFoldedChange={() => {}}
+      >
+        <BoardColumn id="todo">
+          <BoardColumnHeader>
+            <BoardColumnTitle>To do</BoardColumnTitle>
+          </BoardColumnHeader>
+        </BoardColumn>
+        <BoardColumn id="done" name="Done">
+          <BoardColumnHeader>
+            <BoardColumnTitle>Done and dusted</BoardColumnTitle>
+          </BoardColumnHeader>
+        </BoardColumn>
+      </Board>
+    );
+    // On the server there is no title to read yet: the column's id stands in for it.
+    const html = renderToStaticMarkup(board);
+    expect(html).toContain('aria-label="Fold todo"');
+    expect(html).toContain('aria-label="Unfold Done"');
+    render(board);
+    expect(foldButton("Fold To do")).toBeTruthy();
+    expect(foldButton("Unfold Done")).toBeTruthy();
+  });
+
+  it("folds and opens a column from its button, in the board's order, and keeps the focus on it", () => {
+    const heard = vi.fn();
+    render(
+      <Example foldable initialFolded={["done"]} onFoldedChange={heard} />,
+    );
+    const button = foldButton("Fold To do");
+    button.focus();
+    fireEvent.click(button);
+    expect(heard).toHaveBeenLastCalledWith(["todo", "done"]);
+    expect(button.getAttribute("aria-label")).toBe("Unfold To do");
+    expect(document.activeElement).toBe(button);
+    fireEvent.click(button);
+    expect(heard).toHaveBeenLastCalledWith(["done"]);
+    expect(button.getAttribute("aria-label")).toBe("Fold To do");
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("keeps the folded ids of a column not on the board, after the board's", () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        foldable
+        initialFolded={["archived", "done"]}
+        onFoldedChange={heard}
+      />,
+    );
+    fireEvent.click(foldButton("Fold To do"));
+    expect(heard).toHaveBeenLastCalledWith(["todo", "done", "archived"]);
+  });
+
+  it("stretches a folded column's button over its whole strip", () => {
+    render(<Example foldable initialFolded={["done"]} />);
+    const strip = screen.getByTestId("done");
+    const button = foldButton("Unfold Done");
+    // The strip places the button's ::before, not the button, nor its hit area on touch, nor
+    // a press's nudge, which would shrink the ::before and send the click to the header.
+    expect(strip.className.split(/\s+/)).toContain("data-folded:relative");
+    expect(button.className.split(/\s+/)).toEqual(
+      expect.arrayContaining([
+        "static",
+        "translate-none!",
+        "before:absolute",
+        "before:inset-0",
+        "touch:contain-none",
+      ]),
+    );
+    expect(button.className.split(/\s+/)).not.toContain("relative");
+  });
+
+  it("draws none of a folded column's cards, nor what it shows empty or at its foot", () => {
+    render(
+      <Example foldable initialFolded={["todo", "done"]} footer={["todo"]} />,
+    );
+    expect(order("todo")).toEqual([]);
+    expect(screen.queryByTestId("todo-footer")).toBeNull();
+    expect(
+      screen.getByTestId("todo").querySelector("[data-slot=board-cards]"),
+    ).toBeNull();
+    expect(screen.getByTestId("done").textContent).not.toContain("Nothing");
+    // Its title still names it, in its section.
+    expect(screen.getByTestId("todo").querySelector("h3")?.textContent).toBe(
+      "To do",
+    );
+  });
+
+  it("asks a folded column that draws its own rows for none of them", () => {
+    const scrollToRow = vi.fn();
+    render(<Virtual folded={["done"]} scrollToRow={scrollToRow} />);
+    expect(
+      screen.getByTestId("done").querySelector("[data-slot=board-card]"),
+    ).toBeNull();
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    expect(scrollToRow).not.toHaveBeenCalled();
+  });
+
+  it("shows the button where the pointer can hover once the header has it or the focus does", () => {
+    render(<Example foldable />);
+    const classes = foldButton("Fold To do").className.split(/\s+/);
+    // happy-dom reads no container style query, so the classes are what is checked: the ones
+    // that show the button are written under can-hover:, as the one that hides it is, so they
+    // outweigh it on one more pseudo-class.
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "can-hover:opacity-0",
+        "can-hover:focus-visible:opacity-100",
+        "can-hover:group-hover/board-column-header:opacity-100",
+      ]),
+    );
+    expect(
+      classes.filter((c) => /(^|:)(opacity-0|invisible)$/.test(c)),
+    ).toEqual(["can-hover:opacity-0", "group-data-dragging/board:invisible"]);
+    expect(
+      screen
+        .getByTestId("todo")
+        .querySelector("[data-slot=board-column-header]")
+        ?.className.split(/\s+/),
+    ).toContain("group/board-column-header");
+  });
+});
+
+describe("Board folded columns, by key (UI-486)", () => {
+  it("moves a card with Alt and an arrow to a folded column's top, says so, and gives the focus to its button", () => {
+    const onMove = vi.fn();
+    render(
+      <Example
+        start={[
+          { id: "todo", items: ["a"] },
+          { id: "doing", items: ["b", "c"] },
+          { id: "done", items: ["x", "y"] },
+        ]}
+        foldable
+        initialFolded={["done"]}
+        onMove={onMove}
+      />,
+    );
+    link("c").focus();
+    fireEvent.keyDown(link("c"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith({
+      ids: ["c"],
+      to: { column: "done", index: 0 },
+    });
+    expect(said()).toBe("Card c moved to Done, 1 of 3");
+    const strip = foldButton("Unfold Done");
+    expect(document.activeElement).toBe(strip);
+    expect(strip.getAttribute("aria-keyshortcuts")).toBe(
+      "Alt+ArrowLeft Alt+ArrowRight",
+    );
+    // From the strip's button, Alt and an arrow move the same card on, named as it was.
+    fireEvent.keyDown(strip, { key: "ArrowLeft", altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith({
+      ids: ["c"],
+      to: { column: "doing", index: 0 },
+    });
+    expect(said()).toBe("Card c moved to Doing, 1 of 2");
+    expect(document.activeElement).toBe(link("c"));
+    expect(strip.getAttribute("aria-keyshortcuts")).toBeNull();
+  });
+
+  it("moves the card on from strip to strip, and stops once the focus leaves the button", () => {
+    const onMove = vi.fn();
+    render(
+      <Example foldable initialFolded={["doing", "done"]} onMove={onMove} />,
+    );
+    link("a").focus();
+    fireEvent.keyDown(link("a"), { key: "ArrowRight", altKey: true });
+    const doing = foldButton("Unfold Doing");
+    expect(document.activeElement).toBe(doing);
+    fireEvent.keyDown(doing, { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenLastCalledWith({
+      ids: ["a"],
+      to: { column: "done", index: 0 },
+    });
+    expect(said()).toBe("Card a moved to Done, 1 of 1");
+    const done = foldButton("Unfold Done");
+    expect(document.activeElement).toBe(done);
+    expect(doing.getAttribute("aria-keyshortcuts")).toBeNull();
+
+    act(() => link("b").focus());
+    act(() => done.focus());
+    expect(done.getAttribute("aria-keyshortcuts")).toBeNull();
+    onMove.mockClear();
+    fireEvent.keyDown(done, { key: "ArrowLeft", altKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  it("stops moving the card on after a press anywhere", () => {
+    const onMove = vi.fn();
+    render(<Example foldable initialFolded={["done"]} onMove={onMove} />);
+    link("d").focus();
+    fireEvent.keyDown(link("d"), { key: "ArrowRight", altKey: true });
+    const done = foldButton("Unfold Done");
+    expect(document.activeElement).toBe(done);
+    fireEvent.pointerDown(done);
+    onMove.mockClear();
+    fireEvent.keyDown(done, { key: "ArrowLeft", altKey: true });
+    expect(onMove).not.toHaveBeenCalled();
+  });
+});
+
+describe("Board folded columns and the ticks (UI-486)", () => {
+  it("runs a Shift-click's range past a folded column's cards", () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        start={[
+          { id: "todo", items: ["a", "b"] },
+          { id: "doing", items: ["c"] },
+          { id: "done", items: ["d"] },
+        ]}
+        initialFolded={["doing"]}
+        onSelectedChange={heard}
+      />,
+    );
+    fireEvent.click(box("a"));
+    fireEvent.click(box("d"), { shiftKey: true });
+    expect(heard).toHaveBeenLastCalledWith(["a", "b", "d"]);
+  });
+
+  it("takes a column's cards out of the ticks as its button folds it", () => {
+    const heard = vi.fn();
+    const folds = vi.fn();
+    render(
+      <Example
+        foldable
+        initialSelected={["a", "d"]}
+        onSelectedChange={heard}
+        onFoldedChange={folds}
+      />,
+    );
+    fireEvent.click(foldButton("Fold To do"));
+    expect(heard).toHaveBeenCalledExactlyOnceWith(["d"]);
+    expect(folds).toHaveBeenCalledExactlyOnceWith(["todo"]);
+    fireEvent.click(foldButton("Fold Done"));
+    expect(heard).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a folded column's ticked cards behind when a ticked card moves", () => {
+    const onMove = vi.fn();
+    render(
+      <Example
+        initialSelected={["a", "d"]}
+        initialFolded={["todo"]}
+        onMove={onMove}
+      />,
+    );
+    link("d").focus();
+    fireEvent.keyDown(link("d"), { key: "ArrowRight", altKey: true });
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["d"],
+      to: { column: "done", index: 0 },
+    });
+  });
+});
+
+describe("Board folded columns under a drag (UI-486)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  // To do 0–200, Doing 212–412, Done folded 424–464.
+  it("drops a card on a strip at its top, wherever the pointer is, and fades the copy into it", async () => {
+    const onMove = vi.fn();
+    render(
+      <Example
+        start={[
+          { id: "todo", items: ["a", "b", "c"] },
+          { id: "doing", items: ["d"] },
+          { id: "done", items: ["x", "y"] },
+        ]}
+        initialFolded={["done"]}
+        onMove={onMove}
+      />,
+    );
+    grab("a", 100, 70);
+    await pointer("pointermove", 444, 400);
+    expect(screen.getByTestId("done").hasAttribute("data-target")).toBe(true);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    await pointer("pointerup", 444, 400);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({
+      ids: ["a"],
+      to: { column: "done", index: 0 },
+    });
+    rest(20);
+    expect(ghost?.hasAttribute("data-vanishing")).toBe(true);
+    expect(ghost?.style.transform).toBe("translate(424px, 0px)");
+  });
+
+  it("drops the ticked cards on a strip in the board's order", async () => {
+    const onMove = vi.fn();
+    render(
+      <Example
+        initialSelected={["c", "a"]}
+        initialFolded={["done"]}
+        onMove={onMove}
+      />,
+    );
+    grab("c", 100, 170);
+    await pointer("pointermove", 444, 100);
+    await pointer("pointerup", 444, 100);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({
+      ids: ["a", "c"],
+      to: { column: "done", index: 0 },
+    });
+  });
+
+  it("drops a card on the strip of a column with landsAt where it says", async () => {
+    const onMove = vi.fn();
+    render(
+      <Example
+        start={[
+          { id: "todo", items: ["a"] },
+          { id: "doing", items: ["d"] },
+          { id: "done", items: ["x", "y"] },
+        ]}
+        landsAt={{ done: 2 }}
+        initialFolded={["done"]}
+        onMove={onMove}
+      />,
+    );
+    grab("a", 100, 70);
+    await pointer("pointermove", 444, 70);
+    await pointer("pointerup", 444, 70);
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({
+      ids: ["a"],
+      to: { column: "done", index: 2 },
+    });
+  });
+
+  /** Sets the board's box, and how far it scrolls sideways. */
+  const boardBox = (right: number, scrollWidth: number) => {
+    const root = screen.getByRole("group", { name: "Board" });
+    root.getBoundingClientRect = () =>
+      ({
+        left: 0,
+        right,
+        top: 0,
+        bottom: 612,
+        width: right,
+        height: 612,
+        x: 0,
+        y: 0,
+      }) as DOMRect;
+    Object.defineProperty(root, "clientWidth", { value: right });
+    Object.defineProperty(root, "scrollWidth", { value: scrollWidth });
+    return root;
+  };
+
+  it("drops on a strip at the board's far end, which has nowhere further to scroll", async () => {
+    const onMove = vi.fn();
+    render(<Example initialFolded={["done"]} onMove={onMove} />);
+    const root = boardBox(476, 476);
+    const scrollBy = vi.fn();
+    root.scrollBy = scrollBy;
+    grab("a", 100, 70);
+    // Within the board's end, where a drag resting scrolls it on.
+    await pointer("pointermove", 456, 300);
+    rest(1500);
+    await pointer("pointerup", 456, 300);
+    expect(scrollBy).not.toHaveBeenCalled();
+    expect(onMove).toHaveBeenCalledExactlyOnceWith({
+      ids: ["a"],
+      to: { column: "done", index: 0 },
+    });
+  });
+
+  it("scrolls the board sideways by the column it brings in, not the first", async () => {
+    render(<Example initialFolded={["todo"]} />);
+    // To do folded 0–40, Doing 52–252, Done 264–464, past the board's end at 300.
+    const root = boardBox(300, 600);
+    const scrollBy = vi.fn();
+    root.scrollBy = scrollBy;
+    grab("d", 100, 70);
+    await pointer("pointermove", 290, 300);
+    rest(400);
+    expect(scrollBy).toHaveBeenCalledWith(
+      expect.objectContaining({ left: 200 }),
+    );
+    await pointer("pointerup", 290, 300);
   });
 });

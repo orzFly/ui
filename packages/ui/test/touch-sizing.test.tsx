@@ -11,6 +11,7 @@ import {
   BoardCardSelect,
   BoardCards,
   BoardColumn,
+  BoardColumnHeader,
 } from "../src/components/board.tsx";
 import { Button } from "../src/components/button.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
@@ -651,6 +652,43 @@ describe("touch sizes", () => {
     expect(classesOf(slot("board-card-actions"))).toContain(
       "touch:min-h-touch",
     );
+  });
+
+  it("a board column's button to fold keeps a hit area the touch spacing across, which a folded strip holds, and shows where nothing hovers (UI-486)", () => {
+    render(
+      <Board
+        columns={[
+          { id: "todo", items: [] },
+          { id: "done", items: [] },
+        ]}
+        onMove={() => {}}
+        folded={["done"]}
+        onFoldedChange={() => {}}
+      >
+        <BoardColumn id="todo" name="To do">
+          <BoardColumnHeader>To do</BoardColumnHeader>
+        </BoardColumn>
+        <BoardColumn id="done" name="Done">
+          <BoardColumnHeader>Done</BoardColumnHeader>
+        </BoardColumn>
+      </Board>,
+    );
+    const open = screen.getByRole("button", { name: "Fold To do" });
+    const shut = screen.getByRole("button", { name: "Unfold Done" });
+    expectFieldHeight(open);
+    // Folded, the strip places the hit area, which covers it, as the button's ::before does.
+    expect(classesOf(shut)).toContain("touch:hit-area");
+    const strip = shut.closest("[data-slot=board-column]") as Element;
+    expect(classesOf(strip)).toContain("data-folded:w-10");
+    const touch = /--spacing-touch:\s*(\d+)px/.exec(THEME)?.[1];
+    expect(Number(touch)).toBeLessThanOrEqual(40);
+    // Nothing hides either button where the pointer cannot hover: only can-hover: does, and a
+    // drag under way.
+    for (const button of [open, shut])
+      for (const c of classesOf(button).filter((c) =>
+        /(^|:)(opacity-0|invisible|hidden)$/.test(c),
+      ))
+        expect(c).toMatch(/^(can-hover|group-data-dragging\/board):/);
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {

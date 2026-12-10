@@ -1,5 +1,6 @@
 "use client";
 
+import { FoldHorizontalIcon, UnfoldHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
@@ -21,7 +22,14 @@ import {
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { cn, mergeRefs } from "../lib/utils.ts";
+import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./tooltip.tsx";
 
 export {
   type BoardColumnPlaces,
@@ -46,6 +54,10 @@ export interface BoardLabels {
   cards: (count: number) => string;
   /** A card's box to tick. Default `Select ${name}`. */
   select: (name: string) => string;
+  /** A column's button that folds it to a strip. Default `Fold ${column}`. */
+  fold: (column: string) => string;
+  /** A folded column's button that opens it again. Default `Unfold ${column}`. */
+  unfold: (column: string) => string;
 }
 
 const LABELS: BoardLabels = {
@@ -53,6 +65,8 @@ const LABELS: BoardLabels = {
     `${name} moved to ${column}, ${position} of ${count}`,
   cards: (count) => `${count} cards`,
   select: (name) => `Select ${name}`,
+  fold: (column) => `Fold ${column}`,
+  unfold: (column) => `Unfold ${column}`,
 };
 
 export type BoardProps = React.ComponentProps<"div"> & {
@@ -72,6 +86,13 @@ export type BoardProps = React.ComponentProps<"div"> & {
   /** No card moves for now, while a move is being saved say. */
   disabled?: boolean;
   labels?: Partial<BoardLabels>;
+  /** The ids of the columns folded to a strip. */
+  folded?: readonly string[];
+  /**
+   * Hears each fold and unfold, with the folded ids in the board's order. With it every column's
+   * header draws its button to fold, and a folded one's strip its button to open.
+   */
+  onFoldedChange?: (folded: string[]) => void;
 };
 
 /** How far a mouse goes before a press on a card becomes a drag. */
@@ -149,6 +170,12 @@ interface Saying {
   places: readonly BoardPlace[];
 }
 
+/** A card moved by key into a folded column, which Alt and an arrow on its strip move on. */
+interface Carry {
+  id: string;
+  column: string;
+}
+
 interface Rules {
   columns: readonly BoardColumnPlaces[];
   selected: readonly string[];
@@ -157,7 +184,10 @@ interface Rules {
   canMove?: (id: string) => boolean;
   disabled: boolean;
   labels: BoardLabels;
+  folded: ReadonlySet<string>;
+  onFoldedChange?: (folded: string[]) => void;
   setDrag: (drag: DragState | null) => void;
+  setCarry: (carry: Carry | null) => void;
 }
 
 /**
@@ -172,6 +202,8 @@ class Engine {
   readonly cards = new Map<string, Registered>();
   readonly columns = new Map<string, Registered>();
   readonly lists = new Map<string, HTMLElement>();
+  /** Each column's button to fold it, which takes the focus of a card moved by key into it. */
+  readonly folds = new Map<string, HTMLElement>();
   /** The `scrollToRow` of each column that draws only the rows near its view. */
   readonly reveal = new Map<string, (index: number) => void>();
   /**
@@ -182,7 +214,13 @@ class Engine {
   press: Press | undefined;
   drag: Drag | undefined;
   /** A card moved by key, to take the focus back once the board shows the move. */
-  focusing: { id: string } | undefined;
+  focusing: { id: string; name: string } | undefined;
+  /**
+   * A card moved by key into a folded column, its name as it was drawn, while the focus is on
+   * that column's button.
+   */
+  carry: (Carry & { name: string }) | undefined;
+  private carryOff: (() => void) | undefined;
   /** The card the focus was last in, and the element in it or in its menu that had it. */
   held: { id: string; el: Element } | undefined;
   /** The last move handed to `onMove`, to say once the board shows it. */
@@ -220,6 +258,16 @@ class Engine {
     };
   }
 
+  registerFold(column: string) {
+    return (el: HTMLElement | null) => {
+      if (!el) return;
+      this.folds.set(column, el);
+      return () => {
+        if (this.folds.get(column) === el) this.folds.delete(column);
+      };
+    };
+  }
+
   registerList(id: string) {
     return (el: HTMLElement | null) => {
       if (!el) return;
@@ -233,6 +281,8 @@ class Engine {
   nameOf(id: string) {
     const card = this.cards.get(id);
     if (card?.name) return card.name;
+    // A folded column draws no card to read it from.
+    if (!card && this.carry?.id === id) return this.carry.name;
     const link = card?.el.querySelector("[data-slot=board-card-link]");
     return (link ?? card?.el)?.textContent?.trim() ?? id;
   }
@@ -246,7 +296,11 @@ class Engine {
   }
 
   /** Hands a move to `onMove`, keeping what to say once the board shows it. */
-  private hand(move: BoardMove, name: string, focus?: string) {
+  private hand(
+    move: BoardMove,
+    name: string,
+    focus?: { id: string; name: string },
+  ) {
     const { columns, onMove } = this.rules;
     const places = move.ids.map((id) => {
       const column = columns.find((each) => each.items.includes(id));
@@ -256,7 +310,7 @@ class Engine {
       };
     });
     this.saying = { ids: move.ids, to: move.to, name, places };
-    this.focusing = focus === undefined ? undefined : { id: focus };
+    this.focusing = focus;
     onMove(move);
   }
 
@@ -285,11 +339,30 @@ class Engine {
     );
   }
 
-  /** The ids a move from `id` carries: the selection, when `id` is in it. */
+  /**
+   * The ids a move from `id` carries: the selection, when `id` is in it, less the cards of a
+   * folded column other than its own, which nobody sees.
+   */
   carried(id: string) {
     const { selected, columns } = this.rules;
     if (!selected.includes(id)) return [id];
-    return boardOrder(columns).filter((each) => selected.includes(each));
+    const own = columnOf(columns, id)?.id;
+    return boardOrder(
+      columns.filter(
+        (column) => column.id === own || !this.isFolded(column.id),
+      ),
+    ).filter((each) => selected.includes(each));
+  }
+
+  isFolded(column: string) {
+    return this.rules.folded.has(column);
+  }
+
+  /** The cards of the columns not folded, column by column, as a range of ticks runs. */
+  private openOrder() {
+    return boardOrder(
+      this.rules.columns.filter((column) => !this.isFolded(column.id)),
+    );
   }
 
   movable(id: string) {
@@ -576,10 +649,13 @@ class Engine {
     }
     const column = columns[at];
     if (!column) return;
-    const to = this.landing(column) ?? {
-      column: column.id,
-      index: dropIndex(this.middles(column), drag.y),
-    };
+    // A folded column draws no card for the pointer's height to fall between.
+    const to = this.isFolded(column.id)
+      ? { column: column.id, index: landingOf(column, drag.ids) ?? 0 }
+      : (this.landing(column) ?? {
+          column: column.id,
+          index: dropIndex(this.middles(column), drag.y),
+        });
     if (samePlace(to, drag.to)) return;
     const entered = to.column !== drag.to.column;
     drag.to = to;
@@ -681,9 +757,8 @@ class Engine {
           now - this.stepped >= COLUMN_REST_MS;
         if (room && rested) {
           this.stepped = now;
-          const column = this.columns.values().next().value?.el;
           const gap = Number.parseFloat(getComputedStyle(root).columnGap) || 0;
-          const by = (column?.getBoundingClientRect().width ?? box.width) + gap;
+          const by = (this.coming(across, box)?.width ?? box.width) + gap;
           root.scrollBy({
             left: across < 0 ? -by : by,
             behavior: still ? "instant" : "smooth",
@@ -725,6 +800,22 @@ class Engine {
         d.frame = win?.requestAnimationFrame(step);
     };
     drag.frame = win?.requestAnimationFrame(step);
+  }
+
+  /**
+   * The box of the column a scroll toward `across` brings in: the first past the board's edge
+   * that way. Columns differ in width once one is folded to a strip.
+   */
+  private coming(across: number, box: DOMRect) {
+    const boxes = this.rules.columns.flatMap((column) => {
+      const el = this.columns.get(column.id)?.el;
+      return el ? [el.getBoundingClientRect()] : [];
+    });
+    const past =
+      across > 0
+        ? boxes.find((r) => r.right > box.right + 0.5)
+        : boxes.findLast((r) => r.left < box.left - 0.5);
+    return past ?? boxes[0];
   }
 
   /**
@@ -786,7 +877,10 @@ class Engine {
     this.settle();
   }
 
-  /** Glides the copy into the open place, then puts the cards back on the board. */
+  /**
+   * Glides the copy into the open place, then puts the cards back on the board; into a folded
+   * column, to the strip's corner, fading as it goes.
+   */
   private settle(reveal = false) {
     const drag = this.drag;
     if (!drag) return;
@@ -807,11 +901,15 @@ class Engine {
     requestAnimationFrame(() => {
       // So the copy glides into a place in view.
       if (reveal) this.showPlace("instant");
-      const slot = this.root?.querySelector<HTMLElement>(
-        "[data-slot=board-placeholder]",
-      );
+      const strip = this.isFolded(drag.to.column)
+        ? this.columns.get(drag.to.column)?.el
+        : undefined;
+      const slot =
+        strip ??
+        this.root?.querySelector<HTMLElement>("[data-slot=board-placeholder]");
       const r = slot?.getBoundingClientRect();
       ghost.setAttribute("data-settling", "");
+      if (strip) ghost.setAttribute("data-vanishing", "");
       if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
       const slides =
         r !== undefined &&
@@ -830,11 +928,64 @@ class Engine {
 
   key(id: string, step: BoardStep) {
     if (this.drag || !this.movable(id)) return;
-    const { columns } = this.rules;
+    const { columns, folded } = this.rules;
     const ids = this.carried(id);
-    const to = stepCards(columns, id, ids, step);
+    const to = stepCards(columns, id, ids, step, folded);
     if (!to || !isMove(columns, ids, to)) return;
-    this.hand({ ids, to }, this.nameFor(ids), id);
+    this.hand({ ids, to }, this.nameFor(ids), { id, name: this.nameOf(id) });
+  }
+
+  /**
+   * Folds `column` to a strip, or opens it: the folded ids go to `onFoldedChange` in the board's
+   * order, after any the app keeps for a column not on the board. Folding takes the column's
+   * cards out of the ticks first, so nobody moves cards they cannot see.
+   */
+  fold(column: string) {
+    const { columns, folded, onFoldedChange, onSelectedChange } = this.rules;
+    if (!onFoldedChange) return;
+    const folding = !folded.has(column);
+    if (folding && onSelectedChange) {
+      const hidden = new Set(
+        columns.find((each) => each.id === column)?.items ?? [],
+      );
+      const kept = boardOrder(columns).filter(
+        (each) => this.pending.has(each) && !hidden.has(each),
+      );
+      if (kept.length < this.pending.size) {
+        this.pending = new Set(kept);
+        onSelectedChange(kept);
+      }
+    }
+    const ids = new Set(columns.map((each) => each.id));
+    onFoldedChange([
+      ...columns
+        .map((each) => each.id)
+        .filter((each) => (each === column ? folding : folded.has(each))),
+      ...[...folded].filter((each) => !ids.has(each)),
+    ]);
+  }
+
+  /** Starts `carry`, or stops it, until the next press anywhere on the page. */
+  private carryTo(carry: (Carry & { name: string }) | undefined) {
+    this.carryOff?.();
+    this.carryOff = undefined;
+    const was = this.carry;
+    this.carry = carry;
+    if (carry) {
+      const doc = this.root?.ownerDocument;
+      const off = () => this.carryTo(undefined);
+      doc?.addEventListener("pointerdown", off, true);
+      this.carryOff = () => doc?.removeEventListener("pointerdown", off, true);
+    }
+    if (was?.id !== carry?.id || was?.column !== carry?.column)
+      this.rules.setCarry(
+        carry ? { id: carry.id, column: carry.column } : null,
+      );
+  }
+
+  /** The focus left `column`'s button: Alt and an arrow there no longer move the card. */
+  leftFold(column: string) {
+    if (this.carry?.column === column) this.carryTo(undefined);
   }
 
   /**
@@ -845,7 +996,7 @@ class Engine {
   changed(before: readonly BoardColumnPlaces[]) {
     const { columns, labels } = this.rules;
     const saying = this.saying;
-    let id: string | undefined;
+    let focus: { id: string; name?: string } | undefined;
     if (saying && this.shown(saying, columns)) {
       this.saying = undefined;
       const [first] = saying.ids;
@@ -861,22 +1012,41 @@ class Engine {
         );
       const focusing = this.focusing;
       this.focusing = undefined;
-      if (focusing && this.focusFree(focusing.id)) id = focusing.id;
+      if (focusing && this.focusFree(focusing.id)) focus = focusing;
     }
-    id ??= this.dropped(before);
-    if (id !== undefined) this.giveFocus(id);
+    // Moved on from the folded column it was carried into, by whatever means.
+    const carry = this.carry;
+    if (carry && columnOf(columns, carry.id)?.id !== carry.column)
+      this.carryTo(undefined);
+    if (!focus) {
+      const id = this.dropped(before);
+      if (id !== undefined) focus = { id };
+    }
+    if (focus) this.giveFocus(focus.id, focus.name);
   }
 
   /**
    * Gives the focus to card `id`'s link. A card its column has not drawn takes it once the app,
    * asked through the column's `scrollToRow`, draws it, if the reader has not acted meanwhile.
+   * A card in a folded column is drawn nowhere: its column's button takes the focus, and with
+   * the `name` of a card moved there by key, Alt and an arrow there move it on.
    */
-  private giveFocus(id: string) {
+  private giveFocus(id: string, name?: string) {
+    const column = columnOf(this.rules.columns, id);
+    if (column && this.isFolded(column.id)) {
+      const button = this.folds.get(column.id);
+      if (!button?.isConnected) return;
+      // Before the focus moves, so the button it leaves does not call the new carry off.
+      this.carryTo(
+        name === undefined ? undefined : { id, column: column.id, name },
+      );
+      button.focus();
+      return;
+    }
     const card = this.cards.get(id)?.el;
     if (card?.isConnected) return focusCard(card);
     const doc = this.root?.ownerDocument;
     if (!doc || (doc.activeElement && doc.activeElement !== doc.body)) return;
-    const column = this.rules.columns.find((each) => each.items.includes(id));
     const reveal = column && this.reveal.get(column.id);
     if (!column || !reveal) return;
     this.await(id);
@@ -922,11 +1092,17 @@ class Engine {
     focusCard(card);
   }
 
-  /** Whether the focus is still the card's to take: on the page, or in the card itself. */
+  /**
+   * Whether the focus is still the card's to take: on the page, in the card itself, or on the
+   * button of the folded column it was carried into.
+   */
   private focusFree(id: string) {
     const doc = this.root?.ownerDocument;
     const active = doc?.activeElement;
     if (!doc || !active || active === doc.body) return true;
+    const carry = this.carry;
+    if (carry?.id === id && this.folds.get(carry.column) === active)
+      return true;
     return this.cards.get(id)?.el.contains(active) ?? false;
   }
 
@@ -961,7 +1137,8 @@ class Engine {
 
   /** Ticks or unticks `id`; with `extend`, every card from the last one ticked takes its state. */
   select(id: string, on: boolean, extend: boolean) {
-    const order = boardOrder(this.rules.columns);
+    // A folded column's cards are out of sight, and out of the range.
+    const order = this.openOrder();
     const from = extend && this.anchor ? order.indexOf(this.anchor) : -1;
     const to = order.indexOf(id);
     const span =
@@ -995,6 +1172,8 @@ class Engine {
 
   destroy() {
     this.forget();
+    this.carryOff?.();
+    this.carryOff = undefined;
     if (this.drag) {
       this.drag.ghost.remove();
       this.drag = undefined;
@@ -1042,9 +1221,10 @@ function slidOf(el: HTMLElement) {
 }
 
 // Literal, not built from shared strings: Tailwind only generates the classes it finds written
-// out. The copy floats as a menu does; it glides into place only once it is let go.
+// out. The copy floats as a menu does; it glides into place only once it is let go, and into a
+// folded column fades as it goes.
 const GHOST =
-  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-transform data-settling:duration-150 data-settling:ease-out motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
+  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
 
 const GHOST_COUNT =
   "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised raymond:rounded-none raymond:shadow-none";
@@ -1056,10 +1236,19 @@ interface BoardContextValue {
   selected: ReadonlySet<string>;
   selecting: boolean;
   labels: BoardLabels;
+  folded: ReadonlySet<string>;
+  /** Whether each column's header draws its button to fold. */
+  foldable: boolean;
+  carry: Carry | null;
 }
 
 const BoardContext = React.createContext<BoardContextValue | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
+/** Whether the column is folded to a strip, and the name its `BoardColumn` was given. */
+const ColumnStateContext = React.createContext<{
+  folded: boolean;
+  name?: string;
+}>({ folded: false });
 /** Whether the cards stand in rows the app lays out, which the board puts in no order. */
 const RowsContext = React.createContext(false);
 const CardContext = React.createContext<{ id: string; name?: string } | null>(
@@ -1079,7 +1268,9 @@ function useBoard(part: string) {
  * card carries the others ticked with it. With `onSelectedChange`, a press on a card's box
  * dragged across other cards ticks them all, across columns, or unticks them from a ticked box;
  * the board scrolls a column at its top and foot and itself at its ends on the way. A column
- * with `landsAt` keeps its own order: cards move into it, never within it. The component
+ * with `landsAt` keeps its own order: cards move into it, never within it. A column in `folded`
+ * is a strip that draws none of its cards, and still takes them dragged or moved by key; with
+ * `onFoldedChange` each column's header has its button to fold and open it. The component
  * changes no data: `onMove` hears each move, which `moveCards` applies. The board is a group,
  * named by its `aria-label`.
  */
@@ -1091,6 +1282,8 @@ function Board({
   canMove,
   disabled = false,
   labels,
+  folded = NONE,
+  onFoldedChange,
   className,
   ref,
   children,
@@ -1099,8 +1292,10 @@ function Board({
 }: BoardProps) {
   const [engine] = React.useState(() => new Engine());
   const [drag, setDrag] = React.useState<DragState | null>(null);
+  const [carry, setCarry] = React.useState<Carry | null>(null);
   const merged = { ...LABELS, ...labels };
   const picked = React.useMemo(() => new Set(selected), [selected]);
+  const shut = React.useMemo(() => new Set(folded), [folded]);
   const sweep = useSweepSelect({
     isSelected: (id) => picked.has(id),
     paint: (ids, on) => engine.paint(ids, on),
@@ -1118,7 +1313,10 @@ function Board({
       canMove,
       disabled,
       labels: merged,
+      folded: shut,
+      onFoldedChange,
       setDrag,
+      setCarry,
     };
   });
 
@@ -1168,6 +1366,9 @@ function Board({
     selected: picked,
     selecting: selected.length > 0,
     labels: merged,
+    folded: shut,
+    foldable: onFoldedChange !== undefined,
+    carry,
   };
 
   return (
@@ -1192,15 +1393,18 @@ function Board({
         }
         {...props}
       >
-        {children}
+        <TooltipProvider>{children}</TooltipProvider>
       </div>
     </BoardContext.Provider>
   );
 }
 
+const NONE: readonly string[] = [];
+
 /**
  * A column of the board: a lane sunk to the page's ground, which its cards stand in. `name`
- * is what a move is said to land in; by default its `BoardColumnTitle`'s text.
+ * is what a move is said to land in, and what its button to fold names; by default its
+ * `BoardColumnTitle`'s text.
  */
 function BoardColumn({
   id,
@@ -1209,42 +1413,141 @@ function BoardColumn({
   ref,
   ...props
 }: React.ComponentProps<"section"> & { id: string; name?: string }) {
-  const { engine, drag } = useBoard("BoardColumn");
+  const { engine, drag, folded } = useBoard("BoardColumn");
   const register = React.useMemo(
     () => mergeRefs(engine.register(engine.columns, id, name), ref),
     [engine, id, name, ref],
   );
+  const shut = folded.has(id);
+  const state = React.useMemo(() => ({ folded: shut, name }), [shut, name]);
   return (
     <ColumnContext.Provider value={id}>
-      <section
-        ref={register}
-        data-slot="board-column"
-        data-target={drag?.to?.column === id ? "" : undefined}
-        className={cn(
-          "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken",
-          className,
-        )}
-        {...props}
-      />
+      <ColumnStateContext.Provider value={state}>
+        <section
+          ref={register}
+          data-slot="board-column"
+          data-target={drag?.to?.column === id ? "" : undefined}
+          data-folded={shut ? "" : undefined}
+          className={cn(COLUMN, className)}
+          {...props}
+        />
+      </ColumnStateContext.Provider>
     </ColumnContext.Provider>
   );
 }
 
-/** The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions. */
+// Folded, the lane is a strip 40px wide at every width, its button's hit area stretched over
+// it. A strip a drag would drop into keeps its fill and takes a ring inside its edge: the
+// primary's, as what may be done; under raymond inside the sunken bevel, which stays.
+const COLUMN =
+  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--primary)] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]";
+
+/**
+ * The button at the end of a column's header that folds it to a strip, and at the top of the
+ * strip that opens it again, its hit area the whole strip. Open, it waits for the pointer on
+ * the header, or the focus; a touch screen shows it throughout.
+ */
+function BoardColumnFold() {
+  const { engine, labels, carry } = useBoard("BoardColumnHeader");
+  const column = React.useContext(ColumnContext);
+  const { folded, name } = React.useContext(ColumnStateContext);
+  if (column === null)
+    throw new Error("BoardColumnHeader must be inside a BoardColumn.");
+  const [text, setText] = React.useState<string>();
+  // The title's text is read once the column has registered it; a server render has none.
+  React.useEffect(() => {
+    if (name === undefined) setText(engine.columnName(column));
+  });
+  const register = React.useMemo(
+    () => engine.registerFold(column),
+    [engine, column],
+  );
+  const named = name ?? text ?? column;
+  const label = folded ? labels.unfold(named) : labels.fold(named);
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          ref={register}
+          type="button"
+          variant="ghost"
+          size="icon"
+          data-slot="board-column-fold"
+          aria-label={label}
+          aria-keyshortcuts={
+            carry?.column === column
+              ? "Alt+ArrowLeft Alt+ArrowRight"
+              : undefined
+          }
+          className={folded ? FOLD_SHUT : FOLD_OPEN}
+          onClick={() => engine.fold(column)}
+          onBlur={() => engine.leftFold(column)}
+          onKeyDown={(event) => {
+            const step = KEYS[event.key];
+            if (
+              (step !== "left" && step !== "right") ||
+              !event.altKey ||
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey
+            )
+              return;
+            const carried = engine.carry;
+            if (carried?.column !== column) return;
+            event.preventDefault();
+            engine.key(carried.id, step);
+          }}
+        >
+          {folded ? <UnfoldHorizontalIcon /> : <FoldHorizontalIcon />}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+// Open, it stands 6px in from the lane's edge. Where the pointer can hover it shows under the
+// pointer on the header or with the focus, which are written under can-hover: as the class that
+// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way.
+const FOLD_OPEN =
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 group-data-dragging/board:invisible group-data-dragging/board:pointer-events-none motion-reduce:transition-none raymond:transition-none";
+// Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
+// not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
+// translate would shrink the ::before to the button under the pointer and send the click that
+// ends the press to the header.
+const FOLD_SHUT =
+  "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none group-data-dragging/board:pointer-events-none";
+
+/**
+ * The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions; at
+ * its end, the board's button to fold the column when it has `onFoldedChange`. Folded, it runs
+ * down the strip, under that button.
+ */
 function BoardColumnHeader({
   className,
+  children,
   ...props
 }: React.ComponentProps<"div">) {
+  const foldable = React.useContext(BoardContext)?.foldable ?? false;
+  const { folded } = React.useContext(ColumnStateContext);
   return (
     <div
       data-slot="board-column-header"
       className={cn(
         // Its text starts where a card's does: the lane's padding, the card's edge and its own.
-        "flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch",
+        "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch",
+        // Down the strip, Han upright and Latin on its side; nothing an app hangs past the
+        // header's edge, a dot before the title say, leaves the strip.
+        folded &&
+          "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0",
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {/* Last whether folded or not, so it is the same element and keeps the focus. */}
+      {foldable && <BoardColumnFold />}
+    </div>
   );
 }
 
@@ -1283,7 +1586,8 @@ function BoardColumnCount({
 
 /**
  * The column's cards, which scroll on their own. While a drag hangs over the column it holds
- * the place the cards would land, as tall as the card grabbed.
+ * the place the cards would land, as tall as the card grabbed. A folded column draws none of
+ * it.
  */
 function BoardCards({
   scrollToRow,
@@ -1304,12 +1608,13 @@ function BoardCards({
   const column = React.useContext(ColumnContext);
   if (column === null)
     throw new Error("BoardCards must be inside a BoardColumn.");
+  const { folded } = React.useContext(ColumnStateContext);
   const register = React.useMemo(
     () => mergeRefs(engine.registerList(column), ref),
     [engine, column, ref],
   );
   React.useLayoutEffect(() => {
-    if (!scrollToRow) return;
+    if (!scrollToRow || folded) return;
     engine.reveal.set(column, scrollToRow);
     return () => {
       if (engine.reveal.get(column) === scrollToRow)
@@ -1318,6 +1623,8 @@ function BoardCards({
   });
   const rows = scrollToRow !== undefined;
   const to = drag?.to?.column === column ? drag.to : null;
+  // A strip draws none of its cards, nor what stands among them.
+  if (folded) return null;
   return (
     <RowsContext.Provider value={rows}>
       <ul
