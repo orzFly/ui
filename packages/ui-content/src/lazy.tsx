@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import { ContentFallback } from "./fallback.tsx";
+import { downloadUrlOf } from "./file-url.ts";
 import { ContentLoading } from "./loading.tsx";
 import type { ContentRenderer, ContentRendererProps } from "./types.ts";
 
@@ -128,8 +129,9 @@ function Failed({
           onRetry={onRetry}
           retrying={retrying}
         />
-        {/* Without a url it is only the file's name, which the viewer's title already shows. */}
-        {source.kind === "file" && source.url === undefined ? null : (
+        {/* With nothing to download it is only the file's name, which the viewer's title already shows. */}
+        {source.kind === "file" &&
+        downloadUrlOf(source) === undefined ? null : (
           <ContentFallback source={source} placement={placement} />
         )}
       </div>

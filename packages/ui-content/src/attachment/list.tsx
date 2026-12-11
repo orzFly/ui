@@ -29,6 +29,7 @@ import {
   useState,
 } from "react";
 import { formatSize, isImageFile } from "../file-kind.ts";
+import { downloadUrlOf } from "../file-url.ts";
 import { fileIcon } from "./icon.ts";
 import {
   type FileSource,
@@ -141,6 +142,7 @@ function AttachmentRow({
   const viewer = useAttachmentViewer();
   const canPreview = useCanPreview(item);
   const href = useViewHref(item);
+  const download = downloadUrlOf(item);
   const [hovered, setHovered] = useState(false);
   const boxId = useId();
   const Icon = fileIcon(item);
@@ -231,7 +233,7 @@ function AttachmentRow({
           {label}
         </a>
       )}
-      {item.url !== undefined && (
+      {download !== undefined && (
         <Button
           asChild
           variant="ghost"
@@ -239,7 +241,7 @@ function AttachmentRow({
           className="mr-2 ml-1 text-muted-foreground"
         >
           <a
-            href={item.url}
+            href={download}
             download={item.name}
             aria-label={`download ${item.name}`}
           >
@@ -265,6 +267,7 @@ function AttachmentThumbnail({
   const viewer = useAttachmentViewer();
   const canPreview = useCanPreview(item);
   const href = useViewHref(item);
+  const download = downloadUrlOf(item);
   return (
     <div className="flex w-40 min-w-0 flex-col">
       <a
@@ -305,9 +308,9 @@ function AttachmentThumbnail({
           />
         )}
         {item.size !== undefined && <span>{formatSize(item.size)}</span>}
-        {item.url !== undefined && (
+        {download !== undefined && (
           <a
-            href={item.url}
+            href={download}
             download={item.name}
             aria-label={`download ${item.name}`}
             className="ml-auto p-0.5 hover:text-foreground"

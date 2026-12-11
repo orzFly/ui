@@ -1,8 +1,10 @@
+import { downloadUrlOf } from "./file-url.ts";
 import type { ContentProps } from "./types.ts";
 
 /**
  * The fallback, as a component, for renderers that decide to step aside: a plain `<pre><code>`
- * for inline text, and a download link (or the bare name when there is no `url`) for a file.
+ * for inline text, and a download link (or the bare name when there is nothing to download, by
+ * `downloadUrlOf`) for a file.
  */
 export function ContentFallback({ source, className }: ContentProps) {
   if (source.kind === "inline") {
@@ -18,11 +20,12 @@ export function ContentFallback({ source, className }: ContentProps) {
       </pre>
     );
   }
-  if (source.url === undefined) {
+  const download = downloadUrlOf(source);
+  if (download === undefined) {
     return <span className={className}>{source.name}</span>;
   }
   return (
-    <a className={className} href={source.url} download={source.name}>
+    <a className={className} href={download} download={source.name}>
       {source.name}
     </a>
   );

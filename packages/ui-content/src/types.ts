@@ -18,9 +18,23 @@ export type ContentSource =
       name: string;
       mime?: string;
       size?: number;
-      /** Where the bytes live; what an `<img>`, an `<iframe>` or the download link uses. */
+      /**
+       * Where the page shows the file in place: what an `<img>`, a player or a frame loads, and
+       * where a link to it goes when the viewer gives no `viewHref`. It stands in for
+       * `downloadUrl` and `rawUrl` when they are not given.
+       */
       url?: string;
-      /** The text, for renderers that need it; useSourceText falls back to fetching url. */
+      /** Where Download saves the file from (`downloadUrlOf`). Default: `url`. */
+      downloadUrl?: string;
+      /**
+       * Where the page's own scripts fetch the file's bytes (`rawUrlOf`): a renderer's text when
+       * there is no `load`, a mail message's bytes, a hex dump. Default: `url`.
+       */
+      rawUrl?: string;
+      /**
+       * The text, for renderers that need it; `useSourceText` falls back to fetching `rawUrl`, else
+       * `url`.
+       */
       load?: (signal: AbortSignal) => Promise<string>;
       /**
        * The file was deleted. Links and embeds of it draw it struck through, as deleted, instead
