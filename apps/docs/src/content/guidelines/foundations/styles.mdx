@@ -124,7 +124,11 @@ the window's face around them; each style draws each of those its own way. Say w
   rest of the window. A window of the app's own that floats over the rest, a docked composer say,
   is `"window"`, with `docked` naming the edge it sits against, and its caption `"titlebar"`. The
   bar across the top of a site that its pages scroll under is `"banner"`, which keeps the height
-  you give it, since what sticks below it is offset by that height. The
+  you give it, since what sticks below it is offset by that height. To frame the whole window,
+  make the page's root box `"viewport"` and put the banner in it as its first child: the banner
+  becomes the frame's top, in the theme's own colour, and the page the screen inside it. Set the
+  frame's top, the banner's height, as `--viewport-top` on the viewport, and take
+  `--viewport-gap` off whatever fills the window under the banner. The
   pane draws its own look in every style: name the side that meets its neighbour with `edge`
   rather than a border of your own. A box that stands on the ground on its own, a module or a
   comment, is a `Card`; a box set in a pane's flow rather than filling it, a block or a sample, is

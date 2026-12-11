@@ -158,6 +158,22 @@ Only when the …, that separator and the page are all that is left is the page'
 How many fit follows the widths the style and the pointer draw them at, so never hide a level by a
 breakpoint.
 
+## When the title scrolls away
+
+A page read top to bottom, a long guideline or an item's details, loses its title as soon as the
+reader scrolls into it. Put a `StickyTitle` first in the sheet or the pane the page is read in,
+its top at the height of whatever sticks above it, and hand it the page's own heading: once that
+heading has scrolled wholly under the banner, the bar holds the title there, as this site's pages
+do. It covers the column it is placed in and nothing beside it, so a sidebar and a page's contents
+keep their own places.
+
+Hold the title in `StickyTitleText`, and, where the page has contents, the section being read in
+`StickyTitleSection`, as the contents mark it. `StickyTitleActions` takes what the page's header
+offers that the reader wants at any depth, a reply or an edit, and `StickyTitleTop`, which goes
+back to the top. A way back up, a link to the list the item came from, goes before the title. A
+page that fits in the window, or whose header stays in view as it is, needs none: the bar only
+repeats what the reader can already see.
+
 ## Groups that open and close
 
 <Example of={CollapsibleGroups} />
