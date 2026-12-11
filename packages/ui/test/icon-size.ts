@@ -42,8 +42,9 @@ function argumentsOf(text: string): string[] {
 export function weigh(selector: string): Weight {
   const weight: Weight = [0, 0, 0];
   let i = 0;
+  // A class Tailwind writes for a variant escapes its `:`, `/` and brackets: part of the name.
   const ident = () => {
-    const name = /^[\w-]*/.exec(selector.slice(i))?.[0] ?? "";
+    const name = /^(?:[\w-]|\\.)*/.exec(selector.slice(i))?.[0] ?? "";
     i += name.length;
     return name;
   };

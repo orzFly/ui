@@ -1075,6 +1075,170 @@ describe("Board copy, let go", () => {
   });
 });
 
+// The copy's box shows as the card's will once the copy lands: let go where nothing hovers that
+// card, it goes in the glide; where the pointer rests on it, the card holds it up from its first
+// frame until the browser's hover, a frame or more behind, has it (UI-493). Which looks these
+// attributes draw is board-copy-look.test.tsx's.
+describe("Board copy's box, let go (UI-493)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /**
+   * Lifts a over Doing, where it would land after d, at 98–138 down Doing's 212–412, and gives
+   * the copy a glide, as its classes do in a browser.
+   */
+  async function carry(props: Parameters<typeof Example>[0] = {}) {
+    render(<Example {...props} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    if (!ghost || !copy) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    return { ghost, copy };
+  }
+  const land = (ghost: HTMLElement) =>
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+
+  it("shows the box as hovered on the copy while it is held, and the board's ticks there", async () => {
+    const { ghost, copy } = await carry();
+    expect(copy.hasAttribute("data-hovered")).toBe(true);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    land(ghost);
+    cleanup();
+    const ticked = await carry({ initialSelected: ["c"] });
+    expect(ticked.ghost.hasAttribute("data-selecting")).toBe(true);
+  });
+
+  it("lets the copy's box go as the glide starts, where the pointer rests off the place it lands", async () => {
+    const { ghost, copy } = await carry();
+    // Still after d, the place a step above.
+    await pointer("pointermove", 320, 200);
+    await pointer("pointerup", 320, 200);
+    expect(copy.hasAttribute("data-hovered")).toBe(true);
+    rest(20);
+    expect(ghost.hasAttribute("data-settling")).toBe(true);
+    expect(copy.hasAttribute("data-hovered")).toBe(false);
+    land(ghost);
+    expect(screen.getByTestId("a").hasAttribute("data-hovered")).toBe(false);
+  });
+
+  it("lets it go as Escape puts the card back away from the pointer", async () => {
+    const { ghost, copy } = await carry();
+    await act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    rest(20);
+    expect(copy.hasAttribute("data-hovered")).toBe(false);
+    land(ghost);
+    expect(screen.getByTestId("a").hasAttribute("data-hovered")).toBe(false);
+  });
+
+  it("keeps it where the card lands under the pointer, on the card from the frame it shows, until the browser's hover has it", async () => {
+    const { ghost, copy } = await carry();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy.hasAttribute("data-hovered")).toBe(true);
+    const card = screen.getByTestId("a");
+    let hover = false;
+    const matches = card.matches.bind(card);
+    vi.spyOn(card, "matches").mockImplementation((selector) =>
+      selector === ":hover" ? hover : matches(selector),
+    );
+    // Marked before the render that shows it, so its first style has the box up: the box's own
+    // fade would otherwise bring it in from nothing once the hover came.
+    const shown: boolean[] = [];
+    const remove = card.removeAttribute.bind(card);
+    vi.spyOn(card, "removeAttribute").mockImplementation((name) => {
+      if (name === "data-dragging")
+        shown.push(card.hasAttribute("data-hovered"));
+      remove(name);
+    });
+    land(ghost);
+    expect(shown).toEqual([true]);
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+    rest(32);
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+    hover = true;
+    rest(16);
+    expect(card.hasAttribute("data-hovered")).toBe(false);
+  });
+
+  it("lets it go from the card after a glide's length, should the browser's hover never come", async () => {
+    const { ghost } = await carry();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    land(ghost);
+    const card = screen.getByTestId("a");
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+    rest(150);
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+    rest(50);
+    expect(card.hasAttribute("data-hovered")).toBe(false);
+  });
+
+  it("leaves no hover behind a finger, wherever it lets go", async () => {
+    render(<Example />);
+    fireEvent.pointerDown(screen.getByTestId("a"), {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 70,
+    });
+    rest(400);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.firstElementChild;
+    expect(copy?.hasAttribute("data-hovered")).toBe(true);
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy?.hasAttribute("data-hovered")).toBe(false);
+    rest(200);
+    expect(screen.getByTestId("a").hasAttribute("data-hovered")).toBe(false);
+  });
+
+  it("lets it go into a folded column's strip, which draws no card", async () => {
+    render(<Example foldable initialFolded={["doing"]} />);
+    grab("a", 100, 70);
+    // Doing's strip, 212–252.
+    await pointer("pointermove", 230, 120);
+    const copy = document.querySelector(
+      "[data-slot=board-ghost] [data-slot=board-card]",
+    );
+    await pointer("pointerup", 230, 120);
+    rest(20);
+    expect(copy?.hasAttribute("data-hovered")).toBe(false);
+  });
+});
+
 describe("Board column foot", () => {
   let restore: () => void;
   beforeEach(() => {

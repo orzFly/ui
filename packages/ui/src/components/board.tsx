@@ -150,6 +150,10 @@ interface Press {
 
 interface Drag {
   ids: readonly string[];
+  /** The card grabbed, which the copy is of. */
+  id: string;
+  /** Whether a finger holds it, which leaves no hover behind once it lets go. */
+  touch: boolean;
   own: BoardPlace;
   to: BoardPlace;
   x: number;
@@ -253,6 +257,8 @@ class Engine {
   private first: Map<string, number> | undefined;
   private shifting: ReturnType<typeof setTimeout> | undefined;
   private unlisten: (() => void) | undefined;
+  /** Stops holding a dropped card's box up for the hover the browser has yet to give it. */
+  private unhover: (() => void) | undefined;
 
   register(map: Map<string, Registered>, id: string, name?: string) {
     return (el: HTMLElement | null) => {
@@ -517,6 +523,8 @@ class Engine {
       gap * (ids.length - 1);
     this.drag = {
       ids,
+      id: press.id,
+      touch: press.touch,
       own,
       to: own,
       x: press.x,
@@ -588,10 +596,15 @@ class Engine {
     ghost.setAttribute("data-slot", "board-ghost");
     ghost.className = GHOST;
     ghost.style.width = `${rect.width}px`;
+    // The copy stands out of the board, where its box cannot see the board's ticks.
+    if (this.rules.selected.length > 0)
+      ghost.setAttribute("data-selecting", "");
     const copy = card.cloneNode(true) as HTMLElement;
     copy.setAttribute("data-lifted", "");
     // Floating while the pointer holds it; let go, it eases back to the card's own look.
     copy.setAttribute("data-held", "");
+    // Under the pointer, which it takes none of: its box shows as it does on hover.
+    copy.setAttribute("data-hovered", "");
     // Two more cards' edges peek out behind it; written here, as a class could not take the
     // overlay's shadow after them. Let go, they slide in under it as the shadow eases.
     if (count > 1)
@@ -899,9 +912,14 @@ class Engine {
     this.release();
     const { ghost } = drag;
     const copy = ghost.firstElementChild as HTMLElement | null;
+    // Whether the pointer rests where the copy lands, hovering the card it lands as.
+    let under = false;
     const finish = () => {
       if (this.drag === drag) {
         this.drag = undefined;
+        // Before the render that draws it, so its box is there from its first frame.
+        const card = under ? this.cards.get(drag.id)?.el : undefined;
+        if (card?.isConnected) this.hovered(card);
         this.root?.removeAttribute("data-dragging");
         this.root?.removeAttribute("data-settling");
         // Rendered before the copy goes: from a transition's end or a frame, outside React's
@@ -927,9 +945,18 @@ class Engine {
       if (strip) ghost.setAttribute("data-vanishing", "");
       if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
       // In the same glide the copy takes the card's own size and shadow, so the card that
-      // replaces it looks the same.
+      // replaces it looks the same; and its box, which shows there only under the pointer.
       copy?.removeAttribute("data-held");
       copy?.style.removeProperty("box-shadow");
+      under =
+        !drag.touch &&
+        !strip &&
+        r !== undefined &&
+        drag.x >= r.left &&
+        drag.x < r.right &&
+        drag.y >= r.top &&
+        drag.y < r.bottom;
+      if (!under) copy?.removeAttribute("data-hovered");
       // The place's dashed edge fades as the copy fills it, or it would show through the card's.
       this.root?.setAttribute("data-settling", "");
       // Under reduced motion and raymond the duration stays and the eased properties go.
@@ -951,6 +978,33 @@ class Engine {
       ghost.addEventListener("transitionend", done);
       timer = setTimeout(done, SETTLE_MS);
     });
+  }
+
+  /**
+   * The card a drag let go of under the pointer: its box shows, as the copy's did, until the
+   * browser's hover has it, which comes a frame or more after a card is drawn under a pointer at
+   * rest; for a glide's length at most, should it never come.
+   */
+  private hovered(card: HTMLElement) {
+    this.unhover?.();
+    const win = card.ownerDocument.defaultView;
+    if (!win) return;
+    card.setAttribute("data-hovered", "");
+    let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = () => {
+      win.cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      card.removeAttribute("data-hovered");
+      if (this.unhover === off) this.unhover = undefined;
+    };
+    const check = () => {
+      if (card.matches(":hover")) off();
+      else frame = win.requestAnimationFrame(check);
+    };
+    frame = win.requestAnimationFrame(check);
+    timer = setTimeout(off, SETTLE_MS);
+    this.unhover = off;
   }
 
   key(id: string, step: BoardStep) {
@@ -1199,6 +1253,7 @@ class Engine {
 
   destroy() {
     this.forget();
+    this.unhover?.();
     this.carryOff?.();
     this.carryOff = undefined;
     if (this.drag) {
@@ -1988,9 +2043,11 @@ function BoardCardSelect({
       // On touch the box keeps below it the room its hit area reaches past it (a 16px box, 13px
       // under raymond), so a control on the line under it, a card's ⋯, stands the touch spacing
       // apart. None above: the box stays on the title's first line, and the link it overlaps
-      // there covers the whole card.
+      // there covers the whole card. A drag's copy stands out of the board, under no hover: the
+      // board marks it hovered and its holder selecting. Let go, its box goes as the copy
+      // glides, where the card it lands as shows none.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-lifted/board-card:opacity-100 raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-hovered/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selecting/board-ghost:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-settling/board-ghost:duration-150 group-data-settling/board-ghost:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,
       )}
     >
