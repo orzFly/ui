@@ -1239,6 +1239,148 @@ describe("Board copy's box, let go (UI-493)", () => {
   });
 });
 
+// A stack lands in the board's order, so the grabbed card need not be its first: as the copy
+// settles, the board lets the other cards down where they land, keeps open the grabbed card's
+// place alone, and glides the copy into that (UI-496).
+describe("Board stack, let down (UI-496)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  const ghost = () =>
+    document.querySelector<HTMLElement>("[data-slot=board-ghost]");
+  const places = () => [
+    ...document.querySelectorAll<HTMLElement>("[data-slot=board-placeholder]"),
+  ];
+  const shown = (id: string) =>
+    !screen.getByTestId(id).hasAttribute("data-dragging");
+  const landing = (id: string) =>
+    screen.getByTestId(id).hasAttribute("data-landing");
+  /** Gives the copy a glide, as its classes do in a browser, and returns it. */
+  const gliding = () => {
+    const copy = ghost();
+    if (!copy) throw new Error("no copy");
+    copy.style.setProperty("transition-property", "transform");
+    copy.style.setProperty("transition-duration", "150ms");
+    return copy;
+  };
+
+  it("glides the copy into the grabbed card's own place where it is not the first, the others let down beside it", async () => {
+    const onMove = vi.fn();
+    render(<Example initialSelected={["a", "b"]} onMove={onMove} />);
+    // b, the second of the stack, into Doing after d.
+    grab("b", 100, 110);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    expect(places()).toHaveLength(1);
+    expect(places()[0]?.style.height).toBe("80px");
+    await pointer("pointerup", 320, 120);
+    // In the board's order, whichever card was grabbed.
+    expect(onMove).toHaveBeenCalledWith({
+      ids: ["a", "b"],
+      to: { column: "doing", index: 1 },
+    });
+    expect(order("doing")).toEqual(["d", "a", "b"]);
+    rest(20);
+    // d, a, then b's place: 50, 98, 146 down Doing at 212.
+    const [place] = places();
+    expect(places()).toHaveLength(1);
+    expect(place?.style.height).toBe("40px");
+    expect(place?.style.order).toBe("4");
+    expect(screen.getByTestId("a").style.order).toBe("3");
+    expect(copy.style.transform).toBe("translate(212px, 146px)");
+    expect(shown("a")).toBe(true);
+    expect(landing("a")).toBe(true);
+    expect(shown("b")).toBe(false);
+    act(() => {
+      copy.dispatchEvent(new Event("transitionend"));
+    });
+    expect(shown("b")).toBe(true);
+    expect(landing("a")).toBe(false);
+    expect(places()).toHaveLength(0);
+  });
+
+  it("keeps the grabbed card's place first where it leads the stack", async () => {
+    render(<Example initialSelected={["a", "b"]} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(places()[0]?.style.order).toBe("2");
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    expect(landing("b")).toBe(true);
+    expect(landing("a")).toBe(false);
+  });
+
+  it("leaves the place open whole while the app has yet to make the move", async () => {
+    render(<Example initialSelected={["a", "b"]} apply={false} />);
+    grab("b", 100, 110);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(places()).toHaveLength(1);
+    expect(places()[0]?.style.height).toBe("80px");
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    expect(shown("a")).toBe(false);
+    expect(landing("a")).toBe(false);
+  });
+
+  it("puts each card back where it stood when Escape calls a stack off, and slides the card between them back", async () => {
+    const set = vi.spyOn(CSSStyleDeclaration.prototype, "setProperty");
+    render(<Example initialSelected={["a", "c"]} />);
+    grab("c", 100, 160);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    // The stack's place, under b, until the copy settles.
+    expect(places()[0]?.style.height).toBe("80px");
+    set.mockClear();
+    rest(20);
+    // a, b, then c's own place: 50, 98, 146 down To do.
+    expect(places()).toHaveLength(1);
+    expect(places()[0]?.style.height).toBe("40px");
+    expect(copy.style.transform).toBe("translate(0px, 146px)");
+    expect(landing("a")).toBe(true);
+    // b moves down a place as a comes back above it: it slides there.
+    expect(set).toHaveBeenCalledWith("translate", "0 -48px");
+    expect(screen.getByTestId("b").hasAttribute("data-shifting")).toBe(true);
+    act(() => {
+      copy.dispatchEvent(new Event("transitionend"));
+    });
+    expect(order("todo")).toEqual(["a", "b", "c"]);
+  });
+
+  it("lets nothing down for a single card", async () => {
+    render(<Example />);
+    grab("b", 100, 110);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(document.querySelector("[data-landing]")).toBeNull();
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+  });
+});
+
 describe("Board column foot", () => {
   let restore: () => void;
   beforeEach(() => {

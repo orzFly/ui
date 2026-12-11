@@ -129,9 +129,14 @@ const KEYS: Record<string, BoardStep> = {
 
 interface DragState {
   ids: readonly string[];
-  /** The grabbed card's height, which the place it would land keeps open. */
+  /** How tall the place it would land is kept open: everything it carries. */
   height: number;
   to: BoardPlace | null;
+  /**
+   * The cards a stack carried besides the grabbed one, let down where they land as the copy
+   * settles, which fade in there.
+   */
+  landing?: readonly string[];
 }
 
 interface Registered {
@@ -163,6 +168,10 @@ interface Drag {
   dy: number;
   ghost: HTMLElement;
   height: number;
+  /** The grabbed card's own height, the place it keeps once the rest of a stack is let down. */
+  single: number;
+  /** Whether the drop handed a move over, which the board then shows once the app makes it. */
+  moved?: boolean;
   /** The card's name as it was lifted, which a column that draws only some may then drop. */
   name: string;
   frame?: number;
@@ -533,6 +542,7 @@ class Engine {
       dy: press.y - rect.top,
       ghost,
       height,
+      single: rect.height,
       name: this.nameFor(ids),
     };
     this.drawn = own;
@@ -885,6 +895,7 @@ class Engine {
     const { columns } = this.rules;
     const moves = isMove(columns, drag.ids, drag.to);
     if (moves) this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
+    drag.moved = moves;
     // A column that keeps its own order may have opened the place out of view.
     const sorted =
       columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined;
@@ -932,11 +943,13 @@ class Engine {
     // After the render that puts the open place where the cards land, which a quick release
     // can come before.
     requestAnimationFrame(() => {
-      // So the copy glides into a place in view.
-      if (reveal) this.showPlace("instant");
       const strip = this.isFolded(drag.to.column)
         ? this.columns.get(drag.to.column)?.el
         : undefined;
+      // The copy is of the grabbed card, which need not be the first of a stack.
+      if (!strip) this.unfold(drag);
+      // So the copy glides into a place in view.
+      if (reveal) this.showPlace("instant");
       const slot =
         strip ??
         this.root?.querySelector<HTMLElement>("[data-slot=board-placeholder]");
@@ -978,6 +991,31 @@ class Engine {
       ghost.addEventListener("transitionend", done);
       timer = setTimeout(done, SETTLE_MS);
     });
+  }
+
+  /**
+   * Lets a stack's cards down where the board shows them, the grabbed one's place alone kept
+   * open for the copy: they land in the order the app gives them, the grabbed one wherever that
+   * puts it, and called off, each goes back to where it stood. A card between them that this
+   * moves slides there. A move the app has yet to make shows nowhere, and leaves the place open
+   * whole.
+   */
+  private unfold(drag: Drag) {
+    if (drag.ids.length < 2) return;
+    const { columns } = this.rules;
+    const column = columns.find((each) => each.id === drag.to.column);
+    if (drag.moved && !drag.ids.every((id) => column?.items.includes(id)))
+      return;
+    const to = placeOf(columns, drag.id, [drag.id]);
+    if (!to) return;
+    const landing = drag.ids.filter((id) => id !== drag.id);
+    drag.ids = [drag.id];
+    drag.to = to;
+    drag.height = drag.single;
+    this.first = this.layout();
+    flushSync(() =>
+      this.rules.setDrag({ ids: drag.ids, height: drag.height, to, landing }),
+    );
   }
 
   /**
@@ -1912,6 +1950,7 @@ function BoardCard({
       data-selected={selected.has(id) || undefined}
       data-current={current ? "" : undefined}
       data-dragging={lifted ? "" : undefined}
+      data-landing={drag?.landing?.includes(id) ? "" : undefined}
       style={at && !lifted ? { ...style, order: 2 * at.index + 1 } : style}
       className={cn(CARD, className)}
       onPointerDown={(event) => {
@@ -1970,10 +2009,11 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // The card stands in its lane as a module stands on the ground: the hairline and the surface
 // shadow, lifted a step on hover. The one whose details are open takes the primary's tint, as a
 // nav marks the place you are in; a ticked one takes the primary's edge. Held, the copy floats
-// as a menu does; let go, it eases back to the card's own look as it glides into place. Under
-// raymond a card is a raised face, and a ticked one the highlight, as a picked icon in Explorer.
+// as a menu does; let go, it eases back to the card's own look as it glides into place, and the
+// other cards of a stack fade in where they land in the same time. Under raymond a card is a
+// raised face, and a ticked one the highlight, as a picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:transition-[box-shadow,background-color,border-color,opacity] data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a

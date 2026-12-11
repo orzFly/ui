@@ -95,6 +95,8 @@ interface Looks {
   raymond?: boolean;
   /** A coarse primary pointer, which no `data-pointer` here overrides. */
   touch?: boolean;
+  /** The style an element starts from as it is first drawn, which a transition leaves. */
+  starting?: boolean;
 }
 
 /** Whether an at-rule around a rule holds under `looks`; the pointer hovers nothing here. */
@@ -111,6 +113,7 @@ function holds(condition: string, looks: Looks): boolean {
   if (condition.startsWith("@supports ((-webkit-hyphens: none)")) return false;
   if (condition === "@container style(--orz-style: raymond)")
     return looks.raymond === true;
+  if (condition === "@starting-style") return looks.starting === true;
   throw new Error(`unread condition: ${condition}`);
 }
 
@@ -397,5 +400,38 @@ describe("a Board card's box, landed under the pointer (UI-493)", () => {
     expect(shown(boardBox([]))).toBe("0%");
     expect(shown(boardBox(["data-hovered"]))).toBe("100%");
     expect(shown(boardBox([], ["data-selecting"]))).toBe("100%");
+  });
+});
+
+// A stack's cards besides the grabbed one are drawn where they land as the copy glides into the
+// grabbed card's place, and fade in there in the glide's own time (UI-496).
+describe("a Board stack's other cards, let down (UI-496)", () => {
+  it("fade in where they land, in the time the copy glides", () => {
+    const landing = card("data-landing");
+    const starting = { starting: true };
+    expect(cascaded(rules, landing, "opacity", starting)).toBe("0%");
+    expect(cascaded(rules, card(), "opacity", starting)).toBeUndefined();
+    expect(cascaded(rules, landing, "transition-property")).toBe(
+      `${cascaded(rules, card(), "transition-property")},opacity`,
+    );
+    const holder = document.createElement("ul");
+    holder.className = ghostClasses;
+    holder.setAttribute("data-settling", "");
+    document.body.append(holder);
+    for (const property of [
+      "transition-duration",
+      "transition-timing-function",
+    ]) {
+      const glide = cascaded(boxRules, holder, property);
+      expect(glide, property).toBeDefined();
+      expect(cascaded(rules, landing, property), property).toBe(glide);
+    }
+  });
+
+  it("are there at once under reduced motion and raymond, as the copy is", () => {
+    for (const looks of [{ reduce: true }, { raymond: true }])
+      expect(
+        cascaded(rules, card("data-landing"), "transition-property", looks),
+      ).toBe("none");
   });
 });
