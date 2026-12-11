@@ -1043,6 +1043,20 @@ describe("Board copy, let go", () => {
     expect(copy.style.boxShadow).toBe("");
   });
 
+  it("marks the board while the copy fills the place, so the place's edge fades under it", async () => {
+    const { copy } = await lift();
+    const board = screen.getByRole("group", { name: "Board" });
+    expect(board.hasAttribute("data-settling")).toBe(false);
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(board.hasAttribute("data-settling")).toBe(true);
+    act(() => {
+      copy.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    });
+    expect(board.hasAttribute("data-settling")).toBe(false);
+    expect(board.hasAttribute("data-dragging")).toBe(false);
+  });
+
   it("goes once its glide or its look has eased, not as what fades inside it ends", async () => {
     const { ghost, copy } = await lift();
     await pointer("pointerup", 320, 120);

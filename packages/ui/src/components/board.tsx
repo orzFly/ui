@@ -903,6 +903,7 @@ class Engine {
       if (this.drag === drag) {
         this.drag = undefined;
         this.root?.removeAttribute("data-dragging");
+        this.root?.removeAttribute("data-settling");
         // Rendered before the copy goes: from a transition's end or a frame, outside React's
         // events, the render would come after the next paint, and that frame show the place
         // empty.
@@ -929,6 +930,8 @@ class Engine {
       // replaces it looks the same.
       copy?.removeAttribute("data-held");
       copy?.style.removeProperty("box-shadow");
+      // The place's dashed edge fades as the copy fills it, or it would show through the card's.
+      this.root?.setAttribute("data-settling", "");
       // Under reduced motion and raymond the duration stays and the eased properties go.
       const { transitionDuration, transitionProperty } =
         getComputedStyle(ghost);
@@ -1739,7 +1742,7 @@ function BoardPlaceholder({
       data-slot="board-placeholder"
       style={{ ...style, height: drag?.height ?? 0 }}
       className={cn(
-        "shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted",
+        "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out group-data-settling/board:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
         className,
       )}
       {...props}
