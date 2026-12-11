@@ -46,7 +46,7 @@ and never an inline source: a fence stays code. Register it ahead of any rendere
 would take a `.cast` as text, since the first renderer that accepts wins.
 
 A recording plays under a strip holding its `title` (the file name when it has none) and a Download
-link when the source has a `url`. In the viewer it fits the pane, the bar always in sight under the
+link when the source has a `downloadUrl` or a `url`. In the viewer it fits the pane, the bar always in sight under the
 terminal. While it loads, `ContentLoading` shows; a load that fails shows the message and a Retry
 button. A cast that does not scan — not JSON, an unknown version, a malformed event line — goes on
 to `Next`, the renderers registered after this one, with the reason in a muted line under it, so a

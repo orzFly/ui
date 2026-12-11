@@ -1,6 +1,7 @@
 import { cn } from "@orz/ui/lib/utils";
 import { useState } from "react";
 import { formatSize } from "../file-kind.ts";
+import { downloadUrlOf } from "../file-url.ts";
 import { ContentLoading } from "../loading.tsx";
 import {
   ContentTitleBarControls,
@@ -205,6 +206,7 @@ function MediaHeader({ file }: { file: FileSource }) {
   const viewer = useAttachmentViewer();
   const canPreview = useCanPreview(file);
   const href = useViewHref(file);
+  const download = downloadUrlOf(file);
   const open =
     viewer !== null && canPreview ? () => viewer.show(file) : undefined;
   return (
@@ -217,8 +219,8 @@ function MediaHeader({ file }: { file: FileSource }) {
       }
       meta={file.size === undefined ? undefined : formatSize(file.size)}
     >
-      {file.url !== undefined && (
-        <ContentDownload name={file.name} href={file.url} />
+      {download !== undefined && (
+        <ContentDownload name={file.name} href={download} />
       )}
       {open !== undefined && <ContentOpen href={href} onOpen={open} />}
     </ContentHeader>

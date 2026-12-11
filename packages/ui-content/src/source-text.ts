@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { rawUrlOf } from "./file-url.ts";
 import type { ContentSource } from "./types.ts";
 
 export type SourceText = (
@@ -41,11 +42,13 @@ async function fetchText(url: string, signal: AbortSignal): Promise<string> {
 
 /**
  * The text of a source. Inline text is ready at once. A file calls `load` when it has one and
- * fetches `url` otherwise, and the load is aborted on unmount and when the source changes.
+ * fetches its `rawUrl`, else its `url`, otherwise (`rawUrlOf`), and the load is aborted on unmount
+ * and when the source changes.
  *
- * A file counts as changed when its `name` or `url` does, or, for a file with no `url`, when its
- * `load` function does. A `load` beside a `url` is read from the latest render instead, so a
- * resolver that builds a fresh closure on every render does not restart the load each time.
+ * A file counts as changed when its `name` or that address does, or, for a file with neither
+ * address, when its `load` function does. A `load` beside an address is read from the latest
+ * render instead, so a resolver that builds a fresh closure on every render does not restart the
+ * load each time.
  *
  * A file marked `pending` is loading, and nothing is asked for until it is not.
  *
@@ -58,13 +61,14 @@ export function useSourceText(source: ContentSource): SourceText {
   const latestLoad = useRef(file?.load);
   latestLoad.current = file?.load;
 
+  const raw = file === undefined ? undefined : rawUrlOf(file);
   const key: Key | undefined =
     file === undefined || file.pending
       ? undefined
       : {
           name: file.name,
-          url: file.url,
-          load: file.url === undefined ? file.load : undefined,
+          url: raw,
+          load: raw === undefined ? file.load : undefined,
           attempt,
         };
   const [settled, setSettled] = useState<{ key: Key; result: Settled }>();

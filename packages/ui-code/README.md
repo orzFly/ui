@@ -165,8 +165,8 @@ parts as they are.
   `CodeWorkerProvider` is mounted. It is capped to the viewer's pane; in a card, to one screen
   while the card is cut, a long line still scrolling sideways, and to 70vh once the card shows it
   all, with Copy in the card's header. While it loads, it is `ContentLoading`. A failed load shows
-  the registry's fallback (a download link, or the bare name when there is no `url`), the error
-  and a Retry button.
+  the registry's fallback (a download link, or the bare name when there is nothing to download),
+  the error and a Retry button.
 
 It takes everything a narrower renderer would, so it goes after them in the list:
 

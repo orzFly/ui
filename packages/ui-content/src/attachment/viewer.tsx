@@ -56,6 +56,7 @@ import {
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
 } from "../file-kind.ts";
+import { downloadUrlOf } from "../file-url.ts";
 import { Content, useContentDisplay } from "../registry.tsx";
 import {
   ContentStatusBar,
@@ -681,11 +682,13 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
         ]);
   const actions = (["before", "after"] as const).flatMap((which) => {
     const side = pair[which];
-    if (side.file?.url !== undefined)
+    const download =
+      side.file === undefined ? undefined : downloadUrlOf(side.file);
+    if (side.file !== undefined && download !== undefined)
       return [
         <a
           key={which}
-          href={side.file.url}
+          href={download}
           download={side.file.name}
           data-side={which}
           aria-label={`Download ${side.label}`}
@@ -981,6 +984,7 @@ export function AttachmentViewer({
     (pair.title === undefined &&
       (pair.before.file ?? pair.after.file) !== undefined);
   const tab = file !== undefined ? provider?.viewHref?.(file) : undefined;
+  const download = file !== undefined ? downloadUrlOf(file) : undefined;
   const position = `${(state?.index ?? 0) + 1} / ${count}`;
 
   return (
@@ -1041,8 +1045,8 @@ export function AttachmentViewer({
               {/* A block header's commands, one step out: ⤢ leads here, so
                   its place holds a new tab. */}
               <ContentTitleBarOutlet slot={slot} />
-              {file?.url !== undefined && (
-                <ContentDownload name={file.name} href={file.url} />
+              {file !== undefined && download !== undefined && (
+                <ContentDownload name={file.name} href={download} />
               )}
               {tab !== undefined && <OpenInNewTab href={tab} />}
               <ContentTitleBarOutlet
@@ -1054,7 +1058,7 @@ export function AttachmentViewer({
               <ItemSeparator
                 slot={slot}
                 own={
-                  file?.url !== undefined ||
+                  download !== undefined ||
                   tab !== undefined ||
                   inline !== undefined
                 }

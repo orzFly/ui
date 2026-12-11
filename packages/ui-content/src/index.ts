@@ -24,6 +24,7 @@ export {
   type TextPreviewLimits,
   textPreviewGate,
 } from "./file-kind.ts";
+export { downloadUrlOf, rawUrlOf } from "./file-url.ts";
 export { preloadRenderers } from "./lazy.tsx";
 export { ContentLoading } from "./loading.tsx";
 export {

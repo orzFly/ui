@@ -53,6 +53,22 @@ const RAW = [
   "Body text",
 ].join("\r\n");
 
+const RAW_URL = "https://app.example/raw/hello.eml";
+const DOWNLOAD_URL = "https://app.example/download/hello.eml";
+
+/** An 8bit body in iso-8859-1, as bytes: no UTF-8 decoding of them gives its words back. */
+const LATIN1 = Uint8Array.from(
+  [
+    "From: alice <noreply@example.com>",
+    "Subject: =?iso-8859-1?Q?R=E9sum=E9?=",
+    "Content-Type: text/plain; charset=iso-8859-1",
+    "Content-Transfer-Encoding: 8bit",
+    "",
+    "D\xE9j\xE0 vu, na\xEFve",
+  ].join("\r\n"),
+  (c) => c.charCodeAt(0),
+);
+
 const eml = (extra: Partial<Extract<ContentSource, { kind: "file" }>> = {}) =>
   ({
     kind: "file",
@@ -89,11 +105,23 @@ describe("emlContent.accepts", () => {
       "viewer",
       true,
     ],
+    [
+      "a .eml by rawUrl alone",
+      eml({ url: undefined, rawUrl: RAW_URL }),
+      "viewer",
+      true,
+    ],
     ["a .eml in a document", eml(), "document", true],
     ["a deleted .eml", eml({ deleted: true }), "viewer", false],
     [
       "a .eml with neither url nor load",
       eml({ url: undefined }),
+      "viewer",
+      false,
+    ],
+    [
+      "a .eml with only a downloadUrl",
+      eml({ url: undefined, downloadUrl: DOWNLOAD_URL }),
       "viewer",
       false,
     ],
@@ -158,6 +186,46 @@ describe("emlContent", () => {
   it("reads the text from load when there is no url", async () => {
     draw(eml({ url: undefined, load: async () => RAW }));
     expect((await screen.findByRole("heading")).textContent).toBe("Hello");
+  });
+
+  it("fetches the bytes from rawUrl rather than url", async () => {
+    const fetch = vi.fn(async () => new Response(RAW));
+    vi.stubGlobal("fetch", fetch);
+    draw(eml({ rawUrl: RAW_URL, downloadUrl: DOWNLOAD_URL }));
+    expect((await screen.findByRole("heading")).textContent).toBe("Hello");
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledWith(RAW_URL, expect.anything());
+  });
+
+  it.each([
+    ["url", eml()],
+    ["rawUrl", eml({ url: undefined, rawUrl: RAW_URL })],
+  ])(
+    "keeps an 8bit body in its own charset, read as bytes from %s before load",
+    async (_, source) => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => new Response(LATIN1)),
+      );
+      // The text an app's load gives once the bytes went through UTF-8.
+      const load = async () => new TextDecoder().decode(LATIN1);
+      draw({ ...source, load });
+      expect((await screen.findByRole("heading")).textContent).toBe("Résumé");
+      expect(
+        screen.getByRole("region", { name: "Message text" }).textContent,
+      ).toBe("Déjà vu, naïve");
+    },
+  );
+
+  it("links the download from downloadUrl when it cannot read the message", async () => {
+    const fetch = vi.fn(async () => new Response("nothing to see"));
+    vi.stubGlobal("fetch", fetch);
+    draw(eml({ rawUrl: RAW_URL, downloadUrl: DOWNLOAD_URL }));
+    expect(await screen.findByText("Couldn't read this message.")).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: "hello.eml" }).getAttribute("href"),
+    ).toBe(DOWNLOAD_URL);
+    expect(fetch).toHaveBeenCalledWith(RAW_URL, expect.anything());
   });
 
   it("offers the download, without fetching, past the size limit", () => {
@@ -294,6 +362,28 @@ describe("emlContent in a card", () => {
     const body = screen.getByRole("heading").closest("article")
       ?.parentElement as HTMLElement;
     expect(body.style.height).toBe("");
+  });
+
+  it("offers the download from downloadUrl, and reads the message and its source from rawUrl", async () => {
+    const { container } = drawCard(
+      eml({ size: MULTI.length, rawUrl: RAW_URL, downloadUrl: DOWNLOAD_URL }),
+    );
+    expect((await screen.findByRole("heading")).textContent).toBe("Hello");
+    const head = header(container);
+    expect(
+      within(head).getByRole("link", { name: "Download" }).getAttribute("href"),
+    ).toBe(DOWNLOAD_URL);
+    expect(
+      within(head)
+        .getByRole("link", { name: "hello.eml" })
+        .getAttribute("href"),
+    ).toBe("https://app.example/files/hello.eml");
+    fireEvent.click(within(head).getByRole("button", { name: "Source" }));
+    await waitFor(() =>
+      expect(screen.getByTestId("code").textContent).toBe(MULTI),
+    );
+    const fetched = vi.mocked(fetch).mock.calls.map(([url]) => url);
+    expect(new Set(fetched)).toEqual(new Set([RAW_URL]));
   });
 
   it("switches to the message as sent, encoded parts and all, without its format switch", async () => {

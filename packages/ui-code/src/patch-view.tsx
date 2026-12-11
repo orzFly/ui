@@ -8,6 +8,7 @@ import {
   ContentTitleBarCopy,
   type ContentTitleBarSlot,
   type ContentView,
+  downloadUrlOf,
   formatSize,
   useContentView,
 } from "@orz/ui-content";
@@ -769,7 +770,7 @@ function FilePatchFrame({
       {...frame}
       title={file.name}
       href={href}
-      downloadUrl={file.url}
+      downloadUrl={downloadUrlOf(file)}
       meta={
         size === undefined || meta === undefined ? (
           (size ?? meta)

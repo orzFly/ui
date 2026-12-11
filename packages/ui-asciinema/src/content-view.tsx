@@ -6,6 +6,7 @@ import {
   type ContentProps,
   type ContentRendererProps,
   type ContentSource,
+  downloadUrlOf,
   formatSize,
   useContentTitleBar,
   useSourceText,
@@ -53,6 +54,7 @@ function CastHeader({
   const viewer = useAttachmentViewer();
   const canPreview = useCanPreview(source);
   const href = useViewHref(source);
+  const download = downloadUrlOf(source);
   const open =
     viewer !== null && canPreview && placement === "document"
       ? () => viewer.show(source)
@@ -68,8 +70,8 @@ function CastHeader({
       mono={title === undefined}
       meta={source.size === undefined ? undefined : formatSize(source.size)}
     >
-      {source.url !== undefined && (
-        <ContentDownload name={source.name} href={source.url} />
+      {download !== undefined && (
+        <ContentDownload name={source.name} href={download} />
       )}
       {open !== undefined && <ContentOpen href={href} onOpen={open} />}
     </ContentHeader>

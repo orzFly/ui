@@ -207,6 +207,18 @@ describe("file", () => {
     expect(view.textContent).toBe("\x1b[32mok\x1b[0m");
   });
 
+  it("hands the view its downloadUrl to download, over its url", async () => {
+    draw(
+      file("build.ansi", {
+        downloadUrl: "https://app.example/download/build.ansi",
+        load: async () => "ok",
+      }),
+    );
+    expect((await screen.findByTestId("ansi-view")).dataset.downloadUrl).toBe(
+      "https://app.example/download/build.ansi",
+    );
+  });
+
   it("drops only one final newline", async () => {
     draw(file("x.ansi", { load: async () => "a\n\n" }));
     expect((await screen.findByTestId("ansi-view")).textContent).toBe("a\n");

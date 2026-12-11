@@ -876,6 +876,35 @@ describe("patchContent", () => {
     },
   );
 
+  it("offers a patch file's Download from its downloadUrl, the name linking its url", async () => {
+    measure(1000);
+    const file = {
+      ...patchFile("fix.patch", TWO_FILES),
+      url: "https://app.example/view/fix.patch",
+      downloadUrl: "https://app.example/download/fix.patch",
+    };
+    render(
+      <ContentRenderers renderers={RENDERERS}>
+        <AttachmentViewerProvider>
+          <Content source={file} placement="document" />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    const head = document.querySelector(
+      "[data-slot=fence-frame] > [data-slot=content-header]",
+    );
+    if (!(head instanceof HTMLElement)) throw new Error("no header");
+    expect(
+      within(head)
+        .getByRole("link", { name: "fix.patch" })
+        .getAttribute("href"),
+    ).toBe(file.url);
+    expect(
+      within(head).getByRole("link", { name: "Download" }).getAttribute("href"),
+    ).toBe(file.downloadUrl);
+  });
+
   it("frames a fence that is not a patch under the patch's header, with Copy", async () => {
     draw({ kind: "inline", text: "-old\n+new", lang: "patch" });
     await waitFor(() =>

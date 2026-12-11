@@ -86,6 +86,18 @@ describe("hexContent", () => {
     );
     expect(hexContent.accepts(file(), "document")).toBe(false);
     expect(hexContent.accepts(file({ url: undefined }), "viewer")).toBe(false);
+    expect(
+      hexContent.accepts(
+        file({ url: undefined, rawUrl: "/raw/cache.bin" }),
+        "viewer",
+      ),
+    ).toBe(true);
+    expect(
+      hexContent.accepts(
+        file({ url: undefined, downloadUrl: "/download/cache.bin" }),
+        "viewer",
+      ),
+    ).toBe(false);
     expect(hexContent.accepts(file({ deleted: true }), "viewer")).toBe(false);
     expect(
       hexContent.accepts(
@@ -128,6 +140,29 @@ describe("hexContent", () => {
       "/files/cache.bin",
       expect.objectContaining({ signal: expect.any(AbortSignal) }),
     );
+  });
+
+  it("fetches the bytes from rawUrl rather than url, and offers the download from downloadUrl past the cap", async () => {
+    mount(file({ rawUrl: "/raw/cache.bin" }));
+    expect(await screen.findByTestId("hex")).toBeTruthy();
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/raw/cache.bin",
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+    fetchMock.mockClear();
+    mount(
+      file({
+        name: "huge.bin",
+        size: HEX_PREVIEW_MAX_BYTES + 1,
+        rawUrl: "/raw/huge.bin",
+        downloadUrl: "/download/huge.bin",
+      }),
+    );
+    expect(
+      screen.getByRole("link", { name: "huge.bin" }).getAttribute("href"),
+    ).toBe("/download/huge.bin");
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("draws the wait until the view arrives, when nothing fetched it ahead", async () => {

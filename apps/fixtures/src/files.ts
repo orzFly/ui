@@ -63,6 +63,42 @@ export function bytesFile(
   };
 }
 
+/**
+ * Bytes made in code, as an app describes a file it serves at an address per use: shown from
+ * `url`, saved from `downloadUrl` and read by the page from `rawUrl`. Each is a blob of its own,
+ * served as such a route would serve the file: `viewMime` for a tab to show, a type no tab shows
+ * for the download, the file's own type for the page to read. Each ends in its use (`#view`,
+ * `#download`, `#raw`), which a blob URL ignores, so the source and a link's address say which it
+ * is.
+ */
+export function servedApart(
+  name: string,
+  mime: string,
+  bytes: Uint8Array<ArrayBuffer>,
+  viewMime = mime,
+): FileSource {
+  const at = (type: string, use: string) => {
+    const url = objectUrl(new Blob([bytes], { type }));
+    return url === undefined ? undefined : `${url}#${use}`;
+  };
+  return {
+    kind: "file",
+    name,
+    mime,
+    size: bytes.length,
+    url: at(viewMime, "view"),
+    downloadUrl: at("application/octet-stream", "download"),
+    rawUrl: at(mime, "raw"),
+  };
+}
+
+/** The bytes of a `data:` URL written in base64, as Vite's `?inline` gives an asset. */
+export function dataUrlBytes(dataUrl: string): Uint8Array<ArrayBuffer> {
+  return Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(",") + 1)), (c) =>
+    c.charCodeAt(0),
+  );
+}
+
 const subscribeToNothing = () => () => {};
 
 function withoutUrl(file: FileSource): FileSource {

@@ -33,7 +33,9 @@ type ContentSource =
       name: string;
       mime?: string;
       size?: number;
-      url?: string; // where the bytes live: an <img>, an <iframe>, the download link
+      url?: string; // where the page shows it: an <img>, a player, a frame, a link to it
+      downloadUrl?: string; // where Download saves it from; default `url`
+      rawUrl?: string; // where the page's own scripts fetch its bytes; default `url`
       load?: (signal: AbortSignal) => Promise<string>; // the text, for renderers that need it
       deleted?: boolean; // links and embeds draw it struck through, as deleted
       key?: string | number; // the app's own key: what `group` finds it by, one file across copies
@@ -58,6 +60,29 @@ type ContentRenderer = {
 `accepts` must be synchronous and pure, decided from the descriptor alone. Callers make layout
 decisions from it during render (a paragraph holding a block embed becomes a `<div>`), and those
 must not flip when data arrives later.
+
+A file has an address for each use, for an app that serves them apart (a header that makes the
+browser save the file, another that keeps a script from running in it). `url` is where the page
+shows it in place and where a link to it goes; `downloadUrl` is where every Download saves it from;
+`rawUrl` is where the page's own scripts fetch its bytes: `useSourceText` with no `load`, a mail
+message, a hex dump. Either of the last two left out is `url`, so an app with one address gives
+`url` alone. `downloadUrlOf(file)` and `rawUrlOf(file)` give the address with that fallback, for a
+renderer of your own:
+
+```tsx
+import { type ContentSource, downloadUrlOf } from "@orz/ui-content";
+import { ContentDownload } from "@orz/ui-content/attachment";
+
+const file = {
+  kind: "file",
+  name: "letter.eml",
+  url: "/files/42/view",
+  downloadUrl: "/files/42/download",
+  rawUrl: "/files/42/raw",
+} satisfies ContentSource;
+
+<ContentDownload name={file.name} href={downloadUrlOf(file)} />;
+```
 
 A file marked `pending` is one the app is still looking up, known so far by its name and the
 address it was written with. A renderer draws it as it draws a file whose contents are on their
@@ -103,8 +128,8 @@ const renderers = [shout, framed];
   one another's kinds; the app's order decides.
 - **`Next`.** A renderer's `Next` draws the same source with the renderers after it, which is how a
   frame wraps whatever would have drawn the file anyway. Past the end of the list comes the
-  fallback: `<pre><code>` for inline text, and a download link (or the bare name, when there is no
-  `url`) for a file. `ContentFallback` is the same fallback as a component, for a renderer that
+  fallback: `<pre><code>` for inline text, and a download link (or the bare name, when there is
+  nothing to download) for a file. `ContentFallback` is the same fallback as a component, for a renderer that
   decides to step aside.
 - **Nesting.** A nested `<ContentRenderers>` puts its renderers in front of the outer ones, so a
   surface can override one kind locally.
@@ -323,9 +348,9 @@ function TextFile(props: ContentProps) {
 }
 ```
 
-Inline text is ready at once. A file calls `load` when it has one and fetches `url` otherwise, and
-the load is aborted on unmount and when the source changes; an aborted load is not reported as an
-error. `retry()` runs the load again. A `pending` file is loading, and nothing is asked for until
+Inline text is ready at once. A file calls `load` when it has one and fetches its `rawUrl`, else
+its `url`, otherwise, and the load is aborted on unmount and when the source changes; an aborted
+load is not reported as an error. `retry()` runs the load again. A `pending` file is loading, and nothing is asked for until
 it is not.
 
 `<ContentLoading className?>` is what a renderer draws while the contents are on their way: three
@@ -336,9 +361,10 @@ shows nothing. Every renderer in these packages draws it, and each `<Content>` i
 whose contents have a shape of their own draws its own `Skeleton`s in a `DelayedSkeleton` instead,
 and carries on the same wait.
 
-A file counts as changed when its `name` or `url` does, or, for a file with no `url`, when its `load`
-function does. Keep such a `load` stable. A `load` beside a `url` is read from the latest render, so
-a resolver building a fresh closure each render does not restart the load.
+A file counts as changed when its `name` or the address it is read from does, or, for a file with
+neither `rawUrl` nor `url`, when its `load` function does. Keep such a `load` stable. A `load`
+beside an address is read from the latest render, so a resolver building a fresh closure each
+render does not restart the load.
 
 Size caps are the caller's: check `size` before asking for the text.
 
@@ -452,7 +478,8 @@ first time they draw (see [Loading a renderer's component](#loading-a-renderers-
 for nothing.
 
 A file with no `url` is never accepted by the binary renderers, and falls through to the
-registry's fallback. In an `attachmentCard` an HTML file is the page, whatever its size: the
+registry's fallback; every Download, the fallback's included, takes the file's `downloadUrl` where
+it has one. In an `attachmentCard` an HTML file is the page, whatever its size: the
 browser streams it into the frame, which loads once it is scrolled near, and the card draws no bar
 under it. Its text, behind Source, waits on the card's limits as text does (`ContentTextGate`).
 With no card around, an HTML file in a document is its text; a PDF embed is the fallback's
@@ -570,8 +597,8 @@ One provider owns one dialog, and everything below it opens that one. A nested p
 the outer one, so a surface can page through its own set.
 
 - **`viewHref`** is for an app that serves a separate inline-view URL beside the download URL.
-  Anchors, the HTML and PDF frames and "Open in new tab" use it; Download always uses `url`. When it
-  returns undefined, "Open in new tab" is left out.
+  Anchors, the HTML and PDF frames and "Open in new tab" use it; Download uses the file's
+  `downloadUrl`, else its `url`. When it returns undefined, "Open in new tab" is left out.
 - **`group`** lets a click on one file page through the set it belongs to, positioned on it. A file
   it returns null for opens alone. Find the file by its `key` where it has one: the copy a document
   holds may come from another address than the list's. The viewer takes two files with one `key`
@@ -607,8 +634,8 @@ the outer one, so a surface can page through its own set.
 The dialog's title bar is a block's header one step out: the marker, the name the block's
 header gives it (a file's name, an inline item's title, else its tag, `text` when it has none, or
 a comparison's title), then the item's own commands: what its renderer lends, Download for a file
-with a `url`, Open in new tab where `viewHref` gives one, and Copy last. A rule sets those off
-from the viewer's own, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that fills
+with a `downloadUrl` or a `url`, Open in new tab where `viewHref` gives one, and Copy last. A rule
+sets those off from the viewer's own, ‹ n / m › for a set (← and → page, wrapping), a maximize toggle that fills
 the window and stays a modal, and the close button, all in one row. Its body is
 `<Content placement="viewer">`, or a pane that says a file nothing can draw has no preview. The body sets `--attachment-pane-height` (`75vh`, or the remaining
 height when maximized); a renderer in `"viewer"` placement sizes to it, as in
@@ -678,10 +705,11 @@ other tabs; hand its pair to `imageLook` and `onImageLookChange`, and name the k
 - **`<AttachmentList items actions? listActions? selectable? selectionActions? title? id?
   variant? open? defaultOpen? onOpenChange? fold? thumbnails? className?>`** lists files
   (`FileSource` plus a `key` and an optional ISO `createdAt`) with their icon, size, time and a
-  download button. `actions(item)` draws the app's own controls at the end of a row, such as a
-  delete button, and `listActions(items)` its controls on every file at the end of the header,
-  such as a Download all. A `selectable` list heads its rows with a `SelectionBar`; while any file
-  is selected, `selectionActions(selected)` takes the place of `listActions`. Both return toolbar
+  download button, to the file's `downloadUrl`, else its `url`. `actions(item)` draws the app's
+  own controls at the end of a row, such as a delete button, and `listActions(items)` its controls
+  on every file at the end of the header, such as a Download all. A `selectable` list heads its
+  rows with a `SelectionBar`; while any file is selected, `selectionActions(selected)` takes the
+  place of `listActions`. Both return toolbar
   parts such as `ToolbarButton` themselves, in no element of their own, so a narrow header can
   move them into its ⋯. A list of eight or more rows keeps its newest five and folds the rest
   behind a toggle; `fold={false}` keeps them all, for a list whose order is the point.

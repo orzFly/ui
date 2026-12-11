@@ -16,6 +16,7 @@ import {
   isTextEmbed,
   textPreviewGate,
 } from "../file-kind.ts";
+import { downloadUrlOf } from "../file-url.ts";
 import { useContentDepth, useContentMaxDepth } from "../registry.tsx";
 import { useContentTitleBar } from "../title-bar.tsx";
 import type { ContentProps, ContentRenderer } from "../types.ts";
@@ -143,7 +144,7 @@ export function attachmentCard(
         <DocumentCard
           name={source.name}
           href={href}
-          downloadUrl={source.url}
+          downloadUrl={downloadUrlOf(source)}
           className={className}
         >
           <Next source={source} placement="document" />
@@ -164,7 +165,7 @@ export function attachmentCard(
           name={source.name}
           meta={meta}
           href={href}
-          downloadUrl={source.url}
+          downloadUrl={downloadUrlOf(source)}
           // Not asked to preview it: the viewer weighs the file by its own
           // limits, as the card did.
           onOpenName={
@@ -187,7 +188,7 @@ export function attachmentCard(
         name={source.name}
         meta={meta}
         href={href}
-        downloadUrl={source.url}
+        downloadUrl={downloadUrlOf(source)}
         titleBarFor={source}
         // Only when the viewer would draw it: a text file of unknown size
         // would open on the download pane.
