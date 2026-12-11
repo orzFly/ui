@@ -4,6 +4,7 @@ import type { TagColor } from "@orz/themes";
 import { FoldHorizontalIcon, UnfoldHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import {
@@ -896,12 +897,15 @@ class Engine {
     this.release();
     const { ghost } = drag;
     const finish = () => {
-      ghost.remove();
       if (this.drag === drag) {
         this.drag = undefined;
         this.root?.removeAttribute("data-dragging");
-        this.rules.setDrag(null);
+        // Rendered before the copy goes: from a transition's end or a frame, outside React's
+        // events, the render would come after the next paint, and that frame show the place
+        // empty.
+        flushSync(() => this.rules.setDrag(null));
       }
+      ghost.remove();
     };
     // After the render that puts the open place where the cards land, which a quick release
     // can come before.
@@ -918,9 +922,13 @@ class Engine {
       ghost.setAttribute("data-settling", "");
       if (strip) ghost.setAttribute("data-vanishing", "");
       if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      // Under reduced motion and raymond the duration stays and the eased properties go.
+      const { transitionDuration, transitionProperty } =
+        getComputedStyle(ghost);
       const slides =
         r !== undefined &&
-        Number.parseFloat(getComputedStyle(ghost).transitionDuration) > 0;
+        transitionProperty !== "none" &&
+        Number.parseFloat(transitionDuration) > 0;
       if (!slides) return finish();
       let timer: ReturnType<typeof setTimeout> | undefined;
       const done = () => {

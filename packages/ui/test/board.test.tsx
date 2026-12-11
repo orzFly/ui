@@ -896,6 +896,106 @@ describe("Board slide", () => {
   });
 });
 
+// The copy goes from a transition's end or a frame, where React would render the cards after the
+// next paint: a frame would show the place open and empty (UI-491).
+describe("Board drop, as the copy goes", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  const ghost = () =>
+    document.querySelector<HTMLElement>("[data-slot=board-ghost]");
+
+  /** What the board shows of card `id` each time `copy` is taken off the page. */
+  function seenAsGone(copy: HTMLElement | null, id: string) {
+    if (!copy) throw new Error("no copy");
+    const seen: { shown: boolean; open: boolean }[] = [];
+    const remove = copy.remove.bind(copy);
+    vi.spyOn(copy, "remove").mockImplementation(() => {
+      seen.push({
+        shown: !screen.getByTestId(id).hasAttribute("data-dragging"),
+        open: document.querySelector("[data-slot=board-placeholder]") !== null,
+      });
+      remove();
+    });
+    return seen;
+  }
+
+  it("shows the card where it landed, the place closed, in the frame the copy goes", async () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const copy = ghost();
+    const seen = seenAsGone(copy, "a");
+    await pointer("pointerup", 320, 120);
+    // Nothing eases the copy here: it goes in the frame after the release.
+    rest(20);
+    expect(seen).toEqual([{ shown: true, open: false }]);
+    expect(copy?.isConnected).toBe(false);
+    expect(order("doing")).toEqual(["d", "a"]);
+  });
+
+  it("shows it once the copy's glide into the place ends", async () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const copy = ghost();
+    copy?.style.setProperty("transition-property", "transform");
+    copy?.style.setProperty("transition-duration", "150ms");
+    const seen = seenAsGone(copy, "a");
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy?.hasAttribute("data-settling")).toBe(true);
+    expect(seen).toEqual([]);
+    act(() => {
+      copy?.dispatchEvent(new Event("transitionend"));
+    });
+    expect(seen).toEqual([{ shown: true, open: false }]);
+  });
+
+  it("puts the card in place in the frame after the release when nothing eases the copy, though a duration stays", async () => {
+    // As reduced motion and raymond leave it: `transition-none` takes the properties alone.
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const copy = ghost();
+    copy?.style.setProperty("transition-property", "none");
+    copy?.style.setProperty("transition-duration", "150ms");
+    const seen = seenAsGone(copy, "a");
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(seen).toEqual([{ shown: true, open: false }]);
+  });
+
+  it("shows the card back in its place when Escape calls the drag off", async () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const seen = seenAsGone(ghost(), "a");
+    await act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    rest(20);
+    expect(seen).toEqual([{ shown: true, open: false }]);
+    expect(order("todo")).toEqual(["a", "b", "c"]);
+  });
+});
+
 describe("Board column foot", () => {
   let restore: () => void;
   beforeEach(() => {
