@@ -39,7 +39,7 @@ function argumentsOf(text: string): string[] {
  * variant: `:where()` weighs nothing, and `:is()`, `:not()` and `:has()` weigh
  * their heaviest argument.
  */
-function weigh(selector: string): Weight {
+export function weigh(selector: string): Weight {
   const weight: Weight = [0, 0, 0];
   let i = 0;
   const ident = () => {

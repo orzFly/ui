@@ -4,6 +4,7 @@ import type { TagColor } from "@orz/themes";
 import { FoldHorizontalIcon, UnfoldHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
+import { flushSync } from "react-dom";
 
 import { useSweepSelect } from "../hooks/use-sweep-select.ts";
 import {
@@ -589,8 +590,10 @@ class Engine {
     ghost.style.width = `${rect.width}px`;
     const copy = card.cloneNode(true) as HTMLElement;
     copy.setAttribute("data-lifted", "");
+    // Floating while the pointer holds it; let go, it eases back to the card's own look.
+    copy.setAttribute("data-held", "");
     // Two more cards' edges peek out behind it; written here, as a class could not take the
-    // overlay's shadow after them.
+    // overlay's shadow after them. Let go, they slide in under it as the shadow eases.
     if (count > 1)
       copy.style.boxShadow =
         "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
@@ -895,13 +898,18 @@ class Engine {
       this.root?.ownerDocument.defaultView?.cancelAnimationFrame(drag.frame);
     this.release();
     const { ghost } = drag;
+    const copy = ghost.firstElementChild as HTMLElement | null;
     const finish = () => {
-      ghost.remove();
       if (this.drag === drag) {
         this.drag = undefined;
         this.root?.removeAttribute("data-dragging");
-        this.rules.setDrag(null);
+        this.root?.removeAttribute("data-settling");
+        // Rendered before the copy goes: from a transition's end or a frame, outside React's
+        // events, the render would come after the next paint, and that frame show the place
+        // empty.
+        flushSync(() => this.rules.setDrag(null));
       }
+      ghost.remove();
     };
     // After the render that puts the open place where the cards land, which a quick release
     // can come before.
@@ -918,12 +926,24 @@ class Engine {
       ghost.setAttribute("data-settling", "");
       if (strip) ghost.setAttribute("data-vanishing", "");
       if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      // In the same glide the copy takes the card's own size and shadow, so the card that
+      // replaces it looks the same.
+      copy?.removeAttribute("data-held");
+      copy?.style.removeProperty("box-shadow");
+      // The place's dashed edge fades as the copy fills it, or it would show through the card's.
+      this.root?.setAttribute("data-settling", "");
+      // Under reduced motion and raymond the duration stays and the eased properties go.
+      const { transitionDuration, transitionProperty } =
+        getComputedStyle(ghost);
       const slides =
         r !== undefined &&
-        Number.parseFloat(getComputedStyle(ghost).transitionDuration) > 0;
+        transitionProperty !== "none" &&
+        Number.parseFloat(transitionDuration) > 0;
       if (!slides) return finish();
       let timer: ReturnType<typeof setTimeout> | undefined;
-      const done = () => {
+      const done = (event?: Event) => {
+        // The glide's own, or the copy's: what fades inside them may end first.
+        if (event && event.target !== ghost && event.target !== copy) return;
         clearTimeout(timer);
         ghost.removeEventListener("transitionend", done);
         finish();
@@ -1229,12 +1249,12 @@ function slidOf(el: HTMLElement) {
 
 // Literal, not built from shared strings: Tailwind only generates the classes it finds written
 // out. The copy floats as a menu does; it glides into place only once it is let go, and into a
-// folded column fades as it goes.
+// folded column fades as it goes. Its count fades as the cards it stood for land.
 const GHOST =
   "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
 
 const GHOST_COUNT =
-  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised raymond:rounded-none raymond:shadow-none";
+  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out group-data-settling/board-ghost:opacity-0 motion-reduce:transition-none raymond:rounded-none raymond:shadow-none raymond:transition-none";
 
 interface BoardContextValue {
   engine: Engine;
@@ -1722,7 +1742,7 @@ function BoardPlaceholder({
       data-slot="board-placeholder"
       style={{ ...style, height: drag?.height ?? 0 }}
       className={cn(
-        "shrink-0 rounded-surface border border-input/60 border-dashed raymond:rounded-none raymond:border-foreground raymond:border-dotted",
+        "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out group-data-settling/board:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
         className,
       )}
       {...props}
@@ -1894,11 +1914,11 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 
 // The card stands in its lane as a module stands on the ground: the hairline and the surface
 // shadow, lifted a step on hover. The one whose details are open takes the primary's tint, as a
-// nav marks the place you are in; a ticked one takes the primary's edge. Lifted, the copy floats
-// as a menu does. Under raymond a card is a raised face, and a ticked one the highlight, as a
-// picked icon in Explorer.
+// nav marks the place you are in; a ticked one takes the primary's edge. Held, the copy floats
+// as a menu does; let go, it eases back to the card's own look as it glides into place. Under
+// raymond a card is a raised face, and a ticked one the highlight, as a picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-lifted:scale-[1.02] data-lifted:shadow-overlay data-lifted:transition-transform data-lifted:duration-150 group-data-settling/board-ghost:scale-100 motion-reduce:data-lifted:scale-100 raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-lifted:scale-100 raymond:data-lifted:shadow-raised";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
