@@ -996,6 +996,71 @@ describe("Board drop, as the copy goes", () => {
   });
 });
 
+// What the copy looks like held and let go is its classes' (board-copy-look.test.tsx); here, that
+// the board lets it go as the glide starts (UI-492).
+describe("Board copy, let go", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /** Lifts ticked a and b, and gives the copy a glide, as its classes do in a browser. */
+  async function lift() {
+    render(<Example initialSelected={["a", "b"]} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    ghost?.style.setProperty("transition-property", "transform");
+    ghost?.style.setProperty("transition-duration", "150ms");
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    if (!ghost || !copy) throw new Error("no copy");
+    return { ghost, copy };
+  }
+
+  it("takes off its held look and its stacked edges as it glides into place", async () => {
+    const { ghost, copy } = await lift();
+    expect(copy.hasAttribute("data-held")).toBe(true);
+    expect(copy.style.boxShadow).toContain("10px 10px");
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(ghost.hasAttribute("data-settling")).toBe(true);
+    expect(copy.hasAttribute("data-held")).toBe(false);
+    expect(copy.hasAttribute("data-lifted")).toBe(true);
+    expect(copy.style.boxShadow).toBe("");
+  });
+
+  it("goes once its glide or its look has eased, not as what fades inside it ends", async () => {
+    const { ghost, copy } = await lift();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    const badge = ghost.lastElementChild;
+    const box = copy.querySelector("[role=checkbox]");
+    act(() => {
+      badge?.dispatchEvent(new Event("transitionend", { bubbles: true }));
+      box?.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    });
+    expect(ghost.isConnected).toBe(true);
+    act(() => {
+      copy.dispatchEvent(new Event("transitionend", { bubbles: true }));
+    });
+    expect(ghost.isConnected).toBe(false);
+  });
+});
+
 describe("Board column foot", () => {
   let restore: () => void;
   beforeEach(() => {
