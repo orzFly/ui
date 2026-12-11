@@ -1,4 +1,5 @@
 import settingsUrl from "@orz/fixtures/attachment/settings-after.svg?url&no-inline";
+import { INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import {
   Avatar,
   AvatarBadge,
@@ -127,6 +128,12 @@ import {
   SplitButtonAction,
   SplitButtonMenu,
 } from "@orz/ui/components/split-button";
+import {
+  StickyTitle,
+  StickyTitleActions,
+  StickyTitleText,
+  StickyTitleTop,
+} from "@orz/ui/components/sticky-title";
 import { Switch } from "@orz/ui/components/switch";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import {
@@ -174,7 +181,7 @@ import {
   TrashIcon,
   UploadIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { toast } from "sonner";
 import type { Tile } from "./tile.tsx";
 
@@ -970,6 +977,35 @@ function SwitchBody() {
   );
 }
 
+/** The tile scrolls in its own box, so going back to the top scrolls that, not the sheet. */
+function StickyTitleBody() {
+  const box = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  return (
+    <div ref={box} className="h-full overflow-y-auto">
+      <StickyTitle watch={heading} barClassName="px-3">
+        <StickyTitleText>Inbox</StickyTitleText>
+        <StickyTitleActions>
+          <StickyTitleTop
+            onClick={(event) => {
+              event.preventDefault();
+              box.current?.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        </StickyTitleActions>
+      </StickyTitle>
+      <div className="grid gap-2 p-3 text-ui">
+        <h3 ref={heading} className="font-semibold text-title">
+          Inbox
+        </h3>
+        {INBOX_THREADS.slice(0, 8).map((thread) => (
+          <p key={thread.id}>{thread.subject}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const SECTIONS = ["Overview", "Files", "Checks"];
 
 function TabNavBody() {
@@ -1257,6 +1293,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/Skeleton`, Body: SkeletonBody },
   { title: `${P}/Slider`, Body: SliderBody },
   { title: `${P}/SplitButton`, Body: SplitButtonBody },
+  { title: `${P}/StickyTitle`, fit: "flush", Body: StickyTitleBody },
   { title: `${P}/Switch`, Body: SwitchBody },
   { title: `${P}/TabNav`, Body: TabNavBody },
   {
