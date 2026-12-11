@@ -54,15 +54,19 @@ import { emlContent } from "@orz/ui-mail";
 </ContentRenderers>;
 ```
 
-It takes a file that is `message/rfc822`, or a `.eml` under a generic type, and has a `url` or a
-`load`. Register it before `codeContent`, which draws the message as it was sent and takes every
+It takes a file that is `message/rfc822`, or a `.eml` under a generic type, and has a `rawUrl`, a
+`url` or a `load`. Register it before `codeContent`, which draws the message as it was sent and takes every
 message, and before `hexContent`, which takes every file that is not text. In a document,
 `attachmentCard` frames the message as it frames text, and the card cuts a long one as it cuts a
 document; with no card around, the message is the text it was sent as.
 
-- **`url`** is fetched as bytes, so each part decodes in its own charset.
-- **`load`** is used when there is no `url`. Its text has already been decoded once, so a body sent
-  as 8bit in a charset other than UTF-8 may come out garbled; give a `url` where you can.
+- **`rawUrl`**, else **`url`**, is fetched as bytes, so each part decodes in its own charset.
+  `rawUrl` is for an app that serves the bytes its page reads apart from the address it shows.
+- **`load`** is used when there is neither. Its text has already been decoded once, so a body sent
+  as 8bit in a charset other than UTF-8 may come out garbled; give an address where you can.
+
+Download, and the link a message that cannot be read falls back to, take the file's
+`downloadUrl`, else its `url`.
 
 The plain/HTML switch sits in the bar the surface lends, the viewer's title bar or the card's
 header, and Source beside it shows the message as it was sent, headers and encoded parts as they

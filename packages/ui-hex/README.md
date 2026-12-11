@@ -250,10 +250,10 @@ const RENDERERS = [imageContent(), codeContent, hexContent];
 <ContentRenderers renderers={RENDERERS}>{app}</ContentRenderers>;
 ```
 
-It accepts a file with a `url` that is not text (by `isTextFile`) and is not `deleted`, in the
-`viewer` placement only: an attachment viewer then shows a `.bin` or a `.zip` as a `HexView`
+It accepts a file with a `rawUrl` or a `url` that is not text (by `isTextFile`) and is not
+`deleted`, in the `viewer` placement only: an attachment viewer then shows a `.bin` or a `.zip` as a `HexView`
 instead of a download pane, while a document keeps its link. The file is fetched once into a
-`Blob`, and the view pages through it. The view fills the pane, whose height is the viewer's
+`Blob`, from its `rawUrl`, else its `url`, and the view pages through it. The view fills the pane, whose height is the viewer's
 `--attachment-pane-height` (a page that draws the file in place with `placement="viewer"` and sets
 none gets a fixed height instead), with `columns="auto"`, so a phone gets fewer bytes per row rather
 than a sideways scroll. In the viewer it is drawn with `frame={false}`, out to the dialog's edges, and its

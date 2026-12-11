@@ -10,6 +10,8 @@ import {
   ContentTitleBarCopy,
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
+  downloadUrlOf,
+  rawUrlOf,
   useContentTitleBar,
   useContentTitleBarSlot,
   useContentView,
@@ -49,14 +51,14 @@ function textOf(raw: MailRaw): string {
 }
 
 /**
- * The file's bytes from its `url`, which keep an 8bit body in its own charset; else the text
- * `load` gives.
+ * The file's bytes from its `rawUrl`, else its `url` (`rawUrlOf`), which keep an 8bit body in its
+ * own charset; else the text `load` gives.
  */
 function useMailRaw(source: FileSource, attempt: number): Raw {
   const [raw, setRaw] = useState<{ key: string; raw: Raw }>();
-  const { url } = source;
-  // Read once per url and attempt: an app that builds a fresh `load` each
-  // render must not restart the read.
+  const url = rawUrlOf(source);
+  // Read once per address and attempt: an app that builds a fresh `load`
+  // each render must not restart the read.
   const latestLoad = useRef(source.load);
   latestLoad.current = source.load;
   const key = `${attempt}:${url ?? ""}`;
@@ -94,7 +96,7 @@ function useMailRaw(source: FileSource, attempt: number): Raw {
       );
     return () => controller.abort();
   }, [url, key]);
-  // A result for an earlier url or attempt is stale: show loading until this one settles.
+  // A result for an earlier address or attempt is stale: show loading until this one settles.
   return raw?.key === key ? raw.raw : { status: "loading" };
 }
 
@@ -138,12 +140,12 @@ function ParsedMail({
   const parsed = useParsedMail(raw);
   if (parsed.status === "reading") return <MailReading />;
   if (parsed.status === "unavailable") {
-    // Alone in the pane, so centred in it. Without a url the fallback is only
-    // the name, which the viewer's title already shows.
+    // Alone in the pane, so centred in it. With nothing to download the
+    // fallback is only the name, which the viewer's title already shows.
     return (
       <div className="grid h-full content-center justify-items-center gap-3 p-4">
         <MailUnavailable parsed={parsed} />
-        {source.url !== undefined && (
+        {downloadUrlOf(source) !== undefined && (
           <ContentFallback source={source} placement={placement} />
         )}
       </div>

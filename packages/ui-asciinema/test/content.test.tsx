@@ -164,6 +164,36 @@ describe("asciinemaContent", () => {
     ).toBeNull();
   });
 
+  it("offers the Download from its downloadUrl, the name linking its url", async () => {
+    render(
+      <ContentRenderers renderers={[asciinemaContent, next]}>
+        <AttachmentViewerProvider>
+          <Content
+            source={file({
+              url: "/view/session.cast",
+              downloadUrl: "/download/session.cast",
+              load,
+            })}
+            placement="document"
+          />
+        </AttachmentViewerProvider>
+      </ContentRenderers>,
+    );
+    const header = within(await screen.findByTestId("player")).getByRole(
+      "toolbar",
+    );
+    expect(
+      within(header)
+        .getByRole("link", { name: "Download" })
+        .getAttribute("href"),
+    ).toBe("/download/session.cast");
+    expect(
+      within(header)
+        .getByRole("link", { name: "Build and test" })
+        .getAttribute("href"),
+    ).toBe("/view/session.cast");
+  });
+
   it("names an untitled cast by its file, and offers no Download without a url", async () => {
     load.mockResolvedValueOnce(CAST.replace(',"title":"Build and test"', ""));
     mount(file({ load }));

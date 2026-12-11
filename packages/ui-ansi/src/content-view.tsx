@@ -11,6 +11,7 @@ import {
   ContentTitleBarMeta,
   ContentTitleBarOutlet,
   type ContentTitleBarSlot,
+  downloadUrlOf,
   useContentStatusBar,
   useContentTitleBar,
   useContentTitleBarSlot,
@@ -117,7 +118,7 @@ function OwnFile({
       chrome="file"
       levels={levels}
       filename={source.name}
-      downloadUrl={source.url}
+      downloadUrl={downloadUrlOf(source)}
       onOpen={open}
       href={open === undefined ? undefined : href}
       text={text}

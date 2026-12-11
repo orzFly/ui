@@ -5,6 +5,7 @@ import {
   type ContentProps,
   type ContentSource,
   ContentTitleBarControls,
+  rawUrlOf,
   useContentStatusBar,
   useContentTitleBar,
 } from "@orz/ui-content";
@@ -129,7 +130,8 @@ function LoadedHex({
 
 export function Hex(props: ContentProps) {
   const { source, placement, className } = props;
-  if (source.kind !== "file" || source.url === undefined) return null;
+  const url = source.kind === "file" ? rawUrlOf(source) : undefined;
+  if (source.kind !== "file" || url === undefined) return null;
   // The bytes are fetched apart from useSourceText, which knows to wait.
   if (source.pending) return <ContentLoading className={className} />;
   if (source.size !== undefined && source.size > HEX_PREVIEW_MAX_BYTES) {
@@ -137,5 +139,5 @@ export function Hex(props: ContentProps) {
       <TooLarge source={source} placement={placement} className={className} />
     );
   }
-  return <LoadedHex {...props} source={source} url={source.url} />;
+  return <LoadedHex {...props} source={source} url={url} />;
 }
