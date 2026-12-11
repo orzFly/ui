@@ -53,13 +53,7 @@ function Anchor({ href = "", children, ...props }: ComponentProps<"a">) {
 function heading(Tag: "h2" | "h3", className: string, ruled = false) {
   return function Heading({ id, children }: ComponentProps<"h2">) {
     const title = (
-      <Tag
-        id={id}
-        className={cn(
-          "group scroll-mt-[calc(5rem+env(safe-area-inset-top))]",
-          className,
-        )}
-      >
+      <Tag id={id} className={cn("group", className)}>
         {children}
         {id && (
           <a
