@@ -50,8 +50,10 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   own is a `ContentFrame` under a `ContentHeader`, inside a `ContentCollapse`, and its commands
   are the shared parts, after the view's own, in this order: `ContentSourceToggle`,
   `ContentDownload`, `ContentOpen`, then `ContentCopy` last. Its name never downloads: a file
-  with an address gets a `ContentName` link, and any other name is plain text (Long content,
-  **A block of your own**).
+  with an address gets a `ContentName` link to `useViewHref(file)`, and any other name is plain
+  text; `ContentDownload` takes `downloadUrlOf(file)` (Long content, **A block of your own**).
+- A file the app serves from different addresses to show, to save and for the page's scripts to
+  read gives each to its `FileSource`: `url`, `downloadUrl`, `rawUrl`. One left out is `url`.
 - A `Frame` that waits on the reader or says how something ended, and a `Card` whose title is
   such a status, takes `intent` and says the status in words on its lid or title: `warning` for
   what wants the reader before it can go on (a question to answer), `danger` for what failed,

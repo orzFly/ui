@@ -1,4 +1,6 @@
-import { file } from "@orz/fixtures/files.ts";
+import pngDataUrl from "@orz/fixtures/attachment/gradient.png?inline";
+import { dataUrlBytes, file, servedApart } from "@orz/fixtures/files.ts";
+import { ENCODED_EML_BYTES } from "@orz/fixtures/mail.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
@@ -36,6 +38,23 @@ const CARDED: AttachmentItem[] = [
     ...file("series.patch"),
     key: "series.patch",
     createdAt: "2026-09-01T09:15:00Z",
+  },
+];
+
+// Served as an app with a route per use serves them: an 8bit message, and a picture.
+const APART: AttachmentItem[] = [
+  {
+    ...servedApart(
+      "letter.eml",
+      "message/rfc822",
+      ENCODED_EML_BYTES,
+      "text/plain;charset=iso-8859-1",
+    ),
+    key: "letter.eml",
+  },
+  {
+    ...servedApart("gradient.png", "image/png", dataUrlBytes(pngDataUrl)),
+    key: "gradient.png",
   },
 ];
 
@@ -121,6 +140,15 @@ export const Thumbnails: Story = {
     ].map((name) => ({ ...file(name), key: name })),
     thumbnails: true,
   },
+};
+
+/**
+ * Each file at an address per use: a thumbnail and the viewer show it from its `url`, each Download
+ * saves it from its `downloadUrl`, and the message's preview reads its bytes from its `rawUrl`,
+ * which keeps its 8bit body in its own charset.
+ */
+export const AddressPerUse: Story = {
+  args: { items: APART, thumbnails: true, title: "Files" },
 };
 
 const SELECTABLE_SNIPPET = `import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";

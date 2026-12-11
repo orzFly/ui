@@ -158,12 +158,14 @@ Build it from the same parts, so it is cut as every other block is: `ContentFram
 `ContentCollapseBody`. The commands every block shares are parts of their own,
 `ContentSourceToggle`, `ContentDownload`, `ContentOpen` and `ContentCopy`, each with its icon,
 words and place in the order fixed; the view's own are toolbar parts themselves (`ToolbarButton`,
-`ToolbarItem`). A name that links to the file is a `ContentName`, which the arrow keys reach. A
-view that lays out only what is on screen reads `useContentCollapse` to size its box. A renderer
-drawing into a card that fills it edge to edge marks its root `data-content-flush`, and the card
-drops its padding around it; the viewer, too, takes such a view out to its sides and up to its
-title bar. A strip of the view's own lines up with the surface's bar by `--content-inset`, which
-the viewer sets and a card leaves to the view's own default.
+`ToolbarItem`). A name that links to the file is a `ContentName`, which the arrow keys reach. The
+name goes where the file is shown (`useViewHref`) and **Download** where it is saved from
+(`downloadUrlOf`), as on every other block, since an app may serve the two from different
+addresses. A view that lays out only what is on screen reads `useContentCollapse` to size its
+box. A renderer drawing into a card that fills it edge to edge marks its root
+`data-content-flush`, and the card drops its padding around it; the viewer, too, takes such a view
+out to its sides and up to its title bar. A strip of the view's own lines up with the surface's
+bar by `--content-inset`, which the viewer sets and a card leaves to the view's own default.
 
 ## On each platform
 
