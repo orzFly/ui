@@ -58,6 +58,44 @@
   }
 }
 
+/* Scroll bars, which belong to no component: thin, the thumb a little over
+   half of the quiet words wherever it scrolls, on no track, so a bar takes the
+   colours of the page, a card, a well or the dark side it is on. Every
+   style's, and of no weight, so a style that draws bars of its own
+   (raymond.css) sets these back to auto in its scope.
+
+   Under a viewport's frame (Pane purpose="viewport") the window's own bar is
+   the frame's, written after so it wins on the root. Its gutter is kept, so
+   the frame's right side stands still from a short page to a long one, except
+   in full screen, where no frame is drawn. The root is the frame's colour,
+   which shows where the page bounces past its ends, and a match find-in-page
+   scrolls to stops above the frame's foot. */
+@layer base {
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--muted-foreground) 55%,
+        transparent
+      )
+      transparent;
+  }
+  :where(:root:has([data-slot="pane"][data-purpose="viewport"])) {
+    background-color: var(--color-viewport);
+    scrollbar-color: color-mix(
+        in oklab,
+        var(--color-viewport-foreground) 45%,
+        var(--color-viewport)
+      )
+      var(--color-viewport);
+    scrollbar-gutter: stable;
+    scroll-padding-bottom: var(--viewport-gap);
+  }
+  :where(:root:has([data-slot="pane"][data-purpose="viewport"])):fullscreen {
+    scrollbar-gutter: auto;
+  }
+}
+
 /* revealBlock's landing highlight (T-38): a short flash that fades out. */
 @layer components {
   .anchor-flash {

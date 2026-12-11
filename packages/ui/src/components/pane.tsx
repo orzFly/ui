@@ -18,11 +18,16 @@ import { CAPTION_BUTTONS } from "./caption.ts";
  * title and the buttons that minimise, resize or close it. `banner` is the
  * bar across the top of a site or app that its pages scroll under (a logo,
  * the sections, search); it keeps the height its caller gives it, which
- * whatever sticks below it is offset by.
+ * whatever sticks below it is offset by. `viewport` is a frame round the
+ * whole window, the page's root box: a `banner` it holds as a child is the
+ * frame's top, and the page is the screen inside the frame. The caller sets
+ * where the frame starts, the banner's height, as `--viewport-top`; `edge`
+ * and `docked` do nothing for it.
  */
 type PanePurpose =
   | "app"
   | "banner"
+  | "viewport"
   | "document"
   | "toolbar"
   | "statusbar"
@@ -70,11 +75,20 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // heads its window and a status bar runs along its foot, so their rules are
 // their own. On touch a toolbar and a titlebar are at least the touch
 // spacing tall, so a box that clips at their edge leaves their controls'
-// whole; the room at their ends is the caller's padding. Every class is
-// written out whole, for Tailwind to find.
+// whole; the room at their ends is the caller's padding. A viewport frames
+// the window in the primary's deep colour, its sides and foot the viewport
+// gap wide, round a rounded screen the page scrolls in; the frame is one
+// box fixed to the window, under the banner and over the page, and the
+// page keeps the window's own scroller. A banner that is a viewport's child
+// is the frame's top, the full width of the window: opaque in the frame's
+// colour, and what it holds is drawn on the frame (theme.css,
+// `on-viewport`). Every class is written out whole, for Tailwind to find.
 const LOOK: Record<PanePurpose, string> = {
   app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:overflow-clip md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:rounded-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:border md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:bg-card md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:shadow-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:[--background:var(--card)] md:[&>[data-purpose=sidebar]]:border-0 md:[&>[data-purpose=sidebar]]:bg-transparent",
-  banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
+  banner:
+    "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 [:where([data-purpose=viewport])>&]:-mx-(--viewport-gap) [:where([data-purpose=viewport])>&]:border-transparent [:where([data-purpose=viewport])>&]:bg-viewport [:where([data-purpose=viewport])>&]:text-viewport-foreground [:where([data-purpose=viewport])>&]:backdrop-blur-none [:where([data-purpose=viewport])>&]:transition-colors [:where([data-purpose=viewport])>&]:duration-200 [:where([data-purpose=viewport])>&]:ease-out [:where([data-purpose=viewport])>&]:motion-reduce:transition-none [:where([data-purpose=viewport])>&]:viewport-band [:where([data-purpose=viewport])>&]:*:on-viewport",
+  viewport:
+    "px-(--viewport-gap) pb-(--viewport-gap) before:pointer-events-none before:fixed before:top-(--viewport-top,0px) before:right-(--viewport-gap) before:bottom-(--viewport-gap) before:left-(--viewport-gap) before:z-39 before:rounded-viewport before:shadow-viewport before:transition-shadow before:duration-200 before:ease-out before:content-[''] motion-reduce:before:transition-none",
   document: "",
   toolbar: "touch:min-h-touch",
   statusbar: "border-t text-muted-foreground text-ui-sm",
@@ -242,8 +256,12 @@ function dockedClasses(docked: PaneResponsive<PaneDocked>) {
 // while the focus is elsewhere on the page, and its icon buttons are the
 // small raised caption boxes; on touch it is the touch spacing tall, and each
 // box keeps beside it what its 16px leave of that. A banner is a rebar band too, opaque,
-// but keeps its caller's height. Each keeps the default style's rules at
-// their width, in no colour, as the edges replace them.
+// but keeps its caller's height; a viewport's banner as well, what it holds
+// drawn as on the page rather than on the frame. A viewport's frame is the
+// face, four pixels wide and square, round a client area sunk into it, as
+// a window's edge is; it does not fade as the colours change. Each keeps
+// the default style's rules at their width, in no colour, as the edges
+// replace them.
 //
 // A well's bevel is an inset shadow, which a scrolling element paints its
 // content over: the well is the frame around a scroller, never the scroller,
@@ -270,7 +288,8 @@ const withoutRelative = (classes: string) =>
 const PURPOSE: Record<PanePurpose, string> = {
   app: "raymond:gap-0.5 raymond:bg-(--3d-face) raymond:p-0.5",
   banner:
-    "raymond:border-transparent raymond:bg-(--3d-face) raymond:backdrop-blur-none raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)]",
+    "raymond:border-transparent raymond:bg-(--3d-face) raymond:backdrop-blur-none raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)] raymond:[:where([data-purpose=viewport])>&]:transition-none raymond:[:where([data-purpose=viewport])>&]:*:off-viewport",
+  viewport: "raymond:before:transition-none",
   document:
     "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:p-0.5 raymond:shadow-sunken raymond:[--background:var(--window)]",
   toolbar:

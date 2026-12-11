@@ -235,6 +235,7 @@ const RADIUS_TOKENS = [
   "surface",
   "overlay",
   "chip",
+  "viewport",
 ];
 const SHADOW_TOKENS = [
   "raised",
@@ -246,6 +247,7 @@ const SHADOW_TOKENS = [
   "surface-hover",
   "menu",
   "overlay",
+  "viewport",
 ];
 const RADIUS_VAR = new RegExp(
   `var\\(--radius-(?:${RADIUS_TOKENS.join("|")})\\)`,
