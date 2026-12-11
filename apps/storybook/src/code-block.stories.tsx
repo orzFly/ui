@@ -137,7 +137,7 @@ export const FenceTags: Story = {
     <div className="grid gap-4">
       {FENCES.map(({ tag, code }) => (
         <div key={tag} className="grid gap-1">
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-ui">
             <code>{tag}</code> → <code>{fenceFilename(tag)}</code>
           </p>
           <CodeBlock {...args} filename={fenceFilename(tag)} contents={code} />

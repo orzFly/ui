@@ -245,7 +245,7 @@ export const Provenance: Story = {
             setValue()
           </Button>
         </div>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           userChanged():{" "}
           <code className="text-foreground">{String(changed)}</code>
         </p>

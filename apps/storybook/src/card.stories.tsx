@@ -8,6 +8,10 @@ import {
   CardTitle,
   ModuleGrid as ModuleGridView,
 } from "@orz/ui/components/card";
+import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
 import { Meter } from "@orz/ui/components/meter";
 import {
   Table,
@@ -123,8 +127,11 @@ export const ModuleGrid: Story = {
         {STATS.map((stat) => (
           <Card key={stat.label} size="sm">
             <CardContent>
-              <div className="text-muted-foreground">{stat.label}</div>
-              <div className="font-bold text-lg tabular-nums">{stat.value}</div>
+              <DescriptionList purpose="figures">
+                <DescriptionItem term={stat.label}>
+                  {stat.value}
+                </DescriptionItem>
+              </DescriptionList>
             </CardContent>
           </Card>
         ))}

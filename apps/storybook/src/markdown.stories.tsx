@@ -147,7 +147,7 @@ const decorate: MarkdownPlugin = {
   components: BAND_COMPONENTS,
   fence: ({ Next, ...props }) => (
     <div>
-      <div className="mb-1 text-xs text-muted-foreground">
+      <div className="mb-1 text-muted-foreground text-ui-sm">
         {props.lang ?? "plain text"}
       </div>
       <Next {...props} />
@@ -171,7 +171,7 @@ element the way it would have been drawn without it.
 `;
 
 const gutterClass =
-  "w-10 shrink-0 pt-0.5 text-right font-mono text-xs text-muted-foreground select-none";
+  "w-10 shrink-0 pt-0.5 text-right font-mono text-muted-foreground text-ui-sm select-none";
 
 /** The `data-loc` stamp `rehypeSourceLines` puts on a block, as a gutter beside it. */
 const stamped = (props: object) =>
@@ -345,7 +345,7 @@ const pluginNames: ContentRenderer = {
   Component: () => {
     const plugins = useContext(MarkdownPluginsContextView);
     return (
-      <p className="font-mono text-sm">
+      <p className="font-mono text-ui">
         plugins: {plugins?.map((p) => p.name).join(", ") ?? "none"}
       </p>
     );
@@ -471,7 +471,7 @@ const decorate: MarkdownPlugin = {
   // Wrap every code block; the innermost Next is the content registry.
   fence: ({ Next, ...props }) => (
     <div>
-      <div className="text-xs">{props.lang ?? "plain text"}</div>
+      <div className="text-ui-sm">{props.lang ?? "plain text"}</div>
       <Next {...props} />
     </div>
   ),

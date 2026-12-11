@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-02T00:00:00Z",
+  "generatedAt": "2026-12-10T00:00:00Z",
   "title": "Design System: @orz/ui",
   "extensions": {
     "colorMeta": {
@@ -448,31 +448,75 @@
     "typographyMeta": {
       "title": {
         "displayName": "Title",
-        "purpose": "Dialog and sheet titles."
+        "purpose": "Dialog and sheet titles; a dialog's is set solid (`leading-none`) in its title bar."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "All control, menu, tab and running UI text."
+        "purpose": "Running UI text, a menu's and a list's rows, a field's value, a select's choice."
+      },
+      "body-medium": {
+        "displayName": "Body medium",
+        "purpose": "A button's words, a tab, and the current place in a nav list."
       },
       "body-sm": {
         "displayName": "Body small",
-        "purpose": "Table text, card headers, descriptions, small buttons, toggles and segments."
+        "purpose": "Table text, card headers, descriptions, toggles and segments; a small button's words take it at the button's 500."
       },
       "module-title": {
         "displayName": "Module title",
-        "purpose": "The card title in its clear header, at 600."
+        "purpose": "The card title in its header. Table heads use 600 too."
       },
       "block-name": {
         "displayName": "Block name",
-        "purpose": "A block's name in its header, a file name or a title as written, in mono at 600; a tag standing in for a name is mono 400 in quiet ink, and an author's own title is sans."
+        "purpose": "A block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Badges and counts; the 11px floor."
+        "purpose": "A badge, a `marker` badge's count included, and nothing else; a count after a label is body small in quiet ink. Nothing smaller ships."
       },
       "data": {
         "displayName": "Data",
-        "purpose": "Dense tabular data such as the hex grid."
+        "purpose": "Dense data a viewer draws: the hex grid, the JSON tree, a log (on 18px lines). Timestamps and a player's time take tabular numerals."
+      },
+      "display": {
+        "displayName": "Display",
+        "purpose": "A home page's headline."
+      },
+      "display-wide": {
+        "displayName": "Display wide",
+        "purpose": "The same headline from `md`, where it has the page's width to itself."
+      },
+      "heading-1": {
+        "displayName": "Heading 1",
+        "purpose": "A page's title."
+      },
+      "heading-1-wide": {
+        "displayName": "Heading 1 wide",
+        "purpose": "A page's title from `md`."
+      },
+      "heading-2": {
+        "displayName": "Heading 2",
+        "purpose": "A page's sections."
+      },
+      "heading-3": {
+        "displayName": "Heading 3",
+        "purpose": "A section's parts on a page, tight there as the headings above it; in an app, the heading a page or a pane opens with, such as a mail's subject; and, in bold, a figure read at a glance (`DescriptionList purpose=\"figures\"`)."
+      },
+      "prose-lg": {
+        "displayName": "Lead",
+        "purpose": "A page's lede under its title, in quiet ink."
+      },
+      "prose": {
+        "displayName": "Prose",
+        "purpose": "Running text, and a link card's title. A paragraph opens its lines to 28px (`leading-prose`), and a column of prose stops at 37em (`max-w-prose`), about 75 characters: in em, since the face's slashed zero, which a `ch` measures, is wider than its letters."
+      },
+      "prose-sm": {
+        "displayName": "Prose small",
+        "purpose": "What is secondary in prose: a link card's description, on 24px lines (`leading-prose-sm`), a table in a document, a page's contents beside it."
+      },
+      "prose-xs": {
+        "displayName": "Prose extra small",
+        "purpose": "The least of it, a link card's label above its title."
       }
     },
     "shadows": [
@@ -504,7 +548,7 @@
       {
         "name": "shadow-lift",
         "value": "0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent)",
-        "purpose": "A knob on its track (switch, slider), as a drop-shadow filter; and a block set in a document, under its frame, as a box shadow. Dark: 0 1px 2px, tint 80%."
+        "purpose": "A knob on its track, a switch's or a slider's, as a drop-shadow filter; and a Frame set in a surface's flow, as a box shadow (shadow-lift). Dark: 0 1px 2px, tint 80%."
       },
       {
         "name": "shadow-place",
@@ -529,7 +573,7 @@
       {
         "name": "shadow-overlay",
         "value": "0 4px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent), 0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent)",
-        "purpose": "Dialogs, sheets, popovers, hover cards, toasts, a floating window. Dark: 65% and 70%."
+        "purpose": "Dialogs, sheets, popovers, hover cards, toasts, a floating window and a completion list. Dark: 65% and 70%."
       },
       {
         "name": "state-cue",
@@ -537,9 +581,9 @@
         "purpose": "The highlighted or selected row's leading ink tick, paired with the state fill."
       },
       {
-        "name": "tab-cue",
-        "value": "inset 0 2px 0 0 var(--primary)",
-        "purpose": "A line of tabs' current section, underlined in the primary (the default and framed tabs no longer use it)."
+        "name": "tab-line-cue",
+        "value": "inset 0 -2px 0 0 var(--primary)",
+        "purpose": "Line tabs' and a tab nav's current one: a 2px primary underline laid on the bar's bottom rule. A framed set's current tab is cut out of its band instead."
       },
       {
         "name": "focus-ring",
@@ -608,7 +652,7 @@
       "refersTo": "button-ghost-hover",
       "description": "Bare at rest, in the ink around it; under the pointer a grey key, raised, and held down it sinks. On (aria-pressed), it is the held key at rest and under the pointer.",
       "html": "<button class=\"ds-btn-ghost\" aria-pressed=\"false\">Wrap lines</button><button class=\"ds-btn-ghost\" aria-pressed=\"true\">Source</button>",
-      "css": ".ds-btn-ghost { background: transparent; color: var(--muted-foreground, #5b5b57); height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { background: oklch(from var(--card, #fff) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-btn-ghost:active, .ds-btn-ghost[aria-pressed=true] { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--input, #8a8a83) calc(l - 0.22) c h); color: var(--foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { background: transparent; color: inherit; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 2px; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; } .ds-btn-ghost:hover { background: oklch(from var(--card, #fff) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-btn-ghost:active, .ds-btn-ghost[aria-pressed=true] { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--input, #8a8a83) calc(l - 0.22) c h); color: var(--foreground, #161615); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
     },
     {
       "name": "Segmented Control",
@@ -662,9 +706,9 @@
       "name": "Block",
       "kind": "card",
       "refersTo": "block",
-      "description": "A block in a document: one plate of the card's own ground in a key's edge, lifted a hair, under a raised grey lid holding its marker, its name in mono and its commands, Copy last; cut long, it has the same band for a foot, whose words say where the rest goes.",
+      "description": "A block in a document: one plate of the card's own ground in the hairline rule, lifted a hair, under a raised grey lid holding its marker, its name in mono and its commands, Copy last; cut long, it has the same band for a foot, whose words say where the rest goes.",
       "html": "<div class=\"ds-block\"><div class=\"ds-block-head\"><span class=\"ds-block-title\"><span class=\"ds-marker\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><path d=\"M14 2v6h6\"/><path d=\"m10 13-2 2 2 2\"/><path d=\"m14 17 2-2-2-2\"/></svg></span><span class=\"ds-block-name\" title=\"retry.ts\">retry.ts</span><span class=\"ds-block-meta\">1.2 KB</span></span><button class=\"ds-block-cmd\" aria-label=\"Download\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><path d=\"m7 10 5 5 5-5\"/><path d=\"M12 15V3\"/></svg></button><button class=\"ds-block-cmd\" aria-label=\"Copy\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"8\" y=\"8\" width=\"14\" height=\"14\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg></button></div><pre class=\"ds-block-body\">export async function retry(task, tries = 3) {\n  for (let i = 1; ; i++) {\n    try { return await task(); }</pre><button class=\"ds-block-foot\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m6 9 6 6 6-6\"/></svg>Show all 37 lines</button></div>",
-      "css": ".ds-block { display: flex; flex-direction: column; overflow: hidden; background: var(--card, #fff); color: var(--card-foreground, #161615); border-radius: 2px; box-shadow: 0 0 0 1px var(--input, #8a8a83), 0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; --ds-band: oklch(from var(--card, #fff) calc(l - 0.04) c h); } .ds-block-head { display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 2px 4px 2px 8px; border-bottom: 1px solid var(--input, #8a8a83); background: var(--ds-band); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-title { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-inline-end: 6px; } .ds-marker { display: inline-grid; place-items: center; width: 16px; height: 16px; } .ds-block-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground, #161615); font: 600 12px/18px 'OpenMono', ui-monospace, monospace; } .ds-block-meta { flex-shrink: 0; font-variant-numeric: tabular-nums; } .ds-block-cmd { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; } .ds-block-cmd svg { width: 12px; height: 12px; } .ds-block-cmd:hover { background: oklch(from var(--ds-band) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-cmd:active { background: oklch(from var(--ds-band) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-body { margin: 0; padding: 8px 12px; font: 400 12px/18px 'OpenMono', ui-monospace, monospace; } .ds-block-foot { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-top: 1px solid var(--input, #8a8a83); background: oklch(from var(--card, #fff) calc(l - 0.04) c h); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; text-align: left; cursor: pointer; } .ds-block-foot svg { width: 12px; height: 12px; } .ds-block-foot:hover { background: oklch(from var(--card, #fff) calc(l - 0.07) c h); color: var(--foreground, #161615); } .ds-block-foot:active { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-cmd:focus-visible, .ds-block-foot:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: -2px; }"
+      "css": ".ds-block { display: flex; flex-direction: column; overflow: hidden; background: var(--card, #fff); color: var(--card-foreground, #161615); border-radius: 2px; box-shadow: 0 0 0 1px var(--border, #dcdcd6), 0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; --ds-band: oklch(from var(--card, #fff) calc(l - 0.04) c h); } .ds-block-head { display: flex; align-items: center; gap: 2px; min-height: 28px; padding: 2px 4px 2px 8px; border-bottom: 1px solid var(--border, #dcdcd6); background: var(--ds-band); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-title { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; padding-inline-end: 6px; } .ds-marker { display: inline-grid; place-items: center; width: 16px; height: 16px; } .ds-block-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--foreground, #161615); font: 600 12px/18px 'OpenMono', ui-monospace, monospace; } .ds-block-meta { flex-shrink: 0; font-variant-numeric: tabular-nums; } .ds-block-cmd { display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: inherit; cursor: pointer; } .ds-block-cmd svg { width: 12px; height: 12px; } .ds-block-cmd:hover { background: oklch(from var(--ds-band) calc(l - 0.04) c h); border-color: var(--input, #8a8a83); color: var(--foreground, #161615); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-block-cmd:active { background: oklch(from var(--ds-band) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-body { margin: 0; padding: 8px 12px; font: 400 12px/18px 'OpenMono', ui-monospace, monospace; } .ds-block-foot { display: flex; align-items: center; gap: 6px; width: 100%; min-height: 28px; padding: 0 8px; border: 0; border-top: 1px solid var(--border, #dcdcd6); background: oklch(from var(--card, #fff) calc(l - 0.04) c h); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; text-align: left; cursor: pointer; } .ds-block-foot svg { width: 12px; height: 12px; } .ds-block-foot:hover { background: oklch(from var(--card, #fff) calc(l - 0.07) c h); color: var(--foreground, #161615); } .ds-block-foot:active { background: oklch(from var(--card, #fff) calc(l - 0.15) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-block-cmd:focus-visible, .ds-block-foot:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: -2px; }"
     },
     {
       "name": "Preview Card",
@@ -686,9 +730,9 @@
       "name": "Tabs",
       "kind": "nav",
       "refersTo": "tab-active",
-      "description": "Tabs on a raised grey band; the current tab is cut out of the band into the panel below, in semibold ink, edged left and right in the key edge.",
-      "html": "<div class=\"ds-tabs\"><button class=\"ds-tab ds-tab-active\">Files</button><button class=\"ds-tab\">Commits</button><button class=\"ds-tab\">Checks</button></div>",
-      "css": ".ds-tabs { display: inline-flex; align-items: stretch; background: var(--muted, #efefec); border-bottom: 1px solid var(--border, #dcdcd6); color: var(--muted-foreground, #5b5b57); } .ds-tab { position: relative; margin-bottom: -1px; min-height: 28px; padding: 0 12px; border: 0; border-right: 1px solid color-mix(in oklab, var(--border, #dcdcd6) 60%, transparent); background: transparent; color: inherit; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; transition: color 150ms, background-color 150ms; } .ds-tab:first-child { border-left: 1px solid color-mix(in oklab, var(--border, #dcdcd6) 60%, transparent); } .ds-tab:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; } .ds-tab-active { background: var(--card, #fff); color: var(--foreground, #161615); box-shadow: inset 0 2px 0 0 var(--primary, #3c3c39); }"
+      "description": "A set of tabs and its panel framed as one block: the strip on a raised grey band, its tabs 13px medium words in quiet ink with no rules between them; the current tab is cut out of the band into the panel below, on the frame's ground in semibold ink, edged left and right in the hairline rule.",
+      "html": "<div class=\"ds-tabset\"><div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab ds-tab-active\" role=\"tab\" aria-selected=\"true\">Files</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Commits</button><button class=\"ds-tab\" role=\"tab\" aria-selected=\"false\">Checks</button></div><div class=\"ds-tab-panel\">12 files changed</div></div>",
+      "css": ".ds-tabset { display: inline-flex; flex-direction: column; min-width: 280px; overflow: clip; background: var(--card, #fff); color: var(--card-foreground, #161615); border-radius: 2px; box-shadow: 0 0 0 1px var(--border, #dcdcd6), 0 1px 1.5px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 40%, transparent); } .ds-tabs { display: flex; align-items: stretch; min-height: 28px; background: oklch(from var(--card, #fff) calc(l - 0.04) c h); border-bottom: 1px solid var(--border, #dcdcd6); color: var(--muted-foreground, #5b5b57); box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); } .ds-tab { position: relative; margin-bottom: -1px; min-height: 28px; padding: 0 12px; border: 0; border-inline: 1px solid transparent; border-radius: 0; background: transparent; color: inherit; font: 500 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; cursor: pointer; transition: color 150ms; } .ds-tab:hover { color: var(--foreground, #161615); } .ds-tab:focus-visible { outline: 2px solid var(--ring, #3c3c39); outline-offset: -2px; } .ds-tab-active { z-index: 1; background: var(--card, #fff); border-color: var(--border, #dcdcd6); color: var(--foreground, #161615); font-weight: 600; } .ds-tab-panel { padding: 8px 12px; font: 400 13px/20px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; }"
     },
     {
       "name": "Menu",
@@ -725,12 +769,12 @@
   ],
   "narrative": {
     "northStar": "The Module Mosaic",
-    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role, and the default palette offers accents that give the primary a hue: Enterprise Ai keeps a navy accent on a blue-grey page, Warm Ink puts the modules on warm paper with an ink-green primary.\n\nDensity holds under every pointer. A coarse one draws nothing larger: it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, rows and strips a finger taps grow to 36px, and fields take 16px text at 32px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
+    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
       "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
       "A clear header ruled off by a faint line, the module's icon before its semibold title.",
-      "A box set in a region's flow, whether a block in a document or a set of tabs with its panels, is one white plate (Frame) in a key's edge, lifted a hair, with a raised grey band (FrameBar) for its lid and, where it closes on its actions or is cut or plays, its foot.",
+      "A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip runs the pane's row under its header, and the panel fills the rest.",
       "One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
       "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
       "13px body text, 28px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.",
@@ -749,22 +793,27 @@
       },
       {
         "name": "The Grey Key Rule",
-        "body": "A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the view's primary action.",
+        "body": "A toggle, a chosen segment, an outline button and a select are grey keys, never the primary's tint: a tint there would read as the secondary button, an action. A segment with an intent is a verdict, held in its colour's tint.",
         "section": "colors"
       },
       {
         "name": "The Held Floors Rule",
-        "body": "Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1.",
+        "body": "Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1. A syntax theme drawn for a palette holds every colour to 4.5:1 on the page, a card and a popover too, and on a changed line's tint where it names its diff colours: the library's own light palettes draw pierre-light's rules, each colour darkened with its hue kept until it holds, where pierre-light's own fell to under 3:1.",
         "section": "colors"
       },
       {
         "name": "The Eleven Pixel Floor Rule",
-        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.6875rem).",
+        "body": "No UI text below 11px (`text-ui-xs`, `-2xs` and `-3xs` all resolve to 0.6875rem). An avatar's initials are its picture rather than text: they shrink to fit what of it shows.",
         "section": "typography"
       },
       {
         "name": "The Sixteen Under Thumb Rule",
         "body": "Text fields render at 16px under a coarse pointer and below `md`, and at 13px only with a fine pointer at `md` and up.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Scales Rule",
+        "body": "What a tool lays out takes the UI scale and what is read as running text the prose scale, never Tailwind's own steps (`text-sm`, `text-lg`), which no style redraws. A part that stands in both takes the scale of where it stands: a `LinkCard` the prose scale at its default size and the UI scale at `size=\"sm\"`, a `Table` the prose scale as `purpose=\"prose\"`.",
         "section": "typography"
       },
       {
@@ -778,6 +827,11 @@
         "section": "elevation"
       },
       {
+        "name": "The Ground Rule",
+        "body": "A card stands on the ground, the page or an app's frame between its panes, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages; one whose look is the point is a picture of the place, itself a card on the ground, its name under it. A board's lanes are the ground again, cut through their pane, so its cards stand on them.",
+        "section": "elevation"
+      },
+      {
         "name": "The Page's Own Shadow Rule",
         "body": "A shadow is never black or grey: it is the page's colour taken toward black, so it belongs to the theme it falls on.",
         "section": "elevation"
@@ -786,7 +840,7 @@
     "dos": [
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
       "**Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.",
-      "**Do** lay modules out in a `ModuleGrid`, and an app's panes in a `Pane`, and keep figures that read as one inside one module.",
+      "**Do** lay modules out in a `ModuleGrid`, an app's panes in a `Pane`, and a box set in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",
@@ -800,10 +854,12 @@
       "**Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.",
       "**Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.",
       "**Don't** round a row or a tab, or a part past `--radius`.",
-      "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its gap; it licenses no band on an ordinary module, a card's header or a dialog's title.",
+      "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its gap; it licenses no band on an ordinary module, a card's header or a dialog's title. A card or a block in an `intent` takes its status colour's tint on its header and footer, or its lid and foot: the tint says how it stands, which no other module's header does.",
+      "**Don't** lay a card on a card, or a link card inside one: inside a surface the parts are rows, the links tiles and the blocks frames. A board's cards stand on its lanes, which are the ground again.",
       "**Don't** let a block's name download it: **Download** is a command of its own.",
       "**Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.",
       "**Don't** set UI text below 11px.",
+      "**Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale, which a style redraws.",
       "**Don't** mark selection or highlight with a fill alone.",
       "**Don't** say a state with a tag colour: a red tag is not an error, and a status has its own colours and words."
     ]

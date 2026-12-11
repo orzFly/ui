@@ -363,7 +363,7 @@ export const StagedFiles: Story = {
           />
         </div>
         {sent !== null && (
-          <pre className="overflow-auto rounded-lg bg-muted p-3 text-xs whitespace-pre-wrap">
+          <pre className="overflow-auto rounded-lg bg-muted p-3 text-ui-sm whitespace-pre-wrap">
             {sent}
           </pre>
         )}
@@ -799,7 +799,7 @@ export const SlashCommands: Story = {
             setParsed(parseCommandLines(value, registry, providers))
           }
         />
-        <pre className="overflow-auto rounded-lg bg-muted p-3 text-xs">
+        <pre className="overflow-auto rounded-lg bg-muted p-3 text-ui-sm">
           {JSON.stringify(parsed, null, 2)}
         </pre>
       </div>
@@ -838,7 +838,7 @@ export const CodeContext: Story = {
     return (
       <div className="grid gap-3">
         <MarkdownEditor {...args} extensions={report} />
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-ui">
           {where === null ? (
             "Move the caret to see where it is."
           ) : (

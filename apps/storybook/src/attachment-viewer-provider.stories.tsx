@@ -383,7 +383,7 @@ export const UseAttachmentViewer: Story = {
     const viewer = useAttachmentViewer();
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-muted-foreground text-ui">
           Open any file, then page with ‹ › or the arrow keys. The archive has
           no inline preview.
         </p>
@@ -479,7 +479,7 @@ export const UseCanPreview: Story = {
     const zip = useCanPreview(file("bundle.zip"));
     const unsized = useCanPreview(UNSIZED_TS);
     return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
         <dt>gradient.png</dt>
         <dd className="font-mono">{String(png)}</dd>
         <dt>bundle.zip</dt>
@@ -500,7 +500,7 @@ export const UseViewHref: Story = {
     const guide = useViewHref(file("guide.md"));
     const zip = useViewHref(file("bundle.zip"));
     return (
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-ui">
         <dt>guide.md</dt>
         <dd className="font-mono break-all">{guide}</dd>
         <dt>bundle.zip</dt>

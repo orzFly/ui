@@ -229,7 +229,7 @@ export function Settings() {
           <div className="flex items-center gap-1">
             <h2
               id="settings-section-title"
-              className="font-semibold text-lg leading-snug"
+              className="font-semibold text-heading-3 leading-snug"
             >
               {current.title}
             </h2>

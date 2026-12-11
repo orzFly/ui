@@ -54,7 +54,7 @@ const wrapToggle: ContentRenderer = {
           </ContentTitleBarControls>
         )}
         {text.status === "error" ? (
-          <div className="flex items-center gap-2 text-sm text-destructive">
+          <div className="flex items-center gap-2 text-destructive text-ui">
             {text.error.message}
             <Button size="xs" variant="outline" onClick={text.retry}>
               Retry
@@ -64,8 +64,8 @@ const wrapToggle: ContentRenderer = {
           <pre
             className={
               wrap
-                ? "text-xs whitespace-pre-wrap"
-                : "overflow-x-auto text-xs whitespace-pre"
+                ? "text-ui-sm whitespace-pre-wrap"
+                : "overflow-x-auto text-ui-sm whitespace-pre"
             }
           >
             {text.status === "ready" ? text.text : "loading…"}
@@ -95,7 +95,7 @@ const lineCount: ContentRenderer = {
             {said}
           </ContentTitleBarControls>
         )}
-        <pre className="overflow-x-auto text-xs whitespace-pre">
+        <pre className="overflow-x-auto text-ui-sm whitespace-pre">
           {text.status === "ready" ? text.text : "loading…"}
         </pre>
         {status === undefined && said !== null && (
