@@ -1277,6 +1277,7 @@ export function QueryBox<R, C = never>({
           id={listId}
           role="listbox"
           aria-label="Suggestions"
+          data-slot="query-box-panel"
           // Without this, pressing on a row blurs the input first and the
           // listbox is gone before the click arrives.
           onMouseDown={(e) => e.preventDefault()}

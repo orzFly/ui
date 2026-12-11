@@ -134,7 +134,6 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
   return (
     <Pane
       purpose="banner"
-      edge="bottom"
       asChild
       className="sticky top-0 z-40 h-(--site-header) pt-[env(safe-area-inset-top)]"
     >
@@ -311,7 +310,7 @@ export function Sidebar({ section }: { section: NavNode }) {
     <Pane
       purpose="sidebar"
       asChild
-      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
+      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
     >
       <aside>
         <NavListFrame className="flex min-h-0 flex-1 flex-col">
@@ -327,15 +326,25 @@ export function Sidebar({ section }: { section: NavNode }) {
   );
 }
 
-/** The heading the reader is in: the last one scrolled past the header. */
-function useActiveHeading(toc: TocEntry[]): string | undefined {
+/**
+ * The heading the reader is in: the last one scrolled up to where a jump to a heading lands it,
+ * the root's `scroll-padding-top`, under the header and the page's held title.
+ */
+export function useActiveHeading(toc: TocEntry[]): string | undefined {
   const [active, setActive] = useState<string>();
   useEffect(() => {
     const onScroll = () => {
+      const line =
+        Number.parseFloat(
+          getComputedStyle(document.documentElement).scrollPaddingTop,
+        ) || 96;
       let current: string | undefined;
       for (const { id } of toc) {
         const element = document.getElementById(id);
-        if (element && element.getBoundingClientRect().top < 96) current = id;
+        // A pixel of grace: a heading a jump has just landed lies on the line, not past it.
+        if (element && element.getBoundingClientRect().top < line + 1) {
+          current = id;
+        }
       }
       setActive(current ?? toc[0]?.id);
     };
@@ -347,7 +356,7 @@ function useActiveHeading(toc: TocEntry[]): string | undefined {
 }
 
 /** The page's headings, then the demos that show it. */
-function usePageToc(headings: TocEntry[], route: string) {
+export function usePageToc(headings: TocEntry[], route: string) {
   return useMemo(
     () => [...headings, ...inTheDemosToc(route)],
     [headings, route],
@@ -395,7 +404,7 @@ export function Toc({
   const api = meta.api ?? [];
   if (toc.length === 0 && api.length === 0) return null;
   return (
-    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
+    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
       {toc.length > 0 && (
         <nav aria-label="On this page">
           <p className="mb-2 font-medium">On this page</p>

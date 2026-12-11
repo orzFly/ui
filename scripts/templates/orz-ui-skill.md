@@ -35,7 +35,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   beside their values or a list of shortcuts `DescriptionList`, a form
   field that opens a `FilterMenu` `SelectButton`, confirmations `ConfirmDialog`, the count and actions over selected rows `SelectionBar`, the box that ticks a
   row `TableRowSelect` or `ListItemSelect` under a `Table` or `List` given a `selection`, a list
-  ordered by hand `Reorder`, cards moved between columns `Board`, a row of commands `Toolbar`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
+  ordered by hand `Reorder`, cards moved between columns `Board`, a row of commands `Toolbar`,
+  a page's title that stays once it scrolls away `StickyTitle`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
   command, a section or a level at a breakpoint by hand.
 - A `Card` stands on the page's ground, in a `ModuleGrid`, never on another card, a pane or a

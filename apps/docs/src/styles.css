@@ -21,8 +21,11 @@
 @source "./";
 @source "../../fixtures/src";
 
-/* The site header's full height: its 3.5rem row, its 1px rule and the safe area above it. The
-   header is drawn at this height, and what fills the window below it subtracts it. */
+/* The site header's full height: its 3.5rem row, a pixel under it, where its rule was before the
+   header became the frame's top, and the safe area above it. The header is drawn at this height,
+   and what fills the window below it subtracts it. A heading jumped to lands clear of the header
+   and of the page's title held under it, which is under 3.5rem under every pointer. */
 :root {
   --site-header: calc(3.5rem + 1px + env(safe-area-inset-top));
+  scroll-padding-top: calc(var(--site-header) + 3.5rem);
 }

@@ -255,6 +255,23 @@ const NETWORK_IDLE = `new Promise((resolve) => {
 })`;
 const FRAMES = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`;
 
+/**
+ * Runs before the page's scripts: the frame round the site (`Pane purpose="viewport"`) is the
+ * site's, not the demo's, so a picture leaves it out, its width, its drawing and the scroll bar's
+ * gutter it keeps (which Chromium keeps with its bars hidden too), and takes the demo at the
+ * window's left edge and its full width, as the wall's pictures always have.
+ */
+export const UNFRAMED = `(() => {
+  const css = ":root { scrollbar-gutter: auto; } [data-slot=pane][data-purpose=viewport] { --viewport-gap: 0px; } [data-slot=pane][data-purpose=viewport]::before { display: none; }";
+  const add = () => {
+    const style = document.createElement("style");
+    style.textContent = css;
+    document.documentElement.append(style);
+  };
+  if (document.documentElement) add();
+  else document.addEventListener("DOMContentLoaded", add);
+})()`;
+
 type Box = { x: number; y: number; width: number; height: number };
 
 /** One picture: the demo opened in the look, its preview sized to the picture, then drawn. */
@@ -276,6 +293,7 @@ async function take(
       for (const suffix of ["-paint", "-kind", "-custom"]) localStorage.removeItem(${key} + suffix);
     } catch {}`,
   });
+  await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: UNFRAMED });
   await tab.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });

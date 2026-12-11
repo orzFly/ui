@@ -170,6 +170,20 @@
       inset 1px 1px var(--3d-highlight), inset -1px 0 var(--3d-dark-shadow),
       inset -2px 0 var(--3d-shadow);
 
+    /* A viewport's frame is the window's own frame, the face, four pixels
+       of it, square, round a client area sunk two pixels into it, as
+       Windows 2000 draws a window's edge round what it holds. Its banner is
+       a rebar band in the page's own colours, so the words on the frame are
+       the window text. */
+    --viewport: var(--3d-face);
+    --viewport-foreground: var(--foreground);
+    --viewport-gap: 4px;
+    --radius-viewport: 0;
+    --shadow-viewport:
+      inset 1px 1px var(--3d-shadow), inset -1px -1px var(--3d-highlight),
+      inset 2px 2px var(--3d-dark-shadow), inset -2px -2px var(--3d-light),
+      0 0 0 100vmax var(--color-viewport);
+
     /* A modal window does not dim what it covers. */
     --color-scrim: transparent;
     --color-field: var(--window);
@@ -202,8 +216,9 @@
 /* Scroll bars, which belong to no component: a dithered track of the face
    and its highlight, a raised thumb, and raised arrow buttons that sink
    while held. The arrows are drawn in black, as Windows 2000 draws them: an
-   image cannot read a palette's colours. An element that sets
-   scrollbar-width or scrollbar-color keeps the browser's own.
+   image cannot read a palette's colours. An element whose own rule sets
+   scrollbar-width or scrollbar-color to anything but auto keeps the
+   browser's own.
 
    Not under the variant: Chromium draws a scroll bar of its own on any
    element a ::-webkit-scrollbar rule's selector matches, even where the
@@ -218,6 +233,11 @@
   ) {
     :scope,
     * {
+      /* The default style's thin, tinted bars (styles.css) back to auto:
+         Chromium draws no ::-webkit-scrollbar on an element that sets
+         either. */
+      scrollbar-width: auto;
+      scrollbar-color: auto;
       &::-webkit-scrollbar {
         width: 16px;
         height: 16px;

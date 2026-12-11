@@ -1,8 +1,15 @@
 import { Pane } from "@orz/ui/components/pane";
 import { Toaster } from "@orz/ui/components/sonner";
+import {
+  StickyTitle,
+  StickyTitleActions,
+  StickyTitleSection,
+  StickyTitleText,
+  StickyTitleTop,
+} from "@orz/ui/components/sticky-title";
 import { TextLink } from "@orz/ui/components/text-link";
 import { cn } from "@orz/ui/lib/utils";
-import { type ReactNode, useEffect } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { SiteBreadcrumb } from "./crumbs.tsx";
 import { documentTitle } from "./head.ts";
 import { ClientOnly } from "./hydrated.tsx";
@@ -13,8 +20,11 @@ import {
   Sidebar,
   SiteHeader,
   Toc,
+  useActiveHeading,
+  usePageToc,
 } from "./layout.tsx";
 import { mdxComponents } from "./mdx.tsx";
+import type { PageMeta, TocEntry } from "./page.ts";
 import { loadedPage, nav } from "./pages.ts";
 import { Link, useRouter } from "./router.tsx";
 import { trail } from "./routes.ts";
@@ -51,12 +61,15 @@ function ReadingPage({
   sidebar,
   toc,
   after,
+  sticky,
   children,
 }: {
   sidebar?: ReactNode;
   toc?: ReactNode;
   /** Below the sheet, on the ground. */
   after?: ReactNode;
+  /** The page's title, held at the sheet's head once its own has scrolled away. */
+  sticky?: ReactNode;
   /** The article, which takes the sheet. */
   children: ReactNode;
 }) {
@@ -80,6 +93,7 @@ function ReadingPage({
           purpose="document"
           className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0"
         >
+          {sticky}
           <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
             {children}
           </div>
@@ -97,10 +111,45 @@ function ReadingPage({
   );
 }
 
+/**
+ * The page's title held at the sheet's head, under the site header, once the article's own
+ * has scrolled away, with the section being read as the page's contents mark it.
+ */
+function PageStickyTitle({
+  heading,
+  toc,
+  meta,
+  route,
+}: {
+  heading: RefObject<HTMLHeadingElement | null>;
+  toc: TocEntry[];
+  meta: PageMeta;
+  route: string;
+}) {
+  const entries = usePageToc(toc, route);
+  const active = useActiveHeading(entries);
+  const section = entries.find((entry) => entry.id === active)?.text;
+  return (
+    <StickyTitle
+      watch={heading}
+      className="top-(--site-header)"
+      // The text's own inset, so the title stands over the article's first letter.
+      barClassName="pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10"
+    >
+      <StickyTitleText>{meta.title}</StickyTitleText>
+      {section && <StickyTitleSection>{section}</StickyTitleSection>}
+      <StickyTitleActions>
+        <StickyTitleTop />
+      </StickyTitleActions>
+    </StickyTitle>
+  );
+}
+
 export function App() {
   const { route } = useRouter();
   const page = loadedPage(route);
   const meta = page?.meta;
+  const heading = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     document.title = documentTitle(meta);
@@ -134,6 +183,14 @@ export function App() {
         }
         toc={<Toc toc={page.toc} meta={meta} route={route} />}
         after={section && <PageFooter section={section} route={route} />}
+        sticky={
+          <PageStickyTitle
+            heading={heading}
+            toc={page.toc}
+            meta={meta}
+            route={route}
+          />
+        }
       >
         <article data-pagefind-body>
           <SiteBreadcrumb
@@ -143,7 +200,10 @@ export function App() {
             flush
             className="mb-1"
           />
-          <h1 className="font-semibold text-heading-1 tracking-tight md:text-heading-1-wide">
+          <h1
+            ref={heading}
+            className="font-semibold text-heading-1 tracking-tight md:text-heading-1-wide"
+          >
             {meta.title}
           </h1>
           {meta.description && (
@@ -161,7 +221,10 @@ export function App() {
     );
   }
   return (
-    <div className="flex min-h-dvh flex-col text-prose">
+    <Pane
+      purpose="viewport"
+      className="flex min-h-dvh flex-col text-prose [--viewport-top:var(--site-header)]"
+    >
       <SiteHeader section={section} />
       {body}
       {/* Here rather than beside App, so the server and the client render
@@ -169,6 +232,6 @@ export function App() {
       <ClientOnly>
         <Toaster />
       </ClientOnly>
-    </div>
+    </Pane>
   );
 }

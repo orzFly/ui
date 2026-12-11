@@ -54,9 +54,9 @@ const apiOf = (route: string) => demoApis[demoDir(route)] ?? [];
 export const demoDir = (route: string) => route.split("/").at(-2) ?? "";
 
 /**
- * A demo's page: a bar over the demo, which fills the rest of the window below the site header.
- * The demo's root takes `h-full` and lays itself out in that box; anything taller scrolls inside
- * it. The bar switches between the demo and its source (the files under `src/demos/<page>/`, the
+ * A demo's page: a bar over the demo, which fills the rest of the frame's screen below the site
+ * header. The demo's root takes `h-full` and lays itself out in that box; anything taller scrolls
+ * inside it. The bar switches between the demo and its source (the files under `src/demos/<page>/`, the
  * files beside them in `src/demos/` they import, and the fixtures), forces either pointer's sizes,
  * opens the About panel with `meta`'s
  * description and `meta.guidelines`, and takes the frame full screen. A demo page is
@@ -85,10 +85,16 @@ export function DemoPage({ children }: { children: ReactNode }) {
         "gap-0 bg-background",
         fullScreen.on
           ? "fixed inset-0 z-50"
-          : "h-[calc(100dvh-var(--site-header))]",
+          : "h-[calc(100dvh-var(--site-header)-var(--viewport-gap))]",
       )}
     >
-      <div className="flex min-h-11 shrink-0 items-stretch gap-2 border-b bg-muted px-2 md:gap-3 md:px-4">
+      {/* A toolbar, so a style draws it as one: raymond as a rebar band. 44px under
+          either pointer in the default style, past the toolbar's touch spacing. */}
+      <Pane
+        purpose="toolbar"
+        edge="bottom"
+        className="flex min-h-11 shrink-0 items-stretch gap-2 bg-card px-2 touch:min-h-11 md:gap-3 md:px-4"
+      >
         {/* The way down to the demo stands in the bar itself, so it gives up its room, down
             to its least, before the parts beside it shrink. */}
         <ModuleMarker className="self-center" />
@@ -171,7 +177,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
             {about}
           </SheetContent>
         </Sheet>
-      </div>
+      </Pane>
       <div className="flex min-h-0 flex-1">
         {/* Mounted while hidden, so the demo keeps its state across a look at the code. */}
         <TabsContent

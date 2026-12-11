@@ -142,13 +142,13 @@ export function HomeTour({
           ref={column}
           // The room under the last claim: as tall as the window, less the 18vh under the
           // claim's words, so the window lets go as those words leave under the header.
-          className="min-w-0 xl:pb-[calc(100dvh-var(--site-header)-2*var(--spacing-module)-18vh)]"
+          className="min-w-0 xl:pb-[calc(100dvh-var(--site-header)-var(--viewport-gap)-2*var(--spacing-module)-18vh)]"
         >
           <div
             data-tour-stop="cover"
             className={cn(
               INSET,
-              "pt-10 pb-6 xl:flex xl:min-h-[calc(100dvh-var(--site-header)-2*var(--spacing-module))] xl:flex-col xl:justify-center xl:py-0",
+              "pt-10 pb-6 xl:flex xl:min-h-[calc(100dvh-var(--site-header)-var(--viewport-gap)-2*var(--spacing-module))] xl:flex-col xl:justify-center xl:py-0",
             )}
           >
             {cover}
@@ -157,7 +157,7 @@ export function HomeTour({
           {children}
         </div>
         <div className="max-xl:hidden">
-          <div className="sticky top-[calc(var(--site-header)+var(--spacing-module))] h-[calc(100dvh-var(--site-header)-2*var(--spacing-module))]">
+          <div className="sticky top-[calc(var(--site-header)+var(--spacing-module))] h-[calc(100dvh-var(--site-header)-var(--viewport-gap)-2*var(--spacing-module))]">
             <HomeWindow
               className="h-full"
               pref={look === "yours" ? undefined : LOOKS[look].pref}

@@ -1,12 +1,20 @@
 import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import { Button } from "@orz/ui/components/button";
 import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@orz/ui/components/card";
+import {
   NavList,
   NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
+import { SearchInput } from "@orz/ui/components/search-input";
+import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { ToolbarButton, ToolbarSeparator } from "@orz/ui/components/toolbar";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -18,6 +26,8 @@ import {
   MinusIcon,
   ReplyIcon,
   SendIcon,
+  SettingsIcon,
+  SunIcon,
   Trash2Icon,
   XIcon,
 } from "lucide-react";
@@ -41,6 +51,23 @@ const FOLDERS = [
 ];
 
 const THREAD = INBOX_THREADS.find(({ id }) => id === "touch-sizes");
+
+const VIEWPORT = `<Pane
+  purpose="viewport"
+  className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
+>
+  <Pane purpose="banner" asChild className="sticky top-0 z-40 h-14">
+    <header className="flex items-center gap-6 px-5">
+      <span className="font-semibold">Mail</span>
+      <TabNav aria-label="Folders">…</TabNav>
+      <SearchInput aria-label="Search mail" placeholder="Search" className="ml-auto w-56" />
+      <Button variant="ghost" size="icon" aria-label="Settings">
+        <SettingsIcon />
+      </Button>
+    </header>
+  </Pane>
+  <main className="flex-1 p-module">…</main>
+</Pane>`;
 
 const meta = {
   title: "ui/Primitives/Pane",
@@ -149,6 +176,73 @@ export const App: Story = {
       </Pane>
     );
   },
+};
+
+/**
+ * The whole window in a frame: the banner, a child of the viewport, is the frame's top, and the
+ * page is the screen inside it, scrolling as the window does. The frame is the primary's colour
+ * at a fixed depth, and what stands on it is drawn as the dark side draws, from the frame's own
+ * colour. The caller sets the frame's top at the banner's height (`--viewport-top`). Switch the
+ * toolbar's Style to Raymond to see the window's edge round a sunken client area.
+ */
+export const Viewport: Story = {
+  args: {
+    purpose: "viewport",
+    className: "flex min-h-dvh flex-col [--viewport-top:3.5rem]",
+  },
+  parameters: {
+    layout: "fullscreen",
+    // The frame is fixed to the window: drawn inline, it would frame the docs page.
+    docs: {
+      story: { inline: false, iframeHeight: 520 },
+      source: { code: VIEWPORT, language: "tsx" },
+    },
+  },
+  render: (args) => (
+    <Pane {...args}>
+      <Pane purpose="banner" asChild className="sticky top-0 z-40 h-14">
+        <header className="flex items-center gap-2 px-3 md:gap-6 md:px-5">
+          <span className="font-semibold text-ui">Mail</span>
+          <TabNav aria-label="Folders" className="hidden md:flex">
+            {FOLDERS.map(({ title }) => (
+              <TabNavLink
+                key={title}
+                href={`#${title.toLowerCase()}`}
+                current={title === "Inbox"}
+              >
+                {title}
+              </TabNavLink>
+            ))}
+          </TabNav>
+          <div className="ml-auto flex items-center gap-1 md:gap-2">
+            <SearchInput
+              aria-label="Search mail"
+              placeholder="Search"
+              className="hidden w-56 md:flex"
+            />
+            <Button variant="ghost" size="icon" aria-label="Theme">
+              <SunIcon />
+            </Button>
+            <Button variant="ghost" size="icon" aria-label="Settings">
+              <SettingsIcon />
+            </Button>
+          </div>
+        </header>
+      </Pane>
+      <main className="grid flex-1 content-start gap-module p-module">
+        {INBOX_THREADS.slice(0, 8).map((thread) => (
+          <Card key={thread.id}>
+            <CardHeader>
+              <CardTitle>{thread.subject}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Markdown>{thread.messages[0]?.body ?? ""}</Markdown>
+            </CardContent>
+          </Card>
+        ))}
+      </main>
+    </Pane>
+  ),
 };
 
 /**

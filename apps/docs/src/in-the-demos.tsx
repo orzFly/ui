@@ -31,7 +31,7 @@ export function InTheDemos({ route }: { route: string }) {
     <section aria-labelledby={ID} data-pagefind-ignore data-markdown-keep>
       <h2
         id={ID}
-        className="mt-12 scroll-mt-[calc(5rem+env(safe-area-inset-top))] pb-2 font-semibold text-heading-2 tracking-tight"
+        className="mt-12 pb-2 font-semibold text-heading-2 tracking-tight"
       >
         {HEADING}
       </h2>

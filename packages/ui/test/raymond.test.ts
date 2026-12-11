@@ -117,8 +117,14 @@ describe("raymond.css", () => {
         ).toBe(
           '@scope ([data-style="raymond"]) to ([data-style]:not([data-style="raymond"]))',
         );
-        expect(rule.body).toMatch(/^:scope, \* \{ &::-webkit-scrollbar \{/);
-        for (const [, nested] of rule.body.matchAll(/(?:\{|\}) ([^{}]+) \{/g)) {
+        // The default style's thin, tinted bars back to auto first: Chromium
+        // draws no ::-webkit-scrollbar on an element that sets either.
+        expect(rule.body).toMatch(
+          /^:scope, \* \{ scrollbar-width: auto; scrollbar-color: auto; &::-webkit-scrollbar \{/,
+        );
+        for (const [, nested] of rule.body.matchAll(
+          /(?:\{|\}) (?:[\w-]+: [^;{}]+; )*([^{};]+) \{/g,
+        )) {
           expect(nested).toMatch(/^&::-webkit-scrollbar/);
         }
         continue;

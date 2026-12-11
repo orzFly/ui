@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { render } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
@@ -134,4 +136,101 @@ describe("Pane under raymond, placed by its caller (UI-476)", () => {
       expect(classes).toContain("raymond:bg-(--3d-face)");
     },
   );
+});
+
+describe("Pane as a viewport (UI-380)", () => {
+  const all = (props: ComponentProps<typeof Pane>) =>
+    (
+      render(<Pane {...props} />).container.firstElementChild?.getAttribute(
+        "class",
+      ) ?? ""
+    ).split(/\s+/);
+  // A banner that is a viewport's child, not any banner inside one: an app's
+  // own banner in a page the viewport frames stays the page's.
+  const IN_VIEWPORT = "[:where([data-purpose=viewport])>&]:";
+
+  it("leaves the frame's width at the window's sides and foot, and draws the frame fixed over the page, under the banner", () => {
+    const got = classes({ purpose: "viewport" });
+    expect(got).toEqual(
+      expect.arrayContaining([
+        "px-(--viewport-gap)",
+        "pb-(--viewport-gap)",
+        "before:fixed",
+        "before:top-(--viewport-top,0px)",
+        "before:right-(--viewport-gap)",
+        "before:bottom-(--viewport-gap)",
+        "before:left-(--viewport-gap)",
+        "before:rounded-viewport",
+        "before:shadow-viewport",
+        "before:pointer-events-none",
+        // Over a sticky title (30), under a banner (40) and an overlay (50).
+        "before:z-39",
+      ]),
+    );
+    // Its top is the banner's.
+    expect(got.join(" ")).not.toMatch(/(?:^| )(?:pt|py|p)-/);
+    expect(all({ purpose: "viewport" })).toContain(
+      "raymond:before:transition-none",
+    );
+  });
+
+  it("draws a banner as the frame's top only where it is a viewport's child", () => {
+    const banner = classes({ purpose: "banner" });
+    expect(banner).toEqual(
+      expect.arrayContaining([
+        `${IN_VIEWPORT}bg-viewport`,
+        `${IN_VIEWPORT}text-viewport-foreground`,
+        `${IN_VIEWPORT}border-transparent`,
+        `${IN_VIEWPORT}backdrop-blur-none`,
+        `${IN_VIEWPORT}-mx-(--viewport-gap)`,
+        `${IN_VIEWPORT}viewport-band`,
+        `${IN_VIEWPORT}*:on-viewport`,
+      ]),
+    );
+    // A banner on its own is drawn as it was.
+    expect(banner.filter((name) => !name.startsWith(IN_VIEWPORT))).toEqual([
+      "bg-card/95",
+      "backdrop-blur",
+      "supports-[backdrop-filter]:bg-card/80",
+    ]);
+    expect(
+      all({ purpose: "banner" }).filter(
+        (name) =>
+          name.startsWith("raymond:") &&
+          !name.startsWith(`raymond:${IN_VIEWPORT}`),
+      ),
+    ).toEqual([
+      "raymond:border-transparent",
+      "raymond:bg-(--3d-face)",
+      "raymond:backdrop-blur-none",
+      "raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)]",
+    ]);
+  });
+
+  it("draws what a viewport's banner holds as on the page again under raymond, after the frame's look", () => {
+    const got = all({ purpose: "banner" });
+    const on = got.indexOf(`${IN_VIEWPORT}*:on-viewport`);
+    const off = got.indexOf(`raymond:${IN_VIEWPORT}*:off-viewport`);
+    expect(on).toBeGreaterThanOrEqual(0);
+    expect(off).toBeGreaterThan(on);
+  });
+
+  it("draws the fields and key caps on a viewport's banner, and its suggestions back on the page", () => {
+    const theme = readFileSync(
+      join(import.meta.dirname, "../theme.css"),
+      "utf8",
+    )
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\s+/g, " ")
+      .replace(/\( /g, "(")
+      .replace(/ \)/g, ")");
+    const BANNER = '[data-purpose="viewport"] > [data-purpose="banner"]';
+    expect(theme).toContain(
+      `${BANNER} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
+    );
+    expect(theme).toContain(`${BANNER} [data-slot="kbd"] { --muted:`);
+    expect(theme).toContain(
+      `${BANNER} [data-slot="query-box-panel"] { @apply off-viewport; }`,
+    );
+  });
 });

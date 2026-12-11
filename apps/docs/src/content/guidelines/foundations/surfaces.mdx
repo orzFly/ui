@@ -116,6 +116,11 @@ A toolbar, a status bar and a titlebar are strips along a pane's edge rather tha
 the pane's ground and a rule of their own ([Styles](/guidelines/foundations/styles/) names each
 `purpose`).
 
+A site or a tool may frame the whole window with `Pane purpose="viewport"`, its banner the frame's
+top. The frame is the window's, not a layer: no module stands on it and nothing is sunk to it. The
+screen inside it holds the page as it always is, its ground and the cards or the sheet on that
+ground, and only the banner's own controls stand on the frame.
+
 Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
 do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`
 runs the strip across the pane's row, its rule meeting the pane's sides, and the current panel

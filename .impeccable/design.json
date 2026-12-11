@@ -100,6 +100,38 @@
           "oklch(0.95 0.002 100)"
         ]
       },
+      "viewport": {
+        "role": "primary",
+        "displayName": "Viewport Frame",
+        "canonical": "var(--viewport, oklch(from var(--primary) 0.3 min(c, 0.13) h))",
+        "dark": "var(--viewport, oklch(from var(--primary) 0.38 min(c, 0.13) h))",
+        "tonalRamp": [
+          "oklch(0.15 0.002 100)",
+          "oklch(0.25 0.004 100)",
+          "oklch(0.35 0.004 100)",
+          "oklch(0.45 0.004 100)",
+          "oklch(0.58 0.004 100)",
+          "oklch(0.7 0.004 100)",
+          "oklch(0.82 0.004 100)",
+          "oklch(0.95 0.002 100)"
+        ]
+      },
+      "viewport-foreground": {
+        "role": "primary",
+        "displayName": "Viewport Ink",
+        "canonical": "oklch(0.97 0.003 286)",
+        "dark": "oklch(0.97 0.003 286)",
+        "tonalRamp": [
+          "oklch(0.15 0.002 100)",
+          "oklch(0.25 0.004 100)",
+          "oklch(0.35 0.004 100)",
+          "oklch(0.45 0.004 100)",
+          "oklch(0.58 0.004 100)",
+          "oklch(0.7 0.004 100)",
+          "oklch(0.82 0.004 100)",
+          "oklch(0.95 0.002 100)"
+        ]
+      },
       "canvas": {
         "role": "neutral",
         "displayName": "Warm Grey Canvas",
@@ -769,7 +801,7 @@
   ],
   "narrative": {
     "northStar": "The Module Mosaic",
-    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
+    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls; the window's own, under a viewport's frame, is the frame's. Under raymond they are the classic bars.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
       "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
@@ -829,6 +861,11 @@
       {
         "name": "The Ground Rule",
         "body": "A card stands on the ground, the page or an app's frame between its panes, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages; one whose look is the point is a picture of the place, itself a card on the ground, its name under it. A board's lanes are the ground again, cut through their pane, so its cards stand on them.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Frame Rule",
+        "body": "The frame round a viewport is the window's, not a layer: no module stands on it and nothing is sunk to it. It draws over the page (`z-index` 39) as the spread of a rounded box's shadow, one box with no seam at any scale, under the banner (40) and anything overlaid (50); a title held at the top of a page (30) slides under its rounded corners. A change of theme fades its colour over 200ms, at once under reduced motion and raymond.",
         "section": "elevation"
       },
       {
