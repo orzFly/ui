@@ -426,7 +426,7 @@ Two scales share the face, each a set of tokens of its own, so a style can set t
 - **Body small** (400, 12px, 18px): table text, card headers, descriptions, toggles and segments; a small button's words take it at the button's 500.
 - **Module title** (600, 12px, 18px): the card title in its header. Table heads use 600 too.
 - **Block name** (mono 600, 12px, 18px): a block's name in its header, a file name or a title as written, its whole value in a tooltip; an author's own title, such as a recording's, is sans. A tag standing in for a name (`ts`, `diff`, `log`, `text`) is mono 400 in quiet ink. The viewer's title shows the same string in mono at the title's size.
-- **Label** (500, 11px, 16px): a badge, a `marker` badge's count included, and nothing else; a count after a label is body small in quiet ink. Nothing smaller ships.
+- **Label** (500, 11px, 16px): a badge, a `marker` badge's count included, and nothing else, but for a `dot`'s name, which is set as the words around it; a count after a label is body small in quiet ink. Nothing smaller ships.
 - **Data** (mono, 12px): dense data a viewer draws: the hex grid, the JSON tree, a log (on 18px lines). Timestamps and a player's time take tabular numerals.
 
 The prose scale, its headings set in semibold, and tight (`tracking-tight`) where they head a page:
@@ -506,7 +506,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 ### Chips
 - **Style:** 20px high, 2px radius, 11px medium label, solid primary fill by default.
 - **Marker:** `variant="marker"` draws primary on the marker tint, edged in 35% primary; raymond draws it in a static edge on the marker fill. It marks what the user has set that is in force: the count on a toolbar's ⋯ of what in there is set away from its default, at 16px high with tabular figures.
-- **Dot tag:** `variant="dot"` is the same tag with no edge, fill or padding: a 6px dot of the colour before the name, 10px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. The name keeps the colour of those words, and only the dot takes the tag's. Raymond draws it as it draws the tag.
+- **Dot tag:** `variant="dot"` is the same tag with no edge, fill or padding: a 6px dot of the colour before the name, 10px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. The name is set as those words are, in their colour, size and weight, and only the dot takes the tag's colour. Raymond draws it as it draws the tag.
 - **Tag:** `variant="marker"` with a `color` is a tag: its name in the tag colour on its own fill, edged in 35% of the colour, at the chip's size; the colour is a name, `autoTagColor()`'s pick for the tag's id, or a value the app stores. Raymond draws it with no edge or fill, as the text around it with a 7px swatch of the colour before the name, in a 1px edge of the text's colour, so a highlighted row turns the name and the edge white and the swatch keeps its colour.
 
 ### Toggles, Segments and Selects

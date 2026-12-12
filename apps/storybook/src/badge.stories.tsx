@@ -49,7 +49,7 @@ export const Playground: Story = {};
 /** Each `variant`, then each `intent`, a status as a tint of its colour. */
 export const Variants: Story = {
   render: ({ color: _color, exact: _exact, intent: _intent, ...args }) => (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 text-ui">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
           {variant}
@@ -66,7 +66,7 @@ export const Variants: Story = {
 
 export const WithIcon: Story = {
   render: ({ color: _color, exact: _exact, intent: _intent, ...args }) => (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 text-ui">
       {VARIANTS.map((variant) => (
         <Badge {...args} key={variant} variant={variant}>
           <CircleDotIcon data-icon="inline-start" />
@@ -110,14 +110,14 @@ export const Colors: Story = {
 };
 
 /**
- * `variant="dot"`: the same tags as a dot of the colour before the name, the name in the colour
- * of the words around it, for tags set among an item's own words, where chips would outweigh its
+ * `variant="dot"`: the same tags as a dot of the colour before the name, the name set as the
+ * words around it are, for tags set among an item's own words, where chips would outweigh its
  * title.
  */
 export const Dot: Story = {
   args: { variant: "dot" },
   render: ({ intent: _intent, ...args }) => (
-    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-ui">
       {TAG_COLORS.map((color) => (
         <Badge {...args} key={color} variant="dot" color={color}>
           {color}
@@ -192,7 +192,7 @@ export const ColorValue: Story = {
 export const Exact: Story = {
   args: { variant: "dot", exact: true },
   render: ({ intent: _intent, ...args }) => (
-    <div className="flex flex-wrap gap-x-2.5 gap-y-1">
+    <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-ui">
       {Object.entries(GITHUB).map(([name, color]) => (
         <Badge {...args} key={name} variant="dot" color={color}>
           {name}

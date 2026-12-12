@@ -9,7 +9,7 @@ import {
   raymondStyle,
   themesForStyle,
 } from "@orz/themes";
-import { autoTagColor, TAG_COLORS } from "@orz/ui/components/badge";
+import { autoTagColor, Badge, TAG_COLORS } from "@orz/ui/components/badge";
 import { SegmentedControlCount } from "@orz/ui/components/segmented-control";
 import { Toaster } from "@orz/ui/components/sonner";
 import { formatTimestampRange } from "@orz/ui/components/timestamp";
@@ -103,7 +103,7 @@ describe("typography", () => {
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
+      "`DialogTitle` and `SheetTitle` are `font-heading text-title font-medium`, a `CardTitle` is a module's name in its ruled header, `font-heading text-ui-sm font-semibold`, a `Badge` is `text-ui-xs`, a `dot` the size of the words it is set among, and a count after a label is a part drawn as the scale says: `NavListCount` and `TreeCount` at a row's end, `SegmentedControlCount` and `ToolbarCount` in a segment or a command, those two in the label's own colour once it is pressed.",
     );
   });
 
@@ -147,10 +147,14 @@ describe("typography", () => {
     );
   });
 
-  it("sets a Badge in text-ui-xs", () => {
+  it("sets a Badge in text-ui-xs, a dot at the size of the words around it", () => {
     expect(classOf("badge.tsx", "group/badge").split(" ")).toContain(
       "text-ui-xs",
     );
+    const html = renderToString(createElement(Badge, { variant: "dot" }, "a"));
+    const classes = /class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
+    expect(classes).toContain("text-[length:inherit]");
+    expect(classes).not.toContain("text-ui-xs");
   });
 });
 

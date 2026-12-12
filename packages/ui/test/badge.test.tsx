@@ -143,9 +143,9 @@ describe("Badge", () => {
       );
   });
 
-  // A dot's name is among an item's own words, in their colour, as raymond had it from the
-  // start: the colour, a tag's or the accent's, is the dot's alone.
-  it("draws a dot's name in the text's colour, the colour in the dot alone", () => {
+  // A dot's name is among an item's own words and is set as they are, in their colour as raymond
+  // had it from the start: the colour, a tag's or the accent's, is the dot's alone.
+  it("sets a dot's name as the text around it, the colour in the dot alone", () => {
     render(
       <>
         <Badge variant="dot" color="red">
@@ -164,10 +164,19 @@ describe("Badge", () => {
       screen.getByText(text).className.split(/\s+/);
     const textColours = (text: string) =>
       classes(text).filter(
-        (c) => /(^|:)text-/.test(c) && !/(^|:)text-ui/.test(c),
+        (c) => /(^|:)text-/.test(c) && !/(^|:)text-\[length:/.test(c),
       );
-    for (const text of ["named", "value", "exact", "plain"])
+    for (const text of ["named", "value", "exact", "plain"]) {
       expect(textColours(text)).toEqual([]);
+      expect(classes(text)).toEqual(
+        expect.arrayContaining([
+          "text-[length:inherit]",
+          "font-[weight:inherit]",
+        ]),
+      );
+      expect(classes(text)).not.toContain("text-ui-xs");
+      expect(classes(text)).not.toContain("font-medium");
+    }
     for (const text of ["named", "value", "exact"])
       expect(classes(text)).toContain("before:bg-(color:--tag-ink)");
     expect(classes("plain")).toContain("before:bg-primary");

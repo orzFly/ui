@@ -30,11 +30,12 @@ const TAG_MARKER = [
 
 // A tag as a dot of its colour before its name, with no edge or fill, for tags set among an
 // item's own words, a card's on a board say, where a chip would outweigh the item's title. The
-// name sets no colour: it is one of those words, and takes theirs, a highlighted row's
-// included, so the colour is the dot's alone. Under raymond the dot is the tag marker's swatch.
-// The dot holds the swatch's kept space, for the same baseline.
+// name is one of those words and is set as they are, a highlighted or current row's included,
+// so the colour is the dot's alone: it sets no colour, and its inherited size and weight stand
+// in for the badge's own `text-ui-xs font-medium`, which cn drops for them. Under raymond the
+// dot is the tag marker's swatch. The dot holds the swatch's kept space, for the same baseline.
 const DOT = [
-  "rounded-none border-0 bg-transparent px-0 gap-1.5 before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']",
+  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-[length:inherit] font-[weight:inherit] before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']",
   "raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
 ];
 const TAG_DOT = [DOT, "before:bg-(color:--tag-ink)"];
@@ -157,8 +158,8 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
  * `dot` is the same tag drawn as a dot of its colour before its name, which
- * keeps the colour of the words around it. Either takes its colour `exact`,
- * as given.
+ * is set as the words around it are. Either takes its colour `exact`, as
+ * given.
  */
 function Badge({
   className,

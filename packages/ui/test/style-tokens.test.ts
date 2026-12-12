@@ -277,7 +277,12 @@ function classProblem(utility: string): string | null {
   // Tailwind's own steps; text-base stays, as a touch input's 16px.
   if (/^text-(?:xs|sm)$/.test(utility))
     return "a text step that is not a token";
-  if (utility === "font-sans" || utility.startsWith("font-[")) {
+  // A `weight:` or `number:` hint makes `font-[…]` a weight, which the rule is not about.
+  if (
+    utility === "font-sans" ||
+    (utility.startsWith("font-[") &&
+      !/^font-\[(?:weight|number):/.test(utility))
+  ) {
     return "a font family that is not --font-ui";
   }
   return null;
