@@ -14,6 +14,7 @@ export const meta = {
     "ui/Primitives/Switch",
     "ui/Primitives/Tabs",
     "ui/Primitives/Textarea",
+    "ui/Primitives/ModalPage",
     "ui/Toolbar",
     "ui/Primitives/Toggle",
     "ui/Primitives/SegmentedControl",
@@ -303,6 +304,8 @@ function Thread() {
   );
 }
 ```
+
+A page in a `ModalPage` scrolls with the window, so both hooks work in it as on any page.
 
 A `Dialog` sits mid-screen with the keyboard under it; keep one that takes input to a field or two,
 so its buttons stay above the keyboard. Anything longer is a page or a `Sheet`.

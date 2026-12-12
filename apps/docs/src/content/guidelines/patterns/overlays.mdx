@@ -1,11 +1,12 @@
 export const meta = {
   title: "Overlays",
   description:
-    "Dialog, Sheet, Popover, DropdownMenu, HoverCard and Tooltip: how much each one interrupts, and what it becomes on a phone.",
+    "Dialog, Sheet, ModalPage, Popover, DropdownMenu, HoverCard and Tooltip: how much each one interrupts, and what it becomes on a phone.",
   order: 33,
   api: [
     "ui/Primitives/Dialog",
     "ui/Primitives/Sheet",
+    "ui/Primitives/ModalPage",
     "ui/Primitives/Popover",
     "ui/Primitives/InfoPopover",
     "ui/Primitives/DropdownMenu",
@@ -46,6 +47,7 @@ and the HoverCard no longer open, and every other control still works.
 |---|---|---|---|
 | Ask one question, or take one short input, before going on | `Dialog` | Yes | Centred, nearly full width; the footer buttons stack, primary on top |
 | Show a panel of settings, filters or a navigation list beside the work | `Sheet` (`side="right"` or `"left"`) | Yes, dimmed | Three quarters of the width, from the edge |
+| Open an item of a collection as a whole page, where there is no room for it beside the collection | `ModalPage` | All but the header | The whole screen under the header |
 | Offer a short list of actions or one choice from a few | `DropdownMenu` | Yes, until a pick or Escape | Rises from the bottom edge, the whole width, under a title bar; rows grow to touch size |
 | Edit one value in place, where the trigger is | `Popover` | No | Opens under its trigger, never wider than the screen |
 | Explain a label, a setting or a section in a sentence or two | `InfoPopover` | No | Opens on a press, as on a click; see [Writing](/guidelines/content/writing/#explanations) |
@@ -59,6 +61,32 @@ A dialog or a sheet never grows past the screen. Wrap the part that can grow, a 
 long form, in `DialogBody` or `SheetBody`: on a short screen or a phone held sideways, that part
 scrolls and the question and its answer stay in view. One without it scrolls whole, which still
 reaches the footer but scrolls the title away.
+
+## A page over the work
+
+An item opened from a collection, a task from a list or a card from a board, is a page of its own:
+its title, its thread, a composer at its foot, its details beside. Where the window has room for
+both, show it beside the collection. Where it has not, open it over the collection in a
+`ModalPage`, not a Dialog or a Sheet: those hold a question or a panel of settings, and scroll
+inside themselves.
+
+- **It scrolls with the window.** The page stands in the document under the header, so a link to
+  one of its comments, `revealBlock`, `landAtBottom`, a `StickyTitle` and a composer over the
+  on-screen keyboard work in it as they do on any page, called the same way.
+- **The collection waits where it was.** It stays still under the scrim, out of the pointer's and
+  a screen reader's reach. Closing puts the window back where the reader left the collection and
+  the focus on the row that opened the page.
+- **The header stays.** It is not dimmed and works as it always does: the search, its menus, the
+  other places. Going to another place closes the page.
+- **It is a place.** Give it an address, and the collection's as its `closeHref`: the corner X is
+  then a link back, which a middle click opens in a new tab. As with any overlay read in rather than
+  answered, opening it takes an entry in the history, so Back closes it.
+- **Its first row is its title,** the X at the row's end. Once the title has scrolled away, a
+  `StickyTitle` holds it, with a `ModalPageCloseButton` last among its actions, where the X was. A
+  row of details above the title would leave a stretch with no close in sight, the X gone under the
+  header before the title.
+
+The page needs the whole window, so its Storybook page shows it at work.
 
 ## Long submenus
 
@@ -119,7 +147,9 @@ with `selection="multiple"`, which adds a box to filter it
 ## Closing
 
 Every overlay closes on Escape, and a Dialog, Sheet, Popover and menu on a click or tap outside
-them. A toast is outside none of them: pressing one, or its action, closes no overlay, and Escape
+them. A ModalPage closes on one on its scrim and leaves the header live: a click there does what the
+header does. In a field of a ModalPage's page, the first Escape leaves the field, its draft kept,
+and the second closes the page. A toast is outside none of them: pressing one, or its action, closes no overlay, and Escape
 pressed among the toasts takes the focus back to the overlay rather than closing it. Focus returns
 to the trigger that opened them; from a Dialog or Sheet a menu's item opened, it returns where the
 menu hands it back, its trigger unless the menu says otherwise, since the item went with the menu. A Dialog, a Sheet, a `DropdownMenu`, a `Select` and any menu open as a sheet hold the page
@@ -154,8 +184,8 @@ a call or a form in view over other apps. An overlay opened from there belongs t
 `CommandTooltip`, `ConfirmDialog`, `DialogContent`, `DropdownMenuContent`, `PopoverContent`,
 `SelectContent` or `TooltipContent` takes that window's `document.body` as its `container`. Without
 it the overlay opens in the main window, behind the one the person is working in, and they are left
-waiting on a question they cannot see. Any other overlay, such as a `SheetContent` or
-`HoverCardContent`, opens only in the main window, so the part drawn in the other window asks with
+waiting on a question they cannot see. Any other overlay, such as a `SheetContent`,
+`HoverCardContent` or `ModalPageContent`, opens only in the main window, so the part drawn in the other window asks with
 a Dialog or a Popover instead.
 
 A Dialog there is modal to that window alone: it keeps the focus, closes on a press of its scrim and
@@ -221,6 +251,8 @@ pointer's reach, and leaves the main window alone.
 - A tap on a submenu's trigger opens the submenu, even when the trigger is a link: a finger has no
   hover to open it with. Make the trigger's own place the submenu's first row, so a phone still
   reaches it.
+- A ModalPage on a phone is the whole screen under the header, with no scrim beside it, as if the
+  reader had turned to another page. Its X, the close in its sticky title and Back close it.
 - A Sheet is the phone's side panel: the site's own navigation on a phone is one. Prefer it over
   a Popover for anything longer than a field or two, where the on-screen keyboard would cover a
   Popover.

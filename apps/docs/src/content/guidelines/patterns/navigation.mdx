@@ -7,6 +7,7 @@ export const meta = {
     "ui/Primitives/TabNav",
     "ui/Primitives/Breadcrumb",
     "ui/Primitives/StickyTitle",
+    "ui/Primitives/ModalPage",
     "ui/Primitives/NavList",
     "ui/Primitives/Tree",
     "ui/FileTree",
@@ -172,7 +173,8 @@ Hold the title in `StickyTitleText`, and, where the page has contents, the secti
 offers that the reader wants at any depth, a reply or an edit, and `StickyTitleTop`, which goes
 back to the top. A way back up, a link to the list the item came from, goes before the title. A
 page that fits in the window, or whose header stays in view as it is, needs none: the bar only
-repeats what the reader can already see.
+repeats what the reader can already see. In a `ModalPage` the way back is its close: a
+`ModalPageCloseButton`, last among the bar's actions.
 
 ## Groups that open and close
 
