@@ -8,7 +8,13 @@ import {
   render,
   screen,
 } from "@testing-library/react";
-import { type CSSProperties, type ReactNode, useState } from "react";
+import {
+  type CSSProperties,
+  memo,
+  Profiler,
+  type ReactNode,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -2023,6 +2029,162 @@ describe("Board stack's copy box, the move shown late (UI-504)", () => {
   it("judges a card after the first by its own share", async () => {
     expect(await hovered("b", 120)).toEqual([false, false]);
     expect(await hovered("b", 160)).toEqual([true, true]);
+  });
+});
+
+// Each part draws from its own share of what the board holds, and draws again only when that
+// share changes: an app that renders the board again with the same cards, a drag that moves the
+// place, or a drop, draws again only the cards whose place or look changes (UI-506). The app's
+// cards and columns here are memoized, as an app's that minds its renders are, and each card
+// stands in a Profiler, which hears any render inside it.
+describe("Board renders, only what changes (UI-506)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  const START_LONG: BoardColumnPlaces[] = [
+    { id: "todo", items: ["a", "b", "c"] },
+    { id: "doing", items: ["d", "e"] },
+    { id: "done", items: ["f"] },
+  ];
+  let drawn: string[] = [];
+  const heard = (id: string) => drawn.push(id);
+  const Card = memo(function Card({ id }: { id: string }) {
+    return (
+      <Profiler id={id} onRender={heard}>
+        <BoardCard id={id} data-testid={id}>
+          <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
+          <BoardCardSelect id={id} />
+        </BoardCard>
+      </Profiler>
+    );
+  });
+  const Column = memo(function Column({
+    id,
+    items,
+  }: {
+    id: string;
+    items: readonly string[];
+  }) {
+    return (
+      <Profiler id={`column ${id}`} onRender={heard}>
+        <BoardColumn id={id} data-testid={id}>
+          <BoardColumnHeader>
+            <BoardColumnTitle>{NAMES[id]}</BoardColumnTitle>
+          </BoardColumnHeader>
+          <BoardCards>
+            {items.map((each) => (
+              <Card key={each} id={each} />
+            ))}
+          </BoardCards>
+        </BoardColumn>
+      </Profiler>
+    );
+  });
+  /**
+   * Renders itself again on `again`, handing the board equal props anew. With `ticks`, it does
+   * not move the cards dropped but ticks them that many ms after the drop.
+   */
+  function App({ ticks }: { ticks?: number }) {
+    const [columns, setColumns] = useState(START_LONG);
+    const [selected, setSelected] = useState<string[]>([]);
+    const [, setTimes] = useState(0);
+    return (
+      <>
+        <button type="button" onClick={() => setTimes((n) => n + 1)}>
+          again
+        </button>
+        <Board
+          aria-label="Board"
+          columns={columns.map((column) => ({ ...column }))}
+          selected={[...selected]}
+          onSelectedChange={setSelected}
+          onFoldedChange={() => {}}
+          labels={{ select: (name) => `Tick ${name}` }}
+          onMove={(move) => {
+            if (ticks === undefined)
+              setColumns((now) => moveCards(now, move.ids, move.to));
+            else setTimeout(() => setSelected([...move.ids]), ticks);
+          }}
+        >
+          {columns.map((column) => (
+            <Column key={column.id} id={column.id} items={column.items} />
+          ))}
+        </Board>
+      </>
+    );
+  }
+
+  it("draws no card or column again when the app renders the board with the same cards", () => {
+    render(<App />);
+    drawn = [];
+    fireEvent.click(screen.getByRole("button", { name: "again" }));
+    expect(drawn).toEqual([]);
+  });
+
+  // A column's Profiler hears its cards' renders as well as its own.
+  const cards = () =>
+    new Set(drawn.filter((each) => !each.startsWith("column")));
+
+  it("draws again only the card ticked", () => {
+    render(<App />);
+    drawn = [];
+    fireEvent.click(box("b"));
+    expect(cards()).toEqual(new Set(["b"]));
+    expect(drawn).not.toContain("column doing");
+  });
+
+  it("draws no card as the place moves within a column, and on the drop only the cards of the column it lands in", async () => {
+    render(<App />);
+    grab("a", 100, 70);
+    // Over Doing, above d, then between d and e.
+    await pointer("pointermove", 320, 60);
+    drawn = [];
+    await pointer("pointermove", 320, 100);
+    expect(cards()).toEqual(new Set());
+    drawn = [];
+    await pointer("pointerup", 320, 100);
+    rest(20);
+    expect(order("doing")).toEqual(["d", "a", "e"]);
+    // a lands, and d and e stand in their order again; To do's and Done's stay as drawn.
+    expect(cards()).toEqual(new Set(["a", "d", "e"]));
+    expect(drawn).not.toContain("column done");
+  });
+
+  it("gives a gliding copy the tick its card's box draws a render after the board's", async () => {
+    render(<App ticks={30} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const check = ghost?.querySelector("[role=checkbox]");
+    if (!ghost || !check) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(check.getAttribute("data-state")).toBe("unchecked");
+    // The tick, then the frames after it.
+    rest(20);
+    rest(20);
+    expect(check.getAttribute("data-state")).toBe("checked");
+    expect(check.querySelector("[data-slot=checkbox-indicator]")).not.toBe(
+      null,
+    );
   });
 });
 

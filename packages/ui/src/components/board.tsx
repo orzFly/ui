@@ -1202,20 +1202,21 @@ class Engine {
     );
     const shows =
       drag.touch || selected.length > 0 || copy.hasAttribute("data-hovered");
-    if (
-      !shows ||
-      !check ||
-      (check.getAttribute("data-state") === "checked") === on
-    )
-      return;
-    check.setAttribute("data-state", on ? "checked" : "unchecked");
-    check.setAttribute("aria-checked", String(on));
+    if (!shows || !check) return;
     const mark = "[data-slot=checkbox-indicator]";
-    if (!on) check.querySelector(mark)?.remove();
-    else {
-      // The card's own, which the board draws hidden while it is lifted.
+    if ((check.getAttribute("data-state") === "checked") !== on) {
+      check.setAttribute("data-state", on ? "checked" : "unchecked");
+      check.setAttribute("aria-checked", String(on));
+      if (!on) check.querySelector(mark)?.remove();
+    }
+    // The card's own, which the board draws hidden while it is lifted. A box ticked now draws its
+    // mark a render or two after the board's: a render later for an app whose cards do not
+    // render with the board, and one more for the mark's own presence. Both come before the
+    // next frame, which asks again.
+    if (on && !check.querySelector(mark)) {
       const own = this.cards.get(drag.id)?.el.querySelector(mark);
       if (own) check.append(own.cloneNode(true));
+      else requestAnimationFrame(() => this.ruled());
     }
   }
 
@@ -1591,23 +1592,97 @@ const GHOST =
 const GHOST_COUNT =
   "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out [:where([data-slot=board-ghost])[data-settling]_&]:opacity-0 motion-reduce:transition-none raymond:rounded-none raymond:shadow-none raymond:transition-none";
 
-interface BoardContextValue {
-  engine: Engine;
+/** What a board's parts draw from: its drag's state, and the props it last rendered with. */
+interface BoardShared {
   drag: DragState | null;
+  carry: Carry | null;
+  /** A card let go under the pointer that a column of rows draws afresh, marked hovered. */
+  landed: string | null;
   columns: readonly BoardColumnPlaces[];
   selected: ReadonlySet<string>;
-  selecting: boolean;
   labels: BoardLabels;
   folded: ReadonlySet<string>;
   /** Whether each column's header draws its button to fold. */
   foldable: boolean;
-  carry: Carry | null;
-  /** A card let go under the pointer that a column of rows draws afresh, marked hovered. */
-  landed: string | null;
   tint: "column" | "header";
 }
 
-const BoardContext = React.createContext<BoardContextValue | null>(null);
+/**
+ * Holds what a board's parts draw from, each part reading only its share (`useShare`): a change
+ * draws again the parts whose share it changed, not every card and column on the board, as a
+ * context's new value would.
+ */
+class BoardStore {
+  state: BoardShared;
+  private readonly listeners = new Set<() => void>();
+
+  constructor(state: BoardShared) {
+    this.state = state;
+  }
+
+  subscribe(listener: () => void) {
+    this.listeners.add(listener);
+    return () => {
+      this.listeners.delete(listener);
+    };
+  }
+
+  /** Changes the drag's state, outside a render, and has the parts it changes draw again. */
+  set(change: Partial<BoardShared>) {
+    this.state = { ...this.state, ...change };
+    this.emit();
+  }
+
+  emit() {
+    for (const listener of [...this.listeners]) listener();
+  }
+}
+
+/**
+ * A part's share of what its board shares, worked out as the part renders. When the board's
+ * state changes outside a render that drew the part, the part draws again only if its share did;
+ * an equal share keeps the value it had, so what is worked out from it need not be again.
+ */
+function useShare<T>(
+  store: BoardStore | null,
+  select: (state: BoardShared) => T,
+  same: (a: T, b: T) => boolean = Object.is,
+  none?: T,
+): T {
+  const drawn = React.useRef<{
+    select: (state: BoardShared) => T;
+    same: (a: T, b: T) => boolean;
+    value: T;
+  } | null>(null);
+  const next = store ? select(store.state) : (none as T);
+  const last = drawn.current;
+  const value = last && same(last.value, next) ? last.value : next;
+  const [, redraw] = React.useReducer((n: number) => n + 1, 0);
+  React.useLayoutEffect(() => {
+    drawn.current = { select, same, value };
+  });
+  // A layout effect, so the board's own, which runs after its parts', finds each one listening.
+  React.useLayoutEffect(() => {
+    if (!store) return;
+    return store.subscribe(() => {
+      const shown = drawn.current;
+      if (shown && !shown.same(shown.value, shown.select(store.state)))
+        redraw();
+    });
+  }, [store]);
+  return value;
+}
+
+/** Whether two shares of plain values hold the same values. */
+function sameFields<T extends object>(a: T, b: T) {
+  for (const key in a) if (!Object.is(a[key], b[key])) return false;
+  return true;
+}
+
+const BoardContext = React.createContext<{
+  engine: Engine;
+  store: BoardStore;
+} | null>(null);
 const ColumnContext = React.createContext<string | null>(null);
 /** Whether the column is folded to a strip, and the name its `BoardColumn` was given. */
 const ColumnStateContext = React.createContext<{
@@ -1656,17 +1731,34 @@ function Board({
   onPointerDownCapture,
   ...props
 }: BoardProps) {
-  const [engine] = React.useState(() => new Engine());
-  const [drag, setDrag] = React.useState<DragState | null>(null);
-  const [carry, setCarry] = React.useState<Carry | null>(null);
-  const [landed, setLanded] = React.useState<string | null>(null);
   const merged = { ...LABELS, ...labels };
   const picked = React.useMemo(() => new Set(selected), [selected]);
   const shut = React.useMemo(() => new Set(folded), [folded]);
+  const given = {
+    columns,
+    selected: picked,
+    labels: merged,
+    folded: shut,
+    foldable: onFoldedChange !== undefined,
+    tint,
+  };
+  const [board] = React.useState(() => ({
+    engine: new Engine(),
+    store: new BoardStore({ drag: null, carry: null, landed: null, ...given }),
+  }));
+  const { engine, store } = board;
+  // As it renders, so the parts that render with it draw from these props; those that do not
+  // are checked once it has rendered.
+  store.state = { ...store.state, ...given };
   const sweep = useSweepSelect({
     isSelected: (id) => picked.has(id),
     paint: (ids, on) => engine.paint(ids, on),
     scrollSideways: true,
+  });
+
+  // The parts whose share of these props changed, though they did not render with the board.
+  React.useLayoutEffect(() => {
+    store.emit();
   });
 
   // Runs before any handler can: the handlers read the rules from here.
@@ -1682,17 +1774,11 @@ function Board({
       labels: merged,
       folded: shut,
       onFoldedChange,
-      setDrag,
-      setCarry,
-      setLanded,
+      setDrag: (drag) => store.set({ drag }),
+      setCarry: (carry) => store.set({ carry }),
+      setLanded: (landed) => store.set({ landed }),
     };
     engine.ruled();
-  });
-
-  // After the render that moved the open place, before it is painted.
-  React.useLayoutEffect(() => {
-    engine.drawn = drag?.to ?? null;
-    engine.slide();
   });
 
   const shape = JSON.stringify(columns.map((c) => [c.id, c.items]));
@@ -1728,22 +1814,8 @@ function Board({
     [engine, ref],
   );
 
-  const context: BoardContextValue = {
-    engine,
-    drag,
-    columns,
-    selected: picked,
-    selecting: selected.length > 0,
-    labels: merged,
-    folded: shut,
-    foldable: onFoldedChange !== undefined,
-    carry,
-    landed,
-    tint,
-  };
-
   return (
-    <BoardContext.Provider value={context}>
+    <BoardContext.Provider value={board}>
       {/* biome-ignore lint/a11y/useSemanticElements: a fieldset is a form's, and holds its min-content width, so the board would not scroll sideways */}
       <div
         ref={rootRef}
@@ -1773,12 +1845,28 @@ function Board({
         {...props}
       >
         <TooltipProvider>{children}</TooltipProvider>
+        <BoardSlide engine={engine} store={store} />
       </div>
     </BoardContext.Provider>
   );
 }
 
 const NONE: readonly string[] = [];
+
+/**
+ * Slides the cards the open place moved, after the render that moved it and before it is
+ * painted. Last in the board, so its effect runs after every part's in that render; a component
+ * of its own, so a drag that moves the place renders it and the parts, not the board and what
+ * the board wraps.
+ */
+function BoardSlide({ engine, store }: { engine: Engine; store: BoardStore }) {
+  const drag = useShare(store, (state) => state.drag);
+  React.useLayoutEffect(() => {
+    engine.drawn = drag?.to ?? null;
+    engine.slide();
+  });
+  return null;
+}
 
 /**
  * A column of the board: a lane sunk to the page's ground, which its cards stand in. `name`
@@ -1808,12 +1896,20 @@ function BoardColumn({
   /** Draw a colour value as it is, as `Badge`'s `exact` does. */
   exact?: boolean;
 }) {
-  const { engine, drag, folded, tint } = useBoard("BoardColumn");
+  const { engine, store } = useBoard("BoardColumn");
+  const { target, shut, tint } = useShare(
+    store,
+    (state) => ({
+      target: state.drag?.to?.column === id,
+      shut: state.folded.has(id),
+      tint: state.tint,
+    }),
+    sameFields,
+  );
   const register = React.useMemo(
     () => mergeRefs(engine.register(engine.columns, id, name), ref),
     [engine, id, name, ref],
   );
-  const shut = folded.has(id);
   const state = React.useMemo(() => ({ folded: shut, name }), [shut, name]);
   const ink = tagInkOf(color, exact);
   // A colour as it is may not stand off the strip it rings: the ring takes the theme's at its hue.
@@ -1824,7 +1920,7 @@ function BoardColumn({
         <section
           ref={register}
           data-slot="board-column"
-          data-target={drag?.to?.column === id ? "" : undefined}
+          data-target={target ? "" : undefined}
           data-folded={shut ? "" : undefined}
           data-color={ink === undefined ? undefined : ""}
           data-tint={ink === undefined ? undefined : tint}
@@ -1868,7 +1964,7 @@ const COLUMN = [
  * the header, or the focus; a touch screen shows it throughout.
  */
 function BoardColumnFold() {
-  const { engine, labels, carry } = useBoard("BoardColumnHeader");
+  const { engine, store } = useBoard("BoardColumnHeader");
   const column = React.useContext(ColumnContext);
   const { folded, name } = React.useContext(ColumnStateContext);
   if (column === null)
@@ -1883,7 +1979,14 @@ function BoardColumnFold() {
     [engine, column],
   );
   const named = name ?? text ?? column;
-  const label = folded ? labels.unfold(named) : labels.fold(named);
+  const { label, carrying } = useShare(
+    store,
+    (state) => ({
+      label: folded ? state.labels.unfold(named) : state.labels.fold(named),
+      carrying: state.carry?.column === column,
+    }),
+    sameFields,
+  );
   return (
     <Tooltip>
       <TooltipTrigger asChild>
@@ -1895,9 +1998,7 @@ function BoardColumnFold() {
           data-slot="board-column-fold"
           aria-label={label}
           aria-keyshortcuts={
-            carry?.column === column
-              ? "Alt+ArrowLeft Alt+ArrowRight"
-              : undefined
+            carrying ? "Alt+ArrowLeft Alt+ArrowRight" : undefined
           }
           className={folded ? FOLD_SHUT : FOLD_OPEN}
           onClick={() => engine.fold(column)}
@@ -1965,7 +2066,12 @@ function BoardColumnHeader({
   children,
   ...props
 }: React.ComponentProps<"div">) {
-  const foldable = React.useContext(BoardContext)?.foldable ?? false;
+  const foldable = useShare(
+    React.useContext(BoardContext)?.store ?? null,
+    (state) => state.foldable,
+    Object.is,
+    false,
+  );
   const { folded } = React.useContext(ColumnStateContext);
   return (
     <div
@@ -2033,11 +2139,15 @@ function BoardCards({
    */
   scrollToRow?: (index: number) => void;
 }) {
-  const { engine, drag } = useBoard("BoardCards");
+  const { engine, store } = useBoard("BoardCards");
   const column = React.useContext(ColumnContext);
   if (column === null)
     throw new Error("BoardCards must be inside a BoardColumn.");
   const { folded } = React.useContext(ColumnStateContext);
+  // Where in it the drag would land, if it would land here.
+  const at = useShare(store, (state) =>
+    state.drag?.to?.column === column ? state.drag.to.index : null,
+  );
   const register = React.useMemo(
     () => mergeRefs(engine.registerList(column), ref),
     [engine, column, ref],
@@ -2051,7 +2161,6 @@ function BoardCards({
     };
   });
   const rows = scrollToRow !== undefined;
-  const to = drag?.to?.column === column ? drag.to : null;
   // A strip draws none of its cards, nor what stands among them.
   if (folded) return null;
   return (
@@ -2059,7 +2168,7 @@ function BoardCards({
       <ul
         ref={register}
         data-slot="board-cards"
-        data-open={to ? "" : undefined}
+        data-open={at === null ? undefined : ""}
         className={cn(
           // Padded by the focus ring's room, so a card's ring is not cut by the scroller; under a
           // tinted header, by 8px at least, so the first card does not sit against the tint.
@@ -2069,7 +2178,7 @@ function BoardCards({
         {...props}
       >
         {children}
-        {to && !rows && <BoardPlaceholder style={{ order: 2 * to.index }} />}
+        {at !== null && !rows && <BoardPlaceholder style={{ order: 2 * at }} />}
       </ul>
     </RowsContext.Provider>
   );
@@ -2084,12 +2193,13 @@ function BoardPlaceholder({
   style,
   ...props
 }: React.ComponentProps<"li">) {
-  const { drag } = useBoard("BoardPlaceholder");
+  const { store } = useBoard("BoardPlaceholder");
+  const height = useShare(store, (state) => state.drag?.height ?? 0);
   return (
     <li
       aria-hidden
       data-slot="board-placeholder"
-      style={{ ...style, height: drag?.height ?? 0 }}
+      style={{ ...style, height }}
       className={cn(
         "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
         className,
@@ -2114,16 +2224,31 @@ function useBoardRows(): readonly BoardRow[] {
   const column = React.useContext(ColumnContext);
   if (!board || column === null)
     throw new Error("useBoardRows must be inside a BoardColumn.");
-  const items = board.columns.find((each) => each.id === column)?.items;
-  const { drag } = board;
-  return React.useMemo(() => {
-    const rows: BoardRow[] = (items ?? [])
-      .filter((id) => !drag?.ids.includes(id))
-      .map((id) => ({ type: "card", id }));
-    if (drag?.to?.column === column)
-      rows.splice(drag.to.index, 0, { type: "place", height: drag.height });
-    return rows;
-  }, [items, drag, column]);
+  return useShare(
+    board.store,
+    ({ columns, drag }) => {
+      const items = columns.find((each) => each.id === column)?.items ?? [];
+      const rows: BoardRow[] = items
+        .filter((id) => !drag?.ids.includes(id))
+        .map((id) => ({ type: "card", id }));
+      if (drag?.to?.column === column)
+        rows.splice(drag.to.index, 0, { type: "place", height: drag.height });
+      return rows;
+    },
+    sameRows,
+  );
+}
+
+function sameRows(a: readonly BoardRow[], b: readonly BoardRow[]) {
+  return (
+    a.length === b.length &&
+    a.every((row, i) => {
+      const other = b[i];
+      return row.type === "card"
+        ? other?.type === "card" && other.id === row.id
+        : other?.type === "place" && other.height === row.height;
+    })
+  );
 }
 
 /** What an empty column shows; it gives way to the place a drag would land. */
@@ -2145,11 +2270,15 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
  * `LoadMoreFooter`, say.
  */
 function BoardCardsFooter({ style, ...props }: React.ComponentProps<"li">) {
-  const { columns } = useBoard("BoardCardsFooter");
+  const { store } = useBoard("BoardCardsFooter");
   const column = React.useContext(ColumnContext);
   if (column === null)
     throw new Error("BoardCardsFooter must be inside a BoardColumn.");
-  const count = columns.find((each) => each.id === column)?.items.length ?? 0;
+  const count = useShare(
+    store,
+    ({ columns }) =>
+      columns.find((each) => each.id === column)?.items.length ?? 0,
+  );
   // After the last card's order and the open place's, which a drag gives them.
   return (
     <li
@@ -2187,28 +2316,44 @@ function BoardCard({
   /** The card whose details are open. */
   current?: boolean;
 }) {
-  const { engine, drag, columns, selected, landed } = useBoard("BoardCard");
+  const { engine, store } = useBoard("BoardCard");
+  // While a drag is on, the cards of the column the place opens in are put in order around it by
+  // `order`, so the tree stays as it is. Elsewhere they stand in their order already, and are
+  // left alone: each card given an order draws again when the drag ends.
+  const rows = React.useContext(RowsContext);
+  const { selected, lifted, landing, hovered, order } = useShare(
+    store,
+    ({ drag, columns, selected, landed }) => {
+      const lifted = drag?.ids.includes(id) ?? false;
+      const at =
+        drag && !rows && !lifted ? placeOf(columns, id, drag.ids) : undefined;
+      return {
+        selected: selected.has(id),
+        lifted,
+        landing: drag?.landing?.includes(id) ?? false,
+        hovered: landed === id,
+        order:
+          at && at.column === drag?.to?.column ? 2 * at.index + 1 : undefined,
+      };
+    },
+    sameFields,
+  );
   const register = React.useMemo(
     () => mergeRefs(engine.register(engine.cards, id, name), ref),
     [engine, id, name, ref],
   );
   const card = React.useMemo(() => ({ id, name }), [id, name]);
-  const lifted = drag?.ids.includes(id) ?? false;
-  // While a drag is on, the cards are put in order around the open place by `order`, so the
-  // tree stays as it is.
-  const rows = React.useContext(RowsContext);
-  const at = drag && !rows ? placeOf(columns, id, drag.ids) : undefined;
   return (
     <li
       ref={register}
       data-slot="board-card"
       data-sweep-key={id}
-      data-selected={selected.has(id) || undefined}
+      data-selected={selected || undefined}
       data-current={current ? "" : undefined}
       data-dragging={lifted ? "" : undefined}
-      data-landing={drag?.landing?.includes(id) ? "" : undefined}
-      data-hovered={landed === id ? "" : undefined}
-      style={at && !lifted ? { ...style, order: 2 * at.index + 1 } : style}
+      data-landing={landing ? "" : undefined}
+      data-hovered={hovered ? "" : undefined}
+      style={order === undefined ? style : { ...style, order }}
       className={cn(CARD, className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
@@ -2285,11 +2430,15 @@ function BoardCardLink({
   ...props
 }: React.ComponentProps<"a"> & { asChild?: boolean }) {
   const Comp = asChild ? Slot.Root : "a";
-  const board = React.useContext(BoardContext);
   const column = React.useContext(ColumnContext);
   // A column that keeps its own order takes no step up or down.
-  const sorted =
-    board?.columns.find((each) => each.id === column)?.landsAt !== undefined;
+  const sorted = useShare(
+    React.useContext(BoardContext)?.store ?? null,
+    ({ columns }) =>
+      columns.find((each) => each.id === column)?.landsAt !== undefined,
+    Object.is,
+    false,
+  );
   return (
     <Comp
       data-slot="board-card-link"
@@ -2327,7 +2476,7 @@ function BoardCardSelect({
   React.ComponentProps<typeof Checkbox>,
   "checked" | "onCheckedChange" | "id"
 > & { id: string; name?: string }) {
-  const { engine, selected, labels } = useBoard("BoardCardSelect");
+  const { engine, store } = useBoard("BoardCardSelect");
   const card = React.useContext(CardContext);
   const given = name ?? (card?.id === id ? card.name : undefined);
   const [text, setText] = React.useState<string>();
@@ -2336,7 +2485,14 @@ function BoardCardSelect({
   React.useEffect(() => {
     if (given === undefined) setText(engine.nameOf(id));
   });
-  const on = selected.has(id);
+  const { on, label } = useShare(
+    store,
+    ({ selected, labels }) => ({
+      on: selected.has(id),
+      label: labels.select(given ?? text ?? id),
+    }),
+    sameFields,
+  );
   return (
     <span
       data-slot="board-card-select"
@@ -2354,7 +2510,7 @@ function BoardCardSelect({
     >
       <Checkbox
         checked={on}
-        aria-label={labels.select(given ?? text ?? id)}
+        aria-label={label}
         onClick={(event) => {
           event.preventDefault();
           engine.select(id, !on, event.shiftKey);
