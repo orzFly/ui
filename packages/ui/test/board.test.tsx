@@ -996,6 +996,155 @@ describe("Board drop, as the copy goes", () => {
   });
 });
 
+// A glide ends between two frames, and its end is heard in the later, which drew the card a step
+// on from the copy's last frame, a few pixels on a glide across two columns. The frame before the
+// end draws the copy where it lands and the next the card; a late frame that skips that one
+// leaves the copy over the card for a frame (UI-497). The browser's own frames are the probe's,
+// on the card; here, the board's reading of the glide's clock.
+describe("Board copy's last frame (UI-497)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /**
+   * Lets a go over Doing, its copy gliding for `ms` as the browser reports it on the fake clock,
+   * with what eases inside it beside: the copy's look, ending with the glide, and something
+   * endless. Each animation notes when the board finishes it, from the glide's start.
+   */
+  async function glide(ms = 150, moves = true) {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    if (!ghost || !copy) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    await pointer("pointerup", 320, 120);
+    // The frame the glide starts in.
+    rest(20);
+    const start = performance.now();
+    const made = (target: Element, endTime: number) => {
+      const animation = {
+        effect: {
+          target,
+          getComputedTiming: () => ({
+            endTime,
+            localTime: animation.at ?? performance.now() - start,
+          }),
+        },
+        at: undefined as number | undefined,
+        finish: vi.fn(() => {
+          animation.at = performance.now() - start;
+        }),
+      };
+      return animation;
+    };
+    const own = made(ghost, ms);
+    const look = made(copy, ms);
+    const endless = made(copy, Number.POSITIVE_INFINITY);
+    const read = vi
+      .spyOn(ghost, "getAnimations")
+      .mockReturnValue(
+        (moves
+          ? [own, look, endless]
+          : [look, endless]) as unknown as Animation[],
+      );
+    const board = screen.getByRole("group", { name: "Board" });
+    return { ghost, own, look, endless, read, board };
+  }
+
+  it("draws the copy where it lands in the last frame before its glide ends, and the card in the next", async () => {
+    const { ghost, own, look, endless, board } = await glide();
+    for (let i = 0; i < 12 && own.at === undefined; i++) rest(16);
+    expect(own.finish).toHaveBeenCalledOnce();
+    expect(look.finish).toHaveBeenCalledOnce();
+    expect(endless.finish).not.toHaveBeenCalled();
+    // With less than a frame to go: the next frame comes at or past the end.
+    const left = 150 - (own.at ?? 0);
+    expect(left).toBeGreaterThan(0);
+    expect(left).toBeLessThanOrEqual(16 + 1);
+    expect(board.hasAttribute("data-dragging")).toBe(true);
+    expect(ghost.isConnected).toBe(true);
+    rest(16);
+    expect(board.hasAttribute("data-dragging")).toBe(false);
+    expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+    expect(ghost.isConnected).toBe(false);
+  });
+
+  it("draws the copy's look as the card's in the last frame before it ends, where the copy glides nowhere", async () => {
+    // Let go just where it was lifted: only its lift eases off.
+    const { ghost, look, board } = await glide(150, false);
+    for (let i = 0; i < 12 && look.at === undefined; i++) rest(16);
+    const left = 150 - (look.at ?? 0);
+    expect(left).toBeGreaterThan(0);
+    expect(left).toBeLessThanOrEqual(16 + 1);
+    expect(ghost.isConnected).toBe(true);
+    rest(16);
+    expect(board.hasAttribute("data-dragging")).toBe(false);
+    expect(ghost.isConnected).toBe(false);
+  });
+
+  it("keeps the copy over the card for a frame, drawn where it lands, when a late frame skips the glide's last", async () => {
+    const { ghost, own, look, endless, board } = await glide();
+    rest(16);
+    rest(16);
+    expect(own.finish).not.toHaveBeenCalled();
+    // Its end is heard while the last frame drew it well short of where it lands.
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+    expect(own.finish).toHaveBeenCalledOnce();
+    expect(look.finish).toHaveBeenCalledOnce();
+    expect(endless.finish).not.toHaveBeenCalled();
+    expect(board.hasAttribute("data-dragging")).toBe(false);
+    expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+    expect(ghost.isConnected).toBe(true);
+    rest(16);
+    expect(ghost.isConnected).toBe(false);
+  });
+
+  it("lets the copy go with its glide's end once a frame has drawn it where it lands", async () => {
+    // Over before the second frame of it, whenever the first comes.
+    const { ghost, own, board } = await glide(8);
+    rest(16);
+    rest(16);
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+    expect(own.finish).not.toHaveBeenCalled();
+    expect(board.hasAttribute("data-dragging")).toBe(false);
+    expect(ghost.isConnected).toBe(false);
+  });
+
+  it("stops reading the glide once the board is gone", async () => {
+    const { read } = await glide();
+    rest(16);
+    expect(read).toHaveBeenCalled();
+    cleanup();
+    rest(16);
+    const calls = read.mock.calls.length;
+    rest(64);
+    expect(read.mock.calls.length).toBe(calls);
+  });
+});
+
 // What the copy looks like held and let go is its classes' (board-copy-look.test.tsx); here, that
 // the board lets it go as the glide starts (UI-492).
 describe("Board copy, let go", () => {

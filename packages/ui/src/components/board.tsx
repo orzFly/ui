@@ -115,6 +115,8 @@ const COLUMN_REST_MS = 1000;
 const COLUMN_DWELL_MS = 250;
 /** When a glide is over, past its 150ms, with room for a late frame. */
 const SETTLE_MS = 200;
+/** Room for the frames' clock to wobble, judging whether a glide ends before the next frame. */
+const FRAME_SLACK_MS = 1;
 
 // The box's room around it as well as the box: a press there sweeps, never drags.
 const NO_DRAG =
@@ -925,7 +927,7 @@ class Engine {
     const copy = ghost.firstElementChild as HTMLElement | null;
     // Whether the pointer rests where the copy lands, hovering the card it lands as.
     let under = false;
-    const finish = () => {
+    const finish = (keep = false) => {
       if (this.drag === drag) {
         this.drag = undefined;
         // Before the render that draws it, so its box is there from its first frame.
@@ -938,7 +940,7 @@ class Engine {
         // empty.
         flushSync(() => this.rules.setDrag(null));
       }
-      ghost.remove();
+      if (!keep) ghost.remove();
     };
     // After the render that puts the open place where the cards land, which a quick release
     // can come before.
@@ -980,16 +982,60 @@ class Engine {
         transitionProperty !== "none" &&
         Number.parseFloat(transitionDuration) > 0;
       if (!slides) return finish();
+      const glides = () => ghost.getAnimations?.({ subtree: true }) ?? [];
+      // Whether the last frame drew the copy short of where it lands.
+      let short = false;
       let timer: ReturnType<typeof setTimeout> | undefined;
+      let frame = 0;
       const done = (event?: Event) => {
         // The glide's own, or the copy's: what fades inside them may end first.
         if (event && event.target !== ghost && event.target !== copy) return;
         clearTimeout(timer);
+        cancelAnimationFrame(frame);
         ghost.removeEventListener("transitionend", done);
-        finish();
+        if (!short) return finish();
+        // A late frame skipped the glide's last, and the first past its end draws the card: the
+        // copy stays over it there, drawn where it lands, and goes in the next, so the card
+        // never shows a step on from the copy's last frame.
+        for (const each of glides())
+          if (Number.isFinite(timeLeft(each))) each.finish();
+        finish(true);
+        requestAnimationFrame(() => ghost.remove());
       };
       ghost.addEventListener("transitionend", done);
       timer = setTimeout(done, SETTLE_MS);
+      // The glide ends between two frames, and its end is heard in the later, which draws the
+      // card: the copy's last frame would stand a step short of it, the longer the glide the
+      // farther. So the last frame before the end draws the copy where it lands, and the next
+      // the card, judging when the next comes by the quickest gap between frames so far.
+      let then: number | undefined;
+      let gap = Number.POSITIVE_INFINITY;
+      const near = (now: number) => {
+        if (!ghost.isConnected) return;
+        if (then !== undefined) gap = Math.min(gap, now - then);
+        then = now;
+        const all = glides();
+        // As for the end heard: the glide's own, or the copy's look should it glide nowhere;
+        // what never ends aside.
+        const own = all.filter((each) => {
+          const effect = each.effect as KeyframeEffect | null;
+          return (
+            (effect?.target === ghost || effect?.target === copy) &&
+            Number.isFinite(Number(effect.getComputedTiming().endTime))
+          );
+        });
+        const due = (each: Animation) => timeLeft(each) <= gap + FRAME_SLACK_MS;
+        short = own.some((each) => timeLeft(each) > 0);
+        if (!short || gap === Number.POSITIVE_INFINITY || !own.every(due)) {
+          frame = requestAnimationFrame(near);
+          return;
+        }
+        for (const each of all) if (due(each)) each.finish();
+        short = false;
+        ghost.removeEventListener("transitionend", done);
+        frame = requestAnimationFrame(() => done());
+      };
+      frame = requestAnimationFrame(near);
     });
   }
 
@@ -1338,6 +1384,17 @@ function slidOf(el: HTMLElement) {
   const { translate } = getComputedStyle(el);
   if (!translate || translate === "none") return 0;
   return Number.parseFloat(translate.split(" ")[1] ?? "0") || 0;
+}
+
+/**
+ * How long an animation has yet to run, on its own clock: one endless, or not yet started, never
+ * ends.
+ */
+function timeLeft(animation: Animation) {
+  const { endTime, localTime } = animation.effect?.getComputedTiming() ?? {};
+  return typeof endTime === "number" && typeof localTime === "number"
+    ? endTime - localTime
+    : Number.POSITIVE_INFINITY;
 }
 
 // Literal, not built from shared strings: Tailwind only generates the classes it finds written
