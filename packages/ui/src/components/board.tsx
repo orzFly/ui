@@ -141,6 +141,9 @@ interface DragState {
   landing?: readonly string[];
 }
 
+/** Where something stands on the page, as a rect gives it. */
+type Box = Pick<DOMRect, "left" | "right" | "top" | "bottom">;
+
 interface Registered {
   el: HTMLElement;
   name?: string;
@@ -172,8 +175,11 @@ interface Drag {
   height: number;
   /** The grabbed card's own height, the place it keeps once the rest of a stack is let down. */
   single: number;
-  /** Whether the drop handed a move over, which the board then shows once the app makes it. */
-  moved?: boolean;
+  /** Each card's height as it was lifted, in the board's order, and the room between them. */
+  heights: readonly number[];
+  gap: number;
+  /** The move the drop handed over, which the board shows once the app makes it. */
+  handed?: Saying;
   /** Set once the copy is let go, to glide into place. */
   settling?: boolean;
   /** The card's name as it was lifted, which a column that draws only some may then drop. */
@@ -536,15 +542,12 @@ class Engine {
     const gap = list
       ? Number.parseFloat(getComputedStyle(list).rowGap) || 0
       : 0;
+    const heights = ids.map((id) => {
+      const el = this.cards.get(id)?.el;
+      return el?.isConnected ? el.getBoundingClientRect().height : rect.height;
+    });
     const height =
-      ids.reduce((sum, id) => {
-        const el = this.cards.get(id)?.el;
-        return (
-          sum +
-          (el?.isConnected ? el.getBoundingClientRect().height : rect.height)
-        );
-      }, 0) +
-      gap * (ids.length - 1);
+      heights.reduce((sum, each) => sum + each, 0) + gap * (ids.length - 1);
     this.drag = {
       ids,
       id: press.id,
@@ -558,6 +561,8 @@ class Engine {
       ghost,
       height,
       single: rect.height,
+      heights,
+      gap,
       name: this.nameFor(ids),
     };
     this.hovering = undefined;
@@ -910,8 +915,10 @@ class Engine {
     if (!drag) return;
     const { columns } = this.rules;
     const moves = isMove(columns, drag.ids, drag.to);
-    if (moves) this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
-    drag.moved = moves;
+    if (moves) {
+      this.hand({ ids: [...drag.ids], to: drag.to }, drag.name);
+      drag.handed = this.saying;
+    }
     // A column that keeps its own order may have opened the place out of view.
     const sorted =
       columns.find((c) => c.id === drag.to.column)?.landsAt !== undefined;
@@ -929,7 +936,8 @@ class Engine {
 
   /**
    * Glides the copy into the open place, then puts the cards back on the board; into a folded
-   * column, to the strip's corner, fading as it goes.
+   * column, to the strip's corner, fading as it goes. A stack whose move the app has yet to show
+   * glides into the grabbed card's share of its place, where the move puts it.
    */
   private settle(reveal = false) {
     const drag = this.drag;
@@ -971,6 +979,18 @@ class Engine {
       }
       if (!keep) ghost.remove();
     };
+    // Until the board shows the move the drop handed over, it would draw the cards where they
+    // stood: the copy stays where it lands until then, as long as a glide takes at most.
+    const deadline = performance.now() + SETTLE_MS;
+    const whenShown = (then: () => void) => {
+      if (
+        this.drag !== drag ||
+        this.landed(drag) ||
+        performance.now() >= deadline
+      )
+        return then();
+      requestAnimationFrame(() => whenShown(then));
+    };
     // After the render that puts the open place where the cards land, which a quick release
     // can come before.
     requestAnimationFrame(() => {
@@ -985,24 +1005,30 @@ class Engine {
         strip ??
         this.root?.querySelector<HTMLElement>("[data-slot=board-placeholder]");
       const r = slot?.getBoundingClientRect();
+      // A stack still whole, its move yet to show, has its grabbed card's share of the place.
+      let into: Box | undefined = r && !strip ? this.share(drag, r) : r;
       ghost.setAttribute("data-settling", "");
       if (strip) ghost.setAttribute("data-vanishing", "");
-      if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
+      if (into)
+        ghost.style.transform = `translate(${into.left}px, ${into.top}px)`;
       // In the same glide the copy takes the card's own size and shadow, so the card that
       // replaces it looks the same; its box, which shows there only under the pointer; and the
       // ticks the board shows now, which the app may have changed on the drop.
       copy?.removeAttribute("data-held");
       copy?.style.removeProperty("box-shadow");
-      under =
-        !drag.touch &&
-        !strip &&
-        r !== undefined &&
-        drag.x >= r.left &&
-        drag.x < r.right &&
-        drag.y >= r.top &&
-        drag.y < r.bottom;
-      if (!under) copy?.removeAttribute("data-hovered");
-      this.retick(drag);
+      const hover = (at: Box | undefined) => {
+        under =
+          !drag.touch &&
+          !strip &&
+          at !== undefined &&
+          drag.x >= at.left &&
+          drag.x < at.right &&
+          drag.y >= at.top &&
+          drag.y < at.bottom;
+        copy?.toggleAttribute("data-hovered", under);
+        this.retick(drag);
+      };
+      hover(into);
       // From here on the copy follows the ticks the app shows.
       drag.settling = true;
       // The place's dashed edge fades as the copy fills it, or it would show through the card's.
@@ -1014,7 +1040,7 @@ class Engine {
         r !== undefined &&
         transitionProperty !== "none" &&
         Number.parseFloat(transitionDuration) > 0;
-      if (!slides) return finish();
+      if (!slides) return whenShown(() => finish());
       const glides = () => ghost.getAnimations?.({ subtree: true }) ?? [];
       // Whether the last frame drew the copy short of where it lands.
       let short = false;
@@ -1026,6 +1052,11 @@ class Engine {
         clearTimeout(timer);
         cancelAnimationFrame(frame);
         ghost.removeEventListener("transitionend", done);
+        if (!this.landed(drag) && performance.now() < deadline) {
+          for (const each of glides())
+            if (Number.isFinite(timeLeft(each))) each.finish();
+          return whenShown(() => finish());
+        }
         if (!short) return finish();
         // A late frame skipped the glide's last, and the first past its end draws the card: the
         // copy stays over it there, drawn where it lands, and goes in the next, so the card
@@ -1037,6 +1068,9 @@ class Engine {
       };
       ghost.addEventListener("transitionend", done);
       timer = setTimeout(done, SETTLE_MS);
+      // A stack still whole is let down once the app shows its move; should the app have put
+      // the grabbed card elsewhere than the move said, the copy turns to where it is.
+      let whole = !strip && drag.ids.length > 1;
       // The glide ends between two frames, and its end is heard in the later, which draws the
       // card: the copy's last frame would stand a step short of it, the longer the glide the
       // farther. So the last frame before the end draws the copy where it lands, and the next
@@ -1045,6 +1079,26 @@ class Engine {
       let gap = Number.POSITIVE_INFINITY;
       const near = (now: number) => {
         if (!ghost.isConnected) return;
+        if (whole && this.landed(drag)) {
+          whole = false;
+          if (this.unfold(drag)) {
+            const at = this.root
+              ?.querySelector<HTMLElement>("[data-slot=board-placeholder]")
+              ?.getBoundingClientRect();
+            if (
+              at &&
+              into &&
+              (Math.abs(at.left - into.left) >= 0.5 ||
+                Math.abs(at.top - into.top) >= 0.5)
+            ) {
+              ghost.style.transform = `translate(${at.left}px, ${at.top}px)`;
+              clearTimeout(timer);
+              timer = setTimeout(done, SETTLE_MS);
+            }
+            into = at ?? into;
+            hover(into);
+          }
+        }
         if (then !== undefined) gap = Math.min(gap, now - then);
         then = now;
         const all = glides();
@@ -1070,6 +1124,29 @@ class Engine {
       };
       frame = requestAnimationFrame(near);
     });
+  }
+
+  /** Whether the board shows the move a drop handed over; a drop that handed none shows at once. */
+  private landed(drag: Drag) {
+    return !drag.handed || this.shown(drag.handed, this.rules.columns);
+  }
+
+  /**
+   * The grabbed card's share of `place`, a stack's place still whole: the move puts the stack
+   * there in the board's order, each card as tall as it was lifted.
+   */
+  private share(drag: Drag, place: Box): Box {
+    const i = drag.ids.indexOf(drag.id);
+    if (i < 1) return place;
+    const top = drag.heights
+      .slice(0, i)
+      .reduce((at, height) => at + height + drag.gap, place.top);
+    return {
+      left: place.left,
+      right: place.right,
+      top,
+      bottom: top + drag.single,
+    };
   }
 
   /**
@@ -1119,16 +1196,12 @@ class Engine {
    * open for the copy: they land in the order the app gives them, the grabbed one wherever that
    * puts it, and called off, each goes back to where it stood. A card between them that this
    * moves slides there. A move the app has yet to make shows nowhere, and leaves the place open
-   * whole.
+   * whole: false then.
    */
   private unfold(drag: Drag) {
-    if (drag.ids.length < 2) return;
-    const { columns } = this.rules;
-    const column = columns.find((each) => each.id === drag.to.column);
-    if (drag.moved && !drag.ids.every((id) => column?.items.includes(id)))
-      return;
-    const to = placeOf(columns, drag.id, [drag.id]);
-    if (!to) return;
+    if (drag.ids.length < 2 || !this.landed(drag)) return false;
+    const to = placeOf(this.rules.columns, drag.id, [drag.id]);
+    if (!to) return false;
     const landing = drag.ids.filter((id) => id !== drag.id);
     drag.ids = [drag.id];
     drag.to = to;
@@ -1137,6 +1210,7 @@ class Engine {
     flushSync(() =>
       this.rules.setDrag({ ids: drag.ids, height: drag.height, to, landing }),
     );
+    return true;
   }
 
   /**
@@ -2152,10 +2226,11 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // nav marks the place you are in; a ticked one takes the primary's edge. Held, the copy floats
 // as a menu does; let go, it eases back to the card's own look as it glides into place, its tick
 // too should the app clear it on the drop, and the other cards of a stack fade in where they
-// land in the same time. Under raymond a card is a raised face, and a ticked one the highlight,
-// as a picked icon in Explorer.
+// land in the same time. An app that shows the move late starts their fade late, and it runs on
+// past the drop's end, which the opacity among a card's own transitions lets it. Under raymond a
+// card is a raised face, and a ticked one the highlight, as a picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:transition-[box-shadow,background-color,border-color,opacity] data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a

@@ -446,9 +446,11 @@ describe("a Board stack's other cards, let down (UI-496)", () => {
     const starting = { starting: true };
     expect(cascaded(rules, landing, "opacity", starting)).toBe("0%");
     expect(cascaded(rules, card(), "opacity", starting)).toBeUndefined();
-    expect(cascaded(rules, landing, "transition-property")).toBe(
-      `${cascaded(rules, card(), "transition-property")},opacity`,
-    );
+    // A card's own list, which keeps the fade going once the drag lets the card go: an app that
+    // shows the move late starts it late (UI-498).
+    const own = cascaded(rules, card(), "transition-property");
+    expect(own?.split(",")).toContain("opacity");
+    expect(cascaded(rules, landing, "transition-property")).toBe(own);
     const holder = document.createElement("ul");
     holder.className = ghostClasses;
     holder.setAttribute("data-settling", "");

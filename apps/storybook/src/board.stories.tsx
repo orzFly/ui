@@ -148,10 +148,12 @@ const meta = {
     const [cleared, setCleared] = useState<unknown>(null);
     const update = argsUpdater(context);
     // Each column's colour, by its id, which a story names in its parameters: no arg of the
-    // board's carries it. So is how an app's own state takes a move.
-    const { colors, exact, clears } = context.parameters as {
+    // board's carries it. So are the ways an app's own store takes a move.
+    const { colors, exact, late, clears } = context.parameters as {
       colors?: Record<string, string>;
       exact?: boolean;
+      /** The store tells the board of a move in a task after it, on a timeout. */
+      late?: boolean;
       /** The app clears the ticks as it moves the cards. */
       clears?: boolean;
     };
@@ -162,7 +164,10 @@ const meta = {
         columns={columns}
         selected={cleared === args.selected ? NO_TICKS : args.selected}
         onMove={(move) => {
-          setColumns((now) => moveCards(now, move.ids, move.to));
+          const apply = () =>
+            setColumns((now) => moveCards(now, move.ids, move.to));
+          if (late) setTimeout(apply, 0);
+          else apply();
           if (clears) {
             setCleared(args.selected);
             update({ selected: [] });
@@ -410,6 +415,22 @@ export const FoldedLongColumns: Story = {
 export const SortedLongColumns: Story = {
   tags: ["edge", "!autodocs"],
   args: { columns: LONG.map((column) => ({ ...column, landsAt: 0 })) },
+};
+
+/**
+ * An app whose store tells the board of a move only in a task after it, as a query cache that
+ * notifies its subscribers on a timeout does: the cards are in their new column a frame or so
+ * after the drop. Two cards ticked; In review keeps its own order, the others are ordered by hand.
+ */
+export const LateMoves: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    columns: COLUMNS.map((column) =>
+      column.id === "review" ? { ...column, landsAt: 0 } : column,
+    ),
+    selected: ["pr-81", "pr-79"],
+  },
+  parameters: { late: true },
 };
 
 /** An app that clears the ticks as it moves the cards they marked. */
