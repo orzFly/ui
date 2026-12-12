@@ -464,6 +464,11 @@ class Engine {
     const menu = (e: Event) => {
       if (this.press?.touch) e.preventDefault();
     };
+    // The text a press on a card would select: WebKit goes on selecting under a drag that holds
+    // the pointer, from where the press began, and a finger held on a card picks a word. Turned
+    // down from the press on, as a selection begins before a drag is known.
+    const hold = (e: Event) => e.preventDefault();
+    const doc = win.document;
     const scroll = () => this.retarget();
     win.addEventListener("pointermove", move, true);
     win.addEventListener("pointerup", up, true);
@@ -479,6 +484,7 @@ class Engine {
     // `pointercancel` calls the drag off.
     origin?.addEventListener("touchmove", touchMove, { passive: false });
     win.addEventListener("contextmenu", menu, true);
+    doc.addEventListener("selectstart", hold, true);
     this.root?.addEventListener("scroll", scroll, true);
     const root = this.root;
     this.unlisten = () => {
@@ -489,12 +495,17 @@ class Engine {
       win.removeEventListener("touchmove", touchMove, true);
       origin?.removeEventListener("touchmove", touchMove);
       win.removeEventListener("contextmenu", menu, true);
+      doc.removeEventListener("selectstart", hold, true);
       root?.removeEventListener("scroll", scroll, true);
     };
   }
 
   private release() {
-    if (this.press?.timer) clearTimeout(this.press.timer);
+    const press = this.press;
+    if (press?.timer) clearTimeout(press.timer);
+    // Called off with the button still down, the pointer is the page's again at once.
+    if (press && this.root?.hasPointerCapture?.(press.pointerId))
+      this.root.releasePointerCapture(press.pointerId);
     this.press = undefined;
     this.unlisten?.();
     this.unlisten = undefined;
@@ -575,6 +586,17 @@ class Engine {
     this.drawn = own;
     root.ownerDocument.getSelection()?.removeAllRanges();
     root.setAttribute("data-dragging", "");
+    // The board takes the pointer until the release, so no card under it hovers, nor takes the
+    // cursor in Chromium and Firefox: the cards change nothing of their own as the drag starts and
+    // ends, where taking their pointer events off restyled each and everything in it. A wheel
+    // still scrolls what is under it. A finger hovers nothing, and holds its node anyway.
+    if (!press.touch) {
+      try {
+        root.setPointerCapture(press.pointerId);
+      } catch {
+        // An id no pointer of the browser's has, a made-up event's: the drag goes on uncaptured.
+      }
+    }
     this.swallowClick();
     this.place();
     this.first = this.layout();
@@ -1567,7 +1589,7 @@ const GHOST =
   "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
 
 const GHOST_COUNT =
-  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out group-data-settling/board-ghost:opacity-0 motion-reduce:transition-none raymond:rounded-none raymond:shadow-none raymond:transition-none";
+  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out [:where([data-slot=board-ghost])[data-settling]_&]:opacity-0 motion-reduce:transition-none raymond:rounded-none raymond:shadow-none raymond:transition-none";
 
 interface BoardContextValue {
   engine: Engine;
@@ -1728,8 +1750,16 @@ function Board({
         data-slot="board"
         data-selecting={selected.length > 0 ? "" : undefined}
         role="group"
+        // Its parts read the states it toggles under a drag (data-dragging, data-settling,
+        // data-selecting) as `[:where([data-slot=board])[data-…]_&]:`, never
+        // `group-data-…/board:`: Tailwind writes that `.part:is(… [data-…] *)`, from which
+        // Chromium cannot tell which elements the state styles, and each toggle restyled
+        // everything in the board. The copy's and a column's cards' states likewise. The grab
+        // cursor is set here alone, for the parts to inherit: set on each of them, it did too.
+        // Nothing the cards inherit changes under a drag (the engine captures the pointer
+        // instead), as a change there restyles every element of every card.
         className={cn(
-          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:select-none data-dragging:**:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
+          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
           className,
         )}
         onPointerDownCapture={
@@ -1902,13 +1932,13 @@ function BoardColumnFold() {
 // touch under raymond it is a pixel taller than the room a band leaves the header, and gives the
 // pixel back rather than push the cards down.
 const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 group-data-dragging/board:invisible group-data-dragging/board:pointer-events-none motion-reduce:transition-none raymond:transition-none";
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none raymond:transition-none";
 // Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
 // not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
 // translate would shrink the ::before to the button under the pointer and send the click that
 // ends the press to the header.
 const FOLD_SHUT =
-  "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none group-data-dragging/board:pointer-events-none";
+  "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none [:where([data-slot=board])[data-dragging]_&]:pointer-events-none";
 
 // Its text starts where a card's does: the lane's padding, the card's edge and its own. A lane's
 // band takes its height out of the header's, under every pointer, so the cards stay where they
@@ -2061,7 +2091,7 @@ function BoardPlaceholder({
       data-slot="board-placeholder"
       style={{ ...style, height: drag?.height ?? 0 }}
       className={cn(
-        "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out group-data-settling/board:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
+        "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
         className,
       )}
       {...props}
@@ -2102,7 +2132,7 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
     <li
       data-slot="board-column-empty"
       className={cn(
-        "px-1 py-2 text-muted-foreground text-ui-sm group-data-open/board-cards:hidden",
+        "px-1 py-2 text-muted-foreground text-ui-sm [:where([data-slot=board-cards])[data-open]_&]:hidden",
         className,
       )}
       {...props}
@@ -2242,7 +2272,7 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // past the drop's end, which the opacity among a card's own transitions lets it. Under raymond a
 // card is a raised face, and a ticked one the highlight, as a picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
@@ -2269,8 +2299,10 @@ function BoardCardLink({
           : "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
       }
       draggable={false}
+      // Under a drag, WebKit takes the cursor from what is under the pointer, not the board that
+      // holds it: the hit area, on its own, draws the board's.
       className={cn(
-        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] hover:underline group-data-lifted/board-card:no-underline",
+        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline group-data-lifted/board-card:no-underline",
         className,
       )}
       {...props}
@@ -2316,7 +2348,7 @@ function BoardCardSelect({
       // board marks it hovered and its holder selecting. Let go, its box goes as the copy
       // glides, where the card it lands as shows none, and shows the tick the card will.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-hovered/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selecting/board-ghost:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-settling/board-ghost:duration-150 group-data-settling/board-ghost:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-hovered/board-card:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,
       )}
     >

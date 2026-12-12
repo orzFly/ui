@@ -340,6 +340,8 @@ function boxIn(parent: Element, marks: readonly string[]) {
 function copyBox(marks: readonly string[], holder: readonly string[] = []) {
   const ul = document.createElement("ul");
   ul.className = ghostClasses;
+  // What the box reads the holder's states by (UI-505), as its classes are.
+  ul.setAttribute("data-slot", "board-ghost");
   for (const name of holder) ul.setAttribute(name, "");
   document.body.append(ul);
   return boxIn(ul, ["data-lifted", ...marks]);
@@ -349,6 +351,7 @@ function copyBox(marks: readonly string[], holder: readonly string[] = []) {
 function boardBox(marks: readonly string[], board: readonly string[] = []) {
   const div = document.createElement("div");
   div.className = boardClasses;
+  div.setAttribute("data-slot", "board");
   for (const name of board) div.setAttribute(name, "");
   document.body.append(div);
   return boxIn(div, marks);

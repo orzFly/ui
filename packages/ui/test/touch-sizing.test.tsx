@@ -688,7 +688,9 @@ describe("touch sizes", () => {
       for (const c of classesOf(button).filter((c) =>
         /(^|:)(opacity-0|invisible|hidden)$/.test(c),
       ))
-        expect(c).toMatch(/^(can-hover|group-data-dragging\/board):/);
+        expect(c).toMatch(
+          /^(can-hover|\[:where\(\[data-slot=board\]\)\[data-dragging\]_&\]):/,
+        );
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {

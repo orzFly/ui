@@ -642,6 +642,79 @@ describe("Board drag", () => {
   });
 });
 
+// Under a drag the board keeps the cards from hovering, and their text from being selected, by
+// holding the pointer and turning down `selectstart`: styles the cards inherit, pointer-events
+// and user-select, restyled every element of every card as a drag began and ended (UI-505).
+describe("Board drag, kept off the cards (UI-505)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+  });
+  afterEach(() => {
+    restore();
+    vi.useRealTimers();
+  });
+  const root = () => document.querySelector("[data-slot=board]") as HTMLElement;
+  /** Whether a selection starting in `el` now is turned down. */
+  const refused = (el: Element) => {
+    const event = new Event("selectstart", { bubbles: true, cancelable: true });
+    el.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  it("holds a mouse's pointer on the board from the lift to the release", async () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 102, 72);
+    expect(root().hasPointerCapture(1)).toBe(false);
+    await pointer("pointermove", 320, 120);
+    expect(root().hasPointerCapture(1)).toBe(true);
+    await pointer("pointerup", 320, 120);
+    expect(root().hasPointerCapture(1)).toBe(false);
+  });
+
+  it("lets the pointer go as Escape calls the drag off, the button still down", async () => {
+    render(<Example />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    await act(() => {
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+    expect(root().hasPointerCapture(1)).toBe(false);
+  });
+
+  it("leaves a finger's pointer with the node it came down on", () => {
+    vi.useFakeTimers();
+    render(<Example />);
+    fireEvent.pointerDown(screen.getByTestId("a"), {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: "touch",
+      clientX: 100,
+      clientY: 70,
+    });
+    act(() => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(true);
+    expect(root().hasPointerCapture(1)).toBe(false);
+  });
+
+  it("turns down a selection from a press on a card until the release, and no other", async () => {
+    render(<Example />);
+    expect(refused(link("b"))).toBe(false);
+    grab("a", 100, 70);
+    expect(refused(link("a"))).toBe(true);
+    await pointer("pointermove", 320, 120);
+    expect(refused(link("b"))).toBe(true);
+    await pointer("pointerup", 320, 120);
+    expect(refused(link("b"))).toBe(false);
+  });
+});
+
 /** Presses card `id` at a point, as a mouse does before it drags. */
 const grab = (id: string, x: number, y: number) =>
   fireEvent.pointerDown(screen.getByTestId(id), {
@@ -3038,7 +3111,10 @@ describe("Board folded columns (UI-486)", () => {
     );
     expect(
       classes.filter((c) => /(^|:)(opacity-0|invisible)$/.test(c)),
-    ).toEqual(["can-hover:opacity-0", "group-data-dragging/board:invisible"]);
+    ).toEqual([
+      "can-hover:opacity-0",
+      "[:where([data-slot=board])[data-dragging]_&]:invisible",
+    ]);
     expect(
       screen
         .getByTestId("todo")
