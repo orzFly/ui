@@ -429,7 +429,8 @@ export const ScrolledBehind: Story = {
         >
           <ModalPageBehind className="mx-auto w-full max-w-3xl flex-1">
             <Pane
-              purpose="toolbar"
+              purpose="banner"
+              edge="bottom"
               className="sticky top-(--viewport-top) z-10 flex items-center gap-2 px-4 py-2"
             >
               <span className="font-semibold text-ui">All tasks</span>
