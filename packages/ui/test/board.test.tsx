@@ -1131,6 +1131,9 @@ describe("Board copy's last frame (UI-497)", () => {
     expect(board.hasAttribute("data-dragging")).toBe(false);
     expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
     expect(ghost.isConnected).toBe(true);
+    // The next frame draws the card, the copy over it (UI-501); the one after, the card alone.
+    rest(16);
+    expect(ghost.isConnected).toBe(true);
     rest(16);
     expect(ghost.isConnected).toBe(false);
   });
@@ -1157,6 +1160,87 @@ describe("Board copy's last frame (UI-497)", () => {
     const calls = read.mock.calls.length;
     rest(64);
     expect(read.mock.calls.length).toBe(calls);
+  });
+
+  // A frame the page held up, the app rendering the move say, says nothing of when the next
+  // comes: judged by it, the copy landed with half its glide to go (UI-501).
+  describe("after a long frame (UI-501)", () => {
+    /**
+     * Takes the frames over from the fake clock: each `frame(ms)` comes `ms` after the last and
+     * runs what was asked for before it, after `heard`, which a frame dispatches first, as it
+     * does a transition's end.
+     */
+    function frames() {
+      let asked: { id: number; run: FrameRequestCallback }[] = [];
+      let ids = 0;
+      vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation(
+        (run) => {
+          asked.push({ id: ++ids, run });
+          return ids;
+        },
+      );
+      vi.spyOn(globalThis, "cancelAnimationFrame").mockImplementation((id) => {
+        asked = asked.filter((each) => each.id !== id);
+      });
+      return (ms: number, heard?: () => void) =>
+        act(() => {
+          vi.advanceTimersByTime(ms);
+          heard?.();
+          const now = performance.now();
+          const due = asked;
+          asked = [];
+          for (const each of due) each.run(now);
+        });
+    }
+
+    it("draws the copy where it lands only in the glide's last frame, though the frame after its first came late", async () => {
+      const frame = frames();
+      const { ghost, own, look, board } = await glide();
+      // The frame the glide starts in, then its first read, with no gap between frames yet.
+      frame(16);
+      frame(16);
+      // Held up 80ms: the glide has 38ms to go, more than a frame.
+      frame(80);
+      expect(own.finish).not.toHaveBeenCalled();
+      expect(look.finish).not.toHaveBeenCalled();
+      for (let i = 0; i < 6 && own.at === undefined; i++) frame(16);
+      const left = 150 - (own.at ?? 0);
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThanOrEqual(16 + 1);
+      expect(ghost.isConnected).toBe(true);
+      frame(16);
+      expect(board.hasAttribute("data-dragging")).toBe(false);
+      expect(ghost.isConnected).toBe(false);
+    });
+
+    it("still judges by a quicker display's frames", async () => {
+      const frame = frames();
+      const { own } = await glide();
+      frame(8);
+      frame(8);
+      frame(80);
+      for (let i = 0; i < 12 && own.at === undefined; i++) frame(8);
+      const left = 150 - (own.at ?? 0);
+      expect(left).toBeGreaterThan(0);
+      expect(left).toBeLessThanOrEqual(8 + 1);
+    });
+
+    it("draws the copy over the card in the frame its end is heard in, and the card alone in the next", async () => {
+      const frame = frames();
+      const { ghost, own, board } = await glide();
+      frame(16);
+      frame(16);
+      frame(16);
+      expect(own.finish).not.toHaveBeenCalled();
+      // Held up past the glide's end: the next frame dispatches the end before its callbacks.
+      frame(150, () => ghost.dispatchEvent(new Event("transitionend")));
+      expect(own.finish).toHaveBeenCalledOnce();
+      expect(board.hasAttribute("data-dragging")).toBe(false);
+      expect(screen.getByTestId("a").hasAttribute("data-dragging")).toBe(false);
+      expect(ghost.isConnected).toBe(true);
+      frame(16);
+      expect(ghost.isConnected).toBe(false);
+    });
   });
 });
 

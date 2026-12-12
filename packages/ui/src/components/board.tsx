@@ -117,6 +117,12 @@ const COLUMN_DWELL_MS = 250;
 const SETTLE_MS = 200;
 /** Room for the frames' clock to wobble, judging whether a glide ends before the next frame. */
 const FRAME_SLACK_MS = 1;
+/**
+ * The longest gap between frames taken to say when the next comes, a 60Hz display's. A longer
+ * gap is a frame the page held up, as when the app renders the move, and judged by it the copy
+ * would land with much of its glide still to go.
+ */
+const FRAME_MS = 1000 / 60;
 
 // The box's room around it as well as the box: a press there sweeps, never drags.
 const NO_DRAG =
@@ -1064,7 +1070,11 @@ class Engine {
         for (const each of glides())
           if (Number.isFinite(timeLeft(each))) each.finish();
         finish(true);
-        requestAnimationFrame(() => ghost.remove());
+        // The end is heard in a frame before its callbacks run, so a frame asked for here can be
+        // the one that draws the card: the copy goes in the frame after that one.
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => ghost.remove()),
+        );
       };
       ghost.addEventListener("transitionend", done);
       timer = setTimeout(done, SETTLE_MS);
@@ -1074,7 +1084,8 @@ class Engine {
       // The glide ends between two frames, and its end is heard in the later, which draws the
       // card: the copy's last frame would stand a step short of it, the longer the glide the
       // farther. So the last frame before the end draws the copy where it lands, and the next
-      // the card, judging when the next comes by the quickest gap between frames so far.
+      // the card, judging when the next comes by the quickest gap between frames so far, a
+      // 60Hz frame at most.
       let then: number | undefined;
       let gap = Number.POSITIVE_INFINITY;
       const near = (now: number) => {
@@ -1111,7 +1122,8 @@ class Engine {
             Number.isFinite(Number(effect.getComputedTiming().endTime))
           );
         });
-        const due = (each: Animation) => timeLeft(each) <= gap + FRAME_SLACK_MS;
+        const next = Math.min(gap, FRAME_MS) + FRAME_SLACK_MS;
+        const due = (each: Animation) => timeLeft(each) <= next;
         short = own.some((each) => timeLeft(each) > 0);
         if (!short || gap === Number.POSITIVE_INFINITY || !own.every(due)) {
           frame = requestAnimationFrame(near);
