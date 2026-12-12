@@ -66,7 +66,10 @@ async function draw() {
 
 describe("gallery", () => {
   /** Pages with a face that get no tile, each with the reason. */
-  const GALLERY_EXEMPT: Record<string, string> = {};
+  const GALLERY_EXEMPT: Record<string, string> = {
+    "ui/Primitives/ModalPage":
+      "it holds the app still and hands the page in it the window to scroll, which a tile, a box of its own on the sheet, has no part of",
+  };
 
   // A path, not a URL: happy-dom's URL will not read a file: one.
   const STORIES = join(import.meta.dirname, "../../storybook/src");

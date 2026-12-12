@@ -190,6 +190,8 @@ const INTERNAL = {
   dialogContent: ["dialog.tsx", "slot:dialog-content"],
   dialogOverlay: ["dialog.tsx", "overlayClasses"],
   sheetContent: ["sheet.tsx", "slot:sheet-content"],
+  modalPage: ["modal-page.tsx", "slot:modal-page"],
+  modalPageScrim: ["modal-page.tsx", "slot:modal-page-scrim"],
   popoverContent: ["popover.tsx", "FLOATING_POPOVER"],
   tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
   hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
