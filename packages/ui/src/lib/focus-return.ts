@@ -14,7 +14,7 @@ export interface MenuReturn {
 // Keyed by the overlay's content element, which Radix dispatches both
 // autofocus events on, so the pair needs no state in the component.
 const openers = new WeakMap<
-  EventTarget,
+  Node,
   { opener: HTMLElement; menus: MenuReturn[] }
 >();
 
@@ -100,29 +100,69 @@ function openerIn(owner: Document, content: Node): Element | null {
 }
 
 /**
+ * Notes what opened the overlay whose content is `content`, before the
+ * overlay takes the focus; `returnFocusFrom` hands it back. The pair
+ * `rememberOpener` and `returnToOpener` call for a Radix overlay, given its
+ * content by its autofocus events; called directly by an overlay that has no
+ * such events (`ModalPage`).
+ */
+export function noteOpener(content: Node): void {
+  // The overlay's own document, not this one: an overlay portalled into
+  // another window (Picture-in-Picture, UI-231) was opened from there, while
+  // this document names what last had the focus in this window, so returning
+  // to that on close took the focus out of the window in use. That window's
+  // elements are of its realm, which this realm's HTMLElement rejects.
+  const owner = content.ownerDocument ?? document;
+  // Another window's presses are watched from its first overlay on.
+  watchPresses(owner);
+  const opener = openerIn(owner, content);
+  const view = owner.defaultView ?? window;
+  if (opener instanceof view.HTMLElement)
+    openers.set(content, { opener, menus: menusAround(opener) });
+}
+
+/**
+ * Hands the focus back to what `noteOpener` noted for `content`, or, when
+ * that was a menu's item gone with its menu, as the menu's closing would
+ * have. True when the focus went somewhere; false when what opened it has
+ * left the page with nothing to stand in for it. The note is used up either
+ * way.
+ */
+export function returnFocusFrom(content: Node): boolean {
+  const noted = openers.get(content);
+  openers.delete(content);
+  if (noted === undefined) return false;
+  if (noted.opener.isConnected) {
+    // A bare focus() scrolls the opener into view under the scroll-padding
+    // useScrollInsets writes, as PopoverContent explains (T-388).
+    noted.opener.focus({ preventScroll: true });
+    return true;
+  }
+  // A menu's item, gone with its menu: the menu hands the focus back, or,
+  // its trigger gone too, the menu it stood in.
+  const owner = content.ownerDocument ?? document;
+  for (const menu of noted.menus) {
+    const before = owner.activeElement;
+    menu.restore();
+    const now = owner.activeElement;
+    if (now !== null && now !== before && now !== owner.body) return true;
+  }
+  return false;
+}
+
+/**
  * For a modal overlay's `onOpenAutoFocus`: notes what opened it, before the
  * overlay takes the focus. Radix reads the focus too, but on close hands it
  * only to a `Trigger`, so an overlay opened by `open` alone — a row that
  * opens a viewer, a confirm before a delete — dropped it on `<body>`
  * (UI-183). Call it first, before a caller's own handler moves the focus
  * inside to pick the first one: what it reads then is inside, and gone on
- * close.
+ * close. `noteOpener` with the event's content.
  */
 export function rememberOpener(event: Event): void {
   const content = event.currentTarget;
   if (content === null) return;
-  // The overlay's own document, not this one: an overlay portalled into
-  // another window (Picture-in-Picture, UI-231) was opened from there, while
-  // this document names what last had the focus in this window, so returning
-  // to that on close took the focus out of the window in use. That window's
-  // elements are of its realm, which this realm's HTMLElement rejects.
-  const owner = (content as Node).ownerDocument ?? document;
-  // Another window's presses are watched from its first overlay on.
-  watchPresses(owner);
-  const opener = openerIn(owner, content as Node);
-  const view = owner.defaultView ?? window;
-  if (opener instanceof view.HTMLElement)
-    openers.set(content, { opener, menus: menusAround(opener) });
+  noteOpener(content as Node);
 }
 
 /**
@@ -130,31 +170,15 @@ export function rememberOpener(event: Event): void {
  * `rememberOpener` noted, or, when that was a menu's item gone with its
  * menu, hands it back as the menu's closing would have. One that has left
  * the page with nothing to stand in for it falls through to Radix, which
- * focuses the `Trigger` if there is one.
+ * focuses the `Trigger` if there is one. `returnFocusFrom` with the event's
+ * content, unless a handler before it prevented the event.
  */
 export function returnToOpener(event: Event): void {
   const content = event.currentTarget;
   if (content === null) return;
-  const noted = openers.get(content);
-  openers.delete(content);
-  if (event.defaultPrevented || noted === undefined) return;
-  if (noted.opener.isConnected) {
-    event.preventDefault();
-    // A bare focus() scrolls the opener into view under the scroll-padding
-    // useScrollInsets writes, as PopoverContent explains (T-388).
-    noted.opener.focus({ preventScroll: true });
+  if (event.defaultPrevented) {
+    openers.delete(content as Node);
     return;
   }
-  // A menu's item, gone with its menu: the menu hands the focus back, or,
-  // its trigger gone too, the menu it stood in.
-  const owner = (content as Node).ownerDocument ?? document;
-  for (const menu of noted.menus) {
-    const before = owner.activeElement;
-    menu.restore();
-    const now = owner.activeElement;
-    if (now !== null && now !== before && now !== owner.body) {
-      event.preventDefault();
-      return;
-    }
-  }
+  if (returnFocusFrom(content as Node)) event.preventDefault();
 }
