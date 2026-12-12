@@ -291,7 +291,7 @@ describe("a Board card's copy (UI-492)", () => {
       const settling = card("data-lifted", ...marks);
       expect(look(settling)).toEqual(look(card(...marks)));
       expect(cascaded(rules, settling, "transition-property")).toBe(
-        "scale,box-shadow",
+        "scale,box-shadow,border-color",
       );
     },
   );
@@ -400,6 +400,41 @@ describe("a Board card's box, landed under the pointer (UI-493)", () => {
     expect(shown(boardBox([]))).toBe("0%");
     expect(shown(boardBox(["data-hovered"]))).toBe("100%");
     expect(shown(boardBox([], ["data-selecting"]))).toBe("100%");
+  });
+});
+
+// The board takes a tick the app took off on the drop off the copy as it glides (UI-500): its
+// ring is a shadow, its edge a colour, and both ease off in the glide's time.
+describe("a Board card's copy, its tick taken off as it glides (UI-500)", () => {
+  it("eases its ticked edge and ring to the card's own, in the time the copy glides", () => {
+    const ticked = card("data-lifted", "data-selected");
+    const plain = card("data-lifted");
+    expect(look(ticked).ring).not.toBe(look(plain).ring);
+    // Its edge is the primary's, a colour of the theme's this build leaves out.
+    expect(classes.split(/\s+/)).toContain("data-selected:border-primary");
+    for (const el of [ticked, plain])
+      expect(cascaded(rules, el, "transition-property")?.split(",")).toEqual(
+        expect.arrayContaining(["box-shadow", "border-color"]),
+      );
+    const holder = document.createElement("ul");
+    holder.className = ghostClasses;
+    holder.setAttribute("data-settling", "");
+    document.body.append(holder);
+    for (const property of [
+      "transition-duration",
+      "transition-timing-function",
+    ]) {
+      const glide = cascaded(boxRules, holder, property);
+      expect(glide, property).toBeDefined();
+      expect(cascaded(rules, plain, property), property).toBe(glide);
+    }
+  });
+
+  it("is there at once under reduced motion and raymond, as the copy is", () => {
+    for (const looks of [{ reduce: true }, { raymond: true }])
+      expect(
+        cascaded(rules, card("data-lifted"), "transition-property", looks),
+      ).toBe("none");
   });
 });
 

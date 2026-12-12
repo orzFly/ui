@@ -174,6 +174,8 @@ interface Drag {
   single: number;
   /** Whether the drop handed a move over, which the board then shows once the app makes it. */
   moved?: boolean;
+  /** Set once the copy is let go, to glide into place. */
+  settling?: boolean;
   /** The card's name as it was lifted, which a column that draws only some may then drop. */
   name: string;
   frame?: number;
@@ -987,7 +989,8 @@ class Engine {
       if (strip) ghost.setAttribute("data-vanishing", "");
       if (r) ghost.style.transform = `translate(${r.left}px, ${r.top}px)`;
       // In the same glide the copy takes the card's own size and shadow, so the card that
-      // replaces it looks the same; and its box, which shows there only under the pointer.
+      // replaces it looks the same; its box, which shows there only under the pointer; and the
+      // ticks the board shows now, which the app may have changed on the drop.
       copy?.removeAttribute("data-held");
       copy?.style.removeProperty("box-shadow");
       under =
@@ -999,6 +1002,9 @@ class Engine {
         drag.y >= r.top &&
         drag.y < r.bottom;
       if (!under) copy?.removeAttribute("data-hovered");
+      this.retick(drag);
+      // From here on the copy follows the ticks the app shows.
+      drag.settling = true;
       // The place's dashed edge fades as the copy fills it, or it would show through the card's.
       this.root?.setAttribute("data-settling", "");
       // Under reduced motion and raymond the duration stays and the eased properties go.
@@ -1064,6 +1070,48 @@ class Engine {
       };
       frame = requestAnimationFrame(near);
     });
+  }
+
+  /**
+   * Gives a drag's copy the ticks the board shows now, which the app may have changed since the
+   * lift, clearing them as it moves the cards, say: let go, the copy eases them off as it eases
+   * off its lift. A box the card it lands as will show shows that card's tick; one that goes in
+   * the glide keeps the copy's, and fades with it.
+   */
+  private retick(drag: Drag) {
+    const { ghost } = drag;
+    const copy = ghost.firstElementChild;
+    const { selected } = this.rules;
+    ghost.toggleAttribute("data-selecting", selected.length > 0);
+    if (!copy) return;
+    const on = selected.includes(drag.id);
+    copy.toggleAttribute("data-selected", on);
+    const check = copy.querySelector(
+      "[data-slot=board-card-select] [role=checkbox]",
+    );
+    const shows =
+      drag.touch || selected.length > 0 || copy.hasAttribute("data-hovered");
+    if (
+      !shows ||
+      !check ||
+      (check.getAttribute("data-state") === "checked") === on
+    )
+      return;
+    check.setAttribute("data-state", on ? "checked" : "unchecked");
+    check.setAttribute("aria-checked", String(on));
+    const mark = "[data-slot=checkbox-indicator]";
+    if (!on) check.querySelector(mark)?.remove();
+    else {
+      // The card's own, which the board draws hidden while it is lifted.
+      const own = this.cards.get(drag.id)?.el.querySelector(mark);
+      if (own) check.append(own.cloneNode(true));
+    }
+  }
+
+  /** The board's rules changed: a copy gliding into place takes on the ticks shown now. */
+  ruled() {
+    const drag = this.drag;
+    if (drag?.settling) this.retick(drag);
   }
 
   /**
@@ -1530,6 +1578,7 @@ function Board({
       setCarry,
       setLanded,
     };
+    engine.ruled();
   });
 
   // After the render that moved the open place, before it is painted.
@@ -2101,11 +2150,12 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // The card stands in its lane as a module stands on the ground: the hairline and the surface
 // shadow, lifted a step on hover. The one whose details are open takes the primary's tint, as a
 // nav marks the place you are in; a ticked one takes the primary's edge. Held, the copy floats
-// as a menu does; let go, it eases back to the card's own look as it glides into place, and the
-// other cards of a stack fade in where they land in the same time. Under raymond a card is a
-// raised face, and a ticked one the highlight, as a picked icon in Explorer.
+// as a menu does; let go, it eases back to the card's own look as it glides into place, its tick
+// too should the app clear it on the drop, and the other cards of a stack fade in where they
+// land in the same time. Under raymond a card is a raised face, and a ticked one the highlight,
+// as a picked icon in Explorer.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:transition-[box-shadow,background-color,border-color,opacity] data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden group-data-dragging/board:pointer-events-none gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:transition-[box-shadow,background-color,border-color,opacity] data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
@@ -2177,7 +2227,7 @@ function BoardCardSelect({
       // apart. None above: the box stays on the title's first line, and the link it overlaps
       // there covers the whole card. A drag's copy stands out of the board, under no hover: the
       // board marks it hovered and its holder selecting. Let go, its box goes as the copy
-      // glides, where the card it lands as shows none.
+      // glides, where the card it lands as shows none, and shows the tick the card will.
       className={cn(
         "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-hovered/board-card:opacity-100 group-data-selecting/board:opacity-100 group-data-selecting/board-ghost:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] group-data-settling/board-ghost:duration-150 group-data-settling/board-ghost:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,

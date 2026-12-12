@@ -55,6 +55,7 @@ function Example({
   start = START,
   onMove,
   apply = true,
+  clears,
   landsAt,
   count,
   drawn,
@@ -78,6 +79,8 @@ function Example({
   onMove?: (move: BoardMove) => void;
   /** Without it a move the board hands over changes nothing, as one the app turns down. */
   apply?: boolean;
+  /** Clears the ticks as a move is handed over, or that many ms after. */
+  clears?: true | number;
   /** The columns that keep their own order, by id: where cards moved into each land. */
   landsAt?: Record<string, BoardColumnPlaces["landsAt"]>;
   /** How many cards a column holds in all, by id. */
@@ -148,6 +151,9 @@ function Example({
       onMove={(each) => {
         onMove?.(each);
         if (apply) move(each);
+        if (clears === true) setSelected([]);
+        else if (clears !== undefined)
+          setTimeout(() => setSelected([]), clears);
       }}
     >
       {columns.map((column) => (
@@ -1527,6 +1533,103 @@ describe("Board stack, let down (UI-496)", () => {
     rest(20);
     expect(document.querySelector("[data-landing]")).toBeNull();
     expect(copy.style.transform).toBe("translate(212px, 98px)");
+  });
+});
+
+// The copy is cloned from the card as it was lifted, ticks and all. An app may clear the ticks
+// as it moves the cards: as the copy glides, it takes on the ticks the board shows by then, so
+// its ring, edge and box ease off with its shadow, and its box shows the card's own tick
+// (UI-500). Which looks the attributes draw is board-copy-look.test.tsx's.
+describe("Board copy's ticks, let go (UI-500)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /** Lifts ticked a over Doing: the copy's holder, the copy and the copy's box to tick. */
+  async function lift(props: Parameters<typeof Example>[0] = {}) {
+    render(<Example initialSelected={["a", "b"]} {...props} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    const check = copy?.querySelector<HTMLElement>("[role=checkbox]");
+    if (!ghost || !copy || !check) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    expect(ghost.hasAttribute("data-selecting")).toBe(true);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    expect(check.getAttribute("data-state")).toBe("checked");
+    return { ghost, copy, check };
+  }
+  const unticked = (check: HTMLElement) => ({
+    state: check.getAttribute("data-state"),
+    checked: check.getAttribute("aria-checked"),
+    mark: check.querySelector("[data-slot=checkbox-indicator]") !== null,
+  });
+
+  it("takes the ticks off the copy as it glides, where the app clears them on the drop", async () => {
+    // Let go where a lands, under the pointer: its box stays, and shows the card's tick.
+    const { ghost, copy, check } = await lift({ clears: true });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(ghost.hasAttribute("data-settling")).toBe(true);
+    expect(copy.hasAttribute("data-hovered")).toBe(true);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(unticked(check)).toEqual({
+      state: "unchecked",
+      checked: "false",
+      mark: false,
+    });
+  });
+
+  it("leaves the tick in a box that goes in the glide, which fades with it", async () => {
+    // Doing keeps its own order: a lands at its top, off the pointer, and shows no box.
+    const { ghost, copy, check } = await lift({
+      clears: true,
+      landsAt: { doing: 0 },
+    });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy.hasAttribute("data-hovered")).toBe(false);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(check.getAttribute("data-state")).toBe("checked");
+  });
+
+  it("keeps them where the app keeps the ticks", async () => {
+    const { ghost, copy, check } = await lift();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(ghost.hasAttribute("data-selecting")).toBe(true);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    expect(check.getAttribute("data-state")).toBe("checked");
+  });
+
+  it("takes them off later in the glide, where the app clears the ticks a task after the drop", async () => {
+    const { ghost, copy, check } = await lift({ clears: 30 });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    rest(20);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(check.getAttribute("data-state")).toBe("unchecked");
   });
 });
 
