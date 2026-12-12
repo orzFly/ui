@@ -1,15 +1,17 @@
 import { fireEvent, render } from "@testing-library/react";
-import { createElement, StrictMode, useRef } from "react";
+import { createElement, type RefObject, StrictMode, useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   blockFor,
   holdRevealed,
   isHoldingTarget,
   landAtBottom,
+  releaseHold,
   restingScrollY,
   usableViewport,
   useScrollInsets,
 } from "../src/hooks/scroll-insets.ts";
+import { VIEWPORT_CHROME_EVENT } from "../src/hooks/viewport-chrome.ts";
 import { FakeResizeObserver, resizePage } from "./fake-resize-observer.ts";
 
 // Overlays measured on a 1280×800 screen: app header 57, floating title bar
@@ -342,6 +344,94 @@ describe("useScrollInsets (T-299)", () => {
   });
 });
 
+/** A page with a bar of its own over the top, and the app's header when it is given one. */
+function Page({
+  h,
+  header,
+  covered = false,
+}: {
+  h: string;
+  header?: RefObject<HTMLElement | null>;
+  covered?: boolean;
+}) {
+  const bar = useRef<HTMLDivElement>(null);
+  useScrollInsets({ top: header ? [header, bar] : [bar] });
+  return createElement(
+    "div",
+    { inert: covered, "data-testid": `page-${h}` },
+    createElement("div", { ref: bar, "data-h": h }),
+  );
+}
+
+/** Two pages under one header, as a collection and the item a ModalPage opens over it. */
+function TwoPages({ covered = false }: { covered?: boolean }) {
+  const header = useRef<HTMLElement>(null);
+  return createElement(
+    "div",
+    null,
+    createElement("header", { ref: header, "data-h": "57" }),
+    createElement(Page, { h: "40", header, covered }),
+    createElement(Page, { h: "30", header }),
+  );
+}
+
+describe("useScrollInsets on several pages at once (UI-502)", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("sums every page's overlays", () => {
+    stubHeights();
+    render(
+      createElement(
+        "div",
+        null,
+        createElement(Page, { h: "40" }),
+        createElement(Page, { h: "30" }),
+      ),
+    );
+    expect(insets()).toEqual({ top: "78px", bottom: "0px" });
+  });
+
+  it("counts an overlay both pages declare once", () => {
+    stubHeights();
+    render(createElement(TwoPages));
+    // 8 + the header 57 + each page's bar.
+    expect(insets()).toEqual({ top: "135px", bottom: "0px" });
+  });
+
+  it("leaves out what stands over an inert page until it comes back", () => {
+    stubHeights();
+    const view = render(createElement(TwoPages, { covered: true }));
+    expect(insets()).toEqual({ top: "95px", bottom: "0px" });
+
+    // What ModalPage does as it closes: the page behind it is live again,
+    // and the measure is asked for.
+    view.getByTestId("page-40").removeAttribute("inert");
+    window.dispatchEvent(new Event(VIEWPORT_CHROME_EVENT));
+    expect(insets()).toEqual({ top: "135px", bottom: "0px" });
+  });
+
+  it("keeps the others' padding as one page unmounts, and takes it off with the last", () => {
+    stubHeights();
+    const both = (one: boolean) =>
+      createElement(
+        "div",
+        null,
+        one ? createElement(Page, { key: "a", h: "40" }) : null,
+        createElement(Page, { key: "b", h: "30" }),
+      );
+    const view = render(both(true));
+    expect(insets()).toEqual({ top: "78px", bottom: "0px" });
+
+    view.rerender(both(false));
+    expect(insets()).toEqual({ top: "38px", bottom: "0px" });
+
+    view.unmount();
+    expect(insets()).toEqual({ top: "", bottom: "" });
+  });
+});
+
 describe("one hold per page", () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -406,6 +496,20 @@ describe("one hold per page", () => {
     vi.spyOn(root, "clientHeight", "get").mockReturnValue(714);
     landAtBottom()();
     expect(to).toHaveBeenCalledWith(0, 4286);
+  });
+
+  it("lets go of the hold when asked to, before the window goes to something else", () => {
+    vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+    holdRevealed(target("anchor"), document.body);
+    const [observer] = FakeResizeObserver.instances;
+    expect(isHoldingTarget()).toBe(true);
+    expect(observer?.observed).toEqual([document.body]);
+
+    releaseHold();
+    expect(isHoldingTarget()).toBe(false);
+    expect(observer?.observed).toEqual([]);
+    // Nothing held: nothing to do.
+    releaseHold();
   });
 
   it("lets go of a target that has left the document", () => {

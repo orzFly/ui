@@ -143,6 +143,16 @@ export function isHoldingTarget(): boolean {
 }
 
 /**
+ * Let go of the page's hold, if there is one, before handing the window to
+ * something else, as `ModalPage` does as it opens and closes: the hold would
+ * put the window back on its own target the next time its page resized,
+ * under whatever had the window by then.
+ */
+export function releaseHold(): void {
+  held?.release();
+}
+
+/**
  * Run `place` again every time `container` resizes, until the reader's first
  * input. Returns the release, for when the landing stops mattering first.
  *
@@ -235,6 +245,155 @@ export type ScrollInsetSources = {
   bottom?: ReadonlyArray<RefObject<HTMLElement | null>>;
 };
 
+type InsetEntry = {
+  top: ReadonlyArray<RefObject<HTMLElement | null>>;
+  bottom: ReadonlyArray<RefObject<HTMLElement | null>>;
+};
+
+/**
+ * Every mounted `useScrollInsets`'s overlays, measured and written as one.
+ * `scroll-padding` is a single value on `<html>`, and two pages can be on
+ * screen at once, a collection under a `ModalPage` and the item open over
+ * it: each writing its own, whichever measured last won, and the first to
+ * unmount took the other's padding off with its own.
+ */
+const entries = new Set<InsetEntry>();
+let remeasure: () => void = () => {};
+let uninstall: (() => void) | null = null;
+
+function install(): () => void {
+  const root = document.documentElement;
+  const observed = new Set<Element>();
+  let observer: ResizeObserver | null = null;
+  let pressed: Node | null = null;
+  let last = "";
+
+  const watch = (el: Element) => {
+    if (observed.has(el)) return;
+    observed.add(el);
+    observer?.observe(el);
+  };
+  const measure = () => {
+    // A caret inside a sticky overlay always sits within that overlay's own
+    // inset, and Chrome's caret reveal honours scroll-padding: it scrolled
+    // the page on every typed character, the overlay riding along, so the
+    // caret was never "revealed". Every engine's drag-select autoscroll
+    // honours it too: a drag begun on an overlay's own text keeps the
+    // pointer in that inset, and the page ran to one end of the document.
+    // Nothing inside an overlay can be hidden behind it, so the one holding
+    // focus or the press under way stops counting.
+    const focused = document.activeElement;
+    const extent = (el: HTMLElement) =>
+      (focused !== null && el.contains(focused)) ||
+      (pressed !== null && el.contains(pressed))
+        ? 0
+        : el.getBoundingClientRect().height;
+    // An overlay two pages both declare, a shared header, covers once.
+    const counted = new Set<HTMLElement>();
+    const cover = (edge: "top" | "bottom") => {
+      let total = 0;
+      for (const entry of entries) {
+        for (const ref of entry[edge]) {
+          const el = ref.current;
+          if (el === null || counted.has(el)) continue;
+          counted.add(el);
+          watch(el);
+          // The page a ModalPage holds still behind it is inert, and what
+          // stands over that page covers nothing the window scrolls.
+          if (el.closest("[inert]") === null) total += extent(el);
+        }
+      }
+      return total;
+    };
+    const overlays = cover("top");
+    let bottomInset = cover("bottom");
+    // A keyboard covers the layout viewport's bottom and can pan its top
+    // out of view; sticky edges follow it, and so must the padding, or a
+    // reveal would centre its target behind the keyboard. A header
+    // useAutoHideHeader has slid partly away covers that much less.
+    const edges = visualViewportInsets();
+    const slid = pixelsOf(root.style.getPropertyValue("--header-hide"));
+    const topInset = BREATHING_ROOM + edges.top + Math.max(0, overlays - slid);
+    bottomInset += edges.bottom;
+    // It measures on every scroll of the visual viewport: a write of the
+    // same padding would have the page's style worked out again for
+    // nothing, all through the scroll. Written again where anything else
+    // took it off.
+    const next = `${topInset}/${bottomInset}`;
+    if (next === last && root.style.scrollPaddingTop !== "") return;
+    last = next;
+    root.style.scrollPaddingTop = `${topInset}px`;
+    root.style.scrollPaddingBottom = `${bottomInset}px`;
+  };
+  // Not a finger: iOS drags a selection handle with one touch pointerdown
+  // and sends no pointerup or pointercancel after it, which would leave the
+  // overlay uncounted until the next press. Nor a press of another button:
+  // its context menu may keep the pointerup from the page.
+  const press = (event: PointerEvent) => {
+    if (event.pointerType === "touch" || event.button !== 0) return;
+    pressed = event.target instanceof Node ? event.target : null;
+    measure();
+  };
+  const release = () => {
+    if (pressed === null) return;
+    pressed = null;
+    measure();
+  };
+
+  observer =
+    typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+  remeasure = measure;
+  measure();
+  window.addEventListener("resize", measure);
+  window.addEventListener(VIEWPORT_CHROME_EVENT, measure);
+  // A keyboard opening resizes only the visual viewport, never the window.
+  const vv = window.visualViewport;
+  vv?.addEventListener("resize", measure);
+  vv?.addEventListener("scroll", measure);
+  document.addEventListener("focusin", measure);
+  document.addEventListener("focusout", measure);
+  const pointer = { capture: true, passive: true };
+  window.addEventListener("pointerdown", press, pointer);
+  window.addEventListener("pointerup", release, pointer);
+  window.addEventListener("pointercancel", release, pointer);
+  // A press held while the window loses focus (switching apps, a native
+  // dialog) ends with its pointerup delivered elsewhere, and until the next
+  // press any reveal could park its target behind the overlay.
+  window.addEventListener("blur", release);
+  return () => {
+    window.removeEventListener("resize", measure);
+    window.removeEventListener(VIEWPORT_CHROME_EVENT, measure);
+    vv?.removeEventListener("resize", measure);
+    vv?.removeEventListener("scroll", measure);
+    document.removeEventListener("focusin", measure);
+    document.removeEventListener("focusout", measure);
+    window.removeEventListener("pointerdown", press, true);
+    window.removeEventListener("pointerup", release, true);
+    window.removeEventListener("pointercancel", release, true);
+    window.removeEventListener("blur", release);
+    observer?.disconnect();
+    remeasure = () => {};
+    root.style.removeProperty("scroll-padding-top");
+    root.style.removeProperty("scroll-padding-bottom");
+  };
+}
+
+/** Counts `entry` until the returned function is called; the last one out takes the padding off. */
+function register(entry: InsetEntry): () => void {
+  entries.add(entry);
+  if (uninstall === null) uninstall = install();
+  else remeasure();
+  return () => {
+    entries.delete(entry);
+    if (entries.size > 0) {
+      remeasure();
+      return;
+    }
+    uninstall?.();
+    uninstall = null;
+  };
+}
+
 /**
  * Declare this page's overlays, so every `scrollIntoView` on it lands clear of
  * them.
@@ -251,131 +410,25 @@ export type ScrollInsetSources = {
  * No overlay is added implicitly: a fixed header is one more ref in `top`.
  * What an on-screen keyboard covers is counted on its own, from the visual
  * viewport. The landing flash is `.anchor-flash` from `@orz/ui/styles.css`.
+ *
+ * Any number may be mounted at once, each page declaring its own: the padding
+ * sums what all of them declare, an element declared twice counted once, and
+ * one inside an `inert` part (the page a `ModalPage` covers) not at all.
  */
 export function useScrollInsets({
   top = [],
   bottom = [],
 }: ScrollInsetSources): void {
-  const sources = useRef({ top, bottom });
-  const remeasure = useRef<() => void>(() => {});
+  const entry = useRef<InsetEntry>({ top, bottom });
 
-  useLayoutEffect(() => {
-    const root = document.documentElement;
-    const observed = new Set<Element>();
-    let observer: ResizeObserver | null = null;
-    let pressed: Node | null = null;
-    let last = "";
-
-    const watch = (el: Element) => {
-      if (observed.has(el)) return;
-      observed.add(el);
-      observer?.observe(el);
-    };
-    const measure = () => {
-      // A caret inside a sticky overlay always sits within that overlay's own
-      // inset, and Chrome's caret reveal honours scroll-padding: it scrolled
-      // the page on every typed character, the overlay riding along, so the
-      // caret was never "revealed". Every engine's drag-select autoscroll
-      // honours it too: a drag begun on an overlay's own text keeps the
-      // pointer in that inset, and the page ran to one end of the document.
-      // Nothing inside an overlay can be hidden behind it, so the one holding
-      // focus or the press under way stops counting.
-      const focused = document.activeElement;
-      const extent = (el: HTMLElement) =>
-        (focused !== null && el.contains(focused)) ||
-        (pressed !== null && el.contains(pressed))
-          ? 0
-          : el.getBoundingClientRect().height;
-      let overlays = 0;
-      let bottomInset = 0;
-      for (const el of sources.current.top.map((r) => r.current)) {
-        if (el === null) continue;
-        overlays += extent(el);
-        watch(el);
-      }
-      for (const el of sources.current.bottom.map((r) => r.current)) {
-        if (el === null) continue;
-        bottomInset += extent(el);
-        watch(el);
-      }
-      // A keyboard covers the layout viewport's bottom and can pan its top
-      // out of view; sticky edges follow it, and so must the padding, or a
-      // reveal would centre its target behind the keyboard. A header
-      // useAutoHideHeader has slid partly away covers that much less.
-      const edges = visualViewportInsets();
-      const slid = pixelsOf(root.style.getPropertyValue("--header-hide"));
-      const topInset =
-        BREATHING_ROOM + edges.top + Math.max(0, overlays - slid);
-      bottomInset += edges.bottom;
-      // It measures on every scroll of the visual viewport: a write of the
-      // same padding would have the page's style worked out again for
-      // nothing, all through the scroll. Written again where anything else
-      // took it off.
-      const next = `${topInset}/${bottomInset}`;
-      if (next === last && root.style.scrollPaddingTop !== "") return;
-      last = next;
-      root.style.scrollPaddingTop = `${topInset}px`;
-      root.style.scrollPaddingBottom = `${bottomInset}px`;
-    };
-    // Not a finger: iOS drags a selection handle with one touch pointerdown
-    // and sends no pointerup or pointercancel after it, which would leave the
-    // overlay uncounted until the next press. Nor a press of another button:
-    // its context menu may keep the pointerup from the page.
-    const press = (event: PointerEvent) => {
-      if (event.pointerType === "touch" || event.button !== 0) return;
-      pressed = event.target instanceof Node ? event.target : null;
-      measure();
-    };
-    const release = () => {
-      if (pressed === null) return;
-      pressed = null;
-      measure();
-    };
-
-    observer =
-      typeof ResizeObserver === "undefined"
-        ? null
-        : new ResizeObserver(measure);
-    remeasure.current = measure;
-    measure();
-    window.addEventListener("resize", measure);
-    window.addEventListener(VIEWPORT_CHROME_EVENT, measure);
-    // A keyboard opening resizes only the visual viewport, never the window.
-    const vv = window.visualViewport;
-    vv?.addEventListener("resize", measure);
-    vv?.addEventListener("scroll", measure);
-    document.addEventListener("focusin", measure);
-    document.addEventListener("focusout", measure);
-    const pointer = { capture: true, passive: true };
-    window.addEventListener("pointerdown", press, pointer);
-    window.addEventListener("pointerup", release, pointer);
-    window.addEventListener("pointercancel", release, pointer);
-    // A press held while the window loses focus (switching apps, a native
-    // dialog) ends with its pointerup delivered elsewhere, and until the next
-    // press any reveal could park its target behind the overlay.
-    window.addEventListener("blur", release);
-    return () => {
-      window.removeEventListener("resize", measure);
-      window.removeEventListener(VIEWPORT_CHROME_EVENT, measure);
-      vv?.removeEventListener("resize", measure);
-      vv?.removeEventListener("scroll", measure);
-      document.removeEventListener("focusin", measure);
-      document.removeEventListener("focusout", measure);
-      window.removeEventListener("pointerdown", press, true);
-      window.removeEventListener("pointerup", release, true);
-      window.removeEventListener("pointercancel", release, true);
-      window.removeEventListener("blur", release);
-      observer?.disconnect();
-      root.style.removeProperty("scroll-padding-top");
-      root.style.removeProperty("scroll-padding-bottom");
-    };
-  }, []);
+  useLayoutEffect(() => register(entry.current), []);
 
   // An overlay that mounts later — a composer opening, one arriving with the
   // data it belongs to — had a null ref when the effect above ran, and nothing
   // observes an element that does not exist yet.
   useLayoutEffect(() => {
-    sources.current = { top, bottom };
-    remeasure.current();
+    entry.current.top = top;
+    entry.current.bottom = bottom;
+    remeasure();
   });
 }
