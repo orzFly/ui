@@ -70,6 +70,7 @@ const COLUMNS = [
 /** Everything shipped, read three at a time. */
 const SHIPPED = LONG.find((column) => column.id === "shipped")?.items ?? [];
 const PAGE = 3;
+const NO_TICKS: string[] = [];
 
 const LOAD_MORE_SOURCE = `import {
   Board,
@@ -142,21 +143,36 @@ const meta = {
     // the same frame, and an args update comes later.
     const [columns, setColumns] = useState(args.columns);
     useEffect(() => setColumns(args.columns), [args.columns]);
+    // The ticks an app cleared as it moved the cards, cleared in the frame its own state would,
+    // until the args update that follows.
+    const [cleared, setCleared] = useState<unknown>(null);
     const update = argsUpdater(context);
     // Each column's colour, by its id, which a story names in its parameters: no arg of the
-    // board's carries it.
-    const { colors, exact } = context.parameters as {
+    // board's carries it. So are the ways an app's own store takes a move.
+    const { colors, exact, late, clears } = context.parameters as {
       colors?: Record<string, string>;
       exact?: boolean;
+      /** The store tells the board of a move in a task after it, on a timeout. */
+      late?: boolean;
+      /** The app clears the ticks as it moves the cards. */
+      clears?: boolean;
     };
     return (
       <Board
         {...args}
         className="flex-1"
         columns={columns}
-        onMove={(move) =>
-          setColumns((now) => moveCards(now, move.ids, move.to))
-        }
+        selected={cleared === args.selected ? NO_TICKS : args.selected}
+        onMove={(move) => {
+          const apply = () =>
+            setColumns((now) => moveCards(now, move.ids, move.to));
+          if (late) setTimeout(apply, 0);
+          else apply();
+          if (clears) {
+            setCleared(args.selected);
+            update({ selected: [] });
+          }
+        }}
         onSelectedChange={(selected) => update({ selected })}
         onFoldedChange={(folded) => update({ folded })}
       >
@@ -399,4 +415,27 @@ export const FoldedLongColumns: Story = {
 export const SortedLongColumns: Story = {
   tags: ["edge", "!autodocs"],
   args: { columns: LONG.map((column) => ({ ...column, landsAt: 0 })) },
+};
+
+/**
+ * An app whose store tells the board of a move only in a task after it, as a query cache that
+ * notifies its subscribers on a timeout does: the cards are in their new column a frame or so
+ * after the drop. Two cards ticked; In review keeps its own order, the others are ordered by hand.
+ */
+export const LateMoves: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    columns: COLUMNS.map((column) =>
+      column.id === "review" ? { ...column, landsAt: 0 } : column,
+    ),
+    selected: ["pr-81", "pr-79"],
+  },
+  parameters: { late: true },
+};
+
+/** An app that clears the ticks as it moves the cards they marked. */
+export const ClearedTicks: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { selected: ["pr-81", "pr-79"] },
+  parameters: { clears: true },
 };

@@ -138,7 +138,9 @@ columns at most; more is a table with a status column.
 
 `onMove` hears each drop and each key press that moves a card, once: the cards, in the board's
 order, and the column and index they land at, counting the cards that stay; into a column a field
-orders, the index is its `landsAt`. `moveCards` applies it to an array of columns.
+orders, the index is its `landsAt`. `moveCards` applies it to an array of columns. Apply it as it
+comes, or a frame or so later from a store that tells its subscribers on a timeout: meanwhile a
+dropped card glides to where `moveCards` would put it.
 
 A column read a page at a time ends in **Load more**
 ([Loading, empty and error](/guidelines/patterns/loading-empty-and-error/)). Put it in a

@@ -55,6 +55,9 @@ function Example({
   start = START,
   onMove,
   apply = true,
+  late,
+  clears,
+  gap,
   landsAt,
   count,
   drawn,
@@ -78,6 +81,12 @@ function Example({
   onMove?: (move: BoardMove) => void;
   /** Without it a move the board hands over changes nothing, as one the app turns down. */
   apply?: boolean;
+  /** Applies a move that many ms after it is handed over, as a store that tells of it late. */
+  late?: number;
+  /** Clears the ticks as a move is handed over, or that many ms after. */
+  clears?: true | number;
+  /** The space between the cards, which a column's own styles would give it. */
+  gap?: number;
   /** The columns that keep their own order, by id: where cards moved into each land. */
   landsAt?: Record<string, BoardColumnPlaces["landsAt"]>;
   /** How many cards a column holds in all, by id. */
@@ -147,7 +156,11 @@ function Example({
       canMove={canMove}
       onMove={(each) => {
         onMove?.(each);
-        if (apply) move(each);
+        if (apply && late === undefined) move(each);
+        else if (apply) setTimeout(() => move(each), late);
+        if (clears === true) setSelected([]);
+        else if (clears !== undefined)
+          setTimeout(() => setSelected([]), clears);
       }}
     >
       {columns.map((column) => (
@@ -156,7 +169,9 @@ function Example({
             <BoardColumnTitle>{NAMES[column.id]}</BoardColumnTitle>
             {header?.(column.id)}
           </BoardColumnHeader>
-          <BoardCards>
+          <BoardCards
+            style={gap === undefined ? undefined : { rowGap: `${gap}px` }}
+          >
             {column.items.length === 0 && (
               <BoardColumnEmpty>Nothing</BoardColumnEmpty>
             )}
@@ -1484,7 +1499,8 @@ describe("Board stack, let down (UI-496)", () => {
     rest(20);
     expect(places()).toHaveLength(1);
     expect(places()[0]?.style.height).toBe("80px");
-    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    // To b's share of it, under a's 40 (UI-498).
+    expect(copy.style.transform).toBe("translate(212px, 138px)");
     expect(shown("a")).toBe(false);
     expect(landing("a")).toBe(false);
   });
@@ -1527,6 +1543,249 @@ describe("Board stack, let down (UI-496)", () => {
     rest(20);
     expect(document.querySelector("[data-landing]")).toBeNull();
     expect(copy.style.transform).toBe("translate(212px, 98px)");
+  });
+});
+
+// The copy is cloned from the card as it was lifted, ticks and all. An app may clear the ticks
+// as it moves the cards: as the copy glides, it takes on the ticks the board shows by then, so
+// its ring, edge and box ease off with its shadow, and its box shows the card's own tick
+// (UI-500). Which looks the attributes draw is board-copy-look.test.tsx's.
+describe("Board copy's ticks, let go (UI-500)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /** Lifts ticked a over Doing: the copy's holder, the copy and the copy's box to tick. */
+  async function lift(props: Parameters<typeof Example>[0] = {}) {
+    render(<Example initialSelected={["a", "b"]} {...props} />);
+    grab("a", 100, 70);
+    await pointer("pointermove", 320, 120);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    const check = copy?.querySelector<HTMLElement>("[role=checkbox]");
+    if (!ghost || !copy || !check) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    expect(ghost.hasAttribute("data-selecting")).toBe(true);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    expect(check.getAttribute("data-state")).toBe("checked");
+    return { ghost, copy, check };
+  }
+  const unticked = (check: HTMLElement) => ({
+    state: check.getAttribute("data-state"),
+    checked: check.getAttribute("aria-checked"),
+    mark: check.querySelector("[data-slot=checkbox-indicator]") !== null,
+  });
+
+  it("takes the ticks off the copy as it glides, where the app clears them on the drop", async () => {
+    // Let go where a lands, under the pointer: its box stays, and shows the card's tick.
+    const { ghost, copy, check } = await lift({ clears: true });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(ghost.hasAttribute("data-settling")).toBe(true);
+    expect(copy.hasAttribute("data-hovered")).toBe(true);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(unticked(check)).toEqual({
+      state: "unchecked",
+      checked: "false",
+      mark: false,
+    });
+  });
+
+  it("leaves the tick in a box that goes in the glide, which fades with it", async () => {
+    // Doing keeps its own order: a lands at its top, off the pointer, and shows no box.
+    const { ghost, copy, check } = await lift({
+      clears: true,
+      landsAt: { doing: 0 },
+    });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy.hasAttribute("data-hovered")).toBe(false);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(check.getAttribute("data-state")).toBe("checked");
+  });
+
+  it("keeps them where the app keeps the ticks", async () => {
+    const { ghost, copy, check } = await lift();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(ghost.hasAttribute("data-selecting")).toBe(true);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    expect(check.getAttribute("data-state")).toBe("checked");
+  });
+
+  it("takes them off later in the glide, where the app clears the ticks a task after the drop", async () => {
+    const { ghost, copy, check } = await lift({ clears: 30 });
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    expect(copy.hasAttribute("data-selected")).toBe(true);
+    rest(20);
+    expect(ghost.hasAttribute("data-selecting")).toBe(false);
+    expect(copy.hasAttribute("data-selected")).toBe(false);
+    expect(check.getAttribute("data-state")).toBe("unchecked");
+  });
+});
+
+// An app whose store tells the board of a move late, one that notifies its subscribers on a
+// timeout say, shows the cards in their new column a frame or more after the drop. The board
+// works out where the grabbed card lands from the move it handed over, the stack in its order at
+// the place, and glides the copy there at once; it lets the other cards down, fading in, once the
+// app shows them (UI-498).
+describe("Board stack, moved late (UI-498)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+  const ghost = () =>
+    document.querySelector<HTMLElement>("[data-slot=board-ghost]");
+  const places = () => [
+    ...document.querySelectorAll<HTMLElement>("[data-slot=board-placeholder]"),
+  ];
+  const shown = (id: string) =>
+    !screen.getByTestId(id).hasAttribute("data-dragging");
+  const landing = (id: string) =>
+    screen.getByTestId(id).hasAttribute("data-landing");
+  const gliding = () => {
+    const copy = ghost();
+    if (!copy) throw new Error("no copy");
+    copy.style.setProperty("transition-property", "transform");
+    copy.style.setProperty("transition-duration", "150ms");
+    return copy;
+  };
+
+  it("glides the copy straight to where the grabbed card lands, before the app shows the move", async () => {
+    // Cards 40 tall, 8 apart: the lay of the board's tests, here in its styles too.
+    render(
+      <Example
+        initialSelected={["a", "b"]}
+        landsAt={{ doing: 0 }}
+        late={30}
+        gap={8}
+      />,
+    );
+    grab("b", 100, 110);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    // Not moved yet. a and b land first in Doing, b second: under a, 98 down.
+    expect(order("doing")).toEqual(["d"]);
+    expect(places()[0]?.style.height).toBe("88px");
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    expect(shown("a")).toBe(false);
+    rest(16);
+    rest(16);
+    // Moved: b's place alone stays open, where the copy was already going.
+    expect(order("doing")).toEqual(["a", "b", "d"]);
+    expect(places()).toHaveLength(1);
+    expect(places()[0]?.style.height).toBe("40px");
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    expect(shown("a")).toBe(true);
+    expect(landing("a")).toBe(true);
+    expect(shown("b")).toBe(false);
+    act(() => {
+      copy.dispatchEvent(new Event("transitionend"));
+    });
+    expect(shown("b")).toBe(true);
+    expect(places()).toHaveLength(0);
+  });
+
+  it("turns the copy to the grabbed card's place where the app puts the stack elsewhere than its move said", async () => {
+    // The app lands the stack after d, though the move asked for Doing's top.
+    const start = [
+      { id: "todo", items: ["a", "b", "c"] },
+      { id: "doing", items: ["d"] },
+      { id: "done", items: [] },
+    ];
+    function Elsewhere() {
+      const [columns, setColumns] = useState(start);
+      return (
+        <Board
+          aria-label="Board"
+          columns={columns}
+          selected={["a", "b"]}
+          onSelectedChange={() => {}}
+          onMove={(each) =>
+            setTimeout(
+              () =>
+                setColumns((now) =>
+                  moveCards(now, each.ids, { column: "doing", index: 1 }),
+                ),
+              30,
+            )
+          }
+        >
+          {columns.map((column) => (
+            <BoardColumn key={column.id} id={column.id} data-testid={column.id}>
+              <BoardCards style={{ rowGap: "8px" }}>
+                {column.items.map((id) => (
+                  <BoardCard key={id} id={id} data-testid={id}>
+                    <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
+                  </BoardCard>
+                ))}
+              </BoardCards>
+            </BoardColumn>
+          ))}
+        </Board>
+      );
+    }
+    render(<Elsewhere />);
+    grab("b", 100, 110);
+    // Over Doing's top half: the place opens above d.
+    await pointer("pointermove", 320, 60);
+    const copy = gliding();
+    await pointer("pointerup", 320, 60);
+    rest(20);
+    expect(copy.style.transform).toBe("translate(212px, 98px)");
+    rest(16);
+    rest(16);
+    expect(order("doing")).toEqual(["d", "a", "b"]);
+    // d, a, then b's place: 146 down.
+    expect(copy.style.transform).toBe("translate(212px, 146px)");
+  });
+
+  it("keeps the stack's place open whole, the copy going to its card's share, while the app has yet to show the move", async () => {
+    render(<Example initialSelected={["a", "b"]} late={500} gap={8} />);
+    grab("b", 100, 110);
+    await pointer("pointermove", 320, 120);
+    const copy = gliding();
+    await pointer("pointerup", 320, 120);
+    rest(20);
+    // d, then the stack's place at 98, b's share of it 48 further down.
+    expect(places()[0]?.style.height).toBe("88px");
+    expect(copy.style.transform).toBe("translate(212px, 146px)");
+    expect(shown("a")).toBe(false);
+    expect(landing("a")).toBe(false);
   });
 });
 
@@ -2021,6 +2280,67 @@ function listening(targets: Record<string, EventTarget>) {
     },
   };
 }
+
+// A column of rows draws no card the drag lifted: let go, the card is drawn afresh, and one
+// that lands under the pointer is marked hovered as it is drawn, as a column's own card is, so
+// its box shows from its first frame and does not wait for the browser's hover (UI-499).
+describe("Board card let go under the pointer in a column of rows (UI-499)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  /**
+   * Lifts d21 down Done, scrolled to its 20th row, three rows down, and lets it go there: where
+   * the pointer is, or, Done keeping its own order, back in its own place.
+   */
+  async function drop(landsAt?: number) {
+    render(<Virtual landsAt={landsAt} />);
+    listOf("done").scrollTop = 20 * 48;
+    const y = 50 + 4 * 48 + 20;
+    grab("d21", 332, 50 + 48 + 20);
+    await pointer("pointermove", 332, y);
+    const place = document.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    if (!place || !ghost) throw new Error("no place");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    const { top, bottom } = place.getBoundingClientRect();
+    await pointer("pointerup", 332, y);
+    act(() => {
+      vi.advanceTimersByTime(20);
+    });
+    // Lifted, it is no row of Done's.
+    expect(screen.queryByTestId("d21")).toBeNull();
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+    return { card: screen.getByTestId("d21"), under: y >= top && y < bottom };
+  }
+
+  it("marks the card hovered as it is drawn where it lands under the pointer", async () => {
+    const { card, under } = await drop();
+    expect(under).toBe(true);
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+  });
+
+  it("leaves it unmarked where it lands off the pointer", async () => {
+    const { card, under } = await drop(0);
+    expect(under).toBe(false);
+    expect(card.hasAttribute("data-hovered")).toBe(false);
+  });
+});
 
 describe("Board column a field orders, scrolled past where cards land", () => {
   /** The board's COLUMN_DWELL_MS: how long a drag stays over a column before it scrolls. */
