@@ -1145,11 +1145,11 @@ class Engine {
 
   /**
    * The grabbed card's share of `place`, a stack's place still whole: the move puts the stack
-   * there in the board's order, each card as tall as it was lifted.
+   * there in the board's order, each card as tall as it was lifted. The first card's share too
+   * ends at its own foot, or a pointer let go over the cards under it would hover the copy.
    */
   private share(drag: Drag, place: Box): Box {
-    const i = drag.ids.indexOf(drag.id);
-    if (i < 1) return place;
+    const i = Math.max(0, drag.ids.indexOf(drag.id));
     const top = drag.heights
       .slice(0, i)
       .reduce((at, height) => at + height + drag.gap, place.top);

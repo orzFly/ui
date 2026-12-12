@@ -439,3 +439,14 @@ export const ClearedTicks: Story = {
   args: { selected: ["pr-81", "pr-79"] },
   parameters: { clears: true },
 };
+
+/**
+ * An app that clears the ticks on the drop and shows the move a task later: until then the board
+ * still opens the place for the whole stack, and the copy's box shows only while the pointer
+ * rests where the grabbed card itself lands.
+ */
+export const LateClearedTicks: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { selected: ["pr-81", "pr-79"] },
+  parameters: { late: true, clears: true },
+};

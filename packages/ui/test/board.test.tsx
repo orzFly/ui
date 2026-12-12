@@ -1873,6 +1873,86 @@ describe("Board stack, moved late (UI-498)", () => {
   });
 });
 
+// Until the app shows a stack's move, the place stays open for the whole stack, and the copy
+// glides into the grabbed card's share of it. Whether the pointer rests on the card as it lands
+// is judged by that share, the first card's too: judged by the whole place, a copy let go over
+// the cards under it would keep its box until the move showed, then fade it too late (UI-504).
+describe("Board stack's copy box, the move shown late (UI-504)", () => {
+  let restore: () => void;
+  let laid: () => void;
+  beforeEach(() => {
+    restore = lay();
+    // The place as tall as the stack, as a browser lays it out; `lay` draws every row 40 tall.
+    const proto = HTMLElement.prototype;
+    const rows = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function (this: HTMLElement) {
+      const r = rows.call(this);
+      if (this.dataset.slot !== "board-placeholder") return r;
+      const height = Number.parseFloat(this.style.height) || r.height;
+      return { ...r, height, bottom: r.top + height } as DOMRect;
+    };
+    laid = () => {
+      proto.getBoundingClientRect = rows;
+    };
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    laid();
+    restore();
+  });
+  const rest = (ms: number) =>
+    act(() => {
+      vi.advanceTimersByTime(ms);
+    });
+
+  /**
+   * Lifts `id` of the stack a, b over Doing, lets it go at `y`, and reads whether the copy shows
+   * its box as hovered once it glides, and still once the app shows the move, 30ms on. The place
+   * opens after d, 98 down Doing, 88 tall: a's share is 98–138, b's 146–186.
+   */
+  async function hovered(id: string, y: number) {
+    render(
+      <Example initialSelected={["a", "b"]} late={30} gap={8} clears={true} />,
+    );
+    grab(id, 100, id === "a" ? 70 : 110);
+    await pointer("pointermove", 320, y);
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    if (!ghost || !copy) throw new Error("no copy");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    expect(
+      document.querySelector<HTMLElement>("[data-slot=board-placeholder]")
+        ?.style.height,
+    ).toBe("88px");
+    await pointer("pointerup", 320, y);
+    rest(20);
+    const gliding = copy.hasAttribute("data-hovered");
+    rest(16);
+    rest(16);
+    expect(order("doing")).toEqual(["d", "a", "b"]);
+    const shown = copy.hasAttribute("data-hovered");
+    cleanup();
+    return [gliding, shown];
+  }
+
+  it("judges the first card by its own share, not the whole place", async () => {
+    expect(await hovered("a", 120)).toEqual([true, true]);
+    expect(await hovered("a", 160)).toEqual([false, false]);
+  });
+
+  it("judges a card after the first by its own share", async () => {
+    expect(await hovered("b", 120)).toEqual([false, false]);
+    expect(await hovered("b", 160)).toEqual([true, true]);
+  });
+});
+
 describe("Board column foot", () => {
   let restore: () => void;
   beforeEach(() => {
