@@ -506,7 +506,7 @@ Gently squared. Controls, chips, cards, blocks, dialogs, menus, popovers and vie
 ### Chips
 - **Style:** 20px high, 2px radius, 11px medium label, solid primary fill by default.
 - **Marker:** `variant="marker"` draws primary on the marker tint, edged in 35% primary; raymond draws it in a static edge on the marker fill. It marks what the user has set that is in force: the count on a toolbar's ⋯ of what in there is set away from its default, at 16px high with tabular figures.
-- **Dot tag:** `variant="dot"` is the same tag with no edge, fill or padding: a 6px dot of the colour before the name in it, 10px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. Raymond draws it as it draws the tag.
+- **Dot tag:** `variant="dot"` is the same tag with no edge, fill or padding: a 6px dot of the colour before the name, 10px apart, for tags set among an item's own words, a card's on a board, where chips would outweigh its title. The name keeps the colour of those words, and only the dot takes the tag's. Raymond draws it as it draws the tag.
 - **Tag:** `variant="marker"` with a `color` is a tag: its name in the tag colour on its own fill, edged in 35% of the colour, at the chip's size; the colour is a name, `autoTagColor()`'s pick for the tag's id, or a value the app stores. Raymond draws it with no edge or fill, as the text around it with a 7px swatch of the colour before the name, in a 1px edge of the text's colour, so a highlighted row turns the name and the edge white and the swatch keeps its colour.
 
 ### Toggles, Segments and Selects

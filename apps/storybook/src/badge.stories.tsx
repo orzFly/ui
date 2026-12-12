@@ -110,8 +110,9 @@ export const Colors: Story = {
 };
 
 /**
- * `variant="dot"`: the same tags as a dot of the colour before the name, for tags set among an
- * item's own words, where chips would outweigh its title.
+ * `variant="dot"`: the same tags as a dot of the colour before the name, the name in the colour
+ * of the words around it, for tags set among an item's own words, where chips would outweigh its
+ * title.
  */
 export const Dot: Story = {
   args: { variant: "dot" },
@@ -185,7 +186,8 @@ export const ColorValue: Story = {
 
 /**
  * `exact`: the same colours as given rather than from the theme's tag colours. Nothing keeps them
- * readable then: `wontfix`'s white fades into a light page.
+ * readable then: `wontfix`'s white dot fades into a light page, though its name, in the words'
+ * colour, still reads.
  */
 export const Exact: Story = {
   args: { variant: "dot", exact: true },

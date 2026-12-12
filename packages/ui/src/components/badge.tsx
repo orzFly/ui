@@ -28,14 +28,16 @@ const TAG_MARKER = [
   "raymond:before:size-[9px] raymond:before:shrink-0 raymond:before:border raymond:before:border-current raymond:before:bg-(color:--tag-ink) raymond:before:whitespace-pre raymond:before:leading-[7px] raymond:before:content-['_']",
 ];
 
-// A tag as a dot of its colour before its name in it, with no edge or fill, for tags set among
-// an item's own words, a card's on a board say, where a chip would outweigh the item's title.
-// Under raymond it is the tag marker's swatch and name. The dot holds the swatch's kept space,
-// for the same baseline.
-const TAG_DOT = [
-  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-(color:--tag-ink)! before:size-1.5 before:shrink-0 before:rounded-full before:bg-(color:--tag-ink) before:whitespace-pre before:leading-1.5 before:content-['_']",
-  "raymond:text-inherit! raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
+// A tag as a dot of its colour before its name, with no edge or fill, for tags set among an
+// item's own words, a card's on a board say, where a chip would outweigh the item's title. The
+// name sets no colour: it is one of those words, and takes theirs, a highlighted row's
+// included, so the colour is the dot's alone. Under raymond the dot is the tag marker's swatch.
+// The dot holds the swatch's kept space, for the same baseline.
+const DOT = [
+  "rounded-none border-0 bg-transparent px-0 gap-1.5 before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']",
+  "raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
 ];
+const TAG_DOT = [DOT, "before:bg-(color:--tag-ink)"];
 
 /**
  * A status a badge says: `success` finished as it should, `warning` wants the
@@ -91,7 +93,7 @@ const badgeVariants = cva(
           STATIC_EDGE,
           "raymond:bg-marker raymond:dark:bg-marker raymond:[a]:hover:bg-marker",
         ],
-        dot: "rounded-none border-0 bg-transparent px-0 gap-1.5 text-primary before:size-1.5 before:shrink-0 before:rounded-full before:bg-primary before:whitespace-pre before:leading-1.5 before:content-['_'] raymond:text-inherit raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
+        dot: [DOT, "before:bg-primary"],
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
         link: "text-primary underline-offset-4 hover:underline",
@@ -111,14 +113,16 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
         /**
          * A tag's colour: a name from `TAG_COLORS`, which the theme draws, or
          * any CSS colour value, drawn from the theme's tag colours at its hue.
-         * Absent, or a value that does not parse, the marker is the accent's.
+         * Absent, or a value that does not parse, the marker or the dot is the
+         * accent's.
          */
         color?: TagColor | (string & {});
         /**
          * Draw a colour value as it is, not from the theme's tag colours, where
          * a tag must show the very colour the user picked. The theme no longer
-         * keeps the name readable then: a colour close to the page's fades
-         * into it. A name from `TAG_COLORS` is the theme's either way.
+         * keeps it readable then: a colour close to the page's fades into it,
+         * a marker's name with it. A name from `TAG_COLORS` is the theme's
+         * either way.
          */
         exact?: boolean;
         intent?: never;
@@ -152,8 +156,9 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
 /**
  * A short label or count. `marker` is in the module marker's colours: the
  * accent on the marker tint, edged in the accent; with a `color`, a tag's.
- * `dot` is the same tag drawn as a dot of its colour before its name. Either
- * takes its colour `exact`, as given.
+ * `dot` is the same tag drawn as a dot of its colour before its name, which
+ * keeps the colour of the words around it. Either takes its colour `exact`,
+ * as given.
  */
 function Badge({
   className,

@@ -143,6 +143,36 @@ describe("Badge", () => {
       );
   });
 
+  // A dot's name is among an item's own words, in their colour, as raymond had it from the
+  // start: the colour, a tag's or the accent's, is the dot's alone.
+  it("draws a dot's name in the text's colour, the colour in the dot alone", () => {
+    render(
+      <>
+        <Badge variant="dot" color="red">
+          named
+        </Badge>
+        <Badge variant="dot" color="#d73a4a">
+          value
+        </Badge>
+        <Badge variant="dot" color="#d73a4a" exact>
+          exact
+        </Badge>
+        <Badge variant="dot">plain</Badge>
+      </>,
+    );
+    const classes = (text: string) =>
+      screen.getByText(text).className.split(/\s+/);
+    const textColours = (text: string) =>
+      classes(text).filter(
+        (c) => /(^|:)text-/.test(c) && !/(^|:)text-ui/.test(c),
+      );
+    for (const text of ["named", "value", "exact", "plain"])
+      expect(textColours(text)).toEqual([]);
+    for (const text of ["named", "value", "exact"])
+      expect(classes(text)).toContain("before:bg-(color:--tag-ink)");
+    expect(classes("plain")).toContain("before:bg-primary");
+  });
+
   it("draws an exact colour value as it is", () => {
     render(
       <>

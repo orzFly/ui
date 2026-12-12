@@ -77,8 +77,8 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   reading `Newest`); the sheet's title and a screen reader use it.
 - Never pass sizes for touch, and never write a colour: use the theme's tokens. A tag's colour is
   the exception that is data: a name from `TAG_COLORS`, `autoTagColor(id)` for a tag with none, or
-  the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, a dot before the
-  name) as `color`.
+  the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot
+  alone, before a name in the text's own colour) as `color`.
 - No component for what you need? Compose it from library components before drawing your own.
 - A light tweak on top (a token colour, a size, a weight) is fine when it holds up in every style
   and theme; check it in each. A size is the UI scale's in a tool (`text-ui`, `text-ui-sm`,
