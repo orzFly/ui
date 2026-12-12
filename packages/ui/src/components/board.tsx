@@ -211,6 +211,7 @@ interface Rules {
   onFoldedChange?: (folded: string[]) => void;
   setDrag: (drag: DragState | null) => void;
   setCarry: (carry: Carry | null) => void;
+  setLanded: (id: string | null) => void;
 }
 
 /**
@@ -270,6 +271,12 @@ class Engine {
   private unlisten: (() => void) | undefined;
   /** Stops holding a dropped card's box up for the hover the browser has yet to give it. */
   private unhover: (() => void) | undefined;
+  /**
+   * A card let go under the pointer that its column had not drawn while it was lifted, a column
+   * of rows say: React draws it marked hovered, and once it is drawn the board holds the mark as
+   * for any other card.
+   */
+  private hovering: string | undefined;
 
   register(map: Map<string, Registered>, id: string, name?: string) {
     return (el: HTMLElement | null) => {
@@ -277,6 +284,10 @@ class Engine {
       const entry = { ...map.get(id), el, name };
       map.set(id, entry);
       if (map === this.cards && this.awaiting?.id === id) this.arrived(el);
+      if (map === this.cards && this.hovering === id) {
+        this.hovering = undefined;
+        this.hovered(el, () => this.rules.setLanded(null));
+      }
       return () => {
         if (map.get(id) === entry) map.delete(id);
       };
@@ -547,6 +558,7 @@ class Engine {
       single: rect.height,
       name: this.nameFor(ids),
     };
+    this.hovering = undefined;
     this.drawn = own;
     root.ownerDocument.getSelection()?.removeAllRanges();
     root.setAttribute("data-dragging", "");
@@ -933,12 +945,27 @@ class Engine {
         // Before the render that draws it, so its box is there from its first frame.
         const card = under ? this.cards.get(drag.id)?.el : undefined;
         if (card?.isConnected) this.hovered(card);
+        // A column of rows draws it afresh in that render, where it is marked as it is drawn:
+        // marked once in the page, it would take its first style unmarked when the column
+        // measures its rows, and its box fade in from nothing.
+        const fresh = under && !card?.isConnected;
+        if (fresh) this.hovering = drag.id;
         this.root?.removeAttribute("data-dragging");
         this.root?.removeAttribute("data-settling");
         // Rendered before the copy goes: from a transition's end or a frame, outside React's
         // events, the render would come after the next paint, and that frame show the place
         // empty.
-        flushSync(() => this.rules.setDrag(null));
+        flushSync(() => {
+          this.rules.setDrag(null);
+          if (fresh) this.rules.setLanded(drag.id);
+        });
+        // Not drawn soon, scrolled out of the column's rows say: unmarked.
+        if (fresh)
+          setTimeout(() => {
+            if (this.hovering !== drag.id) return;
+            this.hovering = undefined;
+            this.rules.setLanded(null);
+          }, SETTLE_MS);
       }
       if (!keep) ghost.remove();
     };
@@ -1069,7 +1096,7 @@ class Engine {
    * browser's hover has it, which comes a frame or more after a card is drawn under a pointer at
    * rest; for a glide's length at most, should it never come.
    */
-  private hovered(card: HTMLElement) {
+  private hovered(card: HTMLElement, after?: () => void) {
     this.unhover?.();
     const win = card.ownerDocument.defaultView;
     if (!win) return;
@@ -1081,6 +1108,7 @@ class Engine {
       clearTimeout(timer);
       card.removeAttribute("data-hovered");
       if (this.unhover === off) this.unhover = undefined;
+      after?.();
     };
     const check = () => {
       if (card.matches(":hover")) off();
@@ -1338,6 +1366,7 @@ class Engine {
   destroy() {
     this.forget();
     this.unhover?.();
+    this.hovering = undefined;
     this.carryOff?.();
     this.carryOff = undefined;
     if (this.drag) {
@@ -1417,6 +1446,8 @@ interface BoardContextValue {
   /** Whether each column's header draws its button to fold. */
   foldable: boolean;
   carry: Carry | null;
+  /** A card let go under the pointer that a column of rows draws afresh, marked hovered. */
+  landed: string | null;
   tint: "column" | "header";
 }
 
@@ -1472,6 +1503,7 @@ function Board({
   const [engine] = React.useState(() => new Engine());
   const [drag, setDrag] = React.useState<DragState | null>(null);
   const [carry, setCarry] = React.useState<Carry | null>(null);
+  const [landed, setLanded] = React.useState<string | null>(null);
   const merged = { ...LABELS, ...labels };
   const picked = React.useMemo(() => new Set(selected), [selected]);
   const shut = React.useMemo(() => new Set(folded), [folded]);
@@ -1496,6 +1528,7 @@ function Board({
       onFoldedChange,
       setDrag,
       setCarry,
+      setLanded,
     };
   });
 
@@ -1548,6 +1581,7 @@ function Board({
     folded: shut,
     foldable: onFoldedChange !== undefined,
     carry,
+    landed,
     tint,
   };
 
@@ -1988,7 +2022,7 @@ function BoardCard({
   /** The card whose details are open. */
   current?: boolean;
 }) {
-  const { engine, drag, columns, selected } = useBoard("BoardCard");
+  const { engine, drag, columns, selected, landed } = useBoard("BoardCard");
   const register = React.useMemo(
     () => mergeRefs(engine.register(engine.cards, id, name), ref),
     [engine, id, name, ref],
@@ -2008,6 +2042,7 @@ function BoardCard({
       data-current={current ? "" : undefined}
       data-dragging={lifted ? "" : undefined}
       data-landing={drag?.landing?.includes(id) ? "" : undefined}
+      data-hovered={landed === id ? "" : undefined}
       style={at && !lifted ? { ...style, order: 2 * at.index + 1 } : style}
       className={cn(CARD, className)}
       onPointerDown={(event) => {

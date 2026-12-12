@@ -2022,6 +2022,67 @@ function listening(targets: Record<string, EventTarget>) {
   };
 }
 
+// A column of rows draws no card the drag lifted: let go, the card is drawn afresh, and one
+// that lands under the pointer is marked hovered as it is drawn, as a column's own card is, so
+// its box shows from its first frame and does not wait for the browser's hover (UI-499).
+describe("Board card let go under the pointer in a column of rows (UI-499)", () => {
+  let restore: () => void;
+  beforeEach(() => {
+    restore = lay();
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    act(() => {
+      vi.runOnlyPendingTimers();
+    });
+    vi.useRealTimers();
+    restore();
+  });
+  /**
+   * Lifts d21 down Done, scrolled to its 20th row, three rows down, and lets it go there: where
+   * the pointer is, or, Done keeping its own order, back in its own place.
+   */
+  async function drop(landsAt?: number) {
+    render(<Virtual landsAt={landsAt} />);
+    listOf("done").scrollTop = 20 * 48;
+    const y = 50 + 4 * 48 + 20;
+    grab("d21", 332, 50 + 48 + 20);
+    await pointer("pointermove", 332, y);
+    const place = document.querySelector<HTMLElement>(
+      "[data-slot=board-placeholder]",
+    );
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    if (!place || !ghost) throw new Error("no place");
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    const { top, bottom } = place.getBoundingClientRect();
+    await pointer("pointerup", 332, y);
+    act(() => {
+      vi.advanceTimersByTime(20);
+    });
+    // Lifted, it is no row of Done's.
+    expect(screen.queryByTestId("d21")).toBeNull();
+    act(() => {
+      ghost.dispatchEvent(new Event("transitionend"));
+    });
+    return { card: screen.getByTestId("d21"), under: y >= top && y < bottom };
+  }
+
+  it("marks the card hovered as it is drawn where it lands under the pointer", async () => {
+    const { card, under } = await drop();
+    expect(under).toBe(true);
+    expect(card.hasAttribute("data-hovered")).toBe(true);
+  });
+
+  it("leaves it unmarked where it lands off the pointer", async () => {
+    const { card, under } = await drop(0);
+    expect(under).toBe(false);
+    expect(card.hasAttribute("data-hovered")).toBe(false);
+  });
+});
+
 describe("Board column a field orders, scrolled past where cards land", () => {
   /** The board's COLUMN_DWELL_MS: how long a drag stays over a column before it scrolls. */
   const DWELL_MS = 250;
