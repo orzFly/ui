@@ -1831,9 +1831,14 @@ function Board({
         // Chromium cannot tell which elements the state styles, and each toggle restyled
         // everything in the board. The copy's and a column's cards' states likewise, and a
         // card's and a header's own, their hover included (`group-hover/…:` is the same). The grab
-        // cursor is set here alone, for the parts to inherit: set on each of them, it did too.
-        // Nothing the cards inherit changes under a drag (the engine captures the pointer
-        // instead), as a change there restyles every element of every card.
+        // cursor is set here alone: Chromium and Firefox show the cursor of the element holding
+        // the pointer, the board, wherever the pointer goes. Each column sets its own under a
+        // drag, so the change stops there: inherited further, it restyled every element of the
+        // board outside the cards, and every card. WebKit shows the cursor of what is under the
+        // pointer: over a card the grab cursor its hit area draws (BoardCardLink), over the place
+        // the place's (BoardPlaceholder), over the rest of a column the column's own. Nothing
+        // the cards inherit changes under a drag (the engine captures the pointer instead), as a
+        // change there restyles every element of every card.
         className={cn(
           "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
           className,
@@ -1954,9 +1959,11 @@ function BoardColumn({
 // LANE_TARGET's (@orz/themes), written out as Tailwind needs them; a test holds them alike.
 // Under raymond the ground is the window, the band takes the window text's edge a tag's swatch
 // has, and the ring stays the highlight: the style's tag colours are Windows' own, yellow among
-// them.
+// them. Under a drag a column takes `cursor: auto`, the value it inherits where the app sets
+// none around the board: its style stays as it was, and the board's grab cursor reaches no
+// further (see Board). Out of a drag, it inherits whatever the app sets.
 const COLUMN = [
-  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]",
+  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]",
   "[--board-lane:var(--ground)] [--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%] raymond:[--board-lane:var(--window)]",
   "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--board-lane))]",
   "raymond:data-color:border-t-5 raymond:data-color:[border-image:linear-gradient(var(--foreground)_1px,var(--board-column-color)_1px_4px,var(--foreground)_4px)_5_0_0/5px_0_0]",
@@ -2199,13 +2206,16 @@ function BoardPlaceholder({
 }: React.ComponentProps<"li">) {
   const { store } = useBoard("BoardPlaceholder");
   const height = useShare(store, (state) => state.drag?.height ?? 0);
+  // It opens under the pointer, the cards sliding away from it, and is drawn only under a drag:
+  // its own grab cursor is the one WebKit shows there, as it shows what is under the pointer
+  // when it moves, and the one the place keeps through the copy's glide, the pointer let go.
   return (
     <li
       aria-hidden
       data-slot="board-placeholder"
       style={{ ...style, height }}
       className={cn(
-        "shrink-0 rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
+        "shrink-0 cursor-grabbing rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
         className,
       )}
       {...props}
