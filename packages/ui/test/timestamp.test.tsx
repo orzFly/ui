@@ -22,11 +22,6 @@ const GB = { locale: "en-GB", timeZone: "UTC" };
 const CN = { locale: "zh-CN", timeZone: "UTC" };
 const DE = { locale: "de-DE", timeZone: "UTC" };
 
-// Intl spaces a range's dash with thin spaces and a day period with a narrow no-break space,
-// which differ between ICU versions; the words and digits are what these tests hold.
-const plain = (text: string | null | undefined) =>
-  text?.replace(/[\u2009\u202f\u00a0]/g, " ");
-
 function inUs(children: ReactNode) {
   return (
     <TimestampProvider locale="en-US" timeZone="UTC">
@@ -101,9 +96,7 @@ describe("formatTimestamp", () => {
 
   it("writes the hour as the locale writes a short time", () => {
     const early = "2026-11-27T06:05:00Z";
-    expect(plain(formatTimestamp(early, "datetime", US))).toBe(
-      "Nov 27, 6:05 AM",
-    );
+    expect(formatTimestamp(early, "datetime", US)).toBe("Nov 27, 6:05 AM");
     expect(formatTimestamp(early, "datetime", GB)).toBe("27 Nov, 06:05");
     expect(formatTimestamp(early, "datetime", CN)).toBe("11月27日 06:05");
     expect(formatTimestamp(early, "datetime", DE)).toBe("27. Nov., 06:05");
@@ -116,10 +109,8 @@ describe("formatTimestamp", () => {
 describe("formatTimestamp, the time alone", () => {
   it("writes the time with no date, for where the day is already given", () => {
     // A chart's axis over the last 24 hours.
-    expect(plain(formatTimestamp("2026-11-27T18:42:00Z", "time", US))).toBe(
-      "6:42 PM",
-    );
-    expect(plain(formatTimestamp("2026-11-28T00:42:00Z", "time", US))).toBe(
+    expect(formatTimestamp("2026-11-27T18:42:00Z", "time", US)).toBe("6:42 PM");
+    expect(formatTimestamp("2026-11-28T00:42:00Z", "time", US)).toBe(
       "12:42 AM",
     );
     expect(formatTimestamp("2026-11-27T18:42:00Z", "time", GB)).toBe("18:42");
@@ -129,9 +120,7 @@ describe("formatTimestamp, the time alone", () => {
   });
 
   it("writes no year, whatever the year", () => {
-    expect(plain(formatTimestamp("2025-11-27T18:42:00Z", "time", US))).toBe(
-      "6:42 PM",
-    );
+    expect(formatTimestamp("2025-11-27T18:42:00Z", "time", US)).toBe("6:42 PM");
   });
 
   it("takes the time in the zone it writes in", () => {
@@ -150,7 +139,7 @@ describe("formatTimestampRange", () => {
     end: string,
     kind?: "datetime" | "date",
     options = US,
-  ) => plain(formatTimestampRange(start, end, kind, options));
+  ) => formatTimestampRange(start, end, kind, options);
   const hour = ["2026-11-27T18:00:00Z", "2026-11-27T19:00:00Z"] as const;
   const pastMidnight = [
     "2026-11-14T18:00:00Z",
@@ -255,7 +244,7 @@ describe("Timestamp", () => {
 
   it("writes the time alone, and still titles the instant in full", () => {
     render(inUs(<Timestamp value={at(-2 * HOUR)} format="time" />));
-    expect(plain(shown()?.textContent)).toBe("5:30 PM");
+    expect(shown()?.textContent).toBe("5:30 PM");
     expect(shown()?.getAttribute("datetime")).toBe("2026-11-27T17:30:00.000Z");
     expect(shown()?.getAttribute("title")).toBe("Nov 27, 2026, 5:30:00 PM UTC");
   });
@@ -357,14 +346,14 @@ describe("TimestampRange", () => {
         />,
       ),
     );
-    expect(plain(range()?.textContent)).toBe("Nov 27, 6:00 – 7:00 PM");
+    expect(range()?.textContent).toBe("Nov 27, 6:00 – 7:00 PM");
     expect(
       ends().map((time) => [time.textContent, time.getAttribute("datetime")]),
     ).toEqual([
       ["6:00", "2026-11-27T18:00:00.000Z"],
       ["7:00", "2026-11-27T19:00:00.000Z"],
     ]);
-    expect(plain(range()?.getAttribute("title"))).toBe(
+    expect(range()?.getAttribute("title")).toBe(
       "Nov 27, 2026, 6:00:00 PM UTC – 7:00:00 PM UTC",
     );
     expect(range()?.className).toBe("tabular-nums text-ui-sm");
@@ -380,7 +369,7 @@ describe("TimestampRange", () => {
         />,
       ),
     );
-    expect(plain(range()?.textContent)).toBe("Nov 24 – 30");
+    expect(range()?.textContent).toBe("Nov 24 – 30");
     expect(ends().map((time) => time.getAttribute("datetime"))).toEqual([
       "2026-11-24T00:00:00.000Z",
       "2026-11-30T23:59:59.999Z",
@@ -405,7 +394,7 @@ describe("TimestampRange", () => {
 
   it("writes an end it cannot read as it came", () => {
     render(inUs(<TimestampRange start="2026-11-27T18:00:00Z" end="soon" />));
-    expect(plain(range()?.textContent)).toBe("Nov 27, 6:00 PM – soon");
+    expect(range()?.textContent).toBe("Nov 27, 6:00 PM – soon");
   });
 });
 
@@ -416,7 +405,7 @@ describe("Timestamp rendered on the server", () => {
         <Timestamp value={at(-2 * HOUR)} format="time" />
       </TimestampProvider>,
     );
-    expect(plain(html)).toContain(">5:30 PM UTC<");
+    expect(html).toContain(">5:30 PM UTC<");
   });
 
   it("writes a range with its year, then the reader's once hydrated, with no mismatch", async () => {
@@ -430,8 +419,8 @@ describe("Timestamp rendered on the server", () => {
     root.innerHTML = renderToString(tree);
     document.body.append(root);
     const texts = () =>
-      [...root.querySelectorAll("[data-slot=timestamp-range]")].map((range) =>
-        plain(range.textContent),
+      [...root.querySelectorAll("[data-slot=timestamp-range]")].map(
+        (range) => range.textContent,
       );
     expect(texts()).toEqual([
       "Nov 24, 2025, 12:00 AM – Nov 27, 2026, 7:30 PM",
@@ -457,7 +446,7 @@ describe("Timestamp rendered on the server", () => {
     );
     const root = document.createElement("div");
     root.innerHTML = html;
-    expect(plain(root.textContent)).toBe("Nov 27, 2026, 6:30 – 7:30 PM UTC");
+    expect(root.textContent).toBe("Nov 27, 2026, 6:30 – 7:30 PM UTC");
   });
 
   it("writes the year and UTC, then the reader's once hydrated, with no mismatch", async () => {
@@ -487,5 +476,112 @@ describe("Timestamp rendered on the server", () => {
       </TimestampProvider>,
     );
     expect(html).toContain(">Nov 28, 2026<");
+  });
+});
+
+describe("the spaces ICU writes", () => {
+  // A module of its own, so no formatter it builds comes from another test, and the real clock:
+  // fake timers hand out formatters whose methods are bound as each is built, past a stub's reach.
+  let fresh: typeof import("../src/components/timestamp.tsx");
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    vi.resetModules();
+    fresh = await import("../src/components/timestamp.tsx");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /**
+   * Has every formatter write "Nov 27, 6:00 – 7:00 PM", whatever it is asked: with ICU's thin
+   * spaces around the dash and its narrow no-break space before the day period, as Node writes
+   * a range, or with the plain spaces every browser writes.
+   */
+  function intlWrites(spaces: "icu" | "browser") {
+    const thin = spaces === "icu" ? "\u2009" : " ";
+    const narrow = spaces === "icu" ? "\u202f" : " ";
+    const parts: Intl.DateTimeRangeFormatPart[] = [
+      { type: "month", value: "Nov", source: "shared" },
+      { type: "literal", value: " ", source: "shared" },
+      { type: "day", value: "27", source: "shared" },
+      { type: "literal", value: ", ", source: "shared" },
+      { type: "hour", value: "6", source: "startRange" },
+      { type: "literal", value: ":", source: "startRange" },
+      { type: "minute", value: "00", source: "startRange" },
+      { type: "literal", value: `${thin}–${thin}`, source: "shared" },
+      { type: "hour", value: "7", source: "endRange" },
+      { type: "literal", value: ":", source: "endRange" },
+      { type: "minute", value: "00", source: "endRange" },
+      { type: "literal", value: narrow, source: "shared" },
+      { type: "dayPeriod", value: "PM", source: "shared" },
+    ];
+    const proto = Intl.DateTimeFormat.prototype;
+    vi.spyOn(proto, "formatRangeToParts").mockReturnValue(parts);
+    vi.spyOn(proto, "formatRange").mockReturnValue(
+      parts.map((part) => part.value).join(""),
+    );
+    // `format` is a getter that hands out a bound function, which the lib's types call a method.
+    vi.spyOn(proto as { format: object }, "format", "get").mockReturnValue(
+      () => `Nov 27, 6:00${narrow}PM`,
+    );
+  }
+
+  const hour = ["2026-11-27T18:00:00Z", "2026-11-27T19:00:00Z"] as const;
+
+  it("writes a plain space where ICU writes a thin or a narrow no-break one", () => {
+    intlWrites("icu");
+    expect(fresh.formatTimestampRange(...hour, "datetime", US)).toBe(
+      "Nov 27, 6:00 – 7:00 PM",
+    );
+    expect(fresh.formatTimestamp(hour[0], "datetime", US)).toBe(
+      "Nov 27, 6:00 PM",
+    );
+    render(
+      <>
+        <fresh.TimestampRange start={hour[0]} end={hour[1]} />
+        <fresh.Timestamp value={hour[0]} />
+      </>,
+    );
+    const range = document.querySelector("[data-slot=timestamp-range]");
+    expect(range?.textContent).toBe("Nov 27, 6:00 – 7:00 PM");
+    expect(range?.getAttribute("title")).toBe("Nov 27, 6:00 – 7:00 PM");
+    const time = document.querySelector("[data-slot=timestamp]");
+    expect(time?.textContent).toBe("Nov 27, 6:00 PM");
+    expect(time?.getAttribute("title")).toBe("Nov 27, 6:00 PM");
+  });
+
+  it("keeps a locale's own no-break space, which every engine writes alike", () => {
+    // Two days in Slovak as Node writes them; Chromium writes the same but for the dash's spaces.
+    vi.spyOn(Intl.DateTimeFormat.prototype, "formatRange").mockReturnValue(
+      "14.\u00a011.\u2009–\u200915. 11.",
+    );
+    expect(
+      fresh.formatTimestampRange(
+        "2026-11-14T00:00:00Z",
+        "2026-11-16T00:00:00Z",
+        "date",
+        { locale: "sk", timeZone: "UTC" },
+      ),
+    ).toBe("14.\u00a011. – 15. 11.");
+  });
+
+  it("hydrates a range the server wrote with ICU's spaces in a browser that writes plain ones", async () => {
+    const tree = <fresh.TimestampRange start={hour[0]} end={hour[1]} />;
+    intlWrites("icu");
+    const html = renderToString(tree);
+    vi.restoreAllMocks();
+    intlWrites("browser");
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    document.body.append(root);
+    const recoverable = vi.fn();
+    await act(async () => {
+      hydrateRoot(root, tree, { onRecoverableError: recoverable });
+    });
+    expect(recoverable).not.toHaveBeenCalled();
+    expect(root.textContent).toBe("Nov 27, 6:00 – 7:00 PM");
+    root.remove();
   });
 });

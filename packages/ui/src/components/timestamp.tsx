@@ -127,15 +127,34 @@ const SHAPES = {
 
 type Shape = keyof typeof SHAPES;
 
+// ICU spaces a range's dash with thin spaces and a day period with a narrow no-break space. Every
+// browser writes a plain space for both, while Node does so in `format` alone: a range it rendered
+// on the server hydrated to other text. A locale's own no-break space stays, as every engine
+// writes it alike.
+const ICU_SPACES = /[\u2009\u202f]/g;
+
+function spaced(text: string): string {
+  return text.replace(ICU_SPACES, " ");
+}
+
 function format(
   shape: Shape,
   time: number,
   locale: string | undefined,
   timeZone: string | undefined,
 ): string {
-  return dateFormat(shape === "year" ? "en" : locale, timeZone, shape).format(
-    time,
+  return spaced(
+    dateFormat(shape === "year" ? "en" : locale, timeZone, shape).format(time),
   );
+}
+
+function formatRange(
+  shape: Shape,
+  start: number,
+  end: number,
+  { locale, timeZone }: TimestampOptions,
+): string {
+  return spaced(dateFormat(locale, timeZone, shape).formatRange(start, end));
 }
 
 function sameYear(
@@ -233,10 +252,7 @@ export function formatTimestampRange(
   }
   const now = toTime(options.now ?? Date.now());
   const shape = rangeShape(kind, from, last, { ...options, now });
-  return dateFormat(options.locale, options.timeZone, shape).formatRange(
-    from,
-    last,
-  );
+  return formatRange(shape, from, last, options);
 }
 
 /** The instant in full, to the second and with its zone, as a timestamp's `title`. */
@@ -409,8 +425,9 @@ function rangeRuns(parts: Intl.DateTimeRangeFormatPart[]): RangeRun[] {
   const runs: RangeRun[] = [];
   for (const part of parts) {
     const run = runs.at(-1);
-    if (run?.source === part.source) run.text += part.value;
-    else runs.push({ source: part.source, text: part.value });
+    const text = spaced(part.value);
+    if (run?.source === part.source) run.text += text;
+    else runs.push({ source: part.source, text });
   }
   // Both ends wrote the same, as one day does: one `<time>`, at the start.
   if (runs.every((run) => run.source === "shared")) {
@@ -470,11 +487,7 @@ function TimestampRange({
     options = serverOptions(context);
     shape = serverShape(kind, context);
   }
-  const title = dateFormat(
-    options.locale,
-    options.timeZone,
-    "full",
-  ).formatRange(from, to);
+  const title = formatRange("full", from, to, options);
   return (
     <span
       data-slot="timestamp-range"

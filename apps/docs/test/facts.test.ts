@@ -405,8 +405,7 @@ describe("dates and times", () => {
       "datetime",
       { locale: "en-US", timeZone: "UTC", now: "2026-11-27T12:00:00Z" },
     );
-    // Intl's thin and narrow spaces, which the page writes as plain ones.
-    expect(written.replace(/\s/g, " ")).toBe(quoted);
+    expect(written).toBe(quoted);
   });
 });
 
