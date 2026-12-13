@@ -9,10 +9,16 @@ import { file, PLAIN_DIFF, SETTINGS_PAIR } from "@orz/fixtures/files.ts";
 import { SAMPLE_PNG } from "@orz/fixtures/hex.ts";
 import requestText from "@orz/fixtures/json/agent-request.json?raw";
 import { SERIES_EML } from "@orz/fixtures/mail.ts";
-import { membersByRole, NOW, signInDays } from "@orz/fixtures/series.ts";
+import {
+  membersByRole,
+  NOW,
+  signInDays,
+  signInYear,
+} from "@orz/fixtures/series.ts";
 import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { AnsiView } from "@orz/ui-ansi";
 import { AsciinemaPlayer } from "@orz/ui-asciinema";
+import { CalendarHeatmap } from "@orz/ui-chart/calendar-heatmap";
 import { CategoryChart } from "@orz/ui-chart/category-chart";
 import { TimeChart } from "@orz/ui-chart/time-chart";
 import {
@@ -571,6 +577,19 @@ function CategoryChartBody() {
   );
 }
 
+function CalendarHeatmapBody() {
+  return (
+    <FixtureTime>
+      <CalendarHeatmap
+        aria-label="Sign-ins a day, last year"
+        className="w-full"
+        data={signInYear}
+        label="Sign-ins"
+      />
+    </FixtureTime>
+  );
+}
+
 /** A tile drawn in the browser alone, edge to edge in its cell. */
 const viewer = (
   title: string,
@@ -588,6 +607,12 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-ansi/Content", "tall", AnsiContentBody),
   viewer("ui-asciinema/AsciinemaPlayer", "big", AsciinemaPlayerBody),
   viewer("ui-asciinema/Content", "tall", AsciinemaContentBody),
+  {
+    title: "ui-chart/CalendarHeatmap",
+    span: "wide",
+    fit: "fill",
+    Body: CalendarHeatmapBody,
+  },
   { title: "ui-chart/CategoryChart", fit: "fill", Body: CategoryChartBody },
   {
     title: "ui-chart/TimeChart",

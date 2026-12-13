@@ -393,7 +393,7 @@ export function TimeChart<Row extends TimeChartRow>({
       aria-busy={loading || undefined}
       {...props}
       className={cn(
-        "flex h-40 flex-col gap-2 text-ui-xs [--chart-surface:var(--card)] raymond:[--chart-surface:var(--window)]",
+        "flex h-40 flex-col gap-2 text-ui-xs [--chart-surface:var(--background)] raymond:[--chart-surface:var(--window)]",
         loading && drawn && "opacity-50",
         className,
       )}
