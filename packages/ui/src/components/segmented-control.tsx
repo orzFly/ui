@@ -67,8 +67,11 @@ const INTENT = {
   warning: "[--primary:var(--warning)]",
   danger: "[--primary:var(--destructive)]",
 } as const;
+// The icon is the caller's, with nothing a rule over the segment's state could name but its
+// type, which reached every svg under any element whose `aria-pressed` changed: the state sets
+// --segment-rest, and one rule under a container query on it colours the icon.
 const INTENT_LOOK =
-  "not-aria-pressed:[&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink";
+  "not-aria-pressed:[--segment-rest:1] [@container_style(--segment-rest:1)]:[&&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink";
 
 // Each mode is a key, as a button is, the keys joined edge over edge so one
 // line parts two; the chosen one is held down, as a toggle that is on is, its

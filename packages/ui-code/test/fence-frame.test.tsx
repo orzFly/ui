@@ -65,8 +65,8 @@ describe("FenceFrame", () => {
         "can-hover:opacity-0",
         "can-hover:bg-popover",
         "can-hover:shadow-menu",
-        "can-hover:group-hover/fence:opacity-100",
-        "can-hover:group-focus-within/fence:opacity-100",
+        "can-hover:[@media(hover:hover)]:[:where([data-slot=fence-frame]):hover_&]:opacity-100",
+        "can-hover:[:where([data-slot=fence-frame]):focus-within_&]:opacity-100",
         // Elsewhere nothing would, so it is the band a header is.
         "no-hover:border-b",
         "no-hover:border-border",

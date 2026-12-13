@@ -21,15 +21,19 @@ export const CHECKBOX_INDICATOR =
   "group grid place-content-center text-current [&>svg]:size-3.5 raymond:size-1.75 raymond:[&>svg]:hidden raymond:bg-no-repeat raymond:data-[state=checked]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M6%200h1v3H6v1H5v1H4v1H3v1H2V6H1V5H0V2h1v1h1v1h1V3h1V2h1V1h1z%27/%3E%3C/svg%3E')] raymond:data-[state=indeterminate]:bg-[url('data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%277%27%20height=%277%27%3E%3Cpath%20d=%27M1%203h5v2H1z%27/%3E%3C/svg%3E')]";
 
 /**
- * A `CheckboxMark` leading a row marked `group/option`, a `FilterMenu` row
- * under multiple selection or a `DropdownMenuCheckboxItem`. Under raymond the
- * box is 13px, and 3px of margin give it an icon's 16px, so an icon row's icon
- * stands in its column and the names line up. On the highlight's fill the
- * empty box's input-coloured edge falls under 3:1 in most palettes; the row's
- * text colour holds it.
+ * A `CheckboxMark` leading a row, a `FilterMenu` row under multiple selection
+ * or a `DropdownMenuCheckboxItem`. Under raymond the box is 13px, and 3px of
+ * margin give it an icon's 16px, so an icon row's icon stands in its column
+ * and the names line up. On the highlight's fill the empty box's
+ * input-coloured edge falls under 3:1 in most palettes; the row's text colour
+ * holds it.
  */
+// The mark reads its row by the row's slot, never `group-…/option:`: Tailwind writes that
+// `.part:is(… *)`, from which Chromium cannot tell which elements a state styles, so the same
+// state toggled anywhere on a page restyled everything under it. Tailwind's `data-disabled` is
+// shadcn's, `[data-disabled]` but `="false"` and of no weight, and its reading here is the same.
 export const ROW_MARK =
-  "raymond:mr-0.5 raymond:ml-px group-data-highlighted/option:data-[state=unchecked]:border-accent-foreground";
+  "raymond:mr-0.5 raymond:ml-px [:where([data-slot=filter-menu-row],[data-slot=dropdown-menu-checkbox-item])[data-highlighted]_&]:data-[state=unchecked]:border-accent-foreground";
 
 /**
  * A checkbox drawn and not operated: the look of a `Checkbox` in `state`, for
@@ -55,14 +59,14 @@ export function CheckboxMark({
         "pointer-events-none",
         // A disabled row already fades whatever it holds, as a disabled
         // Checkbox fades; under raymond the box greys as Checkbox's does.
-        "raymond:group-data-disabled/option:bg-(--3d-face)",
+        "raymond:[:where(:is([data-slot=filter-menu-row],[data-slot=dropdown-menu-checkbox-item])[data-disabled]:not([data-disabled=false]))_&]:bg-(--3d-face)",
         className,
       )}
     >
       {state !== "unchecked" && (
         <span data-state={state} className={CHECKBOX_INDICATOR}>
-          <CheckIcon className="group-data-[state=indeterminate]:hidden" />
-          <MinusIcon className="hidden group-data-[state=indeterminate]:block" />
+          <CheckIcon className="[:where(.group)[data-state=indeterminate]_&]:hidden" />
+          <MinusIcon className="hidden [:where(.group)[data-state=indeterminate]_&]:block" />
         </span>
       )}
     </span>

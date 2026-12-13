@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { compile } from "tailwindcss";
 
@@ -13,8 +13,16 @@ async function loadStylesheet(id: string, base: string) {
     const name = id.startsWith("@")
       ? id.split("/").slice(0, 2).join("/")
       : (id.split("/")[0] ?? id);
-    // From the package's own dependencies: not every one exports its package.json.
-    const manifest = join(PACKAGE, "node_modules", name, "package.json");
+    // From the importing package's own dependencies, nearest first: not every one exports its
+    // package.json, and another package's stylesheet imports its own.
+    let manifest = join(PACKAGE, "node_modules", name, "package.json");
+    for (let dir = base; dirname(dir) !== dir; dir = dirname(dir)) {
+      const nearer = join(dir, "node_modules", name, "package.json");
+      if (existsSync(nearer)) {
+        manifest = nearer;
+        break;
+      }
+    }
     const file = id.slice(name.length).replace(/^\//, "");
     const pkg = JSON.parse(readFileSync(manifest, "utf8")) as {
       style?: string;
@@ -32,13 +40,18 @@ async function loadStylesheet(id: string, base: string) {
 
 /**
  * The CSS an app's build writes for `classes`: the package's whole stylesheet and raymond's
- * over Tailwind's theme, so every class compiles, a theme colour's as well.
+ * over Tailwind's theme, so every class compiles, a theme colour's as well; and `sheets`, paths
+ * from this package's root, as an app imports a package's own stylesheet.
  */
-export async function compiledCss(classes: readonly string[]): Promise<string> {
+export async function compiledCss(
+  classes: readonly string[],
+  sheets: readonly string[] = [],
+): Promise<string> {
   const source = [
     '@import "tailwindcss/theme.css" layer(theme);',
     '@import "./theme.css";',
     '@import "./styles/raymond.css";',
+    ...sheets.map((sheet) => `@import "${sheet}";`),
     "@tailwind utilities;",
   ].join("\n");
   const compiler = await compile(source, { base: PACKAGE, loadStylesheet });
@@ -56,6 +69,26 @@ export function classesIn(source: string): string[] {
   ];
 }
 
+/**
+ * `classesIn`, template strings' text too (a look built as `${FLAT} raymond:…`), with the
+ * comments left out first: their code spans name classes the source no longer writes.
+ */
+export function sourceClasses(source: string): string[] {
+  const code = source
+    .replace(/(^|[{\s])\/\*[\s\S]*?\*\//gm, "$1")
+    .replace(/^\s*\/\/.*$/gm, "")
+    .replace(/\s\/\/\s.*$/gm, "");
+  const templates = [...code.matchAll(/`([^`]*)`/g)].map((m) =>
+    (m[1] ?? "").replace(/\$\{[^}]*\}/g, " "),
+  );
+  return [
+    ...new Set([
+      ...classesIn(code),
+      ...templates.flatMap((each) => each.split(/\s+/).filter(Boolean)),
+    ]),
+  ];
+}
+
 export type CompiledRule = {
   /** The rule's selector, nesting resolved. */
   selector: string;
@@ -64,8 +97,17 @@ export type CompiledRule = {
   declarations: string[];
 };
 
-/** The style rules of the utilities in `css`, each selector of a list its own. */
-export function utilityRules(css: string): CompiledRule[] {
+/**
+ * The style rules of the utilities in `css`, each selector of a list its own; with `layers`,
+ * those a stylesheet writes in its own base and components layers too.
+ */
+export function utilityRules(
+  css: string,
+  { layers = false }: { layers?: boolean } = {},
+): CompiledRule[] {
+  const skipped = layers
+    ? /^@(layer (theme|properties)|property|keyframes)\b/
+    : /^@(layer|property|keyframes)\b/;
   const out: CompiledRule[] = [];
   type Frame = { at?: string; selector?: string; declarations: string[] };
   const stack: Frame[] = [];
@@ -90,14 +132,20 @@ export function utilityRules(css: string): CompiledRule[] {
       const frame = stack.pop();
       if (buffer.trim()) frame?.declarations.push(buffer.trim());
       buffer = "";
-      if (frame?.selector === undefined || frame.declarations.length === 0)
-        continue;
-      const at = stack.flatMap((each) => (each.at ? [each.at] : []));
+      if (!frame || frame.declarations.length === 0) continue;
+      // An at-rule nested in a style rule (`@supports` around a colour's fallback) holds
+      // declarations of that rule's selector.
+      const selector =
+        frame.selector ??
+        stack.findLast((each) => each.selector !== undefined)?.selector;
+      if (selector === undefined) continue;
+      const at = [...stack, ...(frame.at ? [frame] : [])].flatMap((each) =>
+        each.at ? [each.at] : [],
+      );
       // The theme's own layers and the properties Tailwind registers are no utility's.
-      if (at.some((each) => /^@(layer|property|keyframes)\b/.test(each)))
-        continue;
-      for (const selector of selectorList(frame.selector))
-        out.push({ selector, at, declarations: frame.declarations });
+      if (at.some((each) => skipped.test(each))) continue;
+      for (const each of selectorList(selector))
+        out.push({ selector: each, at, declarations: frame.declarations });
     } else if (char === ";") {
       if (buffer.trim()) stack.at(-1)?.declarations.push(buffer.trim());
       buffer = "";
@@ -173,4 +221,45 @@ export function keyOf(compound: string): "named" | "type" | undefined {
   outside = outside.replace(/::[\w-]+/g, "");
   if (/\.(?:\\.|[\w-])|#|\[/.test(outside)) return "named";
   return /^[a-z]/i.test(outside) ? "type" : undefined;
+}
+
+/** The variants' own scaffolding, keyed on the root and set once a page, not a part's state. */
+const SCAFFOLDING = /^(:root|\[data-pointer\]) \*$/;
+
+/** The attributes a selector reads, and the pseudo-classes a reader moves. */
+export function statesIn(selector: string): string[] {
+  const text = selector.replace(/\.(?:\\.|[\w-])+/g, ".class");
+  const out = new Set<string>();
+  for (const m of text.matchAll(/\[([\w-]+)/g)) out.add(m[1] as string);
+  for (const m of text.matchAll(
+    /:(hover|focus-visible|focus-within|focus|active|checked|disabled|enabled|open|placeholder-shown|user-invalid|invalid|indeterminate|target|popover-open)\b/g,
+  ))
+    out.add(`:${m[1]}`);
+  if (/:dir\(/.test(text)) out.add("dir");
+  return [...out];
+}
+
+/**
+ * The states `selector` reads where Chromium cannot tell from its subject which elements they
+ * style, so a toggle anywhere restyles more than that: inside an `:is()`, `:not()` or
+ * `:where()` whose subject is `*` (Tailwind's `group-*:`, `peer-*:`, `*:` and `**:`), which
+ * reaches the whole subtree under whatever toggled; or above a subject that names nothing but
+ * a type, which reaches every element of that type under it. A state on the subject itself
+ * restyles only the element it changed on, whatever the subject names.
+ */
+export function unkeyedStates(selector: string): string[] {
+  const starred = pseudoArguments(selector).filter((inside) => {
+    const each = inside.trim();
+    return !SCAFFOLDING.test(each) && /\s/.test(each) && /(^|\s)\*$/.test(each);
+  });
+  const subject = subjectOf(selector);
+  const above =
+    keyOf(subject) === "named"
+      ? ""
+      : selector
+          .slice(0, selector.length - subject.length)
+          .replace(/\.(?:\\.|[\w-])+/g, ".class")
+          .replace(/:(is|not|where)\((:root|\[data-pointer\]) \*\)/g, "")
+          .replace(/:(first|last|only|nth)-child(\([^)]*\))?/g, "");
+  return [...new Set([...starred.flatMap(statesIn), ...statesIn(above)])];
 }

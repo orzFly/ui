@@ -62,6 +62,12 @@ function widestValue(
   return ends.reduce((a, b) => (b.length > a.length ? b : a));
 }
 
+// A step's icons read their button from above, as their own classes: written on
+// the button as `enabled:active:[&_svg]:`, a rule whose subject is only `svg`
+// restyled every svg under any element whose press or disabled state changed.
+const STEP_ICON =
+  "raymond:[:enabled:active>svg&]:translate-px raymond:[:disabled>svg&]:drop-shadow-[1px_1px_0_var(--3d-highlight)]";
+
 /**
  * A number typed or stepped, with step buttons on its trailing edge: a count,
  * a port, a font size. The arrow keys step it, Page Up and Page Down step it
@@ -187,23 +193,40 @@ function NumberInput({
         // embossed grey when it can go no further.
         className={cn(
           "relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch",
-          "raymond:w-4 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:transition-none raymond:enabled:hover:bg-(--3d-face) raymond:enabled:active:shadow-[inset_0_0_0_1px_var(--3d-shadow)] raymond:enabled:active:[&_svg]:translate-px raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[&_svg]:drop-shadow-[1px_1px_0_var(--3d-highlight)] raymond:touch:w-touch",
+          "raymond:w-4 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:transition-none raymond:enabled:hover:bg-(--3d-face) raymond:enabled:active:shadow-[inset_0_0_0_1px_var(--3d-shadow)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:touch:w-touch",
         )}
       >
         {direction > 0 ? (
-          <ChevronUpIcon className="size-3 touch:hidden raymond:hidden" />
+          <ChevronUpIcon
+            className={cn("size-3 touch:hidden raymond:hidden", STEP_ICON)}
+          />
         ) : (
-          <ChevronDownIcon className="size-3 touch:hidden raymond:hidden" />
+          <ChevronDownIcon
+            className={cn("size-3 touch:hidden raymond:hidden", STEP_ICON)}
+          />
         )}
         {direction > 0 ? (
-          <PlusIcon className="hidden size-4 touch:block raymond:hidden" />
+          <PlusIcon
+            className={cn(
+              "hidden size-4 touch:block raymond:hidden",
+              STEP_ICON,
+            )}
+          />
         ) : (
-          <MinusIcon className="hidden size-4 touch:block raymond:hidden" />
+          <MinusIcon
+            className={cn(
+              "hidden size-4 touch:block raymond:hidden",
+              STEP_ICON,
+            )}
+          />
         )}
         <svg
           aria-hidden
           viewBox="0 0 5 3"
-          className="hidden h-0.75 w-1.25 fill-current [shape-rendering:crispEdges] raymond:block"
+          className={cn(
+            "hidden h-0.75 w-1.25 fill-current [shape-rendering:crispEdges] raymond:block",
+            STEP_ICON,
+          )}
         >
           <path
             d={

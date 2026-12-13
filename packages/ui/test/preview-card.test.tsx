@@ -59,7 +59,7 @@ describe("PreviewCard", () => {
       .getByTestId("card")
       .querySelector("[data-slot=preview-card-picture]");
     expect(classes(picture)).toContain(
-      "group-has-[[data-slot=preview-card-link]:focus-visible]/preview-card:focus-ring",
+      "[:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
     );
     // Under raymond the focus rectangle goes round the name instead.
     expect(classes(link)).toContain("raymond:focus-visible:focus-ring");

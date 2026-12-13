@@ -90,7 +90,8 @@ describe("a segment's intent", () => {
         "aria-pressed:bg-tint-chosen",
         "aria-pressed:border-tint-held-edge",
         "aria-pressed:text-tint-ink",
-        "not-aria-pressed:[&_svg]:text-primary",
+        "not-aria-pressed:[--segment-rest:1]",
+        "[@container_style(--segment-rest:1)]:[&&_svg]:text-primary",
       ]),
     );
     expect(classesOf(approve)).not.toContain("aria-pressed:bg-key-held");

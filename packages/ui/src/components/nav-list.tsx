@@ -146,14 +146,16 @@ function NavListLink({
         LINK[variant],
         // Under raymond the rows are a tree's or a list box's: black on the
         // well with no hover, the current one filled with the highlight, its
-        // quiet text and a primary mark inside swapped onto it as List's are,
-        // and its focus rectangle drawn in the highlight's text colour.
-        "raymond:text-foreground raymond:transition-none raymond:not-data-current:hover:bg-transparent raymond:not-data-current:hover:text-foreground raymond:data-current:bg-primary raymond:data-current:font-normal raymond:data-current:text-primary-foreground raymond:data-current:[--ring:var(--primary-foreground)] raymond:data-current:[--foreground:var(--primary-foreground)] raymond:data-current:[--muted-foreground:var(--primary-foreground)] raymond:data-current:[--list-highlight:var(--primary)] raymond:data-current:[--list-highlight-text:var(--primary-foreground)] raymond:data-current:*:[--primary:var(--list-highlight-text)] raymond:data-current:*:[--primary-foreground:var(--list-highlight)]",
+        // quiet text and a primary mark inside swapped onto it as List's are
+        // (through --nav-list-swap and a container query, as List's go
+        // through --list-swap), and its focus rectangle drawn in the
+        // highlight's text colour.
+        "raymond:text-foreground raymond:transition-none raymond:not-data-current:hover:bg-transparent raymond:not-data-current:hover:text-foreground raymond:data-current:bg-primary raymond:data-current:font-normal raymond:data-current:text-primary-foreground raymond:data-current:[--ring:var(--primary-foreground)] raymond:data-current:[--foreground:var(--primary-foreground)] raymond:data-current:[--muted-foreground:var(--primary-foreground)] raymond:data-current:[--list-highlight:var(--primary)] raymond:data-current:[--list-highlight-text:var(--primary-foreground)] raymond:data-current:[--nav-list-swap:1] [@container_style(--nav-list-swap:1)]:[&&&>*]:[--primary:var(--list-highlight-text)] [@container_style(--nav-list-swap:1)]:[&&&>*]:[--primary-foreground:var(--list-highlight)]",
         // A group's place shares its row with the toggle. While the group is
         // closed over the current place the row takes the current fill and
         // the link the text and cue, so its own hover fill keeps the cue.
         row &&
-          "min-w-0 flex-1 pr-1 group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-medium group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-tint-ink group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:font-normal raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-primary-foreground",
+          "min-w-0 flex-1 pr-1 [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-medium [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-normal raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-primary-foreground",
         className,
       )}
       {...props}
@@ -274,6 +276,11 @@ function NavListGroup({
     <GroupContext.Provider
       value={{ contentId, state, expanded, setOpen, setContent }}
     >
+      {/* Its parts read its state as `[:where([data-slot=nav-list-group])…_&]:`,
+          never `group-…/nav-list-group:`: Tailwind writes that `.part:is(… *)`,
+          from which Chromium cannot tell which elements the state styles, so the
+          same state toggled anywhere on a page restyled everything under it. Closed
+          over the current place is the state of the one group, not of any two. */}
       <Comp
         {...props}
         data-slot="nav-list-group"
@@ -303,7 +310,7 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
         // place's: the fill here, the text and cue on its link. raymond
         // fills it with the highlight; the +/- box keeps its own white.
         className={cn(
-          "flex items-stretch group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-tint group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:shadow-place raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-primary raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--muted-foreground:var(--primary-foreground)] raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:[--ring:var(--primary-foreground)]",
+          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:shadow-place raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-primary raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:[--muted-foreground:var(--primary-foreground)] raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:[--ring:var(--primary-foreground)]",
           className,
         )}
       />
@@ -333,11 +340,11 @@ function NavListGroupToggle({
     <>
       <ChevronDownIcon
         aria-hidden
-        className="size-3.5 shrink-0 text-muted-foreground transition-transform group-hover/nav-list-toggle:text-foreground group-data-[state=open]/nav-list-group:rotate-180 group-data-[state=auto]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:rotate-180 motion-reduce:transition-none raymond:hidden"
+        className="size-3.5 shrink-0 text-muted-foreground transition-transform [@media(hover:hover)]:[:where([data-slot=nav-list-group-toggle]):hover_&]:text-foreground [:where([data-slot=nav-list-group])[data-state=open]_&]:rotate-180 [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:rotate-180 motion-reduce:transition-none raymond:hidden"
       />
       {/* tree.tsx's 9px box, written again because the tree's is placed on
             its connecting lines and this one ends the row. */}
-      <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block group-data-[state=open]/nav-list-group:after:hidden group-data-[state=auto]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:after:hidden" />
+      <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=nav-list-group])[data-state=open]_&]:after:hidden [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:after:hidden" />
     </>
   );
   return (
@@ -361,14 +368,14 @@ function NavListGroupToggle({
           : // The heading's whole text, reaching back over the heading's
             // padding so the cue of a group closed over the current place
             // sits on the row's edge, where a current link draws its own.
-            "relative -mx-3 flex min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring touch:hit-area group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-tint-ink group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:state-cue",
+            "relative -mx-3 flex min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring touch:hit-area [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue",
         className,
       )}
     >
       {!icon && (
         // raymond has no cue; it highlights the words alone, as a tree view
         // does its current item's.
-        <span className="min-w-0 truncate raymond:-mx-0.5 raymond:px-0.5 raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:bg-primary raymond:group-data-[state=closed]/nav-list-group:group-has-[[data-slot=nav-list-group-content]_[aria-current]]/nav-list-group:text-primary-foreground">
+        <span className="min-w-0 truncate raymond:-mx-0.5 raymond:px-0.5 raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-primary raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-primary-foreground">
           {children}
         </span>
       )}
@@ -399,7 +406,7 @@ function NavListGroupContent({
       hidden={group.state === "closed"}
       data-slot="nav-list-group-content"
       className={cn(
-        "group-data-[state=auto]/nav-list-group:not-has-[[aria-current]]:hidden",
+        "[:where([data-slot=nav-list-group])[data-state=auto]_&]:not-has-[[aria-current]]:hidden",
         className,
       )}
     />

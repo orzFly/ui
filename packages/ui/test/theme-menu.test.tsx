@@ -1137,7 +1137,7 @@ describe("ThemeMenu: onCustomize", () => {
     expect(classes).toEqual(
       expect.arrayContaining([
         "can-hover:invisible",
-        "can-hover:group-data-highlighted/option:visible",
+        "can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
       ]),
     );
     expect(classes).not.toContain("invisible");

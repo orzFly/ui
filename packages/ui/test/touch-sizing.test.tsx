@@ -340,7 +340,7 @@ describe("touch sizes", () => {
       expect(classesOf(edit)).toEqual(
         expect.arrayContaining([
           "can-hover:invisible",
-          "can-hover:group-data-highlighted/option:visible",
+          "can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
         ]),
       );
       expect(classesOf(edit)).not.toContain("invisible");

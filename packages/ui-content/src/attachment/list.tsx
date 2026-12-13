@@ -268,6 +268,8 @@ function AttachmentThumbnail({
   const canPreview = useCanPreview(item);
   const href = useViewHref(item);
   const download = downloadUrlOf(item);
+  // The picture and the name read the link's hover as `[:where(.group):hover_&]:`, never
+  // `group-hover:`, whose `.part:is(… *)` restyled everything in any group the pointer crossed.
   return (
     <div className="flex w-40 min-w-0 flex-col">
       <a
@@ -283,7 +285,7 @@ function AttachmentThumbnail({
         {/* The checker shows where a transparent image has no pixels, as
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
-          className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border group-hover:ring-foreground/40 raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
+          className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border [@media(hover:hover)]:[:where(.group):hover_&]:ring-foreground/40 raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
           style={CHECKER}
         >
           <img
@@ -294,7 +296,7 @@ function AttachmentThumbnail({
             className="max-h-full max-w-full object-contain"
           />
         </span>
-        <span className="truncate font-medium text-ui-sm group-hover:underline">
+        <span className="truncate font-medium text-ui-sm [@media(hover:hover)]:[:where(.group):hover_&]:underline">
           {item.name}
         </span>
       </a>

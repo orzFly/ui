@@ -1429,9 +1429,9 @@ describe("QueryBox · leading", () => {
       ?.parentElement as HTMLElement;
     const root = place.closest("search") as HTMLElement;
     expect(root.contains(utils.getByLabelText("Search"))).toBe(true);
-    expect(root.className.split(/\s+/)).toContain("group/query-box");
+    expect(root.dataset.slot).toBe("query-box");
     expect(place.className.split(/\s+/)).toContain(
-      "group-has-[input:disabled]/query-box:opacity-50",
+      "[:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50",
     );
   });
 });
