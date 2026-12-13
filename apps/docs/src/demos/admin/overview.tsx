@@ -11,11 +11,13 @@ import {
 } from "@orz/ui/components/card";
 import { Meter } from "@orz/ui/components/meter";
 import { TextLink } from "@orz/ui/components/text-link";
-import { Timestamp } from "@orz/ui/components/timestamp";
+import { Timestamp, TimestampProvider } from "@orz/ui/components/timestamp";
+import { TimeChart } from "@orz/ui-chart/time-chart";
 import {
   ActivityIcon,
   ArmchairIcon,
   BellRingIcon,
+  ChartColumnIcon,
   CircleCheckIcon,
   CircleIcon,
   ListChecksIcon,
@@ -355,6 +357,51 @@ function SetUp() {
   );
 }
 
+const DAY = 24 * 60 * 60_000;
+
+/** Who signed in, a day over the last two weeks, today still counting. */
+function SignIns() {
+  const ws = useWorkspace();
+  const days = ws.signIns.map(({ start, count }, index, all) => ({
+    start,
+    end: new Date(start.getTime() + DAY),
+    partial: index === all.length - 1,
+    signIns: count,
+  }));
+  const total = ws.signIns.reduce((sum, day) => sum + day.count, 0);
+  return (
+    <Card>
+      <CardHeader icon={<ChartColumnIcon />}>
+        <CardTitle>
+          <h3>Sign-ins</h3>
+        </CardTitle>
+        <CardAction>
+          <span className="text-muted-foreground">Last 14 days</span>
+        </CardAction>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        <p className="flex flex-wrap items-baseline gap-x-2">
+          <span className="font-semibold text-heading-3 tabular-nums">
+            {total}
+          </span>
+          <span className="text-muted-foreground">
+            by {ws.signedIn} of {ws.members.length} members
+          </span>
+        </p>
+        {/* The days are counted at midnight UTC, so the chart reads them there. */}
+        <TimestampProvider timeZone="UTC" now={NOW}>
+          <TimeChart
+            aria-label="Sign-ins a day, last 14 days"
+            className="h-36"
+            data={days}
+            series={[{ key: "signIns", label: "Sign-ins" }]}
+          />
+        </TimestampProvider>
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Where the workspace stands: activity on the left, what wants attention on the right. */
 export function Overview({ titleId }: { titleId: string }) {
   const ws = useWorkspace();
@@ -373,6 +420,7 @@ export function Overview({ titleId }: { titleId: string }) {
       ) : (
         <ModuleGrid className="@2xl:grid-cols-2 @4xl:grid-cols-3">
           <ModuleGrid className="@4xl:col-span-2">
+            <SignIns />
             <RecentActivity />
             <MembersByRole />
           </ModuleGrid>

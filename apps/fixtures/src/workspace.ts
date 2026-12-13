@@ -130,6 +130,13 @@ export interface Workspace {
   audit: AuditEntry[];
   /** Newest first. */
   invoices: Invoice[];
+  /**
+   * Sign-ins a day over the last 14 days, oldest first, each day from its midnight UTC to the
+   * next; the last is today, still counting. None for a workspace too new to have them.
+   */
+  signIns: { start: Date; count: number }[];
+  /** How many members signed in over those days. */
+  signedIn: number;
 }
 
 /** The plans a workspace can be on, cheapest first; `perSeat` is in euros a month. */
@@ -219,6 +226,15 @@ const PLATFORM_AUDIT = entries("platform", [
 ]);
 
 const FIELD_NOTES_CREATED = ago(2 * HOUR);
+
+/** A count a day to today, each day at its midnight UTC. */
+const lastDays = (counts: number[]) => {
+  const today = NOW.getTime() - (NOW.getTime() % DAY);
+  return counts.map((count, index) => ({
+    start: new Date(today - (counts.length - 1 - index) * DAY),
+    count,
+  }));
+};
 
 export const WORKSPACES: readonly Workspace[] = [
   {
@@ -343,6 +359,8 @@ export const WORKSPACES: readonly Workspace[] = [
       amount: 160,
       currency: "EUR" as const,
     })),
+    signIns: lastDays([9, 11, 10, 4, 3, 12, 13, 11, 12, 10, 3, 2, 12, 7]),
+    signedIn: 11,
   },
   {
     id: "field-notes",
@@ -368,6 +386,8 @@ export const WORKSPACES: readonly Workspace[] = [
     invitations: [],
     audit: [],
     invoices: [],
+    signIns: [],
+    signedIn: 0,
   },
   {
     id: "design-guild",
@@ -444,6 +464,8 @@ export const WORKSPACES: readonly Workspace[] = [
       amount: 80,
       currency: "EUR" as const,
     })),
+    signIns: lastDays([3, 4, 2, 0, 1, 5, 4, 3, 4, 2, 0, 1, 3, 2]),
+    signedIn: 5,
   },
 ];
 

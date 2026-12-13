@@ -43,6 +43,8 @@ export interface WorkspaceState {
   invitations: Invitation[];
   audit: AuditEntry[];
   invoices: Invoice[];
+  signIns: Workspace["signIns"];
+  signedIn: number;
   /** Set once the workspace is deleted, until it goes or the deletion is cancelled. */
   deletingOn: Date | null;
   /** Pages of the audit log shown so far. */
@@ -71,6 +73,8 @@ export function initialState(): AdminState {
         invitations: each.invitations,
         audit: each.audit,
         invoices: each.invoices,
+        signIns: each.signIns,
+        signedIn: each.signedIn,
         deletingOn: null,
         auditPages: 1,
         invoicesLoaded: false,
