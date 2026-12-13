@@ -16,17 +16,61 @@ import {
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { Pane } from "@orz/ui/components/pane";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, useState } from "react";
+import { CircleCheckIcon, CircleDashedIcon, CircleXIcon } from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { argsUpdater } from "./args.ts";
 
+type Checks = "passing" | "failing" | "running";
+interface Pull {
+  title: string;
+  label: string;
+  checks: Checks;
+}
+
 /** Pull requests waiting on someone, a column for each stage. */
-const PULLS: Record<string, { title: string; label: string }> = {
-  "pr-81": { title: "Retry a failed fetch once", label: "bug" },
-  "pr-79": { title: "Fold diacritics in the filter menu", label: "feature" },
-  "pr-77": { title: "Smaller font files", label: "perf" },
-  "pr-74": { title: "Keyboard help for the demos", label: "docs" },
-  "pr-70": { title: "Undo after closing a task", label: "feature" },
-  "pr-66": { title: "Tag a release from the mirror", label: "chore" },
+const PULLS: Record<string, Pull> = {
+  "pr-81": {
+    title: "Retry a failed fetch once",
+    label: "bug",
+    checks: "failing",
+  },
+  "pr-79": {
+    title: "Fold diacritics in the filter menu",
+    label: "feature",
+    checks: "passing",
+  },
+  "pr-77": { title: "Smaller font files", label: "perf", checks: "running" },
+  "pr-74": {
+    title: "Keyboard help for the demos",
+    label: "docs",
+    checks: "passing",
+  },
+  "pr-70": {
+    title: "Undo after closing a task",
+    label: "feature",
+    checks: "passing",
+  },
+  "pr-66": {
+    title: "Tag a release from the mirror",
+    label: "chore",
+    checks: "running",
+  },
+};
+
+/** How a pull request's checks went, as the icon its card's box stands in for. */
+const CHECKS: Record<Checks, { icon: ReactNode; label: string }> = {
+  passing: {
+    icon: <CircleCheckIcon className="size-4" />,
+    label: "Checks passing",
+  },
+  failing: {
+    icon: <CircleXIcon className="size-4 text-destructive" />,
+    label: "Checks failing",
+  },
+  running: {
+    icon: <CircleDashedIcon className="size-4" />,
+    label: "Checks running",
+  },
 };
 const STAGES: Record<string, string> = {
   triage: "Triage",
@@ -53,12 +97,16 @@ const LONG = Object.keys(STAGES).map((stage, s) => ({
   items: Array.from({ length: 8 }, (_, i) => `pr-${200 + s * 8 + i}`),
 }));
 const PULLED = Object.values(PULLS);
-const CARDS: Record<string, { title: string; label: string }> = {
+const CARDS: Record<string, Pull> = {
   ...PULLS,
   ...Object.fromEntries(
     LONG.flatMap((column) => column.items).map((id, i) => [
       id,
-      PULLED[i % PULLED.length] ?? { title: id, label: "chore" },
+      PULLED[i % PULLED.length] ?? {
+        title: id,
+        label: "chore",
+        checks: "passing",
+      },
     ]),
   ),
 };
@@ -149,13 +197,15 @@ const meta = {
     const update = argsUpdater(context);
     // Each column's colour, by its id, which a story names in its parameters: no arg of the
     // board's carries it. So are the ways an app's own store takes a move.
-    const { colors, exact, late, clears } = context.parameters as {
+    const { colors, exact, late, clears, icons } = context.parameters as {
       colors?: Record<string, string>;
       exact?: boolean;
       /** The store tells the board of a move in a task after it, on a timeout. */
       late?: boolean;
       /** The app clears the ticks as it moves the cards. */
       clears?: boolean;
+      /** Each card's box stands in for its checks' icon, leading the line under its title. */
+      icons?: boolean;
     };
     return (
       <Board
@@ -191,20 +241,29 @@ const meta = {
               {column.items.length === 0 && (
                 <BoardColumnEmpty>Nothing here</BoardColumnEmpty>
               )}
-              {column.items.map((id) => (
-                <BoardCard key={id} id={id}>
-                  <div className="flex items-start gap-2">
-                    <BoardCardLink href={`#${id}`} className="flex-1">
-                      {CARDS[id]?.title}
-                    </BoardCardLink>
-                    <BoardCardSelect id={id} className="mt-0.5" />
-                  </div>
-                  <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
-                    <span className="font-mono">#{id.slice(3)}</span>
-                    <Badge variant="dot">{CARDS[id]?.label}</Badge>
-                  </div>
-                </BoardCard>
-              ))}
+              {column.items.map((id) => {
+                const checks = CHECKS[CARDS[id]?.checks ?? "passing"];
+                return (
+                  <BoardCard key={id} id={id}>
+                    <div className="flex items-start gap-2">
+                      <BoardCardLink href={`#${id}`} className="flex-1">
+                        {CARDS[id]?.title}
+                      </BoardCardLink>
+                      {!icons && <BoardCardSelect id={id} className="mt-0.5" />}
+                    </div>
+                    <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
+                      {icons && (
+                        <>
+                          <BoardCardSelect id={id} icon={checks.icon} />
+                          <span className="sr-only">{checks.label}</span>
+                        </>
+                      )}
+                      <span className="font-mono">#{id.slice(3)}</span>
+                      <Badge variant="dot">{CARDS[id]?.label}</Badge>
+                    </div>
+                  </BoardCard>
+                );
+              })}
             </BoardCards>
           </BoardColumn>
         ))}
@@ -230,6 +289,16 @@ export const Playground: Story = {};
  */
 export const Selected: Story = {
   args: { selected: ["pr-81", "pr-77"] },
+};
+
+/**
+ * A card's box can stand in for an icon the card shows, its checks here, leading the line under
+ * its title: the icon until the pointer is on the card, the box from then on, and on every card
+ * once one is ticked. A touch screen shows the icon until a card is ticked, and a tap on it ticks
+ * the card.
+ */
+export const CardIcons: Story = {
+  parameters: { icons: true },
 };
 
 /**

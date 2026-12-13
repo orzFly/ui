@@ -79,6 +79,7 @@ function Example({
   disabled,
   canMove,
   header,
+  icon,
   inside,
   beside,
 }: {
@@ -119,6 +120,8 @@ function Example({
   header?: (column: string) => ReactNode;
   disabled?: boolean;
   canMove?: (id: string) => boolean;
+  /** The icon a card's box draws until it shows, by the card's id. */
+  icon?: (id: string) => ReactNode;
   /** More for a card to hold, after its box; `move` changes the board as an app's own control would. */
   inside?: (id: string, move: (move: BoardMove) => void) => ReactNode;
   /** What stands beside the board, out of it. */
@@ -186,7 +189,7 @@ function Example({
               .map((id) => (
                 <BoardCard key={id} id={id} data-testid={id} {...card?.(id)}>
                   <BoardCardLink href={`#${id}`}>Card {id}</BoardCardLink>
-                  <BoardCardSelect id={id} />
+                  <BoardCardSelect id={id} icon={icon?.(id)} />
                   {inside?.(id, move)}
                 </BoardCard>
               ))}
@@ -372,6 +375,18 @@ describe("Board", () => {
 
   it("ticks cards, a range with Shift, in the board's order", () => {
     render(<Example />);
+    fireEvent.click(box("a"));
+    expect(screen.getByTestId("a").hasAttribute("data-selected")).toBe(true);
+    fireEvent.click(box("d"), { shiftKey: true });
+    for (const id of ["a", "b", "c", "d"])
+      expect(screen.getByTestId(id).hasAttribute("data-selected")).toBe(true);
+    fireEvent.click(box("b"));
+    expect(screen.getByTestId("b").hasAttribute("data-selected")).toBe(false);
+  });
+
+  it("ticks cards from boxes drawn over an icon, a range with Shift, in the board's order (UI-495)", () => {
+    render(<Example icon={() => <svg />} />);
+    expect(box("a").getAttribute("aria-label")).toBe("Select Card a");
     fireEvent.click(box("a"));
     expect(screen.getByTestId("a").hasAttribute("data-selected")).toBe(true);
     fireEvent.click(box("d"), { shiftKey: true });
@@ -1528,7 +1543,7 @@ describe("Board copy's box, let go (UI-493)", () => {
     expect(card.hasAttribute("data-hovered")).toBe(false);
   });
 
-  it("leaves no hover behind a finger, wherever it lets go", async () => {
+  it("marks no hover under a finger, held or let go, wherever it lets go", async () => {
     render(<Example />);
     fireEvent.pointerDown(screen.getByTestId("a"), {
       pointerId: 1,
@@ -1544,7 +1559,7 @@ describe("Board copy's box, let go (UI-493)", () => {
       "[data-slot=board-ghost]",
     );
     const copy = ghost?.firstElementChild;
-    expect(copy?.hasAttribute("data-hovered")).toBe(true);
+    expect(copy?.hasAttribute("data-hovered")).toBe(false);
     await pointer("pointerup", 320, 120);
     rest(20);
     expect(copy?.hasAttribute("data-hovered")).toBe(false);
@@ -2951,6 +2966,37 @@ describe("Board sweep", () => {
     await up();
     expect(ticked()).toEqual(["d"]);
     for (const [call] of heard.mock.calls) expect(call).not.toContain("b");
+  });
+
+  // The icon lies under the box, which takes a press on it; a press on the icon itself is in the
+  // box's cell all the same.
+  it("starts from a box drawn over an icon, or from the icon, and leaves Shift to its range (UI-495)", async () => {
+    const heard = vi.fn();
+    render(
+      <Example
+        inside={tags}
+        icon={(id) => <svg data-testid={`icon-${id}`} />}
+        onSelectedChange={heard}
+      />,
+    );
+    pressBox("a");
+    expect(root().hasAttribute("data-sweeping")).toBe(true);
+    await toCard("b");
+    await up();
+    expect(ticked()).toEqual(["a", "b"]);
+    const { x, y } = spot("c");
+    down(screen.getByTestId("icon-c"), x, y);
+    expect(root().hasAttribute("data-sweeping")).toBe(true);
+    await toCard("d");
+    await up();
+    expect(ticked()).toEqual(["a", "b", "c", "d"]);
+    fireEvent.click(box("a"));
+    expect(ticked()).toEqual(["b", "c", "d"]);
+    pressBox("b", { shiftKey: true });
+    expect(root().hasAttribute("data-sweeping")).toBe(false);
+    await up();
+    fireEvent.click(box("c"), { shiftKey: true });
+    expect(ticked()).toEqual(["d"]);
   });
 
   it("counts a card wherever the pointer crosses it", async () => {

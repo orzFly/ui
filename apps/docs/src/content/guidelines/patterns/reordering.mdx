@@ -107,6 +107,13 @@ columns at most; more is a table with a status column.
   cards, into the next column too: each one the pointer passes is ticked, or unticked when the
   first box was ticked. A drag from the card's body still moves the card. Held at a column's
   foot the column scrolls on, and at the board's end the board does.
+- **A card that shows an icon lets its box stand in for it.** Where each card already carries an
+  icon, its status's dot say, give `BoardCardSelect` that `icon` and set it where the icon would
+  stand, at the head of the line under the title: the card draws the icon until the pointer is on
+  it, then the box, and every card draws its box once any is ticked, as a list's `SelectSlot`
+  does ([Actions & buttons](/guidelines/patterns/actions-and-buttons/#acting-on-a-selection)). On a
+  touch screen the icon stays until a card is ticked, and a tap on it ticks the card. A card with
+  no icon to give keeps its box beside its title, where a touch screen shows it throughout.
 - **Its title is a link.** `BoardCardLink` takes a click anywhere on the card. One handled in
   place, the details beside the board, keeps its `href` for a middle click, and the card whose
   details are open is `current`.

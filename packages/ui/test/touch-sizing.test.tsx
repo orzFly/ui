@@ -654,6 +654,39 @@ describe("touch sizes", () => {
     );
   });
 
+  it("a board card's box drawn over an icon is a 16px cell that keeps the room its hit area reaches above and below it (UI-495)", () => {
+    const { container } = render(
+      <Board columns={[{ id: "todo", items: ["a"] }]} onMove={() => {}}>
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" name="A">
+              <BoardCardLink href="#a">A</BoardCardLink>
+              <div className="flex items-center gap-2">
+                <BoardCardSelect id="a" icon={<svg />} />
+                <span>Tags</span>
+              </div>
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>,
+    );
+    // It leads a line of the card's content, centred in it: the line is the touch spacing tall
+    // on touch, so nothing on the lines above and below stands in its hit area. Under raymond
+    // the cell is still 16px, the 13px box centred in it, so the room is the same.
+    const box = screen.getByRole("checkbox");
+    expectHitAreaOnly(box);
+    const cell = container.querySelector(
+      "[data-slot=board-card-select]",
+    ) as Element;
+    expect(classesOf(cell)).toEqual(
+      expect.arrayContaining([
+        "size-4",
+        "touch:my-[calc((var(--spacing-touch)-1rem)/2)]",
+      ]),
+    );
+    expect(classesOf(cell).filter((c) => c.startsWith("raymond:"))).toEqual([]);
+  });
+
   it("a board column's button to fold keeps a hit area the touch spacing across, which a folded strip holds, and shows where nothing hovers (UI-486)", () => {
     render(
       <Board

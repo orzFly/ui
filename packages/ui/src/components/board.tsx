@@ -552,7 +552,7 @@ class Engine {
     const own = placeOf(this.rules.columns, press.id, ids);
     if (!own) return this.release();
     const rect = card.getBoundingClientRect();
-    const ghost = this.ghostOf(card, rect, ids.length);
+    const ghost = this.ghostOf(card, rect, ids.length, press.touch);
     // The place it would land is as tall as everything it carries, so nothing jumps on the drop;
     // a card its column has not drawn is taken to be as tall as the one grabbed.
     const list = this.lists.get(own.column);
@@ -648,7 +648,12 @@ class Engine {
   }
 
   /** A copy of the card that follows the pointer, stacked when it stands for several. */
-  private ghostOf(card: HTMLElement, rect: DOMRect, count: number) {
+  private ghostOf(
+    card: HTMLElement,
+    rect: DOMRect,
+    count: number,
+    touch: boolean,
+  ) {
     const doc = card.ownerDocument;
     const ghost = doc.createElement("ul");
     ghost.setAttribute("aria-hidden", "true");
@@ -662,8 +667,9 @@ class Engine {
     copy.setAttribute("data-lifted", "");
     // Floating while the pointer holds it; let go, it eases back to the card's own look.
     copy.setAttribute("data-held", "");
-    // Under the pointer, which it takes none of: its box shows as it does on hover.
-    copy.setAttribute("data-hovered", "");
+    // Under the pointer, which it takes none of: its box shows as it does on hover. A finger
+    // hovers nothing, and a box with an icon shows the icon under it, as on the card.
+    if (!touch) copy.setAttribute("data-hovered", "");
     // Two more cards' edges peek out behind it; written here, as a class could not take the
     // overlay's shadow after them. Let go, they slide in under it as the shadow eases.
     if (count > 1)
@@ -2482,16 +2488,22 @@ function BoardCardLink({
  * cards ticks every card it crosses, in any column, or unticks them from a ticked box, where a
  * drag from the card's body moves the card. A finger on it scrolls as anywhere else. Its label
  * is `labels.select` of `name`, by default its `BoardCard`'s, or else the link's text.
+ *
+ * Given an `icon`, it is a cell of the card's content, as wide as an icon, that draws the icon
+ * until the box shows, as a `SelectSlot` does: on a touch screen too, until a card is ticked. The
+ * box stays over the icon, so a press on the icon ticks and a drag from it sweeps. The icon is
+ * hidden from a screen reader.
  */
 function BoardCardSelect({
   id,
   name,
+  icon,
   className,
   ...props
 }: Omit<
   React.ComponentProps<typeof Checkbox>,
   "checked" | "onCheckedChange" | "id"
-> & { id: string; name?: string }) {
+> & { id: string; name?: string; icon?: React.ReactNode }) {
   const { engine, store } = useBoard("BoardCardSelect");
   const card = React.useContext(CardContext);
   const given = name ?? (card?.id === id ? card.name : undefined);
@@ -2509,6 +2521,36 @@ function BoardCardSelect({
     }),
     sameFields,
   );
+  const box = (
+    <Checkbox
+      checked={on}
+      aria-label={label}
+      onClick={(event) => {
+        event.preventDefault();
+        engine.select(id, !on, event.shiftKey);
+      }}
+      {...props}
+    />
+  );
+  if (icon !== undefined)
+    return (
+      <span
+        data-slot="board-card-select"
+        data-sweep-start=""
+        className={cn(SELECT_SLOT, className)}
+      >
+        <span
+          aria-hidden
+          data-slot="board-card-select-icon"
+          className={SELECT_ICON}
+        >
+          {icon}
+        </span>
+        <span data-slot="board-card-select-box" className={SELECT_BOX}>
+          {box}
+        </span>
+      </span>
+    );
   return (
     <span
       data-slot="board-card-select"
@@ -2524,18 +2566,25 @@ function BoardCardSelect({
         className,
       )}
     >
-      <Checkbox
-        checked={on}
-        aria-label={label}
-        onClick={(event) => {
-          event.preventDefault();
-          engine.select(id, !on, event.shiftKey);
-        }}
-        {...props}
-      />
+      {box}
     </span>
   );
 }
+
+// With an icon the box leads a line of the card's content, a 16px cell under raymond too, where
+// the 13px box stands centred: on touch the cell keeps the room its hit area reaches past it
+// above and below, so the line it leads is the touch spacing tall, the box centred in it.
+const SELECT_SLOT =
+  "relative z-1 inline-grid size-4 shrink-0 place-items-center *:[grid-area:1/1] touch:my-[calc((var(--spacing-touch)-1rem)/2)]";
+
+// The icon gives way to the box whenever a box without one would show, but on a touch screen,
+// where that box shows throughout: the icon shows there until a card is ticked. The two fade
+// across each other as that box fades, the copy's in its glide. The box fades on a span of its
+// own, as in a `SelectSlot`, so a disabled box's own opacity cannot draw it over the icon.
+const SELECT_ICON =
+  "inline-grid place-items-center transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-0 [:where([data-slot=board-card])[data-hovered]_&]:opacity-0 [:where([data-slot=board])[data-selecting]_&]:opacity-0 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-0 [:where([data-slot=board-card][data-selected=true])_&]:opacity-0 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none";
+const SELECT_BOX =
+  "inline-grid place-items-center opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none";
 
 /**
  * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag
