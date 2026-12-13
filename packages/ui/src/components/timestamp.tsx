@@ -107,18 +107,9 @@ const SHAPES = {
     hour: "numeric",
     minute: "2-digit",
   },
-  datetimeZone: {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  },
   date: { month: "short", day: "numeric" },
   dateYear: { year: "numeric", month: "short", day: "numeric" },
   time: { hour: "numeric", minute: "2-digit" },
-  timeZone: { hour: "numeric", minute: "2-digit", timeZoneName: "short" },
   full: { dateStyle: "medium", timeStyle: "long" },
   short: { timeStyle: "short" },
   // Digits whatever the locale, to compare two years.
@@ -128,9 +119,9 @@ const SHAPES = {
 type Shape = keyof typeof SHAPES;
 
 // ICU spaces a range's dash with thin spaces and a day period with a narrow no-break space. Every
-// browser writes a plain space for both, while Node does so in `format` alone: a range it rendered
-// on the server hydrated to other text. A locale's own no-break space stays, as every engine
-// writes it alike.
+// browser writes a plain space for both, while Node does so in `format` alone: a range an app
+// wrote on the server with `formatTimestampRange` hydrated to other text. A locale's own no-break
+// space stays, as every engine writes it alike.
 const ICU_SPACES = /[\u2009\u202f]/g;
 
 function spaced(text: string): string {
@@ -260,6 +251,134 @@ function fullTimestamp(time: number, options: TimestampOptions): string {
   return format("full", time, options.locale, options.timeZone);
 }
 
+// Before hydration a timestamp is written in digits alone, as `2026-11-27 18:00 UTC`: the
+// server's locale data and the browser's write many locales differently, English too in browsers
+// no one measured, and text that differs fails hydration. Only the zone's offset comes from Intl,
+// out of its time zone data rather than its locale data.
+
+/** An instant's wall clock in a zone, in digits: `2026-11-27`, `18:00`, `18:00:00`, `UTC+9`. */
+type Plain = { date: string; minute: string; second: string; zone: string };
+
+const zoneClocks = new Map<string, Intl.DateTimeFormat>();
+
+/** How far the zone's wall clock runs ahead of UTC at the instant, in milliseconds. */
+function zoneOffset(time: number, timeZone: string): number {
+  if (timeZone === "UTC") return 0;
+  let clock = zoneClocks.get(timeZone);
+  if (clock === undefined) {
+    // Only its digits are read, never its pattern, so any locale does.
+    clock = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      numberingSystem: "latn",
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+      second: "numeric",
+    });
+    zoneClocks.set(timeZone, clock);
+  }
+  const parts = clock.formatToParts(time);
+  const field = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  const wall = new Date(0);
+  wall.setUTCFullYear(field("year"), field("month") - 1, field("day"));
+  wall.setUTCHours(field("hour"), field("minute"), field("second"));
+  return wall.getTime() - Math.floor(time / SECOND) * SECOND;
+}
+
+function plain(time: number, timeZone: string): Plain {
+  const offset = zoneOffset(time, timeZone);
+  const iso = new Date(time + offset).toISOString();
+  const at = iso.indexOf("T");
+  const minutes = Math.round(Math.abs(offset) / MINUTE);
+  const sign = offset < 0 ? "-" : "+";
+  const hours = Math.trunc(minutes / 60);
+  const rest = minutes % 60;
+  const past = rest === 0 ? "" : `:${String(rest).padStart(2, "0")}`;
+  return {
+    date: iso.slice(0, at),
+    minute: iso.slice(at + 1, at + 6),
+    second: iso.slice(at + 1, at + 9),
+    zone: minutes === 0 ? "UTC" : `UTC${sign}${hours}${past}`,
+  };
+}
+
+/** UTC is named where the app named no zone, as the reader may well be in another. */
+function plainZone(context: TimestampOptions): string {
+  return context.timeZone === undefined ? " UTC" : "";
+}
+
+function plainText(
+  kind: TimestampFormat,
+  time: number,
+  context: TimestampOptions,
+): string {
+  const { date, minute } = plain(time, context.timeZone ?? "UTC");
+  if (kind === "date") return date;
+  if (kind === "time") return `${minute}${plainZone(context)}`;
+  return `${date} ${minute}${plainZone(context)}`;
+}
+
+function plainFull(time: number, context: TimestampOptions): string {
+  const { date, second, zone } = plain(time, context.timeZone ?? "UTC");
+  return `${date} ${second} ${zone}`;
+}
+
+/** As `rangeRuns` splits Intl's: a date both ends share is written once, as is the zone. */
+function plainRuns(
+  kind: TimestampRangeFormat,
+  from: number,
+  last: number,
+  context: TimestampOptions,
+): RangeRun[] {
+  const start = plain(from, context.timeZone ?? "UTC");
+  const end = plain(last, context.timeZone ?? "UTC");
+  const dash: RangeRun = { source: "shared", text: " – " };
+  if (kind === "date") {
+    if (start.date === end.date) {
+      return [{ source: "startRange", text: start.date }];
+    }
+    return [
+      { source: "startRange", text: start.date },
+      dash,
+      { source: "endRange", text: end.date },
+    ];
+  }
+  const zone = plainZone(context);
+  if (start.date === end.date && start.minute === end.minute) {
+    return [
+      { source: "startRange", text: `${start.date} ${start.minute}${zone}` },
+    ];
+  }
+  const runs: RangeRun[] =
+    start.date === end.date
+      ? [
+          { source: "shared", text: `${start.date} ` },
+          { source: "startRange", text: start.minute },
+          dash,
+          { source: "endRange", text: end.minute },
+        ]
+      : [
+          { source: "startRange", text: `${start.date} ${start.minute}` },
+          dash,
+          { source: "endRange", text: `${end.date} ${end.minute}` },
+        ];
+  return zone === "" ? runs : [...runs, { source: "shared", text: zone }];
+}
+
+function plainRangeTitle(
+  from: number,
+  to: number,
+  context: TimestampOptions,
+): string {
+  const start = plainFull(from, context);
+  const end = plainFull(to, context);
+  return start === end ? start : `${start} – ${end}`;
+}
+
 /** How long until a relative time's text changes, or null once it is a date for good. */
 function untilChange(time: number, now: number): number | null {
   const age = now - time;
@@ -334,9 +453,9 @@ function showAll() {
  * the time, or how long ago. Its `title` is the instant in full, to the second and with its
  * zone. A relative time keeps itself current while it is on screen.
  *
- * On the server and through hydration it writes the instant with its year, in UTC unless a
- * `TimestampProvider` names the zone and in English unless it names the locale, then the
- * reader's once hydrated.
+ * On the server and through hydration it writes the instant in digits, with its year:
+ * `2026-11-27 18:00 UTC`, in UTC unless a `TimestampProvider` names the zone, and its title to
+ * the second. Once hydrated it writes it in the reader's locale and zone.
  */
 function Timestamp({
   value,
@@ -372,44 +491,29 @@ function Timestamp({
     );
   }
   let text: string;
-  let options: TimestampOptions;
+  let title: string;
   if (hydrated) {
-    options = { ...context, now: context.now ?? Date.now() };
+    const options = { ...context, now: context.now ?? Date.now() };
     text = formatTimestamp(time, kind, options);
+    title = fullTimestamp(time, options);
   } else {
-    options = serverOptions(context);
-    text = format(
-      serverShape(kind, context),
-      time,
-      options.locale,
-      options.timeZone,
-    );
+    text = plainText(kind, time, context);
+    title = plainFull(time, context);
   }
   return (
     <time
       data-slot="timestamp"
       {...props}
       dateTime={new Date(time).toISOString()}
-      title={fullTimestamp(time, options)}
+      title={title}
+      // Should the browser's zone data put a named zone's clock elsewhere than the server's,
+      // as after the zone changes its rules, the server's text stays until the reader's
+      // replaces it, rather than failing hydration.
+      suppressHydrationWarning
     >
       {text}
     </time>
   );
-}
-
-function serverOptions(context: TimestampOptions): TimestampOptions {
-  return {
-    locale: context.locale ?? "en",
-    timeZone: context.timeZone ?? "UTC",
-  };
-}
-
-/** Without a now, so with its year; a zone the reader did not pick is named. */
-function serverShape(kind: TimestampFormat, context: TimestampOptions): Shape {
-  const named = context.timeZone !== undefined;
-  if (kind === "date") return "dateYear";
-  if (kind === "time") return named ? "time" : "timeZone";
-  return named ? "datetimeYear" : "datetimeZone";
 }
 
 type RangeRun = {
@@ -444,7 +548,8 @@ function rangeRuns(parts: Intl.DateTimeRangeFormatPart[]): RangeRun[] {
  * part is a `<time>` with its instant, as a `datetime` cannot hold a span, and the `title` is
  * both instants in full.
  *
- * On the server and through hydration it writes both ends with their year, as `Timestamp` does.
+ * On the server and through hydration it writes both ends in digits, as `Timestamp` does:
+ * `2026-11-27 18:00 – 19:00 UTC`, `2026-11-24 – 2026-11-30`.
  */
 function TimestampRange({
   start,
@@ -478,29 +583,33 @@ function TimestampRange({
       </span>
     );
   }
-  let options: TimestampOptions;
-  let shape: Shape;
+  let runs: RangeRun[];
+  let title: string;
   if (hydrated) {
-    options = { ...context, now: context.now ?? Date.now() };
-    shape = rangeShape(kind, from, last, options);
+    const options = { ...context, now: context.now ?? Date.now() };
+    runs = rangeRuns(
+      dateFormat(
+        options.locale,
+        options.timeZone,
+        rangeShape(kind, from, last, options),
+      ).formatRangeToParts(from, last),
+    );
+    title = formatRange("full", from, to, options);
   } else {
-    options = serverOptions(context);
-    shape = serverShape(kind, context);
+    runs = plainRuns(kind, from, last, context);
+    title = plainRangeTitle(from, to, context);
   }
-  const title = formatRange("full", from, to, options);
+  // As in `Timestamp`, but it holds the text alone: zone data that moved an end onto another
+  // day, and so cut other runs, still fails hydration.
   return (
     <span
       data-slot="timestamp-range"
       {...props}
       className={classes}
       title={title}
+      suppressHydrationWarning
     >
-      {rangeRuns(
-        dateFormat(options.locale, options.timeZone, shape).formatRangeToParts(
-          from,
-          last,
-        ),
-      ).map((run, index) =>
+      {runs.map((run, index) =>
         run.source === "shared" ? (
           run.text
         ) : (
@@ -510,6 +619,7 @@ function TimestampRange({
             dateTime={new Date(
               run.source === "startRange" ? from : last,
             ).toISOString()}
+            suppressHydrationWarning
           >
             {run.text}
           </time>

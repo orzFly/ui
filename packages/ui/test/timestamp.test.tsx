@@ -398,19 +398,42 @@ describe("TimestampRange", () => {
   });
 });
 
+// Once hydrated the reader's locale, where the app names none, is the machine's, which these
+// tests do not fix: they ask the functions for it.
 describe("Timestamp rendered on the server", () => {
-  it("writes the time alone with UTC named, until hydrated", () => {
-    const html = renderToString(
-      <TimestampProvider locale="en-US">
-        <Timestamp value={at(-2 * HOUR)} format="time" />
-      </TimestampProvider>,
+  const timeTexts = (html: string) => {
+    const root = document.createElement("div");
+    root.innerHTML = html;
+    return [...root.querySelectorAll("[data-slot]")].map((each) => [
+      each.textContent,
+      each.getAttribute("title"),
+    ]);
+  };
+
+  it("writes digits alone, with the year and UTC named, the same in every locale", () => {
+    const tree = (locale?: string) => (
+      <TimestampProvider locale={locale}>
+        <Timestamp value="2026-11-27T06:05:00Z" />
+        <Timestamp value="2026-11-27T18:42:07Z" format="time" />
+        <Timestamp value="2026-11-27T18:42:00Z" format="date" />
+        <Timestamp value={at(-4 * MINUTE)} format="relative" />
+      </TimestampProvider>
     );
-    expect(html).toContain(">5:30 PM UTC<");
+    const html = renderToString(tree());
+    expect(timeTexts(html)).toEqual([
+      ["2026-11-27 06:05 UTC", "2026-11-27 06:05:00 UTC"],
+      ["18:42 UTC", "2026-11-27 18:42:07 UTC"],
+      ["2026-11-27", "2026-11-27 18:42:00 UTC"],
+      ["2026-11-27 19:26 UTC", "2026-11-27 19:26:00 UTC"],
+    ]);
+    for (const locale of ["en-US", "en-GB", "zh-CN", "ja", "ar-EG", "is"]) {
+      expect(renderToString(tree(locale))).toBe(html);
+    }
   });
 
   it("writes a range with its year, then the reader's once hydrated, with no mismatch", async () => {
     const tree = (
-      <TimestampProvider locale="en-US" timeZone="UTC">
+      <TimestampProvider timeZone="UTC">
         <TimestampRange start="2025-11-24T00:00:00Z" end={at(0)} />
         <TimestampRange start={at(-HOUR)} end={at(0)} />
       </TimestampProvider>
@@ -423,40 +446,26 @@ describe("Timestamp rendered on the server", () => {
         (range) => range.textContent,
       );
     expect(texts()).toEqual([
-      "Nov 24, 2025, 12:00 AM – Nov 27, 2026, 7:30 PM",
-      "Nov 27, 2026, 6:30 – 7:30 PM",
+      "2025-11-24 00:00 – 2026-11-27 19:30",
+      "2026-11-27 18:30 – 19:30",
     ]);
     const recoverable = vi.fn();
     await act(async () => {
       hydrateRoot(root, tree, { onRecoverableError: recoverable });
     });
     expect(recoverable).not.toHaveBeenCalled();
+    const reader = { timeZone: "UTC" };
     expect(texts()).toEqual([
-      "Nov 24, 2025, 12:00 AM – Nov 27, 2026, 7:30 PM",
-      "Nov 27, 6:30 – 7:30 PM",
+      formatTimestampRange("2025-11-24T00:00:00Z", at(0), "datetime", reader),
+      formatTimestampRange(at(-HOUR), at(0), "datetime", reader),
     ]);
     root.remove();
   });
 
-  it("names UTC in a range whose zone the app did not name", () => {
-    const html = renderToString(
-      <TimestampProvider locale="en-US">
-        <TimestampRange start={at(-HOUR)} end={at(0)} />
-      </TimestampProvider>,
-    );
-    const root = document.createElement("div");
-    root.innerHTML = html;
-    expect(root.textContent).toBe("Nov 27, 2026, 6:30 – 7:30 PM UTC");
-  });
-
   it("writes the year and UTC, then the reader's once hydrated, with no mismatch", async () => {
-    const tree = (
-      <TimestampProvider locale="en-US">
-        <Timestamp value={at(-4 * MINUTE)} format="relative" />
-      </TimestampProvider>
-    );
+    const tree = <Timestamp value={at(-4 * MINUTE)} format="relative" />;
     const html = renderToString(tree);
-    expect(html).toContain("Nov 27, 2026, 7:26 PM UTC");
+    expect(html).toContain(">2026-11-27 19:26 UTC<");
     const root = document.createElement("div");
     root.innerHTML = html;
     document.body.append(root);
@@ -465,17 +474,314 @@ describe("Timestamp rendered on the server", () => {
       hydrateRoot(root, tree, { onRecoverableError: recoverable });
     });
     expect(recoverable).not.toHaveBeenCalled();
-    expect(root.querySelector("time")?.textContent).toBe("4m ago");
+    expect(root.querySelector("time")?.textContent).toBe(
+      formatTimestamp(at(-4 * MINUTE), "relative"),
+    );
     root.remove();
   });
 
-  it("keeps a zone the app named", () => {
-    const html = renderToString(
-      <TimestampProvider timeZone="Asia/Tokyo">
-        <Timestamp value="2026-11-27T19:30:00Z" format="date" />
+  it("leaves a zone the app named out of the text, and gives its offset in the title", () => {
+    const html = (timeZone: string) =>
+      renderToString(
+        <TimestampProvider locale="zh-CN" timeZone={timeZone}>
+          <Timestamp value="2026-11-27T19:30:00Z" />
+          <Timestamp value="2026-11-27T19:30:00Z" format="time" />
+        </TimestampProvider>,
+      );
+    expect(timeTexts(html("Asia/Tokyo"))).toEqual([
+      ["2026-11-28 04:30", "2026-11-28 04:30:00 UTC+9"],
+      ["04:30", "2026-11-28 04:30:00 UTC+9"],
+    ]);
+    expect(timeTexts(html("Asia/Kolkata"))[0]).toEqual([
+      "2026-11-28 01:00",
+      "2026-11-28 01:00:00 UTC+5:30",
+    ]);
+    expect(timeTexts(html("America/St_Johns"))[0]).toEqual([
+      "2026-11-27 16:00",
+      "2026-11-27 16:00:00 UTC-3:30",
+    ]);
+    expect(timeTexts(html("Europe/London"))[0]).toEqual([
+      "2026-11-27 19:30",
+      "2026-11-27 19:30:00 UTC",
+    ]);
+  });
+
+  it("writes a range's shared date once, each end's own part in a <time>", () => {
+    const tree = (
+      <TimestampProvider locale="sv">
+        <TimestampRange
+          start="2026-11-27T18:00:00Z"
+          end="2026-11-27T19:00:00Z"
+        />
+        <TimestampRange
+          start="2026-11-14T18:00:00Z"
+          end="2026-11-15T00:00:00Z"
+        />
+        <TimestampRange
+          start="2026-11-24T00:00:00Z"
+          end="2026-12-01T00:00:00Z"
+          format="date"
+        />
+        <TimestampRange
+          start="2026-11-24T00:00:00Z"
+          end="2026-11-25T00:00:00Z"
+          format="date"
+        />
+      </TimestampProvider>
+    );
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(tree);
+    const ranges = [...root.querySelectorAll("[data-slot=timestamp-range]")];
+    expect(
+      ranges.map((range) => [
+        range.textContent,
+        [...range.querySelectorAll("time")].map((time) => [
+          time.textContent,
+          time.getAttribute("datetime"),
+        ]),
+        range.getAttribute("title"),
+      ]),
+    ).toEqual([
+      [
+        "2026-11-27 18:00 – 19:00 UTC",
+        [
+          ["18:00", "2026-11-27T18:00:00.000Z"],
+          ["19:00", "2026-11-27T19:00:00.000Z"],
+        ],
+        "2026-11-27 18:00:00 UTC – 2026-11-27 19:00:00 UTC",
+      ],
+      [
+        "2026-11-14 18:00 – 2026-11-15 00:00 UTC",
+        [
+          ["2026-11-14 18:00", "2026-11-14T18:00:00.000Z"],
+          ["2026-11-15 00:00", "2026-11-15T00:00:00.000Z"],
+        ],
+        "2026-11-14 18:00:00 UTC – 2026-11-15 00:00:00 UTC",
+      ],
+      [
+        "2026-11-24 – 2026-11-30",
+        [
+          ["2026-11-24", "2026-11-24T00:00:00.000Z"],
+          ["2026-11-30", "2026-11-30T23:59:59.999Z"],
+        ],
+        "2026-11-24 00:00:00 UTC – 2026-12-01 00:00:00 UTC",
+      ],
+      [
+        "2026-11-24",
+        [["2026-11-24", "2026-11-24T00:00:00.000Z"]],
+        "2026-11-24 00:00:00 UTC – 2026-11-25 00:00:00 UTC",
+      ],
+    ]);
+  });
+
+  it("names no zone in a range whose zone the app named", () => {
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(
+      <TimestampProvider locale="ja" timeZone="Asia/Tokyo">
+        <TimestampRange
+          start="2026-11-27T18:00:00Z"
+          end="2026-11-27T19:00:00Z"
+        />
       </TimestampProvider>,
     );
-    expect(html).toContain(">Nov 28, 2026<");
+    const range = root.querySelector("[data-slot=timestamp-range]");
+    expect(range?.textContent).toBe("2026-11-28 03:00 – 04:00");
+    expect(range?.getAttribute("title")).toBe(
+      "2026-11-28 03:00:00 UTC+9 – 2026-11-28 04:00:00 UTC+9",
+    );
+  });
+});
+
+describe("a locale the app names, hydrated in a browser whose locale data is not the server's", () => {
+  // As "the spaces ICU writes" below: a module of its own and the real clock.
+  let fresh: typeof import("../src/components/timestamp.tsx");
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    vi.resetModules();
+    fresh = await import("../src/components/timestamp.tsx");
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  type Parts = Intl.DateTimeRangeFormatPart[];
+  const literal = (part: Parts[number], pattern: RegExp, value: string) =>
+    part.type === "literal" && pattern.test(part.value)
+      ? { ...part, value }
+      : part;
+  /** What a browser measured on UI-514 writes in a range where Node 22 writes otherwise. */
+  const DRIFT: Record<string, (parts: Parts) => Parts> = {
+    // Chromium and Firefox space the dash between two days: "14 – 15 Nov 2026".
+    "en-GB": (parts) =>
+      parts.some((part) => part.type === "hour")
+        ? parts
+        : parts.map((part) => literal(part, /^–$/, " – ")),
+    // Chromium writes the dash between two instants unspaced: "18:00–15 nov.".
+    sv: (parts) => parts.map((part) => literal(part, /^\s–\s$/, "–")),
+    // Firefox writes a dated range with 年月日: "2026年11月14日 18:00 – 2026年11月15日 00:00".
+    "zh-CN": (parts) =>
+      parts.map((part, index) => {
+        const before = parts[index - 1]?.type;
+        if (part.type === "day" && parts.some((each) => each.type === "year")) {
+          return { ...part, value: `${part.value}日` };
+        }
+        if (before === "year") return literal(part, /^\/$/, "年");
+        if (before === "month") return literal(part, /^\/$/, "月");
+        return part;
+      }),
+  };
+
+  /**
+   * Has Intl write as those browsers do, and as Chromium writes `is`, whose data it does not
+   * carry: in English.
+   */
+  function browserWrites() {
+    const proto = Intl.DateTimeFormat.prototype;
+    const RealFormat = Intl.DateTimeFormat;
+    const toParts = proto.formatRangeToParts;
+    const instantParts = proto.formatToParts;
+    const formatGetter = Object.getOwnPropertyDescriptor(proto, "format")?.get;
+    if (formatGetter === undefined) throw new Error("no format getter");
+    const english = new WeakMap<Intl.DateTimeFormat, Intl.DateTimeFormat>();
+    const writer = (format: Intl.DateTimeFormat) => {
+      // The hour's cycle is the locale's, which English has its own of.
+      const {
+        locale,
+        calendar,
+        numberingSystem,
+        hour12,
+        hourCycle,
+        ...options
+      } = format.resolvedOptions();
+      if (locale !== "is") return format;
+      let twin = english.get(format);
+      if (twin === undefined) {
+        twin = new RealFormat("en", options as Intl.DateTimeFormatOptions);
+        english.set(format, twin);
+      }
+      return twin;
+    };
+    vi.spyOn(proto, "formatToParts").mockImplementation(function (
+      this: Intl.DateTimeFormat,
+      time,
+    ) {
+      return instantParts.call(writer(this), time);
+    });
+    const parts = (format: Intl.DateTimeFormat, start: number, end: number) => {
+      const written = toParts.call(writer(format), start, end);
+      const drift = DRIFT[format.resolvedOptions().locale];
+      return drift === undefined ? written : drift(written);
+    };
+    vi.spyOn(proto, "formatRangeToParts").mockImplementation(function (
+      this: Intl.DateTimeFormat,
+      start,
+      end,
+    ) {
+      return parts(this, Number(start), Number(end));
+    });
+    vi.spyOn(proto, "formatRange").mockImplementation(function (
+      this: Intl.DateTimeFormat,
+      start,
+      end,
+    ) {
+      return parts(this, Number(start), Number(end))
+        .map((part) => part.value)
+        .join("");
+    });
+    vi.spyOn(proto as { format: object }, "format", "get").mockImplementation(
+      function (this: Intl.DateTimeFormat) {
+        return formatGetter.call(writer(this));
+      },
+    );
+  }
+
+  const NOW_ISO = "2026-11-27T19:30:00Z";
+  const instant = "2026-11-27T06:05:00Z";
+  const ranges = [
+    ["2026-11-14T00:00:00Z", "2026-11-16T00:00:00Z", "date"],
+    ["2026-11-27T18:00:00Z", "2026-11-27T19:00:00Z", "datetime"],
+    ["2026-11-14T18:00:00Z", "2026-11-15T00:00:00Z", "datetime"],
+  ] as const;
+
+  for (const locale of ["en-GB", "sv", "zh-CN", "is"]) {
+    it(`hydrates ${locale} as the server wrote it, then writes the reader's`, async () => {
+      const tree = (
+        <fresh.TimestampProvider locale={locale} now={NOW_ISO}>
+          <fresh.Timestamp value={instant} />
+          <fresh.Timestamp value={instant} format="date" />
+          {ranges.map(([start, end, kind]) => (
+            <fresh.TimestampRange
+              key={start + end}
+              start={start}
+              end={end}
+              format={kind}
+            />
+          ))}
+        </fresh.TimestampProvider>
+      );
+      const html = renderToString(tree);
+      browserWrites();
+      // The browser's first frame is the server's text, with nothing for hydration to hold back.
+      expect(renderToString(tree)).toBe(html);
+      const root = document.createElement("div");
+      root.innerHTML = html;
+      document.body.append(root);
+      const recoverable = vi.fn();
+      await act(async () => {
+        hydrateRoot(root, tree, { onRecoverableError: recoverable });
+      });
+      expect(recoverable).not.toHaveBeenCalled();
+      const reader = { locale, now: NOW_ISO };
+      expect(
+        [...root.querySelectorAll("[data-slot]")].map(
+          (each) => each.textContent,
+        ),
+      ).toEqual([
+        fresh.formatTimestamp(instant, "datetime", reader),
+        fresh.formatTimestamp(instant, "date", reader),
+        ...ranges.map(([start, end, kind]) =>
+          fresh.formatTimestampRange(start, end, kind, reader),
+        ),
+      ]);
+      root.remove();
+    });
+  }
+
+  it("writes what those browsers write once hydrated", () => {
+    browserWrites();
+    const reader = (locale: string) => ({
+      locale,
+      timeZone: "UTC",
+      now: NOW_ISO,
+    });
+    const [days, hour, pastMidnight] = ranges;
+    expect(fresh.formatTimestampRange(...days, reader("en-GB"))).toBe(
+      "14 – 15 Nov",
+    );
+    expect(
+      fresh.formatTimestampRange(
+        "2025-11-14T18:00:00Z",
+        "2025-11-15T00:00:00Z",
+        "datetime",
+        reader("sv"),
+      ),
+    ).toBe("14 nov. 2025 18:00–15 nov. 2025 00:00");
+    expect(
+      fresh.formatTimestampRange(
+        "2025-11-27T18:00:00Z",
+        "2025-11-27T19:00:00Z",
+        "datetime",
+        reader("zh-CN"),
+      ),
+    ).toBe("2025年11月27日 18:00–19:00");
+    expect(fresh.formatTimestampRange(...hour, reader("is"))).toBe(
+      "Nov 27, 6:00 – 7:00 PM",
+    );
+    expect(fresh.formatTimestampRange(...pastMidnight, reader("sv"))).toBe(
+      "14 nov. 18:00–15 nov. 00:00",
+    );
   });
 });
 
@@ -567,7 +873,7 @@ describe("the spaces ICU writes", () => {
     ).toBe("14.\u00a011. – 15. 11.");
   });
 
-  it("hydrates a range the server wrote with ICU's spaces in a browser that writes plain ones", async () => {
+  it("hydrates a range in a browser that spaces it otherwise than Node", async () => {
     const tree = <fresh.TimestampRange start={hour[0]} end={hour[1]} />;
     intlWrites("icu");
     const html = renderToString(tree);
