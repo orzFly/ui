@@ -107,6 +107,11 @@
       background-color: transparent;
     }
   }
+  /* The swap goes on the row's children, which CodeMirror and the caller
+     draw: a rule over the row's aria-selected that named them (`> *`) would
+     restyle everything under any element that toggles aria-selected, so the
+     row sets --completion-swap, and a rule under a container query on it
+     swaps them, at the weight the old rule had. */
   & > ul > li[aria-selected] {
     @variant raymond {
       background-color: var(--primary);
@@ -116,10 +121,13 @@
       --border: var(--primary-foreground);
       --list-highlight: var(--primary);
       --list-highlight-text: var(--primary-foreground);
-      & > * {
-        --primary: var(--list-highlight-text);
-        --primary-foreground: var(--list-highlight);
-      }
+      --completion-swap: 1;
+    }
+  }
+  &.cm-tooltip-autocomplete.cm-tooltip-autocomplete > ul > li > * {
+    @container style(--completion-swap: 1) {
+      --primary: var(--list-highlight-text);
+      --primary-foreground: var(--list-highlight);
     }
   }
 }

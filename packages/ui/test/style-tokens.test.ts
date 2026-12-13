@@ -317,7 +317,8 @@ function slotted(source: string): string[] {
       source.slice(start, end < 0 ? undefined : start + 1 + end),
     );
   }
-  for (const match of source.matchAll(/data-slot[=:]/g)) {
+  // The attribute, not a class that reads a slot (`[:where([data-slot=x])…_&]:`).
+  for (const match of source.matchAll(/(?<=\s)data-slot=/g)) {
     const at = match.index ?? 0;
     const open = source.lastIndexOf("<", at);
     let depth = 0;

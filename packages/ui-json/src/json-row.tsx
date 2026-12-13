@@ -176,12 +176,17 @@ const BLOCK_PIECE = cn(
 /** Text and controls, above the fills. */
 const ABOVE = "relative z-3";
 // What the selection covers is lettered in the highlight's text under
-// raymond, every token colour included.
+// raymond, every token colour included. A rule over the state that named
+// every token (`data-in-selection:**:`) would restyle everything under any
+// element that toggles the state, so the state sets --json-in-selection, and
+// one rule under a container query on it colours the tokens, at the weight the
+// old rule had (`&&&`). A row's parts read its hover and the view's focus by
+// their slots, never `group-…:`, whose `.part:is(… *)` restyled the same way.
 const SELECTED_TEXT =
-  "raymond:data-in-selection:text-primary-foreground raymond:data-in-selection:**:text-primary-foreground";
+  "raymond:data-in-selection:text-primary-foreground raymond:data-in-selection:[--json-in-selection:1] [@container_style(--json-in-selection:1)]:[:is(&&&_*)]:text-primary-foreground";
 /** The keyboard's row, ringed above the selection's fills. */
 const FOCUS_RING =
-  "after:pointer-events-none after:absolute after:inset-0 after:z-4 after:content-[''] group-focus-visible/json:after:focus-ring-inset";
+  "after:pointer-events-none after:absolute after:inset-0 after:z-4 after:content-[''] [:where([data-slot=json-view-tree]):focus-visible_&]:after:focus-ring-inset";
 /** The selection's right edge, which the selected rows' content reaches. */
 const REACH_SELECTION = { minWidth: "var(--json-sel-right)" };
 
@@ -784,6 +789,7 @@ function JsonRowViewImpl({
         ref={measureRef}
         id={id}
         {...reached}
+        data-slot="json-row"
         data-row="comment"
         data-index={index}
         data-path={row.path}
@@ -839,7 +845,7 @@ function JsonRowViewImpl({
         className={cn(
           SLOT,
           HELD,
-          "bg-background invisible group-hover/row:visible can-hover:group-hover/row:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible raymond:can-hover:group-hover/row:bg-background",
+          "bg-background invisible [@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:visible can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible raymond:can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-background",
           wrap ? cn("self-end", ON_LAST_LINE) : "self-center",
           showMenu && "visible",
         )}
@@ -864,6 +870,7 @@ function JsonRowViewImpl({
         aria-selected={inBlock}
         aria-setsize={row.setSize}
         aria-posinset={row.posInSet}
+        data-slot="json-row"
         data-row="bucket"
         data-index={index}
         data-path={row.path}
@@ -904,6 +911,7 @@ function JsonRowViewImpl({
       aria-setsize={row.setSize}
       aria-posinset={row.posInSet}
       aria-describedby={description === null ? undefined : `${id}-note`}
+      data-slot="json-row"
       data-row="node"
       data-index={index}
       data-path={row.path}

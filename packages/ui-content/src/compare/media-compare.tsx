@@ -745,6 +745,9 @@ export function SwipeHandle({
         className,
       )}
     >
+      {/* Ringed while the stage's slider has the keyboard's focus, read by the stage's slot,
+          never `group-has-…/stage:`, whose `.part:is(… *)` restyled everything under any
+          element whose focus changed. */}
       <span
         data-cutting={grip?.cutting ? "" : undefined}
         onPointerDown={grip?.onPointerDown}
@@ -752,7 +755,7 @@ export function SwipeHandle({
         onPointerUp={grip?.onPointerUp}
         onPointerCancel={grip?.onPointerCancel}
         className={cn(
-          "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu group-has-[input:focus-visible]/stage:focus-ring [&_svg]:size-4",
+          "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu [:where([data-slot=compare-stage]):has(input:focus-visible)_&]:focus-ring [&_svg]:size-4",
           "raymond:rounded-none raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised",
           grip === undefined
             ? "size-7"

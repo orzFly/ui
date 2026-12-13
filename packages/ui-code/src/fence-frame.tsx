@@ -42,9 +42,11 @@ const STRIP =
 const STRIP_HEADER =
   "no-hover:min-h-row no-hover:gap-2 no-hover:border-b no-hover:border-border no-hover:bg-key no-hover:py-0.5 no-hover:pr-1 no-hover:pl-2 no-hover:text-ui-sm no-hover:shadow-raised no-hover:[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] no-hover:*:[--card:var(--content-band)] no-hover:touch:min-h-touch";
 // bg-popover rather than the block's own ground: on dark it stands a step
-// above the code it floats over.
+// above the code it floats over. It reads the block's hover and focus by the
+// frame's slot, never `group-…/fence:`, whose `.part:is(… *)` restyled the
+// whole block wherever the pointer crossed one.
 const STRIP_CHIP =
-  "can-hover:absolute can-hover:top-1 can-hover:right-1 can-hover:z-10 can-hover:w-fit can-hover:gap-0.5 can-hover:rounded-control can-hover:border can-hover:border-border can-hover:bg-popover can-hover:p-px can-hover:shadow-menu can-hover:[--card:var(--popover)] can-hover:opacity-0 can-hover:transition-opacity can-hover:duration-150 can-hover:ease-out can-hover:motion-reduce:transition-none can-hover:group-focus-within/fence:opacity-100 can-hover:group-hover/fence:opacity-100";
+  "can-hover:absolute can-hover:top-1 can-hover:right-1 can-hover:z-10 can-hover:w-fit can-hover:gap-0.5 can-hover:rounded-control can-hover:border can-hover:border-border can-hover:bg-popover can-hover:p-px can-hover:shadow-menu can-hover:[--card:var(--popover)] can-hover:opacity-0 can-hover:transition-opacity can-hover:duration-150 can-hover:ease-out can-hover:motion-reduce:transition-none can-hover:[:where([data-slot=fence-frame]):focus-within_&]:opacity-100 can-hover:[@media(hover:hover)]:[:where([data-slot=fence-frame]):hover_&]:opacity-100";
 
 /**
  * The strip of a block whose one command is Copy. It is no `Toolbar`: with one command there is
