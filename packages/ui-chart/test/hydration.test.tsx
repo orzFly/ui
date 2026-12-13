@@ -1,3 +1,4 @@
+import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { act, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { hydrateRoot } from "react-dom/client";
@@ -43,7 +44,7 @@ describe("the charts hydrated", () => {
         series={[{ key: "signIns", label: "Sign-ins" }]}
       />,
     );
-    expect(served).toBe(`Jun 10, ${year}`);
+    expect(served).toBe(`${year}-06-10`);
     expect(recoverable).not.toHaveBeenCalled();
     await waitFor(() =>
       expect(root.querySelectorAll(".recharts-bar-rectangle")).toHaveLength(3),
@@ -51,6 +52,39 @@ describe("the charts hydrated", () => {
     expect(
       root.querySelector("[data-slot=chart-table] tbody th")?.textContent,
     ).toBe("Jun 10");
+    root.remove();
+  });
+
+  it("hydrate in a language a server and a browser may write apart, in digits until hydrated", async () => {
+    const { root, served, recoverable } = await serveThenHydrate(
+      <TimestampProvider locale="sv" timeZone="UTC">
+        <TimeChart
+          aria-label="Sign-ins a day"
+          data={days}
+          series={[{ key: "signIns", label: "Sign-ins" }]}
+        />
+        <CalendarHeatmap
+          aria-label="Sign-ins a day"
+          data={[
+            { date: `${year}-06-10`, count: 1200 },
+            { date: `${year}-06-11`, count: 2 },
+          ]}
+          label="Sign-ins"
+        />
+      </TimestampProvider>,
+    );
+    expect(served).toBe(`${year}-06-10`);
+    expect(recoverable).not.toHaveBeenCalled();
+    // Once hydrated, Swedish: "10 juni", and a thousand grouped by a space.
+    await waitFor(() =>
+      expect(
+        root.querySelector("[data-slot=chart-table] tbody th")?.textContent,
+      ).toMatch(/^10 juni/),
+    );
+    expect(
+      root.querySelectorAll("[data-slot=chart-table]")[1]?.querySelector("td")
+        ?.textContent,
+    ).toMatch(/^1\s200$/);
     root.remove();
   });
 

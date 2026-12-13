@@ -836,34 +836,40 @@ describe("useTimestampOptions", () => {
     return { server, hydrated, recoverable };
   }
 
-  it("is English, UTC and a now of 0 on the server, then the reader's once hydrated", async () => {
+  it("asks for digits in English and UTC at a now of 0 on the server, then the reader's once hydrated", async () => {
     const { server, hydrated, recoverable } = await serveThenHydrate(
       <Options value={at(-2 * HOUR)} />,
     );
-    expect(server.options).toEqual({ locale: "en", timeZone: "UTC", now: 0 });
+    expect(server.options).toEqual({
+      locale: "en",
+      timeZone: "UTC",
+      now: 0,
+      digits: true,
+    });
     const reader = new Intl.DateTimeFormat().resolvedOptions();
     expect(hydrated.options).toEqual({
       locale: reader.locale,
       timeZone: reader.timeZone,
       now: NOW,
+      digits: false,
     });
     expect(recoverable).not.toHaveBeenCalled();
   });
 
-  it("writes a date with its year on the server, as the Timestamp beside it does", async () => {
+  it("writes a date as the Timestamp beside it does, in digits on the server", async () => {
     const { server, hydrated, recoverable } = await serveThenHydrate(
       <fresh.TimestampProvider locale="en-US" timeZone="UTC">
         <Options value={at(-2 * HOUR)} />
       </fresh.TimestampProvider>,
     );
-    expect(server.string).toBe("Nov 27, 2026");
+    expect(server.string).toBe("2026-11-27");
     expect(server.timestamp).toBe(server.string);
     expect(hydrated.string).toBe("Nov 27");
     expect(hydrated.timestamp).toBe(hydrated.string);
     expect(recoverable).not.toHaveBeenCalled();
   });
 
-  it("takes a provider's locale and zone everywhere, and its now once hydrated", async () => {
+  it("takes a provider's zone everywhere, its locale and now once hydrated", async () => {
     const { server, hydrated } = await serveThenHydrate(
       <fresh.TimestampProvider
         locale="de-DE"
@@ -873,19 +879,61 @@ describe("useTimestampOptions", () => {
         <Options value="2026-11-27T19:30:00Z" />
       </fresh.TimestampProvider>,
     );
+    // A language a server and a browser may write apart waits for the browser.
     expect(server.options).toEqual({
-      locale: "de-DE",
+      locale: "en",
       timeZone: "Asia/Tokyo",
       now: 0,
+      digits: true,
     });
     expect(hydrated.options).toEqual({
       locale: "de-DE",
       timeZone: "Asia/Tokyo",
       now: Date.parse("2026-06-01T00:00:00Z"),
+      digits: false,
     });
     // Already the 28th in Tokyo.
-    expect(server.string).toBe("28. Nov. 2026");
+    expect(server.string).toBe("2026-11-28");
     expect(hydrated.string).toBe("28. Nov.");
+  });
+});
+
+describe("formatTimestamp and formatTimestampRange in digits", () => {
+  it("write a Timestamp's text before hydration, in any language", () => {
+    for (const locale of ["en-US", "sv", "zh-CN", "is"]) {
+      expect(
+        formatTimestamp(at(-2 * HOUR), "datetime", { locale, digits: true }),
+      ).toBe("2026-11-27 17:30 UTC");
+    }
+    const tokyo = { timeZone: "Asia/Tokyo", digits: true };
+    expect(formatTimestamp(at(0), "date", tokyo)).toBe("2026-11-28");
+    expect(formatTimestamp(at(0), "time", tokyo)).toBe("04:30");
+    expect(formatTimestamp(at(-4 * MINUTE), "relative", tokyo)).toBe(
+      "2026-11-28 04:26",
+    );
+  });
+
+  it("write a range's shared date once", () => {
+    const utc = { timeZone: "UTC", digits: true };
+    expect(formatTimestampRange(at(-HOUR), at(0), "datetime", utc)).toBe(
+      "2026-11-27 18:30 – 19:30",
+    );
+    expect(
+      formatTimestampRange(
+        "2026-11-24T00:00:00Z",
+        "2026-12-01T00:00:00Z",
+        "date",
+        utc,
+      ),
+    ).toBe("2026-11-24 – 2026-11-30");
+    expect(
+      formatTimestampRange(
+        "2026-11-24T00:00:00Z",
+        "2026-11-25T00:00:00Z",
+        "date",
+        utc,
+      ),
+    ).toBe("2026-11-24");
   });
 });
 

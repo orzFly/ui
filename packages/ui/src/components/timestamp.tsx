@@ -28,6 +28,12 @@ export interface TimestampOptions {
   timeZone?: string;
   /** What "now" is, for the year left out and for a relative time. Default: the clock's. */
   now?: TimestampValue;
+  /**
+   * Written in digits alone, as a `Timestamp` is before hydration: `2026-11-27 18:00`, the
+   * date `2026-11-27`, the same in every engine and locale, UTC named where no zone is given.
+   * A relative time is its date and time. `useTimestampOptions()` asks for it until hydrated.
+   */
+  digits?: boolean;
 }
 
 const SECOND = 1000;
@@ -186,6 +192,9 @@ export function formatTimestamp(
 ): string {
   const time = toTime(value);
   if (Number.isNaN(time)) return String(value);
+  if (options.digits) {
+    return plainText(kind === "relative" ? "datetime" : kind, time, options);
+  }
   if (kind === "time") {
     return format("time", time, options.locale, options.timeZone);
   }
@@ -240,6 +249,11 @@ export function formatTimestampRange(
     return [Number.isNaN(from) ? start : from, Number.isNaN(last) ? end : last]
       .map((value) => formatTimestamp(value, kind, options))
       .join(" – ");
+  }
+  if (options.digits) {
+    return plainRuns(kind, from, last, options)
+      .map((run) => run.text)
+      .join("");
   }
   const now = toTime(options.now ?? Date.now());
   const shape = rangeShape(kind, from, last, { ...options, now });
@@ -409,7 +423,7 @@ function TimestampProvider({
   timeZone,
   now,
   children,
-}: TimestampOptions & { children: React.ReactNode }) {
+}: Omit<TimestampOptions, "digits"> & { children: React.ReactNode }) {
   const value = React.useMemo(
     () => ({ locale, timeZone, now }),
     [locale, timeZone, now],
@@ -436,29 +450,30 @@ export interface ResolvedTimestampOptions {
   timeZone: string;
   /** Milliseconds since the epoch. */
   now: number;
+  /** Before hydration: dates and times in digits alone, as a `Timestamp` writes them then. */
+  digits: boolean;
 }
 
 /**
- * The locale, zone and now a `Timestamp` rendered here writes with, for a place that takes a
- * string: `formatTimestamp`, `formatTimestampRange`, or an `Intl` format of its own. Passed to
- * them, the text matches the `Timestamp` beside it on the server and once hydrated alike.
+ * The options a `Timestamp` rendered here writes with, for a place that takes a string:
+ * `formatTimestamp`, `formatTimestampRange`, or an `Intl` format of its own. Passed to them, the
+ * text is written as the `Timestamp` beside it, on the server and once hydrated alike.
  *
- * On the server and through hydration: the `TimestampProvider`'s locale and zone, else `en` and
- * `UTC`, and a now of 0. No date shares 1970's year, so `date` and `datetime` are written with
- * their year, as a `Timestamp` is there, whatever the server's clock and the reader's. Once
- * hydrated: the provider's, else the reader's locale and zone and the clock's now.
- *
- * For a `relative` time use `Timestamp` itself: on the server it writes the date and the time,
- * where `formatTimestamp` at a now of 0 writes the date alone.
+ * On the server and through hydration: `digits`, so a date or a time is written in digits alone
+ * as a `Timestamp` is there (`2026-11-27`), the `TimestampProvider`'s zone else `UTC`, `en` for
+ * what is not a date (a number, a month's name), whose words a server and a browser may write
+ * apart in another language, and a now of 0, which no clock changes. Once hydrated: the
+ * provider's, else the reader's locale and zone, and the clock's now.
  */
 function useTimestampOptions(): ResolvedTimestampOptions {
   const context = React.useContext(TimestampContext);
   const hydrated = useHydrated();
   if (!hydrated) {
     return {
-      locale: context.locale ?? "en",
+      locale: "en",
       timeZone: context.timeZone ?? "UTC",
       now: 0,
+      digits: true,
     };
   }
   let { locale, timeZone } = context;
@@ -471,6 +486,7 @@ function useTimestampOptions(): ResolvedTimestampOptions {
     locale,
     timeZone,
     now: context.now === undefined ? Date.now() : toTime(context.now),
+    digits: false,
   };
 }
 

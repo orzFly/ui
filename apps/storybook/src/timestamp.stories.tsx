@@ -151,6 +151,9 @@ function TimestampOptionsReadout({ value }: { value: TimestampValue }) {
       <DescriptionItem term="now">
         <code>{options.now}</code>
       </DescriptionItem>
+      <DescriptionItem term="digits">
+        <code>{String(options.digits)}</code>
+      </DescriptionItem>
       <DescriptionItem term="formatTimestamp">
         {formatTimestamp(value, "date", options)}
       </DescriptionItem>
@@ -162,7 +165,7 @@ function TimestampOptionsReadout({ value }: { value: TimestampValue }) {
 }
 
 /**
- * The locale, zone and now a `Timestamp` writes with, for a place that takes a string: a chart's
+ * The options a `Timestamp` writes with, for a place that takes a string: a chart's
  * labels, an `aria-label`. Given to `formatTimestamp` or `formatTimestampRange`, the string is
  * the same as the `Timestamp` beside it, on the server and once hydrated.
  */

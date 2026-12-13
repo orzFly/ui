@@ -40,8 +40,8 @@ describe("the charts rendered on the server", () => {
     expect(html).toContain('data-slot="chart-table"');
     expect(html).toContain('aria-live="polite"');
     expect(html).not.toContain("<svg");
-    // In English and UTC, with the year, as a Timestamp writes on the server.
-    expect(html).toContain('<th scope="row">Nov 29, 2026</th>');
+    // In digits, as a Timestamp writes on the server.
+    expect(html).toContain('<th scope="row">2026-11-29</th>');
     expect(html).toContain("<td>4 so far</td>");
   });
 
@@ -63,7 +63,7 @@ describe("the charts rendered on the server", () => {
     expect(html).not.toContain("<svg");
   });
 
-  it("draws CalendarHeatmap whole, in English and UTC", () => {
+  it("draws CalendarHeatmap whole, its dates in digits", () => {
     const html = renderToString(
       <CalendarHeatmap
         aria-label="Sign-ins a day"
@@ -77,7 +77,7 @@ describe("the charts rendered on the server", () => {
     );
     expect(html.match(/data-index=/g)).toHaveLength(3);
     expect(html).toContain(">Mon<");
-    expect(html).toContain('<th scope="row">Dec 1, 2026</th><td>4 so far</td>');
+    expect(html).toContain('<th scope="row">2026-12-01</th><td>4 so far</td>');
   });
 
   it("draws Sparkline whole", () => {

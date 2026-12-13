@@ -14,6 +14,7 @@ const OPTIONS = {
   locale: "en-US",
   timeZone: "UTC",
   now: at("2026-12-01T13:50:00Z"),
+  digits: false,
 };
 
 describe("defaultValueWriter", () => {
@@ -82,13 +83,27 @@ describe("rowTime", () => {
     ).toBe("Nov 27, 6:40 PM");
   });
 
-  it("writes the year with a now of 0, as on the server", () => {
+  it("writes digits before hydration, as a Timestamp does", () => {
+    const server = { ...OPTIONS, now: 0, digits: true };
     expect(
-      rowTime(at("2026-11-24T00:00:00Z"), at("2026-11-25T00:00:00Z"), "date", {
-        ...OPTIONS,
-        now: 0,
-      }),
-    ).toBe("Nov 24, 2026");
+      rowTime(
+        at("2026-11-24T00:00:00Z"),
+        at("2026-11-25T00:00:00Z"),
+        "date",
+        server,
+      ),
+    ).toBe("2026-11-24");
+    expect(
+      rowTime(
+        at("2026-11-27T18:00:00Z"),
+        at("2026-11-27T19:00:00Z"),
+        "time",
+        server,
+      ),
+    ).toBe("2026-11-27 18:00 – 19:00");
+    expect(rowTime(at("2026-11-27T18:40:00Z"), undefined, "time", server)).toBe(
+      "2026-11-27 18:40",
+    );
   });
 });
 

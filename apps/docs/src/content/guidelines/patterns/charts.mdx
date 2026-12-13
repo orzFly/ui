@@ -149,7 +149,9 @@ A string of your own beside the chart takes its options from `useTimestampOption
 
 On the server, and until the page runs, `TimeChart` and `CategoryChart` draw their frame, legend
 and table but not the plot, which comes once the chart has measured its box; the box keeps its
-height, so nothing moves. `CalendarHeatmap` and `Sparkline` are drawn whole.
+height, so nothing moves. `CalendarHeatmap` and `Sparkline` are drawn whole. Their dates are in
+digits until then, as a `Timestamp`'s are, and their words and numbers in English, which every
+browser writes as the server did.
 
 ## Sizes
 
