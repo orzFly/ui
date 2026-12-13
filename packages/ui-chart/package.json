@@ -1,0 +1,74 @@
+{
+  "name": "@orz/ui-chart",
+  "version": "0.1.1",
+  "description": "Charts in the theme's series colours: time series, categories, a calendar heatmap and sparklines",
+  "license": "BSD-3-Clause",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/orzFly/ui.git",
+    "directory": "packages/ui-chart"
+  },
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./time-chart": {
+      "@orz/source": "./src/time-chart.tsx",
+      "types": "./dist/time-chart.d.ts",
+      "default": "./dist/time-chart.js"
+    },
+    "./category-chart": {
+      "@orz/source": "./src/category-chart.tsx",
+      "types": "./dist/category-chart.d.ts",
+      "default": "./dist/category-chart.js"
+    },
+    "./calendar-heatmap": {
+      "@orz/source": "./src/calendar-heatmap.tsx",
+      "types": "./dist/calendar-heatmap.d.ts",
+      "default": "./dist/calendar-heatmap.js"
+    },
+    "./sparkline": {
+      "@orz/source": "./src/sparkline.tsx",
+      "types": "./dist/sparkline.d.ts",
+      "default": "./dist/sparkline.js"
+    },
+    "./styles.css": "./styles.css"
+  },
+  "files": [
+    "dist",
+    "styles.css"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "@orz/ui": "workspace:^",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "dependencies": {
+    "react-is": "^19",
+    "recharts": "^3.11.3"
+  },
+  "devDependencies": {
+    "@orz/ui": "workspace:*",
+    "@testing-library/react": "^16.3.2",
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "happy-dom": "^21.0.3",
+    "lucide-react": "^1.31.0",
+    "radix-ui": "^1.6.7",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "sonner": "^2.0.8",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
+  }
+}

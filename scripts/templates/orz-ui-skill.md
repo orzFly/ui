@@ -95,6 +95,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - `@orz/ui`: React primitives, patterns, hooks and the theme store
 - `@orz/ui-ansi`: Text with ANSI escapes, and logs by level
 - `@orz/ui-asciinema`: Terminal recordings played in the page
+- `@orz/ui-chart`: Charts in the theme's series colours: time series, categories, a calendar heatmap and sparklines
 - `@orz/ui-code`: Highlighted code, diffs and a word differ
 - `@orz/ui-codemirror`: CodeMirror 6 editors: prose, markdown, completion
 - `@orz/ui-content`: The registry through which content packages draw one another
