@@ -65,13 +65,13 @@ Atkinson does not draw:
 `fonts.css` loads Atkinson Hyperlegible Next for Latin, Noto Sans for Cyrillic, Devanagari,
 Greek and Vietnamese, and OpenMono for monospace Cyrillic, Greek, Latin and Vietnamese. Its
 Atkinson is the library's own build: what Atkinson lacks of Latin, such as ĉ, ḍ, ŋ and IPA, is
-filled in from Noto Sans, scaled and weighted to match, and its arrows are drawn to its own
-stroke. OpenMono draws every symbol one cell wide and no ligatures, and both faces slash the zero
-the same way and write the 3 with a flat top. A browser fetches a script's file only when a
-page draws its characters. Chinese, Japanese and Korean text takes the face its `lang` names
-from the system, or from a font your app loads. An app with fonts of its own sets `--font-ui`
-and `--font-mono` and skips `fonts.css`, and then bundles none of these files. The font files
-are under the SIL Open Font License 1.1, whose texts sit beside them in `fonts/`.
+filled in from Noto Sans, scaled and weighted to match, and its arrows, ↵ and ⏎ with them, are
+drawn to its own stroke. OpenMono draws every symbol one cell wide and no ligatures, and both
+faces slash the zero the same way and write the 3 with a flat top. A browser fetches a script's
+file only when a page draws its characters. Chinese, Japanese and Korean text takes the face
+its `lang` names from the system, or from a font your app loads. An app with fonts of its own
+sets `--font-ui` and `--font-mono` and skips `fonts.css`, and then bundles none of these files.
+The font files are under the SIL Open Font License 1.1, whose texts sit beside them in `fonts/`.
 
 `useOverlayScrollbars` needs the library's own stylesheet, which you import yourself, before or
 after `styles.css`: `@import "overlayscrollbars/overlayscrollbars.css";`. Its bars wear the

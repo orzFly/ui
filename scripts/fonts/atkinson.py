@@ -13,7 +13,8 @@ Noto Sans's latin and latin-ext ranges is made, in this order of preference:
   stems, so scaled, are as thick as Atkinson's.
 
 Neither face has arrows, which the library sets as text (shortcut hints, a rename's a → b), so
-← ↑ → ↓ are drawn here to Atkinson's minus.
+← ↑ → ↓ are drawn here to Atkinson's minus, and ↵ and ⏎ with them, which a shortcut hint sets
+beside them and which each system's fallback face would otherwise draw at its own size and weight.
 
 OpenMono, which sets inline code beside this face, writes its 3 with a flat top, and Atkinson has
 no such 3, so a version number would read two ways in one sentence. The 3, ³ and ¾ are rebuilt
@@ -42,7 +43,7 @@ SLUG = "atkinson-hyperlegible-next-ui"
 # Every hundred: with only three or four, a weight the library uses (500, 700) is off by up to 26
 # units, as a Noto outline is interpolated between Noto weights that do not lie on a line.
 SAMPLES = [200, 300, 400, 500, 600, 700, 800]
-ARROWS = [0x2190, 0x2191, 0x2192, 0x2193]
+ARROWS = [0x2190, 0x2191, 0x2192, 0x2193, 0x21B5, 0x23CE]
 CUTS = ["rare", "latin-ext", "latin"]
 
 
@@ -342,6 +343,91 @@ def unit(v):
     return v[0] / n, v[1] / n
 
 
+def arrow_points(length, t, head):
+    """→ with its tail at x=0 on y=0, clockwise: a shaft and arms at 45°, all t thick, the arms'
+    tips head × length + t/2 + t√½ off the axis."""
+    r = math.sqrt(0.5)
+    arm = (head * length + t / 2) / r + t
+    A = (length, 0)
+    B = (A[0] - arm * r, arm * r)
+    C = (B[0] - t * r, B[1] - t * r)
+    s = (C[1] - t / 2) / r
+    D = (C[0] + s * r, t / 2)
+    return [(B[0], -B[1]), (C[0], -C[1]), (D[0], -D[1]), (0, -t / 2), (0, t / 2), D, C, B, A]
+
+
+def turned_up(left, tail, t, top):
+    """← (clockwise, tip first) with its tail at x=`tail` turned up to `top` in a stroke as thick
+    as the shaft: ↵."""
+    i = next(i for i, (x, y) in enumerate(left) if x == tail and y > left[0][1])
+    x, y = left[i]
+    return left[:i] + [(x - t, y), (x - t, top), (x, top)] + left[i + 1:]
+
+
+def hollow_return_points(length, rise, e, shaft, half):
+    """⏎ with its tip at (0, 0), as two contours e apart: the outline of a ↵ whose shaft is
+    `shaft` wide and head 2 × `half` tall, turning up at x=length to `rise`. The head's back
+    corners are cut, as an outline drawn round a 45° corner ends in a spur."""
+    outer = [
+        (0, 0),
+        (half, -half),
+        (half, -shaft / 2),
+        (length, -shaft / 2),
+        (length, rise),
+        (length - shaft, rise),
+        (length - shaft, shaft / 2),
+        (half, shaft / 2),
+        (half, half),
+    ]
+    inner = offset_polygon(outer, e)
+    b = 0.9 * e
+    r = math.sqrt(0.5)
+    cut = [outer[0], (half - b * r, -half + b * r), (half, -half + b), *outer[2:8], (half, half - b), (half - b * r, half - b * r)]
+    return clockwise(cut), counter_clockwise(inner)
+
+
+def offset_polygon(poly, d):
+    """Each edge of a counter-clockwise polygon moved d inwards, its corners met again."""
+    n = len(poly)
+    lines = []
+    for i in range(n):
+        (x0, y0), (x1, y1) = poly[i], poly[(i + 1) % n]
+        nx, ny = unit((-(y1 - y0), x1 - x0))
+        lines.append(((x0 + nx * d, y0 + ny * d), (x1 + nx * d, y1 + ny * d)))
+    return [intersection(*lines[i - 1], *lines[i]) for i in range(n)]
+
+
+def intersection(p1, p2, p3, p4):
+    """Where the line through p1 and p2 meets the line through p3 and p4."""
+    (x1, y1), (x2, y2), (x3, y3), (x4, y4) = p1, p2, p3, p4
+    den = (x1 - x2) * (y3 - y4) - (y1 - y2) * (x3 - x4)
+    a = x1 * y2 - y1 * x2
+    b = x3 * y4 - y3 * x4
+    return (a * (x3 - x4) - (x1 - x2) * b) / den, (a * (y3 - y4) - (y1 - y2) * b) / den
+
+
+def area(points):
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, points[1:] + points[:1])) / 2
+
+
+def clockwise(points):
+    return points if area(points) < 0 else points[::-1]
+
+
+def counter_clockwise(points):
+    return points if area(points) > 0 else points[::-1]
+
+
+def polygon_glyph(contours):
+    pen = TTGlyphPen(None)
+    for points in contours:
+        pen.moveTo((round(points[0][0]), round(points[0][1])))
+        for x, y in points[1:]:
+            pen.lineTo((round(x), round(y)))
+        pen.closePath()
+    return pen.glyph()
+
+
 class Source:
     """A variable font read at the weights that stand for Atkinson's sampled weights."""
 
@@ -526,48 +612,56 @@ class Merge:
         adv = self.noto.outline(self.noto.cmap[cp], w, pen)
         return pen.glyph(), adv
 
+    def minus(self, w):
+        """Atkinson's minus at weight w: its thickness, the height of its axis, its advance and its
+        left sidebearing."""
+        m = self.atk.statics[w]
+        name = self.atk.cmap[0x2212]
+        g = m["glyf"][name]
+        g.recalcBounds(m["glyf"])
+        adv, lsb = m["hmtx"][name]
+        return g.yMax - g.yMin, (g.yMin + g.yMax) / 2, adv, lsb
+
     def arrow(self, cp, w):
         """An arrow as thick as Atkinson's minus at weight w: ↑ ↓ from the baseline to the cap
-        height in the minus's advance, ← → as long, centred on the minus, with one and a half of
-        its sidebearings."""
-        m = self.atk.statics[w]
-        g = m["glyf"][self.atk.cmap[0x2212]]
-        g.recalcBounds(m["glyf"])
-        madv, mlsb = m["hmtx"][self.atk.cmap[0x2212]]
-        t = g.yMax - g.yMin
-        axis = (g.yMin + g.yMax) / 2
-        length = self.font["OS/2"].sCapHeight
-        r = 0.70710678
-        # The head is half as tall as the arrow is long at the regular weight, and grows with the
-        # stroke, so a bold head keeps the notch between its arms and the shaft.
-        arm = (0.106 * length + t / 2) / r + t
+        height in the minus's advance; ← →, and ↵ with its tail turned up to the cap height, as
+        long, centred on the minus, with one and a half of its sidebearings."""
+        t, axis, madv, mlsb = self.minus(w)
+        cap = length = self.font["OS/2"].sCapHeight
         side = round(1.5 * mlsb)
-        # → with its tail at x=0 on y=0, counter-clockwise, then reversed for TrueType
-        A = (length, 0)
-        B = (A[0] - arm * r, arm * r)
-        C = (B[0] - t * r, B[1] - t * r)
-        s_ = (C[1] - t / 2) / r
-        D = (C[0] + s_ * r, t / 2)
-        pts = [A, B, C, D, (0, t / 2), (0, -t / 2), (D[0], -D[1]), (C[0], -C[1]), (B[0], -B[1])]
-        pts.reverse()
+        # The head is 0.62 of the arrow's length at 400 and grows with the stroke, so a bold head
+        # keeps the notch between its arms and the shaft, until its arms would pass the baseline.
+        head = min(0.1696, (axis - t / 2 - t * math.sqrt(0.5)) / length)
+        pts = arrow_points(length, t, head)
         if cp == 0x2192:
             pts = [(x + side, y + axis) for x, y in pts]
-            adv = round(length + 2 * side)
-        elif cp == 0x2190:
+        elif cp in (0x2190, 0x21B5):
             pts = [(length - x + side, y + axis) for x, y in reversed(pts)]
-            adv = round(length + 2 * side)
+            if cp == 0x21B5:
+                pts = turned_up(pts, length + side, t, cap)
         else:
             up = [(-y, x) for x, y in pts]  # a quarter turn: tip at the top
             if cp == 0x2193:
                 up = [(x, length - y) for x, y in reversed(up)]
-            pts = [(x + madv / 2, y) for x, y in up]
-            adv = madv
-        pen = TTGlyphPen(None)
-        pen.moveTo((round(pts[0][0]), round(pts[0][1])))
-        for x, y in pts[1:]:
-            pen.lineTo((round(x), round(y)))
-        pen.closePath()
-        return pen.glyph(), adv
+            return polygon_glyph([[(x + madv / 2, y) for x, y in up]]), madv
+        return polygon_glyph([pts]), round(length + 2 * side)
+
+    def return_key(self, w):
+        """⏎ as Unicode's chart and OpenMono draw it: a ↵ whose shaft is wide enough to be drawn
+        in outline, its head a right-angled triangle, on ←'s axis and sidebearings."""
+        t, axis, _, mlsb = self.minus(w)
+        cap = self.font["OS/2"].sCapHeight
+        side = round(1.5 * mlsb)
+        # The edge thickens at half the minus's rate, and the hole is never narrower than the
+        # edge, so at 700 and 13px the ⏎ still reads hollow.
+        e400 = 0.75 * self.minus(400)[0]
+        e = e400 + 0.5 * (0.75 * t - e400)
+        shaft = 2 * e + max(e, e400)
+        half = min(shaft / 2 + 2.9 * e, axis)
+        length = max(cap, half + 2.2 * shaft)
+        outer, inner = hollow_return_points(length, cap - axis, e, shaft, half)
+        contours = [[(x + side, y + axis) for x, y in c] for c in (outer, inner)]
+        return polygon_glyph(contours), round(length + 2 * side)
 
     def tents(self):
         """Each sampled weight's region on the normalized axis: from the sample before it to the one after."""
@@ -728,7 +822,8 @@ class Merge:
                 name += ".merged"
             mark = unicodedata.category(chr(cp)).startswith("M")
             if cp in ARROWS:
-                self.add_simple(name, {w: self.arrow(cp, w) for w in SAMPLES}, cp, mark)
+                drawings = {w: self.return_key(w) if cp == 0x23CE else self.arrow(cp, w) for w in SAMPLES}
+                self.add_simple(name, drawings, cp, mark)
                 self.report["arrows"].append(cp)
                 continue
             plan = self.plan(cp)

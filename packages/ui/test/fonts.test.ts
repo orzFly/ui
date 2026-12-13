@@ -501,6 +501,60 @@ describe("Atkinson Hyperlegible Next UI", () => {
       const up = font.glyphForCodePoint(0x2191).bbox;
       expect(up.minY).toBe(0);
       expect(up.maxY).toBe(font.capHeight);
+      // The head grows with the stroke, but never past the baseline: at 700 it reaches it.
+      const head = font.glyphForCodePoint(0x2192).bbox;
+      const tall = head.maxY - head.minY;
+      if (wght === 400) {
+        const arms = 0.1696 * font.capHeight + thickness * (0.5 + Math.SQRT1_2);
+        expect(Math.abs(tall - 2 * arms)).toBeLessThanOrEqual(1);
+      }
+      expect(head.minY).toBeGreaterThanOrEqual(0);
+      if (wght === 700) expect(head.minY).toBeLessThanOrEqual(1);
+      expect(Math.abs(up.maxX - up.minX - tall)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it.each([200, 800])("draws ↵ and ⏎ to its arrows at %i", (wght) => {
+    for (const style of styles) {
+      const rule = ATKINSON.find(
+        (r) => r.name === `atkinson-hyperlegible-next-ui-latin-${style}`,
+      );
+      expect(rule?.range.has(0x21b5)).toBe(true);
+      expect(rule?.range.has(0x23ce)).toBe(true);
+      const font = cut("latin", style, wght);
+      const minus = font.glyphForCodePoint(0x2212).bbox;
+      const thickness = minus.maxY - minus.minY;
+      // ↵'s tail turns up into a stroke as thick as the minus, to the cap height.
+      const ret = font.glyphForCodePoint(0x21b5);
+      const top = contours(font, ret.id, false)
+        .flat()
+        .filter(([, y]) => Math.abs(y - font.capHeight) < 1)
+        .map(([x]) => x);
+      expect(ret.bbox.maxY).toBe(font.capHeight);
+      expect(
+        Math.abs(Math.max(...top) - Math.min(...top) - thickness),
+      ).toBeLessThanOrEqual(1);
+      // ⏎ is drawn in outline: a contour inside another.
+      const shapes = contours(
+        font,
+        font.glyphForCodePoint(0x23ce).id,
+        false,
+      ).map((shape) => {
+        const xs = shape.map(([x]) => x);
+        const ys = shape.map(([, y]) => y);
+        return [
+          Math.min(...xs),
+          Math.min(...ys),
+          Math.max(...xs),
+          Math.max(...ys),
+        ];
+      });
+      expect(shapes).toHaveLength(2);
+      const [outer, inner] = shapes.sort((a, b) => a[0] - b[0]);
+      expect(inner[0]).toBeGreaterThan(outer[0]);
+      expect(inner[1]).toBeGreaterThan(outer[1]);
+      expect(inner[2]).toBeLessThan(outer[2]);
+      expect(inner[3]).toBeLessThan(outer[3]);
     }
   });
 
