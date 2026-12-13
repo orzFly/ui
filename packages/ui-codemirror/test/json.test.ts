@@ -185,12 +185,15 @@ describe("code's type", () => {
   const css = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
+  // The editor's, and its stand-in's, which holds the editor's place until
+  // the view mounts.
+  const code = ':is(.cm-editor, [data-slot="code-editor-stand-in"]).cm-code';
   it("is 13px on 20px lines from md, and the shell's size under a finger", () => {
     const md = css.indexOf(
-      ".cm-editor.cm-code { font-family: var(--font-mono); @variant md { font-size: var(--diffs-font-size, 13px); --orz-cm-leading: var(--diffs-line-height, 20px); } }",
+      `${code} { font-family: var(--font-mono); @variant md { font-size: var(--diffs-font-size, 13px); --orz-cm-leading: var(--diffs-line-height, 20px); } }`,
     );
     const touch = css.indexOf(
-      ".cm-editor.cm-code { @variant touch { font-size: inherit; --orz-cm-leading: 1.5; } }",
+      `${code} { @variant touch { font-size: inherit; --orz-cm-leading: 1.5; } }`,
     );
     expect(md).toBeGreaterThan(0);
     // After md, which the forced touch branch weighs no more than.

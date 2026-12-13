@@ -7,8 +7,10 @@ import {
 import { undo } from "@codemirror/commands";
 import type { EditorView } from "@codemirror/view";
 import { hasUnsavedWork } from "@orz/ui/lib/unsaved-guard";
-import { render, waitFor } from "@testing-library/react";
-import { createRef } from "react";
+import { act, render, waitFor } from "@testing-library/react";
+import { createRef, type ReactElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { TYPED, touchTextPx } from "../../ui/test/touch-text.ts";
 import {
@@ -272,5 +274,111 @@ describe("CodeEditor as a document", () => {
     expect(host?.className).toContain(
       "raymond:in-data-[purpose=document]:shadow-none",
     );
+  });
+});
+
+// The view mounts in an effect, after the page is laid out and, served from a
+// server, drawn; a host that stood empty until then grew by a line or more
+// under a page that had placed itself against it (UI-511). Its stand-in holds
+// the place: the document, or the placeholder an empty one shows, in the box
+// the content will take. happy-dom lays nothing out, so the box is compared
+// rule by rule with the view's, whose theme it computes.
+describe("CodeEditor before its view mounts", () => {
+  const BOX = [
+    "paddingTop",
+    "paddingBottom",
+    "paddingLeft",
+    "paddingRight",
+    "lineHeight",
+    "whiteSpace",
+    "wordBreak",
+    "overflowWrap",
+    "tabSize",
+  ] as const;
+
+  /** The server's markup for `element`, in the page, and its stand-in. */
+  function served(element: ReactElement) {
+    const container = document.createElement("div");
+    container.innerHTML = renderToString(element);
+    document.body.append(container);
+    const host = container.querySelector('[data-slot="code-editor"]');
+    const standIn = host?.querySelector<HTMLElement>(
+      ':scope > [data-slot="code-editor-stand-in"]',
+    );
+    if (standIn == null) throw new Error("the served host holds no stand-in");
+    return { container, host, standIn };
+  }
+
+  function box(el: Element, keys: readonly (typeof BOX)[number][] = BOX) {
+    const style = getComputedStyle(el);
+    return Object.fromEntries(keys.map((key) => [key, style[key]]));
+  }
+
+  it("serves the document in the content's box", () => {
+    const element = <CodeEditor initialValue={"first\r\nsecond\n"} />;
+    const { container, host, standIn } = served(element);
+    expect(host?.children).toHaveLength(1);
+    expect(standIn.getAttribute("aria-hidden")).toBe("true");
+    const view = render(element);
+    const cm = cmView(view.container);
+    // Its last line too, which the document leaves empty: the <br> ends it.
+    expect(standIn.textContent).toBe(cm.state.doc.toString());
+    expect(standIn.lastChild?.nodeName).toBe("BR");
+    expect(box(standIn)).toEqual(box(cm.contentDOM));
+    container.remove();
+  });
+
+  it("serves the placeholder an empty one shows, or one empty line", () => {
+    const { container, standIn } = served(
+      <CodeEditor placeholder="Write a comment…" />,
+    );
+    expect(standIn.textContent).toBe("Write a comment…");
+    const bare = served(<CodeEditor />);
+    expect(bare.standIn.textContent).toBe("");
+    expect(bare.standIn.childNodes).toHaveLength(1);
+    expect(bare.standIn.firstChild?.nodeName).toBe("BR");
+    container.remove();
+    bare.container.remove();
+  });
+
+  it("leaves line numbers' room above and below, and either side", () => {
+    const element = <CodeEditor initialValue={"a\nb"} lineNumbers />;
+    const { container, standIn } = served(element);
+    const view = render(element);
+    const cm = cmView(view.container);
+    const block = ["paddingTop", "paddingBottom", "lineHeight"] as const;
+    expect(box(standIn, block)).toEqual(box(cm.contentDOM, block));
+    // A line's own padding, which happy-dom reads no further than this.
+    expect(getComputedStyle(standIn).paddingRight).toBe(
+      getComputedStyle(cm.contentDOM).getPropertyValue("--orz-cm-line-pad"),
+    );
+    container.remove();
+  });
+
+  it("wears the classes a code language gives the view's root, and its face", () => {
+    const element = <CodeEditor language={jsonSupport} initialValue="{}" />;
+    const { container, standIn } = served(element);
+    const view = render(element);
+    expect(cmView(view.container).dom.classList.contains("cm-code")).toBe(true);
+    expect(standIn.classList.contains("cm-code")).toBe(true);
+    expect(standIn.classList.contains("font-ui")).toBe(true);
+    container.remove();
+  });
+
+  it("hydrates as served, then gives its place to the view", async () => {
+    const element = (
+      <CodeEditor initialValue="text" placeholder="Write…" lineNumbers />
+    );
+    const { container, host } = served(element);
+    const onRecoverableError = vi.fn();
+    const root = await act(async () =>
+      hydrateRoot(container, element, { onRecoverableError }),
+    );
+    expect(onRecoverableError).not.toHaveBeenCalled();
+    expect(container.querySelector('[data-slot="code-editor"]')).toBe(host);
+    expect(host?.children).toHaveLength(1);
+    expect(host?.firstElementChild?.classList.contains("cm-editor")).toBe(true);
+    act(() => root.unmount());
+    container.remove();
   });
 });

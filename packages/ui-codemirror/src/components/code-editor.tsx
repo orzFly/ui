@@ -23,7 +23,13 @@ import {
 import { cn } from "@orz/ui";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { syntaxSlots, useTheme } from "@orz/ui/theme";
-import { useEffect, useImperativeHandle, useRef } from "react";
+import {
+  type CSSProperties,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
 import { compositionSafeMeasure } from "../extensions/composition-safe-measure.ts";
 import { parkedTooltip } from "../extensions/parked-tooltip.ts";
 import { tooltipSpace } from "../extensions/tooltip-space.ts";
@@ -133,6 +139,19 @@ export type CodeEditorProps = {
   ref?: React.Ref<CodeEditorHandle>;
 };
 
+// The content's box, which the themes below give `.cm-content` and the
+// stand-in takes before there is a view: the two stand as tall only while
+// they read the same values.
+const CONTENT_PADDING = "0.5rem 0.625rem";
+const CONTENT_LEADING = "var(--orz-cm-leading, 1.5)";
+// With line numbers: the content's padding above and below, a line's on
+// either side, and the gutter's room before a number and after it.
+const NUMBERED_BLOCK = "16px";
+const NUMBERED_LINE_PAD = "1ch";
+const GUTTER_BEFORE = "2ch";
+const GUTTER_AFTER = "1ch";
+const GUTTER_RULE = "2px";
+
 /** Mirrors `@orz/ui`'s `Textarea` look, with every colour coming from a variable. */
 const editorTheme = EditorView.theme({
   "&": {
@@ -166,10 +185,10 @@ const editorTheme = EditorView.theme({
    * max-height its bottom padding, with no way to scroll to it.
    */
   ".cm-content": {
-    padding: "0.5rem 0.625rem",
+    padding: CONTENT_PADDING,
     // A code language's type sets its own (styles.css), which the gutter
     // reads too.
-    lineHeight: "var(--orz-cm-leading, 1.5)",
+    lineHeight: CONTENT_LEADING,
     caretColor: "var(--foreground)",
     alignSelf: "stretch",
     minHeight: "min-content",
@@ -214,20 +233,71 @@ const lineNumbersTheme = EditorView.theme({
     backgroundColor: "transparent",
     color: "var(--muted-foreground)",
     // The content's, so each number sits on its line's baseline.
-    lineHeight: "var(--orz-cm-leading, 1.5)",
+    lineHeight: CONTENT_LEADING,
   },
   // As specific as CodeMirror's own rule, which draws a 1px edge here.
   ".cm-gutters.cm-gutters-before": {
     border: "none",
-    borderRight: "2px solid transparent",
+    borderRight: `${GUTTER_RULE} solid transparent`,
   },
-  ".cm-lineNumbers .cm-gutterElement": { padding: "0 1ch 0 2ch" },
-  ".cm-content": { padding: "16px 0", "--orz-cm-line-pad": "1ch" },
+  ".cm-lineNumbers .cm-gutterElement": {
+    padding: `0 ${GUTTER_AFTER} 0 ${GUTTER_BEFORE}`,
+  },
+  ".cm-content": {
+    padding: `${NUMBERED_BLOCK} 0`,
+    "--orz-cm-line-pad": NUMBERED_LINE_PAD,
+  },
   ".cm-line": { paddingInline: "var(--orz-cm-line-pad)" },
 });
 
 const numbered = (on: boolean): Extension =>
   on ? [lineNumbersExt(), lineNumbersTheme] : [];
+
+// Where CodeMirror breaks a document into lines.
+const LINE_BREAK = /\r\n?|\n/;
+
+/**
+ * What the caller's extensions give the view's root and content, read off a
+ * state of their own, as there is no view yet: the root's classes, which a
+ * code language sets its type by (styles.css), and the tab size.
+ */
+function rootOf(extensions: Extension): { className: string; tabSize: number } {
+  const state = EditorState.create({ extensions });
+  const classes = state
+    .facet(EditorView.editorAttributes)
+    .flatMap((attrs) =>
+      typeof attrs === "function" || attrs.class === undefined
+        ? []
+        : [attrs.class],
+    );
+  return { className: classes.join(" "), tabSize: state.tabSize };
+}
+
+/**
+ * The content's box, wrapping as `EditorView.lineWrapping` wraps its lines.
+ * With line numbers, the gutter is room before the lines, its numbers as
+ * wide as the last line's.
+ */
+function standInStyle(
+  doc: string,
+  lineNumbers: boolean,
+  tabSize: number,
+): CSSProperties {
+  let padding = CONTENT_PADDING;
+  if (lineNumbers) {
+    const digits = String(doc.split(LINE_BREAK).length).length;
+    const gutter = `${GUTTER_BEFORE} + ${digits}ch + ${GUTTER_AFTER} + ${GUTTER_RULE}`;
+    padding = `${NUMBERED_BLOCK} ${NUMBERED_LINE_PAD} ${NUMBERED_BLOCK} calc(${gutter} + ${NUMBERED_LINE_PAD})`;
+  }
+  return {
+    padding,
+    lineHeight: CONTENT_LEADING,
+    whiteSpace: "break-spaces",
+    wordBreak: "break-word",
+    overflowWrap: "anywhere",
+    tabSize,
+  };
+}
 
 const selectionText = Decoration.mark({ class: "cm-selection-text" });
 
@@ -271,6 +341,10 @@ const blurredSelection = Prec.highest(
  * placeholder/readOnly/extensions compartments, the theme, dirty tracking,
  * and the base key bindings. Callers bring their own language and, ahead of
  * the base keymap, their own semantics — submit keys, line editing, snippets.
+ *
+ * The view mounts in an effect; served from a server and on its first render
+ * alike, the editor already stands as tall as the view will, so what a page
+ * places below it stays put when the view comes.
  */
 export function CodeEditor({
   initialValue = "",
@@ -321,6 +395,10 @@ export function CodeEditor({
   const syntax = syntaxSlots(shown)[shown.colorScheme];
   const syntaxSlot = useRef(new Compartment()).current;
   const lineNumbersSlot = useRef(new Compartment()).current;
+  // Read once, as the extensions the view mounts with are.
+  const [root] = useState(() => rootOf([language ?? [], extensions ?? []]));
+  const standIn = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
 
   // Read through the ref rather than the closure: the EditorView is a
   // different instance after a rebuild, and only the baseline has to survive
@@ -444,6 +522,10 @@ export function CodeEditor({
       }),
     });
     view.current = instance;
+    // Hidden in the task the view went in, so no frame draws both; the
+    // render this asks for takes it out.
+    standIn.current?.setAttribute("hidden", "");
+    setMounted(true);
     onView?.(instance);
     if (autoFocus) instance.focus();
     return () => {
@@ -518,6 +600,30 @@ export function CodeEditor({
         readOnly && "opacity-50 raymond:bg-(--3d-face) raymond:opacity-100",
         className,
       )}
-    />
+    >
+      {/* The view mounts in an effect, after the page around it is laid out
+          and, served from a server, drawn. Until then this holds the host as
+          tall as the view will be: the document, or the placeholder that an
+          empty one shows, set in the content's box, unseen. */}
+      {mounted ? null : (
+        <div
+          ref={standIn}
+          aria-hidden
+          data-slot="code-editor-stand-in"
+          className={cn(
+            "invisible min-h-0 flex-auto overflow-hidden font-ui",
+            root.className,
+          )}
+          style={standInStyle(initialValue, lineNumbers, root.tabSize)}
+        >
+          {initialValue === ""
+            ? placeholder
+            : initialValue.split(LINE_BREAK).join("\n")}
+          {/* Ends the last line, so one the document leaves empty still
+              stands a line tall, as the view's own does. */}
+          <br />
+        </div>
+      )}
+    </div>
   );
 }
