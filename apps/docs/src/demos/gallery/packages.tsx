@@ -20,6 +20,7 @@ import { AnsiView } from "@orz/ui-ansi";
 import { AsciinemaPlayer } from "@orz/ui-asciinema";
 import { CalendarHeatmap } from "@orz/ui-chart/calendar-heatmap";
 import { CategoryChart } from "@orz/ui-chart/category-chart";
+import { Sparkline } from "@orz/ui-chart/sparkline";
 import { TimeChart } from "@orz/ui-chart/time-chart";
 import {
   CodeBlock,
@@ -590,6 +591,19 @@ function CalendarHeatmapBody() {
   );
 }
 
+function SparklineBody() {
+  return (
+    <span className="inline-flex items-center gap-2 text-heading-3 font-bold tabular-nums">
+      120
+      <Sparkline
+        aria-label="Sign-ins a day, last 14 days"
+        data={signInDays}
+        value="signIns"
+      />
+    </span>
+  );
+}
+
 /** A tile drawn in the browser alone, edge to edge in its cell. */
 const viewer = (
   title: string,
@@ -614,6 +628,7 @@ export const PACKAGE_TILES: Tile[] = [
     Body: CalendarHeatmapBody,
   },
   { title: "ui-chart/CategoryChart", fit: "fill", Body: CategoryChartBody },
+  { title: "ui-chart/Sparkline", fit: "center", Body: SparklineBody },
   {
     title: "ui-chart/TimeChart",
     span: "wide",

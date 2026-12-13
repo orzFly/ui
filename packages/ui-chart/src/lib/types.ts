@@ -30,7 +30,7 @@ export type Named =
 /** The root's other props. */
 export type RootProps = Omit<
   React.ComponentProps<"div">,
-  "children" | "role" | "aria-label" | "aria-labelledby"
+  "children" | "role" | "aria-label" | "aria-labelledby" | "color"
 >;
 
 /** How a series is drawn. */
