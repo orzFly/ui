@@ -1,3 +1,4 @@
+import { cn } from "@orz/ui/lib/utils";
 import type * as React from "react";
 
 /** The widest a bar is drawn, in px. */
@@ -8,6 +9,8 @@ const BAR_MIN = 24;
 const BAR_SHARE = 0.62;
 /** What is left between two bars that fill their buckets, and between a stack's segments. */
 export const BAR_GAP = 2;
+/** The narrowest bar raymond edges in the window text. */
+const EDGED_MIN = 4;
 /** The height of a bar of 0, which tells it from a value not known. */
 const ZERO_HEIGHT = 2;
 
@@ -157,7 +160,12 @@ export function BarShape({
       width={w}
       height={box.height}
       style={style}
-      className={`fill-(--series) forced-color-adjust-none ${clip} raymond:[clip-path:none] raymond:stroke-foreground raymond:[shape-rendering:crispEdges]`}
+      className={cn(
+        "fill-(--series) forced-color-adjust-none raymond:[clip-path:none] raymond:[shape-rendering:crispEdges]",
+        clip,
+        // A bar a few pixels wide would be all edge, a month of hours a black mass.
+        w >= EDGED_MIN && "raymond:stroke-foreground",
+      )}
     />
   );
 }
