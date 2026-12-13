@@ -2450,9 +2450,11 @@ function BoardCardLink({
       }
       draggable={false}
       // Under a drag, WebKit takes the cursor from what is under the pointer, not the board that
-      // holds it: the hit area, on its own, draws the board's.
+      // holds it: the hit area, on its own, draws the board's. A lifted card's own underline
+      // gave way to the hover's when `group-data-lifted/board-card:` sorted before `hover:`;
+      // read from the card it sorts after, so the hover's keeps a rule of its own.
       className={cn(
-        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline [:where([data-slot=board-card])[data-lifted]_&]:no-underline",
+        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline [:where([data-slot=board-card])[data-lifted]_&]:no-underline [:where([data-slot=board-card])[data-lifted]_&]:hover:underline",
         className,
       )}
       {...props}

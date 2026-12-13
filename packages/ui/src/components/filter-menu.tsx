@@ -459,8 +459,12 @@ const SUBMENU_KEY =
  * The key of a submenu beside the menu: held while it is open; under raymond
  * a flat toolbar button, raised a pixel under the pointer and sunk while held.
  */
+// The pointer's look stays over the held one while the pointer is on the key,
+// as it did when the held look was a `group-aria-expanded/option:` class, which
+// sorted before `hover:`; read from the row, it sorts after, so the pointer's
+// look over it is a rule of its own.
 const BESIDE_KEY =
-  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-transparent raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:bg-key-hover raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-transparent raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)]";
 
 /**
  * The key of a group opened in place, which no popup hangs from, so it is

@@ -10,8 +10,10 @@ export type BreadcrumbSize = ToolbarSize;
  */
 // The level's hover is read as `[:where([data-slot=breadcrumb-item]):hover_&]:`, never
 // `group-hover/crumb:`: Tailwind writes that `.part:is(… *)`, from which Chromium cannot tell
-// which elements the hover styles, and each level the pointer crossed restyled whole.
-const RAISED_TOGETHER = `${FLAT} raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]`;
+// which elements the hover styles, and each level the pointer crossed restyled whole. An
+// arbitrary variant sorts after FLAT's `aria-pressed:` where `group-hover` sorted before it, so a
+// pressed or current-page half keeps its sunk look under the pointer by a rule of its own.
+const RAISED_TOGETHER = `${FLAT} raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]`;
 
 /** A level's link: a ghost button at the breadcrumb's size, tightened to its words. */
 export const LINK = `px-1.5 ${RAISED_TOGETHER}`;
