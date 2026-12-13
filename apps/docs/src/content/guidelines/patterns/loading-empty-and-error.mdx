@@ -87,6 +87,12 @@ the page has mounted, wrap the place in a `DelayedSkeletonProvider`. The page's 
 carries on the route's wait: it fades in once, and one already shown stays shown, rather than
 blinking out and waiting all over again.
 
+A chart is the exception to the placeholder: one already drawn stays while new data loads,
+faded, since its shape is what the reader came for, and one with no rows yet holds its place with
+a placeholder in its shape. A chart with nothing to draw keeps its size and says what there is
+none of, and one that failed gives its place, at its height, to a `LoadFailure`
+([Charts](/guidelines/patterns/charts/#empty-loading-and-failed)).
+
 An empty state that comes from a filter is not the same as an empty list. "No notes yet" invites
 writing one; "No notes match" invites clearing the filter.
 
