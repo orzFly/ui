@@ -45,6 +45,28 @@ export function useRowGeometry(
   }, [plot, x, y, times, bucketed]);
 }
 
+/** Draws nothing: tells the chart around it where its plot is. */
+export function PlotBoxReport({
+  onChange,
+}: {
+  onChange: React.Dispatch<React.SetStateAction<PlotBox | null>>;
+}) {
+  const plot = usePlotArea();
+  React.useLayoutEffect(() => {
+    if (!plot) return;
+    onChange((last) =>
+      last !== null &&
+      last.x === plot.x &&
+      last.y === plot.y &&
+      last.width === plot.width &&
+      last.height === plot.height
+        ? last
+        : { x: plot.x, y: plot.y, width: plot.width, height: plot.height },
+    );
+  }, [plot, onChange]);
+  return null;
+}
+
 const sameGeometry = (a: RowGeometry | null, b: RowGeometry) =>
   a !== null &&
   a.plot.x === b.plot.x &&

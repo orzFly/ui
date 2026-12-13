@@ -36,8 +36,106 @@ export function useReading({
     index,
     via: index !== null && own.index === index ? own.via : null,
     read: (next, via) => {
-      setOwn({ index: next, via: next === null ? null : via });
+      const how = next === null ? null : via;
+      setOwn((last) =>
+        last.index === next && last.via === how
+          ? last
+          : { index: next, via: how },
+      );
       if (next !== index) onActiveChange?.(next);
+    },
+  };
+}
+
+/** Whether the focus came by keyboard: a click's focus reads nothing. */
+function focusVisible(element: Element) {
+  try {
+    return element.matches(":focus-visible");
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * The handlers of the element around a chart's plot, through which a pointer, a finger and the
+ * keys read a row. A pointer reads the row under it and stops off the plot; a finger reads the
+ * row it presses, follows a drag, keeps the row once lifted, and lets it go on a second press of
+ * it or a press anywhere off the plot; the keys read the last row on a focus from the keyboard,
+ * step by `layout`, and stop on Escape or when the focus goes. `rowAt` finds the row under an
+ * event, `null` off the plot; `focusable` is the element that takes the focus.
+ */
+export function useReadingInput<T extends HTMLElement>({
+  reading,
+  count,
+  layout = "row",
+  rowAt,
+  focusable,
+  plotRef,
+}: {
+  reading: Reading;
+  count: number;
+  layout?: KeyLayout;
+  rowAt: (event: React.PointerEvent<T>) => number | null;
+  focusable: (target: EventTarget) => boolean;
+  plotRef: React.RefObject<T | null>;
+}) {
+  const { index, via } = reading;
+  const touching = React.useRef(false);
+  const latest = React.useRef(reading);
+  latest.current = reading;
+  React.useEffect(() => {
+    if (via !== "touch") return;
+    const away = (event: PointerEvent) => {
+      if (plotRef.current?.contains(event.target as Node)) return;
+      latest.current.read(null, "touch");
+    };
+    document.addEventListener("pointerdown", away, true);
+    return () => document.removeEventListener("pointerdown", away, true);
+  }, [via, plotRef]);
+  const lift = () => {
+    touching.current = false;
+  };
+  return {
+    onPointerDown: (event: React.PointerEvent<T>) => {
+      if (event.pointerType !== "touch") return;
+      const row = rowAt(event);
+      if (row === null) {
+        if (via === "touch") reading.read(null, "touch");
+        return;
+      }
+      touching.current = true;
+      reading.read(via === "touch" && index === row ? null : row, "touch");
+    },
+    onPointerMove: (event: React.PointerEvent<T>) => {
+      if (event.pointerType === "touch") {
+        const row = touching.current ? rowAt(event) : null;
+        if (row !== null) reading.read(row, "touch");
+        return;
+      }
+      const row = rowAt(event);
+      if (row !== null) reading.read(row, "pointer");
+      else if (via === "pointer") reading.read(null, "pointer");
+    },
+    onPointerLeave: (event: React.PointerEvent<T>) => {
+      if (event.pointerType !== "touch" && via === "pointer") {
+        reading.read(null, "pointer");
+      }
+    },
+    onPointerUp: lift,
+    onPointerCancel: lift,
+    onKeyDown: (event: React.KeyboardEvent<T>) => {
+      const next = keyTarget(event.key, index, count, layout);
+      // Nothing read, Escape is the page's: a dialog's to close.
+      if (next === undefined || (next === null && index === null)) return;
+      event.preventDefault();
+      reading.read(next, "keys");
+    },
+    onFocus: (event: React.FocusEvent<T>) => {
+      if (!focusable(event.target) || index !== null || count === 0) return;
+      if (focusVisible(event.target)) reading.read(count - 1, "keys");
+    },
+    onBlur: (event: React.FocusEvent<T>) => {
+      if (focusable(event.target) && via === "keys") reading.read(null, "keys");
     },
   };
 }

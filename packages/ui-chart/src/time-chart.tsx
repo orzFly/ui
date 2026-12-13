@@ -31,14 +31,14 @@ import {
 } from "./lib/grid.tsx";
 import { Hatch } from "./lib/hatch.tsx";
 import { Legend } from "./lib/legend.tsx";
-import { textMeasurer } from "./lib/measure.ts";
+import { textMeasurer, useFontsLoaded } from "./lib/measure.ts";
 import {
   bandAt,
-  keyTarget,
   nearestAt,
   onPlot,
   type Reading,
   useReading,
+  useReadingInput,
 } from "./lib/reading.tsx";
 import { ReadoutBox, ReadoutRows } from "./lib/readout.tsx";
 import { resolveRows } from "./lib/rows.ts";
@@ -245,6 +245,8 @@ export function TimeChart<Row extends TimeChartRow>({
     () => Math.max(3, ...axisText.map((text) => text.length)) * 7,
   );
   const axisKey = axisText.join("\n");
+  const fonts = useFontsLoaded();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: measured again once a font lands
   React.useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -254,7 +256,7 @@ export function TimeChart<Row extends TimeChartRow>({
       ...axisKey.split("\n").map(measure),
     );
     setMeasuredAxis(Math.ceil(widest));
-  }, [axisKey]);
+  }, [axisKey, fonts]);
   const yAxisWidth = axisWidth ?? measuredAxis + LABEL_GAP;
 
   const reading = useReading({ active, onActiveChange, count });
@@ -317,19 +319,13 @@ export function TimeChart<Row extends TimeChartRow>({
       ? bandAt(x, geometry.plot.x, geometry.plot.width, count)
       : nearestAt(x, geometry.xs);
   };
-  const touching = React.useRef(false);
-  const latest = React.useRef<Reading>(reading);
-  latest.current = reading;
-  // A finger's reading stays once it is lifted, until a press anywhere off the plot.
-  React.useEffect(() => {
-    if (via !== "touch") return;
-    const away = (event: PointerEvent) => {
-      if (plotRef.current?.contains(event.target as Node)) return;
-      latest.current.read(null, "touch");
-    };
-    document.addEventListener("pointerdown", away, true);
-    return () => document.removeEventListener("pointerdown", away, true);
-  }, [via]);
+  const input = useReadingInput({
+    reading,
+    count,
+    rowAt,
+    focusable: isSurface,
+    plotRef,
+  });
 
   const readoutRef = React.useRef<HTMLDivElement>(null);
   const [readoutWidth, setReadoutWidth] = React.useState(0);
@@ -412,57 +408,13 @@ export function TimeChart<Row extends TimeChartRow>({
           }))}
         />
       )}
-      {/* biome-ignore lint/a11y/noStaticElementInteractions: the pointer, the finger and the keys read the SVG inside, which is the image and takes the focus; they are caught here, around what recharts draws */}
+      {/* The pointer, the finger and the keys read the SVG inside, which is the image and takes
+          the focus; they are caught here, around what recharts draws. */}
       <div
         ref={plotRef}
         data-slot="chart-plot"
         className="relative min-h-0 flex-1 touch-pan-y select-none"
-        onPointerDown={(event) => {
-          if (event.pointerType !== "touch") return;
-          const row = rowAt(event);
-          if (row === null) {
-            if (via === "touch") reading.read(null, "touch");
-            return;
-          }
-          touching.current = true;
-          reading.read(via === "touch" && index === row ? null : row, "touch");
-        }}
-        onPointerMove={(event) => {
-          if (event.pointerType === "touch") {
-            const row = touching.current ? rowAt(event) : null;
-            if (row !== null) reading.read(row, "touch");
-            return;
-          }
-          const row = rowAt(event);
-          if (row !== null) reading.read(row, "pointer");
-          else if (via === "pointer") reading.read(null, "pointer");
-        }}
-        onPointerLeave={(event) => {
-          if (event.pointerType !== "touch" && via === "pointer") {
-            reading.read(null, "pointer");
-          }
-        }}
-        onPointerUp={() => {
-          touching.current = false;
-        }}
-        onPointerCancel={() => {
-          touching.current = false;
-        }}
-        onKeyDown={(event) => {
-          const next = keyTarget(event.key, index, count);
-          if (next === undefined || (next === null && index === null)) return;
-          event.preventDefault();
-          reading.read(next, "keys");
-        }}
-        onFocus={(event) => {
-          if (!isSurface(event.target) || index !== null || !drawn) return;
-          if (focusVisible(event.target)) reading.read(count - 1, "keys");
-        }}
-        onBlur={(event) => {
-          if (isSurface(event.target) && via === "keys") {
-            reading.read(null, "keys");
-          }
-        }}
+        {...input}
       >
         {placeholder ? (
           // Where the plot will be, between the value labels' column and the time axis.
@@ -645,15 +597,6 @@ export function TimeChart<Row extends TimeChartRow>({
 const isSurface = (target: EventTarget) =>
   target instanceof SVGSVGElement &&
   target.classList.contains("recharts-surface");
-
-/** Whether the focus came by keyboard: a click's focus reads nothing. */
-function focusVisible(element: Element) {
-  try {
-    return element.matches(":focus-visible");
-  } catch {
-    return true;
-  }
-}
 
 /** The parts drawn inside the chart, each on the rows' geometry. */
 function BandCueAt({

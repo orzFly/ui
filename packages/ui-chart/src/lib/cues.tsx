@@ -150,3 +150,35 @@ export function ActiveDot({
     </g>
   );
 }
+
+/**
+ * The row read on a chart of categories, behind its bar: the accent from the name to the value,
+ * which stays inside it. Under raymond, read by keys, a dotted focus rectangle about the row;
+ * read by a pointer, nothing here, the name being drawn as a list's selection.
+ */
+export function RowCue({
+  top,
+  height,
+  right,
+  via,
+}: {
+  top: number;
+  height: number;
+  /** Where the values' lane ends. */
+  right: number;
+  via: Via | null;
+}) {
+  return (
+    <rect
+      aria-hidden
+      x={0.5}
+      y={Math.round(top) + 0.5}
+      width={Math.max(0, right - 1)}
+      height={Math.max(0, Math.round(height) - 1)}
+      className={cn(
+        "pointer-events-none fill-accent raymond:fill-none",
+        via === "keys" && DOTTED,
+      )}
+    />
+  );
+}
