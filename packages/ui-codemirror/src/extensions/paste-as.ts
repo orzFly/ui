@@ -180,6 +180,16 @@ function textOf(html: string): string {
   );
 }
 
+/**
+ * Text through the editor's `clipboardInputFilter`s, as CodeMirror's own
+ * paste, which this one stands in for, would put it.
+ */
+function inputFiltered(state: EditorState, text: string): string {
+  return state
+    .facet(EditorView.clipboardInputFilter)
+    .reduce((acc, filter) => filter(acc, state), text);
+}
+
 function insertPaste(
   view: EditorView,
   source: PasteSource,
@@ -190,12 +200,15 @@ function insertPaste(
     converter === null || source.html === ""
       ? null
       : converter.htmlToMarkdown(source);
-  const plain =
+  const original =
     source.plain === "" && source.html !== ""
       ? textOf(source.html)
       : source.plain;
-  if (plain === "" && (conversion?.markdown ?? null) === null) return false;
-  const markdown = conversion?.markdown ?? null;
+  const converted = conversion?.markdown ?? null;
+  if (original === "" && converted === null) return false;
+  const plain = inputFiltered(view.state, original);
+  const markdown =
+    converted === null ? null : inputFiltered(view.state, converted);
   const pasted: Pasted = {
     plain,
     markdown,

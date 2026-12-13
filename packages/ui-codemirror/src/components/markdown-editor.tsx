@@ -114,6 +114,18 @@ export type EditorFileStaging = {
   /** True when it took the drop; the editor's own drop then stays out. */
   drop: (event: DragEvent, surface: StagingSurface) => boolean;
   dragOver: (event: DragEvent) => void;
+  /**
+   * What a copy, cut or drag of `text` out of the editor puts on the
+   * clipboard. The files its placeholders name are noted, so a paste into
+   * another editor on the page can bring them along.
+   */
+  copyText: (text: string) => string;
+  /**
+   * What a paste or drop of `text` puts in: placeholders copied out of
+   * another editor on the page point at their files staged here too, under
+   * this editor's keys.
+   */
+  pasteText: (text: string) => string;
 };
 
 function viewSurface(view: EditorView): StagingSurface {
@@ -325,12 +337,22 @@ function CodeMirrorMarkdownEditor({
 
   // Built once, like the handlers: a new instance would make the compartment
   // rebuild the chips on every render.
-  const [tokenExtension] = useState(() =>
+  const [stagingExtension] = useState(() =>
     staging === undefined
       ? []
-      : stagedTokenAtoms(
-          (key) => handlers.current.staging?.knows(key) ?? false,
-        ),
+      : [
+          stagedTokenAtoms(
+            (key) => handlers.current.staging?.knows(key) ?? false,
+          ),
+          EditorView.clipboardOutputFilter.of(
+            (text) => handlers.current.staging?.copyText(text) ?? text,
+          ),
+          // `handlePaste` runs a paste through this too, as CodeMirror's own
+          // paste and drop do.
+          EditorView.clipboardInputFilter.of(
+            (text) => handlers.current.staging?.pasteText(text) ?? text,
+          ),
+        ],
   );
   const bindView = useCallback((view: EditorView | null) => {
     handlers.current.staging?.bind(view === null ? null : viewSurface(view));
@@ -399,7 +421,7 @@ function CodeMirrorMarkdownEditor({
         pasteAs(),
         imagePairs({ offers: imagePairOffers }),
         dropCursorExtension,
-        tokenExtension,
+        stagingExtension,
         EditorView.domEventHandlers({
           // Staging, then `onPaste`: a paste either takes as files is
           // default-prevented, and handlePaste then leaves it alone. All

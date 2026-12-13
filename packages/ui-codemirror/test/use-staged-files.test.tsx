@@ -1,4 +1,4 @@
-import { undo } from "@codemirror/commands";
+import { redo, undo } from "@codemirror/commands";
 import { hasUnsavedWork } from "@orz/ui/lib/unsaved-guard";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -9,10 +9,13 @@ import {
   useStagedFiles,
 } from "../src/hooks/use-staged-files.ts";
 import {
+  copyOut,
   dropFiles,
   type MountedStaging,
   mountStaging,
   pasteFiles,
+  pasteText,
+  textPaste,
 } from "./staging.tsx";
 
 afterEach(() => {
@@ -464,9 +467,163 @@ describe("dragging a staged file", () => {
   });
 });
 
+describe("text copied with a staged file's placeholder in it", () => {
+  /** An editor holding `see ` and a staged `shot.png`, and the file. */
+  function source() {
+    const mounted = mountStaging({ initialValue: "see " });
+    const file = image("shot.png");
+    act(() => {
+      mounted.hook().stage([file]);
+    });
+    return { mounted, file, key: mounted.hook().staged[0]?.key ?? "" };
+  }
+
+  const chips = (mounted: MountedStaging) =>
+    mounted.cm().contentDOM.querySelectorAll(".cm-staged-token").length;
+
+  it("brings the file into another editor, under a key of its own", async () => {
+    const from = source();
+    const to = mountStaging({ initialValue: "here: " });
+    const copied = copyOut(from.mounted);
+    select(to, to.text().length);
+    pasteText(to, copied);
+    const [item] = to.hook().staged;
+    expect(item?.file).toBe(from.file);
+    expect(item?.key).not.toBe(from.key);
+    expect(to.text()).toBe(
+      `here: ${copied.replace(`staged:${from.key}`, `staged:${item?.key}`)}`,
+    );
+    expect(chips(to)).toBe(1);
+    const sent = await send(to);
+    expect(sent).toContain("![shot.png](https://files.example/shot.png)");
+    expect(sent).not.toContain("staged:");
+    expect(to.upload).toHaveBeenCalledWith(from.file);
+  });
+
+  it.each(["sent", "gone"] as const)(
+    "brings it along after the editor it came from has %s",
+    (what) => {
+      const from = source();
+      const to = mountStaging();
+      const copied = copyOut(from.mounted);
+      act(() => {
+        if (what === "sent") from.mounted.hook().clear();
+        else from.mounted.unmount();
+      });
+      pasteText(to, copied);
+      expect(to.hook().staged.map((item) => item.file)).toEqual([from.file]);
+    },
+  );
+
+  it("keeps its key when cut and pasted back into its own editor", () => {
+    const { mounted, key } = source();
+    const cut = copyOut(mounted);
+    act(() => {
+      mounted.cm().dispatch({
+        changes: { from: 0, to: cut.length },
+        userEvent: "delete.cut",
+      });
+    });
+    pasteText(mounted, cut);
+    expect(mounted.text()).toBe(cut);
+    expect(mounted.hook().staged.map((item) => item.key)).toEqual([key]);
+  });
+
+  it("is staged once however often it is pasted, and uploaded once", async () => {
+    const from = source();
+    const to = mountStaging();
+    const copied = copyOut(from.mounted);
+    pasteText(to, copied);
+    pasteText(to, copied);
+    expect(to.hook().staged).toHaveLength(1);
+    expect(chips(to)).toBe(2);
+    await send(to);
+    expect(to.upload).toHaveBeenCalledOnce();
+  });
+
+  it("goes with an undone paste, and comes back with its redo", () => {
+    const from = source();
+    const to = mountStaging({ initialValue: "here" });
+    select(to, 4);
+    pasteText(to, copyOut(from.mounted));
+    act(() => {
+      undo(to.cm());
+    });
+    expect(to.text()).toBe("here");
+    expect(to.hook().staged).toEqual([]);
+    act(() => {
+      redo(to.cm());
+    });
+    expect(to.hook().staged.map((item) => item.file)).toEqual([from.file]);
+    expect(chips(to)).toBe(1);
+  });
+
+  it("comes along when the text is dragged into another editor", () => {
+    const from = source();
+    const to = mountStaging();
+    const copied = copyOut(from.mounted);
+    // CodeMirror's drop focuses the view first, and happy-dom then fires
+    // selectionchange inside the drop's update, which CodeMirror refuses.
+    vi.spyOn(to.cm(), "focus").mockImplementation(() => {});
+    act(() => {
+      to.cm().contentDOM.dispatchEvent(
+        stagedDrop({ Text: copied, "text/plain": copied }),
+      );
+    });
+    expect(to.hook().staged.map((item) => item.file)).toEqual([from.file]);
+    expect(chips(to)).toBe(1);
+  });
+
+  it("leaves a placeholder no editor on the page staged as text", () => {
+    const to = mountStaging();
+    pasteText(to, "![x](staged:1-zzzz)");
+    expect(to.text()).toBe("![x](staged:1-zzzz)");
+    expect(to.hook().staged).toEqual([]);
+  });
+});
+
 describe("staging in the plain editor", () => {
   const box = (root: ParentNode) =>
     root.querySelector<HTMLTextAreaElement>("textarea") as HTMLTextAreaElement;
+
+  it("takes in another editor's placeholder pasted into the box", () => {
+    const from = mountStaging();
+    const file = image("shot.png");
+    act(() => {
+      from.hook().stage([file]);
+    });
+    const to = mountStaging({ plain: true, initialValue: "a " });
+    const el = box(to.root);
+    el.setSelectionRange(2, 2);
+    const event = textPaste(copyOut(from));
+    act(() => {
+      el.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(true);
+    const [item] = to.hook().staged;
+    expect(item?.file).toBe(file);
+    expect(el.value).toBe(
+      `a ${from.text().replace(/staged:\S+\)/, `staged:${item?.key})`)}`,
+    );
+  });
+
+  it("notes the files a copy out of the box places", () => {
+    const from = mountStaging({ plain: true });
+    const file = image("shot.png");
+    act(() => {
+      from.hook().stage([file]);
+    });
+    const el = box(from.root);
+    const copied = el.value;
+    el.setSelectionRange(0, copied.length);
+    fireEvent.copy(el);
+    act(() => {
+      from.unmount();
+    });
+    const to = mountStaging();
+    pasteText(to, copied);
+    expect(to.hook().staged.map((item) => item.file)).toEqual([file]);
+  });
 
   it("places a picked file at the end, and remove takes it back out", () => {
     const mounted = mountStaging({ plain: true, initialValue: "note" });

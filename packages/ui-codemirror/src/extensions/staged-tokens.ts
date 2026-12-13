@@ -554,6 +554,26 @@ export function stagedTokenDeletions(
 }
 
 /**
+ * Point each placeholder whose key `rekey` maps at the key it maps to, and
+ * change nothing else: text another editor's placeholders came in, taken
+ * over under this editor's own keys.
+ */
+export function rekeyStagedTokens(
+  text: string,
+  rekey: ReadonlyMap<string, string>,
+): string {
+  let out = "";
+  let last = 0;
+  for (const range of stagedTokenRanges(text, (key) => rekey.has(key))) {
+    const url = `staged:${range.key}`;
+    const urlFrom = text.indexOf(url, range.labelTo);
+    out += `${text.slice(last, urlFrom)}staged:${rekey.get(range.key)}`;
+    last = urlFrom + url.length;
+  }
+  return out + text.slice(last);
+}
+
+/**
  * Point each resolved key's placeholders at its upload. Link text that
  * still reads as the name the file was staged under becomes the name the
  * upload settled on, which a server may have changed to keep names apart;

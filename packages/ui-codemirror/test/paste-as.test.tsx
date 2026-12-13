@@ -1,6 +1,6 @@
 import { undo } from "@codemirror/commands";
 import { EditorSelection } from "@codemirror/state";
-import { showTooltip } from "@codemirror/view";
+import { EditorView, showTooltip } from "@codemirror/view";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -157,6 +157,23 @@ describe("paste as Markdown", () => {
     expect(onPaste).toHaveBeenCalledOnce();
     expect(cmGetValue(view.container)).toBe("draft");
     expect(toolbar(view.container)).toBeNull();
+  });
+
+  it("runs both forms through the editor's clipboardInputFilter", () => {
+    const view = render(
+      <MarkdownEditor
+        extensions={EditorView.clipboardInputFilter.of((text) =>
+          text.replaceAll("Release", "Launch"),
+        )}
+      />,
+    );
+    paste(view.container, {
+      "text/plain": "Release notes",
+      "text/html": "<p>Release <em>notes</em></p>",
+    });
+    expect(cmGetValue(view.container)).toBe("Launch _notes_");
+    paste(view.container, { "text/plain": " Release day" });
+    expect(cmGetValue(view.container)).toBe("Launch _notes_ Launch day");
   });
 
   it("pastes plain text while the converter is still loading", () => {

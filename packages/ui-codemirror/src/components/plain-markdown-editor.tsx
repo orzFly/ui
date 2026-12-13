@@ -2,6 +2,7 @@ import { Textarea } from "@orz/ui/components/textarea";
 import { useDirtySource } from "@orz/ui/lib/unsaved-guard";
 import { cn } from "@orz/ui/lib/utils";
 import {
+  type ClipboardEvent,
   type KeyboardEvent,
   useEffect,
   useImperativeHandle,
@@ -182,6 +183,13 @@ export function PlainMarkdownEditor({
     [],
   );
 
+  // Noted for staging only: the selection itself goes on the clipboard as
+  // the browser puts it.
+  function copied(event: ClipboardEvent<HTMLTextAreaElement>) {
+    const el = event.currentTarget;
+    staging?.copyText(el.value.slice(el.selectionStart, el.selectionEnd));
+  }
+
   function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     // An IME's Enter confirms the composition; it is not a submit.
     if (event.nativeEvent.isComposing) return;
@@ -226,10 +234,32 @@ export function PlainMarkdownEditor({
         handlers.current.onChange?.(event.currentTarget.value);
       }}
       onKeyDown={onKeyDown}
+      onCopy={copied}
+      onCut={copied}
       onPaste={(event) => {
         const surface = surfaceRef.current;
         if (surface !== null) staging?.paste(event.nativeEvent, surface);
         onPaste?.(event);
+        if (
+          staging === undefined ||
+          surface === null ||
+          event.nativeEvent.defaultPrevented
+        ) {
+          return;
+        }
+        // React types it as always there; a synthetic paste has none.
+        const data = event.clipboardData as DataTransfer | null;
+        const text = data?.getData("text/plain") ?? "";
+        const insert = staging.pasteText(text);
+        // Text that comes in as it is goes in natively.
+        if (insert === text) return;
+        event.preventDefault();
+        const { from, to } = surface.selection();
+        surface.change({
+          changes: [{ from, to, insert }],
+          cursor: from + insert.length,
+          userEvent: "input.paste",
+        });
       }}
       onDrop={(event) => {
         const surface = surfaceRef.current;

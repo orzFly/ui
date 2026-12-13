@@ -19,6 +19,8 @@ function mount(doc: string, caret: number) {
     paste: () => {},
     drop: () => false,
     dragOver: () => {},
+    copyText: (text) => text,
+    pasteText: (text) => text,
   };
   const view = render(<MarkdownEditor initialValue={doc} staging={staging} />);
   const cm = cmView(view.container);

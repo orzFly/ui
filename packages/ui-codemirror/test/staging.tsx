@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { EditorView } from "@codemirror/view";
+import { act, render } from "@testing-library/react";
 import { vi } from "vitest";
 import {
   MarkdownEditor,
@@ -81,4 +82,42 @@ export function pasteFiles(mounted: MountedStaging, ...files: File[]): Event {
 
 export function dropFiles(mounted: MountedStaging, ...files: File[]): Event {
   return cmDropFiles(mounted.root, files);
+}
+
+/**
+ * What copying `from`–`to` (all of it by default) puts on the clipboard: the
+ * text through the editor's `clipboardOutputFilter`, as CodeMirror's copy,
+ * cut and drag run it. happy-dom's selection cannot carry the copy event.
+ */
+export function copyOut(
+  mounted: MountedStaging,
+  from = 0,
+  to = mounted.text().length,
+): string {
+  const { state } = mounted.cm();
+  return state
+    .facet(EditorView.clipboardOutputFilter)
+    .reduce((text, filter) => filter(text, state), state.sliceDoc(from, to));
+}
+
+/** A paste event carrying `text` as plain text and no files. */
+export function textPaste(text: string): Event {
+  const event = new Event("paste", { bubbles: true, cancelable: true });
+  Object.defineProperty(event, "clipboardData", {
+    value: {
+      types: ["text/plain"],
+      files: [],
+      getData: (type: string) => (type === "text/plain" ? text : ""),
+    },
+  });
+  return event;
+}
+
+/** Paste `text` at the editor's selection, as a browser does. */
+export function pasteText(mounted: MountedStaging, text: string): Event {
+  const event = textPaste(text);
+  act(() => {
+    mounted.cm().contentDOM.dispatchEvent(event);
+  });
+  return event;
 }

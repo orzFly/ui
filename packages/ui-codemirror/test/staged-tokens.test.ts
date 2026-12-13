@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  rekeyStagedTokens,
   resolveStagedTokens,
   stagedKeysIn,
   stagedToken,
@@ -282,6 +283,22 @@ describe("resolveStagedTokens", () => {
     expect(resolveStagedTokens(`${T2} \`${T1}\``, resolved)).toBe(
       `${T2} \`${T1}\``,
     );
+  });
+});
+
+describe("rekeyStagedTokens", () => {
+  const rekey = new Map([["1-a", "4-b"]]);
+
+  it("points each placeholder of a key at the new key, and nothing else", () => {
+    expect(rekeyStagedTokens(` ${T1}  [see](staged:1-a) ${T2} `, rekey)).toBe(
+      ` ![shot.png](staged:4-b)  [see](staged:4-b) ${T2} `,
+    );
+  });
+
+  it("leaves link text that reads like the key, and code, alone", () => {
+    expect(
+      rekeyStagedTokens(`![staged:1-a](staged:1-a) \`${T1}\``, rekey),
+    ).toBe(`![staged:1-a](staged:4-b) \`${T1}\``);
   });
 });
 

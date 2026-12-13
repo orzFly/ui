@@ -6,6 +6,7 @@ import type {
   StagingSurface,
 } from "../components/markdown-editor.tsx";
 import {
+  rekeyStagedTokens,
   resolveStagedTokens,
   STAGED_FILE_TYPE,
   stagedKeysIn,
@@ -120,6 +121,19 @@ const PAGE = Math.random().toString(36).slice(2);
 /** Every file staged on this page, so another editor can take one over. */
 const pageFiles = new Map<string, File>();
 
+/**
+ * The files the last copy, cut or drag out of an editor placed, by key: a
+ * paste of that text into another editor brings them along even after the
+ * editor they came from has sent its text or gone. Only the last, so the
+ * page holds no more than one copy's files past their editors.
+ */
+let copiedFiles = new Map<string, File>();
+
+/** The file a key given out on this page names, if it is still around. */
+function pageFile(key: string): File | undefined {
+  return pageFiles.get(key) ?? copiedFiles.get(key);
+}
+
 /** What a staged file's drag carries under `STAGED_FILE_TYPE`. */
 type StagedDrag = { page: string; key: string };
 
@@ -197,9 +211,10 @@ function sameKeys(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
  * dropped or picked file goes into the text as a placeholder where the
  * reader put it, and the text is the record: `staged` lists the files it
  * places, deleting a placeholder takes its file out, and undo brings it
- * back. Nothing is uploaded until `resolve`, which the send calls; uploading
- * is the caller's `upload`. Leaving with a file staged counts as unsaved
- * work.
+ * back. Text copied out of one editor with placeholders in it and pasted
+ * into another on the page brings their files along, staged there too.
+ * Nothing is uploaded until `resolve`, which the send calls; uploading is
+ * the caller's `upload`. Leaving with a file staged counts as unsaved work.
  */
 export function useStagedFiles<U extends StagedUpload = StagedUpload>(
   options: UseStagedFilesOptions<U>,
@@ -322,6 +337,14 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     });
   }
 
+  /** `file` as a staged file of this editor's, under a new key. */
+  function entry(file: File): StagedFile<U> {
+    const isImage = optionsRef.current.isImage ?? imageType;
+    const key = newKey(nextOrdinal.current++);
+    pageFiles.set(key, file);
+    return { key, file, token: stagedToken(key, file.name, isImage(file)) };
+  }
+
   function stage(
     files: Iterable<File>,
     opts?: { fromClipboard?: boolean; at?: { from: number; to: number } },
@@ -331,12 +354,7 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
       opts?.fromClipboard === true ? renameIfClipboardDefault(file) : file,
     );
     if (list.length === 0 || surface === null) return false;
-    const isImage = optionsRef.current.isImage ?? imageType;
-    const added = list.map((file): StagedFile<U> => {
-      const key = newKey(nextOrdinal.current++);
-      pageFiles.set(key, file);
-      return { key, file, token: stagedToken(key, file.name, isImage(file)) };
-    });
+    const added = list.map(entry);
     // Before the change, whose sync has to recognise the new placeholders.
     commit([...allRef.current, ...added]);
     const end = surface.doc().length;
@@ -397,6 +415,40 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     const file = pageFiles.get(dragged.key);
     if (file !== undefined) stage([file], { at: dropPoint() });
     return true;
+  }
+
+  function copyText(text: string): string {
+    const files = new Map<string, File>();
+    for (const key of stagedKeysIn(text, knows)) {
+      const item = allRef.current.find((p) => p.key === key);
+      if (item !== undefined) files.set(key, item.file);
+    }
+    // A copy that places nothing leaves the last one's files: the drag of a
+    // word elsewhere does not change what the clipboard holds.
+    if (files.size > 0) copiedFiles = files;
+    return text;
+  }
+
+  function pasteText(text: string): string {
+    const rekey = new Map<string, string>();
+    const added: StagedFile<U>[] = [];
+    const foreign = (key: string) => !knows(key) && pageFile(key) !== undefined;
+    for (const key of stagedKeysIn(text, foreign)) {
+      const file = pageFile(key);
+      if (file === undefined) continue;
+      // A file this editor already took over keeps the key it has here, so
+      // pasting it twice uploads it once.
+      let item = [...allRef.current, ...added].find((p) => p.file === file);
+      if (item === undefined) {
+        item = entry(file);
+        added.push(item);
+      }
+      rekey.set(key, item.key);
+    }
+    if (rekey.size === 0) return text;
+    // Before the paste, whose sync has to recognise the new placeholders.
+    if (added.length > 0) commit([...allRef.current, ...added]);
+    return rekeyStagedTokens(text, rekey);
   }
 
   function dragOver(event: DragEvent) {
@@ -507,8 +559,18 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
 
   // The editor keeps one object for its life; it reaches today's functions
   // through this ref.
-  const latest = useRef({ bind, sync, knows, paste, drop, dragOver });
-  latest.current = { bind, sync, knows, paste, drop, dragOver };
+  const calls = {
+    bind,
+    sync,
+    knows,
+    paste,
+    drop,
+    dragOver,
+    copyText,
+    pasteText,
+  };
+  const latest = useRef(calls);
+  latest.current = calls;
   const [editor] = useState<EditorFileStaging>(() => ({
     bind: (surface) => latest.current.bind(surface),
     sync: (doc) => latest.current.sync(doc),
@@ -516,6 +578,8 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     paste: (event, surface) => latest.current.paste(event, surface),
     drop: (event, surface) => latest.current.drop(event, surface),
     dragOver: (event) => latest.current.dragOver(event),
+    copyText: (text) => latest.current.copyText(text),
+    pasteText: (text) => latest.current.pasteText(text),
   }));
 
   return { staged, editor, stage, remove, pending, resolve, clear, discard };
