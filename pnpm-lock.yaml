@@ -62,6 +62,9 @@ importers:
       '@orz/ui-asciinema':
         specifier: workspace:*
         version: link:../../packages/ui-asciinema
+      '@orz/ui-chart':
+        specifier: workspace:*
+        version: link:../../packages/ui-chart
       '@orz/ui-code':
         specifier: workspace:*
         version: link:../../packages/ui-code
@@ -271,6 +274,9 @@ importers:
       '@orz/ui-asciinema':
         specifier: workspace:*
         version: link:../../packages/ui-asciinema
+      '@orz/ui-chart':
+        specifier: workspace:*
+        version: link:../../packages/ui-chart
       '@orz/ui-code':
         specifier: workspace:*
         version: link:../../packages/ui-code

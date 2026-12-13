@@ -33,4 +33,4 @@ on its own.
 | `@orz/ui-chart/category-chart` | `CategoryChart` |
 | `@orz/ui-chart/calendar-heatmap` | `CalendarHeatmap` |
 | `@orz/ui-chart/sparkline` | `Sparkline` |
-| `@orz/ui-chart/styles.css` | `@source "./dist"` |
+| `@orz/ui-chart/styles.css` | `@source "./dist"`, and the focus ring of the SVG a chart draws in |

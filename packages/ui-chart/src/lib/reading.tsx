@@ -1,5 +1,46 @@
+import * as React from "react";
+
 /** How the row being read came to be read. */
 export type Via = "pointer" | "touch" | "keys";
+
+export interface Reading {
+  /** The row read, or `null`. */
+  index: number | null;
+  /** How this chart came to read it; `null` where the app, or a chart beside it, set it. */
+  via: Via | null;
+  /** Reads a row, or none, as an input of `via` asks. */
+  read: (index: number | null, via: Via) => void;
+}
+
+/**
+ * The row a chart reads: its own, or the app's `active` once given, which the inputs then
+ * only ask to change through `onActiveChange`, called when the row would change.
+ */
+export function useReading({
+  active,
+  onActiveChange,
+  count,
+}: {
+  active: number | null | undefined;
+  onActiveChange: ((active: number | null) => void) | undefined;
+  count: number;
+}): Reading {
+  const [own, setOwn] = React.useState<{
+    index: number | null;
+    via: Via | null;
+  }>({ index: null, via: null });
+  const wanted = active === undefined ? own.index : active;
+  const index =
+    wanted !== null && wanted >= 0 && wanted < count ? wanted : null;
+  return {
+    index,
+    via: index !== null && own.index === index ? own.via : null,
+    read: (next, via) => {
+      setOwn({ index: next, via: next === null ? null : via });
+      if (next !== index) onActiveChange?.(next);
+    },
+  };
+}
 
 /** How a chart's keys move: along its rows, down its rows too, or about a grid of weeks. */
 export type KeyLayout = "row" | "column" | "weeks";

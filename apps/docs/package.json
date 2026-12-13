@@ -25,6 +25,7 @@
     "@orz/ui": "workspace:*",
     "@orz/ui-ansi": "workspace:*",
     "@orz/ui-asciinema": "workspace:*",
+    "@orz/ui-chart": "workspace:*",
     "@orz/ui-code": "workspace:*",
     "@orz/ui-codemirror": "workspace:*",
     "@orz/ui-content": "workspace:*",

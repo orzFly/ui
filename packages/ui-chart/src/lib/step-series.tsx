@@ -1,0 +1,161 @@
+import { cn } from "@orz/ui/lib/utils";
+import type * as React from "react";
+import type { RowGeometry } from "./geometry.tsx";
+
+/** A line or an area, as the chart has resolved it. */
+export interface PathSeries {
+  key: string;
+  color: string;
+  mark: "line" | "area";
+  /** The value held across each bucket, edge to edge, rather than joined from middle to middle. */
+  step: boolean;
+  /** One of a stack of areas: opaque, parted from the next by the surface. */
+  stacked: boolean;
+  /** Each row's run from and to, `null` where the value is not known. */
+  spans: readonly ([number, number] | null)[];
+}
+
+type Point = [number, number];
+
+/** Rows a stretch of a series covers, and whether they are still counting. */
+interface Stretch {
+  from: number;
+  to: number;
+  partial: boolean;
+}
+
+/**
+ * A series' known rows in stretches, a stretch broken where a value is not known and where a
+ * bucket still counting begins or ends. Joined middle to middle, a stretch shares its last row
+ * with the next, and the piece into a bucket still counting is that bucket's.
+ */
+export function stretches(
+  spans: readonly unknown[],
+  partial: readonly boolean[],
+  step: boolean,
+): Stretch[] {
+  const out: Stretch[] = [];
+  let i = 0;
+  while (i < spans.length) {
+    if (spans[i] === null) {
+      i++;
+      continue;
+    }
+    let end = i;
+    while (end + 1 < spans.length && spans[end + 1] !== null) end++;
+    if (step) {
+      for (let k = i; k <= end; k++) {
+        const last = out[out.length - 1];
+        const flag = partial[k] === true;
+        if (last && last.to === k - 1 && last.partial === flag && k > i) {
+          last.to = k;
+        } else out.push({ from: k, to: k, partial: flag });
+      }
+    } else if (end > i) {
+      // A piece joins row k to row k + 1, and is the later row's.
+      for (let k = i; k < end; k++) {
+        const last = out[out.length - 1];
+        const flag = partial[k + 1] === true;
+        if (last && last.to === k && last.partial === flag && k > i) {
+          last.to = k + 1;
+        } else out.push({ from: k, to: k + 1, partial: flag });
+      }
+    }
+    i = end + 1;
+  }
+  return out;
+}
+
+const path = (points: readonly Point[]) =>
+  `M${points.map(([x, y]) => `${x},${y}`).join("L")}`;
+
+/**
+ * The lines and areas of a chart: joined middle to middle (`linear`), or each bucket's value
+ * held edge to edge (`step`), the first and last buckets whole. Broken where a value is not
+ * known; the stretch into a bucket still counting dashed, and its area paler. A stack of areas
+ * is drawn top first, so each area's edge, drawn in the surface, parts it from the one above.
+ */
+export function SeriesPaths({
+  series,
+  partial,
+  geometry,
+  bucketed,
+}: {
+  series: readonly PathSeries[];
+  partial: readonly boolean[];
+  geometry: RowGeometry | undefined;
+  /** Rows of buckets; a sample's value is held to the next sample. */
+  bucketed: boolean;
+}) {
+  if (!geometry) return null;
+  const { xs, lefts, y } = geometry;
+  const rights = bucketed ? geometry.rights : xs.map((x, k) => xs[k + 1] ?? x);
+  const ordered = [...series].reverse();
+  return (
+    <g aria-hidden className="pointer-events-none">
+      {ordered.map((each) => {
+        const bound = (row: number, edge: 0 | 1): number =>
+          y((each.spans[row] as [number, number])[edge]);
+        const points = (from: number, to: number, edge: 0 | 1) => {
+          const out: Point[] = [];
+          for (let k = from; k <= to; k++) {
+            if (each.step) {
+              out.push([lefts[k] as number, bound(k, edge)]);
+              out.push([rights[k] as number, bound(k, edge)]);
+            } else out.push([xs[k] as number, bound(k, edge)]);
+          }
+          return out;
+        };
+        const parts = stretches(each.spans, partial, each.step);
+        return (
+          <g
+            key={each.key}
+            style={{ "--series": each.color } as React.CSSProperties}
+          >
+            {parts.map((part, n) => {
+              const top = points(part.from, part.to, 1);
+              const next = parts[n + 1];
+              // A held value steps up or down to the next stretch's, as one line.
+              const riser =
+                each.step && next !== undefined && next.from === part.to + 1
+                  ? ([
+                      [lefts[next.from] as number, bound(next.from, 1)],
+                    ] as Point[])
+                  : [];
+              const area =
+                each.mark === "area"
+                  ? `${path([...top, ...points(part.from, part.to, 0).reverse()])}Z`
+                  : undefined;
+              return (
+                <g key={part.from}>
+                  {area !== undefined && (
+                    <path
+                      d={area}
+                      className={cn(
+                        "fill-(--series) forced-color-adjust-none",
+                        each.stacked
+                          ? "stroke-(--chart-surface) [stroke-linejoin:round] [stroke-width:1.5px] raymond:stroke-foreground raymond:[shape-rendering:crispEdges] raymond:[stroke-width:1px]"
+                          : "[fill-opacity:0.14]",
+                        part.partial &&
+                          (each.stacked ? "opacity-50" : "[fill-opacity:0.07]"),
+                      )}
+                    />
+                  )}
+                  {!each.stacked && (
+                    <path
+                      d={path([...top, ...riser])}
+                      className={cn(
+                        "fill-none stroke-(--series) [stroke-linejoin:round] [stroke-width:2px] forced-color-adjust-none",
+                        part.partial && "[stroke-dasharray:3_3]",
+                      )}
+                    />
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
+}
