@@ -1,7 +1,14 @@
 import {
+  DescriptionItem,
+  DescriptionList,
+} from "@orz/ui/components/description-list";
+import {
+  formatTimestamp,
   Timestamp,
   TimestampProvider,
   TimestampRange,
+  type TimestampValue,
+  useTimestampOptions,
 } from "@orz/ui/components/timestamp";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 
@@ -125,4 +132,44 @@ export const Provider: Story = {
       </div>
     </TimestampProvider>
   ),
+};
+
+const USE_TIMESTAMP_OPTIONS = `const options = useTimestampOptions();
+<text aria-label={formatTimestamp(day, "date", options)}>…</text>`;
+
+/** Reads `useTimestampOptions()` where it is rendered, with a date written in its options. */
+function TimestampOptionsReadout({ value }: { value: TimestampValue }) {
+  const options = useTimestampOptions();
+  return (
+    <DescriptionList>
+      <DescriptionItem term="locale">
+        <code>{options.locale}</code>
+      </DescriptionItem>
+      <DescriptionItem term="timeZone">
+        <code>{options.timeZone}</code>
+      </DescriptionItem>
+      <DescriptionItem term="now">
+        <code>{options.now}</code>
+      </DescriptionItem>
+      <DescriptionItem term="formatTimestamp">
+        {formatTimestamp(value, "date", options)}
+      </DescriptionItem>
+      <DescriptionItem term="Timestamp">
+        <Timestamp value={value} format="date" />
+      </DescriptionItem>
+    </DescriptionList>
+  );
+}
+
+/**
+ * The locale, zone and now a `Timestamp` writes with, for a place that takes a string: a chart's
+ * labels, an `aria-label`. Given to `formatTimestamp` or `formatTimestampRange`, the string is
+ * the same as the `Timestamp` beside it, on the server and once hydrated.
+ */
+export const UseTimestampOptions: Story = {
+  name: "useTimestampOptions",
+  parameters: {
+    docs: { source: { code: USE_TIMESTAMP_OPTIONS, language: "tsx" } },
+  },
+  render: (args) => <TimestampOptionsReadout value={args.value} />,
 };

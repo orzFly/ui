@@ -428,6 +428,52 @@ function useHydrated(): boolean {
   );
 }
 
+/** The options a `Timestamp` writes with in one render, every one of them settled. */
+export interface ResolvedTimestampOptions {
+  /** A BCP 47 tag. */
+  locale: string;
+  /** An IANA zone. */
+  timeZone: string;
+  /** Milliseconds since the epoch. */
+  now: number;
+}
+
+/**
+ * The locale, zone and now a `Timestamp` rendered here writes with, for a place that takes a
+ * string: `formatTimestamp`, `formatTimestampRange`, or an `Intl` format of its own. Passed to
+ * them, the text matches the `Timestamp` beside it on the server and once hydrated alike.
+ *
+ * On the server and through hydration: the `TimestampProvider`'s locale and zone, else `en` and
+ * `UTC`, and a now of 0. No date shares 1970's year, so `date` and `datetime` are written with
+ * their year, as a `Timestamp` is there, whatever the server's clock and the reader's. Once
+ * hydrated: the provider's, else the reader's locale and zone and the clock's now.
+ *
+ * For a `relative` time use `Timestamp` itself: on the server it writes the date and the time,
+ * where `formatTimestamp` at a now of 0 writes the date alone.
+ */
+function useTimestampOptions(): ResolvedTimestampOptions {
+  const context = React.useContext(TimestampContext);
+  const hydrated = useHydrated();
+  if (!hydrated) {
+    return {
+      locale: context.locale ?? "en",
+      timeZone: context.timeZone ?? "UTC",
+      now: 0,
+    };
+  }
+  let { locale, timeZone } = context;
+  if (locale === undefined || timeZone === undefined) {
+    const reader = new Intl.DateTimeFormat().resolvedOptions();
+    locale ??= reader.locale;
+    timeZone ??= reader.timeZone;
+  }
+  return {
+    locale,
+    timeZone,
+    now: context.now === undefined ? Date.now() : toTime(context.now),
+  };
+}
+
 // One listener for every live timestamp: a timer stopped while the machine slept fires late, so
 // coming back to the page looks again.
 const onShow = new Set<() => void>();
@@ -629,4 +675,4 @@ function TimestampRange({
   );
 }
 
-export { Timestamp, TimestampProvider, TimestampRange };
+export { Timestamp, TimestampProvider, TimestampRange, useTimestampOptions };

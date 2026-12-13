@@ -785,6 +785,110 @@ describe("a locale the app names, hydrated in a browser whose locale data is not
   });
 });
 
+describe("useTimestampOptions", () => {
+  // A module of its own and a clock whose Intl is real: faked, Intl formats an instant of 0 as
+  // the fake clock's now, so the year of a now of 0 would be this year's. A formatter the module
+  // cached under the faked Intl keeps doing so.
+  let fresh: typeof import("../src/components/timestamp.tsx");
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    vi.resetModules();
+    fresh = await import("../src/components/timestamp.tsx");
+  });
+
+  /** Writes what the hook gives, and a date with it, beside the `Timestamp` of that date. */
+  function Options({ value }: { value: string }) {
+    const options = fresh.useTimestampOptions();
+    return (
+      <>
+        <output data-testid="options">{JSON.stringify(options)}</output>
+        <span data-testid="string">
+          {fresh.formatTimestamp(value, "date", options)}
+        </span>
+        <fresh.Timestamp value={value} format="date" data-testid="timestamp" />
+      </>
+    );
+  }
+
+  const read = (root: ParentNode) => {
+    const text = (id: string) =>
+      root.querySelector(`[data-testid=${id}]`)?.textContent ?? "";
+    return {
+      options: JSON.parse(text("options")),
+      string: text("string"),
+      timestamp: text("timestamp"),
+    };
+  };
+
+  async function serveThenHydrate(tree: ReactNode) {
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(tree);
+    document.body.append(root);
+    const server = read(root);
+    const recoverable = vi.fn();
+    await act(async () => {
+      hydrateRoot(root, tree, { onRecoverableError: recoverable });
+    });
+    const hydrated = read(root);
+    root.remove();
+    return { server, hydrated, recoverable };
+  }
+
+  it("is English, UTC and a now of 0 on the server, then the reader's once hydrated", async () => {
+    const { server, hydrated, recoverable } = await serveThenHydrate(
+      <Options value={at(-2 * HOUR)} />,
+    );
+    expect(server.options).toEqual({ locale: "en", timeZone: "UTC", now: 0 });
+    const reader = new Intl.DateTimeFormat().resolvedOptions();
+    expect(hydrated.options).toEqual({
+      locale: reader.locale,
+      timeZone: reader.timeZone,
+      now: NOW,
+    });
+    expect(recoverable).not.toHaveBeenCalled();
+  });
+
+  it("writes a date with its year on the server, as the Timestamp beside it does", async () => {
+    const { server, hydrated, recoverable } = await serveThenHydrate(
+      <fresh.TimestampProvider locale="en-US" timeZone="UTC">
+        <Options value={at(-2 * HOUR)} />
+      </fresh.TimestampProvider>,
+    );
+    expect(server.string).toBe("Nov 27, 2026");
+    expect(server.timestamp).toBe(server.string);
+    expect(hydrated.string).toBe("Nov 27");
+    expect(hydrated.timestamp).toBe(hydrated.string);
+    expect(recoverable).not.toHaveBeenCalled();
+  });
+
+  it("takes a provider's locale and zone everywhere, and its now once hydrated", async () => {
+    const { server, hydrated } = await serveThenHydrate(
+      <fresh.TimestampProvider
+        locale="de-DE"
+        timeZone="Asia/Tokyo"
+        now="2026-06-01T00:00:00Z"
+      >
+        <Options value="2026-11-27T19:30:00Z" />
+      </fresh.TimestampProvider>,
+    );
+    expect(server.options).toEqual({
+      locale: "de-DE",
+      timeZone: "Asia/Tokyo",
+      now: 0,
+    });
+    expect(hydrated.options).toEqual({
+      locale: "de-DE",
+      timeZone: "Asia/Tokyo",
+      now: Date.parse("2026-06-01T00:00:00Z"),
+    });
+    // Already the 28th in Tokyo.
+    expect(server.string).toBe("28. Nov. 2026");
+    expect(hydrated.string).toBe("28. Nov.");
+  });
+});
+
 describe("the spaces ICU writes", () => {
   // A module of its own, so no formatter it builds comes from another test, and the real clock:
   // fake timers hand out formatters whose methods are bound as each is built, past a stub's reach.
