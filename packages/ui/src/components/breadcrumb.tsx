@@ -15,6 +15,7 @@ import {
   PAGE,
   SEPARATOR,
   TEXT,
+  TURN_ICON,
 } from "./breadcrumb/look.ts";
 import type { BreadcrumbView } from "./breadcrumb/solve.ts";
 import { BreadcrumbStore, WORDS } from "./breadcrumb/store.ts";
@@ -496,7 +497,7 @@ function BreadcrumbMenu({
               data-slot="breadcrumb-menu-trigger"
               className={MENU_TRIGGER(level.size)}
             >
-              <ChevronRightIcon />
+              <ChevronRightIcon className={TURN_ICON} />
             </Button>
           </CommandTooltip>
         </DropdownMenuTrigger>

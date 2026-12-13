@@ -591,9 +591,10 @@ describe("FilterMenu submenus", () => {
     const action = apple.querySelector(
       '[data-slot="submenu-action"]',
     ) as HTMLElement;
-    expect(action.className).toMatch(
-      /group-data-highlighted\/option:bg-accent/,
+    expect(action.className.split(/\s+/)).toContain(
+      "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent",
     );
+    expect(apple.dataset.slot).toBe("filter-menu-row");
     // The row's content and its check sit in that half; the chevron does not.
     expect(action.textContent).toBe("Apple");
     expect(action.querySelector("svg")).not.toBeNull();
@@ -727,8 +728,8 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
     // As tall as its row, as wide as it on touch, held while its submenu is open.
     expect(chevron("Apple").className).not.toMatch(/\bmy-0\.5\b/);
     expect(chevron("Apple").className).toMatch(/touch:w-touch/);
-    expect(chevron("Apple").className).toMatch(
-      /group-aria-expanded\/option:bg-key-held/,
+    expect(chevron("Apple").className.split(/\s+/)).toContain(
+      "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held",
     );
     unmount();
     render(<Harness />);

@@ -187,7 +187,7 @@ describe("intent and tint looks", () => {
       "text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-primary",
     );
     expect(SEGMENT).toContain(
-      "not-aria-pressed:[&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink",
+      "not-aria-pressed:[--segment-rest:1] [@container_style(--segment-rest:1)]:[&&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink",
     );
   });
 

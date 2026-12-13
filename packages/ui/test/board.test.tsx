@@ -3268,7 +3268,7 @@ describe("Board folded columns (UI-486)", () => {
       expect.arrayContaining([
         "can-hover:opacity-0",
         "can-hover:focus-visible:opacity-100",
-        "can-hover:group-hover/board-column-header:opacity-100",
+        "can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100",
       ]),
     );
     expect(
@@ -3278,11 +3278,8 @@ describe("Board folded columns (UI-486)", () => {
       "[:where([data-slot=board])[data-dragging]_&]:invisible",
     ]);
     expect(
-      screen
-        .getByTestId("todo")
-        .querySelector("[data-slot=board-column-header]")
-        ?.className.split(/\s+/),
-    ).toContain("group/board-column-header");
+      foldButton("Fold To do").closest("[data-slot=board-column-header]"),
+    ).not.toBeNull();
   });
 });
 

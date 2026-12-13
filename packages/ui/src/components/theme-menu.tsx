@@ -233,14 +233,16 @@ function TerminalSwatch({
  * could never be reached. Not `transition-all`, which would keep it on a row
  * the highlight has left for the length of a fade. Under raymond the
  * highlight's fill shows through it, and only its bevel rises under the
- * pointer.
+ * pointer. It reads its row by the row's slot, never `group-…/option:`, whose
+ * `.part:is(… *)` restyled everything under any element whose
+ * `data-highlighted` changed.
  */
 const EDIT = cn(
   buttonVariants({
     variant: "ghost",
     size: "icon-xs",
     className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:group-data-highlighted/option:visible raymond:hover:bg-transparent",
+      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible raymond:hover:bg-transparent",
   }),
 );
 

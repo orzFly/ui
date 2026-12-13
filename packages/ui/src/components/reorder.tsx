@@ -111,9 +111,12 @@ const dev = () => {
 // a dragged list item is in Explorer, and nothing slides. A table row's
 // fill goes on its cells too: TableRow's hover and raymond's unfilled rows
 // outrank a fill on the row. A row's own transform would be overridden while
-// it moves.
+// it moves. The cells are the caller's, with nothing a rule over the row's
+// state could name but their type, which reached every cell under any element
+// that toggles `data-lifted`: the state sets --reorder-lifted, and a rule
+// under a container query on it fills the cells.
 const ITEM =
-  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[&>td]:bg-popover data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none touch:min-h-touch touch:[&:is(tr)]:h-touch raymond:data-lifted:bg-primary raymond:data-lifted:text-primary-foreground raymond:data-lifted:shadow-none raymond:data-lifted:ring-0 raymond:data-lifted:[--foreground:var(--primary-foreground)] raymond:data-lifted:[--muted-foreground:var(--primary-foreground)] raymond:data-lifted:[&>td]:bg-primary raymond:data-shifting:transition-none";
+  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none touch:min-h-touch touch:[&:is(tr)]:h-touch raymond:data-lifted:bg-primary raymond:data-lifted:text-primary-foreground raymond:data-lifted:shadow-none raymond:data-lifted:ring-0 raymond:data-lifted:[--foreground:var(--primary-foreground)] raymond:data-lifted:[--muted-foreground:var(--primary-foreground)] raymond:data-lifted:[--reorder-lifted:raymond] [@container_style(--reorder-lifted:raymond)]:[&&&>td]:bg-primary raymond:data-shifting:transition-none";
 
 // No fill, border or padding of its own: the whole group slides over its
 // neighbours while a row crosses it, and the frame is the List's or Table's.

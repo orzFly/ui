@@ -8,7 +8,10 @@ export type BreadcrumbSize = ToolbarSize;
  * half held or open sinks alone. The default style leaves each half its own
  * ghost hover.
  */
-const RAISED_TOGETHER = `${FLAT} raymond:group-hover/crumb:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-hover/crumb:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:group-hover/crumb:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]`;
+// The level's hover is read as `[:where([data-slot=breadcrumb-item]):hover_&]:`, never
+// `group-hover/crumb:`: Tailwind writes that `.part:is(… *)`, from which Chromium cannot tell
+// which elements the hover styles, and each level the pointer crossed restyled whole.
+const RAISED_TOGETHER = `${FLAT} raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_&]:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]`;
 
 /** A level's link: a ghost button at the breadcrumb's size, tightened to its words. */
 export const LINK = `px-1.5 ${RAISED_TOGETHER}`;
@@ -26,11 +29,18 @@ export const TEXT = "font-medium text-muted-foreground";
 /**
  * The separator turns from › to ⌄ under the pointer anywhere on its level,
  * on the keyboard's focus and while its menu is open. A pointer that cannot
- * hover never turns it: Tailwind holds `hover` and `group-hover` to
- * `(hover: hover)`. Under raymond it turns at once, as its controls move.
+ * hover never turns it: the hover is held to `(hover: hover)`, as Tailwind
+ * holds its own. Under raymond it turns at once, as its controls move.
  */
 const TURN =
-  "[&>svg]:transition-transform [&>svg]:duration-100 motion-reduce:[&>svg]:transition-none raymond:[&>svg]:transition-none group-hover/crumb:[&>svg]:rotate-90 focus-visible:[&>svg]:rotate-90 aria-expanded:[&>svg]:rotate-90";
+  "[&>svg]:transition-transform [&>svg]:duration-100 motion-reduce:[&>svg]:transition-none raymond:[&>svg]:transition-none";
+
+// The turn is the icon's own class, reading its button and its level from above: written on the
+// button as `focus-visible:[&>svg]:`, a rule whose subject is only `svg` restyled every svg under
+// any element whose focus or `aria-expanded` changed.
+/** The separator button's ›, which `TURN` eases. */
+export const TURN_ICON =
+  "[@media(hover:hover)]:[:where([data-slot=breadcrumb-item]):hover_svg&]:rotate-90 [:focus-visible>svg&]:rotate-90 [[aria-expanded=true]>svg&]:rotate-90";
 
 /**
  * How narrow a separator is drawn, and on touch the room beside a separator

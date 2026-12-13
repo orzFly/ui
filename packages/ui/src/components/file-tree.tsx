@@ -430,11 +430,17 @@ function FileTreeItem({
         )}
       >
         {/* A rename changes the deepest folder alone: the field covers it
-            and the folders before it stay in sight. */}
+            and the folders before it stay in sight. They read the row's
+            state by its slot, as Tree's parts do, never through
+            `group-…/tree-row:`, which restyled everything under any element
+            toggling the state. */}
         {file.segments.map((segment, index) =>
           index < file.segments.length - 1 ? (
-            // biome-ignore lint/suspicious/noArrayIndexKey: one per merged folder, never reordered; two may share a name
-            <span key={index} className="group-data-renaming/tree-row:visible">
+            <span
+              // biome-ignore lint/suspicious/noArrayIndexKey: one per merged folder, never reordered; two may share a name
+              key={index}
+              className="[:where([data-slot=tree-row])[data-renaming]_&]:visible"
+            >
               <MatchedText text={segment} query={tree.query} />
               <span className="text-muted-foreground/70">{" / "}</span>
             </span>

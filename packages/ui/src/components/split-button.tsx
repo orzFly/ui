@@ -181,11 +181,13 @@ function SplitButton({
   );
 }
 
+// The pair's hover is read by its `data-split-button`, never `group-hover/split:`, whose
+// `.part:is(… *)` restyled everything in any group the pointer crossed.
 // In a toolbar, under raymond, pointing at either half raises both, the
 // lit edge of the arrow's half against the dark edge of the command's
 // etching the line between them; the half held or open sinks alone.
 const IN_BAR =
-  "raymond:group-hover/split:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-hover/split:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:group-hover/split:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
 
 /**
  * The command half. With `asChild` it is the caller's link. In a toolbar

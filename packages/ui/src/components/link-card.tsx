@@ -89,11 +89,14 @@ function LinkCard({
 
 /** The place's name. */
 function LinkCardTitle({ className, ...props }: React.ComponentProps<"span">) {
+  // The card's state is read by its slot, never `group-…/link-card:`: Tailwind writes that
+  // `.part:is(… *)`, from which Chromium cannot tell which elements the state styles, so the
+  // same state toggled anywhere on a page restyled everything under it.
   return (
     <span
       data-slot="link-card-title"
       className={cn(
-        "font-medium raymond:font-normal raymond:text-link raymond:underline raymond:group-aria-[current=true]/link-card:text-primary-foreground",
+        "font-medium raymond:font-normal raymond:text-link raymond:underline raymond:[:where([data-slot=link-card])[aria-current=true]_&]:text-primary-foreground",
         className,
       )}
       {...props}

@@ -698,8 +698,14 @@ type MenuIntent = "success" | "warning" | "danger";
 // test/destructive-contrast.test.ts pins both, for each colour. Under raymond
 // it is drawn as any other item, as Button's destructive is: the wording
 // carries the verdict.
+// A highlighted item's text colour reaches everything in it, the caller's
+// icons and words included. A rule over its state that named everything in it
+// (`data-highlighted:**:`) would restyle everything under any element that
+// toggles the state, so the state sets --menu-item-lit on the item, and one
+// rule under a container query on it colours what is inside, at the weight the
+// old rule had (`&&&`).
 const INTENT_LOOK =
-  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground";
+  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:[--menu-item-lit:intent] [@container_style(--menu-item-lit:intent)]:[:is(&&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground";
 
 /**
  * An item that is a link (`asChild` around an `a[href]`) goes as a link
@@ -744,7 +750,7 @@ function DropdownMenuItem({
         // Under raymond this and every other item highlights in the highlight
         // colour, the palette's primary; accent stays the soft fill an app's
         // rows use.
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         INTENT_LOOK,
         ROW_ICONS,
         className,
@@ -802,7 +808,7 @@ function DropdownMenuCheckboxItem({
       className={cn(
         // The highlight's text colour reaches all but the box, which keeps a
         // Checkbox's own colours on the fill.
-        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         INTENT_LOOK,
         ROW_ICONS,
         className,
@@ -853,7 +859,7 @@ function DropdownMenuRadioItem({
       data-inset={inset}
       data-intent={intent}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:**:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         INTENT_LOOK,
         ROW_ICONS,
         MARK_ROOM,
@@ -915,7 +921,7 @@ function DropdownMenuShortcut({
     <span
       data-slot="dropdown-menu-shortcut"
       className={cn(
-        "ml-auto text-ui-sm tracking-widest text-muted-foreground group-data-highlighted/dropdown-menu-item:text-accent-foreground",
+        "ml-auto text-ui-sm tracking-widest text-muted-foreground [:where([data-slot=dropdown-menu-item])[data-highlighted]_&]:text-accent-foreground",
         className,
       )}
       {...props}
@@ -1030,7 +1036,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:**:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground data-open:state-cue data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground data-open:state-cue data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
         ROW_ICONS,
         className,
       )}

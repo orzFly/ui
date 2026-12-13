@@ -90,6 +90,8 @@ function StickyTitle({
   const box = React.useRef<HTMLDivElement>(null);
   const refs = React.useMemo(() => mergeRefs(box, ref), [ref]);
   const shown = useScrolledPast(box, watch);
+  // The bar reads the state by the title's slot, never `group-…/sticky-title:`, whose
+  // `.part:is(… *)` restyled everything under any element whose `data-state` changed.
   return (
     <div
       ref={refs}
@@ -106,7 +108,7 @@ function StickyTitle({
         data-slot="sticky-title-bar"
         inert={!shown}
         className={cn(
-          "absolute inset-x-0 top-0 flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out group-data-[state=hidden]/sticky-title:invisible group-data-[state=hidden]/sticky-title:-translate-y-1 group-data-[state=hidden]/sticky-title:opacity-0 motion-reduce:transition-none raymond:border-(--3d-shadow) raymond:transition-none",
+          "absolute inset-x-0 top-0 flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out [:where([data-slot=sticky-title])[data-state=hidden]_&]:invisible [:where([data-slot=sticky-title])[data-state=hidden]_&]:-translate-y-1 [:where([data-slot=sticky-title])[data-state=hidden]_&]:opacity-0 motion-reduce:transition-none raymond:border-(--3d-shadow) raymond:transition-none",
           barClassName,
         )}
       >

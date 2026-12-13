@@ -104,7 +104,8 @@ function holds(condition: string, looks: Looks): boolean {
   if (condition.startsWith("@layer")) return true;
   if (condition === "@media (prefers-reduced-motion: reduce)")
     return looks.reduce === true;
-  if (condition === "@media (hover: hover)") return true;
+  // Tailwind's own spacing, or none, as a class's `[@media(hover:hover)]:` writes it.
+  if (condition.replace(/:\s*/, ": ") === "@media (hover: hover)") return true;
   if (condition === "@media (pointer: coarse)") return looks.touch === true;
   // No `data-pointer` stands above anything here to force a pointer either way.
   if (condition === "@container not style(--orz-pointer: fine)") return true;
@@ -328,7 +329,12 @@ describe("a Board card's copy (UI-492)", () => {
 function boxIn(parent: Element, marks: readonly string[]) {
   const el = document.createElement("li");
   el.className = classes;
-  for (const name of marks) el.setAttribute(name, "");
+  // What the box reads the card's states by (UI-508), as its classes are; a tick as React
+  // writes it, which the copy clones: the box reads `[data-selected=true]`, as the app's build
+  // of shadcn's `data-selected:` does.
+  el.setAttribute("data-slot", "board-card");
+  for (const name of marks)
+    el.setAttribute(name, name === "data-selected" ? "true" : "");
   const box = document.createElement("span");
   box.className = boxClasses;
   el.append(box);

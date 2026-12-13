@@ -1826,7 +1826,8 @@ function Board({
         // data-selecting) as `[:where([data-slot=board])[data-…]_&]:`, never
         // `group-data-…/board:`: Tailwind writes that `.part:is(… [data-…] *)`, from which
         // Chromium cannot tell which elements the state styles, and each toggle restyled
-        // everything in the board. The copy's and a column's cards' states likewise. The grab
+        // everything in the board. The copy's and a column's cards' states likewise, and a
+        // card's and a header's own, their hover included (`group-hover/…:` is the same). The grab
         // cursor is set here alone, for the parts to inherit: set on each of them, it did too.
         // Nothing the cards inherit changes under a drag (the engine captures the pointer
         // instead), as a change there restyles every element of every card.
@@ -2033,7 +2034,7 @@ function BoardColumnFold() {
 // touch under raymond it is a pixel taller than the room a band leaves the header, and gives the
 // pixel back rather than push the cards down.
 const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:group-hover/board-column-header:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none raymond:transition-none";
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none raymond:transition-none";
 // Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
 // not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
 // translate would shrink the ::before to the button under the pointer and send the click that
@@ -2451,7 +2452,7 @@ function BoardCardLink({
       // Under a drag, WebKit takes the cursor from what is under the pointer, not the board that
       // holds it: the hit area, on its own, draws the board's.
       className={cn(
-        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline group-data-lifted/board-card:no-underline",
+        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline [:where([data-slot=board-card])[data-lifted]_&]:no-underline",
         className,
       )}
       {...props}
@@ -2504,7 +2505,7 @@ function BoardCardSelect({
       // board marks it hovered and its holder selecting. Let go, its box goes as the copy
       // glides, where the card it lands as shows none, and shows the tick the card will.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 group-hover/board-card:opacity-100 group-data-hovered/board-card:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 group-data-selected/board-card:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         className,
       )}
     >

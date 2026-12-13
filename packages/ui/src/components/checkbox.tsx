@@ -23,8 +23,8 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className={CHECKBOX_INDICATOR}
       >
-        <CheckIcon className="group-data-[state=indeterminate]:hidden" />
-        <MinusIcon className="hidden group-data-[state=indeterminate]:block" />
+        <CheckIcon className="[:where(.group)[data-state=indeterminate]_&]:hidden" />
+        <MinusIcon className="hidden [:where(.group)[data-state=indeterminate]_&]:block" />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
@@ -46,6 +46,10 @@ function SelectSlot({
   icon?: React.ReactNode;
   revealed?: boolean;
 }) {
+  // Its parts read its states as `[:where([data-slot=select-slot])…_&]:`, never
+  // `group-…/select-slot:`: Tailwind writes that `.part:is(… *)`, from which Chromium cannot
+  // tell which elements a state styles, so the same state toggled anywhere on a page restyled
+  // everything under it.
   return (
     <span
       data-slot="select-slot"
@@ -56,7 +60,7 @@ function SelectSlot({
         <span
           aria-hidden
           data-slot="select-slot-icon"
-          className="inline-grid place-items-center group-data-revealed/select-slot:opacity-0 group-has-focus-visible/select-slot:opacity-0 group-has-data-[state=checked]/select-slot:opacity-0 group-has-data-[state=indeterminate]/select-slot:opacity-0 touch:in-data-selecting:opacity-0"
+          className="inline-grid place-items-center [:where([data-slot=select-slot])[data-revealed]_&]:opacity-0 [:where([data-slot=select-slot]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=select-slot]):has([data-state=checked])_&]:opacity-0 [:where([data-slot=select-slot]):has([data-state=indeterminate])_&]:opacity-0 touch:in-data-selecting:opacity-0"
         >
           {icon}
         </span>
@@ -69,7 +73,7 @@ function SelectSlot({
           Checkbox's. */}
       <span
         data-slot="select-slot-box"
-        className="inline-grid place-items-center opacity-0 group-data-revealed/select-slot:opacity-100 group-has-focus-visible/select-slot:opacity-100 group-has-data-[state=checked]/select-slot:opacity-100 group-has-data-[state=indeterminate]/select-slot:opacity-100 touch:in-data-selecting:opacity-100"
+        className="inline-grid place-items-center opacity-0 [:where([data-slot=select-slot])[data-revealed]_&]:opacity-100 [:where([data-slot=select-slot]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=checked])_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=indeterminate])_&]:opacity-100 touch:in-data-selecting:opacity-100"
       >
         <Checkbox className={className} {...props} />
       </span>

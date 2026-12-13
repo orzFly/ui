@@ -17,7 +17,9 @@ function PreviewCard({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // One wrapping row: the picture and the description each take a line of their own, and
         // the name and its label share the one between, the label going under the name when the
-        // two do not fit. The picture's margin makes up the rest of its gap to the name.
+        // two do not fit. The picture's margin makes up the rest of its gap to the name. Its
+        // parts read its hover and focus by its slot, never `group-…/preview-card:`, whose
+        // `.part:is(… *)` restyled everything in any card the pointer crossed.
         "group/preview-card relative flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
         className,
       )}
@@ -43,10 +45,10 @@ function PreviewCardPicture({
         "mb-1.5 basis-full overflow-clip rounded-surface border bg-card shadow-surface transition-[box-shadow,translate] duration-100 [&_img]:block [&_img]:h-auto [&_img]:w-full",
         // The link's own pseudo-element takes the pointer over the whole card, so the card's hover
         // is the link's; the picture lifts as a link card does, and the focus ring goes round it.
-        "group-hover/preview-card:-translate-y-px group-hover/preview-card:shadow-surface-hover motion-reduce:group-hover/preview-card:translate-y-0 group-has-[[data-slot=preview-card-link]:focus-visible]/preview-card:focus-ring",
+        "[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:-translate-y-px [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:shadow-surface-hover motion-reduce:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:translate-y-0 [:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
         // Under raymond the wall is Explorer's thumbnails view: each picture in a 1px shadow edge,
         // no corner or shadow, and nothing lifts; the focus rectangle goes round the name.
-        "raymond:rounded-none raymond:border-(--3d-shadow) raymond:shadow-none raymond:transition-none raymond:group-hover/preview-card:translate-y-0 raymond:group-hover/preview-card:shadow-none raymond:group-has-[[data-slot=preview-card-link]:focus-visible]/preview-card:outline-none",
+        "raymond:rounded-none raymond:border-(--3d-shadow) raymond:shadow-none raymond:transition-none raymond:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:translate-y-0 raymond:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:shadow-none raymond:[:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:outline-none",
         className,
       )}
       {...props}
@@ -87,7 +89,7 @@ function PreviewCardLink({
     <Comp
       data-slot="preview-card-link"
       className={cn(
-        "outline-none after:absolute after:inset-0 after:content-[''] group-hover/preview-card:underline raymond:focus-visible:focus-ring",
+        "outline-none after:absolute after:inset-0 after:content-[''] [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:underline raymond:focus-visible:focus-ring",
         className,
       )}
       {...props}

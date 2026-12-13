@@ -25,16 +25,19 @@ describe("a table row's raymond highlight", () => {
     );
     // biome-ignore lint/style/noNonNullAssertion: the table renders its one row
     const classes = container.querySelector("tr")!.className.split(/\s+/);
+    // The highlight marks the row, and the swap is drawn on its cells where it is marked (UI-508).
+    const CELLS = "[@container_style(--table-swap:1)]:[&&&&>*]";
     expect(classes).toEqual(
       expect.arrayContaining([
         `${HIGHLIGHT}:[--list-highlight:var(--primary)]`,
         `${HIGHLIGHT}:[--list-highlight-text:var(--primary-foreground)]`,
-        `${HIGHLIGHT}:*:[--primary:var(--list-highlight-text)]`,
-        `${HIGHLIGHT}:*:[--primary-foreground:var(--list-highlight)]`,
+        `${HIGHLIGHT}:[--table-swap:1]`,
+        `${CELLS}:[--primary:var(--list-highlight-text)]`,
+        `${CELLS}:[--primary-foreground:var(--list-highlight)]`,
       ]),
     );
     expect(classes).not.toContain(
-      `${HIGHLIGHT}:*:[--primary:var(--primary-foreground)]`,
+      `${CELLS}:[--primary:var(--primary-foreground)]`,
     );
   });
 

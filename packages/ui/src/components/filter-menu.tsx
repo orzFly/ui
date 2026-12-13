@@ -423,10 +423,18 @@ const CELL_CLASS = "gap-1.5 py-1 pl-1.5";
 
 // A checkbox's mark keeps the window's text colour under raymond: its dash
 // is drawn in the current colour, which would go white on the box's white.
+// The highlight's text colour reaches everything in the row. A rule over the
+// state that named everything in it (`data-highlighted:**:`) would restyle
+// everything under any element that toggles the state, so the state sets
+// --filter-menu-lit, and one rule under a container query on it colours what
+// is inside, at the weight the old rule had (`&&&`). The parts of a row read
+// its states by its slot, never `group-…/option:`, which Tailwind writes
+// `.part:is(… *)` and which restyled the same way; `group/option` stays for
+// an app's own parts in a row.
 const OPTION_CLASS = cn(
   ROW,
   CELL_CLASS,
-  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue raymond:data-highlighted:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
+  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue raymond:data-highlighted:[--filter-menu-lit:1] [@container_style(--filter-menu-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
 );
 
 /**
@@ -436,7 +444,7 @@ const OPTION_CLASS = cn(
 const ACTION_CLASS = cn(
   "relative flex min-w-0 flex-1 items-center self-stretch rounded-item pr-6.5",
   CELL_CLASS,
-  "group-data-highlighted/option:bg-accent group-data-highlighted/option:text-accent-foreground group-data-highlighted/option:state-cue raymond:group-data-highlighted/option:**:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
+  "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent [:where([data-slot=filter-menu-row])[data-highlighted]_&]:text-accent-foreground [:where([data-slot=filter-menu-row])[data-highlighted]_&]:state-cue raymond:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:[--filter-menu-lit:1] [@container_style(--filter-menu-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
 );
 
 /**
@@ -452,7 +460,7 @@ const SUBMENU_KEY =
  * a flat toolbar button, raised a pixel under the pointer and sunk while held.
  */
 const BESIDE_KEY =
-  "group-aria-expanded/option:bg-key-held group-aria-expanded/option:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:group-aria-expanded/option:bg-transparent raymond:group-aria-expanded/option:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-transparent raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
 
 /**
  * The key of a group opened in place, which no popup hangs from, so it is
@@ -1736,7 +1744,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             aria-hidden
             data-slot="submenu-trigger"
             className={cn(
-              "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground group-aria-expanded/option:text-foreground",
+              "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:text-foreground",
               keyed && SUBMENU_KEY,
               byClick && BESIDE_KEY,
               inline && INLINE_KEY,
@@ -1769,11 +1777,11 @@ export function FilterMenu<R extends FilterMenuRow>({
               <>
                 <ChevronDownIcon
                   aria-hidden
-                  className="transition-transform group-aria-expanded/option:rotate-180 motion-reduce:transition-none raymond:hidden"
+                  className="transition-transform [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180 motion-reduce:transition-none raymond:hidden"
                 />
                 {/* tree.tsx's 9px box, as a NavList group's toggle draws
                     it: a minus while open. */}
-                <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block group-aria-expanded/option:after:hidden" />
+                <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:after:hidden" />
               </>
             ) : (
               <ChevronRightIcon aria-hidden />
@@ -1787,6 +1795,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         key={row.id}
         ref={highlighted ? anchorRow : undefined}
         id={optionId(index)}
+        data-slot="filter-menu-row"
         // An option has no open state to report, so a list whose groups
         // open in place is a tree.
         role={inline ? "treeitem" : "option"}
@@ -2095,6 +2104,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             <Row
               key={row.id}
               id={subOptionId(index)}
+              data-slot="filter-menu-row"
               role="option"
               tabIndex={-1}
               aria-selected={multiple ? undefined : highlighted}

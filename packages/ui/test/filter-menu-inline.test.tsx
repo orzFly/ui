@@ -322,8 +322,8 @@ describe('FilterMenu, submenus="inline"', () => {
     expect(key.className).toMatch(/touch:w-touch/);
     expect(key.className).not.toMatch(/bg-key-held/);
     const down = key.querySelector("svg.lucide-chevron-down");
-    expect(down?.getAttribute("class")).toMatch(
-      /group-aria-expanded\/option:rotate-180/,
+    expect(down?.getAttribute("class")?.split(/\s+/)).toContain(
+      "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180",
     );
     // The rows without one leave room for the wider key on touch.
     expect(option("Pear").className).toMatch(/touch:pr-15\.5/);

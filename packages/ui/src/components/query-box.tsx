@@ -316,14 +316,16 @@ const VALUE_LEADING =
  * on every row, or it could never be reached. Not `transition-all`, which
  * would keep it on a row the highlight has left for the length of a fade.
  * Under raymond the highlight's fill shows through it, and only its bevel
- * rises under the pointer.
+ * rises under the pointer. It reads its row by the row's slot, never
+ * `group-…/option:`, whose `.part:is(… *)` restyled everything under any
+ * element whose hover or `aria-selected` changed.
  */
 const REMOVE = cn(
   buttonVariants({
     variant: "ghost",
     size: "icon-xs",
     className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:group-hover/option:visible can-hover:group-aria-selected/option:visible raymond:hover:bg-transparent",
+      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[@media(hover:hover)]:[:where([data-slot=query-history-row]):hover_&]:visible can-hover:[:where([data-slot=query-history-row])[aria-selected=true]_&]:visible raymond:hover:bg-transparent",
   }),
 );
 
@@ -367,6 +369,7 @@ function HistoryRow<C>({
 }) {
   const props = {
     ...option,
+    "data-slot": "query-history-row",
     className: cn(option.className, "group/option"),
     onClick: (event: MouseEvent<HTMLElement>) => {
       if (href !== undefined) {
@@ -1195,7 +1198,10 @@ export function QueryBox<R, C = never>({
   const seenKeys = new Map<string, number>();
 
   return (
-    <search className={cn("group/query-box relative", className)}>
+    <search
+      data-slot="query-box"
+      className={cn("group/query-box relative", className)}
+    >
       {/* The input's own box, which the leading icon stands against however
           the panel below is set. */}
       <div className="relative">
@@ -1204,7 +1210,7 @@ export function QueryBox<R, C = never>({
           // faded with it when the field is disabled, as it is not inside it.
           <span
             aria-hidden
-            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground group-has-[input:disabled]/query-box:opacity-50 raymond:group-has-[input:disabled]/query-box:opacity-100 [&_svg]:size-3.5"
+            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50 raymond:[:where([data-slot=query-box]):has(input:disabled)_&]:opacity-100 [&_svg]:size-3.5"
           >
             {leading}
           </span>
