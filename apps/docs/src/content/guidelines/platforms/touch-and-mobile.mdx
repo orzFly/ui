@@ -277,8 +277,8 @@ A keyboard opening shrinks only the visual viewport: the page keeps its height, 
   `--vv-bottom` on `<html>`. A sticky edge rides the keyboard with
   `bottom: var(--vv-bottom, 0px)`, so a composer stays right above it.
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
-  `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them and of
-  the keyboard.
+  `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them, of
+  the keyboard, and of the foot of a frame round the window (`Pane purpose="viewport"`).
 
 ```tsx
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";

@@ -69,7 +69,8 @@
    the frame's right side stands still from a short page to a long one, except
    in full screen, where no frame is drawn. The root is the frame's colour,
    which shows where the page bounces past its ends, and a match find-in-page
-   scrolls to stops above the frame's foot. */
+   scrolls to stops above the frame's foot. useScrollInsets writes a padding
+   of its own over this one, and counts the foot in it. */
 @layer base {
   :where(*) {
     scrollbar-width: thin;
