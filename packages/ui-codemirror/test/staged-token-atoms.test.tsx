@@ -1,31 +1,141 @@
 import { redo, undo } from "@codemirror/commands";
-import { render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import type { EditorView } from "@codemirror/view";
+import { act, render } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   type EditorFileStaging,
   MarkdownEditor,
 } from "../src/components/markdown-editor.tsx";
-import { cmGetValue, cmPressKey, cmView } from "./cm.ts";
+import { refreshStagedTokens } from "../src/extensions/staged-token-atoms.ts";
+import { stagedTokenRanges } from "../src/extensions/staged-tokens.ts";
+import type { StagedFile } from "../src/hooks/use-staged-files.ts";
+import {
+  cleanupInAct,
+  cmFocus,
+  cmGetValue,
+  cmInput,
+  cmPress,
+  cmPressKey,
+  cmView,
+  queueSelectionChange,
+} from "./cm.ts";
+import { mountStaging, pasteFiles } from "./staging.tsx";
+
+let unqueue = () => {};
+
+beforeEach(() => {
+  unqueue = queueSelectionChange();
+});
+
+afterEach(async () => {
+  await cleanupInAct();
+  unqueue();
+  vi.restoreAllMocks();
+});
 
 const TOKEN = "![shot.png](staged:1-k3f9)";
 
-/** An editor that staged `1-k3f9` and nothing else, caret at `caret`. */
-function mount(doc: string, caret: number) {
+/**
+ * An editor at `caret`. Without `files` it staged `1-k3f9` and nothing else,
+ * and gives its chips no entry; with them it staged those.
+ */
+function mount(
+  doc: string,
+  caret: number,
+  options: { files?: StagedFile[]; onCancel?: () => void } = {},
+) {
+  const { files } = options;
   const staging: EditorFileStaging = {
     bind: () => {},
     sync: () => {},
-    knows: (key) => key === "1-k3f9",
+    knows: (key) =>
+      files === undefined
+        ? key === "1-k3f9"
+        : files.some((item) => item.key === key),
+    entry: (key) => files?.find((item) => item.key === key),
     paste: () => {},
     drop: () => false,
     dragOver: () => {},
     copyText: (text) => text,
     pasteText: (text) => text,
   };
-  const view = render(<MarkdownEditor initialValue={doc} staging={staging} />);
+  const view = render(
+    <MarkdownEditor
+      initialValue={doc}
+      staging={staging}
+      onCancel={options.onCancel}
+    />,
+  );
   const cm = cmView(view.container);
   cm.dispatch({ selection: { anchor: caret } });
-  return { root: view.container, cm };
+  return { root: view.container, cm, unmount: view.unmount };
+}
+
+const SHOT = "image-20261213-131811-3c57.png";
+
+const png = (name: string) => new File(["png"], name, { type: "image/png" });
+
+function staged(
+  key: string,
+  file: File,
+  more: Partial<StagedFile> = {},
+): StagedFile {
+  return { key, file, token: "", renamed: false, ...more };
+}
+
+const chipsIn = (cm: EditorView) => [
+  ...cm.contentDOM.querySelectorAll<HTMLElement>(".cm-staged-token"),
+];
+
+/** The one chip `cm` draws, or the first. */
+function chipIn(cm: EditorView): HTMLElement {
+  const [chip] = chipsIn(cm);
+  if (chip === undefined) throw new Error("no chip drawn");
+  return chip;
+}
+
+const part = (chip: Element, name: string) =>
+  chip.querySelector<HTMLElement>(`[data-part="${name}"]`);
+
+/** What the chip's name reads, or null where it draws none. */
+const shown = (chip: Element) => part(chip, "name")?.textContent ?? null;
+
+const said = (chip: Element) => chip.querySelector(".sr-only")?.textContent;
+
+/** Line `index` as it reads on screen, each chip a ▣. */
+function lineText(cm: EditorView, index = 0): string {
+  const line = cm.contentDOM.querySelectorAll(".cm-line")[index];
+  const copy = line?.cloneNode(true) as HTMLElement | undefined;
+  if (copy === undefined) return "";
+  for (const chip of copy.querySelectorAll(".cm-staged-token")) {
+    chip.replaceWith("▣");
+  }
+  return copy.textContent ?? "";
+}
+
+/** The status and redraws a `refreshStagedTokens` brings. */
+async function refreshed(cm: EditorView) {
+  await act(async () => {
+    refreshStagedTokens(cm);
+  });
+}
+
+const toolbarIn = (root: ParentNode) =>
+  root.querySelector<HTMLElement>(".cm-staged-file-toolbar");
+
+function button(root: ParentNode, label: string): HTMLButtonElement {
+  const found = [...(toolbarIn(root)?.querySelectorAll("button") ?? [])].find(
+    (b) => b.textContent === label,
+  );
+  if (found === undefined) throw new Error(`no ${label} button`);
+  return found;
+}
+
+function keyOn(target: Element | null, key: string) {
+  act(() => {
+    target?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+  });
 }
 
 describe("a staged-file token is one unit with its spaces", () => {
@@ -166,25 +276,459 @@ describe("a staged-file token is one unit with its spaces", () => {
     expect(cm.state.selection.main.head).toBe(end + 1);
   });
 
-  it("wears a chip, which other links and unknown keys do not", () => {
-    const attachment = "![x](/api/projects/p/attachments/1/download/x.png)";
-    const unknown = "![x](staged:9-k3f9)";
-    const { cm } = mount(`${TOKEN} ${attachment} ${unknown}`, 0);
-    const chips = [...cm.contentDOM.querySelectorAll(".cm-staged-token")];
-    expect(chips.map((chip) => chip.textContent)).toEqual([TOKEN]);
-  });
-
-  it("holds its `![` together inside the chip", () => {
-    const { cm } = mount(`a ${TOKEN} b`, 0);
-    const chip = cm.contentDOM.querySelector(".cm-staged-token");
-    const head = chip?.querySelector(".cm-staged-token-head");
-    expect(head?.textContent).toBe("![");
-  });
-
   it("leaves an unknown key's link to ordinary Backspace", () => {
     const doc = "a ![x](staged:9-k3f9)";
     const { root } = mount(doc, doc.length);
     cmPressKey(root, "Backspace");
     expect(cmGetValue(root)).toBe("a ![x](staged:9-k3f9");
+  });
+});
+
+describe("a staged file's chip", () => {
+  it("stands in for its placeholder, which other links and unknown keys do not", () => {
+    const attachment = "![x](/api/projects/p/attachments/1/download/x.png)";
+    const unknown = "![x](staged:9-k3f9)";
+    const { cm } = mount(`${TOKEN} ${attachment} ${unknown}`, 0);
+    expect(chipsIn(cm)).toHaveLength(1);
+    const text = cm.contentDOM.textContent ?? "";
+    expect(text).not.toContain("staged:1-k3f9");
+    expect(text).toContain(attachment);
+    expect(text).toContain(unknown);
+  });
+
+  it("draws a pasted screenshot as its thumbnail alone", () => {
+    const shot = staged("1-k3f9", png(SHOT), { renamed: true });
+    const { cm } = mount(`a ![${SHOT}](staged:1-k3f9) b`, 0, {
+      files: [shot],
+    });
+    const chip = chipIn(cm);
+    expect(part(chip, "thumbnail")).not.toBeNull();
+    expect(shown(chip)).toBeNull();
+    expect(said(chip)).toBe("Pasted image");
+    expect(chip.title).toBe(SHOT);
+    expect(chip.dataset.state).toBe("staged");
+  });
+
+  it("names an image its author named, beside its thumbnail", () => {
+    const shot = staged("1-k3f9", png(SHOT), { renamed: true });
+    const before = staged("2-abcd", png("before.png"));
+    const { cm } = mount(
+      "![the bar](staged:1-k3f9) ![before.png](staged:2-abcd)",
+      0,
+      { files: [shot, before] },
+    );
+    expect(
+      chipsIn(cm).map((chip) => [
+        part(chip, "thumbnail") !== null,
+        shown(chip),
+        said(chip),
+      ]),
+    ).toEqual([
+      [true, "the bar", "Image: the bar"],
+      [true, "before.png", "Image: before.png"],
+    ]);
+  });
+
+  it("draws another file, or one without its entry, as an icon and the name", () => {
+    const notes = staged(
+      "2-abcd",
+      new File(["notes"], "notes.txt", { type: "text/plain" }),
+    );
+    const file = mount("[notes.txt](staged:2-abcd)", 0, { files: [notes] });
+    const bare = mount(`a ${TOKEN} b`, 0);
+    expect(
+      [chipIn(file.cm), chipIn(bare.cm)].map((chip) => [
+        part(chip, "icon") !== null,
+        part(chip, "thumbnail") !== null,
+        shown(chip),
+        said(chip),
+      ]),
+    ).toEqual([
+      [true, false, "notes.txt", "File: notes.txt"],
+      [true, false, "shot.png", "Image: shot.png"],
+    ]);
+  });
+
+  it("cuts a long name ahead of its last 8 characters, and reads its escapes", () => {
+    const panel = staged("2-abcd", png("settings-panel.png"));
+    const escaped = staged("3-abcd", png("a[1].png"));
+    const { cm } = mount(
+      "![settings-panel.png](staged:2-abcd) ![a\\[1\\].png](staged:3-abcd)",
+      0,
+      { files: [panel, escaped] },
+    );
+    const [long, short] = chipsIn(cm);
+    const head = long?.querySelector("[data-part='name'] > span");
+    expect(head?.textContent).toBe("settings-p");
+    expect(head?.className).toContain("truncate");
+    expect(shown(long as Element)).toBe("settings-panel.png");
+    expect(shown(short as Element)).toBe("a[1].png");
+    expect(short?.querySelector("[data-part='name'] > span")).toBeNull();
+  });
+
+  it("draws a unit's spaces only where the sent text keeps them", () => {
+    const cases: Array<[string, string]> = [
+      [`a ${TOKEN} b`, "a ▣ b"],
+      [`${TOKEN} b`, "▣ b"],
+      [` ${TOKEN} b`, "▣ b"],
+      [`a  ${TOKEN} b`, "a ▣ b"],
+      [`a ${TOKEN} \nb`, "a ▣"],
+      [`a ${TOKEN}  b`, "a ▣ b"],
+      [`a ${TOKEN} ${TOKEN} b`, "a ▣ ▣ b"],
+    ];
+    for (const [doc, drawn] of cases) {
+      const { cm } = mount(doc, 0);
+      expect(lineText(cm), doc).toBe(drawn);
+    }
+    // The space after a chip goes with it, so a line never starts with it.
+    const { cm } = mount(`a ${TOKEN} b`, 0);
+    const wrapper = chipIn(cm).parentElement;
+    expect(wrapper?.className).toBe("whitespace-pre");
+    expect(wrapper?.textContent?.endsWith(" ")).toBe(true);
+    const atEnd = mount(`a ${TOKEN} \nb`, 0);
+    expect(chipIn(atEnd.cm).parentElement?.classList).toContain("cm-line");
+  });
+
+  it("shows its file uploading, failing and staged again", async () => {
+    const shot = staged("1-k3f9", png(SHOT), { renamed: true });
+    const { cm } = mount(`a ![${SHOT}](staged:1-k3f9) b`, 0, {
+      files: [shot],
+    });
+    shot.status = "uploading";
+    await refreshed(cm);
+    let chip = chipIn(cm);
+    expect(chip.dataset.state).toBe("uploading");
+    expect(said(chip)).toBe("Pasted image, uploading");
+    expect(chip.querySelectorAll("[data-part='status']")).toHaveLength(2);
+    expect(part(chip, "thumbnail")?.className).toContain("opacity-40");
+
+    shot.status = "failed";
+    shot.error = "Upload refused";
+    await refreshed(cm);
+    chip = chipIn(cm);
+    expect(chip.dataset.state).toBe("failed");
+    expect(shown(chip)).toBe(SHOT);
+    expect(part(chip, "alert")).not.toBeNull();
+    expect(chip.title).toBe(`${SHOT}: Upload refused`);
+    expect(said(chip)).toBe(`Image: ${SHOT}, not uploaded`);
+
+    shot.status = undefined;
+    shot.error = undefined;
+    await refreshed(cm);
+    chip = chipIn(cm);
+    expect(chip.dataset.state).toBe("staged");
+    expect(shown(chip)).toBeNull();
+  });
+
+  it("reads a file with no name as its kind", () => {
+    const before = staged("1-k3f9", png("before.png"));
+    const { cm } = mount("a ![](staged:1-k3f9) b", 0, { files: [before] });
+    expect(said(chipIn(cm))).toBe("Image");
+    expect(shown(chipIn(cm))).toBeNull();
+  });
+
+  it("wears the selection when one covers it, its alert too", () => {
+    const failed = staged("1-k3f9", png("before.png"), {
+      status: "failed",
+      error: "no",
+    });
+    const doc = "a ![before.png](staged:1-k3f9) b";
+    const { cm } = mount(doc, 0, { files: [failed] });
+    expect(chipIn(cm).classList).not.toContain("bg-selection");
+    expect(part(chipIn(cm), "alert")?.classList).toContain("text-destructive");
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0, head: doc.length } });
+    });
+    expect(chipIn(cm).classList).toContain("bg-selection");
+    expect(chipIn(cm).classList).not.toContain("border-destructive");
+    const alert = part(chipIn(cm), "alert");
+    expect(alert).not.toBeNull();
+    expect(alert?.classList).not.toContain("text-destructive");
+  });
+
+  it("draws an icon and the name for a thumbnail the browser cannot draw", async () => {
+    const shot = staged("1-k3f9", png(SHOT), { renamed: true });
+    const { cm } = mount(`a ![${SHOT}](staged:1-k3f9) b`, 0, {
+      files: [shot],
+    });
+    await act(async () => {
+      part(chipIn(cm), "thumbnail")?.dispatchEvent(new Event("error"));
+    });
+    const chip = chipIn(cm);
+    expect(part(chip, "thumbnail")).toBeNull();
+    expect(part(chip, "icon")).not.toBeNull();
+    expect(shown(chip)).toBe(SHOT);
+  });
+
+  it("draws link text that runs onto a second line as one chip", () => {
+    const before = staged("1-k3f9", png("before.png"));
+    const { cm } = mount("a ![two\nlines](staged:1-k3f9) b", 0, {
+      files: [before],
+    });
+    expect(chipsIn(cm)).toHaveLength(1);
+    expect(shown(chipIn(cm))).toBe("two lines");
+  });
+
+  it("gives back a thumbnail's address once the text no longer places it", () => {
+    const create = vi.spyOn(URL, "createObjectURL");
+    const revoke = vi.spyOn(URL, "revokeObjectURL");
+    const token = "![before.png](staged:2-abcd)";
+    const before = staged("2-abcd", png("before.png"));
+    const { cm, unmount } = mount(`a ${token} b`, 0, { files: [before] });
+    expect(create).toHaveBeenCalledOnce();
+    const first = create.mock.results[0]?.value;
+    act(() => {
+      cm.dispatch({
+        changes: { from: 1, to: 3 + token.length },
+        userEvent: "delete",
+      });
+    });
+    expect(revoke).toHaveBeenCalledWith(first);
+    act(() => {
+      undo(cm);
+    });
+    expect(chipsIn(cm)).toHaveLength(1);
+    expect(create).toHaveBeenCalledTimes(2);
+    const second = create.mock.results[1]?.value;
+    unmount();
+    expect(revoke).toHaveBeenLastCalledWith(second);
+  });
+});
+
+describe("pressing a chip", () => {
+  const doc = `a ${TOKEN} b`;
+  const end = 3 + TOKEN.length;
+
+  it("puts the caret after it and opens its toolbar, until the next keystroke", () => {
+    const { root, cm } = mount(doc, 0);
+    cmPress(chipIn(cm));
+    expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
+    expect(toolbarIn(root)?.getAttribute("aria-label")).toBe("Image: shot.png");
+    expect(chipIn(cm).classList).toContain("focus-ring");
+    act(() => {
+      cmInput(root, "z");
+    });
+    expect(toolbarIn(root)).toBeNull();
+    expect(cmGetValue(root)).toBe(`a ${TOKEN} zb`);
+    expect(chipIn(cm).classList).not.toContain("focus-ring");
+  });
+
+  it("only places the caret on the space after it", () => {
+    const { root, cm } = mount(doc, 0);
+    const wrapper = chipIn(cm).parentElement;
+    if (wrapper === null) throw new Error("no wrapper");
+    cmPress(wrapper);
+    expect(toolbarIn(root)).toBeNull();
+  });
+
+  it("leaves a chip under a selection to that selection", () => {
+    const { root, cm } = mount(doc, 0);
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0, head: doc.length } });
+    });
+    cmPress(chipIn(cm));
+    expect(toolbarIn(root)).toBeNull();
+    expect(cm.state.selection.main).toMatchObject({ from: 0, to: doc.length });
+  });
+
+  it("opens its toolbar for Shift+→ over it, and Escape closes only that", () => {
+    const onCancel = vi.fn();
+    const { root, cm } = mount(doc, 1, { onCancel });
+    cmPressKey(root, "ArrowRight", { shiftKey: true });
+    expect(cm.state.selection.main).toMatchObject({ from: 1, to: end });
+    expect(toolbarIn(root)).not.toBeNull();
+    cmPressKey(root, "Escape");
+    expect(toolbarIn(root)).toBeNull();
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(cm.state.selection.main).toMatchObject({ from: 1, to: end });
+    cmPressKey(root, "Escape");
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
+  it("is reached with Mod-., and Escape goes back to the text", () => {
+    const { root, cm } = mount(doc, 0);
+    cmFocus(root);
+    cmPress(chipIn(cm));
+    act(() => {
+      cmPressKey(root, ".", { ctrlKey: true });
+    });
+    expect(document.activeElement).toBe(button(root, "Edit text"));
+    keyOn(document.activeElement, "ArrowRight");
+    expect(document.activeElement).toBe(button(root, "Remove"));
+    keyOn(document.activeElement, "Escape");
+    expect(document.activeElement).toBe(cm.contentDOM);
+    expect(toolbarIn(root)).not.toBeNull();
+  });
+
+  it("closes its toolbar when focus leaves the editor", async () => {
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    const { root, cm } = mount(doc, 0);
+    cmFocus(root);
+    cmPress(chipIn(cm));
+    expect(toolbarIn(root)).not.toBeNull();
+    await act(async () => {
+      outside.focus();
+    });
+    expect(toolbarIn(root)).toBeNull();
+    outside.remove();
+  });
+
+  it("removes it as Backspace after it would", () => {
+    const docs = [
+      `a ${TOKEN} b`,
+      `${TOKEN} b`,
+      `a ${TOKEN} ${TOKEN} b`,
+      `看 ${TOKEN} 你`,
+    ];
+    for (const text of docs) {
+      const units = stagedTokenRanges(text, (key) => key === "1-k3f9");
+      units.forEach((unit, index) => {
+        const backspaced = mount(text, unit.unitTo);
+        cmPressKey(backspaced.root, "Backspace");
+        const removed = mount(text, 0);
+        cmPress(chipsIn(removed.cm)[index] as HTMLElement);
+        act(() => {
+          button(removed.root, "Remove").click();
+        });
+        const label = `${text} #${index}`;
+        expect(cmGetValue(removed.root), label).toBe(
+          cmGetValue(backspaced.root),
+        );
+        expect(removed.cm.state.selection.main.head, label).toBe(
+          backspaced.cm.state.selection.main.head,
+        );
+        act(() => {
+          undo(removed.cm);
+        });
+        expect(cmGetValue(removed.root), label).toBe(text);
+      });
+    }
+  });
+
+  it("stays away while an image pair's offer is up", () => {
+    const mounted = mountStaging({
+      initialValue: "![a](/a.png)\n\n",
+      imagePairOffers: "staged",
+    });
+    act(() => {
+      mounted.cm().dispatch({ selection: { anchor: mounted.text().length } });
+    });
+    pasteFiles(mounted, png("shot.png"));
+    expect(mounted.root.querySelector(".cm-image-pair-offer")).not.toBeNull();
+    expect(toolbarIn(mounted.root)).toBeNull();
+  });
+});
+
+describe("Edit text", () => {
+  const doc = `a ${TOKEN} b`;
+  const end = 3 + TOKEN.length;
+
+  /** `text` with its first chip open under Edit text. */
+  function opened(
+    text: string,
+    options: { files?: StagedFile[]; onCancel?: () => void } = {},
+  ) {
+    const mounted = mount(text, 0, options);
+    cmFocus(mounted.root);
+    cmPress(chipIn(mounted.cm));
+    act(() => {
+      button(mounted.root, "Edit text").click();
+    });
+    return mounted;
+  }
+
+  it("opens the placeholder as markdown with its link text selected", () => {
+    const { root, cm } = opened(doc);
+    expect(chipsIn(cm)).toHaveLength(0);
+    expect(cm.contentDOM.textContent).toContain(TOKEN);
+    expect(cm.state.selection.main).toMatchObject({
+      from: 4,
+      to: 4 + "shot.png".length,
+    });
+    expect(toolbarIn(root)).toBeNull();
+    expect(document.activeElement).toBe(cm.contentDOM);
+  });
+
+  it("takes new link text, and is a chip of that name once the caret leaves", () => {
+    const shot = staged("1-k3f9", png(SHOT), { renamed: true });
+    const { root, cm } = opened(`a ![${SHOT}](staged:1-k3f9) b`, {
+      files: [shot],
+    });
+    act(() => {
+      cmInput(root, "the bar");
+    });
+    expect(cmGetValue(root)).toBe("a ![the bar](staged:1-k3f9) b");
+    expect(chipsIn(cm)).toHaveLength(0);
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0 } });
+    });
+    const chip = chipIn(cm);
+    expect(shown(chip)).toBe("the bar");
+    expect(part(chip, "thumbnail")).not.toBeNull();
+  });
+
+  it("closes on Escape with the caret after the chip, cancelling nothing", () => {
+    const onCancel = vi.fn();
+    const { root, cm } = opened(doc, { onCancel });
+    cmPressKey(root, "Escape");
+    expect(chipsIn(cm)).toHaveLength(1);
+    expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it("closes when focus leaves the editor", async () => {
+    const outside = document.createElement("button");
+    document.body.append(outside);
+    const { cm } = opened(doc);
+    await act(async () => {
+      outside.focus();
+    });
+    expect(chipsIn(cm)).toHaveLength(1);
+    expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
+    outside.remove();
+  });
+
+  it("deletes one character at a time while open", () => {
+    const { root, cm } = opened(doc);
+    act(() => {
+      cm.dispatch({ selection: { anchor: 4 + "shot.png".length } });
+    });
+    cmPressKey(root, "Backspace");
+    expect(cmGetValue(root)).toBe("a ![shot.pn](staged:1-k3f9) b");
+  });
+
+  it("puts the caret between the brackets of empty link text", () => {
+    const { cm } = opened("a ![](staged:1-k3f9) b");
+    expect(cm.state.selection.main).toMatchObject({ from: 4, to: 4 });
+  });
+
+  it("lets the file go once its markdown is broken, and undo brings both back", () => {
+    const mounted = mountStaging({ initialValue: "see " });
+    act(() => {
+      mounted.hook().stage([png("shot.png")]);
+    });
+    cmFocus(mounted.root);
+    cmPress(chipIn(mounted.cm()));
+    act(() => {
+      button(mounted.root, "Edit text").click();
+    });
+    const close = mounted.text().indexOf("](");
+    act(() => {
+      mounted.cm().dispatch({
+        changes: { from: close, to: close + 1 },
+        userEvent: "delete.backward",
+      });
+    });
+    act(() => {
+      mounted.cm().dispatch({ selection: { anchor: 0 } });
+    });
+    expect(chipsIn(mounted.cm())).toHaveLength(0);
+    expect(mounted.hook().staged).toEqual([]);
+    act(() => {
+      undo(mounted.cm());
+    });
+    expect(chipsIn(mounted.cm())).toHaveLength(1);
+    expect(mounted.hook().staged).toHaveLength(1);
   });
 });

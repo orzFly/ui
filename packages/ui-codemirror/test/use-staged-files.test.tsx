@@ -1,13 +1,18 @@
 import { redo, undo } from "@codemirror/commands";
 import { hasUnsavedWork } from "@orz/ui/lib/unsaved-guard";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
+import {
+  type EditorFileStaging,
+  MarkdownEditor,
+} from "../src/components/markdown-editor.tsx";
 import { STAGED_FILE_TYPE } from "../src/extensions/staged-tokens.ts";
 import {
   type StagedFiles,
   useStagedFiles,
 } from "../src/hooks/use-staged-files.ts";
+import { cleanupInAct } from "./cm.ts";
 import {
   copyOut,
   dropFiles,
@@ -18,7 +23,8 @@ import {
   textPaste,
 } from "./staging.tsx";
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanupInAct();
   vi.restoreAllMocks();
 });
 
@@ -80,6 +86,165 @@ describe("staging a file names it once", () => {
     expect(await send(mounted)).toBe(
       "[shot-813.txt](https://files.example/813)",
     );
+  });
+});
+
+describe("what a staged file's chip is drawn from", () => {
+  it("marks a pasted screenshot the editor renamed, and no other file", () => {
+    const pasted = mountStaging();
+    pasteFiles(pasted, image("image.png"));
+    expect(pasted.hook().staged.map((item) => item.renamed)).toEqual([true]);
+
+    const named = mountStaging();
+    pasteFiles(named, image("before.png"));
+    dropFiles(named, image("image.png"));
+    act(() => {
+      named.hook().stage([image("image.png")]);
+    });
+    expect(named.hook().staged.map((item) => item.renamed)).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  it("keeps the mark on a screenshot another editor takes over", () => {
+    const from = mountStaging();
+    pasteFiles(from, image("image.png"));
+    const name = from.hook().staged[0]?.file.name ?? "";
+    const dragged = mountStaging();
+    act(() => {
+      dragged
+        .cm()
+        .contentDOM.dispatchEvent(stagedDrop(dragOut(from.root, name)));
+    });
+    expect(dragged.hook().staged.map((item) => item.renamed)).toEqual([true]);
+
+    const pasted = mountStaging();
+    pasteText(pasted, copyOut(from));
+    expect(pasted.hook().staged.map((item) => item.renamed)).toEqual([true]);
+  });
+
+  it("hands the editor each file by its key", () => {
+    const mounted = mountStaging();
+    pasteFiles(mounted, image("shot.png"));
+    const [item] = mounted.hook().staged;
+    expect(mounted.hook().editor.entry(item?.key ?? "")).toBe(item);
+    expect(mounted.hook().editor.entry("9-none")).toBeUndefined();
+  });
+});
+
+describe("a staged file's upload status", () => {
+  /** An editor on the hook, counting the redraws the hook asks of it. */
+  function counted(upload: (file: File) => Promise<{ url: string }>) {
+    let refreshes = 0;
+    let latest: StagedFiles | null = null;
+    function Harness() {
+      const staging = useStagedFiles({ upload });
+      latest = staging;
+      const [editor] = useState<EditorFileStaging>(() => ({
+        ...staging.editor,
+        bind: (surface) =>
+          staging.editor.bind(
+            surface && {
+              ...surface,
+              refresh: () => {
+                refreshes += 1;
+                surface.refresh();
+              },
+            },
+          ),
+      }));
+      return <MarkdownEditor staging={editor} />;
+    }
+    render(<Harness />);
+    return { hook: () => latest as StagedFiles, refreshes: () => refreshes };
+  }
+
+  const statuses = (hook: StagedFiles) =>
+    hook.staged.map(({ status, error }) => ({ status, error }));
+
+  it("is uploading while resolve uploads it, and gone once it is up", async () => {
+    let finish: (value: { url: string }) => void = () => {};
+    const mounted = counted(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    act(() => {
+      mounted.hook().stage([image("shot.png")]);
+    });
+    const before = mounted.refreshes();
+    let sending: Promise<string> = Promise.resolve("");
+    act(() => {
+      sending = mounted.hook().resolve(mounted.hook().staged[0]?.token ?? "");
+    });
+    expect(statuses(mounted.hook())).toEqual([
+      { status: "uploading", error: undefined },
+    ]);
+    expect(mounted.refreshes()).toBe(before + 1);
+    await act(async () => {
+      finish({ url: "https://files.example/shot.png" });
+      await sending;
+    });
+    expect(statuses(mounted.hook())).toEqual([
+      { status: undefined, error: undefined },
+    ]);
+    expect(mounted.hook().staged[0]?.uploaded).toEqual({
+      url: "https://files.example/shot.png",
+    });
+    expect(mounted.refreshes()).toBe(before + 2);
+  });
+
+  it("is failed with the message, and uploading again on a retry", async () => {
+    let fail = true;
+    let finish: (value: { url: string }) => void = () => {};
+    const mounted = counted(() =>
+      fail
+        ? Promise.reject(new Error("too large"))
+        : new Promise((resolve) => {
+            finish = resolve;
+          }),
+    );
+    act(() => {
+      mounted.hook().stage([image("shot.png")]);
+    });
+    const text = mounted.hook().staged[0]?.token ?? "";
+    const before = mounted.refreshes();
+    await act(async () => {
+      await expect(mounted.hook().resolve(text)).rejects.toThrow(
+        /^shot\.png: too large$/,
+      );
+    });
+    expect(statuses(mounted.hook())).toEqual([
+      { status: "failed", error: "too large" },
+    ]);
+    expect(mounted.refreshes()).toBe(before + 2);
+    fail = false;
+    let sending: Promise<string> = Promise.resolve("");
+    act(() => {
+      sending = mounted.hook().resolve(text);
+    });
+    expect(statuses(mounted.hook())).toEqual([
+      { status: "uploading", error: undefined },
+    ]);
+    await act(async () => {
+      finish({ url: "https://files.example/shot.png" });
+      await sending;
+    });
+  });
+
+  it("has the editor redraw once the files are forgotten", () => {
+    const mounted = counted(() =>
+      Promise.resolve({ url: "https://files.example/x" }),
+    );
+    act(() => {
+      mounted.hook().stage([image("shot.png")]);
+    });
+    const before = mounted.refreshes();
+    act(() => mounted.hook().clear());
+    expect(mounted.refreshes()).toBe(before + 1);
   });
 });
 

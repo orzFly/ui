@@ -159,15 +159,22 @@ const staging = useStagedFiles({
 
 A pasted, dropped or picked file goes into the text as `![name](staged:<key>)` (`[name](…)` for
 a file that is not an image) where the reader put it, never inside code, a link, HTML, a table's
-delimiter row or a line's quote, list or heading marks. The editor draws it as a chip with a space
-on each side, which the caret steps over and Backspace takes whole, so an IME never composes into
-it. The text is the record: deleting a placeholder unstages its file and undo brings it back, and
-`remove(key)` takes every placeholder of a file out. Nothing is uploaded until `resolve`, which
-calls your `upload` for each file the text places, once each, and returns the text pointing at the
-uploads; a failure names its file, and a retry uploads only what has not gone up. `withdraw` hears
-an upload the text no longer links. `stagedFileDrag(key)` makes a thumbnail draggable into the text
-again, or into another editor on the page. A pasted screenshot's `image.png` is renamed after the
-time it was pasted. With `plain`, the placeholder is plain text.
+delimiter row or a line's quote, list or heading marks. The editor draws the placeholder as a chip:
+an image's thumbnail or another file's icon, then its link text. The caret steps over the chip and
+the space on each side of it, and Backspace takes them whole. Pressing a chip puts the caret after
+it and opens a toolbar above it: **Edit text** opens the placeholder as Markdown with its link text
+selected until the caret leaves it, and **Remove** takes it out as Backspace would. The text is the
+record: deleting a placeholder unstages its file and undo brings it back, and `remove(key)` takes
+every placeholder of a file out. Nothing is uploaded until `resolve`, which calls your `upload` for
+each file the text places, once each, and returns the text pointing at the uploads; a failure names
+its file, and a retry uploads only what has not gone up. While it runs, each file's `status` in
+`staged` is `uploading`, then `failed` with its `error` if its upload fails, and the chip shows the
+same. `withdraw` hears an upload the text no longer links. `stagedFileDrag(key)` makes a thumbnail
+draggable into the text again, or into another editor on the page. A pasted screenshot's
+`image.png` is renamed after the time it was pasted, and marked `renamed`: its chip shows the
+thumbnail alone until its link text is changed. What a chip is drawn from passes between the hook
+and the editor on its own (`EditorFileStaging.entry`, `StagingSurface.refresh`), so an app only
+passes `staging.editor`. With `plain`, the placeholder is plain text.
 
 ### Completion
 

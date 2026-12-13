@@ -141,6 +141,8 @@ export function PlainMarkdownEditor({
         userChanged.current = true;
         changed(el.value);
       },
+      // A textarea shows the placeholders as they are written.
+      refresh: () => {},
     };
     surfaceRef.current = surface;
     handlers.current.staging?.bind(surface);

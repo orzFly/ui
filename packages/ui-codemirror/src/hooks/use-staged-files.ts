@@ -35,6 +35,16 @@ export type StagedFile<U extends StagedUpload = StagedUpload> = {
    * the same send failed does not upload it again.
    */
   uploaded?: U;
+  /**
+   * True for a pasted screenshot the editor renamed from the browser's
+   * `image.png` to `image-<date>-<time>-<tag>.png`; such a file's chip draws
+   * its thumbnail alone while the text still carries that name.
+   */
+  renamed: boolean;
+  /** `uploading` while `resolve` uploads it, `failed` once that upload failed. */
+  status?: "uploading" | "failed";
+  /** The failed upload's message, without the file name `resolve` puts first. */
+  error?: string;
 };
 
 export type UseStagedFilesOptions<U extends StagedUpload> = {
@@ -118,8 +128,14 @@ const MAX_ORDINAL = 1_000_000;
 /** This page load, so a drag from another tab is told apart. */
 const PAGE = Math.random().toString(36).slice(2);
 
+/**
+ * A file as another editor takes it over: with whether it is a renamed
+ * screenshot, which its chip there draws as one too.
+ */
+type PageFile = { file: File; renamed: boolean };
+
 /** Every file staged on this page, so another editor can take one over. */
-const pageFiles = new Map<string, File>();
+const pageFiles = new Map<string, PageFile>();
 
 /**
  * The files the last copy, cut or drag out of an editor placed, by key: a
@@ -127,10 +143,10 @@ const pageFiles = new Map<string, File>();
  * editor they came from has sent its text or gone. Only the last, so the
  * page holds no more than one copy's files past their editors.
  */
-let copiedFiles = new Map<string, File>();
+let copiedFiles = new Map<string, PageFile>();
 
 /** The file a key given out on this page names, if it is still around. */
-function pageFile(key: string): File | undefined {
+function pageFile(key: string): PageFile | undefined {
   return pageFiles.get(key) ?? copiedFiles.get(key);
 }
 
@@ -187,8 +203,8 @@ const pad = (n: number, width: number) => String(n).padStart(width, "0");
  * placeholder, the request and the sent text all say the same thing. A real
  * file copied out of a file manager keeps its name.
  */
-function renameIfClipboardDefault(file: File): File {
-  if (!CLIPBOARD_DEFAULT.test(file.name)) return file;
+function renameIfClipboardDefault(file: File): PageFile {
+  if (!CLIPBOARD_DEFAULT.test(file.name)) return { file, renamed: false };
   const ext = file.name.slice(file.name.lastIndexOf("."));
   const at = new Date();
   const stamp =
@@ -197,7 +213,10 @@ function renameIfClipboardDefault(file: File): File {
   const rand = [...crypto.getRandomValues(new Uint8Array(2))]
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
-  return new File([file], `image-${stamp}-${rand}${ext}`, { type: file.type });
+  return {
+    file: new File([file], `image-${stamp}-${rand}${ext}`, { type: file.type }),
+    renamed: true,
+  };
 }
 
 const imageType = (file: File) => file.type.startsWith("image/");
@@ -338,23 +357,40 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
   }
 
   /** `file` as a staged file of this editor's, under a new key. */
-  function entry(file: File): StagedFile<U> {
+  function newEntry({ file, renamed }: PageFile): StagedFile<U> {
     const isImage = optionsRef.current.isImage ?? imageType;
     const key = newKey(nextOrdinal.current++);
-    pageFiles.set(key, file);
-    return { key, file, token: stagedToken(key, file.name, isImage(file)) };
+    pageFiles.set(key, { file, renamed });
+    return {
+      key,
+      file,
+      token: stagedToken(key, file.name, isImage(file)),
+      renamed,
+    };
   }
 
   function stage(
     files: Iterable<File>,
     opts?: { fromClipboard?: boolean; at?: { from: number; to: number } },
   ): boolean {
-    const surface = surfaceRef.current;
-    const list = [...files].map((file) =>
-      opts?.fromClipboard === true ? renameIfClipboardDefault(file) : file,
+    return stageTaken(
+      [...files].map((file) =>
+        opts?.fromClipboard === true
+          ? renameIfClipboardDefault(file)
+          : { file, renamed: false },
+      ),
+      opts,
     );
+  }
+
+  /** `stage`, for files that come with their `renamed` already settled. */
+  function stageTaken(
+    list: PageFile[],
+    opts?: { fromClipboard?: boolean; at?: { from: number; to: number } },
+  ): boolean {
+    const surface = surfaceRef.current;
     if (list.length === 0 || surface === null) return false;
-    const added = list.map(entry);
+    const added = list.map(newEntry);
     // Before the change, whose sync has to recognise the new placeholders.
     commit([...allRef.current, ...added]);
     const end = surface.doc().length;
@@ -412,16 +448,18 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
       return true;
     }
     // Another editor's file: staged here too, under a key of its own.
-    const file = pageFiles.get(dragged.key);
-    if (file !== undefined) stage([file], { at: dropPoint() });
+    const taken = pageFiles.get(dragged.key);
+    if (taken !== undefined) stageTaken([taken], { at: dropPoint() });
     return true;
   }
 
   function copyText(text: string): string {
-    const files = new Map<string, File>();
+    const files = new Map<string, PageFile>();
     for (const key of stagedKeysIn(text, knows)) {
       const item = allRef.current.find((p) => p.key === key);
-      if (item !== undefined) files.set(key, item.file);
+      if (item !== undefined) {
+        files.set(key, { file: item.file, renamed: item.renamed });
+      }
     }
     // A copy that places nothing leaves the last one's files: the drag of a
     // word elsewhere does not change what the clipboard holds.
@@ -434,13 +472,15 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     const added: StagedFile<U>[] = [];
     const foreign = (key: string) => !knows(key) && pageFile(key) !== undefined;
     for (const key of stagedKeysIn(text, foreign)) {
-      const file = pageFile(key);
-      if (file === undefined) continue;
+      const taken = pageFile(key);
+      if (taken === undefined) continue;
       // A file this editor already took over keeps the key it has here, so
       // pasting it twice uploads it once.
-      let item = [...allRef.current, ...added].find((p) => p.file === file);
+      let item = [...allRef.current, ...added].find(
+        (p) => p.file === taken.file,
+      );
       if (item === undefined) {
-        item = entry(file);
+        item = newEntry(taken);
         added.push(item);
       }
       rekey.set(key, item.key);
@@ -494,21 +534,35 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     );
   }
 
+  /** Rewrite the file under `key`, and have the editor redraw its chip. */
+  function update(key: string, change: (item: StagedFile<U>) => StagedFile<U>) {
+    commit(allRef.current.map((p) => (p.key === key ? change(p) : p)));
+    surfaceRef.current?.refresh();
+  }
+
+  function settle({
+    status: _status,
+    error: _error,
+    ...item
+  }: StagedFile<U>): StagedFile<U> {
+    return item;
+  }
+
   async function resolve(text: string): Promise<string> {
     const keys = stagedKeysIn(text, knows);
     for (const key of keys) {
       const item = allRef.current.find((p) => p.key === key);
       if (item === undefined || item.uploaded !== undefined) continue;
+      update(key, (p) => ({ ...settle(p), status: "uploading" }));
       let uploaded: U;
       try {
         uploaded = await optionsRef.current.upload(item.file);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
+        update(key, (p) => ({ ...p, status: "failed", error: message }));
         throw new Error(`${item.file.name}: ${message}`);
       }
-      commit(
-        allRef.current.map((p) => (p.key === key ? { ...p, uploaded } : p)),
-      );
+      update(key, (p) => ({ ...settle(p), uploaded }));
     }
     // An upload the text no longer places, its placeholder deleted after an
     // earlier attempt got it up, would be a file nothing links.
@@ -549,12 +603,21 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     // still holds; its tags keep them apart from the ones just sent.
     nextOrdinal.current = 1;
     const surface = surfaceRef.current;
-    if (surface !== null) countPast(surface.doc());
+    if (surface !== null) {
+      countPast(surface.doc());
+      // Their placeholders, still in the text if the caller kept it, are
+      // plain text now.
+      surface.refresh();
+    }
   }
 
   function discard() {
     for (const item of allRef.current) withdraw(item);
     clear();
+  }
+
+  function entry(key: string): StagedFile<U> | undefined {
+    return allRef.current.find((item) => item.key === key);
   }
 
   // The editor keeps one object for its life; it reaches today's functions
@@ -563,6 +626,7 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     bind,
     sync,
     knows,
+    entry,
     paste,
     drop,
     dragOver,
@@ -575,6 +639,7 @@ export function useStagedFiles<U extends StagedUpload = StagedUpload>(
     bind: (surface) => latest.current.bind(surface),
     sync: (doc) => latest.current.sync(doc),
     knows: (key) => latest.current.knows(key),
+    entry: (key) => latest.current.entry(key),
     paste: (event, surface) => latest.current.paste(event, surface),
     drop: (event, surface) => latest.current.drop(event, surface),
     dragOver: (event) => latest.current.dragOver(event),

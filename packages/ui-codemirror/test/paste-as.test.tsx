@@ -9,7 +9,7 @@ import {
   MarkdownEditor,
 } from "../src/components/markdown-editor.tsx";
 import { prefetchPasteConverter } from "../src/lib/paste-converter.ts";
-import { cmGetValue, cmPressKey, cmView } from "./cm.ts";
+import { cleanupInAct, cmGetValue, cmPressKey, cmView } from "./cm.ts";
 
 const loader = vi.hoisted(() => ({ blocked: false }));
 vi.mock("../src/lib/paste-converter.ts", async (importOriginal) => {
@@ -28,7 +28,8 @@ beforeAll(async () => {
   await prefetchPasteConverter();
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await cleanupInAct();
   loader.blocked = false;
   vi.unstubAllGlobals();
   vi.mocked(toast.error).mockClear();

@@ -113,12 +113,17 @@ const arrowMark = Decoration.mark({
 function arrows(view: EditorView): DecorationSet {
   const marks: Range<Decoration>[] = [];
   const tree = syntaxTree(view.state);
+  // A staged file's chip replaces its text, which splits the visible ranges
+  // inside a paragraph; each paragraph is still marked once.
+  const seen = new Set<number>();
   for (const { from, to } of view.visibleRanges) {
     tree.iterate({
       from,
       to,
       enter: (node) => {
         if (node.name !== "Paragraph") return;
+        if (seen.has(node.from)) return false;
+        seen.add(node.from);
         const pair = pairInParagraph(view.state, node.node);
         if (pair !== null) {
           marks.push(arrowMark.range(pair.arrowFrom, pair.arrowTo));
@@ -364,6 +369,18 @@ const offerField = StateField.define<Offer | null>({
     ),
 });
 
+/**
+ * Where the caret goes after the image ending at `end`: past the space a
+ * staged file's chip draws with it, as the caret never rests inside a chip.
+ */
+function caretAfter(state: EditorState, end: number): number {
+  const unit = stagedTokenRanges(
+    state.doc.toString(),
+    state.facet(stagedKeys),
+  ).find((r) => r.unitFrom < end && end < r.unitTo);
+  return unit?.unitTo ?? end;
+}
+
 function join(view: EditorView) {
   const offer = view.state.field(offerField, false);
   if (!offer) return;
@@ -371,7 +388,10 @@ function join(view: EditorView) {
   view.dispatch({
     changes: { from: offer.from, to: offer.to, insert },
     selection: {
-      anchor: offer.end - (offer.to - offer.from) + insert.length,
+      anchor:
+        caretAfter(view.state, offer.end) -
+        (offer.to - offer.from) +
+        insert.length,
     },
     annotations: isolateHistory.of("full"),
     userEvent: "input.compare",
@@ -407,7 +427,11 @@ function createOfferToolbar(view: EditorView): TooltipView {
     onReturn: () => {
       const offer = view.state.field(offerField, false);
       view.focus();
-      if (offer) view.dispatch({ selection: { anchor: offer.end } });
+      if (offer) {
+        view.dispatch({
+          selection: { anchor: caretAfter(view.state, offer.end) },
+        });
+      }
     },
     onDismiss: () => dismiss(view),
   });

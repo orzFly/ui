@@ -5,6 +5,11 @@ import {
   EditorSelection,
   EditorState,
   type Extension,
+  Facet,
+  Prec,
+  type Range,
+  StateEffect,
+  StateField,
   Transaction,
   type TransactionSpec,
 } from "@codemirror/state";
@@ -12,39 +17,755 @@ import {
   Decoration,
   type DecorationSet,
   EditorView,
+  keymap,
+  showTooltip,
+  type TooltipView,
   ViewPlugin,
   type ViewUpdate,
+  WidgetType,
 } from "@codemirror/view";
+import {
+  RICH_CHIP_ICON,
+  RICH_CHIP_SKIN,
+  RICH_CHIP_STRUCTURE,
+} from "@orz/ui/components/link-chip";
+import { cn } from "@orz/ui/lib/utils";
+import {
+  CircleAlertIcon,
+  FileIcon,
+  HourglassIcon,
+  ImageIcon,
+  LoaderCircleIcon,
+  type LucideIcon,
+} from "lucide-react";
+import { createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
 
+import type { StagedFile } from "../hooks/use-staged-files.ts";
 import { stagedKeys } from "../lib/staged-keys.ts";
 import {
+  caretToolbar,
+  createToolbarDom,
+  toolbarButton,
+  toolbarTheme,
+  wireToolbar,
+} from "./editor-toolbar.ts";
+import {
+  escapeLinkText,
   type StagedTokenRange,
   stagedTokenRanges,
   stagedUnitGap,
 } from "./staged-tokens.ts";
 
-const chip = Decoration.mark({ class: "cm-staged-token" });
+type Entry = (key: string) => StagedFile | undefined;
 
-/** A token's `![` or `[`, kept on the line its file name starts. */
-const chipHead = Decoration.mark({ class: "cm-staged-token-head" });
+/** What `stagedTokenAtoms` is told about each file, for its chip. */
+const stagedEntry = Facet.define<Entry, Entry>({
+  combine: (all) => all[0] ?? (() => undefined),
+});
 
 /** A unit — a token and its spaces — for `atomicRanges`; never drawn. */
 const unit = Decoration.mark({});
 
-type Sets = { chips: DecorationSet; units: DecorationSet };
+/** A unit's space where the sent text drops it: beside whitespace or an edge. */
+const hiddenSpace = Decoration.replace({});
 
-// A tint of muted-foreground rather than --muted itself: on the editor's
-// white, --muted is a 3% grey nobody sees, and the mix follows every palette.
-const chipTheme = EditorView.theme({
-  ".cm-staged-token": {
-    backgroundColor:
-      "color-mix(in oklab, var(--muted-foreground) 16%, transparent)",
-    borderRadius: "min(var(--radius-chip), 0.25rem)",
-  },
-  // Line breaking allows a break between `!` and `[`, which would leave the
-  // `!` alone at the end of a line; inside the file name a break is fine.
-  ".cm-staged-token-head": { whiteSpace: "pre" },
+/** The staging's files changed without the text: a status, or a `clear`. */
+const refreshChips = StateEffect.define<null>();
+const pressChip = StateEffect.define<StagedTokenRange>();
+const closeToolbar = StateEffect.define<null>();
+const expandChip = StateEffect.define<{ from: number; to: number }>();
+const collapseChip = StateEffect.define<null>();
+const thumbnailBroke = StateEffect.define<string>();
+
+type Segment = { from: number; to: number };
+
+function inSegment(range: StagedTokenRange, segment: Segment | null): boolean {
+  return segment !== null && range.from < segment.to && range.to > segment.from;
+}
+
+/** Every placeholder of a staged file, parsed again only when that can change. */
+const rangesField = StateField.define<StagedTokenRange[]>({
+  create: (state) =>
+    stagedTokenRanges(state.doc.toString(), state.facet(stagedKeys)),
+  update: (value, tr) =>
+    tr.docChanged || tr.effects.some((e) => e.is(refreshChips))
+      ? stagedTokenRanges(tr.state.doc.toString(), tr.state.facet(stagedKeys))
+      : value,
 });
+
+/**
+ * The placeholder Edit text opened as markdown, which is drawn and edited as
+ * text until the selection leaves it.
+ */
+const expandedField = StateField.define<Segment | null>({
+  create: () => null,
+  update(value, tr) {
+    let next = value;
+    if (next !== null && tr.docChanged) {
+      // Text typed at either edge falls outside: the placeholder starts at
+      // its `!` or `[` and ends at its `)`.
+      next = {
+        from: tr.changes.mapPos(next.from, 1),
+        to: tr.changes.mapPos(next.to, -1),
+      };
+    }
+    for (const effect of tr.effects) {
+      if (effect.is(expandChip)) next = effect.value;
+      else if (effect.is(collapseChip)) next = null;
+    }
+    if (next === null || next.from >= next.to) return null;
+    const main = tr.state.selection.main;
+    return main.from < next.from || main.to > next.to ? null : next;
+  },
+});
+
+/** The unit the selection covers exactly, as Shift+←/→ over it leaves it. */
+function selectedUnit(state: EditorState): StagedTokenRange | null {
+  const main = state.selection.main;
+  if (main.empty) return null;
+  const expanded = state.field(expandedField);
+  return (
+    state
+      .field(rangesField)
+      .find(
+        (r) =>
+          !inSegment(r, expanded) &&
+          r.unitFrom <= main.from &&
+          main.from <= r.from &&
+          main.to === r.unitTo,
+      ) ?? null
+  );
+}
+
+/** The unit whose toolbar is up: its chip was pressed, or selected alone. */
+const toolbarField = StateField.define<StagedTokenRange | null>({
+  create: () => null,
+  update(value, tr) {
+    // A press comes with the caret it puts after the chip, which on its own
+    // would close the toolbar.
+    for (const effect of tr.effects) {
+      if (effect.is(pressChip)) return effect.value;
+    }
+    if (tr.docChanged || tr.effects.some((e) => e.is(closeToolbar))) {
+      return null;
+    }
+    // Only a selection that moved: Escape closes the toolbar over a chip
+    // selected alone, and the same selection set again must not reopen it.
+    if (
+      tr.selection !== undefined &&
+      !tr.selection.eq(tr.startState.selection)
+    ) {
+      return selectedUnit(tr.state);
+    }
+    if (value !== null && tr.effects.some((e) => e.is(refreshChips))) {
+      return (
+        tr.state.field(rangesField).find((r) => r.from === value.from) ?? null
+      );
+    }
+    return value;
+  },
+  provide: (field) =>
+    showTooltip.from(field, (unit) =>
+      unit === null ? null : caretToolbar(unit.from, createChipToolbar),
+    ),
+});
+
+/** The keys whose thumbnail the browser could not draw (HEIC, say). */
+const brokenField = StateField.define<ReadonlySet<string>>({
+  create: () => new Set(),
+  update(value, tr) {
+    let next = value;
+    for (const effect of tr.effects) {
+      if (effect.is(thumbnailBroke) && !next.has(effect.value)) {
+        next = new Set([...next, effect.value]);
+      }
+    }
+    return next;
+  },
+});
+
+type ChipStatus = "staged" | "uploading" | "failed";
+
+type ChipSpec = {
+  key: string;
+  /** Null when the editor was given no `entry`, or it knows no such file. */
+  file: File | null;
+  /** The `![…]` form. */
+  image: boolean;
+  /** The link text as it reads. */
+  name: string;
+  /** A pasted screenshot under the name the editor gave it: no name drawn. */
+  nameless: boolean;
+  thumbnail: boolean;
+  status: ChipStatus;
+  error: string;
+  /** The space after the unit's token, where the sent text keeps it. */
+  trailing: boolean;
+  selected: boolean;
+  pressed: boolean;
+};
+
+/** Link text as it reads: markdown's escapes undone, whitespace run together. */
+function readName(label: string): string {
+  // \x60 is the backtick, as in escapeLinkText.
+  return label.replace(/\\([!-/:-@[-\x60{-~])/g, "$1").replace(/\s+/g, " ");
+}
+
+function specOf(
+  state: EditorState,
+  range: StagedTokenRange,
+  trailing: boolean,
+): ChipSpec {
+  const doc = state.doc;
+  const label = doc.sliceString(range.labelFrom, range.labelTo);
+  const staged = state.facet(stagedEntry)(range.key);
+  const image = doc.sliceString(range.from, range.from + 1) === "!";
+  const status: ChipStatus = staged?.status ?? "staged";
+  const thumbnail =
+    staged !== undefined && image && !state.field(brokenField).has(range.key);
+  const toolbar = state.field(toolbarField);
+  return {
+    key: range.key,
+    file: staged?.file ?? null,
+    image,
+    name: readName(label),
+    // The same test `resolveStagedTokens` makes for a name nobody rewrote.
+    nameless:
+      thumbnail &&
+      staged.renamed &&
+      label === escapeLinkText(staged.file.name) &&
+      status !== "failed",
+    thumbnail,
+    status,
+    error: staged?.error ?? "",
+    trailing,
+    selected: state.selection.ranges.some(
+      (s) => !s.empty && s.from <= range.from && s.to >= range.to,
+    ),
+    pressed: toolbar !== null && toolbar.from === range.from,
+  };
+}
+
+/** What a screen reader hears for a chip, and its toolbar's name. */
+function spoken(spec: ChipSpec): string {
+  const kind = spec.image ? "Image" : "File";
+  const what = spec.nameless
+    ? "Pasted image"
+    : spec.name === ""
+      ? kind
+      : `${kind}: ${spec.name}`;
+  if (spec.status === "uploading") return `${what}, uploading`;
+  if (spec.status === "failed") return `${what}, not uploaded`;
+  return what;
+}
+
+const CHIP = cn(
+  "cm-staged-token",
+  RICH_CHIP_STRUCTURE,
+  RICH_CHIP_SKIN,
+  // Not a link: nothing changes under the pointer, which stays an arrow.
+  "cursor-default hover:border-border hover:bg-muted/40",
+  // Explorer's thumbnail edge: 1px of the 3D shadow all round, square, no
+  // fill, where a Badge's static edge leaves only its top and left on white.
+  "raymond:rounded-none raymond:border-(--3d-shadow) raymond:bg-transparent raymond:hover:border-(--3d-shadow) raymond:hover:bg-transparent",
+);
+
+/** The danger badge's fill and ink, with a full-strength edge. */
+const CHIP_FAILED =
+  "border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] hover:border-destructive hover:bg-destructive/10 dark:bg-destructive/20 dark:hover:bg-destructive/20 raymond:border-destructive raymond:hover:border-destructive raymond:dark:bg-transparent raymond:dark:hover:bg-transparent";
+
+const CHIP_SELECTED =
+  "border-transparent bg-selection text-selection-foreground hover:border-transparent hover:bg-selection raymond:border-transparent raymond:bg-selection raymond:hover:border-transparent raymond:hover:bg-selection";
+
+/** A 1em slot an icon is drawn into, so a late icon moves nothing. */
+const ICON_SLOT = cn(RICH_CHIP_ICON, "inline-block");
+
+const THUMBNAIL =
+  "inline-block h-[1em] w-[1.75em] object-cover object-center rounded-[min(var(--radius-chip),2px)] align-top mt-[0.1em] outline-1 -outline-offset-1 outline-border raymond:rounded-none";
+
+/** Over the dimmed face, centred on it, in the chip's own ink. */
+const OVERLAY = "absolute top-[0.1em] left-1/2 -ml-[0.5em] size-[1em]";
+
+/**
+ * The name's head gives way to an ellipsis; its last 8 characters, the
+ * extension among them, always show.
+ */
+const NAME_HEAD = "inline-block max-w-[7.5em] truncate align-top";
+const NAME_TAIL = 8;
+
+function chipClass(spec: ChipSpec): string {
+  return cn(
+    CHIP,
+    spec.status === "failed" && !spec.selected && CHIP_FAILED,
+    spec.selected && CHIP_SELECTED,
+    spec.pressed && "focus-ring",
+  );
+}
+
+function alertClass(selected: boolean): string {
+  return cn(ICON_SLOT, !selected && "text-destructive");
+}
+
+/** The React roots drawing a chip's icons, by the widget's DOM. */
+const iconRoots = new WeakMap<HTMLElement, Root[]>();
+
+function chipOf(dom: HTMLElement): HTMLElement | null {
+  return dom.classList.contains("cm-staged-token")
+    ? dom
+    : dom.querySelector<HTMLElement>(".cm-staged-token");
+}
+
+function sameLook(a: ChipSpec, b: ChipSpec): boolean {
+  return (
+    a.key === b.key &&
+    a.file === b.file &&
+    a.image === b.image &&
+    a.name === b.name &&
+    a.nameless === b.nameless &&
+    a.thumbnail === b.thumbnail &&
+    a.status === b.status &&
+    a.error === b.error &&
+    a.trailing === b.trailing
+  );
+}
+
+class ChipWidget extends WidgetType {
+  readonly spec: ChipSpec;
+
+  constructor(spec: ChipSpec) {
+    super();
+    this.spec = spec;
+  }
+
+  override eq(other: ChipWidget): boolean {
+    return (
+      sameLook(this.spec, other.spec) &&
+      this.spec.selected === other.spec.selected &&
+      this.spec.pressed === other.spec.pressed
+    );
+  }
+
+  /** Selected or pressed: the same chip in other classes. */
+  override updateDOM(dom: HTMLElement, _view: EditorView, from: this): boolean {
+    if (!sameLook(this.spec, from.spec)) return false;
+    const chip = chipOf(dom);
+    if (chip === null) return false;
+    chip.className = chipClass(this.spec);
+    const alert = chip.querySelector<HTMLElement>("[data-part='alert']");
+    if (alert !== null) alert.className = alertClass(this.spec.selected);
+    return true;
+  }
+
+  override toDOM(view: EditorView): HTMLElement {
+    const spec = this.spec;
+    const roots: Root[] = [];
+    const slot = (icon: LucideIcon, className: string, part: string) => {
+      const host = document.createElement("span");
+      host.className = className;
+      host.dataset.part = part;
+      host.setAttribute("aria-hidden", "true");
+      const root = createRoot(host);
+      root.render(createElement(icon, { className: "block size-full" }));
+      roots.push(root);
+      return host;
+    };
+
+    const chip = document.createElement("span");
+    chip.className = chipClass(spec);
+    chip.dataset.state = spec.status;
+    // As `resolve` words the error it throws.
+    chip.title =
+      spec.status === "failed" ? `${spec.name}: ${spec.error}` : spec.name;
+
+    if (spec.status === "failed") {
+      chip.append(slot(CircleAlertIcon, alertClass(spec.selected), "alert"));
+    }
+
+    const named = !spec.nameless && spec.name !== "";
+    const uploading = spec.status === "uploading";
+    const gap = named ? (spec.thumbnail ? "mr-[0.3em]" : "mr-[0.24em]") : "";
+    let face: HTMLElement;
+    if (spec.thumbnail && spec.file !== null) {
+      const img = document.createElement("img");
+      img.dataset.part = "thumbnail";
+      img.decoding = "async";
+      img.alt = "";
+      img.className = cn(
+        THUMBNAIL,
+        !uploading && gap,
+        uploading && "opacity-40",
+      );
+      const key = spec.key;
+      img.addEventListener("error", () => thumbnailFailed(view, key), {
+        once: true,
+      });
+      img.src = view.plugin(chipView)?.thumbnail(key, spec.file) ?? "";
+      face = img;
+    } else {
+      face = slot(
+        spec.image ? ImageIcon : FileIcon,
+        cn(ICON_SLOT, "mr-0", !uploading && gap, uploading && "opacity-40"),
+        "icon",
+      );
+    }
+    if (uploading) {
+      // The face keeps its place, so the line does not move.
+      const box = document.createElement("span");
+      box.className = cn("relative inline-block align-top", gap);
+      box.append(
+        face,
+        slot(
+          LoaderCircleIcon,
+          cn(OVERLAY, "animate-spin motion-reduce:hidden"),
+          "status",
+        ),
+        slot(
+          HourglassIcon,
+          cn(OVERLAY, "hidden motion-reduce:block"),
+          "status",
+        ),
+      );
+      chip.append(box);
+    } else {
+      chip.append(face);
+    }
+
+    const said = document.createElement("span");
+    said.className = "sr-only";
+    said.textContent = spoken(spec);
+    chip.append(said);
+    if (named) {
+      const shown = document.createElement("span");
+      shown.dataset.part = "name";
+      shown.setAttribute("aria-hidden", "true");
+      const chars = [...spec.name];
+      if (chars.length > NAME_TAIL) {
+        const head = document.createElement("span");
+        head.className = NAME_HEAD;
+        head.textContent = chars.slice(0, -NAME_TAIL).join("");
+        shown.append(head, chars.slice(-NAME_TAIL).join(""));
+      } else {
+        shown.textContent = spec.name;
+      }
+      chip.append(shown);
+    }
+
+    let dom = chip;
+    if (spec.trailing) {
+      // The space after the chip, drawn with it, so a line never breaks
+      // between the two and starts with that space.
+      dom = document.createElement("span");
+      dom.className = "whitespace-pre";
+      dom.append(chip, " ");
+    }
+    iconRoots.set(dom, roots);
+    return dom;
+  }
+
+  /** A press is CodeMirror's and the browser's first, for the caret and focus. */
+  override ignoreEvent(): boolean {
+    return false;
+  }
+
+  override destroy(dom: HTMLElement): void {
+    const roots = iconRoots.get(dom);
+    if (roots === undefined) return;
+    iconRoots.delete(dom);
+    // React refuses to unmount a root synchronously while it renders.
+    queueMicrotask(() => {
+      for (const root of roots) root.unmount();
+    });
+  }
+}
+
+function thumbnailFailed(view: EditorView, key: string) {
+  queueMicrotask(() => {
+    if (!view.state.field(brokenField, false)?.has(key)) {
+      view.dispatch({ effects: thumbnailBroke.of(key) });
+    }
+  });
+}
+
+type Chips = { decorations: DecorationSet; atoms: DecorationSet };
+
+function buildChips(state: EditorState): Chips {
+  const doc = state.doc;
+  const expanded = state.field(expandedField);
+  const decorations: Range<Decoration>[] = [];
+  const atoms: Range<Decoration>[] = [];
+  // The spaces drawn are the ones `resolveStagedTokens` keeps: it tracks
+  // what the sent text ends with so far, and so does this.
+  let sentEnd = "";
+  let last = 0;
+  for (const range of state.field(rangesField)) {
+    if (range.unitFrom > last) {
+      sentEnd = doc.sliceString(range.unitFrom - 1, range.unitFrom);
+    }
+    const leading =
+      range.unitFrom < range.from && sentEnd !== "" && !/\s/.test(sentEnd);
+    const after = doc.sliceString(range.unitTo, range.unitTo + 1);
+    const trailing = range.unitTo > range.to && /\S/.test(after);
+    sentEnd = trailing ? " " : ")";
+    last = range.unitTo;
+    if (inSegment(range, expanded)) continue;
+    atoms.push(unit.range(range.unitFrom, range.unitTo));
+    if (range.unitFrom < range.from && !leading) {
+      decorations.push(hiddenSpace.range(range.unitFrom, range.from));
+    }
+    decorations.push(
+      Decoration.replace({
+        widget: new ChipWidget(specOf(state, range, trailing)),
+      }).range(range.from, range.unitTo),
+    );
+  }
+  return {
+    decorations: Decoration.set(decorations, true),
+    atoms: Decoration.set(atoms),
+  };
+}
+
+/**
+ * The chips, and the units as atoms. A field rather than a plugin: link text
+ * may run onto a second line (Enter under Edit text), and only decorations
+ * given directly may replace across a line break.
+ */
+const chipsField = StateField.define<Chips>({
+  create: buildChips,
+  update(value, tr) {
+    const before = tr.startState;
+    const after = tr.state;
+    if (
+      tr.docChanged ||
+      tr.selection !== undefined ||
+      tr.effects.some((e) => e.is(refreshChips)) ||
+      before.field(rangesField) !== after.field(rangesField) ||
+      before.field(toolbarField) !== after.field(toolbarField) ||
+      before.field(expandedField) !== after.field(expandedField) ||
+      before.field(brokenField) !== after.field(brokenField)
+    ) {
+      return buildChips(after);
+    }
+    return value;
+  },
+  provide: (field) => [
+    EditorView.decorations.from(field, (chips) => chips.decorations),
+    EditorView.atomicRanges.of((view) => view.state.field(field).atoms),
+  ],
+});
+
+function chipAt(target: EventTarget | null): Element | null {
+  return target instanceof Element ? target.closest(".cm-staged-token") : null;
+}
+
+/** The unit a chip on screen draws. */
+function unitOf(view: EditorView, chip: Element): StagedTokenRange | null {
+  // A widget's position is where it starts.
+  const pos = view.posAtDOM(chip);
+  const expanded = view.state.field(expandedField);
+  return (
+    view.state
+      .field(rangesField)
+      .find((r) => r.from === pos && !inSegment(r, expanded)) ?? null
+  );
+}
+
+/**
+ * The thumbnails' object URLs by key, given back once the text no longer
+ * places the key; and the chip a press went down on.
+ */
+const chipView = ViewPlugin.fromClass(
+  class {
+    urls = new Map<string, { file: File; url: string }>();
+    pressing: { chip: Element; covered: boolean } | null = null;
+
+    thumbnail(key: string, file: File): string {
+      const known = this.urls.get(key);
+      if (known?.file === file) return known.url;
+      if (known !== undefined) URL.revokeObjectURL(known.url);
+      const url = URL.createObjectURL(file);
+      this.urls.set(key, { file, url });
+      return url;
+    }
+
+    update(update: ViewUpdate) {
+      const ranges = update.state.field(rangesField);
+      if (ranges === update.startState.field(rangesField)) return;
+      const placed = new Set(ranges.map((r) => r.key));
+      for (const [key, { url }] of this.urls) {
+        if (placed.has(key)) continue;
+        URL.revokeObjectURL(url);
+        this.urls.delete(key);
+      }
+    }
+
+    destroy() {
+      for (const { url } of this.urls.values()) URL.revokeObjectURL(url);
+      this.urls.clear();
+    }
+  },
+  {
+    eventHandlers: {
+      // Noted, not handled: CodeMirror and the browser still place the caret
+      // and take focus (a phone's keyboard opens on it), and a chip under a
+      // selection is that selection's to drag.
+      pointerdown(event, view) {
+        this.pressing = null;
+        const chip = chipAt(event.target);
+        if (chip === null) return false;
+        const range = unitOf(view, chip);
+        if (range === null) return false;
+        const covered = view.state.selection.ranges.some(
+          (r) => !r.empty && r.from <= range.from && r.to >= range.to,
+        );
+        this.pressing = { chip, covered };
+        return false;
+      },
+      // After the press has placed the caret, on a mouse and a finger alike;
+      // a drag that ends elsewhere clicks no chip.
+      click(event, view) {
+        const pressing = this.pressing;
+        this.pressing = null;
+        if (
+          pressing === null ||
+          pressing.covered ||
+          event.button !== 0 ||
+          event.shiftKey ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          chipAt(event.target) !== pressing.chip
+        ) {
+          return false;
+        }
+        const range = unitOf(view, pressing.chip);
+        if (range === null) return false;
+        view.dispatch({
+          selection: { anchor: range.unitTo },
+          effects: pressChip.of(range),
+          userEvent: "select.pointer",
+        });
+        return false;
+      },
+    },
+  },
+);
+
+function toolbarOf(view: EditorView): HTMLElement | null {
+  return view.dom.querySelector<HTMLElement>(".cm-staged-file-toolbar");
+}
+
+/**
+ * The selection out of the unit Edit text opened, as it closes again: an end
+ * inside it goes after it, where the caret may rest.
+ */
+function collapsing(state: EditorState, segment: Segment): TransactionSpec {
+  const range = state.field(rangesField).find((r) => inSegment(r, segment));
+  if (range === undefined) return {};
+  const out = (pos: number) =>
+    range.unitFrom < pos && pos < range.unitTo ? range.unitTo : pos;
+  return {
+    selection: EditorSelection.create(
+      state.selection.ranges.map((r) =>
+        EditorSelection.range(out(r.anchor), out(r.head)),
+      ),
+      state.selection.mainIndex,
+    ),
+  };
+}
+
+/**
+ * Close what Edit text opened, and the toolbar: Escape, or focus leaving
+ * the editor. False when neither was open.
+ */
+function closeAll(view: EditorView): boolean {
+  const expanded = view.state.field(expandedField, false) ?? null;
+  const toolbar = view.state.field(toolbarField, false) ?? null;
+  if (expanded === null && toolbar === null) return false;
+  view.dispatch({
+    ...(expanded === null ? {} : collapsing(view.state, expanded)),
+    effects: [
+      ...(expanded === null ? [] : [collapseChip.of(null)]),
+      ...(toolbar === null ? [] : [closeToolbar.of(null)]),
+    ],
+  });
+  return true;
+}
+
+function leave(view: EditorView) {
+  // Focus moves arrive in the middle of DOM work CodeMirror may itself be
+  // doing; dispatching from inside it would throw.
+  queueMicrotask(() => closeAll(view));
+}
+
+function editText(view: EditorView) {
+  const range = view.state.field(toolbarField, false);
+  if (!range) return;
+  view.dispatch({
+    selection: EditorSelection.single(range.labelFrom, range.labelTo),
+    effects: [
+      expandChip.of({ from: range.from, to: range.to }),
+      closeToolbar.of(null),
+    ],
+    scrollIntoView: true,
+    userEvent: "select",
+  });
+  view.focus();
+}
+
+/** As Backspace after the chip: the unit goes, spaced as `wholeTokenFilter` leaves it. */
+function removeChip(view: EditorView) {
+  const range = view.state.field(toolbarField, false);
+  if (!range) return;
+  view.dispatch({
+    changes: { from: range.unitFrom, to: range.unitTo },
+    selection: { anchor: range.unitFrom },
+    scrollIntoView: true,
+    userEvent: "delete.backward",
+  });
+  view.focus();
+}
+
+function createChipToolbar(view: EditorView): TooltipView {
+  const dom = createToolbarDom("cm-staged-file-toolbar", "");
+  const edit = toolbarButton("Edit text");
+  edit.tabIndex = 0;
+  const remove = toolbarButton("Remove");
+  dom.append(edit, remove);
+  wireToolbar(view, dom, {
+    onReturn: () => view.focus(),
+    onDismiss: () => leave(view),
+  });
+  edit.addEventListener("click", () => editText(view));
+  remove.addEventListener("click", () => removeChip(view));
+  const sync = () => {
+    const range = view.state.field(toolbarField, false);
+    if (range) {
+      dom.setAttribute("aria-label", spoken(specOf(view.state, range, false)));
+    }
+  };
+  sync();
+  return { dom, update: sync };
+}
+
+const chipKeymap = Prec.highest(
+  keymap.of([
+    {
+      // Only while there is something to close; otherwise Escape is still
+      // the editor's cancel.
+      key: "Escape",
+      run: closeAll,
+    },
+    {
+      key: "Mod-.",
+      run: (view) => {
+        if (!view.state.field(toolbarField, false)) return false;
+        toolbarOf(view)?.querySelector<HTMLElement>("button")?.focus();
+        return true;
+      },
+    },
+  ]),
+);
 
 /** The annotations a rewritten transaction carries over from the original. */
 const KEPT_ANNOTATIONS: AnnotationType<unknown>[] = [
@@ -111,16 +832,20 @@ function isUnitRun(
 /**
  * Keep every unit whole against edits that do not move the caret through
  * it — Mod-D selecting `png` inside a token, then typing, for instance — and
- * leave the words around a deleted unit spaced as they read. Undo and redo
- * never come here: history dispatches them with `filter: false`, and
- * replays only what already passed through here.
+ * leave the words around a deleted unit spaced as they read. The placeholder
+ * Edit text opened is text until it closes. Undo and redo never come here:
+ * history dispatches them with `filter: false`, and replays only what
+ * already passed through here.
  */
 function wholeTokenFilter(knows: (key: string) => boolean): Extension {
   return EditorState.transactionFilter.of(
     (tr): Transaction | TransactionSpec => {
       if (!tr.docChanged) return tr;
       const text = tr.startState.doc.toString();
-      const units = stagedTokenRanges(text, knows);
+      const expanded = tr.startState.field(expandedField, false) ?? null;
+      const units = stagedTokenRanges(text, knows).filter(
+        (u) => !inSegment(u, expanded),
+      );
       if (units.length === 0) return tr;
 
       const edits: Edit[] = [];
@@ -219,49 +944,59 @@ function wholeTokenFilter(knows: (key: string) => boolean): Extension {
 }
 
 /**
- * Staged-file tokens as single units, each token with the spaces on either
- * side of it: a chip behind the token alone, a caret that cannot stop inside
- * a unit (arrow keys, clicks and Backspace/Delete all skip atomic ranges),
- * and a filter for the edits that skip nothing. The caret therefore never
- * rests against a chip, where the browser would compose IME text inside its
- * span and paint the pending text with the chip. `knows` says which keys the
- * editor staged; anything else is text. The editor's other extensions go by
- * it too: `imagePairs({ offers: "staged" })` counts only these placeholders.
+ * Redraw every chip in `view` on the next microtask: the staging's files
+ * changed without the text (an upload's status, a `clear`). Queued, as it may
+ * be called in the middle of an update.
  */
-export function stagedTokenAtoms(knows: (key: string) => boolean): Extension {
-  const decorate = (state: EditorState): Sets => {
-    const ranges = stagedTokenRanges(state.doc.toString(), knows);
-    return {
-      chips: Decoration.set(
-        ranges.flatMap((r) => [
-          chip.range(r.from, r.to),
-          chipHead.range(r.from, r.labelFrom),
-        ]),
-      ),
-      units: Decoration.set(
-        ranges.map((r) => unit.range(r.unitFrom, r.unitTo)),
-      ),
-    };
-  };
+export function refreshStagedTokens(view: EditorView): void {
+  queueMicrotask(() => view.dispatch({ effects: refreshChips.of(null) }));
+}
 
-  const chips = ViewPlugin.fromClass(
-    class {
-      sets: Sets;
-      constructor(view: EditorView) {
-        this.sets = decorate(view.state);
-      }
-      update(update: ViewUpdate) {
-        if (update.docChanged) this.sets = decorate(update.state);
-      }
-    },
-    {
-      decorations: (plugin) => plugin.sets.chips,
-      provide: (plugin) =>
-        EditorView.atomicRanges.of(
-          (view) => view.plugin(plugin)?.sets.units ?? Decoration.none,
-        ),
-    },
-  );
-
-  return [chips, chipTheme, wholeTokenFilter(knows), stagedKeys.of(knows)];
+/**
+ * Staged-file tokens as single units, each token with the spaces on either
+ * side of it, drawn as a chip: an image's thumbnail, another file's icon,
+ * and the link text, which a pasted screenshot under the name the editor gave
+ * it goes without. The caret cannot stop inside a unit (arrow keys, clicks
+ * and Backspace/Delete all skip atomic ranges), and a filter keeps whole the
+ * edits that skip nothing. A unit's spaces show where the sent text keeps
+ * them, the one after the chip drawn with it so a line does not break between
+ * them.
+ *
+ * Pressing a chip puts the caret after it and opens a toolbar above it, as
+ * does selecting exactly its unit (Shift+←/→): Edit text opens the
+ * placeholder as markdown with its link text selected, until the selection
+ * leaves it, Escape or focus leaving the editor; Remove takes the unit out as
+ * Backspace after it would. Mod-. reaches the toolbar and Escape closes it.
+ *
+ * `knows` says which keys the editor staged; anything else is text. `entry`
+ * gives a chip its file, for the thumbnail, the name and the upload status;
+ * without it every chip draws an icon and its name. The editor's other
+ * extensions go by `knows` too: `imagePairs({ offers: "staged" })` counts
+ * only these placeholders.
+ */
+export function stagedTokenAtoms(
+  knows: (key: string) => boolean,
+  entry?: (key: string) => StagedFile | undefined,
+): Extension {
+  return [
+    stagedKeys.of(knows),
+    entry === undefined ? [] : stagedEntry.of(entry),
+    rangesField,
+    expandedField,
+    toolbarField,
+    brokenField,
+    chipsField,
+    chipView,
+    chipKeymap,
+    toolbarTheme,
+    EditorView.domEventHandlers({
+      blur: (event, view) => {
+        const next = event.relatedTarget as Node | null;
+        if (next !== null && toolbarOf(view)?.contains(next)) return false;
+        leave(view);
+        return false;
+      },
+    }),
+    wholeTokenFilter(knows),
+  ];
 }

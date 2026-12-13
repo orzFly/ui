@@ -4,6 +4,7 @@ import type {
 } from "@codemirror/autocomplete";
 import { syntaxTree } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
+import { file as fixture } from "@orz/fixtures/files.ts";
 import {
   TASK_LABEL_COLORS,
   TASK_LABELS,
@@ -29,6 +30,7 @@ import {
   DialogDescription,
   DialogTitle,
 } from "@orz/ui/components/dialog";
+import { FieldError } from "@orz/ui/components/field";
 import { MarkdownEditor } from "@orz/ui-codemirror/components/markdown-editor";
 import {
   inCodeContext,
@@ -57,7 +59,7 @@ import {
   PaperclipIcon,
   XIcon,
 } from "lucide-react";
-import { type ReactNode, useMemo, useRef, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { fn } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
@@ -294,9 +296,12 @@ const staging = useStagedFiles({
 /**
  * `staging` with `useStagedFiles`: paste, drop or attach a file and it goes
  * into the text as a placeholder where the caret is, drawn as a chip the caret
- * steps over. The buttons below list what the text places; one removes its
- * file from the text, and dragging one into the text places it once more.
- * Mod-Enter uploads (here, pretends to) and shows the text that would be sent.
+ * steps over: an image's thumbnail or another file's icon, then its name,
+ * which a pasted screenshot goes without. Press a chip, or select it with
+ * Shift+←/→, and a toolbar above it edits its text as Markdown or removes it.
+ * The buttons below list what the text places; one removes its file from the
+ * text, and dragging one into the text places it once more. Mod-Enter uploads
+ * (here, pretends to) and shows the text that would be sent.
  */
 export const StagedFiles: Story = {
   args: {
@@ -362,6 +367,118 @@ export const StagedFiles: Story = {
             }}
           />
         </div>
+        {sent !== null && (
+          <pre className="overflow-auto rounded-lg bg-muted p-3 text-ui-sm whitespace-pre-wrap">
+            {sent}
+          </pre>
+        )}
+      </div>
+    );
+  },
+};
+
+const STAGED_FILE_STATES = `// As StagedFiles, with an upload that takes its time over an image and refuses anything else.
+const staging = useStagedFiles({
+  upload: async (file) => {
+    if (!file.type.startsWith("image/")) {
+      await wait(1000);
+      throw new Error("Upload refused");
+    }
+    await wait(4000);
+    return { url: \`https://files.example/\${encodeURIComponent(file.name)}\` };
+  },
+});
+const [error, setError] = useState<string | null>(null);
+
+<MarkdownEditor
+  staging={staging.editor}
+  onSubmit={async (text) => {
+    setError(null);
+    try {
+      send(await staging.resolve(text));
+      staging.clear();
+    } catch (failure) {
+      setError((failure as Error).message); // "paper.pdf: Upload refused"
+    }
+  }}
+/>
+{error !== null && <FieldError>{error}</FieldError>}`;
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/** A fixture file as a paste or a picker hands it over, under `name`. */
+async function fixtureFile(
+  fixtureName: string,
+  name = fixtureName,
+): Promise<File> {
+  const source = fixture(fixtureName);
+  const blob = await (await fetch(source.url ?? "")).blob();
+  return new File([blob], name, { type: source.mime });
+}
+
+/**
+ * A pasted screenshot, an image with a name of its own and a PDF, staged on
+ * load, and an upload that takes four seconds over each image and refuses the
+ * PDF. Mod-Enter sends: each chip shows its file uploading in turn, the PDF's
+ * then shows that it failed, and the error the send threw shows below.
+ */
+export const StagedFileStates: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    initialValue: "The bar no longer covers the text: ",
+    placeholder: "Paste or drop a file",
+  },
+  parameters: {
+    docs: { source: { code: STAGED_FILE_STATES, language: "tsx" } },
+  },
+  render: function Render(args) {
+    const staging = useStagedFiles({
+      upload: async (file) => {
+        if (!file.type.startsWith("image/")) {
+          await wait(1000);
+          throw new Error("Upload refused");
+        }
+        await wait(4000);
+        return {
+          url: `https://files.example/${encodeURIComponent(file.name)}`,
+        };
+      },
+    });
+    const stage = useRef(staging.stage);
+    stage.current = staging.stage;
+    const [error, setError] = useState<string | null>(null);
+    const [sent, setSent] = useState<string | null>(null);
+    useEffect(() => {
+      let live = true;
+      void Promise.all([
+        fixtureFile("gradient.png", "image.png"),
+        fixtureFile("settings-after.svg"),
+        fixtureFile("paper.pdf"),
+      ]).then(([shot, image, pdf]) => {
+        if (!live) return;
+        stage.current([shot], { fromClipboard: true });
+        stage.current([image, pdf]);
+      });
+      return () => {
+        live = false;
+      };
+    }, []);
+    return (
+      <div className="grid gap-3">
+        <MarkdownEditor
+          {...args}
+          staging={staging.editor}
+          onSubmit={async (text) => {
+            setError(null);
+            try {
+              setSent(await staging.resolve(text));
+              staging.clear();
+            } catch (failure) {
+              setError((failure as Error).message);
+            }
+          }}
+        />
+        {error !== null && <FieldError>{error}</FieldError>}
         {sent !== null && (
           <pre className="overflow-auto rounded-lg bg-muted p-3 text-ui-sm whitespace-pre-wrap">
             {sent}

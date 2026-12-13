@@ -1,7 +1,7 @@
 import type { Completion } from "@codemirror/autocomplete";
 import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import { act, fireEvent } from "@testing-library/react";
+import { act, cleanup, fireEvent } from "@testing-library/react";
 
 // A copy of todou's test/cm.ts, deliberately duplicated: this directory is
 // not published, and todou's own editor tests keep importing their copy.
@@ -169,6 +169,63 @@ export function cmPressKey(
   });
   cmView(root, index).contentDOM.dispatchEvent(event);
   return event;
+}
+
+/**
+ * Testing-library's cleanup, inside an async `act`: a staged file's chip
+ * unmounts its icons' React roots on a microtask, as React refuses to unmount
+ * a root while it renders, and that microtask has to run inside `act` too.
+ * Registered with `afterEach` after testing-library's own, so it runs first.
+ */
+export async function cleanupInAct(): Promise<void> {
+  await act(async () => {
+    cleanup();
+  });
+}
+
+/**
+ * Queue `selectionchange` as a browser does, instead of firing it inside the
+ * `Selection` call that changed it as happy-dom does. A focused editor that
+ * writes a range (collapse, then extend) would otherwise read the collapsed
+ * half back in the middle of its own update. Returns the undo.
+ */
+export function queueSelectionChange(): () => void {
+  const queued = new WeakSet<Event>();
+  let pending = false;
+  const hold = (event: Event) => {
+    if (queued.has(event)) return;
+    event.stopImmediatePropagation();
+    if (pending) return;
+    pending = true;
+    queueMicrotask(() => {
+      pending = false;
+      const again = new Event("selectionchange");
+      queued.add(again);
+      document.dispatchEvent(again);
+    });
+  };
+  window.addEventListener("selectionchange", hold, true);
+  return () => window.removeEventListener("selectionchange", hold, true);
+}
+
+/**
+ * Press `target` the way a mouse or a finger does: a pointerdown, then the
+ * click that follows once the press is over. CodeMirror's own mousedown
+ * handling is not run, as happy-dom has no layout for it to read.
+ */
+export function cmPress(target: Element): void {
+  act(() => {
+    target.dispatchEvent(
+      new PointerEvent("pointerdown", {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+      }),
+    );
+    target.dispatchEvent(
+      new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }),
+    );
+  });
 }
 
 /** Paste files the way a browser does, through the editor's paste event. */

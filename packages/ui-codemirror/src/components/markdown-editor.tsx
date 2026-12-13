@@ -26,9 +26,13 @@ import {
   prefetchPasteConverter,
 } from "../extensions/paste-as.ts";
 import { toggleQuote } from "../extensions/quote-toggle.ts";
-import { stagedTokenAtoms } from "../extensions/staged-token-atoms.ts";
+import {
+  refreshStagedTokens,
+  stagedTokenAtoms,
+} from "../extensions/staged-token-atoms.ts";
 import { STAGED_FILE_TYPE } from "../extensions/staged-tokens.ts";
 import { trimTrailingSpaceOnEnter } from "../extensions/trim-trailing-space.ts";
+import type { StagedFile } from "../hooks/use-staged-files.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
@@ -94,6 +98,11 @@ export type StagingSurface = {
     cursor?: number;
     userEvent: string;
   }) => void;
+  /**
+   * Redraw the staged-file chips: a file's upload status changed, or the
+   * staging forgot its files. The textarea `plain` mounts does nothing.
+   */
+  refresh: () => void;
 };
 
 /**
@@ -109,6 +118,8 @@ export type EditorFileStaging = {
   sync: (doc: string) => void;
   /** Whether `key` is a file this editor staged: only those are tokens. */
   knows: (key: string) => boolean;
+  /** The staged file behind `key`, for its chip: thumbnail, name and status. */
+  entry: (key: string) => StagedFile | undefined;
   /** Takes the paste's files, if any, and then default-prevents it. */
   paste: (event: ClipboardEvent, surface: StagingSurface) => void;
   /** True when it took the drop; the editor's own drop then stays out. */
@@ -148,6 +159,7 @@ function viewSurface(view: EditorView): StagingSurface {
         annotations: isolateHistory.of("full"),
         userEvent,
       }),
+    refresh: () => refreshStagedTokens(view),
   };
 }
 
@@ -185,8 +197,11 @@ export type MarkdownEditorProps = {
   /**
    * File staging, from `useStagedFiles`: a pasted, dropped or picked file
    * goes into the text as a placeholder where the reader put it, drawn as a
-   * chip the caret steps over. Read at mount; it sees a paste or a drop
-   * before `onPaste` and `onDrop` do.
+   * chip the caret steps over — an image's thumbnail, another file's icon,
+   * and the name unless it is a pasted screenshot's own. Pressing a chip
+   * opens a toolbar to edit its text or remove it, and a chip shows its
+   * file uploading, or failing to, while a send runs. Read at mount; it sees
+   * a paste or a drop before `onPaste` and `onDrop` do.
    */
   staging?: EditorFileStaging;
   /**
@@ -343,6 +358,7 @@ function CodeMirrorMarkdownEditor({
       : [
           stagedTokenAtoms(
             (key) => handlers.current.staging?.knows(key) ?? false,
+            (key) => handlers.current.staging?.entry(key),
           ),
           EditorView.clipboardOutputFilter.of(
             (text) => handlers.current.staging?.copyText(text) ?? text,

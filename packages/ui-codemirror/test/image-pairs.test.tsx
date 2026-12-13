@@ -1,15 +1,17 @@
 import { undo } from "@codemirror/commands";
 import { showTooltip } from "@codemirror/view";
 import { act, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import {
   MarkdownEditor,
   type MarkdownEditorProps,
 } from "../src/components/markdown-editor.tsx";
 import type { PastedImage } from "../src/extensions/image-pairs.ts";
-import { cmPressKey, cmView } from "./cm.ts";
+import { cleanupInAct, cmPressKey, cmView } from "./cm.ts";
 import { IMAGE_PAIR_CASES } from "./image-pair-cases.ts";
 import { dropFiles, mountStaging, pasteFiles } from "./staging.tsx";
+
+afterEach(cleanupInAct);
 
 const A = "![a](/a.png)";
 const B = "![b](/b.png)";
@@ -257,10 +259,23 @@ describe("which images just put in count", () => {
       /^!\[a\]\(\/a\.png\) → {2}!\[shot\.png\]\(staged:\d+-[a-z0-9]+\) $/,
     );
     expect(arrows(pasted.root)).toEqual(["→"]);
+    // Past the space the chip draws with it, not between the two.
+    expect(pasted.cm().state.selection.main.head).toBe(pasted.text().length);
 
     const dropped = mountStaging({ imagePairOffers: "staged" });
     dropFiles(dropped, png("before.png"), png("after.png"));
     expect(offer(dropped.root)?.textContent).toBe("Compare");
+  });
+
+  it("marks the arrow between two staged files' chips once", () => {
+    const mounted = mountStaging({ imagePairOffers: "staged" });
+    dropFiles(mounted, png("before.png"), png("after.png"));
+    act(() => offer(mounted.root)?.click());
+    expect(mounted.text()).toMatch(/\) {2}→ {2}!\[after/);
+    expect(
+      mounted.cm().contentDOM.querySelectorAll(".cm-staged-token"),
+    ).toHaveLength(2);
+    expect(arrows(mounted.root)).toEqual(["→"]);
   });
 
   it('offers nothing under "staged" for an image pasted as text', () => {
