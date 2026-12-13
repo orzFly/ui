@@ -7,6 +7,7 @@ import {
   render,
   screen,
 } from "@testing-library/react";
+import { useState } from "react";
 import { compile } from "tailwindcss";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -32,6 +33,9 @@ const read = (path: string) =>
   readFileSync(join(import.meta.dirname, "..", path), "utf8");
 const THEME = read("theme.css");
 const RAYMOND = read("styles/raymond.css");
+// theme.css imports it, so an app's build has its variants: its `data-selected:` reads
+// `[data-selected="true"]` alone, where Tailwind's own reads the attribute whatever its value.
+const SHADCN = read("vendor/shadcn-tailwind.css");
 
 interface Rule {
   conditions: string[];
@@ -222,6 +226,7 @@ beforeAll(async () => {
     document.querySelector("[data-slot=board-ghost]")?.className ?? "";
   cleanup();
   const source = [
+    SHADCN,
     blockOf(RAYMOND, "@custom-variant raymond {"),
     blockOf(THEME, "@custom-variant touch {"),
     ...[...THEME.matchAll(/@utility (shadow-[\w-]+) \{/g)].map((m) =>
@@ -248,7 +253,9 @@ afterEach(() => {
 function card(...attributes: string[]) {
   const el = document.createElement("li");
   el.className = classes;
-  for (const name of attributes) el.setAttribute(name, "");
+  // A tick as React writes it.
+  for (const name of attributes)
+    el.setAttribute(name, name === "data-selected" ? "true" : "");
   document.body.append(el);
   return el;
 }
@@ -444,6 +451,90 @@ describe("a Board card's copy, its tick taken off as it glides (UI-500)", () => 
       expect(
         cascaded(rules, card("data-lifted"), "transition-property", looks),
       ).toBe("none");
+  });
+});
+
+/** A board whose app ticks a, from out of it, as it would on the drop. */
+function Ticking() {
+  const [selected, setSelected] = useState<string[]>([]);
+  return (
+    <>
+      <button type="button" onClick={() => setSelected(["a"])}>
+        tick
+      </button>
+      <Board
+        columns={[{ id: "todo", items: ["a"] }]}
+        selected={selected}
+        onMove={() => {}}
+        onSelectedChange={setSelected}
+        aria-label="Board"
+      >
+        <BoardColumn id="todo">
+          <BoardCards>
+            <BoardCard id="a" data-testid="a">
+              <BoardCardLink href="#a">A</BoardCardLink>
+              <BoardCardSelect id="a" />
+            </BoardCard>
+          </BoardCards>
+        </BoardColumn>
+      </Board>
+    </>
+  );
+}
+
+// The board gives the copy a tick the app adds as it glides, which happy-dom draws no differently
+// whatever the attribute's value: the look it draws is read from the rules an app's build makes,
+// where an empty `data-selected` draws an unticked card (UI-509).
+describe("a Board card's copy, ticked as it glides (UI-509)", () => {
+  it("looks as the ticked card it lands as, its edge, ring and box, by default and under raymond", async () => {
+    render(<Ticking />);
+    const at = {
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      pointerType: "mouse",
+    };
+    fireEvent.pointerDown(screen.getByTestId("a"), {
+      ...at,
+      clientX: 10,
+      clientY: 10,
+    });
+    act(() => {
+      window.dispatchEvent(
+        new PointerEvent("pointermove", { ...at, clientX: 40, clientY: 40 }),
+      );
+    });
+    const ghost = document.querySelector<HTMLElement>(
+      "[data-slot=board-ghost]",
+    );
+    const copy = ghost?.querySelector<HTMLElement>("[data-slot=board-card]");
+    if (!ghost || !copy) throw new Error("no copy");
+    // It glides, as its classes have it in a browser.
+    ghost.style.setProperty("transition-property", "transform");
+    ghost.style.setProperty("transition-duration", "150ms");
+    await act(async () => {
+      window.dispatchEvent(
+        new PointerEvent("pointerup", { ...at, clientX: 40, clientY: 40 }),
+      );
+      await new Promise((done) => requestAnimationFrame(done));
+    });
+    expect(ghost.hasAttribute("data-settling")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "tick" }));
+    expect(ghost.isConnected).toBe(true);
+    // Its edge is the primary's, a colour of the theme's this build leaves out, set by the same
+    // variant as its ring.
+    expect(look(copy)).toEqual(look(card("data-lifted", "data-selected")));
+    expect(look(copy).ring).not.toBe(look(card("data-lifted")).ring);
+    // Raymond fills a ticked card with the primary, and writes on it in the primary's ink.
+    expect(cascaded(rules, copy, "--foreground", { raymond: true })).toBe(
+      "var(--primary-foreground)",
+    );
+    const box = copy.querySelector("[data-slot=board-card-select]");
+    if (!box) throw new Error("no box");
+    expect(shown(box)).toBe("100%");
+    expect(
+      box.querySelector("[role=checkbox]")?.getAttribute("data-state"),
+    ).toBe("checked");
   });
 });
 

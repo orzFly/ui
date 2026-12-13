@@ -1196,7 +1196,10 @@ class Engine {
     ghost.toggleAttribute("data-selecting", selected.length > 0);
     if (!copy) return;
     const on = selected.includes(drag.id);
-    copy.toggleAttribute("data-selected", on);
+    // As React writes the card's: shadcn's `data-selected:`, which an app's build takes, reads
+    // `="true"` alone.
+    if (on) copy.setAttribute("data-selected", "true");
+    else copy.removeAttribute("data-selected");
     const check = copy.querySelector(
       "[data-slot=board-card-select] [role=checkbox]",
     );
