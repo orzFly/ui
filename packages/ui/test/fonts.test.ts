@@ -152,6 +152,44 @@ function contours(font: Font, id: number, unslant = true): Point[][] {
   return out;
 }
 
+/** A glyph's straight edges, unslanted by the face's italic angle. */
+function straights(font: Font, id: number): [Point, Point][] {
+  const slant = Math.tan((-font.italicAngle * Math.PI) / 180);
+  const upright = (x = 0, y = 0): Point => [x - y * slant, y];
+  const out: [Point, Point][] = [];
+  let start: Point = [0, 0];
+  let at: Point = [0, 0];
+  for (const { command, args } of font.getGlyph(id).path.commands) {
+    if (command === "moveTo") {
+      start = at = upright(args[0], args[1]);
+    } else if (command === "closePath") {
+      out.push([at, start]);
+      at = start;
+    } else {
+      const end = upright(args.at(-2), args.at(-1));
+      if (command === "lineTo") out.push([at, end]);
+      at = end;
+    }
+  }
+  return out;
+}
+
+/** The longest straight edge of a glyph lying level at height `y`, give or take a unit. */
+function levelAt(font: Font, id: number, y: number): number {
+  const lengths = straights(font, id)
+    .filter(([a, b]) => Math.abs(a[1] - y) <= 1 && Math.abs(b[1] - y) <= 1)
+    .map(([a, b]) => Math.abs(b[0] - a[0]));
+  return Math.max(0, ...lengths);
+}
+
+/** The width of a glyph's ink, unslanted. */
+function inkWidth(font: Font, id: number): number {
+  const xs = contours(font, id)
+    .flat()
+    .map(([x]) => x);
+  return Math.max(...xs) - Math.min(...xs);
+}
+
 /**
  * Whether a zero's slash runs from top left to bottom right: its ring and the two counters the
  * slash cuts it into, the upper of which reaches lowest on the right of the ring's middle.
@@ -416,6 +454,31 @@ describe("Atkinson Hyperlegible Next UI", () => {
       expect(Math.abs(schwa - o) / o).toBeLessThan(0.02);
     }
   });
+
+  it.each([400, 700])(
+    "writes the 3 with a flat top, as OpenMono does, the tabular 3 and ³ too, at %i",
+    (wght) => {
+      for (const style of styles) {
+        const font = cut("latin", style, wght);
+        const three = font.glyphForCodePoint(0x33);
+        const tabular = substituted(font, "tnum", three.id);
+        expect(tabular, style).toBeDefined();
+        // The superior's bar tops out with ¹'s flag.
+        const flag = font.glyphForCodePoint(0xb9).bbox.maxY;
+        for (const [id, top] of [
+          [three.id, font.capHeight],
+          [tabular ?? 0, font.capHeight],
+          [font.glyphForCodePoint(0xb3).id, flag],
+        ]) {
+          const bar = levelAt(font, id, top);
+          expect(bar / inkWidth(font, id), `${style} ${id}`).toBeGreaterThan(
+            0.85,
+          );
+        }
+        if (wght === 400) expect(three.advanceWidth, style).toBe(576);
+      }
+    },
+  );
 
   it.each([400, 700])("draws its arrows to its minus at %i", (wght) => {
     for (const style of styles) {
