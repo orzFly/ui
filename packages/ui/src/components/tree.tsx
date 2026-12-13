@@ -1507,6 +1507,8 @@ function Tree<T extends TreeNode<T>>({
     const doc = el.ownerDocument;
     const image = doc.createElement("div");
     image.setAttribute("aria-hidden", "true");
+    // The row its copied item and label read their row's states from, as they do in the tree.
+    image.setAttribute("data-slot", "tree-drag-image");
     image.className = DRAG_IMAGE;
     image.style.width = `${rect.width}px`;
     if (group.length === 1) {
@@ -1938,6 +1940,12 @@ function Tree<T extends TreeNode<T>>({
   );
 }
 
+// A row's parts read its states as `[:where([data-slot=tree-row])[data-…]_&]:`, never
+// `group-data-…/tree-row:`: Tailwind writes that `.part:is(… [data-…] *)`, from which Chromium
+// cannot tell which elements the state styles, so the same attribute toggled anywhere on the
+// page restyled everything under it, a Board's root and its cards say. The item and its label,
+// which a drag's image copies, read the image (`tree-drag-image`) as their row too. The
+// `group/tree-row` class stays for an app's own parts in a row.
 const ROW =
   "group/tree-row relative flex min-h-(--tree-row) items-stretch pl-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step))] text-ui select-none";
 
@@ -1969,7 +1977,7 @@ function Guides({ continues }: { continues: readonly boolean[] }) {
  * since nothing is above it.
  */
 const TOGGLE =
-  "relative flex w-(--tree-toggle) shrink-0 items-center justify-center raymond:before:absolute raymond:before:inset-y-0 raymond:before:left-(--tree-line) raymond:before:border-l raymond:before:border-dotted raymond:before:border-(--3d-shadow) raymond:group-data-first/tree-row:before:top-[calc(50%-1px)] raymond:group-data-last/tree-row:before:bottom-[calc(50%+1px)] raymond:after:absolute raymond:after:top-[calc(50%-1px)] raymond:after:right-0 raymond:after:left-(--tree-line) raymond:after:border-t raymond:after:border-dotted raymond:after:border-(--3d-shadow)";
+  "relative flex w-(--tree-toggle) shrink-0 items-center justify-center raymond:before:absolute raymond:before:inset-y-0 raymond:before:left-(--tree-line) raymond:before:border-l raymond:before:border-dotted raymond:before:border-(--3d-shadow) raymond:[:where([data-slot=tree-row])[data-first]_&]:before:top-[calc(50%-1px)] raymond:[:where([data-slot=tree-row])[data-last]_&]:before:bottom-[calc(50%+1px)] raymond:after:absolute raymond:after:top-[calc(50%-1px)] raymond:after:right-0 raymond:after:left-(--tree-line) raymond:after:border-t raymond:after:border-dotted raymond:after:border-(--3d-shadow)";
 
 /**
  * What a drop would do, on the row: the branch it goes into (a primary wash
@@ -2080,10 +2088,10 @@ function ItemRow({
       >
         {opens && (
           <>
-            <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform group-data-expanded/tree-row:rotate-90 motion-reduce:transition-none raymond:hidden" />
+            <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none raymond:hidden" />
             {/* The tree view's 9px box, a minus in it, and a plus while
                 closed; on a whole pixel so its strokes stay sharp. */}
-            <span className="absolute top-[calc(50%-5px)] left-[calc(var(--tree-line)-4px)] z-10 hidden size-[9px] border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block group-data-expanded/tree-row:after:hidden" />
+            <span className="absolute top-[calc(50%-5px)] left-[calc(var(--tree-line)-4px)] z-10 hidden size-[9px] border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=tree-row])[data-expanded]_&]:after:hidden" />
           </>
         )}
       </span>
@@ -2175,7 +2183,7 @@ function HeadingRow({
         "raymond:pb-0 raymond:font-bold raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0",
       )}
     >
-      <span className="truncate raymond:px-0.5 raymond:group-data-drop-target/tree-heading:bg-primary raymond:group-data-drop-target/tree-heading:text-primary-foreground">
+      <span className="truncate raymond:px-0.5 raymond:[:where([data-slot=tree-heading])[data-drop-target]_&]:bg-primary raymond:[:where([data-slot=tree-heading])[data-drop-target]_&]:text-primary-foreground">
         {title}
       </span>
     </div>
@@ -2471,7 +2479,7 @@ function RowMenu({
             className={cn(
               "invisible",
               shown &&
-                "group-hover/tree-row:visible group-data-current/tree-row:visible group-data-focused/tree-row:visible group-has-focus-visible/tree-row:visible aria-expanded:visible touch:visible",
+                "[@media(hover:hover)]:[:where([data-slot=tree-row]):hover_&]:visible [:where([data-slot=tree-row])[data-current]_&]:visible [:where([data-slot=tree-row])[data-focused]_&]:visible [:where([data-slot=tree-row]):has(:focus-visible)_&]:visible aria-expanded:visible touch:visible",
             )}
           >
             <MoreHorizontalIcon />
@@ -2491,8 +2499,11 @@ const MENU_CELL = "flex shrink-0 items-center pr-1";
  * A selectable row's item: a label that leads keeps an icon's room before it for the checkbox,
  * and the icon gives way wherever the checkbox, once placed, is drawn.
  */
+// The icon is the app's, with nothing on it a rule over the row's state could name, and such a
+// rule would restyle everything under any element that toggles the state. So the states set
+// `--tree-icon` on the item, and one rule hides its first child where the item says so.
 const SELECTABLE_ITEM =
-  "has-[>[data-slot=tree-label]:first-child]:pl-[calc(1rem+var(--spacing)*2)] group-has-[>[data-placed]]/tree-row:group-data-selected/tree-row:[&>:first-child:not([data-slot=tree-label])]:invisible group-has-[>[data-placed]]/tree-row:group-data-icon-hover/tree-row:[&>:first-child:not([data-slot=tree-label])]:invisible touch:in-data-selecting:group-has-[>[data-placed]]/tree-row:[&>:first-child:not([data-slot=tree-label])]:invisible";
+  "has-[>[data-slot=tree-label]:first-child]:pl-[calc(1rem+var(--spacing)*2)] [:where([data-slot=tree-row])[data-selected]:has(>[data-placed])_&]:[--tree-icon:hidden] [:where([data-slot=tree-row])[data-icon-hover]:has(>[data-placed])_&]:[--tree-icon:hidden] touch:[:where([data-selecting])_:where([data-slot=tree-row]):has(>[data-placed])_&]:[--tree-icon:hidden] [@container_style(--tree-icon:hidden)]:[&&&>:first-child:not([data-slot=tree-label])]:invisible";
 
 /**
  * A row's place, rendered by a `Tree`'s `children`: an `a` given `href`, a router's link or a
@@ -2561,11 +2572,13 @@ function TreeItem({
       className={cn(
         "flex min-w-0 flex-1 items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none",
         ROW_ICONS,
-        // A row cut or being dragged fades, as Explorer fades a cut file.
-        "group-data-cut/tree-row:[&_svg]:opacity-50 group-data-dragging/tree-row:[&_svg]:opacity-50",
+        // A row cut or being dragged fades, as Explorer fades a cut file. Its state marks the item,
+        // and one rule fades the icons where the item says so: a rule over the state that named
+        // the icons would restyle every svg under whatever toggles it, a Board's cards' say.
+        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:[--tree-faded:1] [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:[--tree-faded:1] [@container_style(--tree-faded:1)]:[&&_svg]:opacity-50",
         // A row drawn without a TreeLabel takes raymond's highlight and focus
         // rectangle across its item instead.
-        "raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:bg-primary raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:text-primary-foreground raymond:not-has-data-[slot=tree-label]:group-has-focus-visible/tree-row:focus-ring-inset raymond:not-has-data-[slot=tree-label]:group-data-focus-visible/tree-row:focus-ring-inset raymond:not-has-data-[slot=tree-label]:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
+        "raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:bg-primary raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:text-primary-foreground raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image]):has(:focus-visible)_&]:focus-ring-inset raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-focus-visible]_&]:focus-ring-inset raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:[--ring:var(--primary-foreground)]",
         context.selectable && SELECTABLE_ITEM,
         className,
       )}
@@ -2583,14 +2596,14 @@ function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="tree-label"
       className={cn(
-        "truncate raymond:px-0.5 raymond:[--focus-offset:-1px] raymond:[--ring:var(--foreground)] raymond:group-has-focus-visible/tree-row:focus-ring raymond:group-data-focus-visible/tree-row:focus-ring raymond:group-data-current/tree-row:bg-primary raymond:group-data-current/tree-row:text-primary-foreground raymond:group-data-current/tree-row:[--ring:var(--primary-foreground)]",
+        "truncate raymond:px-0.5 raymond:[--focus-offset:-1px] raymond:[--ring:var(--foreground)] raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image]):has(:focus-visible)_&]:focus-ring raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-focus-visible]_&]:focus-ring raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:bg-primary raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:text-primary-foreground raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:[--ring:var(--primary-foreground)]",
         // Hidden under the rename field so it cannot show through; faded
         // while cut or dragged, which raymond leaves to the icon. raymond's
         // drop target is its label, highlighted.
-        "group-data-renaming/tree-row:invisible group-data-cut/tree-row:opacity-50 group-data-dragging/tree-row:opacity-50 raymond:group-data-cut/tree-row:opacity-100 raymond:group-data-dragging/tree-row:opacity-100 raymond:group-data-drop-target/tree-row:bg-primary raymond:group-data-drop-target/tree-row:text-primary-foreground",
+        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-renaming]_&]:invisible [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50 [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-100 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-100 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-drop-target]_&]:bg-primary raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-drop-target]_&]:text-primary-foreground",
         // raymond's highlight gives way to a drop target elsewhere; and where
         // a checkbox stands in for the icon, the label is what fades.
-        "raymond:group-data-yield/tree-row:bg-transparent! raymond:group-data-yield/tree-row:text-foreground! raymond:group-data-yield/tree-row:[--ring:var(--foreground)]! raymond:group-data-selected/tree-row:group-data-cut/tree-row:opacity-50! raymond:group-data-selected/tree-row:group-data-dragging/tree-row:opacity-50! raymond:touch:in-data-selecting:group-data-cut/tree-row:opacity-50! raymond:touch:in-data-selecting:group-data-dragging/tree-row:opacity-50!",
+        "raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:bg-transparent! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:text-foreground! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:[--ring:var(--foreground)]! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-selected][data-cut]_&]:opacity-50! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-selected][data-dragging]_&]:opacity-50! raymond:touch:[:where([data-selecting])_:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50! raymond:touch:[:where([data-selecting])_:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50!",
         className,
       )}
       {...props}
