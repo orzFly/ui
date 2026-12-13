@@ -254,6 +254,24 @@ const NETWORK_IDLE = `new Promise((resolve) => {
   tick();
 })`;
 const FRAMES = `new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))`;
+// The preview's box unchanged over 30 frames in a row. `load` can come before the page hydrates,
+// and the bar above the preview changes height as it does and as its toolbar folds after: a
+// window sized to the bar before then leaves the preview the wrong height. Counted in frames,
+// which hydration's long task holds back, so the wait cannot run out across it.
+const STEADY = `new Promise((resolve) => {
+  const start = performance.now();
+  let last = "";
+  let frames = 0;
+  const tick = () => {
+    const r = ${PREVIEW}?.getBoundingClientRect();
+    const box = r ? [r.x, r.y, r.width, r.height].join() : "";
+    frames = box === last ? frames + 1 : 0;
+    last = box;
+    if (frames >= 30 || performance.now() - start >= 20000) resolve(true);
+    else requestAnimationFrame(tick);
+  };
+  tick();
+})`;
 
 /**
  * Runs before the page's scripts: the frame round the site (`Pane purpose="viewport"`) is the
@@ -320,6 +338,7 @@ async function take(
     `document.readyState === "complete" && ${PREVIEW}?.firstElementChild != null`,
     `${shot.file}: no demo preview at ${url}`,
   );
+  await tab.evaluate(STEADY);
   const first = await tab.evaluate<Box>(MEASURE);
   const total = Math.round(first.y) + height;
   await metrics(total);
