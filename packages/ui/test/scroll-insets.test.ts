@@ -407,6 +407,21 @@ describe("useScrollInsets in a frame round the window (UI-515)", () => {
     expect(insets().bottom).toBe("8px");
   });
 
+  it("writes a length over the foot, and leaves it to styles.css's own as the last unmounts (UI-520)", () => {
+    // styles.css keeps the foot as a length too: Chromium restyles the whole
+    // page each time the root's padding passes between a length and a var().
+    stubHeights();
+    frame();
+    const view = render(createElement(Harness, { composer: "mounted" }));
+    expect(insets()).toEqual({ top: "105px", bottom: "101px" });
+
+    view.unmount();
+    expect(insets()).toEqual({ top: "", bottom: "" });
+    expect(document.documentElement.getAttribute("style") ?? "").not.toMatch(
+      /scroll-padding/,
+    );
+  });
+
   it("follows the foot from one breakpoint to the next", () => {
     stubHeights();
     const pane = frame();

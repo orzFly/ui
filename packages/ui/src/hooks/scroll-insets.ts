@@ -458,6 +458,11 @@ function register(entry: InsetEntry): () => void {
  * Any number may be mounted at once, each page declaring its own: the padding
  * sums what all of them declare, an element declared twice counted once, and
  * one inside an `inert` part (the page a `ModalPage` covers) not at all.
+ *
+ * The padding is written inline on `<html>`, over any the page's stylesheet
+ * gives it, from the first mount to the last unmount. Give that one in
+ * lengths: one written with `var()` has Chromium restyle the whole page each
+ * time the inline padding goes on or comes off.
  */
 export function useScrollInsets({
   top = [],

@@ -105,8 +105,19 @@ describe("raymond.css", () => {
       if (rule === tokenBlock) continue;
       // A part's look is its component's own raymond: classes. What is left
       // belongs to no component: the page's own text, a root of its own's
-      // included, and the scroll bars. Selected text is the palette's
-      // selection pair.
+      // included, the scroll bars, and the window's room above a viewport
+      // frame's foot. Selected text is the palette's selection pair.
+      if (rule.selector.includes(":root")) {
+        expect(
+          rule.selector.replace(/\(\s+/g, "(").replace(/\s+\)/g, ")"),
+        ).toBe(
+          '[data-style="raymond"]:where(:root:has([data-slot="pane"][data-purpose="viewport"]))',
+        );
+        expect(Object.keys(rule.declarations)).toEqual([
+          "scroll-padding-bottom",
+        ]);
+        continue;
+      }
       if (rule.selector.startsWith("@scope")) {
         // Never under the variant's style query: Chromium draws a bar of its
         // own, at no width, wherever a ::-webkit-scrollbar selector matches,

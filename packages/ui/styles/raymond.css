@@ -12,7 +12,8 @@
    part carries its raymond look in its own classes under the `raymond:`
    variant, in its own package, since the component knows what the part is
    for. Only what belongs to no component is drawn here: the size of text
-   no component sets, selected text and the scroll bars. */
+   no component sets, selected text, the scroll bars and the window's room
+   above a viewport frame's foot. */
 
 /* The real variant, replacing the one theme.css declares to draw nothing.
    The later definition wins, so this file comes after @orz/ui/styles.css:
@@ -210,6 +211,17 @@
   [data-style="raymond"][data-orz-theme-root] {
     font-size: var(--text-ui);
     line-height: var(--text-ui--line-height);
+  }
+}
+
+/* The window's room above a viewport frame's foot, which styles.css keeps
+   on the root: the --viewport-gap above, written out as styles.css writes
+   the default's, and for the same reason. */
+@layer base {
+  [data-style="raymond"]:where(
+    :root:has([data-slot="pane"][data-purpose="viewport"])
+  ) {
+    scroll-padding-bottom: 4px;
   }
 }
 

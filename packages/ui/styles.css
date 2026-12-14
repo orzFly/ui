@@ -90,7 +90,17 @@
       )
       var(--color-viewport);
     scrollbar-gutter: stable;
-    scroll-padding-bottom: var(--viewport-gap);
+    /* The foot's --viewport-gap written out, never var(): Chromium restyles
+       the whole page each time the root's padding passes between a var() and
+       the length useScrollInsets writes over it, as the first one mounts and
+       the last unmounts. test/scrollbars.test.ts holds the lengths to the
+       token, here and in raymond.css. */
+    scroll-padding-bottom: 0.25rem;
+  }
+  @media (width >= 48rem) {
+    :where(:root:has([data-slot="pane"][data-purpose="viewport"])) {
+      scroll-padding-bottom: 0.5rem;
+    }
   }
   :where(:root:has([data-slot="pane"][data-purpose="viewport"])):fullscreen {
     scrollbar-gutter: auto;
