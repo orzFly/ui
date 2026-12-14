@@ -89,6 +89,7 @@ one, and the box above them turns partly checked; press it to select none.
 | A number people know exactly: a count, a port, a font size | Either | `NumberInput` |
 | A value along a range, where the exact number matters less than the feel | Either | `Slider` |
 | None: a quantity read against its limit, seats taken or storage used | Read only | `Meter`, not a disabled `Slider` |
+| None: a value across categories with no common limit, which has more | Read only | `CategoryChart` from `@orz/ui-chart`, not a list of `Meter`s (see [Charts](/guidelines/patterns/charts/)) |
 | A colour | Either | `ColorPickerPopover`, with the app's palette as `swatches` |
 | One of a few panels of the same thing, each shown under the tabs in turn | Immediately | `Tabs`: they switch what is shown, not a value that is saved. Framed with their panels where the set is one block among others; `variant="pane"` where it switches everything a pane shows |
 | One of a few ways to draw what is already on screen, with no panel of its own: a message as plain text or as HTML | Immediately | `SegmentedControl` |

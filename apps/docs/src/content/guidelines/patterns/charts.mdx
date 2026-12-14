@@ -1,0 +1,159 @@
+export const meta = {
+  title: "Charts",
+  description:
+    "TimeChart for values over time, CategoryChart for a value across categories, CalendarHeatmap for a count a day over a year and Sparkline beside a figure: which to use, one quantity a chart, colours, a bucket still counting, and reading a value.",
+  order: 38,
+  api: [
+    "ui-chart/TimeChart",
+    "ui-chart/CategoryChart",
+    "ui-chart/CalendarHeatmap",
+    "ui-chart/Sparkline",
+    "ui/Primitives/Meter",
+    "ui/Primitives/DescriptionList",
+    "ui/LoadFailure",
+    "ui/Primitives/Timestamp",
+  ],
+};
+
+import { CardsByStatus } from "../../../examples/charts/cards-by-status.tsx";
+import { FiguresWithTrends } from "../../../examples/charts/figures-with-trends.tsx";
+import { MembersByRole } from "../../../examples/charts/members-by-role.tsx";
+import { RemainingAndCompleted } from "../../../examples/charts/remaining-and-completed.tsx";
+import { SignInsADay } from "../../../examples/charts/sign-ins-a-day.tsx";
+import { SignInsAYear } from "../../../examples/charts/sign-ins-a-year.tsx";
+
+**Draw a chart where the reader wants the shape of the numbers, one quantity a chart, with the
+charts in `@orz/ui-chart`. The app hands over rows and names the series; the package draws the
+axes, the readout, the keys and the table a screen reader reads, in every theme and style.**
+
+<Example of={SignInsADay} />
+
+Each bar is a day's sign-ins. Today is still counting, so its bar is outlined and hatched, and
+the readout writes "so far": a day half over is not a fall. Point at a bar, press one, or tab to
+the chart and use the arrow keys to read a day.
+
+## Which one
+
+| The reader wants | Use |
+|---|---|
+| One number at a glance | `DescriptionList` with `purpose="figures"`, no chart |
+| One quantity against its limit, or its share of a whole | `Meter` |
+| Which way a figure has been going | `Sparkline`, beside the figure |
+| A value over time | `TimeChart` |
+| Which of several categories has more, with no common limit | `CategoryChart` |
+| Which days of a year were busy | `CalendarHeatmap` |
+
+A chart is for a shape: a trend, a peak, a gap. Where the reader needs the number, write it; the
+chart beside it says how it got there.
+
+## Over time
+
+A row of `TimeChart` is a bucket, with a `start` and an `end` as the server sends it, or a
+sample, with a `start` alone. Pick the mark by what the value is:
+
+- **Bars** for a count in each bucket: sign-ins a day, requests an hour.
+- **A step line** (`mark="line" curve="step"`) for an amount held through the bucket: the cards
+  still open at each day's end. The value runs edge to edge across its bucket, as it held.
+- **A line** for samples taken at instants: CPU every ten minutes.
+- **Stacked areas** for the parts of a whole: the cards in each status.
+
+<Example of={CardsByStatus} />
+
+A missing bucket is a row with a value of `null`, never a row left out: the buckets stand side by
+side, and a gap in the line or a missing bar is the reader's cue that the count was lost. A day of
+none is 0, drawn as a stub, and reads differently from a day not known.
+
+### One quantity a chart
+
+Two quantities of different units, or of different sizes, go in two charts, one above the other,
+never in one chart with two axes, where the reader cannot tell which line belongs to which
+scale. Give both the same `axisWidth`, so their plots line up and a day sits at one place in
+both, and `legend`, so the lower chart names its own series rather than borrowing the card's
+title. Shared `active` makes both read the same day.
+
+<Example of={RemainingAndCompleted} />
+
+A count and its average over the week share a unit, and may share a chart: bars, and a line over
+them.
+
+## Across categories
+
+`CategoryChart` draws one row a category, its value written past its bar. Rows come in the order
+given; where the categories have none of their own, sort them by value, the most first. Where
+each value is a share of one whole that the reader reads against its limit, as members by role
+against the seats, a list of `Meter`s says so better.
+
+<Example of={MembersByRole} />
+
+## A year of days
+
+`CalendarHeatmap` takes a count a day, `YYYY-MM-DD` as the server counted it, and colours each day
+in four levels set by the quartiles of the busy days, so one busy day does not leave all the rest
+pale. A day of none is a hollow cell. It opens on the latest weeks; the arrow keys move as the
+grid lies, a week across and a day down.
+
+<Example of={SignInsAYear} />
+
+## Beside a figure
+
+<Example of={FiguresWithTrends} />
+
+A `Sparkline` is an image with a name, the trend of the number beside it, and nothing to read
+in it: no axis, no readout. Its `aria-label` says what it draws and over what time.
+
+## Colour
+
+- The series take `chart-1` to `chart-5` in order. A colour follows its series, not its place:
+  where a series may come and go (a filter), give each a `color` of its own, so the rest keep
+  theirs.
+- A series' colour says nothing of good or bad. A failure rate is drawn in a series colour too,
+  and its state is said in words and an icon outside the chart.
+- Past five series, give each from the sixth a `color`, such as its status's tag colour. One left
+  without repeats a colour, and a development build says so.
+- Colour is never the only cue: the legend and the readout name every series, a stack reads from
+  the top down as it is drawn, and stacked areas are parted by a gap.
+
+## A bucket still counting
+
+Mark today, or this hour, with `partial`. Its bar is outlined and hatched, a line's last stretch
+dashed and an area's paler, and the readout and the table write "so far", which `labels.partial`
+words in the app's language. Without it, a chart read in the morning shows today as a fall.
+
+## Reading a value
+
+A pointer over the plot reads the bucket under it; a finger reads the bucket it presses, follows
+a drag, and keeps it once lifted, with the readout above the chart, clear of the finger; the keys
+read the last bucket when the chart takes the focus from the keyboard, then ← and → step, Home and
+End go to the ends, and Escape stops. A screen reader is told each bucket read, and reads every
+value in the chart's table. Nothing is in the readout alone.
+
+`active` and `onActiveChange` hand the bucket read to the app: to read one day in two charts, or
+to have a figure above follow the chart.
+
+## Empty, loading and failed
+
+- **Empty**: pass the words as `empty`, which say what there is none of, "No sign-ins in these
+  14 days". The chart keeps its size.
+- **Loading**: pass `loading`. Rows already there stay, faded; with none yet, a placeholder in the
+  chart's shape shows once the wait runs long.
+- **Failed**: draw a `LoadFailure` in the chart's place, at the chart's height, so nothing moves
+  when it comes back.
+
+## Times
+
+The axis, the readout and the table write times as a `Timestamp` writes them: in the reader's
+language and zone, the year left out within this year. Days counted in a zone of the server's,
+as a day's bucket from midnight UTC, are read in that zone: wrap the chart in a
+`TimestampProvider` that names it, or a reader in another zone sees each bucket span two days.
+A string of your own beside the chart takes its options from `useTimestampOptions()`.
+
+On the server, and until the page runs, `TimeChart` and `CategoryChart` draw their frame, legend
+and table but not the plot, which comes once the chart has measured its box; the box keeps its
+height, so nothing moves. `CalendarHeatmap` and `Sparkline` are drawn whole. Their dates are in
+digits until then, as a `Timestamp`'s are, and their words and numbers in English, which every
+browser writes as the server did.
+
+## Sizes
+
+A bar is no wider than 40px, and a bucket narrower than its bar leaves 2px between bars. A
+heatmap's cells run from 0.75rem to 1.125rem a side as its width allows, and scroll past that.

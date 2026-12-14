@@ -37,7 +37,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   row `TableRowSelect` or `ListItemSelect` under a `Table` or `List` given a `selection`, a list
   ordered by hand `Reorder`, cards moved between columns `Board`, a row of commands `Toolbar`,
   a page's title that stays once it scrolls away `StickyTitle`, an item's whole page opened over
-  its collection `ModalPage`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
+  its collection `ModalPage`, and from `@orz/ui-chart` values over time `TimeChart`, a value
+  across categories `CategoryChart`, a count a day over a year `CalendarHeatmap`, a trend
+  beside a figure `Sparkline`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
   command, a section or a level at a breakpoint by hand.
 - A `Card` stands on the page's ground, in a `ModuleGrid`, never on another card, a pane or a
@@ -95,6 +97,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - `@orz/ui`: React primitives, patterns, hooks and the theme store
 - `@orz/ui-ansi`: Text with ANSI escapes, and logs by level
 - `@orz/ui-asciinema`: Terminal recordings played in the page
+- `@orz/ui-chart`: Charts in the theme's series colours: time series, categories, a calendar heatmap and sparklines
 - `@orz/ui-code`: Highlighted code, diffs and a word differ
 - `@orz/ui-codemirror`: CodeMirror 6 editors: prose, markdown, completion
 - `@orz/ui-content`: The registry through which content packages draw one another

@@ -785,6 +785,158 @@ describe("a locale the app names, hydrated in a browser whose locale data is not
   });
 });
 
+describe("useTimestampOptions", () => {
+  // A module of its own and a clock whose Intl is real: faked, Intl formats an instant of 0 as
+  // the fake clock's now, so the year of a now of 0 would be this year's. A formatter the module
+  // cached under the faked Intl keeps doing so.
+  let fresh: typeof import("../src/components/timestamp.tsx");
+
+  beforeEach(async () => {
+    vi.useRealTimers();
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    vi.resetModules();
+    fresh = await import("../src/components/timestamp.tsx");
+  });
+
+  /** Writes what the hook gives, and a date with it, beside the `Timestamp` of that date. */
+  function Options({ value }: { value: string }) {
+    const options = fresh.useTimestampOptions();
+    return (
+      <>
+        <output data-testid="options">{JSON.stringify(options)}</output>
+        <span data-testid="string">
+          {fresh.formatTimestamp(value, "date", options)}
+        </span>
+        <fresh.Timestamp value={value} format="date" data-testid="timestamp" />
+      </>
+    );
+  }
+
+  const read = (root: ParentNode) => {
+    const text = (id: string) =>
+      root.querySelector(`[data-testid=${id}]`)?.textContent ?? "";
+    return {
+      options: JSON.parse(text("options")),
+      string: text("string"),
+      timestamp: text("timestamp"),
+    };
+  };
+
+  async function serveThenHydrate(tree: ReactNode) {
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(tree);
+    document.body.append(root);
+    const server = read(root);
+    const recoverable = vi.fn();
+    await act(async () => {
+      hydrateRoot(root, tree, { onRecoverableError: recoverable });
+    });
+    const hydrated = read(root);
+    root.remove();
+    return { server, hydrated, recoverable };
+  }
+
+  it("asks for digits in English and UTC at a now of 0 on the server, then the reader's once hydrated", async () => {
+    const { server, hydrated, recoverable } = await serveThenHydrate(
+      <Options value={at(-2 * HOUR)} />,
+    );
+    expect(server.options).toEqual({
+      locale: "en",
+      timeZone: "UTC",
+      now: 0,
+      digits: true,
+    });
+    const reader = new Intl.DateTimeFormat().resolvedOptions();
+    expect(hydrated.options).toEqual({
+      locale: reader.locale,
+      timeZone: reader.timeZone,
+      now: NOW,
+      digits: false,
+    });
+    expect(recoverable).not.toHaveBeenCalled();
+  });
+
+  it("writes a date as the Timestamp beside it does, in digits on the server", async () => {
+    const { server, hydrated, recoverable } = await serveThenHydrate(
+      <fresh.TimestampProvider locale="en-US" timeZone="UTC">
+        <Options value={at(-2 * HOUR)} />
+      </fresh.TimestampProvider>,
+    );
+    expect(server.string).toBe("2026-11-27");
+    expect(server.timestamp).toBe(server.string);
+    expect(hydrated.string).toBe("Nov 27");
+    expect(hydrated.timestamp).toBe(hydrated.string);
+    expect(recoverable).not.toHaveBeenCalled();
+  });
+
+  it("takes a provider's zone everywhere, its locale and now once hydrated", async () => {
+    const { server, hydrated } = await serveThenHydrate(
+      <fresh.TimestampProvider
+        locale="de-DE"
+        timeZone="Asia/Tokyo"
+        now="2026-06-01T00:00:00Z"
+      >
+        <Options value="2026-11-27T19:30:00Z" />
+      </fresh.TimestampProvider>,
+    );
+    // A language a server and a browser may write apart waits for the browser.
+    expect(server.options).toEqual({
+      locale: "en",
+      timeZone: "Asia/Tokyo",
+      now: 0,
+      digits: true,
+    });
+    expect(hydrated.options).toEqual({
+      locale: "de-DE",
+      timeZone: "Asia/Tokyo",
+      now: Date.parse("2026-06-01T00:00:00Z"),
+      digits: false,
+    });
+    // Already the 28th in Tokyo.
+    expect(server.string).toBe("2026-11-28");
+    expect(hydrated.string).toBe("28. Nov.");
+  });
+});
+
+describe("formatTimestamp and formatTimestampRange in digits", () => {
+  it("write a Timestamp's text before hydration, in any language", () => {
+    for (const locale of ["en-US", "sv", "zh-CN", "is"]) {
+      expect(
+        formatTimestamp(at(-2 * HOUR), "datetime", { locale, digits: true }),
+      ).toBe("2026-11-27 17:30 UTC");
+    }
+    const tokyo = { timeZone: "Asia/Tokyo", digits: true };
+    expect(formatTimestamp(at(0), "date", tokyo)).toBe("2026-11-28");
+    expect(formatTimestamp(at(0), "time", tokyo)).toBe("04:30");
+    expect(formatTimestamp(at(-4 * MINUTE), "relative", tokyo)).toBe(
+      "2026-11-28 04:26",
+    );
+  });
+
+  it("write a range's shared date once", () => {
+    const utc = { timeZone: "UTC", digits: true };
+    expect(formatTimestampRange(at(-HOUR), at(0), "datetime", utc)).toBe(
+      "2026-11-27 18:30 – 19:30",
+    );
+    expect(
+      formatTimestampRange(
+        "2026-11-24T00:00:00Z",
+        "2026-12-01T00:00:00Z",
+        "date",
+        utc,
+      ),
+    ).toBe("2026-11-24 – 2026-11-30");
+    expect(
+      formatTimestampRange(
+        "2026-11-24T00:00:00Z",
+        "2026-11-25T00:00:00Z",
+        "date",
+        utc,
+      ),
+    ).toBe("2026-11-24");
+  });
+});
+
 describe("the spaces ICU writes", () => {
   // A module of its own, so no formatter it builds comes from another test, and the real clock:
   // fake timers hand out formatters whose methods are bound as each is built, past a stub's reach.

@@ -491,7 +491,11 @@ describe("package READMEs", () => {
   };
   /** A number its package keeps to itself, read from the file that declares it (NaN if gone). */
   const unexported = (path: string, name: string) =>
-    Number(new RegExp(`\\bconst ${name} = (\\d+);`).exec(read(path))?.[1]);
+    Number(
+      new RegExp(`\\bconst ${name} = (\\d+(?:\\.\\d+)?);`).exec(
+        read(path),
+      )?.[1],
+    );
 
   it.each(readmes)(
     "%s writes each limit it names as the code holds it",
@@ -556,6 +560,24 @@ describe("package READMEs", () => {
     ],
   ])("%s writes %s as the code holds it", (path, pattern, held) => {
     expect(captured(read(path), pattern).map(amount)).toEqual([held]);
+  });
+
+  it("sizes the charts' bars and cells as the charts do", () => {
+    const page = read("apps/docs/src/content/guidelines/patterns/charts.mdx");
+    const bars = "packages/ui-chart/src/lib/bar-shape.tsx";
+    const heatmap = "packages/ui-chart/src/calendar-heatmap.tsx";
+    expect(
+      captured(page, /A bar is no wider than (\d+)px/).map(Number),
+    ).toEqual([unexported(bars, "BAR_MAX")]);
+    expect(captured(page, /leaves (\d+)px between bars/).map(Number)).toEqual([
+      unexported(bars, "BAR_GAP"),
+    ]);
+    expect(
+      captured(page, /cells run from ([\d.]+)rem to ([\d.]+)rem/).map(Number),
+    ).toEqual([
+      unexported(heatmap, "CELL_MIN_REM"),
+      unexported(heatmap, "CELL_MAX_REM"),
+    ]);
   });
 
   it("sketches the viewer with the limits it defaults to", () => {

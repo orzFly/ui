@@ -9,8 +9,19 @@ import { file, PLAIN_DIFF, SETTINGS_PAIR } from "@orz/fixtures/files.ts";
 import { SAMPLE_PNG } from "@orz/fixtures/hex.ts";
 import requestText from "@orz/fixtures/json/agent-request.json?raw";
 import { SERIES_EML } from "@orz/fixtures/mail.ts";
+import {
+  membersByRole,
+  NOW,
+  signInDays,
+  signInYear,
+} from "@orz/fixtures/series.ts";
+import { TimestampProvider } from "@orz/ui/components/timestamp";
 import { AnsiView } from "@orz/ui-ansi";
 import { AsciinemaPlayer } from "@orz/ui-asciinema";
+import { CalendarHeatmap } from "@orz/ui-chart/calendar-heatmap";
+import { CategoryChart } from "@orz/ui-chart/category-chart";
+import { Sparkline } from "@orz/ui-chart/sparkline";
+import { TimeChart } from "@orz/ui-chart/time-chart";
 import {
   CodeBlock,
   CodeDiffBlock,
@@ -532,6 +543,67 @@ function MermaidCompareBody() {
   );
 }
 
+/** The fixtures count their days at midnight UTC, and from their own now. */
+function FixtureTime({ children }: { children: ReactNode }) {
+  return (
+    <TimestampProvider timeZone="UTC" now={NOW}>
+      {children}
+    </TimestampProvider>
+  );
+}
+
+function TimeChartBody() {
+  return (
+    <FixtureTime>
+      <TimeChart
+        aria-label="Sign-ins a day, last 14 days"
+        className="w-full"
+        data={signInDays}
+        series={[{ key: "signIns", label: "Sign-ins" }]}
+      />
+    </FixtureTime>
+  );
+}
+
+function CategoryChartBody() {
+  return (
+    <CategoryChart
+      aria-label="Members by role"
+      className="w-full"
+      data={membersByRole}
+      category="role"
+      value="members"
+      label="Members"
+    />
+  );
+}
+
+function CalendarHeatmapBody() {
+  return (
+    <FixtureTime>
+      <CalendarHeatmap
+        aria-label="Sign-ins a day, last year"
+        className="w-full"
+        data={signInYear}
+        label="Sign-ins"
+      />
+    </FixtureTime>
+  );
+}
+
+function SparklineBody() {
+  return (
+    <span className="inline-flex items-center gap-2 text-heading-3 font-bold tabular-nums">
+      120
+      <Sparkline
+        aria-label="Sign-ins a day, last 14 days"
+        data={signInDays}
+        value="signIns"
+      />
+    </span>
+  );
+}
+
 /** A tile drawn in the browser alone, edge to edge in its cell. */
 const viewer = (
   title: string,
@@ -549,6 +621,20 @@ export const PACKAGE_TILES: Tile[] = [
   viewer("ui-ansi/Content", "tall", AnsiContentBody),
   viewer("ui-asciinema/AsciinemaPlayer", "big", AsciinemaPlayerBody),
   viewer("ui-asciinema/Content", "tall", AsciinemaContentBody),
+  {
+    title: "ui-chart/CalendarHeatmap",
+    span: "wide",
+    fit: "fill",
+    Body: CalendarHeatmapBody,
+  },
+  { title: "ui-chart/CategoryChart", fit: "fill", Body: CategoryChartBody },
+  { title: "ui-chart/Sparkline", fit: "center", Body: SparklineBody },
+  {
+    title: "ui-chart/TimeChart",
+    span: "wide",
+    fit: "fill",
+    Body: TimeChartBody,
+  },
   viewer("ui-code/PatchView", "big", PatchViewBody, { lends: true }),
   viewer("ui-code/CodeDiffBlock", "big", CodeDiffBlockBody),
   viewer("ui-code/Content", "tall", CodeContentBody),

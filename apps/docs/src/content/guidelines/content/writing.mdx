@@ -219,7 +219,10 @@ it as ending on Sunday. Pass the span as it came, whichever format writes it.
 Do not format a date or a span by hand, with `toLocaleString()` or a format string of your own:
 each one writes a different shape, in a different zone. A place that takes a string, such as a
 chart's labels drawn in SVG or an `aria-label`, takes the same text from `formatTimestamp` and
-`formatTimestampRange`.
+`formatTimestampRange`, given the options `useTimestampOptions()` returns. The string is then
+written as the `Timestamp` beside it: in digits on the server, in the zone a `TimestampProvider`
+names or else UTC, and in the reader's language and zone once hydrated, so the page hydrates with
+no mismatch in any language.
 
 ## On each platform
 
