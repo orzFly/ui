@@ -619,9 +619,13 @@
 /* Selected text, which belongs to no component: one fill and one text colour
    on every surface, so a selection reads the same in a page, a field, a
    menu and an editor. A terminal keeps its own, in @orz/ui-ansi's and
-   @orz/ui-asciinema's styles.css. */
+   @orz/ui-asciinema's styles.css.
+
+   Every element but the root, which holds no text of its own: in Chromium,
+   a root with a ::selection of its own restyles the whole page at the start
+   and the end of every view transition. */
 @layer base {
-  ::selection {
+  :where(:not(:root))::selection {
     background-color: var(--selection);
     color: var(--selection-foreground);
   }
