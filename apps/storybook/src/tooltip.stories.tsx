@@ -6,6 +6,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { ArchiveIcon, FolderInputIcon, TrashIcon } from "lucide-react";
 import { fn } from "storybook/test";
 
 /** `TooltipProvider` wraps the app once; the decorator stands in for it. */
@@ -35,6 +36,35 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
+
+/** Once one has opened, the next one's opens at once, without the delay. */
+export const Neighbours: Story = {
+  render: (args) => (
+    <div className="flex gap-1">
+      {(
+        [
+          { name: "Archive", Icon: ArchiveIcon },
+          { name: "Move to project", Icon: FolderInputIcon },
+          { name: "Delete", Icon: TrashIcon },
+        ] as const
+      ).map(({ name, Icon }) => (
+        <Tooltip {...args} key={name}>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={name}>
+              <Icon />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{name}</TooltipContent>
+        </Tooltip>
+      ))}
+    </div>
+  ),
+};
+
+/** The content takes the pointer, and stays open while the pointer crosses to it. */
+export const HoverableContent: Story = {
+  args: { disableHoverableContent: false },
+};
 
 export const Sides: Story = {
   render: (args) => (

@@ -116,6 +116,15 @@
   }
 }
 
+/* A tooltip takes no pointer, unless its content is meant to be reached
+   (tooltip.tsx). The wrapper Radix places it in is as large as it is, and
+   would catch the click meant for the button the tooltip is drawn over. */
+[data-radix-popper-content-wrapper]:has(
+  > [data-slot="tooltip-content"]:not([data-hoverable])
+) {
+  pointer-events: none;
+}
+
 /* A menu opened as a sheet on a phone (menu-sheet/classes.ts): the wrapper
    Radix places a menu, a popover or a select in, pinned to the bottom edge
    over the inline position floating-ui writes on it, above the on-screen

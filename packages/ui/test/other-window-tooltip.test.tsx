@@ -106,9 +106,36 @@ describe.each([
   });
 });
 
-describe("a tooltip on this page (UI-475)", () => {
-  it("still waits for the pointer on its way to the content", async () => {
-    const { container } = renderThere(document, <Parts />);
+describe("a provider whose content the pointer may reach (UI-475, UI-518)", () => {
+  function Hoverable() {
+    return (
+      <TooltipProvider disableHoverableContent={false}>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button type="button">Plain</button>
+          </TooltipTrigger>
+          <TooltipContent>A plain tooltip</TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
+    );
+  }
+
+  it("still has a tooltip in another window close as the pointer leaves its trigger", async () => {
+    const other = openWindow();
+    renderThere(other, <Hoverable />);
+    const plain = named(other, "Plain");
+    act(() => {
+      hover(plain);
+    });
+    await waitFor(() => expect(shown(other)).toEqual(["A plain tooltip"]));
+    act(() => {
+      leave(plain);
+    });
+    await waitFor(() => expect(shown(other)).toEqual([]));
+  });
+
+  it("has one on this page wait for the pointer on its way to the content", async () => {
+    const { container } = renderThere(document, <Hoverable />);
     const plain = named(document, "Plain");
     act(() => {
       hover(plain);

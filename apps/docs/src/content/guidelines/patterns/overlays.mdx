@@ -21,6 +21,7 @@ export const meta = {
 };
 
 import { TITLE_KEEP_CHARS } from "@orz/ui/components/toolbar";
+import { TOOLTIP_DELAY_MS } from "@orz/ui/components/tooltip";
 import { MD_UP } from "@orz/ui/hooks/use-media-query";
 import { ActionInHoverCard } from "../../../examples/overlays/action-in-hover-card.tsx";
 import { InfoDialog } from "../../../examples/overlays/info-dialog.tsx";
@@ -209,6 +210,12 @@ pointer's reach, and leaves the main window alone.
   no room; nothing needs placing by hand.
 - A HoverCard opens after a short hover and stays open while the pointer is over the card, so its
   links can be clicked.
+- A Tooltip opens after {TOOLTIP_DELAY_MS}ms of hover and closes as the pointer leaves its
+  trigger. The pointer goes through it to whatever it is drawn over, so a tooltip never stands in
+  the way of the button beside its own; nothing in one can be clicked. What should be goes in a
+  HoverCard or a Popover. A tooltip the pointer must be able to rest on, to select its words, say,
+  takes `disableHoverableContent={false}`: it then catches the pointer as any overlay does, and
+  stays open while the pointer crosses to it.
 - Menus are fully keyboard-driven: arrows move, Enter picks, typing a letter jumps to an item. In a
   submenu with a filter box, typing filters it instead.
 - A menu people pick from, a `DropdownMenu` of radio or check items and a `FilterMenu` alike, opens

@@ -59,6 +59,7 @@ import {
   ToolbarSpacer,
   useToolbarItem,
 } from "../src/components/toolbar.tsx";
+import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -1447,8 +1448,10 @@ describe("FilterMenu with a ToolbarButton for its trigger", () => {
     expect(button("Labels").closest("[data-overflowed]")).toBeNull();
     expect(trigger()).toBeNull();
     fireEvent.pointerMove(button("Labels"), { pointerType: "mouse" });
-    // The provider opens its first tooltip a task later, delayed by 0.
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    // The provider opens its first tooltip after its delay.
+    await act(
+      () => new Promise((resolve) => setTimeout(resolve, TOOLTIP_DELAY_MS)),
+    );
     expect(
       [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
         (tooltip) => tooltip.firstChild?.textContent,
@@ -1541,7 +1544,9 @@ describe("FilterMenu with a ToolbarMenuButton for its trigger", () => {
     expect(assignee.lastElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(assignee.closest("[data-overflowed]")).toBeNull();
     fireEvent.pointerMove(assignee, { pointerType: "mouse" });
-    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    await act(
+      () => new Promise((resolve) => setTimeout(resolve, TOOLTIP_DELAY_MS)),
+    );
     expect(
       [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
         (tooltip) => tooltip.firstChild?.textContent,

@@ -21,6 +21,10 @@ export const meta = {
   ],
 };
 
+import {
+  TOOLTIP_DELAY_MS,
+  TOOLTIP_SKIP_DELAY_MS,
+} from "@orz/ui/components/tooltip";
 import { EditorSettings } from "../../../examples/desktop-and-pointer/editor-settings.tsx";
 import { HoverOnlyRowActions } from "../../../examples/desktop-and-pointer/hover-only-row-actions.tsx";
 import { KeyWithoutButton } from "../../../examples/desktop-and-pointer/key-without-button.tsx";
@@ -47,7 +51,10 @@ Hover tells a person what they are about to press; it never holds the only way t
   pointer can hover (`@media (hover: hover)`), so a style you add with it does not stick after a
   tap on a phone.
 - A `Tooltip` names an icon button, and repeats the `aria-label` the button already has. It opens
-  on hover and on keyboard focus; on touch it does not open at all.
+  once the pointer has rested on the button for {TOOLTIP_DELAY_MS}ms, so a pointer on its way
+  elsewhere opens none. The next button's opens at once while one is open, or within
+  {TOOLTIP_SKIP_DELAY_MS}ms of one closing, so a pointer sliding along a toolbar reads each name
+  without waiting. Keyboard focus opens it at once; on touch it does not open at all.
 - A `HoverCard` previews what a link points to. Whatever it shows is also on the page the link
   opens.
 - Actions do not wait for hover to appear. A row's secondary actions sit behind a visible `⋯`
