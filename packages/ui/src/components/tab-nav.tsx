@@ -26,7 +26,8 @@ import { ownText, ownWords } from "./tab-nav/words.tsx";
 /**
  * A row of links to an app's sections, drawn as a line of tabs: the current one is underlined
  * on the row's rule. Laid flush against the bottom of a ruled header, its rule lands on the
- * header's. Name it with `aria-label`, as any `nav`.
+ * header's; on a `Masthead`, which has no rule, it keeps inside the bar. Name it with
+ * `aria-label`, as any `nav`.
  *
  * What does not fit goes into a ⋯ at the row's end, from the last link back. The current one
  * stays, cutting its words short down to two letters and an ellipsis, and goes last, when not
@@ -88,6 +89,10 @@ function TabNav({
             // filling it. Nothing transitions in the frame a new layout is
             // drawn in (`OverflowStore`'s `markRelayout`).
             "relative -mb-px flex items-stretch self-stretch border-b touch:min-h-touch data-relayout:**:transition-none",
+            // A masthead has no rule for its rule to lie on, and the pixel
+            // it reached past the bar's foot, drawn in no colour, would take
+            // the clicks meant for the page under the bar.
+            "in-data-[slot=masthead]:mb-0 in-data-[slot=masthead]:border-b-0",
             measured
               ? // As wide as its links, down to its least; a parent sized
                 // by its content reads the full width.

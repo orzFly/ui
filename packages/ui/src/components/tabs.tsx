@@ -270,6 +270,10 @@ function TabsList({
                     // A line lays its rule on the rule of the bar it stands
                     // in; a pane's is the only rule there, its panel under it.
                     pane ? "shrink-0" : "-mb-px",
+                    // A masthead has no rule to lay it on, and the pixel it
+                    // reached past the bar's foot, drawn in no colour, would
+                    // take the clicks meant for the page under the bar.
+                    "in-data-[slot=masthead]:mb-0 in-data-[slot=masthead]:border-b-0",
                   ),
               pane
                 ? // The pane's row, which its tabs fold against; before it is
@@ -363,8 +367,10 @@ const TAB =
   "relative -mb-px inline-flex min-h-control shrink-0 items-center justify-center gap-1.5 rounded-item px-3 text-ui font-medium whitespace-nowrap transition-colors outline-none hover:text-foreground focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 data-current:text-foreground touch:hit-area touch:min-w-touch";
 
 // A line's current tab has nothing to join, so it is underlined: on its
-// bar's rule, or under its words on a masthead, which has no rule.
-const LINE_TAB = "data-current:tab-line-cue data-current:tab-word-cue";
+// bar's rule, or under its words on a masthead, which has no rule for a tab
+// to reach over, and which it keeps inside.
+const LINE_TAB =
+  "data-current:tab-line-cue data-current:tab-word-cue in-data-[slot=masthead]:mb-0";
 
 // The tabs are words on the band, the frame's bar. The current one is cut out
 // of it: the frame's ground, which is its card, edged in the frame's
