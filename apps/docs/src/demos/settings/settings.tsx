@@ -180,11 +180,11 @@ export function Settings() {
 
   return (
     <Pane
-      purpose="app"
+      variant="app"
       className="h-full overflow-y-auto md:grid md:grid-cols-[14rem_1fr] md:overflow-hidden"
     >
       <Pane
-        purpose="sidebar"
+        variant="sidebar"
         edge={{ md: "end" }}
         className={cn(
           "flex flex-col p-2 max-md:min-h-full md:min-h-0 md:p-3",
@@ -200,7 +200,7 @@ export function Settings() {
           </nav>
         </div>
       </Pane>
-      <Pane purpose="panel" asChild>
+      <Pane variant="panel" asChild>
         <section
           aria-labelledby="settings-section-title"
           className={cn(

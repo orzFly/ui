@@ -89,7 +89,7 @@ export function NoteList({
   return (
     <>
       <Pane
-        purpose="panel"
+        variant="panel"
         edge="bottom"
         className="grid shrink-0 gap-2 p-2 touch:pt-hit-sm"
       >
@@ -122,7 +122,7 @@ export function NoteList({
           </fieldset>
         )}
       </Pane>
-      <List purpose="listbox" className="flex min-h-0 flex-1 flex-col">
+      <List variant="listbox" className="flex min-h-0 flex-1 flex-col">
         <div className="min-h-0 flex-1 overflow-y-auto p-2">
           {notes.length === 0 ? (
             filtered ? (

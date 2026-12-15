@@ -80,7 +80,7 @@ export function SettingsSheet({
             <GroupHeading asChild>
               <Heading offset={1}>Promotion order</Heading>
             </GroupHeading>
-            <List purpose="collection" framed>
+            <List variant="collection" framed>
               <Reorder
                 items={[...order]}
                 onMove={(move) => onOrder(moveItem([...order], move))}
@@ -113,12 +113,12 @@ export function SettingsSheet({
             <GroupHeading asChild>
               <Heading offset={1}>Alerts</Heading>
             </GroupHeading>
-            <Field purpose="setting" label="A release fails" className="py-2">
+            <Field variant="setting" label="A release fails" className="py-2">
               <Switch defaultChecked />
             </Field>
             <Separator />
             <Field
-              purpose="setting"
+              variant="setting"
               label="A gate is close to breaking"
               info="When a metric in a release's gate comes within a tenth of its limit."
               className="py-2"
@@ -127,7 +127,7 @@ export function SettingsSheet({
             </Field>
             <Separator />
             <Field
-              purpose="setting"
+              variant="setting"
               label="Every step of every release"
               className="py-2"
             >
@@ -155,7 +155,7 @@ export function SettingsSheet({
             <GroupHeading asChild>
               <Heading offset={1}>Look</Heading>
             </GroupHeading>
-            <Field purpose="setting" label="Theme">
+            <Field variant="setting" label="Theme">
               {(control) => (
                 <ClientOnly
                   fallback={

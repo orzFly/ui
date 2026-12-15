@@ -39,7 +39,7 @@ export function ModuleRegion() {
         {FIGURES.map((figure) => (
           <Card key={figure.label} size="sm">
             <CardContent>
-              <DescriptionList purpose="figures">
+              <DescriptionList variant="figures">
                 <DescriptionItem term={figure.label}>
                   {figure.value}
                 </DescriptionItem>

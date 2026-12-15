@@ -345,7 +345,7 @@ const CHANNELS: Record<string, { name: string; detail: string }> = {
 function ReorderBody() {
   const [items, setItems] = useState(Object.keys(CHANNELS));
   return (
-    <List purpose="collection">
+    <List variant="collection">
       <Reorder
         items={items}
         onMove={(move) => setItems((xs) => moveItem(xs, move))}
@@ -427,7 +427,7 @@ const QUOTED =
 function Quotable() {
   const region = useSelectionRegion("alice");
   return (
-    <Pane purpose="document" asChild>
+    <Pane variant="document" asChild>
       <p ref={region} className="text-ui">
         {QUOTED}
       </p>

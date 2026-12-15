@@ -32,9 +32,9 @@ export function AppFrame() {
   const [section, setSection] = useState("Mail");
   const [place, setPlace] = useState("Inbox");
   return (
-    <Pane purpose="app" className="flex h-80 flex-col">
+    <Pane variant="app" className="flex h-80 flex-col">
       <Pane
-        purpose="banner"
+        variant="banner"
         edge="bottom"
         asChild
         className="flex h-11 shrink-0 items-stretch gap-4 px-3"
@@ -63,7 +63,7 @@ export function AppFrame() {
       </Pane>
       <div className="flex min-h-0 flex-1">
         <Pane
-          purpose="sidebar"
+          variant="sidebar"
           edge="end"
           className="flex w-48 shrink-0 flex-col"
         >
@@ -114,7 +114,7 @@ export function AppFrame() {
             </nav>
           </div>
         </Pane>
-        <Pane purpose="document" className="min-w-0 flex-1">
+        <Pane variant="document" className="min-w-0 flex-1">
           <p className="p-4 text-muted-foreground text-ui">
             {section} · {place}
           </p>

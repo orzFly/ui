@@ -242,7 +242,7 @@ export const Container: Story = {
     }, [frame]);
     return (
       <>
-        <Pane purpose="window" asChild>
+        <Pane variant="window" asChild>
           <iframe
             title="Another window"
             srcDoc="<!doctype html><title>Another window</title>"

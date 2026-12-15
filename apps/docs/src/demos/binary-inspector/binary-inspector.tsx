@@ -334,10 +334,10 @@ export function BinaryInspector() {
   }
 
   return (
-    <FileDrop asChild purpose="pane" onFile={openFile}>
+    <FileDrop asChild variant="pane" onFile={openFile}>
       <div className="flex h-full flex-col">
         <div className="flex min-h-0 flex-1">
-          <Pane purpose="sidebar" edge="end" asChild>
+          <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label="File and structure"
               className="hidden w-64 shrink-0 flex-col md:flex"
@@ -352,7 +352,7 @@ export function BinaryInspector() {
                 </InfoPopover>
               </div>
               <Pane
-                purpose="panel"
+                variant="panel"
                 edge="bottom"
                 className="grid gap-2 px-3 pt-1 pb-3"
               >
@@ -377,13 +377,13 @@ export function BinaryInspector() {
               </div>
             </aside>
           </Pane>
-          <Pane purpose="panel" asChild>
+          <Pane variant="panel" asChild>
             <section
               aria-label="Bytes"
               className="flex min-w-0 flex-1 flex-col"
             >
               <Pane
-                purpose="panel"
+                variant="panel"
                 edge="bottom"
                 className="grid gap-2 p-2 md:hidden"
               >
@@ -400,7 +400,7 @@ export function BinaryInspector() {
               <div className="flex min-h-0 flex-1 p-2 md:p-3">{body}</div>
             </section>
           </Pane>
-          <Pane purpose="panel" edge="start" asChild>
+          <Pane variant="panel" edge="start" asChild>
             <aside
               aria-label="Inspector"
               className="hidden w-72 shrink-0 overflow-y-auto p-3 lg:block"

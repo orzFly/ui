@@ -100,7 +100,7 @@ export function FeedbackKinds() {
             }}
           />
         )}
-        <List purpose="collection">
+        <List variant="collection">
           <ul className="text-ui">
             {CI_RUN.jobs.map((job) => (
               <ListItem key={job.id} asChild>

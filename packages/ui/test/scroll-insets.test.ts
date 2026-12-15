@@ -369,11 +369,11 @@ describe("useScrollInsets (T-299)", () => {
 });
 
 describe("useScrollInsets in a frame round the window (UI-515)", () => {
-  /** A `Pane purpose="viewport"`, its foot `--viewport-gap` tall as at md. */
+  /** A `Pane variant="viewport"`, its foot `--viewport-gap` tall as at md. */
   const frame = () => {
     const pane = document.createElement("div");
     pane.dataset.slot = "pane";
-    pane.dataset.purpose = "viewport";
+    pane.dataset.variant = "viewport";
     pane.style.paddingBottom = "8px";
     document.body.append(pane);
     return pane;
@@ -398,7 +398,7 @@ describe("useScrollInsets in a frame round the window (UI-515)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    for (const pane of document.querySelectorAll("[data-purpose=viewport]")) {
+    for (const pane of document.querySelectorAll("[data-variant=viewport]")) {
       pane.remove();
     }
   });

@@ -124,12 +124,12 @@ describe("typography", () => {
   it("sets a figure in the prose scale's third heading, bold and in tabular figures", () => {
     const value = classOf(
       "description-list.tsx",
-      "group-data-[purpose=figures]/dl:text-heading-3",
+      "group-data-[variant=figures]/dl:text-heading-3",
     ).split(" ");
     expect(value).toEqual(
       expect.arrayContaining(
         ["text-heading-3", "font-bold", "tabular-nums"].map(
-          (utility) => `group-data-[purpose=figures]/dl:${utility}`,
+          (utility) => `group-data-[variant=figures]/dl:${utility}`,
         ),
       ),
     );
@@ -138,7 +138,7 @@ describe("typography", () => {
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      'A figure read at a glance, a `DescriptionList` with `purpose="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
+      'A figure read at a glance, a `DescriptionList` with `variant="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
     );
   });
 

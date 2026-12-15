@@ -223,8 +223,8 @@ export function SupportQueue() {
       : column,
   );
   return (
-    <Pane purpose="app" className="flex h-96 overflow-hidden">
-      <Pane purpose="panel" className="flex min-w-0 flex-1 flex-col">
+    <Pane variant="app" className="flex h-96 overflow-hidden">
+      <Pane variant="panel" className="flex min-w-0 flex-1 flex-col">
         <Board
           aria-label="Tickets"
           className="flex-1"

@@ -231,7 +231,7 @@ describe("parts that space themselves on touch", () => {
 
   it("a vertical ListItem that is a button or a link is the touch spacing tall", () => {
     render(
-      <List purpose="collection">
+      <List variant="collection">
         <ListItem asChild>
           <button type="button">Inbox</button>
         </ListItem>
@@ -245,12 +245,12 @@ describe("parts that space themselves on touch", () => {
   it("a vertical ListItem that holds a control is a hit area tall; a horizontal one is not", () => {
     render(
       <>
-        <List purpose="collection">
+        <List variant="collection">
           <ListItem data-testid="row">
             <Button size="icon-xs" aria-label="More" />
           </ListItem>
         </List>
-        <List purpose="collection" orientation="horizontal">
+        <List variant="collection" orientation="horizontal">
           <ListItem data-testid="column" />
         </List>
       </>,
@@ -419,8 +419,8 @@ describe("room on touch", () => {
   it("makes a Pane toolbar or titlebar the touch spacing tall", () => {
     const { container } = render(
       <>
-        <Pane purpose="toolbar" data-testid="toolbar" />
-        <Pane purpose="titlebar" data-testid="titlebar" />
+        <Pane variant="toolbar" data-testid="toolbar" />
+        <Pane variant="titlebar" data-testid="titlebar" />
       </>,
     );
     const toolbar = container.querySelector("[data-testid=toolbar]") as Element;

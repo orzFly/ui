@@ -251,7 +251,7 @@ export const TokenList: Story = {
     // One lock for every row, as a theme editor would keep it.
     const [locked, setLocked] = useState(false);
     return (
-      <List purpose="collection" className="w-96">
+      <List variant="collection" className="w-96">
         <ul>
           {TOKENS.map(([name, original, pair]) => (
             <ListItem key={name} asChild>

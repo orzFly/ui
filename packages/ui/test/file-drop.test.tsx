@@ -499,7 +499,7 @@ describe("FileDrop: disabled", () => {
 describe("FileDrop: asChild", () => {
   it("puts the zone on the child, which keeps its own role", () => {
     render(
-      <FileDrop asChild purpose="pane" onFile={() => {}} className="h-full">
+      <FileDrop asChild variant="pane" onFile={() => {}} className="h-full">
         <main className="flex">
           <FileDropTrigger>Open file…</FileDropTrigger>
         </main>
@@ -507,7 +507,7 @@ describe("FileDrop: asChild", () => {
     );
     const main = screen.getByRole("main");
     expect(main.getAttribute("data-slot")).toBe("file-drop");
-    expect(main.getAttribute("data-purpose")).toBe("pane");
+    expect(main.getAttribute("data-variant")).toBe("pane");
     expect(main.hasAttribute("role")).toBe(false);
     expect(main.className).toContain("relative isolate");
     expect(main.className).toContain("h-full");

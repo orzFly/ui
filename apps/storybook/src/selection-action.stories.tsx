@@ -95,10 +95,10 @@ function Document({ file }: { file: File }) {
   const region = useSelectionRegion(file);
   return (
     <>
-      <Pane ref={bar} purpose="banner" edge="bottom" className="sticky top-0 z-30">
+      <Pane ref={bar} variant="banner" edge="bottom" className="sticky top-0 z-30">
         {file.name}
       </Pane>
-      <Pane purpose="document" asChild>
+      <Pane variant="document" asChild>
         <div ref={region}>{file.body}</div>
       </Pane>
       <SelectionAction<File>>
@@ -116,7 +116,7 @@ function Document({ file }: { file: File }) {
 const IN_SCROLL_BOX = `function Comment({ comment }: { comment: Comment }) {
   const region = useSelectionRegion(comment);
   return (
-    <Pane purpose="document" asChild>
+    <Pane variant="document" asChild>
       <div className="h-48">
         {/* A selection scrolled out of this box takes the action along, out of sight. */}
         <div ref={region} className="h-full overflow-auto">
@@ -199,7 +199,7 @@ export const Usage: Story = {
                 </ToolbarItemText>
               </ToolbarItem>
             </FrameBar>
-            <Pane purpose="document" asChild>
+            <Pane variant="document" asChild>
               <p ref={region} className="p-3 text-ui">
                 {BODY}
               </p>
@@ -252,7 +252,7 @@ export const Overflow: Story = {
                 </ToolbarItemText>
               </ToolbarItem>
             </FrameBar>
-            <Pane purpose="document" asChild>
+            <Pane variant="document" asChild>
               <div ref={region} className="grid gap-3 p-3 text-ui">
                 <p>{BODY}</p>
                 <CodeBlock filename="retry.ts" contents={CODE} />
@@ -308,7 +308,7 @@ export const InShadowRoot: Story = {
                 </ToolbarItemText>
               </ToolbarItem>
             </FrameBar>
-            <Pane purpose="document" asChild>
+            <Pane variant="document" asChild>
               <div ref={region} className="grid gap-3 p-3 text-ui">
                 <p>{BODY}</p>
                 <CodeBlock filename="retry.ts" contents={CODE} />
@@ -360,13 +360,13 @@ export const UnderStickyBar: Story = {
       <div className="pb-[100vh]">
         <Pane
           ref={bar}
-          purpose="banner"
+          variant="banner"
           edge="bottom"
           className="sticky top-0 z-30 flex items-center px-3 py-2"
         >
           <span className="font-medium">retry.md</span>
         </Pane>
-        <Pane purpose="document" asChild>
+        <Pane variant="document" asChild>
           <div ref={region} className="grid gap-3 p-3 text-ui">
             {PARAGRAPHS.map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
@@ -409,7 +409,7 @@ export const InScrollBox: Story = {
                 </ToolbarItemText>
               </ToolbarItem>
             </FrameBar>
-            <Pane purpose="document" asChild>
+            <Pane variant="document" asChild>
               <div className="h-48">
                 <div
                   ref={region}

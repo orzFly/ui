@@ -88,7 +88,7 @@ function ReadingPage({
         )}
       >
         <Pane
-          purpose="document"
+          variant="document"
           className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0"
         >
           {sticky}
@@ -220,7 +220,7 @@ export function App() {
   }
   return (
     <Pane
-      purpose="viewport"
+      variant="viewport"
       className="flex min-h-dvh flex-col text-prose [--viewport-top:var(--site-header)]"
     >
       <SiteHeader section={section} />

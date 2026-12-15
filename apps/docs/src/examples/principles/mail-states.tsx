@@ -64,7 +64,7 @@ export function MailStates() {
         />
       </TabsContent>
       <TabsContent value="loaded" className="min-h-36 p-2">
-        <List purpose="listbox">
+        <List variant="listbox">
           <ul aria-label="Drafts">
             {DRAFTS.map((draft) => (
               <ListItem key={draft.id} asChild>

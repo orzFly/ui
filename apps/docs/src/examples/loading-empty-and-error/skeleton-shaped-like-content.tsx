@@ -7,8 +7,8 @@ import { Skeleton } from "@orz/ui/components/skeleton";
 export function SkeletonShapedLikeContent() {
   return (
     <Frame asChild>
-      <Pane purpose="app" className="grid grid-cols-[6rem_1fr]">
-        <Pane purpose="sidebar" edge="end" className="min-w-0 p-2">
+      <Pane variant="app" className="grid grid-cols-[6rem_1fr]">
+        <Pane variant="sidebar" edge="end" className="min-w-0 p-2">
           <nav aria-label="Folders">
             <NavList>
               {NOTE_FOLDERS.map((folder) => (
@@ -23,7 +23,7 @@ export function SkeletonShapedLikeContent() {
             </NavList>
           </nav>
         </Pane>
-        <Pane purpose="document" className="min-w-0">
+        <Pane variant="document" className="min-w-0">
           <ul
             aria-label="Loading notes"
             className="grid content-start gap-3 p-3"

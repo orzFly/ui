@@ -84,7 +84,7 @@ export function ControlsCompared() {
       </div>
       <div className="grid grid-cols-1 content-start gap-3">
         <Pane
-          purpose="toolbar"
+          variant="toolbar"
           className="flex min-h-control-sm items-center gap-2 px-2"
         >
           <Checkbox
@@ -106,7 +106,7 @@ export function ControlsCompared() {
             </Button>
           )}
         </Pane>
-        <List purpose="listbox">
+        <List variant="listbox">
           {threads.length > 0 ? (
             <ul>
               {threads.map(({ id, subject }) => (

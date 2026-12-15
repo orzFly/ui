@@ -100,13 +100,13 @@ export function HomeWindow({
       // Its root paints its theme's ground, square behind the window's rounded corners.
       className={cn("max-xl:hidden bg-transparent", className)}
     >
-      <Pane purpose="window" asChild>
+      <Pane variant="window" asChild>
         <section
           ref={frame}
           aria-labelledby={titleId}
           className="flex h-full min-h-0 flex-col overflow-hidden"
         >
-          <Pane purpose="titlebar" asChild>
+          <Pane variant="titlebar" asChild>
             <header className="flex shrink-0 items-center gap-2 py-1 pr-1 pl-3">
               <h2
                 id={titleId}

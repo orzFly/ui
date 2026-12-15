@@ -197,8 +197,8 @@ export function Notes() {
           state={viewer.state}
           onStateChange={viewer.onStateChange}
         >
-          <Pane purpose="app" className="flex h-full overflow-hidden">
-            <Pane purpose="panel" edge={{ md: "end" }} asChild>
+          <Pane variant="app" className="flex h-full overflow-hidden">
+            <Pane variant="panel" edge={{ md: "end" }} asChild>
               <nav
                 aria-label="Notebook"
                 className={cn(
@@ -230,7 +230,7 @@ export function Notes() {
               </nav>
             </Pane>
             {note && (
-              <Pane purpose="panel" asChild>
+              <Pane variant="panel" asChild>
                 <article
                   aria-labelledby="note-title"
                   className={cn(
@@ -330,7 +330,7 @@ export function Notes() {
                   </header>
                   <div className="flex min-h-0 flex-1">
                     <Pane
-                      purpose="panel"
+                      variant="panel"
                       edge={mode === "split" ? { lg: "end" } : "none"}
                       asChild
                     >
@@ -350,12 +350,12 @@ export function Notes() {
                           autoFocus={fresh === note.id}
                           onChange={(body) => edit(note.id, body)}
                           extensions={extensions}
-                          purpose="document"
+                          variant="document"
                           className="h-full min-h-0 px-2 py-2 md:px-3"
                         />
                       </section>
                     </Pane>
-                    <Pane purpose="document" asChild>
+                    <Pane variant="document" asChild>
                       <section
                         aria-label="Preview"
                         className={cn(
@@ -382,7 +382,7 @@ export function Notes() {
                       </section>
                     </Pane>
                   </div>
-                  <Pane purpose="statusbar" asChild>
+                  <Pane variant="statusbar" asChild>
                     <footer className="shrink-0 px-4 py-1.5">
                       {wordCount(note.body)} words · Kept in this tab only
                     </footer>

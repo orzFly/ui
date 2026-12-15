@@ -12,15 +12,15 @@ const classes = (props: ComponentProps<typeof Pane>) => {
 
 describe("Pane", () => {
   it("rules off the edge it is given", () => {
-    expect(classes({ purpose: "toolbar", edge: "bottom" })).toContain(
+    expect(classes({ variant: "toolbar", edge: "bottom" })).toContain(
       "border-b",
     );
-    expect(classes({ purpose: "panel" }).join(" ")).not.toMatch(/border/);
+    expect(classes({ variant: "panel" }).join(" ")).not.toMatch(/border/);
   });
 
   it("moves its edge from one breakpoint up, taking the earlier one away", () => {
     const got = classes({
-      purpose: "panel",
+      variant: "panel",
       edge: { initial: "bottom", md: "end" },
     });
     expect(got).toEqual(
@@ -29,21 +29,21 @@ describe("Pane", () => {
   });
 
   it("draws no edge below the first breakpoint it is given at", () => {
-    const got = classes({ purpose: "panel", edge: { md: "end" } });
+    const got = classes({ variant: "panel", edge: { md: "end" } });
     expect(got).toContain("md:border-e");
     expect(got).not.toContain("border-e");
   });
 
   it("fills a sidebar only where it stands beside the rest", () => {
     const stacked = classes({
-      purpose: "sidebar",
+      variant: "sidebar",
       edge: { initial: "bottom", md: "end" },
     });
     expect(stacked).toContain("md:bg-sidebar");
     expect(stacked).not.toContain("bg-sidebar");
-    expect(classes({ purpose: "sidebar" })).not.toContain("bg-sidebar");
+    expect(classes({ variant: "sidebar" })).not.toContain("bg-sidebar");
     expect(
-      classes({ purpose: "sidebar", edge: { initial: "end", lg: "top" } }),
+      classes({ variant: "sidebar", edge: { initial: "end", lg: "top" } }),
     ).toEqual(
       expect.arrayContaining([
         "bg-sidebar",
@@ -55,7 +55,7 @@ describe("Pane", () => {
 
   it("hands a filled sidebar's state fill to what it holds, and the page's back where it stops", () => {
     const filled = classes({
-      purpose: "sidebar",
+      variant: "sidebar",
       edge: { initial: "bottom", md: "end", xl: "top" },
     });
     expect(filled).toEqual(
@@ -71,7 +71,7 @@ describe("Pane", () => {
 
   it("hands a filled sidebar's fill to a tree as the ground its pins paint", () => {
     const filled = classes({
-      purpose: "sidebar",
+      variant: "sidebar",
       edge: { initial: "bottom", md: "end", xl: "top" },
     });
     expect(filled).toEqual(
@@ -83,11 +83,11 @@ describe("Pane", () => {
   });
 
   it("frames only a window, dropping the frame on the edge it is docked against", () => {
-    expect(classes({ purpose: "window" })).toEqual(
+    expect(classes({ variant: "window" })).toEqual(
       expect.arrayContaining(["rounded-overlay", "border"]),
     );
     expect(
-      classes({ purpose: "window", docked: { initial: "fill", md: "bottom" } }),
+      classes({ variant: "window", docked: { initial: "fill", md: "bottom" } }),
     ).toEqual(
       expect.arrayContaining([
         "rounded-none",
@@ -97,25 +97,25 @@ describe("Pane", () => {
       ]),
     );
     expect(
-      classes({ purpose: "panel", docked: "bottom" }).join(" "),
+      classes({ variant: "panel", docked: "bottom" }).join(" "),
     ).not.toMatch(/rounded|border/);
   });
 
   it("hands a window's fill down as the ground", () => {
-    expect(classes({ purpose: "window" })).toContain(
+    expect(classes({ variant: "window" })).toContain(
       "[--background:var(--popover)]",
     );
-    expect(classes({ purpose: "panel" }).join(" ")).not.toMatch(/--background/);
+    expect(classes({ variant: "panel" }).join(" ")).not.toMatch(/--background/);
   });
 });
 
 describe("Pane as a viewport (UI-380)", () => {
   // A banner that is a viewport's child, not any banner inside one: an app's
   // own banner in a page the viewport frames stays the page's.
-  const IN_VIEWPORT = "[:where([data-purpose=viewport])>&]:";
+  const IN_VIEWPORT = "[:where([data-variant=viewport])>&]:";
 
   it("leaves the frame's width at the window's sides and foot, and draws the frame fixed over the page, under the banner", () => {
-    const got = classes({ purpose: "viewport" });
+    const got = classes({ variant: "viewport" });
     expect(got).toEqual(
       expect.arrayContaining([
         "px-(--viewport-gap)",
@@ -150,7 +150,7 @@ describe("Pane as a viewport (UI-380)", () => {
     const top = `top_${banner?.replace(" ", "_")}`;
     const SETTLING =
       "motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:";
-    const got = classes({ purpose: "viewport" });
+    const got = classes({ variant: "viewport" });
     expect(got.filter((each) => each.includes("data-header-settling"))).toEqual(
       [
         // Its fade as the colours change goes on as it was.
@@ -168,7 +168,7 @@ describe("Pane as a viewport (UI-380)", () => {
   });
 
   it("draws a banner as the frame's top only where it is a viewport's child", () => {
-    const banner = classes({ purpose: "banner" });
+    const banner = classes({ variant: "banner" });
     expect(banner).toEqual(
       expect.arrayContaining([
         `${IN_VIEWPORT}bg-viewport`,
@@ -197,7 +197,7 @@ describe("Pane as a viewport (UI-380)", () => {
       .replace(/\s+/g, " ")
       .replace(/\( /g, "(")
       .replace(/ \)/g, ")");
-    const BANNER = '[data-purpose="viewport"] > [data-purpose="banner"]';
+    const BANNER = '[data-variant="viewport"] > [data-variant="banner"]';
     expect(theme).toContain(
       `${BANNER} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
     );

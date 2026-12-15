@@ -336,7 +336,7 @@ export function PageSample() {
 export function Header({ children }: { children?: ReactNode }) {
   return (
     <Pane
-      purpose="banner"
+      variant="banner"
       edge="bottom"
       asChild
       className="flex items-center justify-between pb-2"

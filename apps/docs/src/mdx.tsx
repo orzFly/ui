@@ -131,7 +131,7 @@ function CodeFrame({
 function ProseTable(props: ComponentProps<"table">) {
   return (
     <div className="my-5">
-      <Table purpose="prose" {...props} />
+      <Table variant="prose" {...props} />
     </div>
   );
 }

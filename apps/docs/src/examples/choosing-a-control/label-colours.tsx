@@ -26,7 +26,7 @@ export function LabelColours() {
     ),
   );
   return (
-    <List purpose="collection" className="max-w-xs">
+    <List variant="collection" className="max-w-xs">
       <ul>
         {TASK_LABELS.map((label) => (
           <ListItem key={label} asChild>

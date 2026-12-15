@@ -23,14 +23,14 @@ import {
  * only the one under the pointer; `collection` holds things the user keeps,
  * each row carrying its own actions, and marks none. Places to go are a
  * `NavList` or a `TabNav`.
- * The purpose says nothing to a screen reader: the markup inside says that.
+ * The variant says nothing to a screen reader: the markup inside says that.
  */
-type ListPurpose = "listbox" | "menu" | "collection";
+type ListVariant = "listbox" | "menu" | "collection";
 
 const ListContext = React.createContext<{
-  purpose: ListPurpose;
+  variant: ListVariant;
   orientation: "vertical" | "horizontal";
-}>({ purpose: "listbox", orientation: "vertical" });
+}>({ variant: "listbox", orientation: "vertical" });
 
 // A framed list clips its rows' fills to its corners.
 const FRAMED = "overflow-hidden rounded-frame border";
@@ -44,7 +44,7 @@ const FRAMED = "overflow-hidden rounded-frame border";
 // A collection's rows are parted by a rule.
 // Literal, not built from a shared string: Tailwind only generates the
 // classes it finds written out.
-const ITEM: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
+const ITEM: Record<ListVariant, Record<"vertical" | "horizontal", string>> = {
   listbox: {
     vertical:
       "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-current:shadow-surface data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
@@ -72,7 +72,7 @@ const ITEM: Record<ListPurpose, Record<"vertical" | "horizontal", string>> = {
  * crosses.
  */
 function List<K extends SelectionKey>({
-  purpose,
+  variant,
   orientation = "vertical",
   framed = false,
   asChild = false,
@@ -81,7 +81,7 @@ function List<K extends SelectionKey>({
   onPointerDownCapture,
   ...props
 }: React.ComponentProps<"div"> & {
-  purpose: ListPurpose;
+  variant: ListVariant;
   orientation?: "vertical" | "horizontal";
   /**
    * Set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, framed
@@ -94,8 +94,8 @@ function List<K extends SelectionKey>({
 }) {
   const Comp = asChild ? Slot.Root : "div";
   const context = React.useMemo(
-    () => ({ purpose, orientation }),
-    [purpose, orientation],
+    () => ({ variant, orientation }),
+    [variant, orientation],
   );
   const rows = useRowSelectionRoot(selection);
   return (
@@ -103,7 +103,7 @@ function List<K extends SelectionKey>({
       <RowSelectionContext.Provider value={rows.selection}>
         <Comp
           data-slot="list"
-          data-purpose={purpose}
+          data-variant={variant}
           data-orientation={orientation}
           className={cn("text-ui", framed && FRAMED, className)}
           onPointerDownCapture={chain(
@@ -147,7 +147,7 @@ function ListItem({
   /** The row's key in the list's `selection`. */
   value?: SelectionKey;
 }) {
-  const { purpose, orientation } = React.useContext(ListContext);
+  const { variant, orientation } = React.useContext(ListContext);
   const state = useRowState(value);
   const Comp = asChild ? Slot.Root : "div";
   const row = (
@@ -159,7 +159,7 @@ function ListItem({
       data-highlighted={highlighted || undefined}
       className={cn(
         "outline-none focus-visible:focus-ring-inset",
-        ITEM[purpose][orientation],
+        ITEM[variant][orientation],
         // On touch a row that holds a control, or is one, is the touch
         // spacing tall, so the targets of rows stacked stand that far apart
         // and none shares a tap.
@@ -221,4 +221,4 @@ function ListLabel({
   );
 }
 
-export { List, ListItem, ListItemSelect, ListLabel, type ListPurpose };
+export { List, ListItem, ListItemSelect, ListLabel, type ListVariant };

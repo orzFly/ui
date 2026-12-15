@@ -17,7 +17,7 @@ const THREADS = INBOX_THREADS.slice(0, 8);
 
 const USAGE = `const heading = useRef<HTMLHeadingElement>(null);
 
-<Pane purpose="document" asChild className="bg-card [--background:var(--card)]">
+<Pane variant="document" asChild className="bg-card [--background:var(--card)]">
   <article>
     <StickyTitle watch={heading} className="top-0" barClassName="px-6">
       <StickyTitleText>Inbox</StickyTitleText>
@@ -103,7 +103,7 @@ export const Playground: Story = {
     const section = useReading(page);
     return (
       <Pane
-        purpose="document"
+        variant="document"
         asChild
         className="min-h-dvh bg-card text-card-foreground [--background:var(--card)]"
       >
@@ -156,7 +156,7 @@ export const WithActions: Story = {
     const section = useReading(page);
     return (
       <Pane
-        purpose="document"
+        variant="document"
         asChild
         className="min-h-dvh bg-card text-card-foreground [--background:var(--card)]"
       >

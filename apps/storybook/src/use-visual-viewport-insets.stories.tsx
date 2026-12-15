@@ -62,7 +62,7 @@ export const Usage: Story = {
     return (
       <>
         <Pane
-          purpose="banner"
+          variant="banner"
           edge="bottom"
           asChild
           className="sticky z-10 p-2"
@@ -79,7 +79,7 @@ export const Usage: Story = {
           ))}
         </main>
         <Pane
-          purpose="window"
+          variant="window"
           docked="bottom"
           data-vv-follow=""
           className="sticky p-2"

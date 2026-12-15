@@ -32,7 +32,7 @@ export function ListStates() {
         </TabsList>
       </FrameBar>
       <TabsContent value="loading" className="min-h-56 p-2">
-        <List purpose="listbox">
+        <List variant="listbox">
           <ul aria-label="Loading notes" className="grid gap-0.5">
             {SHOWN.map((note) => (
               <ListItem key={note.id} asChild>
@@ -74,7 +74,7 @@ export function ListStates() {
         />
       </TabsContent>
       <TabsContent value="loaded" className="min-h-56 p-2">
-        <List purpose="listbox">
+        <List variant="listbox">
           <ul aria-label="Notes" className="grid gap-0.5">
             {SHOWN.map((note) => (
               <ListItem key={note.id} asChild>

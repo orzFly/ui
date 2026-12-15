@@ -32,7 +32,7 @@ a code by mail and watching Resend count down.
 
 - **THESIS.** One module stands on the ground and knows who is coming back before it asks for a
   password. It refuses the marketing sign-in of a large picture beside half a screen of form.
-- **OWN-WORLD.** The library's default style itself: the module mosaic, one white module on the
+- **OWN-WORLD.** The library's look itself: the module mosaic, one white module on the
   grey ground, the primary for Sign in and nothing else; it brings no colour of its own, and the
   destructive colour only for what went wrong.
 - **STORY.** The reader is recognised as the remembered account, is told in place what to change

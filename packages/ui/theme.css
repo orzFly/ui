@@ -915,7 +915,7 @@
   outline-color: var(--ring);
 }
 
-/* A viewport's banner, the top of the frame (`Pane purpose="viewport"`):
+/* A viewport's banner, the top of the frame (`Pane variant="viewport"`):
    the frame's colours, worked out here from the page's primary, for what it
    holds to be drawn on (`on-viewport`), and the page's own tokens, kept for
    what goes back to the page (`off-viewport`). Neither of those can read a
@@ -1038,8 +1038,8 @@
    page again. Only the viewport's own banner: one set in a page inside it
    is the page's. */
 @layer base {
-  [data-purpose="viewport"]
-    > [data-purpose="banner"]
+  [data-variant="viewport"]
+    > [data-variant="banner"]
     :is(
       [data-slot="input"],
       [data-slot="search-input"],
@@ -1048,12 +1048,12 @@
     ) {
     --input: oklch(from var(--viewport-band) calc(l + 0.1) c h);
   }
-  [data-purpose="viewport"] > [data-purpose="banner"] [data-slot="kbd"] {
+  [data-variant="viewport"] > [data-variant="banner"] [data-slot="kbd"] {
     --muted: oklch(from var(--viewport-band) calc(l + 0.05) calc(c * 0.4) h);
     --border: oklch(from var(--viewport-band) calc(l + 0.16) c h);
   }
-  [data-purpose="viewport"]
-    > [data-purpose="banner"]
+  [data-variant="viewport"]
+    > [data-variant="banner"]
     [data-slot="query-box-panel"] {
     @apply off-viewport;
   }
@@ -1194,7 +1194,7 @@
     currentColor,
     var(--foreground) var(--share-code-ink)
   );
-  /* The frame round a viewport (`Pane purpose="viewport"`), and the words
+  /* The frame round a viewport (`Pane variant="viewport"`), and the words
      on it: the primary's hue at the scheme's own deep lightness, its chroma
      capped so a bright accent stays a frame rather than a flood, and near
      white in both schemes, held to AA by test/viewport-contrast.test.ts. An

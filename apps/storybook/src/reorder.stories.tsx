@@ -105,7 +105,7 @@ const channelRow = (id: string) => {
 
 /** A list of things the reader keeps, framed in the flow of a surface. */
 const withList: Decorator = (Story) => (
-  <List purpose="collection" framed className="max-w-lg">
+  <List variant="collection" framed className="max-w-lg">
     <Story />
   </List>
 );

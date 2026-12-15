@@ -617,7 +617,7 @@ describe("JsonView in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
     expect(root?.classList).not.toContain("ring-1");
     expect(root?.classList).not.toContain("rounded-frame");
-    expect(root?.hasAttribute("data-purpose")).toBe(false);
+    expect(root?.hasAttribute("data-variant")).toBe(false);
   });
 
   it("keeps its frame and its own header without either prop", () => {

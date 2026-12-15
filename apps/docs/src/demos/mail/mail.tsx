@@ -392,7 +392,7 @@ function ThreadList({
   return (
     <>
       <Pane
-        purpose="toolbar"
+        variant="toolbar"
         edge="bottom"
         className="flex shrink-0 items-center gap-1 px-2 py-3.5"
       >
@@ -522,7 +522,7 @@ function ThreadList({
       )}
       {/* Room under the last row for the phone's Compose button. */}
       <List
-        purpose="listbox"
+        variant="listbox"
         selection={selection}
         className="flex min-h-0 flex-1 flex-col"
       >
@@ -973,10 +973,10 @@ export function Mail() {
       <ContentRenderers renderers={RENDERERS}>
         {/* Capped at a screen, so in a box with no height of its own the panes still scroll. */}
         <Pane
-          purpose="app"
+          variant="app"
           className="relative flex h-full max-h-dvh min-h-0 overflow-hidden"
         >
-          <Pane purpose="sidebar" edge="end" asChild>
+          <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label="Mail"
               data-width="wide"
@@ -985,7 +985,7 @@ export function Mail() {
               <Sidebar {...side} />
             </aside>
           </Pane>
-          <Pane purpose="sidebar" edge="end" asChild>
+          <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label="Mail"
               className="w-14 shrink-0 max-md:hidden xl:hidden"
@@ -993,7 +993,7 @@ export function Mail() {
               <Rail {...side} />
             </aside>
           </Pane>
-          <Pane purpose="panel" edge={{ md: "end" }} asChild>
+          <Pane variant="panel" edge={{ md: "end" }} asChild>
             <section
               aria-label="Mail list"
               className={cn(
@@ -1075,7 +1075,7 @@ export function Mail() {
               />
             ) : (
               <Pane
-                purpose="document"
+                variant="document"
                 className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center"
               >
                 <InboxIcon

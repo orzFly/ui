@@ -30,7 +30,6 @@ const PACKAGES = join(import.meta.dirname, "../..");
 const SET_ONCE: Record<string, string> = {
   "data-slot": "a part's name, which never changes",
   "data-size": "a prop, set as the part is drawn",
-  "data-purpose": "a prop, set as the part is drawn",
   "data-variant": "a prop, set as the part is drawn",
   "data-intent": "a prop, set as the part is drawn",
   "data-color": "a column's colour, set as it is drawn",

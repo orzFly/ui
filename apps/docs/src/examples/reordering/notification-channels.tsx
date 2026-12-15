@@ -27,7 +27,7 @@ const CHANNELS = [
 export function NotificationChannels() {
   const [channels, setChannels] = useState(CHANNELS);
   return (
-    <List purpose="collection" framed className="max-w-lg">
+    <List variant="collection" framed className="max-w-lg">
       <Reorder
         items={channels.map((c) => c.id)}
         onMove={(move) => setChannels((cs) => moveItem(cs, move))}

@@ -26,7 +26,7 @@ function JobList({
         <StatusIcon status={CI_RUN.status} />
         {CI_RUN.workflow} #{CI_RUN.id}
       </p>
-      <List purpose="listbox">
+      <List variant="listbox">
         <ul
           aria-label="Jobs"
           className="flex gap-1 overflow-x-auto md:flex-col"

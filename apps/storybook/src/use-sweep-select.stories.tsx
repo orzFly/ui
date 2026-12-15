@@ -73,7 +73,7 @@ export const Usage: Story = {
       paint: selection.paint,
     });
     return (
-      <List purpose="listbox" framed>
+      <List variant="listbox" framed>
         <SelectionBar
           edge="bottom"
           count={selection.selected.length}

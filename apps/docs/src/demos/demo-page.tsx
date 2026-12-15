@@ -89,7 +89,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
     >
       {/* 44px under either pointer, past the toolbar's touch spacing. */}
       <Pane
-        purpose="toolbar"
+        variant="toolbar"
         edge="bottom"
         className="flex min-h-11 shrink-0 items-stretch gap-2 bg-card px-2 touch:min-h-11 md:gap-3 md:px-4"
       >
@@ -202,7 +202,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
           <DemoCode dir={dir} source={source} onSource={setSourceParam} />
         </TabsContent>
         {/* Rendered while closed too, so search indexes the description it holds. */}
-        <Pane purpose="document" edge="start" asChild>
+        <Pane variant="document" edge="start" asChild>
           <aside
             aria-label="About this demo"
             className={cn(

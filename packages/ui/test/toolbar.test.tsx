@@ -2212,10 +2212,10 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
     );
     await settle();
     expect(
-      screen.getByRole("toolbar", { name: "Framed" }).dataset.purpose,
+      screen.getByRole("toolbar", { name: "Framed" }).dataset.variant,
     ).toBe("toolbar");
     const strip = screen.getByRole("toolbar", { name: "Strip" });
-    expect(strip.hasAttribute("data-purpose")).toBe(false);
+    expect(strip.hasAttribute("data-variant")).toBe(false);
     act(() => screen.getByRole("button", { name: "Archive" }).focus());
     expect((await arrowRight())?.getAttribute("aria-label")).toBe("Delete");
   });

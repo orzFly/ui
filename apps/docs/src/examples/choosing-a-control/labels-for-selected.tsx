@@ -96,7 +96,7 @@ export function LabelsForSelected() {
           <ChevronDownIcon className="text-muted-foreground" />
         </Button>
       </FilterMenu>
-      <List purpose="collection" framed selection={selection}>
+      <List variant="collection" framed selection={selection}>
         <ul>
           {tasks.map((task) => (
             <ListItem key={task.id} value={task.id} asChild>

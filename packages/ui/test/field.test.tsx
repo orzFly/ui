@@ -154,7 +154,7 @@ describe("Field", () => {
 
   it("greys the label of a control disabled on its own", () => {
     render(
-      <Field purpose="setting" label="Push to phone">
+      <Field variant="setting" label="Push to phone">
         <Switch disabled />
       </Field>,
     );
@@ -166,7 +166,7 @@ describe("Field", () => {
   it("names its (i) after the label", () => {
     render(
       <>
-        <Field purpose="setting" label="Format on save" info="Tidies it.">
+        <Field variant="setting" label="Format on save" info="Tidies it.">
           <Switch />
         </Field>
         <Field label="GitHub token" info="From your settings there.">
@@ -185,12 +185,12 @@ describe("Field", () => {
 
   it("lays a setting out in a row, the control last", () => {
     const { container } = render(
-      <Field purpose="setting" label="Wrap long lines">
+      <Field variant="setting" label="Wrap long lines">
         <Switch />
       </Field>,
     );
     const field = container.querySelector("[data-slot=field]");
-    expect(field?.getAttribute("data-purpose")).toBe("setting");
+    expect(field?.getAttribute("data-variant")).toBe("setting");
     expect(field?.lastElementChild?.getAttribute("role")).toBe("switch");
   });
 });

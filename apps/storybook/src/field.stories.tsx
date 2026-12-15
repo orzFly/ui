@@ -55,7 +55,7 @@ export const Info: Story = {
 /** A setting that applies as it changes: the label on the leading edge, the control on the trailing one. */
 export const Setting: Story = {
   args: {
-    purpose: "setting",
+    variant: "setting",
     label: "Format on save",
     info: "Tidies indentation and trailing spaces each time a file is saved.",
     description: undefined,
@@ -65,7 +65,7 @@ export const Setting: Story = {
 
 /** A list of settings: the rows take their spacing and the separators between them from the list. */
 export const Settings: Story = {
-  args: { purpose: "setting", description: undefined },
+  args: { variant: "setting", description: undefined },
   render: (args) => (
     <div>
       <Field {...args} label="Wrap long lines" className="py-2">

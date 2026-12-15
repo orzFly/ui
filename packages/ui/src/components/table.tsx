@@ -22,10 +22,10 @@ import {
  * page's comparison: its cells wrap, sit at the top of their row, and take the size of the prose
  * around them, and its rows take no hover.
  */
-type TablePurpose = "data" | "prose";
+type TableVariant = "data" | "prose";
 
 /**
- * Rows of records, or of prose with `purpose="prose"`. Given a `selection` from `useSelection`,
+ * Rows of records, or of prose with `variant="prose"`. Given a `selection` from `useSelection`,
  * each `TableRow` with a `value` takes part in it: a `TableRowSelect` in the row ticks it, Shift
  * ticks the run from the last one, and a press on a box dragged across other rows ticks every
  * row it crosses, or unticks them from a ticked box, scrolling at the scroller's edges on the
@@ -33,14 +33,14 @@ type TablePurpose = "data" | "prose";
  * and scrolls inside it, its header staying at the top.
  */
 function Table<K extends SelectionKey>({
-  purpose = "data",
+  variant = "data",
   fill = false,
   selection,
   className,
   onPointerDownCapture,
   ...props
 }: React.ComponentProps<"table"> & {
-  purpose?: TablePurpose;
+  variant?: TableVariant;
   /**
    * Take the rest of a flex column's height, or all of its parent's, and scroll inside it under a
    * header that stays at the top: a table filling a pane beside the details of its open row.
@@ -69,11 +69,11 @@ function Table<K extends SelectionKey>({
         >
           <table
             data-slot="table"
-            data-purpose={purpose}
+            data-variant={variant}
             data-fill={fill || undefined}
             className={cn(
               "group/table w-full caption-bottom",
-              purpose === "prose"
+              variant === "prose"
                 ? "border-collapse text-prose-sm"
                 : "text-ui-sm",
               className,
@@ -112,7 +112,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
       data-slot="table-body"
       // Prose keeps the rule under its last row.
       className={cn(
-        "[&_tr:last-child]:border-0 group-data-[purpose=prose]/table:[&_tr:last-child]:border-b",
+        "[&_tr:last-child]:border-0 group-data-[variant=prose]/table:[&_tr:last-child]:border-b",
         className,
       )}
       {...props}
@@ -166,7 +166,7 @@ function TableRow({
         // it draw the cell, at the weight the old rules had (`&&&`); every row
         // sets its own cue, so a table in a cell draws none from the row
         // around it.
-        "border-b transition-colors hover:bg-muted/50 group-data-[purpose=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue",
+        "border-b transition-colors hover:bg-muted/50 group-data-[variant=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue",
         className,
       )}
       {...props}
@@ -250,7 +250,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         // itself, which the row centres as it would the box. On touch, see
         // TableCell.
         "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
-        "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:bg-transparent group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:font-medium group-data-[purpose=prose]/table:whitespace-normal group-data-[purpose=prose]/table:text-muted-foreground",
+        "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:bg-transparent group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:font-medium group-data-[variant=prose]/table:whitespace-normal group-data-[variant=prose]/table:text-muted-foreground",
         className,
       )}
       {...props}
@@ -276,7 +276,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
         // what such a table is for. An icon button's own margin leaves that
         // room.
         "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:py-0 touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
-        "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:align-top group-data-[purpose=prose]/table:whitespace-normal",
+        "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:align-top group-data-[variant=prose]/table:whitespace-normal",
         className,
       )}
       {...props}
@@ -335,8 +335,8 @@ export {
   TableHead,
   TableHeader,
   TableHeadSelect,
-  type TablePurpose,
   TableRow,
   TableRowLink,
   TableRowSelect,
+  type TableVariant,
 };

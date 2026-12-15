@@ -19,7 +19,7 @@ import {
 import { useState } from "react";
 import { fn } from "storybook/test";
 
-const PURPOSES = ["field", "pane"] as const;
+const VARIANTS = ["field", "pane"] as const;
 
 // A profile's picture: the zone is the whole row, not the avatar alone.
 const AVATAR_ROW = {
@@ -49,7 +49,7 @@ const meta = {
   args: { onFile: fn(), onReject: fn() },
   argTypes: {
     accept: { control: "text" },
-    purpose: { control: "inline-radio", options: PURPOSES },
+    variant: { control: "inline-radio", options: VARIANTS },
     children: { control: false },
   },
 } satisfies Meta<typeof FileDrop>;
@@ -58,16 +58,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {
-  args: { ...AVATAR_ROW, accept: "image/*", disabled: false, purpose: "field" },
+  args: { ...AVATAR_ROW, accept: "image/*", disabled: false, variant: "field" },
 };
 
 /** A region that fills its box, put on it with `asChild`, drawn on its edge. */
 export const Pane: Story = {
   args: {
-    purpose: "pane",
+    variant: "pane",
     asChild: true,
     children: (
-      <PaneView purpose="panel" className="grid h-64 place-items-center">
+      <PaneView variant="panel" className="grid h-64 place-items-center">
         <FileDropTrigger>
           <FolderOpenIcon />
           Open file…
@@ -110,10 +110,10 @@ export const Rejecting: Story = {
 /** The trigger put on a bar's own button with `asChild`, so it keeps the bar's look. */
 export const ToolbarTrigger: Story = {
   args: {
-    purpose: "pane",
+    variant: "pane",
     asChild: true,
     children: (
-      <PaneView purpose="panel" className="flex h-64 flex-col">
+      <PaneView variant="panel" className="flex h-64 flex-col">
         <Toolbar aria-label="Attachments" edge="bottom">
           <FileDropTrigger asChild>
             <ToolbarButton>
@@ -136,10 +136,10 @@ export const ToolbarTrigger: Story = {
 export const Nested: Story = {
   tags: ["edge", "!autodocs"],
   args: {
-    purpose: "pane",
+    variant: "pane",
     asChild: true,
     children: (
-      <PaneView purpose="panel" className="grid h-80 content-center gap-6 p-6">
+      <PaneView variant="panel" className="grid h-80 content-center gap-6 p-6">
         <FileDropTrigger className="justify-self-start">
           <FolderOpenIcon />
           Open file…

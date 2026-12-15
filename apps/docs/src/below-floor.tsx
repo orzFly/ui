@@ -103,7 +103,7 @@ export function BelowFloor() {
   const rows = shortfalls();
   return (
     <div className="my-5">
-      <Table purpose="prose">
+      <Table variant="prose">
         <TableHeader>
           <TableRow>
             <TableHead>Theme</TableHead>

@@ -30,7 +30,7 @@ function rule(text: string, head: string, from = 0) {
 }
 
 const VIEWPORT_ROOT =
-  ':where(:root:has([data-slot="pane"][data-purpose="viewport"]))';
+  ':where(:root:has([data-slot="pane"][data-variant="viewport"]))';
 const MD = "@media (width >= 48rem) {";
 
 /** A length as the stylesheets write it, in pixels at a 16px rem. */

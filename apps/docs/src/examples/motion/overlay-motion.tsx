@@ -63,7 +63,7 @@ const PLACES = [
 export function OverlayMotion() {
   return (
     <TooltipProvider>
-      <Pane purpose="toolbar" className="flex flex-wrap items-center gap-1">
+      <Pane variant="toolbar" className="flex flex-wrap items-center gap-1">
         {/* A row a hit area tall on touch, so when the bar wraps on a phone
             Keyboard shortcuts stands clear of the buttons above it. */}
         <div className="flex items-center gap-1 touch:min-h-touch">
@@ -143,7 +143,7 @@ export function OverlayMotion() {
                 The keys Mail answers to
               </DialogDescription>
             </DialogHeader>
-            <DescriptionList purpose="keys">
+            <DescriptionList variant="keys">
               {KEYS.map(({ key, label }) => (
                 <DescriptionItem key={key} term={label}>
                   <Kbd>{key}</Kbd>

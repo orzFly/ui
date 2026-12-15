@@ -26,7 +26,7 @@ import { cn } from "../lib/utils.ts";
  * too, and its top edge rides the banner. `edge` and `docked` do nothing for
  * it.
  */
-type PanePurpose =
+type PaneVariant =
   | "app"
   | "banner"
   | "viewport"
@@ -86,10 +86,10 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // is the frame's top, the full width of the window: opaque in the frame's
 // colour, and what it holds is drawn on the frame (theme.css,
 // `on-viewport`). Every class is written out whole, for Tailwind to find.
-const LOOK: Record<PanePurpose, string> = {
-  app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:overflow-clip md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:rounded-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:border md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:bg-card md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:shadow-surface md:[&>:not([data-purpose=sidebar]):not([data-purpose=window]):not([data-purpose=toolbar]):not([data-purpose=statusbar])]:[--background:var(--card)] md:[&>[data-purpose=sidebar]]:border-0 md:[&>[data-purpose=sidebar]]:bg-transparent",
+const LOOK: Record<PaneVariant, string> = {
+  app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:rounded-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:shadow-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:border-0 md:[&>[data-variant=sidebar]]:bg-transparent",
   banner:
-    "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 [:where([data-purpose=viewport])>&]:-mx-(--viewport-gap) [:where([data-purpose=viewport])>&]:border-transparent [:where([data-purpose=viewport])>&]:bg-viewport [:where([data-purpose=viewport])>&]:text-viewport-foreground [:where([data-purpose=viewport])>&]:backdrop-blur-none [:where([data-purpose=viewport])>&]:transition-colors [:where([data-purpose=viewport])>&]:duration-200 [:where([data-purpose=viewport])>&]:ease-out [:where([data-purpose=viewport])>&]:motion-reduce:transition-none [:where([data-purpose=viewport])>&]:viewport-band [:where([data-purpose=viewport])>&]:*:on-viewport",
+    "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 [:where([data-variant=viewport])>&]:-mx-(--viewport-gap) [:where([data-variant=viewport])>&]:border-transparent [:where([data-variant=viewport])>&]:bg-viewport [:where([data-variant=viewport])>&]:text-viewport-foreground [:where([data-variant=viewport])>&]:backdrop-blur-none [:where([data-variant=viewport])>&]:transition-colors [:where([data-variant=viewport])>&]:duration-200 [:where([data-variant=viewport])>&]:ease-out [:where([data-variant=viewport])>&]:motion-reduce:transition-none [:where([data-variant=viewport])>&]:viewport-band [:where([data-variant=viewport])>&]:*:on-viewport",
   viewport:
     "px-(--viewport-gap) pb-(--viewport-gap) before:pointer-events-none before:fixed before:top-[calc(var(--viewport-top,0px)+var(--vv-top,0px)-var(--header-hide,0px))] before:right-(--viewport-gap) before:bottom-(--viewport-gap) before:left-(--viewport-gap) before:z-39 before:rounded-viewport before:shadow-viewport before:transition-shadow before:duration-200 before:ease-out before:content-[''] motion-reduce:before:transition-none motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:[transition:top_150ms_ease-out,box-shadow_200ms_var(--ease-out)]",
   document: "",
@@ -242,14 +242,14 @@ function dockedClasses(docked: PaneResponsive<PaneDocked>) {
 
 /** A region of an app's frame, drawn for its purpose. With `asChild` it is the caller's element. */
 function Pane({
-  purpose,
+  variant,
   edge = "none",
   docked = "none",
   asChild = false,
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  purpose: PanePurpose;
+  variant: PaneVariant;
   /** The side that meets the pane beside it, where it is ruled off. */
   edge?: PaneResponsive<PaneEdge>;
   /** A `window`'s: the edge of the window it is docked against. */
@@ -260,11 +260,11 @@ function Pane({
   return (
     <Comp
       data-slot="pane"
-      data-purpose={purpose}
+      data-variant={variant}
       className={cn(
-        LOOK[purpose],
-        purpose === "window" && dockedClasses(docked),
-        edgeClasses(edge, purpose === "sidebar"),
+        LOOK[variant],
+        variant === "window" && dockedClasses(docked),
+        edgeClasses(edge, variant === "sidebar"),
         className,
       )}
       {...props}
@@ -277,6 +277,6 @@ export {
   type PaneBreakpoint,
   type PaneDocked,
   type PaneEdge,
-  type PanePurpose,
   type PaneResponsive,
+  type PaneVariant,
 };

@@ -56,8 +56,8 @@ export function ReviewBoard() {
   const move = (ids: string[], to: { column: string; index: number }) =>
     setColumns((now) => moveCards(now, ids, to));
   return (
-    <Pane purpose="app" className="flex h-96 overflow-hidden">
-      <Pane purpose="panel" className="flex min-w-0 flex-1 flex-col">
+    <Pane variant="app" className="flex h-96 overflow-hidden">
+      <Pane variant="panel" className="flex min-w-0 flex-1 flex-col">
         <Board
           aria-label="Pull requests"
           className="flex-1"

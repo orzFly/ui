@@ -36,7 +36,7 @@ stays until the last claim's words have gone under the header, and leaves with t
   read. Words and window stand side by side, never interleaved: the words are the page's, on its
   ground; the window is a window. It refuses a window that only sits there, which a visitor cannot
   tell apart from a screenshot, and it refuses sample modules tiled among the facts.
-- **OWN-WORLD.** The default style as DESIGN.md records it, unchanged: the cover and the claims on
+- **OWN-WORLD.** The look as DESIGN.md records it, unchanged: the cover and the claims on
   the grey page's ground, the window a `window` pane with its titlebar, wearing a theme store of
   its own on its root, the sheet a `document` pane drawn as a reading page's card. Only the h1 and
   the claims' headings step outside the UI type scale; a claim not being shown is in quiet ink.

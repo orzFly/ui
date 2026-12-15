@@ -11,7 +11,7 @@ export function TruncatedSubjects() {
   const thread = THREADS.find(({ id }) => id === open);
   return (
     <div className="grid gap-4 sm:grid-cols-[14rem_1fr]">
-      <List purpose="listbox" className="min-w-0">
+      <List variant="listbox" className="min-w-0">
         <ul aria-label="Conversations">
           {THREADS.map(({ id, subject, messages }) => (
             <li key={id}>

@@ -77,7 +77,7 @@ export type CodeEditorHandle = {
   dismissCompletion: () => boolean;
 };
 
-export type CodeEditorPurpose = "field" | "document";
+export type CodeEditorVariant = "field" | "document";
 
 export type CodeEditorProps = {
   /** Read once, at mount: the editor owns its document from then on. */
@@ -124,7 +124,7 @@ export type CodeEditorProps = {
    * surrounding pane exists to edit, filling it with no frame of its own.
    * Default `field`.
    */
-  purpose?: CodeEditorPurpose;
+  variant?: CodeEditorVariant;
   /** Height is the caller's business: pass the min-height/max-height here. */
   className?: string;
   /** The underlying EditorView, once mounted — for callers that drive the
@@ -360,7 +360,7 @@ export function CodeEditor({
   extensions,
   slot,
   onView,
-  purpose = "field",
+  variant = "field",
   className,
   lineNumbers = false,
   ref,
@@ -576,14 +576,14 @@ export function CodeEditor({
       ref={host}
       data-slot={slot ?? "code-editor"}
       data-read-only={readOnly ? "true" : undefined}
-      data-purpose={purpose}
+      data-variant={variant}
       className={cn(
         // text-base below md and under a finger is not cosmetic: iOS
         // auto-zooms a focused field under 16px, a tablet's at md and up
         // too, and a read-only editor still takes the focus and the
         // keyboard. Same rule `@orz/ui`'s Textarea follows.
         "flex w-full flex-col bg-transparent text-base transition-colors md:text-ui touch:text-base",
-        purpose === "field" &&
+        variant === "field" &&
           "rounded-frame border border-input bg-field shadow-sunken focus-within:focus-ring",
         readOnly && "opacity-50",
         className,

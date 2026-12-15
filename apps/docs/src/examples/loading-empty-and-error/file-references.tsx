@@ -41,7 +41,7 @@ export function FileReferences() {
       <ContentRenderers renderers={ATTACHMENT_RENDERERS}>
         <AttachmentViewerProvider>
           <Frame asChild>
-            <Pane purpose="document" asChild className="min-h-32 p-4">
+            <Pane variant="document" asChild className="min-h-32 p-4">
               <article>
                 <Markdown key={run} plugins={PLUGINS}>
                   {NOTE}

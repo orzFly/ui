@@ -200,7 +200,7 @@ const READER_WINDOW_MS = 600;
  * var(--header-hide, 0px))`. `data-header-follow` on it, and on anything
  * sticky riding under it, brings it the variables and the settling transition
  * in `@orz/ui/styles.css`; on a frame round the window
- * (`Pane purpose="viewport"`), it has the frame's top edge ride along. Only a
+ * (`Pane variant="viewport"`), it has the frame's top edge ride along. Only a
  * marked element and its pseudo-elements read them. `useScrollInsets` takes
  * `headerHidden()` off its top overlays.
  *

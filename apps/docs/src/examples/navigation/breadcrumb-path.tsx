@@ -82,7 +82,7 @@ export function BreadcrumbPath() {
   return (
     <Frame inset className="w-3xl min-w-32 max-w-full resize-x overflow-hidden">
       <Pane
-        purpose="banner"
+        variant="banner"
         edge="bottom"
         asChild
         className="flex items-center px-2 py-1.5"
@@ -124,7 +124,7 @@ export function BreadcrumbPath() {
           </Breadcrumb>
         </header>
       </Pane>
-      <Pane purpose="document" className="px-4 py-6">
+      <Pane variant="document" className="px-4 py-6">
         <p className="font-semibold text-heading-3">{pages.at(-1)?.name}</p>
       </Pane>
     </Frame>

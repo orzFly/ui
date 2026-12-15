@@ -872,7 +872,7 @@ function SelectionAction<T>({
     ) : (
       <Pane
         {...keep}
-        purpose="toolbar"
+        variant="toolbar"
         edge="top"
         data-slot="selection-action"
         className={cn(

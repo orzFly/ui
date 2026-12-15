@@ -3,8 +3,8 @@ import { Pane } from "@orz/ui/components/pane";
 
 export function NamedConfirmActions() {
   return (
-    <Pane purpose="window" className="grid">
-      <Pane purpose="titlebar" className="flex items-center px-3 py-1.5">
+    <Pane variant="window" className="grid">
+      <Pane variant="titlebar" className="flex items-center px-3 py-1.5">
         <p className="font-medium text-ui">Delete 3 conversations forever?</p>
       </Pane>
       <div className="grid gap-2 p-3">

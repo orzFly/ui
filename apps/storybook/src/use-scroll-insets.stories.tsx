@@ -91,7 +91,7 @@ export const Usage: Story = {
       <>
         <Pane
           ref={toolbar}
-          purpose="banner"
+          variant="banner"
           edge="bottom"
           className="fixed inset-x-0 top-0 z-10 flex flex-wrap items-center gap-2 p-2"
         >
@@ -155,7 +155,7 @@ export const Usage: Story = {
         {composing && (
           <Pane
             ref={composer}
-            purpose="window"
+            variant="window"
             docked="bottom"
             className="fixed inset-x-0 bottom-0 p-2"
           >
@@ -209,7 +209,7 @@ export const HeldLanding: Story = {
       <>
         <Pane
           ref={toolbar}
-          purpose="banner"
+          variant="banner"
           edge="bottom"
           className="fixed inset-x-0 top-0 z-10 flex items-center gap-2 p-2"
         >

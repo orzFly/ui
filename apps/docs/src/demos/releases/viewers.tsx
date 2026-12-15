@@ -154,7 +154,7 @@ export function ConfigTab({
             onChange={setText}
             ariaLabel="deploy.json"
             language={jsonSupport}
-            purpose="document"
+            variant="document"
             className="min-h-48 py-1"
           />
         </Frame>
@@ -180,7 +180,7 @@ export function ArtifactsTab() {
   return (
     <FileDrop
       asChild
-      purpose="pane"
+      variant="pane"
       aria-label="Artifacts"
       onFile={(file) => {
         const path = `uploads/${file.name}`;

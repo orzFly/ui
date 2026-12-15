@@ -82,7 +82,7 @@ const SECTIONS: {
 function AppBar() {
   const { owner, name } = PULL_REQUEST.repo;
   return (
-    <Pane purpose="panel" edge="bottom" asChild>
+    <Pane variant="panel" edge="bottom" asChild>
       <header className="flex items-center gap-2 px-3 py-2 md:px-4">
         <FolderGit2Icon className="size-5 shrink-0 text-muted-foreground" />
         <p className="min-w-0 truncate">
@@ -103,7 +103,7 @@ function AppBar() {
 /** The repository's sections, each a link to its own `#` place. */
 function RepoNav({ current }: { current: Section }) {
   return (
-    <Pane purpose="toolbar" edge="bottom" className="px-1 md:px-2">
+    <Pane variant="toolbar" edge="bottom" className="px-1 md:px-2">
       <TabNav aria-label="Repository">
         {SECTIONS.map(({ id, label, icon: Icon, count }) => (
           <TabNavLink key={id} asChild current={id === current}>

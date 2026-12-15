@@ -66,7 +66,7 @@ export function PlainMarkdownEditor({
   onDrop,
   onDragOver,
   staging,
-  purpose = "field",
+  variant = "field",
   className,
   ref,
 }: Omit<
@@ -214,7 +214,7 @@ export function PlainMarkdownEditor({
       data-slot="markdown-editor"
       data-plain=""
       data-read-only={readOnly ? "true" : undefined}
-      data-purpose={purpose}
+      data-variant={variant}
       defaultValue={baseline}
       placeholder={placeholder}
       aria-label={ariaLabel}
@@ -223,7 +223,7 @@ export function PlainMarkdownEditor({
       className={cn(
         "min-h-0 overflow-auto",
         // As CodeEditor's document: no frame of its own, the caret alone.
-        purpose === "document" &&
+        variant === "document" &&
           "rounded-none border-transparent bg-transparent [--focus-width:0px] dark:bg-transparent",
         readOnly && "opacity-50",
         className,

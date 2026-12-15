@@ -84,7 +84,7 @@ export const Usage: Story = {
             Fail the next load
           </Label>
         </div>
-        <List purpose="collection">
+        <List variant="collection">
           <ul>
             {pages.flat().map((item) => (
               <ListItem key={item} asChild>

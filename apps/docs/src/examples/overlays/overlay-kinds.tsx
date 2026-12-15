@@ -81,7 +81,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
         <h3>{title}</h3>
       </GroupHeading>
       <Frame asChild>
-        <Pane purpose="panel" className="min-w-0 p-2">
+        <Pane variant="panel" className="min-w-0 p-2">
           {children}
         </Pane>
       </Frame>
@@ -100,7 +100,7 @@ export function OverlayKinds() {
     <TooltipProvider>
       <div className="grid min-w-0 gap-4">
         <Panel title="Mail">
-          <Pane purpose="toolbar" className="flex items-center gap-0.5">
+          <Pane variant="toolbar" className="flex items-center gap-0.5">
             <Sheet>
               <Tooltip>
                 <TooltipTrigger asChild>

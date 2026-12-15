@@ -27,7 +27,7 @@ const FOLDERS: { query: string; title: string; Icon: LucideIcon }[] = [
 export function MailFolders() {
   const [open, setOpen] = useState("in:inbox");
   return (
-    <Pane purpose="sidebar" className="w-56 p-2">
+    <Pane variant="sidebar" className="w-56 p-2">
       <nav aria-label="Folders">
         <NavList>
           {FOLDERS.map(({ query, title, Icon }) => (

@@ -36,7 +36,7 @@ import type { StagedFile } from "../hooks/use-staged-files.ts";
 import {
   CodeEditor,
   type CodeEditorHandle,
-  type CodeEditorPurpose,
+  type CodeEditorVariant,
 } from "./code-editor.tsx";
 import { PlainMarkdownEditor } from "./plain-markdown-editor.tsx";
 
@@ -227,7 +227,7 @@ export type MarkdownEditorProps = {
    */
   plain?: boolean;
   /** What the editor is for, as `CodeEditor` takes it. Default `field`. */
-  purpose?: CodeEditorPurpose;
+  variant?: CodeEditorVariant;
   /** Height is the caller's business: pass the min-height/max-height here. */
   className?: string;
   ref?: React.Ref<MarkdownEditorHandle>;
@@ -325,7 +325,7 @@ function CodeMirrorMarkdownEditor({
   imagePairOffers,
   extensions,
   onView,
-  purpose,
+  variant,
   className,
   ref,
 }: Omit<MarkdownEditorProps, "plain">) {
@@ -471,7 +471,7 @@ function CodeMirrorMarkdownEditor({
         }),
         ...(extensions ? [extensions] : []),
       ]}
-      purpose={purpose}
+      variant={variant}
       className={className}
     />
   );

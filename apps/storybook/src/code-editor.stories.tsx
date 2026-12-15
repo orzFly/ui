@@ -71,7 +71,7 @@ const meta = {
     keymap: { control: false },
     extensions: { control: false },
     onView: { control: false },
-    purpose: { control: "inline-radio", options: ["field", "document"] },
+    variant: { control: "inline-radio", options: ["field", "document"] },
   },
 } satisfies Meta<typeof CodeEditor>;
 
@@ -86,7 +86,7 @@ export const Playground: Story = {};
  */
 export const Document: Story = {
   args: {
-    purpose: "document",
+    variant: "document",
     ariaLabel: "deploy.json",
     language: jsonSupport,
     lineNumbers: true,
@@ -100,7 +100,7 @@ export const Document: Story = {
   decorators: [
     (Story) => (
       <Frame asChild>
-        <Pane purpose="panel" className="flex h-48 flex-col">
+        <Pane variant="panel" className="flex h-48 flex-col">
           <Story />
         </Pane>
       </Frame>
@@ -109,7 +109,7 @@ export const Document: Story = {
   parameters: {
     docs: {
       source: {
-        code: `<CodeEditor purpose="document" ariaLabel="deploy.json" language={jsonSupport} lineNumbers initialValue={json} className="min-h-0 flex-1" />`,
+        code: `<CodeEditor variant="document" ariaLabel="deploy.json" language={jsonSupport} lineNumbers initialValue={json} className="min-h-0 flex-1" />`,
         language: "tsx",
       },
     },

@@ -132,7 +132,7 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
   useSearchKey(openSearch);
   return (
     <Pane
-      purpose="banner"
+      variant="banner"
       asChild
       className="sticky top-0 z-40 h-(--site-header) pt-[env(safe-area-inset-top)]"
     >
@@ -307,7 +307,7 @@ function NavTree({ node, depth = 0 }: { node: NavNode; depth?: number }) {
 export function Sidebar({ section }: { section: NavNode }) {
   return (
     <Pane
-      purpose="sidebar"
+      variant="sidebar"
       asChild
       className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
     >

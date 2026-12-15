@@ -663,7 +663,7 @@ const FOLDERS = [
 function ListBody() {
   const [picked, setPicked] = useState("Drafts");
   return (
-    <List purpose="listbox" className="w-full">
+    <List variant="listbox" className="w-full">
       <ul>
         {FOLDERS.map(({ title, Icon }) => (
           <li key={title}>
@@ -742,8 +742,8 @@ function NumberInputBody() {
 
 function PaneBody() {
   return (
-    <Pane purpose="app" className="flex h-full min-h-28">
-      <Pane purpose="sidebar" edge="end" className="w-20 shrink-0 p-1">
+    <Pane variant="app" className="flex h-full min-h-28">
+      <Pane variant="sidebar" edge="end" className="w-20 shrink-0 p-1">
         <NavList aria-label="Places" variant="rail">
           <NavListItem>
             <NavListLink href="#inbox" current>
@@ -761,7 +761,7 @@ function PaneBody() {
       </Pane>
       <div className="flex min-w-0 flex-1 flex-col">
         <Pane
-          purpose="toolbar"
+          variant="toolbar"
           edge="bottom"
           className="flex items-center gap-0.5 px-1 py-1"
         >
@@ -772,11 +772,11 @@ function PaneBody() {
             <TrashIcon />
           </Button>
         </Pane>
-        <Pane purpose="document" className="min-h-0 flex-1 p-2 text-ui-sm">
+        <Pane variant="document" className="min-h-0 flex-1 p-2 text-ui-sm">
           Retry once is enough here.
         </Pane>
         <Pane
-          purpose="statusbar"
+          variant="statusbar"
           edge="top"
           className="px-2 py-0.5 text-muted-foreground text-ui-sm"
         >

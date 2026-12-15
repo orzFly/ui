@@ -97,7 +97,7 @@ export const WithPaging: Story = {
     return (
       <div className="grid gap-3">
         {pages.length > 0 && (
-          <List purpose="collection">
+          <List variant="collection">
             <ul>
               {pages.flat().map((row) => (
                 <ListItem key={row} asChild>

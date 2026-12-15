@@ -55,9 +55,9 @@ export function MailSurfaces() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="app" className="grid sm:grid-cols-[10rem_1fr]">
+        <Pane variant="app" className="grid sm:grid-cols-[10rem_1fr]">
           <Pane
-            purpose="sidebar"
+            variant="sidebar"
             edge="end"
             className="grid content-start gap-3 p-2 touch:pt-hit-sm max-sm:hidden"
           >
@@ -81,15 +81,15 @@ export function MailSurfaces() {
               </NavList>
             </nav>
           </Pane>
-          <Pane purpose="panel" className="min-w-0">
+          <Pane variant="panel" className="min-w-0">
             <Pane
-              purpose="toolbar"
+              variant="toolbar"
               edge="bottom"
               className="flex items-center gap-2 px-3 py-3"
             >
               <span className="font-medium text-ui">{folder}</span>
             </Pane>
-            <List purpose="listbox">
+            <List variant="listbox">
               <ul aria-label="Conversations">
                 {ROWS.map(({ thread, last }) => (
                   <ListItem

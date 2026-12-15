@@ -68,7 +68,7 @@ export function DeleteWithUndo() {
   return (
     <TooltipProvider>
       <div className="grid grid-cols-1 gap-3">
-        <List ref={inboxList} purpose="collection">
+        <List ref={inboxList} variant="collection">
           {inbox.length > 0 ? (
             <ul>
               {inbox.map(({ id, subject }) => (

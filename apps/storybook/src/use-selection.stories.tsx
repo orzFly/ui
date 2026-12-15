@@ -16,7 +16,7 @@ function Files({ files }: { files: File[] }) {
   // A file deleted, or filtered out, leaves the selection on the same render.
   const selection = useSelection(keys);
   return (
-    <List purpose="listbox" selection={selection}>
+    <List variant="listbox" selection={selection}>
       <SelectionBar
         count={selection.selected.length}
         total={keys.length}
@@ -74,7 +74,7 @@ export const Usage: Story = {
     const [files, setFiles] = useState(FILES);
     const selection = useSelection(files);
     return (
-      <List purpose="listbox" framed selection={selection}>
+      <List variant="listbox" framed selection={selection}>
         <SelectionBar
           edge="bottom"
           count={selection.selected.length}

@@ -30,7 +30,7 @@ const TIERS = [
 export function ChannelTiers() {
   const [tiers, setTiers] = useState(TIERS);
   return (
-    <List purpose="collection" framed className="max-w-lg">
+    <List variant="collection" framed className="max-w-lg">
       <Reorder
         groups={tiers}
         onMove={(move) => setTiers((ts) => moveInGroups(ts, move))}

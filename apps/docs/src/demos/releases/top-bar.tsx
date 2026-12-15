@@ -211,7 +211,7 @@ export function TopBar({
   const { place } = useNavigation();
   return (
     <Pane
-      purpose="banner"
+      variant="banner"
       edge="bottom"
       asChild
       className={cn("flex items-center gap-2 px-2 md:gap-4 md:px-3", className)}

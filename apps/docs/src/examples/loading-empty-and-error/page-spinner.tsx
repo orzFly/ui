@@ -6,7 +6,7 @@ export function PageSpinner() {
   return (
     <Frame inset asChild>
       <Pane
-        purpose="document"
+        variant="document"
         role="status"
         className="grid h-32 place-content-center justify-items-center gap-2 text-muted-foreground text-ui"
       >

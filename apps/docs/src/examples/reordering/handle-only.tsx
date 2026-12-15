@@ -10,7 +10,7 @@ import { useState } from "react";
 export function HandleOnly() {
   const [labels, setLabels] = useState(["Urgent", "Waiting", "Someday"]);
   return (
-    <List purpose="collection" framed>
+    <List variant="collection" framed>
       <Reorder
         items={labels}
         onMove={(move) => setLabels((ls) => moveItem(ls, move))}

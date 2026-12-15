@@ -57,9 +57,9 @@ export function InboxList() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="panel" className="min-w-0">
+        <Pane variant="panel" className="min-w-0">
           <Pane
-            purpose="toolbar"
+            variant="toolbar"
             edge="bottom"
             className="flex items-center gap-1 px-1.5 py-1.5"
           >
@@ -96,7 +96,7 @@ export function InboxList() {
               <Separator />
             </>
           )}
-          <List purpose="listbox">
+          <List variant="listbox">
             <ul aria-label="Conversations">
               {threads.map((thread) => (
                 <ListItem key={thread.id} asChild>

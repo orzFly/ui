@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 
-const PURPOSES = [
+const VARIANTS = [
   "app",
   "banner",
   "document",
@@ -48,10 +48,10 @@ const FOLDERS = [
 const THREAD = INBOX_THREADS.find(({ id }) => id === "touch-sizes");
 
 const VIEWPORT = `<Pane
-  purpose="viewport"
+  variant="viewport"
   className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
 >
-  <Pane purpose="banner" asChild className="sticky top-0 z-40 h-14">
+  <Pane variant="banner" asChild className="sticky top-0 z-40 h-14">
     <header className="flex items-center gap-6 px-5">
       <span className="font-semibold">Mail</span>
       <TabNav aria-label="Folders">…</TabNav>
@@ -69,12 +69,12 @@ const meta = {
   component: Pane,
   parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: {
-    purpose: "document",
+    variant: "document",
     className: "max-w-md p-4",
     children: "What is read or written: a message, a diff, an editor.",
   },
   argTypes: {
-    purpose: { control: "inline-radio", options: PURPOSES },
+    variant: { control: "inline-radio", options: VARIANTS },
     edge: {
       control: "inline-radio",
       options: ["none", "top", "bottom", "start", "end"],
@@ -94,14 +94,14 @@ export const Playground: Story = {};
 /** An app's frame, each region marked with what it is for. */
 export const App: Story = {
   args: {
-    purpose: "app",
+    variant: "app",
     className: "flex h-80 max-w-2xl overflow-hidden",
   },
   render: function Render(args) {
     const [current, setCurrent] = useState("Inbox");
     return (
       <Pane {...args}>
-        <Pane purpose="sidebar" edge="end" asChild>
+        <Pane variant="sidebar" edge="end" asChild>
           <aside aria-label="Mail" className="flex w-40 shrink-0 flex-col p-2">
             <nav
               aria-label="Folders"
@@ -124,7 +124,7 @@ export const App: Story = {
         </Pane>
         <div className="flex min-w-0 flex-1 flex-col">
           <Pane
-            purpose="toolbar"
+            variant="toolbar"
             edge="bottom"
             className="flex shrink-0 items-center gap-0.5 px-1.5 py-1.5"
           >
@@ -143,7 +143,7 @@ export const App: Story = {
               <MailIcon />
             </ToolbarButton>
           </Pane>
-          <Pane purpose="document" className="flex min-h-0 flex-1 flex-col">
+          <Pane variant="document" className="flex min-h-0 flex-1 flex-col">
             <article className="min-h-0 flex-1 overflow-y-auto p-4 text-ui">
               <h2 className="font-medium">{THREAD?.subject}</h2>
               <p className="text-muted-foreground text-ui-sm">
@@ -155,7 +155,7 @@ export const App: Story = {
             </article>
           </Pane>
           <Pane
-            purpose="statusbar"
+            variant="statusbar"
             className="flex shrink-0 items-center px-3 py-1.5"
           >
             {current}: 1 of 3 unread
@@ -174,7 +174,7 @@ export const App: Story = {
  */
 export const Viewport: Story = {
   args: {
-    purpose: "viewport",
+    variant: "viewport",
     className: "flex min-h-dvh flex-col [--viewport-top:3.5rem]",
   },
   parameters: {
@@ -187,7 +187,7 @@ export const Viewport: Story = {
   },
   render: (args) => (
     <Pane {...args}>
-      <Pane purpose="banner" asChild className="sticky top-0 z-40 h-14">
+      <Pane variant="banner" asChild className="sticky top-0 z-40 h-14">
         <header className="flex items-center gap-2 px-3 md:gap-6 md:px-5">
           <span className="font-semibold text-ui">Mail</span>
           <TabNav aria-label="Folders" className="hidden md:flex">
@@ -235,12 +235,12 @@ export const Viewport: Story = {
 /** A window of the app's own over the rest, with its `titlebar`. */
 export const Window: Story = {
   args: {
-    purpose: "window",
+    variant: "window",
     className: "flex w-80 flex-col overflow-hidden",
   },
   render: (args) => (
     <Pane {...args}>
-      <Pane purpose="titlebar" asChild>
+      <Pane variant="titlebar" asChild>
         <header className="flex shrink-0 items-center gap-1 py-1 pr-1 pl-3">
           <h2 className="min-w-0 flex-1 truncate">New message</h2>
           <Button variant="ghost" size="icon-sm" aria-label="Minimise">
@@ -251,13 +251,13 @@ export const Window: Story = {
           </Button>
         </header>
       </Pane>
-      <Pane purpose="document" className="flex h-32 flex-col">
+      <Pane variant="document" className="flex h-32 flex-col">
         <p className="min-h-0 flex-1 overflow-y-auto p-3 text-ui">
           Thanks for the review. I have pushed the fixes; could you take another
           look before Friday?
         </p>
       </Pane>
-      <Pane purpose="panel" edge="top" className="flex p-2">
+      <Pane variant="panel" edge="top" className="flex p-2">
         <Button>
           <SendIcon />
           Send

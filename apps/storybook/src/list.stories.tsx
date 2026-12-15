@@ -23,9 +23,9 @@ const meta = {
   title: "ui/Primitives/List",
   component: List,
   parameters: { guidelines: "/guidelines/foundations/composition/" },
-  args: { purpose: "listbox", orientation: "vertical", className: "w-56" },
+  args: { variant: "listbox", orientation: "vertical", className: "w-56" },
   argTypes: {
-    purpose: {
+    variant: {
       control: "inline-radio",
       options: ["listbox", "menu", "collection"],
     },
@@ -59,19 +59,19 @@ type Story = StoryObj<typeof meta>;
 export const Playground: Story = {};
 
 /**
- * The same rows under each purpose: the listbox marks the row picked, the menu only the one
+ * The same rows under each variant: the listbox marks the row picked, the menu only the one
  * under the pointer.
  */
-export const Purposes: Story = {
+export const Variants: Story = {
   render: (args) => (
     <div className="flex flex-wrap items-start gap-6">
-      {(["listbox", "menu"] as const).map((purpose) => (
-        <List key={purpose} {...args} purpose={purpose}>
-          <ListLabel className="px-2.5 py-1">{purpose}</ListLabel>
+      {(["listbox", "menu"] as const).map((variant) => (
+        <List key={variant} {...args} variant={variant}>
+          <ListLabel className="px-2.5 py-1">{variant}</ListLabel>
           <ul>
             {ROWS.map(({ label, Icon }, i) => (
               <li key={label}>
-                <ListItem asChild selected={purpose === "listbox" && i === 1}>
+                <ListItem asChild selected={variant === "listbox" && i === 1}>
                   <button type="button" className={row}>
                     <Icon className="size-4" />
                     {label}
@@ -88,7 +88,7 @@ export const Purposes: Story = {
 
 /** Things the user keeps, each row with its own action and none of them picked. */
 export const Collection: Story = {
-  args: { purpose: "collection", className: "w-80" },
+  args: { variant: "collection", className: "w-80" },
   render: (args) => (
     <List {...args}>
       <ul>
@@ -154,7 +154,7 @@ const SELECTION = `import { useSelection } from "@orz/ui/hooks/use-selection";
 function Folders({ folders }: { folders: Folder[] }) {
   const selection = useSelection(folders.map((folder) => folder.name));
   return (
-    <List purpose="listbox" selection={selection}>
+    <List variant="listbox" selection={selection}>
       <ul>
         {folders.map((folder) => (
           <ListItem key={folder.name} value={folder.name} asChild>

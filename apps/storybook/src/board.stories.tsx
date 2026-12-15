@@ -160,8 +160,8 @@ import { LoadMoreFooter } from "@orz/ui/components/load-more";
 
 /** The board fills a pane, as it does in an app; its lanes are sunk to the ground below. */
 const withPane: Decorator = (Story) => (
-  <Pane purpose="app" className="flex h-[28rem] max-w-4xl overflow-hidden">
-    <Pane purpose="panel" className="flex min-w-0 flex-1 flex-col">
+  <Pane variant="app" className="flex h-[28rem] max-w-4xl overflow-hidden">
+    <Pane variant="panel" className="flex min-w-0 flex-1 flex-col">
       <Story />
     </Pane>
   </Pane>

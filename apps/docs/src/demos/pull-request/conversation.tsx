@@ -212,7 +212,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
         </Button>
       </header>
       <Separator />
-      <List purpose="collection" asChild>
+      <List variant="collection" asChild>
         <ul>
           {CI_RUN.jobs.map((job) => (
             <ListItem key={job.id} asChild>

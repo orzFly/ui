@@ -4,7 +4,7 @@ import { List, ListItem } from "../src/components/list.tsx";
 
 function row(props: React.ComponentProps<typeof ListItem>): HTMLElement {
   const { container } = render(
-    <List purpose="listbox">
+    <List variant="listbox">
       <ListItem {...props} />
     </List>,
   );

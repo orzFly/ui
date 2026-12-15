@@ -18,7 +18,7 @@ export function RowsInCard() {
         <CardTitle>api v2.48.1</CardTitle>
       </CardHeader>
       <CardContent>
-        <List purpose="collection">
+        <List variant="collection">
           {FACTS.map((fact) => (
             <ListItem
               key={fact.name}

@@ -638,7 +638,7 @@ describe("SelectionAction", () => {
     select(alpha, 0, alpha, 5);
     const button = await screen.findByRole("button", { name: "Quote reply" });
     const bar = button.parentElement;
-    expect(bar?.getAttribute("data-purpose")).toBe("toolbar");
+    expect(bar?.getAttribute("data-variant")).toBe("toolbar");
     expect(bar?.className).toContain("bottom-0");
   });
 
@@ -1125,7 +1125,7 @@ describe.each([
       const alpha = textThere(other, "first");
       selectThere(other, alpha, 0, alpha, 5);
       const bar = (await shownThere(other)).parentElement;
-      expect(bar?.getAttribute("data-purpose")).toBe("toolbar");
+      expect(bar?.getAttribute("data-variant")).toBe("toolbar");
       expect(bar?.className).toContain("bottom-0");
     });
   });

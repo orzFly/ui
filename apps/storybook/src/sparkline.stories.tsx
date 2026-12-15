@@ -34,7 +34,7 @@ export const Bars: Story = {
 /** Beside the figures it trends, each a line tall in the figure's own type. */
 export const InFigures: Story = {
   render: (args) => (
-    <DescriptionList purpose="figures">
+    <DescriptionList variant="figures">
       <DescriptionItem term="Sign-ins, last 14 days">
         <span className="inline-flex items-center gap-2">
           120

@@ -18,7 +18,7 @@ const ACTIONS = [
 export function ShortcutInTooltip() {
   return (
     <TooltipProvider>
-      <Pane purpose="toolbar" className="flex gap-0.5 px-1.5">
+      <Pane variant="toolbar" className="flex gap-0.5 px-1.5">
         {ACTIONS.map(({ label, key, Icon }) => (
           <Tooltip key={label}>
             <TooltipTrigger asChild>

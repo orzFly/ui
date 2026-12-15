@@ -176,10 +176,10 @@ export function SignIn() {
       {/* The module stands a fixed way down the box, so a message that lengthens it never
           moves its top, and a short box scrolls it. */}
       <Pane
-        purpose="app"
+        variant="app"
         className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center"
       >
-        <Pane purpose="panel" asChild>
+        <Pane variant="panel" asChild>
           <section
             ref={panel}
             aria-labelledby={titleId}

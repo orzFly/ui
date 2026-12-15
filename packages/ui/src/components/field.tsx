@@ -51,7 +51,7 @@ function aboutOf(label: React.ReactNode) {
  * label, named "About <label>" (`infoLabel` when the label is not a string).
  *
  * `disabled` greys the label and disables the control; a control disabled on its own greys the
- * label too. `purpose` is what the field is for: `form`, a value in a form, takes its label above
+ * label too. `variant` is what the field is for: `form`, a value in a form, takes its label above
  * it; `setting`, a setting that applies as it changes, puts the label on the leading edge and the
  * control on the trailing one, as a phone's settings do.
  */
@@ -63,7 +63,7 @@ function Field({
   error,
   id,
   disabled,
-  purpose = "form",
+  variant = "form",
   className,
   children,
 }: {
@@ -74,7 +74,7 @@ function Field({
   error?: React.ReactNode;
   id?: string;
   disabled?: boolean;
-  purpose?: "form" | "setting";
+  variant?: "form" | "setting";
   className?: string;
   children:
     | React.ReactElement
@@ -137,11 +137,11 @@ function Field({
       {errorId && <FieldError id={errorId}>{error}</FieldError>}
     </>
   );
-  if (purpose === "setting") {
+  if (variant === "setting") {
     return (
       <div
         data-slot="field"
-        data-purpose="setting"
+        data-variant="setting"
         className={cn(
           "flex items-center justify-between gap-4 touch:min-h-touch",
           className,
@@ -162,7 +162,7 @@ function Field({
   return (
     <div
       data-slot="field"
-      data-purpose="form"
+      data-variant="form"
       className={cn("grid gap-2", className)}
     >
       {head}

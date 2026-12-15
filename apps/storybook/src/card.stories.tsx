@@ -127,7 +127,7 @@ export const ModuleGrid: Story = {
         {STATS.map((stat) => (
           <Card key={stat.label} size="sm">
             <CardContent>
-              <DescriptionList purpose="figures">
+              <DescriptionList variant="figures">
                 <DescriptionItem term={stat.label}>
                   {stat.value}
                 </DescriptionItem>

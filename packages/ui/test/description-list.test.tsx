@@ -39,15 +39,15 @@ describe("DescriptionList", () => {
       "grid-cols-[auto_minmax(0,1fr)]",
     );
     rerender(
-      <DescriptionList purpose="keys">
+      <DescriptionList variant="keys">
         <DescriptionItem term="Search">/</DescriptionItem>
       </DescriptionList>,
     );
     const dl = container.querySelector("dl");
-    expect(dl?.getAttribute("data-purpose")).toBe("keys");
+    expect(dl?.getAttribute("data-variant")).toBe("keys");
     expect(classesOf(dl)).toContain("grid-cols-[minmax(0,1fr)_auto]");
     expect(classesOf(dl?.querySelector("dd"))).toContain(
-      "group-data-[purpose=keys]/dl:justify-self-end",
+      "group-data-[variant=keys]/dl:justify-self-end",
     );
   });
 
@@ -55,27 +55,27 @@ describe("DescriptionList", () => {
   // the value is set large in the library's type scale, not Tailwind's steps.
   it("stacks a figure's term over its value, the value large", () => {
     const { container } = render(
-      <DescriptionList purpose="figures">
+      <DescriptionList variant="figures">
         <DescriptionItem term="Open">38</DescriptionItem>
         <DescriptionItem term="Closed this week">112</DescriptionItem>
       </DescriptionList>,
     );
     const dl = container.querySelector("dl");
-    expect(dl?.getAttribute("data-purpose")).toBe("figures");
+    expect(dl?.getAttribute("data-variant")).toBe("figures");
     expect(classesOf(dl)).toEqual(
       expect.arrayContaining(["flex", "flex-wrap"]),
     );
     expect(classesOf(dl)).not.toContain("grid");
     const item = dl?.querySelector("dt")?.parentElement;
-    expect(classesOf(item)).toContain("group-data-[purpose=figures]/dl:grid");
+    expect(classesOf(item)).toContain("group-data-[variant=figures]/dl:grid");
     expect(classesOf(dl?.querySelector("dt"))).toContain(
-      "group-data-[purpose=figures]/dl:text-muted-foreground",
+      "group-data-[variant=figures]/dl:text-muted-foreground",
     );
     expect(classesOf(dl?.querySelector("dd"))).toEqual(
       expect.arrayContaining([
-        "group-data-[purpose=figures]/dl:text-heading-3",
-        "group-data-[purpose=figures]/dl:font-bold",
-        "group-data-[purpose=figures]/dl:tabular-nums",
+        "group-data-[variant=figures]/dl:text-heading-3",
+        "group-data-[variant=figures]/dl:font-bold",
+        "group-data-[variant=figures]/dl:tabular-nums",
       ]),
     );
   });
@@ -89,7 +89,7 @@ describe("DescriptionList", () => {
       </DescriptionList>,
     );
     const dt = classesOf(container.querySelector("dt"));
-    expect(dt).toContain("group-data-[purpose=facts]/dl:text-muted-foreground");
+    expect(dt).toContain("group-data-[variant=facts]/dl:text-muted-foreground");
     expect(dt).not.toContain("text-muted-foreground");
     expect(dt).not.toContain("text-foreground");
   });

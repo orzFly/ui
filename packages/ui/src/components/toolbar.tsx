@@ -133,7 +133,7 @@ function Toolbar({
    */
   size?: ToolbarSize;
   /**
-   * `false` draws no toolbar of its own: no `Pane purpose="toolbar"` (no
+   * `false` draws no toolbar of its own: no `Pane variant="toolbar"` (no
    * touch height), its look all the caller's `className`, and `edge` unused.
    * For a strip that draws itself, such as a frame's bar or a dialog's title
    * bar.
@@ -315,7 +315,7 @@ function Toolbar({
     </ToolbarPrimitive.Root>
   );
   const bar = pane ? (
-    <Pane purpose="toolbar" edge={edge} asChild>
+    <Pane variant="toolbar" edge={edge} asChild>
       {root}
     </Pane>
   ) : (

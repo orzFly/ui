@@ -23,15 +23,15 @@ import { useComposedRef } from "./overflow/util.ts";
 const HIGHLIGHT = [
   "pointer-events-none absolute hidden data-drag:block",
   // A field is drawn around, 6px out and under its controls, so nothing it holds is covered.
-  "data-[purpose=field]:-inset-1.5 data-[purpose=field]:-z-10 data-[purpose=field]:rounded-frame",
+  "data-[variant=field]:-inset-1.5 data-[variant=field]:-z-10 data-[variant=field]:rounded-frame",
   // A pane fills its box, so its edge is all there is to draw on, over what it holds, in the box's own corners.
-  "data-[purpose=pane]:inset-0 data-[purpose=pane]:z-50 data-[purpose=pane]:rounded-[inherit]",
+  "data-[variant=pane]:inset-0 data-[variant=pane]:z-50 data-[variant=pane]:rounded-[inherit]",
   // A file anywhere in the window: a faint dashed line at each place it can go.
   "data-[drag=ready]:border data-[drag=ready]:border-dashed data-[drag=ready]:border-input",
   // Over a field: Tree's drop target, a primary wash and a solid line.
-  "data-[purpose=field]:data-[drag=over]:border data-[purpose=field]:data-[drag=over]:border-primary data-[purpose=field]:data-[drag=over]:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
+  "data-[variant=field]:data-[drag=over]:border data-[variant=field]:data-[drag=over]:border-primary data-[variant=field]:data-[drag=over]:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
   // Over a pane: a heavier edge, and a veil faint enough to read the pane through.
-  "data-[purpose=pane]:data-[drag=over]:border-2 data-[purpose=pane]:data-[drag=over]:border-primary data-[purpose=pane]:data-[drag=over]:bg-primary/7",
+  "data-[variant=pane]:data-[drag=over]:border-2 data-[variant=pane]:data-[drag=over]:border-primary data-[variant=pane]:data-[drag=over]:bg-primary/7",
 ].join(" ");
 
 interface FileDropState {
@@ -73,7 +73,7 @@ type FileDropProps = React.ComponentProps<"div"> & {
    * fills its box (a viewer, the whole window), is drawn on its edge, over
    * what it holds.
    */
-  purpose?: "field" | "pane";
+  variant?: "field" | "pane";
   /**
    * Put the zone on the single child (a `main`, a `Pane`), which keeps its
    * own role; a `pane` usually is one.
@@ -100,7 +100,7 @@ function FileDrop({
   accept,
   onReject,
   disabled = false,
-  purpose = "field",
+  variant = "field",
   asChild = false,
   className,
   children,
@@ -146,7 +146,7 @@ function FileDrop({
         {...props}
         ref={composedRef}
         data-slot="file-drop"
-        data-purpose={purpose}
+        data-variant={variant}
         data-drag={drag}
         data-disabled={disabled ? "" : undefined}
         className={cn("relative isolate", className)}
@@ -155,7 +155,7 @@ function FileDrop({
         <span
           aria-hidden
           data-slot="file-drop-highlight"
-          data-purpose={purpose}
+          data-variant={variant}
           data-drag={drag}
           className={HIGHLIGHT}
         />

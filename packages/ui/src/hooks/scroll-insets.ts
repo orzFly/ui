@@ -61,13 +61,13 @@ function pixelsOf(value: string): number {
 }
 
 /**
- * How tall the foot of a frame round the window (`Pane purpose="viewport"`)
+ * How tall the foot of a frame round the window (`Pane variant="viewport"`)
  * is, 0 where there is none. The room the frame keeps under the page is its
  * foot's `--viewport-gap`, worked out to pixels at the window's breakpoint.
  */
 function frameFoot(): number {
   const frame = document.querySelector(
-    '[data-slot="pane"][data-purpose="viewport"]',
+    '[data-slot="pane"][data-variant="viewport"]',
   );
   return frame === null ? 0 : pixelsOf(getComputedStyle(frame).paddingBottom);
 }
@@ -449,7 +449,7 @@ function register(entry: InsetEntry): () => void {
  * No overlay is added implicitly: a fixed header is one more ref in `top`.
  * What an on-screen keyboard covers is counted on its own, from the visual
  * viewport, and so is the foot of a frame round the window
- * (`Pane purpose="viewport"`), which the keyboard hides while it is open:
+ * (`Pane variant="viewport"`), which the keyboard hides while it is open:
  * the taller of the two is the floor a bottom overlay stands on. One pinned
  * below that floor by its own `bottom`, a sticky `bottom: 0` in a frame, adds
  * only what shows above it. The landing flash is `.anchor-flash` from

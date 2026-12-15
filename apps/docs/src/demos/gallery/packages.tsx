@@ -278,7 +278,7 @@ function WordDiffBody() {
 function CodeEditorBody() {
   return (
     <CodeEditor
-      purpose="document"
+      variant="document"
       ariaLabel="deploy.json"
       language={jsonSupport}
       initialValue={deployText}

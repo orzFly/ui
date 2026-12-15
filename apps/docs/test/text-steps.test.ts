@@ -15,7 +15,7 @@ describe("the site's text sizes", () => {
   });
 
   // A demo or an example is an app like any other: its text takes the UI scale or the prose
-  // scale, which every style redraws, never a size of Tailwind's own.
+  // scale, never a size of Tailwind's own.
   it("sets text in the type scales only", () => {
     expect(textSteps(ROOT, DIRS)).toEqual([]);
   });

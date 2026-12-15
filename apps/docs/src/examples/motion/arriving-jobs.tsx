@@ -30,7 +30,7 @@ export function ArrivingJobs() {
           <RotateCwIcon data-icon="inline-start" /> Re-run all jobs
         </Button>
       </div>
-      <List purpose="collection">
+      <List variant="collection">
         <ol aria-label="Jobs" className="text-ui">
           {CI_RUN.jobs.slice(0, finished).map((job) => (
             <ListItem key={job.id} asChild>

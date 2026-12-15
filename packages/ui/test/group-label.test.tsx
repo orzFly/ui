@@ -61,7 +61,7 @@ describe("the heading over a group of rows", () => {
             </SelectGroup>
           </SelectContent>
         </Select>
-        <List purpose="menu">
+        <List variant="menu">
           <ListLabel>List group</ListLabel>
           <ListItem>Row</ListItem>
         </List>

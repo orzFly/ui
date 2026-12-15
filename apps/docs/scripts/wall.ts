@@ -274,13 +274,13 @@ const STEADY = `new Promise((resolve) => {
 })`;
 
 /**
- * Runs before the page's scripts: the frame round the site (`Pane purpose="viewport"`) is the
+ * Runs before the page's scripts: the frame round the site (`Pane variant="viewport"`) is the
  * site's, not the demo's, so a picture leaves it out, its width, its drawing and the scroll bar's
  * gutter it keeps (which Chromium keeps with its bars hidden too), and takes the demo at the
  * window's left edge and its full width, as the wall's pictures always have.
  */
 export const UNFRAMED = `(() => {
-  const css = ":root { scrollbar-gutter: auto; } [data-slot=pane][data-purpose=viewport] { --viewport-gap: 0px; } [data-slot=pane][data-purpose=viewport]::before { display: none; }";
+  const css = ":root { scrollbar-gutter: auto; } [data-slot=pane][data-variant=viewport] { --viewport-gap: 0px; } [data-slot=pane][data-variant=viewport]::before { display: none; }";
   const add = () => {
     const style = document.createElement("style");
     style.textContent = css;

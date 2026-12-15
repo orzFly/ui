@@ -42,7 +42,7 @@ export function AccountSections() {
             Tokens that scripts and bots sign in with.
           </InfoPopover>
         </header>
-        <List purpose="collection">
+        <List variant="collection">
           <ul>
             {TOKENS.map((token) => (
               <ListItem key={token.id} asChild>

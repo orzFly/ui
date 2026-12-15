@@ -27,7 +27,7 @@ export function ConversationsFailed() {
     );
   }
   return (
-    <List purpose="listbox">
+    <List variant="listbox">
       <ul aria-label="Conversations" className="text-ui">
         {THREADS.map(({ id, subject }) => (
           <ListItem key={id} asChild>
