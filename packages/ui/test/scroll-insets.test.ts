@@ -368,16 +368,7 @@ describe("useScrollInsets (T-299)", () => {
   });
 });
 
-describe("useScrollInsets in a frame round the window (UI-515)", () => {
-  /** A `Pane variant="viewport"`, its foot `--viewport-gap` tall as at md. */
-  const frame = () => {
-    const pane = document.createElement("div");
-    pane.dataset.slot = "pane";
-    pane.dataset.variant = "viewport";
-    pane.style.paddingBottom = "8px";
-    document.body.append(pane);
-    return pane;
-  };
+describe("useScrollInsets with an overlay pinned over a keyboard (UI-515)", () => {
   /** The keyboard the T-299 test opens: 237 of a 714 window covered, the page panned 100. */
   const openKeyboard = () => {
     vi.spyOn(window, "innerHeight", "get").mockReturnValue(714);
@@ -398,77 +389,15 @@ describe("useScrollInsets in a frame round the window (UI-515)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    for (const pane of document.querySelectorAll("[data-variant=viewport]")) {
-      pane.remove();
-    }
   });
 
-  it("keeps a landing above the frame's foot with no overlay over it", () => {
-    stubHeights();
-    frame();
-    render(createElement(Harness, { composer: "absent" }));
-    expect(insets()).toEqual({ top: "105px", bottom: "8px" });
-  });
-
-  it("stands an overlay on the foot, and counts what it hides below it", () => {
-    stubHeights();
-    frame();
-    const view = render(createElement(Harness, { composer: "mounted" }));
-    expect(insets().bottom).toBe("101px");
-
-    // Sticky on the foot, as a composer in a frame stands.
-    const composer = view.container.querySelector<HTMLElement>("[data-h='93']");
-    if (composer === null) throw new Error("no composer");
-    pin(composer, "8px");
-    expect(insets().bottom).toBe("101px");
-
-    // Sticky to the window's edge, its own lowest 8px under the foot.
-    pin(composer, "0px");
-    expect(insets().bottom).toBe("93px");
-
-    // Holding the caret it counts for nothing, and the foot still does.
-    view.getByLabelText("draft").focus();
-    expect(insets().bottom).toBe("8px");
-  });
-
-  it("writes a length over the foot, and leaves it to styles.css's own as the last unmounts (UI-520)", () => {
-    // styles.css keeps the foot as a length too: Chromium restyles the whole
-    // page each time the root's padding passes between a length and a var().
-    stubHeights();
-    frame();
-    const view = render(createElement(Harness, { composer: "mounted" }));
-    expect(insets()).toEqual({ top: "105px", bottom: "101px" });
-
-    view.unmount();
-    expect(insets()).toEqual({ top: "", bottom: "" });
-    expect(document.documentElement.getAttribute("style") ?? "").not.toMatch(
-      /scroll-padding/,
-    );
-  });
-
-  it("follows the foot from one breakpoint to the next", () => {
-    stubHeights();
-    const pane = frame();
-    render(createElement(Harness, { composer: "mounted" }));
-    expect(insets().bottom).toBe("101px");
-
-    pane.style.paddingBottom = "4px";
-    window.dispatchEvent(new Event("resize"));
-    expect(insets().bottom).toBe("97px");
-
-    pane.remove();
-    window.dispatchEvent(new Event("resize"));
-    expect(insets().bottom).toBe("93px");
-  });
-
-  it("takes a keyboard over the foot rather than both", () => {
+  it("stands an overlay on the keyboard, and counts only what shows above it where it is pinned lower", () => {
     stubHeights();
     openKeyboard();
-    frame();
     const view = render(createElement(Harness, { composer: "absent" }));
     expect(insets()).toEqual({ top: "205px", bottom: "237px" });
 
-    // Riding the keyboard, as `bottom: max(var(--vv-bottom), var(--viewport-gap))` has it.
+    // Riding the keyboard, as `bottom: var(--vv-bottom)` has it.
     view.rerender(createElement(Harness, { composer: "mounted" }));
     const composer = view.container.querySelector<HTMLElement>("[data-h='93']");
     if (composer === null) throw new Error("no composer");

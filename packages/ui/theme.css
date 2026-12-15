@@ -451,8 +451,8 @@
     --color-intent-reversed: --theme(--color-intent-reversed inline);
     --color-code: --theme(--color-code inline);
     --color-code-ink: --theme(--color-code-ink inline);
-    --color-viewport: --theme(--color-viewport inline);
-    --color-viewport-foreground: --theme(--color-viewport-foreground inline);
+    --color-masthead: --theme(--color-masthead inline);
+    --color-masthead-foreground: --theme(--color-masthead-foreground inline);
     --color-sidebar-ring: --theme(--color-sidebar-ring inline);
     --color-sidebar-border: --theme(--color-sidebar-border inline);
     --color-sidebar-accent-foreground: --theme(
@@ -530,7 +530,6 @@
     --radius-2xl: --theme(--radius-2xl inline);
     --radius-3xl: --theme(--radius-3xl inline);
     --radius-4xl: --theme(--radius-4xl inline);
-    --radius-viewport: --theme(--radius-viewport inline);
     --default-font-family: --theme(--default-font-family inline);
     --default-mono-font-family: --theme(--default-mono-font-family inline);
     /* biome-ignore-end lint/correctness/noMissingVarFunction: --theme() takes a token's name */
@@ -665,10 +664,6 @@
     --shadow-overlay:
       0 4px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
       0 16px 36px -8px color-mix(in oklab, var(--shadow-tint) 24%, transparent);
-    /* The frame round a viewport: the window outside the rounded screen it
-       holds, one spread wider than any window, so the screen is one box and
-       a fractional scale shows no seam where pieces would meet. */
-    --shadow-viewport: 0 0 0 100vmax var(--color-viewport);
     --state-cue: linear-gradient(currentColor, currentColor);
     --pressed-cue:
       inset 0 0 0 1px
@@ -676,6 +671,9 @@
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 16%, transparent);
     --tab-cue: inset 0 2px 0 0 var(--primary);
     --tab-line-cue: inset 0 -2px 0 0 var(--primary);
+    /* On a page the current tab presses on its bar's rule; only a masthead,
+       which has no rule, draws a line under the words instead. */
+    --tab-word-cue: none;
     --pick-cue: linear-gradient(var(--primary), var(--primary));
     /* The steps the key colours (--color-key and the rest, below) take from
        the card: on light a key sits under it, on dark over it. */
@@ -685,11 +683,11 @@
     --step-key-edge: 0;
     --step-key-held-edge: -0.22;
     --step-well: -0.11;
-    /* The lightness of the frame round a viewport (--color-viewport), set
-       rather than taken from the primary: a light or a bright accent still
-       draws a frame deep enough for its near-white words, and one that never
-       matches the primary key or a tint of it. */
-    --viewport-l: 0.3;
+    /* The lightness of a masthead (--color-masthead), set rather than taken
+       from the primary: a light or a bright accent still draws a bar deep
+       enough for its near-white words, and one that never matches the
+       primary key or a tint of it. */
+    --masthead-l: 0.3;
     /* How much of the primary a tint holds, and how dark (on dark, how
        light) its words are held, to read on it in any palette. A tint
        pressed, the secondary button, takes more of it under the pointer,
@@ -764,9 +762,9 @@
     --step-key-edge: -0.14;
     --step-key-held-edge: -0.14;
     --step-well: -0.06;
-    /* A dark page is near black, so its frame stands a step lighter to part
-       from it, still deep under the same words. */
-    --viewport-l: 0.38;
+    /* A dark page is near black, so its masthead stands a step lighter to
+       part from it, still deep under the same words. */
+    --masthead-l: 0.38;
     --share-tint: 18%;
     --share-tint-hover: 24%;
     --share-tint-held: 10%;
@@ -839,12 +837,6 @@
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
-@utility shadow-viewport {
-  --tw-shadow: var(--shadow-viewport);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
-    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
 
 /* The focus indicator, under `focus-visible:` or `focus-within:`. A colour
    beside it (`focus-visible:outline-destructive`) still wins: Tailwind sorts
@@ -907,6 +899,18 @@
   box-shadow: var(--tab-line-cue);
 }
 
+/* The current tab of a tab nav on a bar with no rule to press on (a
+   masthead): a 2px line in the words' colour, as wide as the words, just
+   under their line box, wherever the row's height centres them. A
+   background, because a link's ::after is its touch hit area. */
+@utility tab-word-cue {
+  background-image: var(--tab-word-cue);
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-size: 100% 2px;
+  background-position: 50% calc(50% + 0.5lh + 2px);
+}
+
 /* The same, drawn inside the edge, for a part that fills a clipping frame. */
 @utility focus-ring-inset {
   outline-style: var(--focus-style);
@@ -915,77 +919,105 @@
   outline-color: var(--ring);
 }
 
-/* A viewport's banner, the top of the frame (`Pane variant="viewport"`):
-   the frame's colours, worked out here from the page's primary, for what it
-   holds to be drawn on (`on-viewport`), and the page's own tokens, kept for
-   what goes back to the page (`off-viewport`). Neither of those can read a
-   token it replaces, so both read what is kept here. */
-@utility viewport-band {
-  --viewport-band: --theme(--color-viewport inline);
-  --viewport-band-foreground: --theme(--color-viewport-foreground inline);
-  --viewport-page-card: var(--card);
-  --viewport-page-background: var(--background);
-  --viewport-page-foreground: var(--foreground);
-  --viewport-page-primary: var(--primary);
-  --viewport-page-accent-foreground: var(--accent-foreground);
-  --viewport-page-muted-foreground: var(--muted-foreground);
-  --viewport-page-primary-foreground: var(--primary-foreground);
-  --viewport-page-border: var(--border);
-  --viewport-page-step-key: var(--step-key);
-  --viewport-page-step-key-hover: var(--step-key-hover);
-  --viewport-page-step-key-held: var(--step-key-held);
-  --viewport-page-step-key-edge: var(--step-key-edge);
-  --viewport-page-step-key-held-edge: var(--step-key-held-edge);
-  --viewport-page-input: var(--input);
-  --viewport-page-muted: var(--muted);
-  --viewport-page-accent: var(--accent);
-  --viewport-page-ground-c: var(--ground-c);
-  --viewport-page-ground-h: var(--ground-h);
-  --viewport-page-ring: var(--ring);
-  --viewport-page-focus-offset: var(--focus-offset);
-  --viewport-page-tab-line-cue: var(--tab-line-cue);
-  --viewport-page-shadow-raised: var(--shadow-raised);
-  --viewport-page-shadow-sunken: var(--shadow-sunken);
-  --viewport-page-shadow-pressed: var(--shadow-pressed);
-  --viewport-page-color-field: var(--color-field);
+/* A masthead: its colours, worked out here from the page's primary, for
+   what it holds to be drawn on (`on-masthead`), and the page's own tokens,
+   kept for what goes back to the page (`off-masthead`). Neither of those can
+   read a token it replaces, so both read what is kept here. */
+@utility masthead-band {
+  --masthead-band: --theme(--color-masthead inline);
+  --masthead-band-foreground: --theme(--color-masthead-foreground inline);
+  --masthead-page-card: var(--card);
+  --masthead-page-background: var(--background);
+  --masthead-page-foreground: var(--foreground);
+  --masthead-page-primary: var(--primary);
+  --masthead-page-accent-foreground: var(--accent-foreground);
+  --masthead-page-muted-foreground: var(--muted-foreground);
+  --masthead-page-primary-foreground: var(--primary-foreground);
+  --masthead-page-border: var(--border);
+  --masthead-page-step-key: var(--step-key);
+  --masthead-page-step-key-hover: var(--step-key-hover);
+  --masthead-page-step-key-held: var(--step-key-held);
+  --masthead-page-step-key-edge: var(--step-key-edge);
+  --masthead-page-step-key-held-edge: var(--step-key-held-edge);
+  --masthead-page-input: var(--input);
+  --masthead-page-muted: var(--muted);
+  --masthead-page-accent: var(--accent);
+  --masthead-page-ground-c: var(--ground-c);
+  --masthead-page-ground-h: var(--ground-h);
+  --masthead-page-ring: var(--ring);
+  --masthead-page-focus-offset: var(--focus-offset);
+  --masthead-page-tab-line-cue: var(--tab-line-cue);
+  --masthead-page-tab-word-cue: var(--tab-word-cue);
+  --masthead-page-shadow-raised: var(--shadow-raised);
+  --masthead-page-shadow-sunken: var(--shadow-sunken);
+  --masthead-page-shadow-pressed: var(--shadow-pressed);
+  --masthead-page-color-field: var(--color-field);
+  --masthead-page-warning: var(--warning);
+  --masthead-page-destructive: var(--destructive);
+  --masthead-page-success: var(--success);
 }
 
-/* What stands on the frame, drawn as the dark side draws, from the frame's
+/* What stands on a masthead, drawn as the dark side draws, from the bar's
    own colour rather than the dark side's: a theme draws one side at a time,
-   and some have no dark one. The frame is the card a key steps up from, a
+   and some have no dark one. The bar is the card a key steps up from, a
    step under the pointer, a step more held or open, with no edge of its
-   own; a field is a well a step under the frame; the words are the frame's,
-   the quiet ones most of the way to them; the focus ring is drawn inside
-   the control, where the frame cannot crowd it. The highlights and shades
-   are dark's own, in black and white: the page's shadow tint, its colour
-   mixed toward black, turns grey on the frame. The keys take the frame's
-   hue, not the page's. */
-@utility on-viewport {
-  --card: var(--viewport-band);
-  --background: var(--viewport-band);
-  --foreground: var(--viewport-band-foreground);
-  --primary: var(--viewport-band-foreground);
-  --accent-foreground: var(--viewport-band-foreground);
+   own; a field is a well a step under the bar; the words are the bar's, the
+   quiet ones most of the way to them. The muted fill is only a shade over
+   the bar, so the quiet words hold on it as on the page. The focus ring is
+   the words taken back toward the bar, which holds 3:1 on the bar and on a
+   field's well without outshouting the words, drawn just inside the
+   control's edge, so it never crosses the bar's top or foot. The current
+   tab, with no rule to press on, is underlined under its words. The status
+   colours are half the bar's words, as the page's are too dark for it on a
+   light page. The highlights and shades are dark's own, in black and
+   white: the page's shadow tint, its colour mixed toward black, turns grey
+   on the bar. The keys take the bar's hue, not the page's. */
+@utility on-masthead {
+  --card: var(--masthead-band);
+  --background: var(--masthead-band);
+  --foreground: var(--masthead-band-foreground);
+  --primary: var(--masthead-band-foreground);
+  --accent-foreground: var(--masthead-band-foreground);
   --muted-foreground: color-mix(
     in oklab,
-    var(--viewport-band-foreground) 82%,
-    var(--viewport-band)
+    var(--masthead-band-foreground) 82%,
+    var(--masthead-band)
   );
-  --primary-foreground: var(--viewport-band);
+  --primary-foreground: var(--masthead-band);
   --border: transparent;
   --step-key: 0.08;
   --step-key-hover: 0.08;
   --step-key-held: 0.15;
   --step-key-edge: 0;
   --step-key-held-edge: 0;
-  --input: oklch(from var(--viewport-band) calc(l + 0.08) c h);
-  --muted: oklch(from var(--viewport-band) calc(l + 0.15) c h);
-  --accent: oklch(from var(--viewport-band) calc(l + 0.08) c h);
+  --input: oklch(from var(--masthead-band) calc(l + 0.08) c h);
+  --muted: oklch(from var(--masthead-band) calc(l + 0.05) c h);
+  --accent: oklch(from var(--masthead-band) calc(l + 0.08) c h);
   --ground-c: initial;
   --ground-h: initial;
-  --ring: var(--viewport-band-foreground);
-  --focus-offset: -4px;
-  --tab-line-cue: inset 0 -3px 0 0 var(--viewport-band-foreground);
+  --ring: color-mix(
+    in oklab,
+    var(--masthead-band-foreground) 60%,
+    var(--masthead-band)
+  );
+  --focus-offset: -2px;
+  --tab-line-cue: none;
+  --tab-word-cue: linear-gradient(currentColor, currentColor);
+  --warning: color-mix(
+    in oklab,
+    var(--masthead-page-warning) 50%,
+    var(--masthead-band-foreground)
+  );
+  --destructive: color-mix(
+    in oklab,
+    var(--masthead-page-destructive) 50%,
+    var(--masthead-band-foreground)
+  );
+  --success: color-mix(
+    in oklab,
+    var(--masthead-page-success) 50%,
+    var(--masthead-band-foreground)
+  );
   --shadow-raised:
     inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
     inset 0 -1px 0 color-mix(in oklab, #000 35%, transparent);
@@ -993,69 +1025,76 @@
     inset 0 1px 2px color-mix(in oklab, #000 45%, transparent),
     0 1px 0 color-mix(in oklab, #fff 7%, transparent);
   --shadow-pressed: inset 0 1px 3px color-mix(in oklab, #000 50%, transparent);
-  --color-field: oklch(from var(--viewport-band) calc(l - 0.08) c h);
+  --color-field: oklch(from var(--masthead-band) calc(l - 0.08) c h);
 }
 
-/* Back on the page: every token `on-viewport` replaces, as the banner kept
-   it, for what drops from the banner over the page without a portal. */
-@utility off-viewport {
-  --card: var(--viewport-page-card);
-  --background: var(--viewport-page-background);
-  --foreground: var(--viewport-page-foreground);
-  --primary: var(--viewport-page-primary);
-  --accent-foreground: var(--viewport-page-accent-foreground);
-  --muted-foreground: var(--viewport-page-muted-foreground);
-  --primary-foreground: var(--viewport-page-primary-foreground);
-  --border: var(--viewport-page-border);
-  --step-key: var(--viewport-page-step-key);
-  --step-key-hover: var(--viewport-page-step-key-hover);
-  --step-key-held: var(--viewport-page-step-key-held);
-  --step-key-edge: var(--viewport-page-step-key-edge);
-  --step-key-held-edge: var(--viewport-page-step-key-held-edge);
-  --input: var(--viewport-page-input);
-  --muted: var(--viewport-page-muted);
-  --accent: var(--viewport-page-accent);
-  --ground-c: var(--viewport-page-ground-c);
-  --ground-h: var(--viewport-page-ground-h);
-  --ring: var(--viewport-page-ring);
-  --focus-offset: var(--viewport-page-focus-offset);
-  --tab-line-cue: var(--viewport-page-tab-line-cue);
-  --shadow-raised: var(--viewport-page-shadow-raised);
-  --shadow-sunken: var(--viewport-page-shadow-sunken);
-  --shadow-pressed: var(--viewport-page-shadow-pressed);
-  --color-field: var(--viewport-page-color-field);
-  /* The banner's words are the frame's, and words with no colour of their
-     own would inherit them. */
+/* Back on the page: every token `on-masthead` replaces, as the masthead
+   kept it, for what drops from the bar over the page without a portal. */
+@utility off-masthead {
+  --card: var(--masthead-page-card);
+  --background: var(--masthead-page-background);
+  --foreground: var(--masthead-page-foreground);
+  --primary: var(--masthead-page-primary);
+  --accent-foreground: var(--masthead-page-accent-foreground);
+  --muted-foreground: var(--masthead-page-muted-foreground);
+  --primary-foreground: var(--masthead-page-primary-foreground);
+  --border: var(--masthead-page-border);
+  --step-key: var(--masthead-page-step-key);
+  --step-key-hover: var(--masthead-page-step-key-hover);
+  --step-key-held: var(--masthead-page-step-key-held);
+  --step-key-edge: var(--masthead-page-step-key-edge);
+  --step-key-held-edge: var(--masthead-page-step-key-held-edge);
+  --input: var(--masthead-page-input);
+  --muted: var(--masthead-page-muted);
+  --accent: var(--masthead-page-accent);
+  --ground-c: var(--masthead-page-ground-c);
+  --ground-h: var(--masthead-page-ground-h);
+  --ring: var(--masthead-page-ring);
+  --focus-offset: var(--masthead-page-focus-offset);
+  --tab-line-cue: var(--masthead-page-tab-line-cue);
+  --tab-word-cue: var(--masthead-page-tab-word-cue);
+  --warning: var(--masthead-page-warning);
+  --destructive: var(--masthead-page-destructive);
+  --success: var(--masthead-page-success);
+  --shadow-raised: var(--masthead-page-shadow-raised);
+  --shadow-sunken: var(--masthead-page-shadow-sunken);
+  --shadow-pressed: var(--masthead-page-shadow-pressed);
+  --color-field: var(--masthead-page-color-field);
+  /* The bar's words are its own, and words with no colour of their own
+     would inherit them. */
   color: var(--foreground);
 }
 
-/* The fields and the key caps on a viewport's banner, which a class cannot
-   find: `*:on-viewport` leaves no class on what it reaches. A field's edge
-   is a step over the frame, so the well reads as cut into it; a key cap is
-   a shade over the frame, most of the frame's chroma taken out, so a
-   coloured frame does not make it a badge. A query box's suggestions drop
-   over the page, inline rather than in a portal, so they are drawn on the
-   page again. Only the viewport's own banner: one set in a page inside it
-   is the page's. */
+/* What stands on a masthead that a class cannot find: `*:on-masthead`
+   leaves no class on what it reaches. A field's edge is a step over the
+   bar, so the well reads as cut into it; a key cap is a shade over the bar,
+   most of the bar's chroma taken out, so a coloured bar does not make it a
+   badge. A fallback avatar is a picture, not a line of quiet words, so its
+   fill stands further over the bar than the muted shade, with most of the
+   chroma taken out as a key cap's is, under the bar's own words. A query
+   box's suggestions drop over the page, inline rather than in a portal, so
+   they are drawn on the page again. */
 @layer base {
-  [data-variant="viewport"]
-    > [data-variant="banner"]
+  [data-slot="masthead"]
     :is(
       [data-slot="input"],
       [data-slot="search-input"],
       [data-slot="highlighted-input"],
       [data-slot="textarea"]
     ) {
-    --input: oklch(from var(--viewport-band) calc(l + 0.1) c h);
+    --input: oklch(from var(--masthead-band) calc(l + 0.1) c h);
   }
-  [data-variant="viewport"] > [data-variant="banner"] [data-slot="kbd"] {
-    --muted: oklch(from var(--viewport-band) calc(l + 0.05) calc(c * 0.4) h);
-    --border: oklch(from var(--viewport-band) calc(l + 0.16) c h);
+  [data-slot="masthead"] [data-slot="kbd"] {
+    --muted: oklch(from var(--masthead-band) calc(l + 0.05) calc(c * 0.4) h);
+    --border: oklch(from var(--masthead-band) calc(l + 0.16) c h);
   }
-  [data-variant="viewport"]
-    > [data-variant="banner"]
-    [data-slot="query-box-panel"] {
-    @apply off-viewport;
+  [data-slot="masthead"]
+    :is([data-slot="avatar-fallback"], [data-slot="avatar-group-count"]) {
+    --muted: oklch(from var(--masthead-band) calc(l + 0.1) calc(c * 0.4) h);
+    --muted-foreground: var(--masthead-band-foreground);
+  }
+  [data-slot="masthead"] [data-slot="query-box-panel"] {
+    @apply off-masthead;
   }
 }
 
@@ -1194,18 +1233,18 @@
     currentColor,
     var(--foreground) var(--share-code-ink)
   );
-  /* The frame round a viewport (`Pane variant="viewport"`), and the words
-     on it: the primary's hue at the scheme's own deep lightness, its chroma
-     capped so a bright accent stays a frame rather than a flood, and near
-     white in both schemes, held to AA by test/viewport-contrast.test.ts. An
-     app sets --viewport or --viewport-foreground on the root for its own.
-     Inline, so a part works it out where it is drawn. */
-  --color-viewport: var(
-    --viewport,
-    oklch(from var(--primary) var(--viewport-l) min(c, 0.13) h)
+  /* A masthead (`Masthead`), and the words on it: the primary's hue at the
+     scheme's own deep lightness, its chroma capped so a bright accent stays
+     a bar rather than a flood, and near white in both schemes, held to AA by
+     test/masthead-contrast.test.ts. An app sets --masthead or
+     --masthead-foreground on the root for its own. Inline, so a part works
+     it out where it is drawn. */
+  --color-masthead: var(
+    --masthead,
+    oklch(from var(--primary) var(--masthead-l) min(c, 0.13) h)
   );
-  --color-viewport-foreground: var(
-    --viewport-foreground,
+  --color-masthead-foreground: var(
+    --masthead-foreground,
     oklch(0.97 0.003 286)
   );
   --color-sidebar-ring: var(--sidebar-ring);
@@ -1287,31 +1326,6 @@
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-/* The rounding of the screen inside a viewport's frame, from md up larger
-   with the frame's wider sides (below). Not inline, so a root of its own
-   sets it afresh. */
-@theme {
-  --radius-viewport: 0.5rem;
-}
-
-/* The width of a viewport's frame at the window's sides and foot: half a
-   module gap on a phone, where the window is all the room there is, and a
-   module gap from md up. A caller filling the window under a viewport's
-   banner takes it off. After the radius above, which it rounds up with. */
-@layer theme {
-  :root,
-  [data-orz-theme-root]:where([data-theme]) {
-    --viewport-gap: calc(var(--spacing-module) / 2);
-  }
-  @media (width >= 48rem) {
-    :root,
-    [data-orz-theme-root]:where([data-theme]) {
-      --viewport-gap: var(--spacing-module);
-      --radius-viewport: 0.625rem;
-    }
-  }
 }
 
 :root {

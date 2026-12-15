@@ -22,6 +22,7 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { Input } from "@orz/ui/components/input";
 import { List, ListItem } from "@orz/ui/components/list";
+import { Masthead } from "@orz/ui/components/masthead";
 import {
   ModalPage,
   ModalPageBehind,
@@ -70,10 +71,10 @@ const USAGE = `import {
   ModalPageTitle,
 } from "@orz/ui/components/modal-page";
 
-<Pane variant="viewport" className="flex min-h-dvh flex-col [--viewport-top:3.5rem]">
-  <Pane variant="banner" asChild className="sticky top-0 z-40 h-14">
+<div className="flex min-h-dvh flex-col">
+  <Masthead asChild className="sticky top-0 z-40 h-14">
     <header>…</header>
-  </Pane>
+  </Masthead>
   <ModalPage
     open={task !== null}
     onOpenChange={(open) => {
@@ -89,13 +90,13 @@ const USAGE = `import {
       {task && <TaskPage task={task} />}
     </ModalPageContent>
   </ModalPage>
-</Pane>
+</div>
 
 function TaskPage({ task }) {
   const heading = useRef<HTMLHeadingElement>(null);
   return (
     <>
-      <StickyTitle watch={heading} className="top-(--viewport-top)">
+      <StickyTitle watch={heading} className="top-14">
         <StickyTitleText>{task.title}</StickyTitleText>
         <StickyTitleActions>
           <StickyTitleTop />
@@ -134,7 +135,7 @@ const taskOf = (id: number) => TASKS.find((task) => task.id === id) ?? FIRST;
 /** The app's header, which stays in reach over an open page. */
 function header(ref?: RefObject<HTMLDivElement | null>): ReactNode {
   return (
-    <Pane ref={ref} variant="banner" asChild className="sticky top-0 z-40 h-14">
+    <Masthead ref={ref} asChild className="sticky top-0 z-40 h-14">
       <header className="flex items-center gap-2 px-3 md:gap-6 md:px-5">
         <span className="font-semibold text-ui">Tasks</span>
         <TabNav aria-label="Views" className="hidden md:flex">
@@ -157,7 +158,7 @@ function header(ref?: RefObject<HTMLDivElement | null>): ReactNode {
           </Button>
         </div>
       </header>
-    </Pane>
+    </Masthead>
   );
 }
 
@@ -199,10 +200,7 @@ function taskRows(
 /** A sidebar and the list beside it, each as tall as the window under the header and scrolling on its own. */
 function panes(current: number | null, open: (id: number) => void): ReactNode {
   return (
-    <Pane
-      variant="app"
-      className="sticky top-(--viewport-top) flex h-[calc(100dvh-var(--viewport-top)-var(--viewport-gap,0px))]"
-    >
+    <Pane variant="app" className="sticky top-14 flex h-[calc(100dvh-3.5rem)]">
       <Pane
         variant="sidebar"
         className="hidden w-56 shrink-0 overflow-y-auto p-2 md:block"
@@ -245,11 +243,7 @@ function taskPage({
 }): ReactNode {
   return (
     <>
-      <StickyTitle
-        watch={heading}
-        className="top-(--viewport-top)"
-        barClassName="pr-2 pl-5"
-      >
+      <StickyTitle watch={heading} className="top-14" barClassName="pr-2 pl-5">
         <StickyTitleText>{task.title}</StickyTitleText>
         <StickyTitleActions>
           <StickyTitleTop />
@@ -319,7 +313,7 @@ function taskPage({
           </div>
         </ModuleGrid>
         <aside className="hidden p-module md:block">
-          <DescriptionList className="sticky top-[calc(var(--viewport-top)+3rem)]">
+          <DescriptionList className="sticky top-26">
             <DescriptionItem term="Status">
               {STATUS[task.status]}
             </DescriptionItem>
@@ -366,10 +360,7 @@ const meta = {
       update({ open: true });
     };
     return (
-      <Pane
-        variant="viewport"
-        className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
-      >
+      <div className="flex min-h-dvh flex-col">
         {header()}
         <ModalPage
           {...root}
@@ -388,7 +379,7 @@ const meta = {
             {taskPage({ task: taskOf(current), heading })}
           </ModalPageContent>
         </ModalPage>
-      </Pane>
+      </div>
     );
   },
 } satisfies Meta<ModalPageArgs>;
@@ -415,10 +406,7 @@ export const ScrolledBehind: Story = {
     const heading = useRef<HTMLHeadingElement>(null);
     const { showCloseButton, onOpenChange, ...root } = args;
     return (
-      <Pane
-        variant="viewport"
-        className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
-      >
+      <div className="flex min-h-dvh flex-col">
         {header()}
         <ModalPage
           {...root}
@@ -431,7 +419,7 @@ export const ScrolledBehind: Story = {
             <Pane
               variant="banner"
               edge="bottom"
-              className="sticky top-(--viewport-top) z-10 flex items-center gap-2 px-4 py-2"
+              className="sticky top-14 z-10 flex items-center gap-2 px-4 py-2"
             >
               <span className="font-semibold text-ui">All tasks</span>
               <span className="text-muted-foreground text-ui">
@@ -450,7 +438,7 @@ export const ScrolledBehind: Story = {
             {taskPage({ task: taskOf(current), heading })}
           </ModalPageContent>
         </ModalPage>
-      </Pane>
+      </div>
     );
   },
 };
@@ -491,10 +479,7 @@ export const ScrollInsets: Story = {
       </div>
     );
     return (
-      <Pane
-        variant="viewport"
-        className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
-      >
+      <div className="flex min-h-dvh flex-col">
         {header(top)}
         <ModalPage
           {...root}
@@ -519,7 +504,7 @@ export const ScrollInsets: Story = {
             })}
           </ModalPageContent>
         </ModalPage>
-      </Pane>
+      </div>
     );
   },
 };
@@ -559,10 +544,7 @@ export const EscapeInFields: Story = {
       </div>
     );
     return (
-      <Pane
-        variant="viewport"
-        className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
-      >
+      <div className="flex min-h-dvh flex-col">
         {header()}
         <ModalPage
           {...root}
@@ -585,42 +567,6 @@ export const EscapeInFields: Story = {
                 initialValue="A draft that Escape keeps."
               />
             </div>
-          </ModalPageContent>
-        </ModalPage>
-      </Pane>
-    );
-  },
-};
-
-/** An app with no viewport frame: a plain header, the page under it to the window's edges. */
-export const NoFrame: Story = {
-  tags: ["edge", "!autodocs"],
-  render: function Render(args, context) {
-    const update = argsUpdater(context);
-    const [current, setCurrent] = useState(FIRST.id);
-    const heading = useRef<HTMLHeadingElement>(null);
-    const { showCloseButton, onOpenChange, ...root } = args;
-    return (
-      <div className="flex min-h-dvh flex-col [--viewport-top:3.5rem]">
-        {header()}
-        <ModalPage
-          {...root}
-          onOpenChange={(next) => {
-            update({ open: next });
-            onOpenChange?.(next);
-          }}
-        >
-          <ModalPageBehind className="flex-1">
-            {panes(args.open ? current : null, (id) => {
-              setCurrent(id);
-              update({ open: true });
-            })}
-          </ModalPageBehind>
-          <ModalPageContent
-            showCloseButton={showCloseButton}
-            className="max-w-[66rem]"
-          >
-            {taskPage({ task: taskOf(current), heading })}
           </ModalPageContent>
         </ModalPage>
       </div>

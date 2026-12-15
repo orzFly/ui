@@ -213,8 +213,12 @@ describe("Tabs filling a pane", () => {
     // sized to its tabs.
     expect(strip).not.toContain("-mb-px");
     expect(strip).not.toContain("w-(--tabs-full)");
-    expect(classes(screen.getByRole("tab", { name: "A" }))).toContain(
-      "data-current:tab-line-cue",
+    expect(classes(screen.getByRole("tab", { name: "A" }))).toEqual(
+      expect.arrayContaining([
+        "data-current:tab-line-cue",
+        // Under its words on a masthead, which has no rule to press on (UI-522).
+        "data-current:tab-word-cue",
+      ]),
     );
   });
 

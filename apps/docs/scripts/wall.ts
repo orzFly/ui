@@ -274,13 +274,12 @@ const STEADY = `new Promise((resolve) => {
 })`;
 
 /**
- * Runs before the page's scripts: the frame round the site (`Pane variant="viewport"`) is the
- * site's, not the demo's, so a picture leaves it out, its width, its drawing and the scroll bar's
- * gutter it keeps (which Chromium keeps with its bars hidden too), and takes the demo at the
- * window's left edge and its full width, as the wall's pictures always have.
+ * Runs before the page's scripts: the scroll bar's gutter the site keeps (which Chromium keeps
+ * with its bars hidden too) is the site's, not the demo's, so a picture leaves it out and takes
+ * the demo at the window's full width, as the wall's pictures always have.
  */
-export const UNFRAMED = `(() => {
-  const css = ":root { scrollbar-gutter: auto; } [data-slot=pane][data-variant=viewport] { --viewport-gap: 0px; } [data-slot=pane][data-variant=viewport]::before { display: none; }";
+export const NO_GUTTER = `(() => {
+  const css = ":root { scrollbar-gutter: auto; }";
   const add = () => {
     const style = document.createElement("style");
     style.textContent = css;
@@ -310,7 +309,9 @@ async function take(
       for (const suffix of ["-paint", "-kind", "-custom"]) localStorage.removeItem(${key} + suffix);
     } catch {}`,
   });
-  await tab.send("Page.addScriptToEvaluateOnNewDocument", { source: UNFRAMED });
+  await tab.send("Page.addScriptToEvaluateOnNewDocument", {
+    source: NO_GUTTER,
+  });
   await tab.send("Emulation.setEmulatedMedia", {
     features: [{ name: "prefers-reduced-motion", value: "reduce" }],
   });

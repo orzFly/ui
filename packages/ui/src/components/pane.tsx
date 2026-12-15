@@ -17,19 +17,12 @@ import { cn } from "../lib/utils.ts";
  * title and the buttons that minimise, resize or close it. `banner` is the
  * bar across the top of a site or app that its pages scroll under (a logo,
  * the sections, search); it keeps the height its caller gives it, which
- * whatever sticks below it is offset by. `viewport` is a frame round the
- * whole window, the page's root box: a `banner` it holds as a child is the
- * frame's top, and the page is the screen inside the frame. The caller sets
- * where the frame starts, the banner's height where it stands still, as
- * `--viewport-top`. Where the banner moves (`useAutoHideHeader` slides it
- * away, a keyboard's pan carries it), mark the frame `data-header-follow`
- * too, and its top edge rides the banner. `edge` and `docked` do nothing for
- * it.
+ * whatever sticks below it is offset by. The deep bar across the top of a
+ * whole window is a `Masthead`, not a pane.
  */
 type PaneVariant =
   | "app"
   | "banner"
-  | "viewport"
   | "document"
   | "toolbar"
   | "statusbar"
@@ -77,21 +70,11 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // heads its window and a status bar runs along its foot, so their rules are
 // their own. On touch a toolbar and a titlebar are at least the touch
 // spacing tall, so a box that clips at their edge leaves their controls'
-// whole; the room at their ends is the caller's padding. A viewport frames
-// the window in the primary's deep colour, its sides and foot the viewport
-// gap wide, round a rounded screen the page scrolls in; the frame is one
-// box fixed to the window, under the banner and over the page, and the
-// page keeps the window's own scroller; its top settles with a moving
-// banner's, on the same transition. A banner that is a viewport's child
-// is the frame's top, the full width of the window: opaque in the frame's
-// colour, and what it holds is drawn on the frame (theme.css,
-// `on-viewport`). Every class is written out whole, for Tailwind to find.
+// whole; the room at their ends is the caller's padding. Every class is
+// written out whole, for Tailwind to find.
 const LOOK: Record<PaneVariant, string> = {
   app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:rounded-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:shadow-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:border-0 md:[&>[data-variant=sidebar]]:bg-transparent",
-  banner:
-    "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 [:where([data-variant=viewport])>&]:-mx-(--viewport-gap) [:where([data-variant=viewport])>&]:border-transparent [:where([data-variant=viewport])>&]:bg-viewport [:where([data-variant=viewport])>&]:text-viewport-foreground [:where([data-variant=viewport])>&]:backdrop-blur-none [:where([data-variant=viewport])>&]:transition-colors [:where([data-variant=viewport])>&]:duration-200 [:where([data-variant=viewport])>&]:ease-out [:where([data-variant=viewport])>&]:motion-reduce:transition-none [:where([data-variant=viewport])>&]:viewport-band [:where([data-variant=viewport])>&]:*:on-viewport",
-  viewport:
-    "px-(--viewport-gap) pb-(--viewport-gap) before:pointer-events-none before:fixed before:top-[calc(var(--viewport-top,0px)+var(--vv-top,0px)-var(--header-hide,0px))] before:right-(--viewport-gap) before:bottom-(--viewport-gap) before:left-(--viewport-gap) before:z-39 before:rounded-viewport before:shadow-viewport before:transition-shadow before:duration-200 before:ease-out before:content-[''] motion-reduce:before:transition-none motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:[transition:top_150ms_ease-out,box-shadow_200ms_var(--ease-out)]",
+  banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
   document: "",
   toolbar: "touch:min-h-touch",
   statusbar: "border-t text-muted-foreground text-ui-sm",

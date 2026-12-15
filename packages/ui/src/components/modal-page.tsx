@@ -572,7 +572,7 @@ function ModalPageContent({
           data-slot="modal-page"
           data-state={state}
           inert={phase === "closing"}
-          className="pointer-events-none relative z-38 flex min-h-[var(--modal-page-min-height,calc(100dvh-var(--viewport-top,0px)))] flex-col transition-none duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch"
+          className="pointer-events-none relative z-38 flex min-h-[var(--modal-page-min-height,100dvh)] flex-col transition-none duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch"
           onAnimationEnd={(event) => {
             // Unmounted still held: let go of first, it would stand in the
             // flow, faded out, for the frame before React removes it.

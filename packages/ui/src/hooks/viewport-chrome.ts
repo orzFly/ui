@@ -199,9 +199,8 @@ const READER_WINDOW_MS = 600;
  * The header moves itself: `top: calc(var(--vv-top, 0px) -
  * var(--header-hide, 0px))`. `data-header-follow` on it, and on anything
  * sticky riding under it, brings it the variables and the settling transition
- * in `@orz/ui/styles.css`; on a frame round the window
- * (`Pane variant="viewport"`), it has the frame's top edge ride along. Only a
- * marked element and its pseudo-elements read them. `useScrollInsets` takes
+ * in `@orz/ui/styles.css`. Only a marked element and its pseudo-elements read
+ * them. `useScrollInsets` takes
  * `headerHidden()` off its top overlays.
  *
  * Only the reader's own scrolling moves it: a landing or an anchor jump is

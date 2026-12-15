@@ -67,6 +67,18 @@ async function openMenu() {
 }
 
 describe("TabNav", () => {
+  it("marks the current link on its bar's rule, or under its words where the bar has none (UI-522)", async () => {
+    render(<Sections />);
+    await settle();
+    const current = link("Board").className.split(/\s+/);
+    expect(current).toEqual(
+      expect.arrayContaining([
+        "data-current:tab-line-cue",
+        "data-current:tab-word-cue",
+      ]),
+    );
+  });
+
   it("folds the links that do not fit into the ⋯, from the end, and brings them back", async () => {
     render(<Sections />);
     await settle();

@@ -1,0 +1,95 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { Masthead } from "../src/components/masthead.tsx";
+
+const theme = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8")
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\s+/g, " ")
+  .replace(/\( /g, "(")
+  .replace(/ \)/g, ")");
+
+describe("Masthead (UI-522)", () => {
+  it("draws the bar opaque in its own colour, what it holds on that colour, fading as a theme changes", () => {
+    const { container } = render(<Masthead />);
+    const bar = container.firstElementChild as HTMLElement;
+    expect(bar.dataset.slot).toBe("masthead");
+    expect(bar.hasAttribute("data-variant")).toBe(false);
+    const got = bar.className.split(/\s+/);
+    expect(got).toEqual([
+      "bg-masthead",
+      "text-masthead-foreground",
+      "transition-colors",
+      "duration-200",
+      "ease-out",
+      "motion-reduce:transition-none",
+      "masthead-band",
+      "*:on-masthead",
+    ]);
+  });
+
+  it("is the caller's element with asChild, its classes after the bar's", () => {
+    const { container } = render(
+      <Masthead asChild className="sticky top-0 h-14">
+        <header>Mail</header>
+      </Masthead>,
+    );
+    const bar = container.firstElementChild as HTMLElement;
+    expect(bar.tagName).toBe("HEADER");
+    expect(bar.dataset.slot).toBe("masthead");
+    expect(bar.className).toMatch(/\*:on-masthead sticky top-0 h-14$/);
+  });
+
+  it("finds the fields, key caps, fallback avatars and suggestions on any masthead", () => {
+    const BAR = '[data-slot="masthead"]';
+    expect(theme).toContain(
+      `${BAR} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
+    );
+    expect(theme).toContain(`${BAR} [data-slot="kbd"] { --muted:`);
+    expect(theme).toContain(
+      `${BAR} :is([data-slot="avatar-fallback"], [data-slot="avatar-group-count"]) { --muted:`,
+    );
+    expect(theme).toContain(
+      `${BAR} [data-slot="query-box-panel"] { @apply off-masthead; }`,
+    );
+    expect(theme).not.toMatch(/data-variant="?(?:viewport|masthead)/);
+  });
+
+  it("underlines the current tab under its words only on a masthead, where no rule presses it", () => {
+    const tokens = (selector: string) =>
+      new RegExp(`${selector} \\{([^}]*)\\}`).exec(theme)?.[1] ?? "";
+    // Set beside --tab-line-cue for the page, so the page draws no word line.
+    expect(theme).toMatch(
+      /--tab-line-cue: inset 0 -2px 0 0 var\(--primary\); --tab-word-cue: none;/,
+    );
+    const on = tokens("@utility on-masthead");
+    expect(on).toContain("--tab-line-cue: none;");
+    expect(on).toContain(
+      "--tab-word-cue: linear-gradient(currentColor, currentColor);",
+    );
+    // Kept and given back, as every token the bar replaces is.
+    expect(tokens("@utility masthead-band")).toContain(
+      "--masthead-page-tab-word-cue: var(--tab-word-cue);",
+    );
+    expect(tokens("@utility off-masthead")).toContain(
+      "--tab-word-cue: var(--masthead-page-tab-word-cue);",
+    );
+  });
+
+  it("gives back on the page every token it replaces", () => {
+    const tokens = (selector: string) =>
+      new RegExp(`${selector} \\{([^}]*)\\}`).exec(theme)?.[1] ?? "";
+    const names = (body: string, pattern: RegExp) =>
+      [...body.matchAll(pattern)].map((m) => m[1]).sort();
+    const replaced = names(tokens("@utility on-masthead"), /(--[\w-]+):/g);
+    const kept = names(
+      tokens("@utility masthead-band"),
+      /--masthead-page-([\w-]+):/g,
+    ).map((name) => `--${name}`);
+    const restored = names(tokens("@utility off-masthead"), /(--[\w-]+):/g);
+    expect(replaced.length).toBeGreaterThan(0);
+    expect(kept).toEqual(replaced);
+    expect(restored).toEqual(replaced);
+  });
+});

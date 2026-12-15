@@ -84,7 +84,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
         "gap-0 bg-background",
         fullScreen.on
           ? "fixed inset-0 z-50"
-          : "h-[calc(100dvh-var(--site-header)-var(--viewport-gap))]",
+          : "h-[calc(100dvh-var(--site-header))]",
       )}
     >
       {/* 44px under either pointer, past the toolbar's touch spacing. */}

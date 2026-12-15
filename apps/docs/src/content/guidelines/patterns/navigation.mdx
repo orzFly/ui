@@ -37,7 +37,8 @@ own current state, and an app's places then read differently from screen to scre
 The header's `TabNav` holds the app's sections; the sidebar's `NavList` holds the places inside
 the one that is open, under a heading for each group. Pick a section or a folder: the current one
 is marked the same way in both, by weight, with an underline on the header's rule or a tick on the
-row's leading edge.
+row's leading edge. A `Masthead` has no rule, so there the underline runs under the section's
+words.
 
 ## Which one
 
@@ -78,7 +79,8 @@ the name in a table's row, by `TableRowLink`.
 <Example of={LineTabs} />
 
 On a frame's lid the current tab is cut out of the bar into the panel below it. Anywhere else a
-strip of tabs is a line, the current one underlined on its rule: there is no panel under it to cut
+strip of tabs is a line, the current one underlined on its rule, or under its words on a
+`Masthead`, which has no rule: there is no panel under it to cut
 the tab into, and a cut-out would hang over whatever lies there, as it would over a demo's own
 sidebar under the bar above. `TabsList variant="line"` asks for the line on a frame's lid too.
 In a pane's set the line is the pane's whole row, its rule from side to side, and the first tab's

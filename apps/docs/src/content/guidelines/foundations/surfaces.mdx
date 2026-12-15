@@ -6,6 +6,7 @@ export const meta = {
   api: [
     "ui/Primitives/Card",
     "ui/Primitives/Pane",
+    "ui/Primitives/Masthead",
     "ui/Primitives/Frame",
     "ui/Primitives/LinkCard",
     "ui/Primitives/PreviewCard",
@@ -116,10 +117,13 @@ A toolbar, a status bar and a titlebar are strips along a pane's edge rather tha
 the pane's ground and a rule of their own ([Composition](/guidelines/foundations/composition/)
 names each `variant`).
 
-A site or a tool may frame the whole window with `Pane variant="viewport"`, its banner the frame's
-top. The frame is the window's, not a layer: no module stands on it and nothing is sunk to it. The
-screen inside it holds the page as it always is, its ground and the cards or the sheet on that
-ground, and only the banner's own controls stand on the frame.
+A site or a tool may head the whole window with a `Masthead`: a deep bar in the theme's own
+colour across the window's full width, holding its name, its sections, search and the account.
+It is the window's, not a layer: no module stands on it and nothing is sunk to it, and only its own
+controls stand on its colour. The page under it is the page as it always is, its ground and the
+cards or the sheet on that ground, meeting the bar's foot with a straight edge and running the
+window's width, so what sticks under the bar keeps both its top corners. One window has one; a bar
+a page scrolls under that heads no window is a `Pane variant="banner"`.
 
 Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
 do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`

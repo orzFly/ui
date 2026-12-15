@@ -264,8 +264,8 @@ describe("DESIGN.md colours", () => {
     "key-held-edge",
     "well",
     "code",
-    "viewport",
-    "viewport-foreground",
+    "masthead",
+    "masthead-foreground",
   ];
 
   it("writes each palette colour as the default palette's light side, in hex", () => {

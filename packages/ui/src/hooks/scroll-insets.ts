@@ -61,18 +61,6 @@ function pixelsOf(value: string): number {
 }
 
 /**
- * How tall the foot of a frame round the window (`Pane variant="viewport"`)
- * is, 0 where there is none. The room the frame keeps under the page is its
- * foot's `--viewport-gap`, worked out to pixels at the window's breakpoint.
- */
-function frameFoot(): number {
-  const frame = document.querySelector(
-    '[data-slot="pane"][data-variant="viewport"]',
-  );
-  return frame === null ? 0 : pixelsOf(getComputedStyle(frame).paddingBottom);
-}
-
-/**
  * How far above the window's foot `el` is pinned by its own `bottom`, or
  * null where it is not fixed or sticky there.
  */
@@ -340,14 +328,10 @@ function install(): () => void {
     const edges = visualViewportInsets();
     const topInset =
       BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
-    // The padding written here replaces the frame's own from styles.css, so
-    // the frame's foot is counted here too. A keyboard open over it hides
-    // it, and the two cover the window's foot as the taller of them.
-    const floor = Math.max(edges.bottom, frameFoot());
+    const floor = edges.bottom;
     // A bottom overlay stands on that floor, as a composer riding the
-    // keyboard does. One pinned lower, `bottom: 0` under a frame's foot or
-    // behind a keyboard it does not ride, is partly covered already: only
-    // what shows above the floor adds.
+    // keyboard does. One pinned lower, behind a keyboard it does not ride,
+    // is partly covered already: only what shows above the floor adds.
     const bottomInset =
       floor +
       cover("bottom", (el) => {
@@ -448,11 +432,9 @@ function register(entry: InsetEntry): () => void {
  *
  * No overlay is added implicitly: a fixed header is one more ref in `top`.
  * What an on-screen keyboard covers is counted on its own, from the visual
- * viewport, and so is the foot of a frame round the window
- * (`Pane variant="viewport"`), which the keyboard hides while it is open:
- * the taller of the two is the floor a bottom overlay stands on. One pinned
- * below that floor by its own `bottom`, a sticky `bottom: 0` in a frame, adds
- * only what shows above it. The landing flash is `.anchor-flash` from
+ * viewport: it is the floor a bottom overlay stands on. One pinned below that
+ * floor by its own `bottom`, behind a keyboard it does not ride, adds only
+ * what shows above it. The landing flash is `.anchor-flash` from
  * `@orz/ui/styles.css`.
  *
  * Any number may be mounted at once, each page declaring its own: the padding

@@ -14,7 +14,7 @@ import { addToastRegion } from "../src/lib/toast-region.ts";
 
 // The page under test, as measured on a 1152×800 window: a 56px header, the
 // collection behind 2000px tall under it, the window scrolled to 1249 in it,
-// and 8px of the frame's foot after everything. happy-dom lays nothing out,
+// and an 8px foot of the app's own after everything. happy-dom lays nothing out,
 // so the numbers come from what the stubs read off the elements: whether the
 // collection and the page are held (out of the flow) or not, and the page's
 // height, 1600 while it is stretched to measure what follows it, else 900.
@@ -218,7 +218,7 @@ describe("ModalPage opening", () => {
       behavior: "instant",
     });
     // The page reaches the window's foot: all of it but the header above it
-    // and the frame's foot after it.
+    // and the app's foot after it.
     expect(layer()?.style.getPropertyValue("--modal-page-min-height")).toBe(
       `calc(100dvh - ${HEADER + FOOT}px)`,
     );

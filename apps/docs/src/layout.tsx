@@ -10,6 +10,7 @@ import {
   LinkCardLabel,
   LinkCardTitle,
 } from "@orz/ui/components/link-card";
+import { Masthead } from "@orz/ui/components/masthead";
 import {
   NavList,
   NavListGroup,
@@ -131,8 +132,7 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
   useSlashShortcut(openSearch, { enabled: useShortcutsEnabled() });
   useSearchKey(openSearch);
   return (
-    <Pane
-      variant="banner"
+    <Masthead
       asChild
       className="sticky top-0 z-40 h-(--site-header) pt-[env(safe-area-inset-top)]"
     >
@@ -179,7 +179,7 @@ export function SiteHeader({ section }: { section: NavNode | undefined }) {
           </div>
         </div>
       </header>
-    </Pane>
+    </Masthead>
   );
 }
 
@@ -309,7 +309,7 @@ export function Sidebar({ section }: { section: NavNode }) {
     <Pane
       variant="sidebar"
       asChild
-      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
+      className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
     >
       <aside>
         <div className="flex min-h-0 flex-1 flex-col">
@@ -403,7 +403,7 @@ export function Toc({
   const api = meta.api ?? [];
   if (toc.length === 0 && api.length === 0) return null;
   return (
-    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
+    <aside className="sticky top-(--site-header) hidden max-h-[calc(100dvh-var(--site-header))] w-56 shrink-0 overflow-y-auto px-4 pt-12 pb-8 text-prose-sm xl:block">
       {toc.length > 0 && (
         <nav aria-label="On this page">
           <p className="mb-2 font-medium">On this page</p>

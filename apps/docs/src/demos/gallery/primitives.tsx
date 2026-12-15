@@ -71,6 +71,7 @@ import {
 } from "@orz/ui/components/link-card";
 import { LinkChip } from "@orz/ui/components/link-chip";
 import { List, ListItem } from "@orz/ui/components/list";
+import { Masthead } from "@orz/ui/components/masthead";
 import { Meter } from "@orz/ui/components/meter";
 import {
   NavList,
@@ -711,6 +712,43 @@ function NavListBody() {
   );
 }
 
+const MAIL_FOLDERS = ["Inbox", "Sent"];
+
+function MastheadBody() {
+  const [current, setCurrent] = useState("Inbox");
+  return (
+    <div className="h-full overflow-y-auto">
+      <Masthead className="sticky top-0 z-10 flex h-11 items-center gap-2 px-3">
+        <span className="font-semibold text-ui">Mail</span>
+        <TabNav aria-label="Folders" className="min-w-0 flex-1">
+          {MAIL_FOLDERS.map((folder) => (
+            <TabNavLink
+              key={folder}
+              href={`#${folder.toLowerCase()}`}
+              current={folder === current}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return;
+                event.preventDefault();
+                setCurrent(folder);
+              }}
+            >
+              {folder}
+            </TabNavLink>
+          ))}
+        </TabNav>
+        <Avatar>
+          <AvatarFallback>AL</AvatarFallback>
+        </Avatar>
+      </Masthead>
+      <div className="grid gap-2 p-3 text-ui">
+        {INBOX_THREADS.slice(0, 8).map((thread) => (
+          <p key={thread.id}>{thread.subject}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MeterBody() {
   return (
     <div className="grid w-full gap-1.5 text-ui">
@@ -1273,6 +1311,7 @@ export const PRIMITIVES: Tile[] = [
   { title: `${P}/LinkCard`, Body: LinkCardBody },
   { title: `${P}/LinkChip`, Body: LinkChipBody },
   { title: `${P}/List`, fit: "flush", Body: ListBody },
+  { title: `${P}/Masthead`, fit: "flush", Body: MastheadBody },
   { title: `${P}/Meter`, Body: MeterBody },
   { title: `${P}/NavList`, fit: "flush", Body: NavListBody },
   { title: `${P}/NumberInput`, Body: NumberInputBody },

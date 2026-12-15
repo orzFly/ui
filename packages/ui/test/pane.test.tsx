@@ -109,101 +109,20 @@ describe("Pane", () => {
   });
 });
 
-describe("Pane as a viewport (UI-380)", () => {
-  // A banner that is a viewport's child, not any banner inside one: an app's
-  // own banner in a page the viewport frames stays the page's.
-  const IN_VIEWPORT = "[:where([data-variant=viewport])>&]:";
-
-  it("leaves the frame's width at the window's sides and foot, and draws the frame fixed over the page, under the banner", () => {
-    const got = classes({ variant: "viewport" });
-    expect(got).toEqual(
-      expect.arrayContaining([
-        "px-(--viewport-gap)",
-        "pb-(--viewport-gap)",
-        "before:fixed",
-        // Where the banner stands still, and where it has moved to: the
-        // variables reach the frame only where it is marked to read them.
-        "before:top-[calc(var(--viewport-top,0px)+var(--vv-top,0px)-var(--header-hide,0px))]",
-        "before:right-(--viewport-gap)",
-        "before:bottom-(--viewport-gap)",
-        "before:left-(--viewport-gap)",
-        "before:rounded-viewport",
-        "before:shadow-viewport",
-        "before:pointer-events-none",
-        // Over a sticky title (30), under a banner (40) and an overlay (50).
-        "before:z-39",
-      ]),
-    );
-    // Its top is the banner's.
-    expect(got.join(" ")).not.toMatch(/(?:^| )(?:pt|py|p)-/);
-  });
-
-  it("settles its top with a moving banner's, on the banner's own transition, where marked to", () => {
-    const css = readFileSync(
-      join(import.meta.dirname, "../styles.css"),
+describe("Pane without a frame round the window (UI-522)", () => {
+  it("has no viewport", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "../src/components/pane.tsx"),
       "utf8",
     );
-    const banner = css.match(
-      /html\[data-header-settling\] \[data-header-follow\] \{\s*transition: top (\d+ms ease-out);/,
-    )?.[1];
-    expect(banner).toBeDefined();
-    const top = `top_${banner?.replace(" ", "_")}`;
-    const SETTLING =
-      "motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:";
-    const got = classes({ variant: "viewport" });
-    expect(got.filter((each) => each.includes("data-header-settling"))).toEqual(
-      [
-        // Its fade as the colours change goes on as it was.
-        `${SETTLING}[transition:${top},box-shadow_200ms_var(--ease-out)]`,
-      ],
-    );
-    // Only where motion is wanted: reduced, the frame keeps its transition-none.
-    expect(got).toContain("motion-reduce:before:transition-none");
-    expect(got).toEqual(
-      expect.arrayContaining([
-        "before:transition-shadow",
-        "before:duration-200",
-      ]),
-    );
+    expect(source).not.toMatch(/viewport/);
   });
 
-  it("draws a banner as the frame's top only where it is a viewport's child", () => {
-    const banner = classes({ variant: "banner" });
-    expect(banner).toEqual(
-      expect.arrayContaining([
-        `${IN_VIEWPORT}bg-viewport`,
-        `${IN_VIEWPORT}text-viewport-foreground`,
-        `${IN_VIEWPORT}border-transparent`,
-        `${IN_VIEWPORT}backdrop-blur-none`,
-        `${IN_VIEWPORT}-mx-(--viewport-gap)`,
-        `${IN_VIEWPORT}viewport-band`,
-        `${IN_VIEWPORT}*:on-viewport`,
-      ]),
-    );
-    // A banner on its own is drawn as it was.
-    expect(banner.filter((name) => !name.startsWith(IN_VIEWPORT))).toEqual([
+  it("draws a banner as itself wherever it stands, reading nothing off its parent", () => {
+    expect(classes({ variant: "banner" })).toEqual([
       "bg-card/95",
       "backdrop-blur",
       "supports-[backdrop-filter]:bg-card/80",
     ]);
-  });
-
-  it("draws the fields and key caps on a viewport's banner, and its suggestions back on the page", () => {
-    const theme = readFileSync(
-      join(import.meta.dirname, "../theme.css"),
-      "utf8",
-    )
-      .replace(/\/\*[\s\S]*?\*\//g, "")
-      .replace(/\s+/g, " ")
-      .replace(/\( /g, "(")
-      .replace(/ \)/g, ")");
-    const BANNER = '[data-variant="viewport"] > [data-variant="banner"]';
-    expect(theme).toContain(
-      `${BANNER} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
-    );
-    expect(theme).toContain(`${BANNER} [data-slot="kbd"] { --muted:`);
-    expect(theme).toContain(
-      `${BANNER} [data-slot="query-box-panel"] { @apply off-viewport; }`,
-    );
   });
 });

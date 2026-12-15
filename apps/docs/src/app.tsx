@@ -219,10 +219,7 @@ export function App() {
     );
   }
   return (
-    <Pane
-      variant="viewport"
-      className="flex min-h-dvh flex-col text-prose [--viewport-top:var(--site-header)]"
-    >
+    <div className="flex min-h-dvh flex-col text-prose">
       <SiteHeader section={section} />
       {body}
       {/* Here rather than beside App, so the server and the client render
@@ -230,6 +227,6 @@ export function App() {
       <ClientOnly>
         <Toaster />
       </ClientOnly>
-    </Pane>
+    </div>
   );
 }
