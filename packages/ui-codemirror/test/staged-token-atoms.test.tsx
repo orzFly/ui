@@ -436,6 +436,35 @@ describe("the browser's own caret beside a chip", () => {
     expect(cm.state.selection.main.head).toBe(5);
   });
 
+  // WebKit starts the composition over whenever the chip is drawn anew beside
+  // it; CodeMirror did that on every update until its patch (UI-530).
+  it("keeps the chip a composition runs up against, not drawing it anew", async () => {
+    const doc = `中文在前 ${TOKEN} after`;
+    const { root, cm } = mount(doc, doc.length);
+    cmFocus(root);
+    const text = textBeforeChip(cm);
+    const holder = chipIn(cm).closest('[contenteditable="false"]');
+    act(() => {
+      getSelection()?.collapse(text, text.length);
+    });
+    await settle();
+    act(() => {
+      cm.contentDOM.dispatchEvent(
+        new CompositionEvent("compositionstart", { bubbles: true, data: "" }),
+      );
+    });
+    const end = text.length;
+    for (const candidate of ["d", "da", "dan"]) {
+      act(() => {
+        text.replaceData(end, text.length - end, candidate);
+        getSelection()?.collapse(text, end + candidate.length);
+      });
+      await settle();
+      expect(cmGetValue(root)).toBe(`中文在前${candidate} ${TOKEN} after`);
+      expect(chipIn(cm).closest('[contenteditable="false"]')).toBe(holder);
+    }
+  });
+
   it("leaves a composed insertion at either end of the unit where it is", () => {
     const doc = `中文在前 ${TOKEN} after`;
     const unitTo = 6 + TOKEN.length;

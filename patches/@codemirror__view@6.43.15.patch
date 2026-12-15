@@ -1,0 +1,30 @@
+diff --git a/dist/index.cjs b/dist/index.cjs
+index a75cdaf6caef51a98adee80a57536a9ca12a1e85..e9461178d7d6f63c6b7decdc6eb178e8bf960a81 100644
+--- a/dist/index.cjs
++++ b/dist/index.cjs
+@@ -2701,7 +2701,9 @@ class TileUpdate {
+                 this.builder.addComposition(composition, compositionContext);
+                 this.text.skip(composition.range.toB - composition.range.fromB);
+                 this.forward(composition.range.fromA, next.toA);
+-                this.emit(composition.range.toB, next.toB);
++                // An empty range would redraw the widget the composition ends against, which restarts WebKit's composition.
++                if (composition.range.toB < next.toB)
++                    this.emit(composition.range.toB, next.toB);
+             }
+             else {
+                 this.forward(next.fromA, next.toA);
+diff --git a/dist/index.js b/dist/index.js
+index bda68ef32c8741c3c3f85bcf877953496ccf6e20..95be506744e2da337b5e308dc941c9e35728f868 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -2697,7 +2697,9 @@ class TileUpdate {
+                 this.builder.addComposition(composition, compositionContext);
+                 this.text.skip(composition.range.toB - composition.range.fromB);
+                 this.forward(composition.range.fromA, next.toA);
+-                this.emit(composition.range.toB, next.toB);
++                // An empty range would redraw the widget the composition ends against, which restarts WebKit's composition.
++                if (composition.range.toB < next.toB)
++                    this.emit(composition.range.toB, next.toB);
+             }
+             else {
+                 this.forward(next.fromA, next.toA);
