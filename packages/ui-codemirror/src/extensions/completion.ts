@@ -159,6 +159,8 @@ export const completionRowClass = {
    * The drawn part (a pill, a chip) shows the label itself, so the label
    * text is not printed; the type icon stays ahead of it, as in any row.
    * The row centres its parts and grows to hold one, as a drawn row does.
+   * One too long for the row is cut at its end, as a label is; a `Badge`
+   * there is set as one line of text, which an ellipsis can cut.
    */
   face: "cm-completion-face",
 } as const;
@@ -238,15 +240,26 @@ export const completionTheme = EditorView.theme({
   // Code a size down, as a QueryBox's suggestions set it: monospace at the
   // UI size stands larger than the words beside it. On its own shorter line,
   // so its face's taller ascent and descent stay inside the words' line
-  // rather than stretching the row.
+  // rather than stretching the row. A value longer than the row is cut at
+  // its end, as a QueryBox's is; clipped on x alone, so the descent below
+  // that shorter line is drawn rather than cut. The clip stands out past the
+  // text by a padding the margin takes back, so a glyph wider than its
+  // advance (the end row's `↵`, from a fallback face) is drawn whole.
   ".cm-completionLabel": {
-    flex: "0 0 auto",
+    flex: "0 1 auto",
+    minWidth: "0",
+    overflowX: "clip",
+    textOverflow: "ellipsis",
+    paddingInline: "0.25em",
+    marginInline: "-0.25em",
     fontFamily: "var(--font-mono)",
     fontSize: "var(--text-ui-sm)",
     lineHeight: "var(--text-ui-sm--line-height)",
   },
+  // Only the room the value leaves: a value too long for the row takes the
+  // detail's room before it is cut itself.
   ".cm-completionDetail": {
-    flex: "1 1 auto",
+    flex: "1 1 0",
     fontStyle: "normal",
     color: "var(--muted-foreground)",
     overflow: "hidden",
@@ -311,6 +324,20 @@ export const completionTheme = EditorView.theme({
   // a QueryBox value row draws its type's icon before a chip. CodeMirror puts
   // a caller's parts before its own icon at one position.
   ".cm-completion-face .cm-completionIcon": { order: "-1" },
+  // A face too long for the row is cut at its end, as a label is: the part
+  // takes the room left, and a `Badge` in it is set as one line of text
+  // rather than a flex box, whose text no ellipsis can reach. Its line fills
+  // the chip inside its edge, so its words stand where the flex box
+  // centred them.
+  [`.cm-completion-face > .${PART}`]: { minWidth: "0" },
+  [`.cm-completion-face > .${PART} [data-slot=badge]`]: {
+    display: "block",
+    minWidth: "0",
+    flexShrink: "1",
+    paddingBlock: "0",
+    lineHeight: "calc(var(--spacing-chip) - 2px)",
+    textOverflow: "ellipsis",
+  },
   ".cm-completion-drawn .cm-completionLabel": {
     fontFamily: "inherit",
     fontSize: "inherit",

@@ -226,7 +226,9 @@ holds its icon in the avatar's corner, short of the label. Put a badge on the av
 `AvatarBadge` rather than drawing one beside it: the row sizes the avatar, not what wraps it. An icon row is a
 plain row with its icon drawn: the icon is sized to the column and centred on the row's line, the
 label stays code, and a part after the detail (a status at the row's end) stands on the detail's
-baseline.
+baseline. A value too long for the panel is cut at its end with an ellipsis, a label and a face's
+part alike, the detail giving way first; a `Badge` in a face row is set as one line of text so its
+words can be cut.
 
 ### Slash commands
 

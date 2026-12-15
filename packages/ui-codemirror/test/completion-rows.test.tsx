@@ -622,3 +622,104 @@ describe("whole command lines", () => {
     }
   });
 });
+
+describe("a value too long for its row", () => {
+  const registry = createCommandRegistry([
+    {
+      name: "label",
+      detail: "add a label",
+      args: [{ name: "label", value: { kind: "named", source: "label" } }],
+      summarize: () => "label",
+      compile: () => "label",
+    },
+    {
+      name: "hide",
+      detail: "hide it",
+      args: [{ name: "how", value: { kind: "enum", values: ["force"] } }],
+      summarize: () => "hide",
+      compile: () => "hide",
+    },
+  ]);
+  const providers: ValueProviders = {
+    label: { options: [{ value: "waiting-on-upstream", hint: "Blocked" }] },
+  };
+  const chips = new WeakMap<Completion, string>();
+  // A Badge, by its slot.
+  const chip = reactOption(20, "cm-completionFace", (completion) => {
+    const value = chips.get(completion);
+    return value === undefined ? null : <span data-slot="badge">{value}</span>;
+  });
+
+  function mountChips() {
+    return render(
+      <MarkdownEditor
+        ariaLabel="Body"
+        extensions={completionWith(
+          [
+            commandCompletionSource(
+              () => registry,
+              () => providers,
+              {
+                argumentOption: (completion, { option, spec }) => {
+                  if (spec.kind === "named")
+                    chips.set(completion, option.value);
+                  return completion;
+                },
+              },
+            ),
+          ],
+          {
+            optionClass: (c) => (chips.has(c) ? completionRowClass.face : ""),
+            addToOptions: [chip],
+          },
+        )}
+      />,
+    );
+  }
+
+  async function row(root: HTMLElement, typed: string) {
+    act(() => cmType(root, typed));
+    await waitFor(() =>
+      expect(root.querySelector(".cm-tooltip-autocomplete li")).not.toBeNull(),
+    );
+    return root.querySelector(".cm-tooltip-autocomplete li") as HTMLElement;
+  }
+
+  it("cuts a value it shows as code at its end", async () => {
+    const { container } = mountChips();
+    const plain = await row(container, "/hide ");
+    const label = getComputedStyle(
+      plain.querySelector(".cm-completionLabel") as Element,
+    );
+    expect([
+      label.flexShrink,
+      parseFloat(label.minWidth),
+      label.overflowX,
+      label.textOverflow,
+    ]).toEqual(["1", 0, "clip", "ellipsis"]);
+    // The clip stands out past the text by what the margin takes back.
+    expect(label.paddingLeft).toBe(label.marginLeft.replace(/^-/, ""));
+  });
+
+  it("cuts a chip at its end, set as one line of text, its detail giving way first", async () => {
+    const { container } = mountChips();
+    const drawn = await row(container, "/label ");
+    await waitFor(() =>
+      expect(drawn.querySelector("[data-slot=badge]")).not.toBeNull(),
+    );
+    const face = drawn.querySelector(".cm-completionFace") as Element;
+    expect(parseFloat(getComputedStyle(face).minWidth)).toBe(0);
+    // The detail takes only the room the value leaves.
+    const detail = drawn.querySelector(".cm-completionDetail") as Element;
+    expect(parseFloat(getComputedStyle(detail).flexBasis)).toBe(0);
+    const badge = getComputedStyle(
+      drawn.querySelector("[data-slot=badge]") as Element,
+    );
+    expect([
+      badge.display,
+      parseFloat(badge.minWidth),
+      badge.flexShrink,
+      badge.textOverflow,
+    ]).toEqual(["block", 0, "1", "ellipsis"]);
+  });
+});
