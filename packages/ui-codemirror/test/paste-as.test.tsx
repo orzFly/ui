@@ -1,6 +1,7 @@
 import { undo } from "@codemirror/commands";
 import { EditorSelection } from "@codemirror/state";
 import { EditorView, showTooltip } from "@codemirror/view";
+import { createCommandRegistry } from "@orz/query";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -8,6 +9,7 @@ import {
   type FileClipboardEvent,
   MarkdownEditor,
 } from "../src/components/markdown-editor.tsx";
+import { commandDecoration } from "../src/extensions/slash-commands.ts";
 import { prefetchPasteConverter } from "../src/lib/paste-converter.ts";
 import { cleanupInAct, cmGetValue, cmPressKey, cmView } from "./cm.ts";
 
@@ -348,6 +350,7 @@ describe("paste toolbar", () => {
     const buttons = [...(strip?.querySelectorAll("button") ?? [])];
     expect(buttons.map((b) => b.textContent)).toEqual([
       "Plain text",
+      "Escaped",
       "Markdown",
       "Quote",
     ]);
@@ -360,6 +363,120 @@ describe("paste toolbar", () => {
         ]),
       );
     }
+  });
+});
+
+/** A chat log whose `> Photo` is the message replied to, not a quote. */
+const CHAT =
+  "[3 12 2026 18:09] alice: a macro\n[3 12 2026 18:09] bob in reply to alice:\n> Photo\nthis one";
+const CHAT_ESCAPED =
+  "[3 12 2026 18:09] alice: a macro\n[3 12 2026 18:09] bob in reply to alice:\n\\> Photo\nthis one";
+
+function visible(root: ParentNode): string[] {
+  return [...(toolbar(root)?.querySelectorAll("button") ?? [])]
+    .filter((b) => !b.hidden)
+    .map((b) => b.textContent ?? "");
+}
+
+describe("Escaped", () => {
+  it("is a form beside Plain text, the plain text escaped, Quote on top", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, { "text/plain": CHAT });
+    // Pasted as it is, as before: escaping is only ever picked.
+    expect(cmGetValue(view.container)).toBe(CHAT);
+    expect(visible(view.container)).toEqual(["Plain text", "Escaped", "Quote"]);
+
+    act(() => button(view.container, "Escaped").click());
+    expect(cmGetValue(view.container)).toBe(CHAT_ESCAPED);
+    expect(button(view.container, "Escaped").getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    act(() => button(view.container, "Quote").click());
+    expect(cmGetValue(view.container)).toBe(CHAT_ESCAPED.replace(/^/gm, "> "));
+
+    const editor = cmView(view.container);
+    act(() => {
+      undo(editor);
+    });
+    expect(cmGetValue(view.container)).toBe(CHAT_ESCAPED);
+    act(() => {
+      undo(editor);
+    });
+    expect(cmGetValue(view.container)).toBe(CHAT);
+  });
+
+  it("sits between Plain text and Markdown for a formatted paste", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, {
+      "text/plain": "2*3*4 is 24",
+      "text/html": "<p>2*3*4 is <b>24</b></p>",
+    });
+    expect(cmGetValue(view.container)).toBe("2\\*3\\*4 is **24**");
+    expect(visible(view.container)).toEqual([
+      "Plain text",
+      "Escaped",
+      "Markdown",
+      "Quote",
+    ]);
+    act(() => button(view.container, "Escaped").click());
+    expect(cmGetValue(view.container)).toBe("2\\*3\\*4 is 24");
+  });
+
+  it("brings the toolbar to a single line only where escaping changes it", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, { "text/plain": "a plain sentence" });
+    expect(toolbar(view.container)).toBeNull();
+    paste(view.container, { "text/plain": " https://example.com/a_b_c" });
+    expect(toolbar(view.container)).toBeNull();
+
+    place(view.container, "");
+    paste(view.container, { "text/plain": "*important* and <b>bold</b>" });
+    expect(cmGetValue(view.container)).toBe("*important* and <b>bold</b>");
+    act(() => button(view.container, "Escaped").click());
+    expect(cmGetValue(view.container)).toBe(
+      "\\*important\\* and \\<b>bold\\</b>",
+    );
+  });
+
+  it("is left out where it would change nothing, or in code", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, { "text/plain": "one\ntwo" });
+    expect(visible(view.container)).toEqual(["Quote"]);
+
+    place(view.container, "```\n\n```", 4);
+    paste(view.container, { "text/plain": "> not a quote\nhere" });
+    expect(visible(view.container)).toEqual(["Quote"]);
+  });
+
+  it("keeps a line the editor would run as a command from running", () => {
+    const registry = createCommandRegistry([
+      {
+        name: "close",
+        detail: "close",
+        args: [],
+        summarize: () => "close",
+        compile: () => "close",
+      },
+    ]);
+    const view = render(
+      <MarkdownEditor extensions={commandDecoration(() => registry)} />,
+    );
+    paste(view.container, { "text/plain": "/close\n/usr/bin is a path" });
+    act(() => button(view.container, "Escaped").click());
+    expect(cmGetValue(view.container)).toBe("\\/close\n/usr/bin is a path");
+  });
+
+  it("is on the keyboard's path through the toolbar", () => {
+    const view = render(<MarkdownEditor />);
+    paste(view.container, { "text/plain": CHAT });
+    press(view.container, ".", 190, { ctrlKey: true });
+    expect(document.activeElement).toBe(button(view.container, "Plain text"));
+    act(() => {
+      (document.activeElement as HTMLElement).dispatchEvent(
+        new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true }),
+      );
+    });
+    expect(document.activeElement).toBe(button(view.container, "Escaped"));
   });
 });
 

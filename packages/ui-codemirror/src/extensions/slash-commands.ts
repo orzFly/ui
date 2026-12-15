@@ -29,6 +29,7 @@ import {
   mergeOptions,
   providerOf,
   quoteArgument,
+  recognizeCommandLine,
   slotValues,
   type ValueOption,
   type ValueProviders,
@@ -38,6 +39,7 @@ import {
 } from "@orz/query";
 import { commandLineRows } from "../lib/command-lines.ts";
 import { inCodeContext } from "./code-context.ts";
+import { commandLineTest } from "./escape-markdown.ts";
 
 /**
  * The editor half of slash commands (T-161): a panel to type them with, and
@@ -623,7 +625,12 @@ export type CommandDecorationOptions = {
   brokenAfter?: number;
 };
 
-/** The highlight and theme half; the panel source is registered by the caller. */
+/**
+ * The highlight and theme half; the panel source is registered by the caller.
+ * It also tells a paste's Escaped form which lines would run as commands:
+ * those the registry reads as one, and every line that starts with `/`
+ * while there is no registry yet.
+ */
 export function commandDecoration<T>(
   getRegistry: () => CommandRegistry<T> | null,
   getProviders: () => ValueProviders | null = () => null,
@@ -633,5 +640,11 @@ export function commandDecoration<T>(
     edited,
     commandHighlight(getRegistry, getProviders, brokenAfter),
     commandTheme,
+    commandLineTest.of((line) => {
+      const registry = getRegistry();
+      if (registry === null) return line.startsWith("/");
+      const providers = getProviders() ?? undefined;
+      return recognizeCommandLine(line, registry, providers) !== null;
+    }),
   ];
 }

@@ -1,4 +1,5 @@
 import { isolateHistory } from "@codemirror/commands";
+import { syntaxTree } from "@codemirror/language";
 import {
   type EditorState,
   type Extension,
@@ -23,6 +24,7 @@ import {
   prefetchPasteConverter,
 } from "../lib/paste-converter.ts";
 import { modKeyLabels } from "../lib/platform.ts";
+import { inCodeContext } from "./code-context.ts";
 import {
   caretToolbar,
   createToolbarDom,
@@ -31,15 +33,18 @@ import {
   visibleButtons,
   wireToolbar,
 } from "./editor-toolbar.ts";
+import { commandLineTest, escapeMarkdown } from "./escape-markdown.ts";
 import { blockquote } from "./quote-toggle.ts";
 
 export { prefetchPasteConverter };
 
-type Form = "plain" | "markdown";
+type Form = "plain" | "escaped" | "markdown";
 
 /** One paste, in every form the toolbar can turn it into. */
 type Pasted = {
   plain: string;
+  /** The plain text escaped, where that changes it and Markdown is read. */
+  escaped: string | null;
   markdown: string | null;
   inline: boolean;
   form: Form;
@@ -94,13 +99,18 @@ export function pasteOptionsShown(state: EditorState): boolean {
 }
 
 function hasOptions(pasted: Pasted): boolean {
-  return pasted.markdown !== null || pasted.plain.includes("\n");
+  return (
+    pasted.markdown !== null ||
+    pasted.escaped !== null ||
+    pasted.plain.includes("\n")
+  );
 }
 
 /** The text a form inserts, and whether it is a block that needs air. */
 function render(pasted: Pasted): { text: string; block: boolean } {
   const markdown = pasted.form === "markdown" ? pasted.markdown : null;
-  const base = markdown ?? pasted.plain;
+  const escaped = pasted.form === "escaped" ? pasted.escaped : null;
+  const base = markdown ?? escaped ?? pasted.plain;
   if (pasted.quote) return { text: blockquote(base), block: true };
   return { text: base, block: markdown !== null && !pasted.inline };
 }
@@ -190,6 +200,19 @@ function inputFiltered(state: EditorState, text: string): string {
     .reduce((acc, filter) => filter(acc, state), text);
 }
 
+/**
+ * `plain` escaped, or null where escaping would change nothing or where the
+ * paste lands in code, which shows a backslash as one.
+ */
+function escapedForm(state: EditorState, plain: string): string | null {
+  const { from } = state.selection.main;
+  if (inCodeContext(syntaxTree(state), from)) return null;
+  const escaped = escapeMarkdown(plain, {
+    command: state.facet(commandLineTest),
+  });
+  return escaped === plain ? null : escaped;
+}
+
 function insertPaste(
   view: EditorView,
   source: PasteSource,
@@ -206,11 +229,12 @@ function insertPaste(
       : source.plain;
   const converted = conversion?.markdown ?? null;
   if (original === "" && converted === null) return false;
-  const plain = inputFiltered(view.state, original);
-  const markdown =
-    converted === null ? null : inputFiltered(view.state, converted);
+  const { state } = view;
+  const plain = inputFiltered(state, original);
+  const markdown = converted === null ? null : inputFiltered(state, converted);
   const pasted: Pasted = {
     plain,
+    escaped: escapedForm(state, plain),
     markdown,
     inline: conversion?.inline ?? !plain.trim().includes("\n"),
     form:
@@ -219,7 +243,6 @@ function insertPaste(
         : "markdown",
     quote: intent?.quote ?? false,
   };
-  const { state } = view;
   if (state.selection.ranges.length > 1) {
     // Several cursors get the same text each, without spacing or toolbar —
     // there is no single range for either to be about.
@@ -366,11 +389,13 @@ function createToolbar(view: EditorView): TooltipView {
   const button = toolbarButton;
   const plain = button("Plain text");
   plain.dataset.form = "plain";
+  const escaped = button("Escaped");
+  escaped.dataset.form = "escaped";
   const markdown = button("Markdown");
   markdown.dataset.form = "markdown";
   const forms = document.createElement("div");
   forms.className = "cm-paste-forms";
-  forms.append(plain, markdown);
+  forms.append(plain, escaped, markdown);
   const quote = button("Quote");
   quote.dataset.quote = "";
   dom.append(forms, quote);
@@ -378,11 +403,17 @@ function createToolbar(view: EditorView): TooltipView {
   const sync = () => {
     const live = view.state.field(liveField, false);
     if (!live) return;
-    forms.hidden = live.markdown === null;
+    escaped.hidden = live.escaped === null;
+    markdown.hidden = live.markdown === null;
+    // Plain text alone is no choice.
+    forms.hidden = escaped.hidden && markdown.hidden;
     plain.hidden = forms.hidden;
-    markdown.hidden = forms.hidden;
-    plain.setAttribute("aria-pressed", String(live.form === "plain"));
-    markdown.setAttribute("aria-pressed", String(live.form === "markdown"));
+    for (const form of [plain, escaped, markdown]) {
+      form.setAttribute(
+        "aria-pressed",
+        String(live.form === form.dataset.form),
+      );
+    }
     quote.setAttribute("aria-pressed", String(live.quote));
     // One tab stop for the whole toolbar, as a toolbar is meant to have.
     const visible = visibleButtons(dom);
@@ -421,8 +452,10 @@ const formsTheme = EditorView.theme({
 });
 
 /**
- * Paste as Markdown, as plain text or as a quote, and the toolbar that
- * switches between them after the fact. The paste itself goes through
+ * Paste as Markdown, as plain text, as escaped text or as a quote, and the
+ * toolbar that switches between them after the fact. Escaped is the plain
+ * text through `escapeMarkdown`, with the lines `commandLineTest` reads as
+ * commands kept from running. The paste itself goes through
  * `handlePaste`, which the editor's paste handler calls; the hast/mdast
  * converter loads with `prefetchPasteConverter`, and a paste that beats it
  * goes in as plain text. `MarkdownEditor` wires all three.

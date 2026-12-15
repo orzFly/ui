@@ -87,7 +87,10 @@ tables and code survive, and a paste that is one line keeps only its inline form
 heading dropped into a sentence stays in it. Code copied out of an editor (VS Code's clipboard
 type, or HTML that is all preformatted) goes in as plain text, with a fenced block on offer. After
 a multi-line or formatted paste a toolbar above its last line switches the pasted range between
-Plain text and Markdown and toggles Quote, one undo step per switch.
+Plain text, Escaped and Markdown and toggles Quote, one undo step per switch. Escaped is the plain
+text with a backslash before each character Markdown would read as syntax, so it is drawn as it was
+written, and it brings the toolbar to a single line too where it changes it. Where the editor has
+slash commands (`commandDecoration`), a line that would run as one is escaped as well.
 
 | Key | Does |
 |---|---|
@@ -134,7 +137,8 @@ its `"staged"` counts the keys `stagedTokenAtoms` knows, and its toolbar wears
 
 For an editor of your own, `pasteAs()` from `extensions/paste-as` is the toolbar and keys;
 call its `handlePaste(view, event)` from your paste handler, and `prefetchPasteConverter()` once
-the editor is up. `toggleQuote` and `blockquote` are in `extensions/quote-toggle`.
+the editor is up. `toggleQuote` and `blockquote` are in `extensions/quote-toggle`, and
+`escapeMarkdown`, for text an app puts into Markdown itself, is in `extensions/escape-markdown`.
 
 ### Staged files
 
@@ -399,7 +403,7 @@ The handle's `setValue` and `append` are not marked, so they count as the reader
 | `@orz/ui-codemirror/components/editor-shortcuts-help` | `EditorShortcutsHelp` |
 | `@orz/ui-codemirror/components/plain-markdown-editor` | `PlainMarkdownEditor` |
 | `@orz/ui-codemirror/components/markdown-editor` | `MarkdownEditor`, `MarkdownEditorHandle`, `MarkdownEditorProps`, `FileClipboardEvent`, `FileDragEvent`, `markdownLanguage`, `markdownHighlightStyle` |
-| `@orz/ui-codemirror/extensions/<name>` | `code-context`, `completion`, `completion-space`, `composition-safe-measure`, `editor-toolbar`, `image-pairs`, `json`, `parked-tooltip`, `paste-as`, `quote-toggle`, `slash-commands`, `staged-token-atoms`, `staged-tokens`, `tag-completion`, `tooltip-space`, `trim-trailing-space` |
+| `@orz/ui-codemirror/extensions/<name>` | `code-context`, `completion`, `completion-space`, `composition-safe-measure`, `editor-toolbar`, `escape-markdown`, `image-pairs`, `json`, `parked-tooltip`, `paste-as`, `quote-toggle`, `slash-commands`, `staged-token-atoms`, `staged-tokens`, `tag-completion`, `tooltip-space`, `trim-trailing-space` |
 | `@orz/ui-codemirror/hooks/<name>` | `use-staged-files` |
 | `@orz/ui-codemirror/styles.css` | `@source "./dist"` |
 

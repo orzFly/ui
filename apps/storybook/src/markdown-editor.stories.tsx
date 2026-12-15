@@ -491,9 +491,9 @@ export const StagedFileStates: Story = {
 
 /**
  * Copy part of a web page or a document and paste it here: links, emphasis, lists, tables and
- * code come through as Markdown, and a toolbar above its last line switches it to plain text or a
- * quote (Mod-. reaches it from the keyboard). Mod-Shift-V pastes plain text, Mod-Alt-V a quote.
- * Built into every MarkdownEditor.
+ * code come through as Markdown, and a toolbar above its last line switches it to plain text,
+ * escaped text that is drawn as it was written, or a quote (Mod-. reaches it from the keyboard).
+ * Mod-Shift-V pastes plain text, Mod-Alt-V a quote. Built into every MarkdownEditor.
  */
 export const PasteAs: Story = {
   args: {

@@ -36,6 +36,13 @@ turned into a link; a file whose upload fails is marked where it sits in the tex
 `MarkdownEditor` is the box people write Markdown in everywhere in an app, so its keys and its
 paste are learned once: Mod-Enter sends, Escape cancels, and a formatted paste becomes Markdown.
 
+A text that was never Markdown, a chat log or a terminal's output, formats itself once it is drawn:
+its `> ` turns into a quote and its `*` into emphasis. The paste's toolbar offers such a paste
+**Escaped**, with a backslash before each character that would format and before nothing else.
+Where the app puts a text like that into Markdown itself, a message it quotes or a line of a log,
+it escapes it the same way, with `escapeMarkdown` from
+`@orz/ui-codemirror/extensions/escape-markdown`.
+
 ## Line breaks
 
 Draw a text written in such a box with `breaks` on `Markdown`: its author pressed Enter to start a
