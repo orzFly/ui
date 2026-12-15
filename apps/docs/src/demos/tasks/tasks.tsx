@@ -348,10 +348,10 @@ export function Tasks() {
     <TooltipProvider>
       {/* Capped at a screen, so in a box with no height of its own the table still scrolls. */}
       <Pane
-        purpose="app"
+        variant="app"
         className="flex h-full max-h-dvh min-h-0 overflow-hidden"
       >
-        <Pane purpose="panel" asChild>
+        <Pane variant="panel" asChild>
           <section
             ref={list}
             aria-labelledby="tasks-title"
@@ -406,7 +406,7 @@ export function Tasks() {
             </Toolbar>
             <div className="flex min-h-0 flex-1 flex-col">
               {empty ? (
-                <Pane purpose="document" className="flex-1 px-4 py-12">
+                <Pane variant="document" className="flex-1 px-4 py-12">
                   <EmptyState
                     icon={ListTodoIcon}
                     title="No tasks match"
@@ -465,10 +465,10 @@ export function Tasks() {
                 />
               )}
             </div>
-            {/* The safe area pads below the bar, so a style that tightens the bar keeps clear of it. */}
+            {/* The safe area pads below the bar, so the bar's own padding keeps clear of it. */}
             <footer className="shrink-0 pb-[max(0px,calc(env(safe-area-inset-bottom)-9.5px))]">
               <Pane
-                purpose="toolbar"
+                variant="toolbar"
                 edge="top"
                 className="flex items-center gap-2 px-2 py-[9.5px] text-ui md:px-4"
               >
@@ -518,7 +518,7 @@ export function Tasks() {
           </section>
         </Pane>
         {task && detailActions && wide && (
-          <Pane purpose="panel" edge="start" asChild>
+          <Pane variant="panel" edge="start" asChild>
             <aside
               aria-labelledby="task-details-title"
               className="flex w-96 shrink-0 flex-col"

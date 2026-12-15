@@ -1,8 +1,8 @@
-// The text sizes an app's sources set that no style redraws: Tailwind's own steps (`text-sm`,
-// `text-lg`) and literal sizes (`text-[13px]`). A style redraws the two type scales, the UI's
-// (`text-ui*`, `text-title`, `text-data`) and the prose's (`text-prose*`, `text-heading-*`,
-// `text-display*`), so a demo or a story set in `text-sm` keeps its size in a style whose own
-// text is smaller. The apps' `text-steps` tests hold their sources to it, as
+// The text sizes an app's sources set outside the two type scales: Tailwind's own steps
+// (`text-sm`, `text-lg`) and literal sizes (`text-[13px]`). Text takes the UI's scale (`text-ui*`,
+// `text-title`, `text-data`) or the prose's (`text-prose*`, `text-heading-*`, `text-display*`),
+// so a demo or a story set in `text-sm` matches nothing around it. The apps' `text-steps` tests
+// hold their sources to it, as
 // packages/ui/test/style-tokens.test.ts holds the packages'.
 //
 // `text-base` stays: a field's 16px under touch, below which iOS zooms into the field. A size
@@ -23,7 +23,7 @@ function uncommented(source: string): string {
     .replace(/(^|[\s;,{}()])\/\/.*$/gm, "$1");
 }
 
-/** Each text size in a source's code that no style redraws, as written, variants and all. */
+/** Each text size in a source's code outside the type scales, as written, variants and all. */
 export function textStepsIn(source: string): string[] {
   return [...uncommented(source).matchAll(STEP)].map(([, token = ""]) => token);
 }

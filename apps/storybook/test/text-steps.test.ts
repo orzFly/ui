@@ -9,8 +9,8 @@ const DIRS = ["../src", "../.storybook", "../../fixtures/src"].map((dir) =>
   fileURLToPath(new URL(dir, import.meta.url)),
 );
 
-// A story's own words, a note under it or a readout beside it, take the UI scale, which every
-// style redraws, never a size of Tailwind's own.
+// A story's own words, a note under it or a readout beside it, take the UI scale, never a size
+// of Tailwind's own.
 test("the stories set text in the type scales only", () => {
   expect(sourceCount(DIRS)).toBeGreaterThan(100);
   expect(textSteps(ROOT, DIRS)).toEqual([]);

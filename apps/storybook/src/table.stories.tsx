@@ -70,7 +70,7 @@ const meta = {
       </TableFooter>
     </Table>
   ),
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
 } satisfies Meta<typeof Table>;
 
 export default meta;
@@ -358,9 +358,9 @@ const STATES = [
   },
 ];
 
-/** `purpose="prose"`, sentences laid out in columns: the cells wrap and sit at the top. */
+/** `variant="prose"`, sentences laid out in columns: the cells wrap and sit at the top. */
 export const Prose: Story = {
-  args: { purpose: "prose" },
+  args: { variant: "prose" },
   render: (args) => (
     <Table {...args}>
       <TableHeader>

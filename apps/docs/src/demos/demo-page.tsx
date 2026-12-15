@@ -1,5 +1,4 @@
 import demoApis from "virtual:orz-demo-api";
-import { ModuleMarker } from "@orz/ui/components/card";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Sheet,
@@ -88,16 +87,14 @@ export function DemoPage({ children }: { children: ReactNode }) {
           : "h-[calc(100dvh-var(--site-header)-var(--viewport-gap))]",
       )}
     >
-      {/* A toolbar, so a style draws it as one: raymond as a rebar band. 44px under
-          either pointer in the default style, past the toolbar's touch spacing. */}
+      {/* 44px under either pointer, past the toolbar's touch spacing. */}
       <Pane
-        purpose="toolbar"
+        variant="toolbar"
         edge="bottom"
         className="flex min-h-11 shrink-0 items-stretch gap-2 bg-card px-2 touch:min-h-11 md:gap-3 md:px-4"
       >
         {/* The way down to the demo stands in the bar itself, so it gives up its room, down
             to its least, before the parts beside it shrink. */}
-        <ModuleMarker className="self-center" />
         <SiteBreadcrumb
           route={route}
           end="heading"
@@ -205,7 +202,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
           <DemoCode dir={dir} source={source} onSource={setSourceParam} />
         </TabsContent>
         {/* Rendered while closed too, so search indexes the description it holds. */}
-        <Pane purpose="document" edge="start" asChild>
+        <Pane variant="document" edge="start" asChild>
           <aside
             aria-label="About this demo"
             className={cn(

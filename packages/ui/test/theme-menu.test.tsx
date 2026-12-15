@@ -2,8 +2,6 @@ import {
   type AnyCustomTheme,
   builtinThemes,
   type CustomTheme,
-  DEFAULT_STYLE,
-  themesForStyle,
 } from "@orz/themes";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import {
@@ -26,14 +24,12 @@ import {
 } from "../src/theme/index.ts";
 import { drawnIconSize } from "./icon-size.ts";
 import {
-  bothStyles,
   dusk,
   ink,
   paper,
   resetThemeEnvironment,
   store,
   stubDarkQuery,
-  styledThemes,
   styleText,
   sunrise,
 } from "./theme-helpers.ts";
@@ -43,9 +39,6 @@ resetThemeEnvironment();
 afterEach(() => {
   vi.useRealTimers();
 });
-
-/** The UI list's themes: a store offering only the default style lists only its own. */
-const uiThemes = themesForStyle(builtinThemes, DEFAULT_STYLE);
 
 const creme: CustomTheme = {
   ...sunrise,
@@ -185,7 +178,7 @@ describe("ThemeMenu: filtering", () => {
   it("lists the themes in store order, unfiltered", () => {
     setup({ pref: PLAIN });
     open();
-    expect(rows()).toEqual(uiThemes.map((t) => t.label));
+    expect(rows()).toEqual(builtinThemes.map((t) => t.label));
   });
 
   it("matches a theme by its label or a palette's label, and marks the label", () => {
@@ -205,7 +198,9 @@ describe("ThemeMenu: filtering", () => {
     type("d");
     expect(rows()).not.toContain("Picotera");
     type("dar");
-    expect(rows()).toEqual(uiThemes.filter((t) => t.dark).map((t) => t.label));
+    expect(rows()).toEqual(
+      builtinThemes.filter((t) => t.dark).map((t) => t.label),
+    );
   });
 
   it("matches Same as UI by same or follow only", () => {
@@ -223,10 +218,14 @@ describe("ThemeMenu: filtering", () => {
     setup({ pref: PLAIN });
     open();
     type("light");
-    expect(rows()).toEqual(uiThemes.filter((t) => t.light).map((t) => t.label));
+    expect(rows()).toEqual(
+      builtinThemes.filter((t) => t.light).map((t) => t.label),
+    );
     expect(rows()).not.toContain("Dracula");
     type("dark");
-    expect(rows()).toEqual(uiThemes.filter((t) => t.dark).map((t) => t.label));
+    expect(rows()).toEqual(
+      builtinThemes.filter((t) => t.dark).map((t) => t.label),
+    );
   });
 
   it("matches custom to the Custom group", () => {
@@ -958,87 +957,6 @@ describe("ThemeMenu: variants", () => {
   });
 });
 
-describe("ThemeMenu: style switch", () => {
-  const styled = { themes: styledThemes, styles: bothStyles };
-  const segment = (name: string) =>
-    within(screen.getByRole("group", { name: "Style" })).getByRole("button", {
-      name,
-    });
-
-  it("is absent with one style offered, and from the terminal picker", () => {
-    setup();
-    open();
-    expect(screen.queryByRole("group", { name: "Style" })).toBeNull();
-    unmount();
-    setup({
-      slot: "terminal",
-      options: { ...styled, terminalThemes: builtinThemes },
-    });
-    open("terminal");
-    expect(screen.queryByRole("group", { name: "Style" })).toBeNull();
-  });
-
-  it("lists the offered styles above the modes, pressing the committed one", () => {
-    setup({ options: styled });
-    open();
-    const fieldsets = [...document.querySelectorAll("fieldset")];
-    expect(fieldsets.map((f) => f.getAttribute("aria-label"))).toEqual([
-      "Style",
-      "Mode",
-    ]);
-    expect(segment("Default").getAttribute("aria-pressed")).toBe("true");
-    expect(segment("Bevel").getAttribute("aria-pressed")).toBe("false");
-  });
-
-  it("lists only the committed style's themes", () => {
-    setup({ options: styled });
-    open();
-    expect(rows()).not.toContain("Bevel Day");
-    expect(rows()).toContain("Nord");
-    unmount();
-    setup({
-      options: styled,
-      pref: { style: "bevel", ui: { theme: "bevel-night", mode: "dark" } },
-    });
-    open();
-    expect(rows()).toEqual(["Bevel Day", "Bevel Night"]);
-  });
-
-  it("previews no style on hover or focus", () => {
-    const themes = setup({ options: styled });
-    open();
-    fireEvent.pointerMove(segment("Bevel"), { clientX: 10, clientY: 10 });
-    dwell();
-    expect(themes.getPreview()).toBeNull();
-    const bevel = segment("Bevel");
-    expect(bevel.tabIndex).toBe(0);
-    act(() => bevel.focus());
-    dwell();
-    expect(themes.getPreview()).toBeNull();
-    expect(themes.getResolved()?.style).toBe("default");
-  });
-
-  it("commits a pick at once, remembering the theme of the style it leaves", () => {
-    const themes = setup({
-      options: styled,
-      pref: { ui: { theme: "vs", mode: "light" } },
-    });
-    open();
-    fireEvent.click(segment("Bevel"));
-    expect(themes.getPref()).toEqual({
-      style: "bevel",
-      ui: { theme: "bevel-day", mode: "light" },
-      uiByStyle: { default: { theme: "vs", mode: "light" } },
-    });
-    expect(segment("Bevel").getAttribute("aria-pressed")).toBe("true");
-    expect(rows()).toEqual(["Bevel Day", "Bevel Night"]);
-    settle();
-    expect(themes.getPreview()).toBeNull();
-    fireEvent.click(segment("Default"));
-    expect(themes.getPref().ui).toEqual({ theme: "vs", mode: "light" });
-  });
-});
-
 describe("ThemeMenu: trigger", () => {
   const custom = vi.fn(
     ({ Icon, label }: { Icon: LucideIcon; label: string }) => (
@@ -1131,7 +1049,7 @@ describe("ThemeMenu: onCustomize", () => {
     expect(edit.getAttribute("aria-hidden")).toBe("true");
     expect(within(row("Sunrise")).queryByRole("button")).toBeNull();
     const classes = edit.className.split(/\s+/);
-    // A button's look, so it takes the style's xs size and a touch hit area.
+    // A button's look, so it takes the xs control size and a touch hit area.
     expect(classes).toContain("size-control-xs");
     // Hidden only where a pointer can hover onto the row to bring it up.
     expect(classes).toEqual(

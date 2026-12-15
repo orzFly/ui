@@ -513,7 +513,7 @@ function DropdownMenuTrigger({
 // width goes through variables so that a className's own width or min-width
 // (the ⋯ menu's, an app's) still replaces it, whatever the menu holds.
 const FLOATING_MENU =
-  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--dropdown-menu-width) min-w-(--dropdown-menu-min-width) max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] [--dropdown-menu-width:var(--radix-dropdown-menu-trigger-width)] [--dropdown-menu-min-width:--spacing(32)] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-width:max-content] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-min-width:max(var(--radix-dropdown-menu-trigger-width),--spacing(72))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none raymond:ring-0 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
+  "z-50 max-h-[min(calc(100dvh-1rem),var(--radix-dropdown-menu-content-available-height,100dvh))] w-(--dropdown-menu-width) min-w-(--dropdown-menu-min-width) max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] [--dropdown-menu-width:var(--radix-dropdown-menu-trigger-width)] [--dropdown-menu-min-width:--spacing(32)] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-width:max-content] has-[[role=menuitemradio],[role=menuitemcheckbox]]:[--dropdown-menu-min-width:max(var(--radix-dropdown-menu-trigger-width),--spacing(72))] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
 
 /**
  * What a menu's or a submenu's content lays over its props as a sheet: a
@@ -695,9 +695,7 @@ type MenuIntent = "success" | "warning" | "danger";
 // mix in --foreground, as Button's tint words do: the bare destructive on its
 // highlight tint measured 3.44-4.47:1 in 19 of the 38 palettes. The icon keeps
 // the bare colour, which clears the 3:1 an icon needs.
-// test/destructive-contrast.test.ts pins both, for each colour. Under raymond
-// it is drawn as any other item, as Button's destructive is: the wording
-// carries the verdict.
+// test/destructive-contrast.test.ts pins both, for each colour.
 // A highlighted item's text colour reaches everything in it, the caller's
 // icons and words included. A rule over its state that named everything in it
 // (`data-highlighted:**:`) would restyle everything under any element that
@@ -705,7 +703,7 @@ type MenuIntent = "success" | "warning" | "danger";
 // rule under a container query on it colours what is inside, at the weight the
 // old rule had (`&&&`).
 const INTENT_LOOK =
-  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent) raymond:data-intent:text-foreground raymond:data-intent:*:[svg]:text-current raymond:data-intent:data-highlighted:bg-accent raymond:data-intent:data-highlighted:text-accent-foreground raymond:data-intent:data-highlighted:[--menu-item-lit:intent] [@container_style(--menu-item-lit:intent)]:[:is(&&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground";
+  "data-[intent=success]:[--item-intent:var(--success)] data-[intent=warning]:[--item-intent:var(--warning)] data-[intent=danger]:[--item-intent:var(--destructive)] data-intent:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] data-intent:data-highlighted:bg-(--item-intent)/10 data-intent:data-highlighted:text-[color-mix(in_oklab,var(--item-intent),var(--foreground)_65%)] dark:data-intent:data-highlighted:bg-(--item-intent)/20 data-intent:*:[svg]:text-(--item-intent)";
 
 /**
  * An item that is a link (`asChild` around an `a[href]`) goes as a link
@@ -747,10 +745,7 @@ function DropdownMenuItem({
       data-variant={variant}
       data-intent={tone}
       className={cn(
-        // Under raymond this and every other item highlights in the highlight
-        // colour, the palette's primary; accent stays the soft fill an app's
-        // rows use.
-        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "group/dropdown-menu-item relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
         INTENT_LOOK,
         ROW_ICONS,
         className,
@@ -808,7 +803,7 @@ function DropdownMenuCheckboxItem({
       className={cn(
         // The highlight's text colour reaches all but the box, which keeps a
         // Checkbox's own colours on the fill.
-        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
         INTENT_LOOK,
         ROW_ICONS,
         className,
@@ -859,7 +854,7 @@ function DropdownMenuRadioItem({
       data-inset={inset}
       data-intent={intent}
       className={cn(
-        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "relative flex cursor-default items-center gap-1.5 rounded-item py-1 pl-1.5 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-disabled:pointer-events-none data-disabled:opacity-50",
         INTENT_LOOK,
         ROW_ICONS,
         MARK_ROOM,
@@ -903,11 +898,7 @@ function DropdownMenuSeparator({
   return (
     <DropdownMenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn(
-        // Under raymond an etched line, as a Separator's.
-        "-mx-1 my-1 h-px bg-border raymond:-mx-px raymond:shadow-[0_1px_var(--3d-highlight)]",
-        className,
-      )}
+      className={cn("-mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   );
@@ -1036,7 +1027,7 @@ function DropdownMenuSubTrigger({
       data-slot="dropdown-menu-sub-trigger"
       data-inset={inset}
       className={cn(
-        "flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1 outline-hidden select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground data-open:state-cue data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]",
+        "flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-inset:pl-7 data-open:bg-accent data-open:text-accent-foreground data-open:state-cue data-disabled:pointer-events-none data-disabled:opacity-50",
         ROW_ICONS,
         className,
       )}
@@ -1131,12 +1122,7 @@ function DropdownMenuSubTrigger({
           child, and the arrow beside `children` would be a second one. Wrapped,
           the arrow renders inside whatever element the caller passes in. */}
       <Slot.Slottable>{children}</Slot.Slottable>
-      {/* Under raymond the arrow is a solid triangle, as the period's menus draw it. */}
-      <ChevronRightIcon className="ml-auto raymond:hidden" />
-      <span
-        aria-hidden
-        className="ml-auto hidden border-y-4 border-l-4 border-y-transparent border-l-current raymond:block"
-      />
+      <ChevronRightIcon className="ml-auto" />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }
@@ -1651,7 +1637,7 @@ function DropdownMenuSubContent({
               // overflow-y-auto rather than the plain overflow-hidden this used to
               // carry: a height cap with the overflow clipped only hides the items
               // it cuts off, which is the symptom being fixed rather than a fix.
-              "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border raymond:ring-0 duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
+              "z-50 max-h-[calc(100dvh-1rem)] max-w-[min(calc(100dvw-1rem),var(--radix-dropdown-menu-content-available-width,100dvw))] min-w-[96px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover p-1 text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
               MENU_GROUND,
               // Filtering, the box stays put over the list, which scrolls.
               filter &&

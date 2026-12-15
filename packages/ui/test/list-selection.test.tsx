@@ -55,11 +55,11 @@ function Example({
     );
   });
   return asChild ? (
-    <List purpose="collection" selection={selection} asChild>
+    <List variant="collection" selection={selection} asChild>
       <ul data-testid="frame">{rows}</ul>
     </List>
   ) : (
-    <List purpose="listbox" selection={selection} data-testid="frame">
+    <List variant="listbox" selection={selection} data-testid="frame">
       {rows}
     </List>
   );
@@ -177,7 +177,7 @@ describe("a List given a selection", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     expect(() =>
       render(
-        <List purpose="listbox">
+        <List variant="listbox">
           <ListItem value="inbox">
             <ListItemSelect aria-label="Lost" />
           </ListItem>

@@ -225,23 +225,20 @@ describe("markHandoff", () => {
 });
 
 describe("MenuSheetTitleBar", () => {
-  it("draws the marker, the title and a close button", () => {
+  it("draws the title and a close button", () => {
     const onClose = vi.fn();
-    const { container } = render(
+    render(
       <MenuSheetTitleBar id="t" title="Actions for T-58" onClose={onClose} />,
     );
     expect(document.getElementById("t")?.textContent).toBe("Actions for T-58");
-    expect(
-      container.querySelector('[data-slot="module-marker"]'),
-    ).not.toBeNull();
     expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("leads with Back in place of the marker", () => {
+  it("leads with Back", () => {
     const onBack = vi.fn();
-    const { container } = render(
+    render(
       <MenuSheetTitleBar
         id="t"
         title="Assign to"
@@ -249,7 +246,6 @@ describe("MenuSheetTitleBar", () => {
         onClose={() => {}}
       />,
     );
-    expect(container.querySelector('[data-slot="module-marker"]')).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
     expect(onBack).toHaveBeenCalledOnce();
   });

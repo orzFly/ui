@@ -143,8 +143,8 @@ export const completionRowClass = {
  * `QueryBox`'s suggestions): the list inset from its frame, rows at the row
  * token's height and the item radius, and the picked row in the accent fill
  * with the state cue, a fill alone being barely off the popover in a light
- * palette. What only a style or a coarse pointer changes is in the package's
- * `styles.css`, where their variants reach.
+ * palette. What only a coarse pointer changes is in the package's
+ * `styles.css`, where its variant reaches.
  *
  * The package's own rows, a command and a tag, draw no type icon: a label
  * is what gets typed, from the character that opened the panel (`/assign`,
@@ -209,8 +209,7 @@ export const completionTheme = EditorView.theme({
   // Code a size down, as a QueryBox's suggestions set it: monospace at the
   // UI size stands larger than the words beside it. On its own shorter line,
   // so its face's taller ascent and descent stay inside the words' line
-  // rather than stretching the row. Raymond's line has no room for a shorter
-  // one, so styles.css takes the label's line away there.
+  // rather than stretching the row.
   ".cm-completionLabel": {
     flex: "0 0 auto",
     fontFamily: "var(--font-mono)",
@@ -246,15 +245,13 @@ export const completionTheme = EditorView.theme({
     },
   // An icon row keeps the plain row's baseline, so its part stands on it
   // rather than being centred in the row: an empty character holds the
-  // row's line, in its face, and the icon is centred on that line. Under
-  // raymond that line is also what keeps the row one line high, as the
-  // icon's column does in a plain row there.
+  // row's line, in its face, and the icon is centred on that line.
   [`.cm-completion-icon > .${PART}:first-of-type::before`]: {
     content: "'\\200b'",
   },
   // An icon is as wide as the column, whatever size the app drew. A line
-  // shorter than that (raymond's) is not stretched by it: the icon reaches
-  // past the line evenly, into the row's padding.
+  // shorter than that is not stretched by it: the icon reaches past the line
+  // evenly, into the row's padding.
   [`.cm-completion-icon > .${PART}:first-of-type > svg`]: {
     flex: "none",
     width: "0.875rem",
@@ -264,8 +261,7 @@ export const completionTheme = EditorView.theme({
   // An avatar in the icon's place is sized to the line of the row's words,
   // whatever size the app drew and however deep it wrapped it, as a QueryBox
   // value row's is: a person's row stands as tall as the rows around it, and
-  // a person is as big here as in a search box. Raymond's size is in
-  // styles.css.
+  // a person is as big here as in a search box.
   [`.cm-completion-drawn .${PART} [data-slot=avatar]`]: {
     width: "1.125rem",
     height: "1.125rem",

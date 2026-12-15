@@ -153,7 +153,7 @@ export function KeysDialog({
           </DialogDescription>
         </DialogHeader>
         <DescriptionList
-          purpose="keys"
+          variant="keys"
           className={enabled ? undefined : "text-muted-foreground"}
         >
           {Object.values(KEYS).map(({ key, label }) => (

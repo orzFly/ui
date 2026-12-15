@@ -20,7 +20,7 @@ import {
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
-import { partedGrounds } from "./ground.ts";
+import { partedGround } from "./ground.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -165,12 +165,12 @@ function mount(props: Parameters<typeof Harness>[0] = {}) {
 }
 
 describe("QueryBox · its panel", () => {
-  it("hands its own colour down, under each style (UI-468)", () => {
+  it("hands its own colour down (UI-468)", () => {
     const box = mount();
     box.type("har");
     const panel = box.listbox();
     if (!(panel instanceof HTMLElement)) throw new Error("no panel");
-    expect(partedGrounds(panel.className)).toEqual([]);
+    expect(partedGround(panel.className)).toBeNull();
   });
 });
 
@@ -1008,18 +1008,6 @@ describe("QueryBox · history", () => {
     expect(fireEvent.click(remove, { metaKey: true })).toBe(false);
     expect(onSubmit).not.toHaveBeenCalled();
     expect(box.texts()).not.toContain("is:open");
-  });
-
-  it("swaps primary inside the highlighted row under raymond, so a query's keys stay seen", () => {
-    const box = mount({ past: PAST });
-    box.type("flaky");
-    box.key("ArrowDown");
-    expect(option(box, "flaky test").className).toContain(
-      "raymond:*:[--primary:var(--list-highlight-text)]",
-    );
-    expect(option(box, "a flaky test").className).not.toContain(
-      "--list-highlight",
-    );
   });
 });
 

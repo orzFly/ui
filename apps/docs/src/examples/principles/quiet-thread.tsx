@@ -34,10 +34,10 @@ export function QuietThread() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="panel" asChild className="flex flex-col">
+        <Pane variant="panel" asChild className="flex flex-col">
           <article>
             <Pane
-              purpose="toolbar"
+              variant="toolbar"
               edge="bottom"
               className="flex items-center gap-0.5 px-2 py-1"
             >
@@ -52,7 +52,7 @@ export function QuietThread() {
                 </Tooltip>
               ))}
             </Pane>
-            <Pane purpose="document">
+            <Pane variant="document">
               <header className="grid gap-1 px-4 pt-3">
                 <h3 className="font-semibold text-prose leading-snug">
                   {THREAD.subject}
@@ -78,7 +78,7 @@ export function QuietThread() {
                 </div>
               )}
             </Pane>
-            <Pane purpose="panel" edge="top" asChild className="flex gap-2 p-3">
+            <Pane variant="panel" edge="top" asChild className="flex gap-2 p-3">
               <form
                 aria-label="Reply"
                 onSubmit={(event) => event.preventDefault()}

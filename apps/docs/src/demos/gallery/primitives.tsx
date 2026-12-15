@@ -75,7 +75,6 @@ import { Meter } from "@orz/ui/components/meter";
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
@@ -664,7 +663,7 @@ const FOLDERS = [
 function ListBody() {
   const [picked, setPicked] = useState("Drafts");
   return (
-    <List purpose="listbox" className="w-full">
+    <List variant="listbox" className="w-full">
       <ul>
         {FOLDERS.map(({ title, Icon }) => (
           <li key={title}>
@@ -688,7 +687,7 @@ function ListBody() {
 function NavListBody() {
   const [current, setCurrent] = useState("Inbox");
   return (
-    <NavListFrame className="w-full">
+    <div className="w-full">
       <NavList aria-label="Folders">
         {FOLDERS.map(({ title, Icon, count }) => (
           <NavListItem key={title}>
@@ -708,7 +707,7 @@ function NavListBody() {
           </NavListItem>
         ))}
       </NavList>
-    </NavListFrame>
+    </div>
   );
 }
 
@@ -743,8 +742,8 @@ function NumberInputBody() {
 
 function PaneBody() {
   return (
-    <Pane purpose="app" className="flex h-full min-h-28">
-      <Pane purpose="sidebar" edge="end" className="w-20 shrink-0 p-1">
+    <Pane variant="app" className="flex h-full min-h-28">
+      <Pane variant="sidebar" edge="end" className="w-20 shrink-0 p-1">
         <NavList aria-label="Places" variant="rail">
           <NavListItem>
             <NavListLink href="#inbox" current>
@@ -762,7 +761,7 @@ function PaneBody() {
       </Pane>
       <div className="flex min-w-0 flex-1 flex-col">
         <Pane
-          purpose="toolbar"
+          variant="toolbar"
           edge="bottom"
           className="flex items-center gap-0.5 px-1 py-1"
         >
@@ -773,11 +772,11 @@ function PaneBody() {
             <TrashIcon />
           </Button>
         </Pane>
-        <Pane purpose="document" className="min-h-0 flex-1 p-2 text-ui-sm">
+        <Pane variant="document" className="min-h-0 flex-1 p-2 text-ui-sm">
           Retry once is enough here.
         </Pane>
         <Pane
-          purpose="statusbar"
+          variant="statusbar"
           edge="top"
           className="px-2 py-0.5 text-muted-foreground text-ui-sm"
         >
@@ -884,7 +883,7 @@ function SeparatorBody() {
   return (
     <div className="grid w-full text-ui">
       <span className="py-2">Wrap long lines</span>
-      <Separator purpose="row" />
+      <Separator />
       <span className="py-2">Show line numbers</span>
       <Separator />
       <div className="flex h-8 items-center gap-2 text-muted-foreground">
@@ -1219,7 +1218,7 @@ const FILES: FileNode[] = [
 
 function TreeBody() {
   return (
-    <NavListFrame className="h-full">
+    <div className="h-full">
       <Tree
         aria-label="Files"
         items={FILES}
@@ -1242,7 +1241,7 @@ function TreeBody() {
           </TreeItem>
         )}
       </Tree>
-    </NavListFrame>
+    </div>
   );
 }
 

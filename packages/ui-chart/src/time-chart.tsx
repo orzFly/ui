@@ -36,7 +36,6 @@ import {
   bandAt,
   nearestAt,
   onPlot,
-  type Reading,
   useReading,
   useReadingInput,
 } from "./lib/reading.tsx";
@@ -53,7 +52,6 @@ import type {
   RootProps,
   SeriesColor,
 } from "./lib/types.ts";
-import { PlotWell } from "./lib/well.tsx";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
@@ -393,7 +391,7 @@ export function TimeChart<Row extends TimeChartRow>({
       aria-busy={loading || undefined}
       {...props}
       className={cn(
-        "flex h-40 flex-col gap-2 text-ui-xs [--chart-surface:var(--background)] raymond:[--chart-surface:var(--window)]",
+        "flex h-40 flex-col gap-2 text-ui-xs [--chart-surface:var(--background)]",
         loading && drawn && "opacity-50",
         className,
       )}
@@ -461,7 +459,6 @@ export function TimeChart<Row extends TimeChartRow>({
                 />
               ))}
             </defs>
-            <PlotWell />
             <GridLines ticks={scale.ticks} label={axisLabel} />
             <TimeAxis ticks={ticks} text={tickText} measure={measure} />
             <PlotGeometry
@@ -470,12 +467,7 @@ export function TimeChart<Row extends TimeChartRow>({
               onChange={setGeometry}
             />
             {index !== null && bars.length > 0 && bucketed && (
-              <BandCueAt
-                times={starts}
-                bucketed={bucketed}
-                index={index}
-                via={via}
-              />
+              <BandCueAt times={starts} bucketed={bucketed} index={index} />
             )}
             <XAxis
               dataKey={bucketed ? "i" : "t"}
@@ -554,7 +546,6 @@ export function TimeChart<Row extends TimeChartRow>({
                       times={starts}
                       bucketed={bucketed}
                       index={index}
-                      via={via}
                     />
                   </ZIndexLayer>
                 )}
@@ -572,7 +563,7 @@ export function TimeChart<Row extends TimeChartRow>({
         )}
         {readout}
         {rows.empty && !loading && empty !== undefined && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground raymond:text-foreground">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground">
             {empty}
           </div>
         )}
@@ -603,41 +594,24 @@ function BandCueAt({
   times,
   bucketed,
   index,
-  via,
 }: {
   times: readonly number[];
   bucketed: boolean;
   index: number;
-  via: Reading["via"];
 }) {
-  return (
-    <BandCue
-      geometry={useRowGeometry(times, bucketed)}
-      index={index}
-      via={via}
-    />
-  );
+  return <BandCue geometry={useRowGeometry(times, bucketed)} index={index} />;
 }
 
 function LineCueAt({
   times,
   bucketed,
   index,
-  via,
 }: {
   times: readonly number[];
   bucketed: boolean;
   index: number;
-  via: Reading["via"];
 }) {
-  return (
-    <LineCue
-      geometry={useRowGeometry(times, bucketed)}
-      index={index}
-      via={via}
-      bucketed={bucketed}
-    />
-  );
+  return <LineCue geometry={useRowGeometry(times, bucketed)} index={index} />;
 }
 
 function SeriesPathsAt({

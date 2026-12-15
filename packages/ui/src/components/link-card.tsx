@@ -73,13 +73,6 @@ function LinkCard({
         // After the variant's own fill and hover, so the mark holds under the
         // pointer too.
         "aria-[current=true]:bg-tint aria-[current=true]:text-tint-ink aria-[current=true]:state-cue aria-[current=true]:hover:bg-tint",
-        // Under raymond a link to another place is what HTML Help and a
-        // folder's web view draw: no frame, rule, fill or shadow, and nothing
-        // lifts under the pointer; the title underlined in the link colour,
-        // the rest in the window text, and the dotted focus rectangle around
-        // it all. The one open beside it is highlighted, as a list's selected
-        // item is.
-        "raymond:border-transparent raymond:bg-transparent raymond:px-1 raymond:py-1 raymond:shadow-none raymond:transition-none raymond:hover:translate-y-0 raymond:hover:bg-transparent raymond:hover:shadow-none raymond:aria-[current=true]:bg-primary raymond:aria-[current=true]:bg-none raymond:aria-[current=true]:text-primary-foreground raymond:aria-[current=true]:[--muted-foreground:var(--primary-foreground)] raymond:aria-[current=true]:[--foreground:var(--primary-foreground)]",
         className,
       )}
       {...props}
@@ -89,16 +82,10 @@ function LinkCard({
 
 /** The place's name. */
 function LinkCardTitle({ className, ...props }: React.ComponentProps<"span">) {
-  // The card's state is read by its slot, never `group-…/link-card:`: Tailwind writes that
-  // `.part:is(… *)`, from which Chromium cannot tell which elements the state styles, so the
-  // same state toggled anywhere on a page restyled everything under it.
   return (
     <span
       data-slot="link-card-title"
-      className={cn(
-        "font-medium raymond:font-normal raymond:text-link raymond:underline raymond:[:where([data-slot=link-card])[aria-current=true]_&]:text-primary-foreground",
-        className,
-      )}
+      className={cn("font-medium", className)}
       {...props}
     />
   );
@@ -112,10 +99,7 @@ function LinkCardDescription({
   return (
     <span
       data-slot="link-card-description"
-      className={cn(
-        "text-prose-sm text-muted-foreground raymond:text-foreground",
-        className,
-      )}
+      className={cn("text-prose-sm text-muted-foreground", className)}
       {...props}
     />
   );
@@ -127,7 +111,7 @@ function LinkCardLabel({ className, ...props }: React.ComponentProps<"span">) {
     <span
       data-slot="link-card-label"
       className={cn(
-        "flex items-center gap-1 text-prose-xs text-muted-foreground raymond:text-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
+        "flex items-center gap-1 text-prose-xs text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
         className,
       )}
       {...props}

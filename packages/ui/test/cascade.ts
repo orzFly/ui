@@ -12,7 +12,6 @@ import { weigh } from "./icon-size.ts";
 const read = (path: string) =>
   readFileSync(join(import.meta.dirname, "..", path), "utf8");
 const THEME = read("theme.css");
-const RAYMOND = read("styles/raymond.css");
 // theme.css imports it, so an app's build has its variants: its `data-selected:` reads
 // `[data-selected="true"]` alone, where Tailwind's own reads the attribute whatever its value.
 const SHADCN = read("vendor/shadcn-tailwind.css");
@@ -76,7 +75,6 @@ function blockOf(css: string, head: string): string {
 export interface Looks {
   /** prefers-reduced-motion: reduce */
   reduce?: boolean;
-  raymond?: boolean;
   /** A coarse primary pointer, which no `data-pointer` here overrides. */
   touch?: boolean;
   /** The style an element starts from as it is first drawn, which a transition leaves. */
@@ -96,8 +94,6 @@ function holds(condition: string, looks: Looks): boolean {
   if (condition === "@container style(--orz-pointer: coarse)") return false;
   // Tailwind's fallback for a browser without @property, which every browser here has.
   if (condition.startsWith("@supports ((-webkit-hyphens: none)")) return false;
-  if (condition === "@container style(--orz-style: raymond)")
-    return looks.raymond === true;
   if (condition === "@starting-style") return looks.starting === true;
   throw new Error(`unread condition: ${condition}`);
 }
@@ -115,8 +111,8 @@ function stated(selector: string): string {
 
 /**
  * `el.matches(selector)`, reading each `:is(A *)` or `:not(A *)` in it (a `group-` variant's,
- * raymond's `:root`) against the ancestors here: happy-dom matches a descendant combinator inside
- * them as if it were not there.
+ * `touch:`'s `[data-pointer]`) against the ancestors here: happy-dom matches a descendant
+ * combinator inside them as if it were not there.
  */
 function matches(el: Element, selector: string): boolean {
   let rest = selector;
@@ -181,7 +177,6 @@ export function cascaded(
 export async function compiledRules(classes: string): Promise<Rule[]> {
   const source = [
     SHADCN,
-    blockOf(RAYMOND, "@custom-variant raymond {"),
     blockOf(THEME, "@custom-variant touch {"),
     ...[...THEME.matchAll(/@utility (shadow-[\w-]+) \{/g)].map((m) =>
       blockOf(THEME, m[0]),

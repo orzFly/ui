@@ -1,12 +1,7 @@
 import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
-import {
-  NavList,
-  NavListFrame,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Sheet,
@@ -48,22 +43,20 @@ const THREADS = INBOX_THREADS.filter((thread) => !thread.folder).slice(0, 5);
 
 function Folders() {
   return (
-    <NavListFrame asChild>
-      <nav aria-label="Folders" className="h-full">
-        <NavList>
-          {PLACES.map(({ title, Icon }) => (
-            <NavListItem key={title}>
-              <NavListLink current={title === "Inbox"} asChild>
-                <button type="button">
-                  <Icon />
-                  {title}
-                </button>
-              </NavListLink>
-            </NavListItem>
-          ))}
-        </NavList>
-      </nav>
-    </NavListFrame>
+    <nav aria-label="Folders" className="h-full">
+      <NavList>
+        {PLACES.map(({ title, Icon }) => (
+          <NavListItem key={title}>
+            <NavListLink current={title === "Inbox"} asChild>
+              <button type="button">
+                <Icon />
+                {title}
+              </button>
+            </NavListLink>
+          </NavListItem>
+        ))}
+      </NavList>
+    </nav>
   );
 }
 
@@ -74,16 +67,16 @@ export function MailPanes() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="app" className="flex h-96">
+        <Pane variant="app" className="flex h-96">
           <Pane
-            purpose="sidebar"
+            variant="sidebar"
             edge="end"
             className="w-40 shrink-0 p-2 max-lg:hidden"
           >
             <Folders />
           </Pane>
           <Pane
-            purpose="panel"
+            variant="panel"
             edge={{ md: "end" }}
             asChild
             className={cn(
@@ -93,7 +86,7 @@ export function MailPanes() {
           >
             <section aria-label="Conversations">
               <Pane
-                purpose="toolbar"
+                variant="toolbar"
                 edge="bottom"
                 className="flex shrink-0 items-center gap-1 px-2 py-1.5"
               >
@@ -112,7 +105,7 @@ export function MailPanes() {
                 </Tooltip>
                 <span className="px-1 font-medium text-ui">Inbox</span>
               </Pane>
-              <List purpose="listbox" className="flex min-h-0 flex-1 flex-col">
+              <List variant="listbox" className="flex min-h-0 flex-1 flex-col">
                 <ul className="min-h-0 flex-1 overflow-y-auto py-1">
                   {THREADS.map((each) => (
                     <li key={each.id}>
@@ -138,7 +131,7 @@ export function MailPanes() {
             </section>
           </Pane>
           <Pane
-            purpose="panel"
+            variant="panel"
             asChild
             className={cn(
               "min-w-0 flex-1 flex-col",
@@ -149,7 +142,7 @@ export function MailPanes() {
               {thread ? (
                 <>
                   <Pane
-                    purpose="toolbar"
+                    variant="toolbar"
                     edge="bottom"
                     className="flex shrink-0 items-center gap-1 px-2 py-1.5"
                   >
@@ -171,7 +164,7 @@ export function MailPanes() {
                     </h3>
                   </Pane>
                   <Pane
-                    purpose="document"
+                    variant="document"
                     className="flex min-h-0 flex-1 flex-col"
                   >
                     <Markdown className="min-h-0 flex-1 overflow-y-auto p-4 text-ui">
@@ -181,7 +174,7 @@ export function MailPanes() {
                 </>
               ) : (
                 <Pane
-                  purpose="document"
+                  variant="document"
                   className="grid flex-1 place-content-center p-4"
                 >
                   <p className="text-muted-foreground text-ui">

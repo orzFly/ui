@@ -31,7 +31,7 @@ import { ownText, ownWords } from "./tab-nav/words.tsx";
  * What does not fit goes into a ⋯ at the row's end, from the last link back. The current one
  * stays, cutting its words short down to two letters and an ellipsis, and goes last, when not
  * even that fits; the ⋯ then wears the current mark. How many fit follows the widths
- * the style and the pointer draw them at. In a row of other parts it takes the room its links
+ * the pointer draws them at. In a row of other parts it takes the room its links
  * need before anything that grows beside it, and gives it up down to the current link and the
  * ⋯ before anything beside it shrinks; it never grows past its links.
  */
@@ -84,11 +84,10 @@ function TabNav({
           ref={composed}
           data-slot="tab-nav"
           className={cn(
-            // Under raymond the row is a links bar: no rule, the links flat
-            // buttons. On touch the row is the touch spacing tall, its links
+            // On touch the row is the touch spacing tall, its links
             // filling it. Nothing transitions in the frame a new layout is
             // drawn in (`OverflowStore`'s `markRelayout`).
-            "relative -mb-px flex items-stretch self-stretch border-b touch:min-h-touch data-relayout:**:transition-none raymond:mb-0 raymond:border-b-0",
+            "relative -mb-px flex items-stretch self-stretch border-b touch:min-h-touch data-relayout:**:transition-none",
             measured
               ? // As wide as its links, down to its least; a parent sized
                 // by its content reads the full width.

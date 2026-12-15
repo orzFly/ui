@@ -3,8 +3,7 @@
 Charts drawn in the active `@orz/ui` theme's series colours, `chart-1` to `chart-5`: values over
 time as bars, lines or areas (`TimeChart`), a value across categories (`CategoryChart`), a count a
 day over a year (`CalendarHeatmap`), and a trend beside a figure (`Sparkline`). Each reads a value
-by pointer, touch or keys, carries its data as a table for a screen reader, and is redrawn by every
-style the library has.
+by pointer, touch or keys, and carries its data as a table for a screen reader.
 
 ## Install
 

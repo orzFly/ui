@@ -86,8 +86,9 @@ type Drawing = {
 
 /**
  * `source` drawn in the fonts in effect on `probe`; null until the first drawing is back. The
- * colours are CSS variables (styles.css), so a new theme repaints it as it stands; it is drawn
- * again when the fonts change, a style's own or a web font arriving.
+ * colours are CSS variables (styles.css), so a new theme repaints it as it stands. The fonts are
+ * read again on a theme change, and it is drawn again when they differ then, or when a web font
+ * arrives.
  *
  * Given the `column` it sits in, a diagram that would shrink below 75% there is laid out again
  * within the column's width, taken in 40px steps.
@@ -97,7 +98,6 @@ export function useDiagram(
   source: string,
   { column }: { column?: number } = {},
 ): DiagramResult | null {
-  // A new style is a new pref, and a style previewed shows its own themes.
   const { pref, theme, colorScheme, variant, amoled } = useTheme();
   const loaded = useSyncExternalStore(
     watchFonts,

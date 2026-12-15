@@ -4,7 +4,7 @@ export const meta = {
     "An app's settings: switches that apply as they flip, a profile form that guards its unsaved edits, the user's theme, and the one step that asks before it destroys.",
   order: 1,
   layout: "bare",
-  look: { theme: "windows-standard", mode: "light", style: "raymond" },
+  look: { theme: "vs", mode: "light" },
   guidelines: [
     {
       route: "/guidelines/patterns/choosing-a-control/",
@@ -37,9 +37,9 @@ export const meta = {
         "Appearance picks the theme and the terminal theme from the same menus as this site's top bar, and Edit… opens the theme editor.",
     },
     {
-      route: "/guidelines/foundations/styles/",
+      route: "/guidelines/foundations/composition/",
       where:
-        "Open Appearance's Theme menu and pick Raymond in its Style row: the whole demo redraws as Windows 2000 from the same components, and Default brings back the theme last picked under it.",
+        "The sections are a Pane variant=\"sidebar\" beside a \"panel\", each setting a Field variant=\"setting\", and Access tokens a List variant=\"collection\" whose rows carry their own Revoke…: the demo names what each part is for and draws nothing of its own.",
     },
     {
       route: "/guidelines/content/writing/",

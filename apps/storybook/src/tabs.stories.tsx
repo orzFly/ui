@@ -31,8 +31,8 @@ const BUILDS = Array.from({ length: 24 }, (_, i) => `Build ${140 - i}`);
 
 /** A details pane of an app's frame, the item's title above the set. */
 const withDetailsPane: Decorator = (Story) => (
-  <PaneView purpose="app" className="flex h-96 flex-col">
-    <PaneView purpose="panel" className="flex min-h-0 flex-1 flex-col">
+  <PaneView variant="app" className="flex h-96 flex-col">
+    <PaneView variant="panel" className="flex min-h-0 flex-1 flex-col">
       <p className="px-3 pt-2.5 pb-2 font-semibold text-title">
         Release v2.48.1
       </p>

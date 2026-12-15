@@ -17,13 +17,7 @@ function GroupHeading({
   return (
     <Comp
       data-slot="group-heading"
-      // Under raymond the open group box of the period's dialogs: the
-      // caption in the window text, an etched line running on from it to
-      // the group's edge, and no frame below.
-      className={cn(
-        "text-ui-sm font-medium text-muted-foreground raymond:flex raymond:items-center raymond:gap-1 raymond:font-normal raymond:text-foreground raymond:after:h-px raymond:after:flex-1 raymond:after:bg-(--3d-shadow) raymond:after:shadow-[0_1px_var(--3d-highlight)] raymond:after:content-['']",
-        className,
-      )}
+      className={cn("text-ui-sm font-medium text-muted-foreground", className)}
       {...props}
     />
   );
@@ -34,11 +28,7 @@ function GroupDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="group-description"
-      // Under raymond in the window text, as GroupHeading's caption is.
-      className={cn(
-        "text-ui text-muted-foreground raymond:text-foreground",
-        className,
-      )}
+      className={cn("text-ui text-muted-foreground", className)}
       {...props}
     />
   );

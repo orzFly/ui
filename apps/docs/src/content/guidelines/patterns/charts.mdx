@@ -24,7 +24,7 @@ import { SignInsAYear } from "../../../examples/charts/sign-ins-a-year.tsx";
 
 **Draw a chart where the reader wants the shape of the numbers, one quantity a chart, with the
 charts in `@orz/ui-chart`. The app hands over rows and names the series; the package draws the
-axes, the readout, the keys and the table a screen reader reads, in every theme and style.**
+axes, the readout, the keys and the table a screen reader reads, in every theme.**
 
 <Example of={SignInsADay} />
 
@@ -36,7 +36,7 @@ the chart and use the arrow keys to read a day.
 
 | The reader wants | Use |
 |---|---|
-| One number at a glance | `DescriptionList` with `purpose="figures"`, no chart |
+| One number at a glance | `DescriptionList` with `variant="figures"`, no chart |
 | One quantity against its limit, or its share of a whole | `Meter` |
 | Which way a figure has been going | `Sparkline`, beside the figure |
 | A value over time | `TimeChart` |

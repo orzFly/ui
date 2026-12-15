@@ -43,8 +43,7 @@
     },
     "./styles.css": "./styles.css",
     "./fonts.css": "./fonts.css",
-    "./theme.css": "./theme.css",
-    "./styles/*.css": "./styles/*.css"
+    "./theme.css": "./theme.css"
   },
   "files": [
     "dist",
@@ -52,7 +51,6 @@
     "fonts.css",
     "fonts",
     "theme.css",
-    "styles",
     "vendor",
     "docs",
     "skills"

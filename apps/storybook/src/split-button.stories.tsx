@@ -96,8 +96,8 @@ export const AsLink: Story = {
 
 /**
  * In a `Toolbar` it is flat as the bar's commands are and takes the bar's
- * size; pointing at either half raises both under raymond. Its words, in a
- * `ToolbarLabel`, hide to fit as a `ToolbarButton`'s do.
+ * size. Its words, in a `ToolbarLabel`, hide to fit as a `ToolbarButton`'s
+ * do.
  */
 export const InToolbar: Story = {
   args: {

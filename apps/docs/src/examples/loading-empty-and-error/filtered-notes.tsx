@@ -36,7 +36,7 @@ export function FilteredNotes() {
           </Toggle>
         ))}
       </fieldset>
-      <List purpose="listbox" className="min-h-44 p-2">
+      <List variant="listbox" className="min-h-44 p-2">
         {shown.length === 0 ? (
           <EmptyState
             icon={NotebookIcon}

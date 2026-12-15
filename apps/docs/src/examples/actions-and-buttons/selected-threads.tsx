@@ -137,7 +137,7 @@ export function SelectedThreads() {
           </ToolbarLabel>
         </ToolbarButton>
       </SelectionBar>
-      <List purpose="listbox" selection={selection}>
+      <List variant="listbox" selection={selection}>
         <ul>
           {threads.map((thread) => (
             <ListItem asChild key={thread.id} value={thread.id}>

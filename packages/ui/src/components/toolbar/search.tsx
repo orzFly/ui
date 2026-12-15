@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils.ts";
 import { BUTTON_IN_FIELD, Button } from "../button.tsx";
 import { Input } from "../input.tsx";
 import { CommandTooltip, Roving } from "./command.tsx";
-import { FLAT, iconSize } from "./look.ts";
+import { iconSize } from "./look.ts";
 import {
   OUT_OF_FLOW,
   outerHeight,
@@ -374,7 +374,6 @@ export function ToolbarSearch({
                 variant="ghost"
                 size={iconSize(size)}
                 aria-label="Back"
-                className={FLAT}
                 onClick={close}
               >
                 <ArrowLeftIcon />
@@ -391,7 +390,6 @@ export function ToolbarSearch({
                 size={iconSize(size)}
                 aria-label={label}
                 data-slot="toolbar-search-icon"
-                className={FLAT}
                 onClick={open}
               >
                 <SearchIcon />
@@ -429,7 +427,6 @@ export function ToolbarSearch({
               variant="ghost"
               size={iconSize(size)}
               tabIndex={-1}
-              className={FLAT}
             >
               <SearchIcon />
             </Button>

@@ -52,7 +52,7 @@ export function CiRunPanel() {
           </CardAction>
         </CardHeader>
         <CardContent>
-          <List purpose="collection">
+          <List variant="collection">
             <ul>
               {CI_RUN.jobs.map((job) => (
                 <ListItem key={job.id} asChild>

@@ -42,7 +42,7 @@ describe("sizes", () => {
   it("reads the touch tokens, those theme.css works out from others included", () => {
     expect(touchSpacing).toBe(36);
     expect(px("min-h-row touch:min-h-touch", coarse)).toBe(36);
-    // max(control, 2rem): the default style's 28px control is shorter.
+    // max(control, 2rem): the 28px control is shorter.
     expect(px("h-control touch:h-field-touch", coarse)).toBe(32);
     expect(px("touch:h-hit-xs", coarse)).toBe((36 - 22) / 2);
     expect(px("touch:h-hit-field", coarse)).toBe((36 - 32) / 2);
@@ -91,7 +91,7 @@ describe("sizes", () => {
     expect(minWidth("(min-width: 768px)")).toBe(768);
   });
 
-  it("reads how a part comes in, a style token's scale and distance included", () => {
+  it("reads how a part comes in, a token's scale and distance included", () => {
     expect(zoom("data-open:fade-in-0 data-open:zoom-in-95")).toBe(0.95);
     expect(zoom("data-open:fade-in-0")).toBe(1);
     expect(

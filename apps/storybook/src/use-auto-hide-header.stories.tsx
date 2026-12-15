@@ -36,12 +36,12 @@ function Page() {
   return (
     // Marked as the header is, the frame reads its offset too.
     <Pane
-      purpose="viewport"
+      variant="viewport"
       data-header-follow=""
       className="min-h-dvh [--viewport-top:3.5rem]"
     >
       <Pane
-        purpose="banner"
+        variant="banner"
         asChild
         className="sticky z-40 h-14"
         style={{ top: "calc(var(--vv-top, 0px) - var(--header-hide, 0px))" }}
@@ -84,7 +84,7 @@ export const Usage: Story = {
     return (
       <>
         <Pane
-          purpose="banner"
+          variant="banner"
           edge="bottom"
           asChild
           className="sticky z-10 flex h-14 items-center px-4"
@@ -115,12 +115,12 @@ export const Framed: Story = {
     useAutoHideHeader(header, true);
     return (
       <Pane
-        purpose="viewport"
+        variant="viewport"
         data-header-follow=""
         className="min-h-dvh [--viewport-top:3.5rem]"
       >
         <Pane
-          purpose="banner"
+          variant="banner"
           asChild
           className="sticky z-40 flex h-14 items-center px-4"
           style={{ top: "calc(var(--vv-top, 0px) - var(--header-hide, 0px))" }}

@@ -434,7 +434,7 @@ function SideBySide({
       "relative block max-w-full",
       FILL,
       sized &&
-        "overflow-clip rounded-item outline-1 outline-border -outline-offset-1 before:absolute before:inset-x-0 before:top-0 before:z-1 before:h-0.5 before:content-[''] raymond:rounded-none raymond:outline-(--3d-shadow)",
+        "overflow-clip rounded-item outline-1 outline-border -outline-offset-1 before:absolute before:inset-x-0 before:top-0 before:z-1 before:h-0.5 before:content-['']",
       sized && STRIP[which],
       sized && (backdrop === "checker" ? CHECKER : "bg-background"),
     );
@@ -596,7 +596,7 @@ function Overlay({
           data-slot="compare-stage"
           data-mode={mode}
           className={cn(
-            "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1 raymond:rounded-none raymond:outline-(--3d-shadow)",
+            "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1",
             // The shown side's colour along the top, as a pane's.
             alone &&
               "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
@@ -756,7 +756,6 @@ export function SwipeHandle({
         onPointerCancel={grip?.onPointerCancel}
         className={cn(
           "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu [:where([data-slot=compare-stage]):has(input:focus-visible)_&]:focus-ring [&_svg]:size-4",
-          "raymond:rounded-none raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised",
           grip === undefined
             ? "size-7"
             : // A 52px target round a 32px grip.
@@ -880,7 +879,7 @@ export function CompareTick({ which }: { which: "before" | "after" }) {
     <span
       aria-hidden
       className={cn(
-        "size-2 flex-none rounded-[min(var(--radius-chip),2px)] raymond:rounded-none",
+        "size-2 flex-none rounded-[min(var(--radius-chip),2px)]",
         TICK[which],
       )}
     />

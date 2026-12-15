@@ -7,7 +7,7 @@ const thread = INBOX_THREADS.find(({ id }) => id === "touch-sizes");
 
 export function HoverOnlyRowActions() {
   return (
-    <List purpose="collection">
+    <List variant="collection">
       <ul>
         <ListItem asChild>
           <li className="group flex min-h-row items-center gap-2 px-3 text-ui">

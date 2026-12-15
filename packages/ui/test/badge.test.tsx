@@ -9,7 +9,7 @@ const plainMarker = () => {
 };
 
 describe("Badge", () => {
-  it("draws marker in the module marker's colours, its fill kept under raymond's static edge", () => {
+  it("draws marker in the module marker's colours", () => {
     render(<Badge variant="marker">3</Badge>);
     const badge = screen.getByText("3");
     expect(badge.dataset.variant).toBe("marker");
@@ -19,13 +19,8 @@ describe("Badge", () => {
         "bg-marker",
         "text-primary",
         "border-primary/35",
-        "raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
-        "raymond:bg-marker",
-        "raymond:dark:bg-marker",
       ]),
     );
-    expect(classes).not.toContain("raymond:bg-transparent");
-    expect(classes).not.toContain("raymond:dark:bg-transparent");
   });
 
   it("draws a named tag colour from the theme's token", () => {
@@ -43,16 +38,10 @@ describe("Badge", () => {
       expect.arrayContaining([
         "text-(color:--tag-ink)!",
         "border-(color:--tag-ink)/35",
-        "raymond:bg-transparent",
-        "raymond:text-inherit!",
-        "raymond:before:bg-(color:--tag-ink)",
       ]),
     );
     expect(classes).not.toContain("bg-marker");
     expect(classes).not.toContain("text-primary");
-    expect(classes.some((c) => c.startsWith("raymond:shadow-[inset"))).toBe(
-      false,
-    );
   });
 
   it("mixes its fill into the page by the theme's tag fill share", () => {
@@ -105,15 +94,12 @@ describe("Badge", () => {
     expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-teal)");
   });
 
-  // An empty swatch's baseline is its bottom edge, and as the first flex item it would set the
+  // An empty dot's baseline is its bottom edge, and as the first flex item it would set the
   // badge's: a tag in running text sat 1px off the line. A kept space on a line as tall as the
-  // swatch's inside puts its baseline on the name's.
-  it("gives a tag's swatch and dot the name's baseline", () => {
+  // dot's inside puts its baseline on the name's.
+  it("gives a dot the name's baseline", () => {
     render(
       <>
-        <Badge variant="marker" color="red">
-          marker
-        </Badge>
         <Badge variant="dot" color="red">
           dot
         </Badge>
@@ -122,14 +108,6 @@ describe("Badge", () => {
     );
     const classes = (text: string) =>
       screen.getByText(text).className.split(/\s+/);
-    expect(classes("marker")).toEqual(
-      expect.arrayContaining([
-        "raymond:before:size-[9px]",
-        "raymond:before:whitespace-pre",
-        "raymond:before:leading-[7px]",
-        "raymond:before:content-['_']",
-      ]),
-    );
     for (const dot of ["dot", "plain dot"])
       expect(classes(dot)).toEqual(
         expect.arrayContaining([
@@ -137,14 +115,12 @@ describe("Badge", () => {
           "before:whitespace-pre",
           "before:leading-1.5",
           "before:content-['_']",
-          "raymond:before:size-[9px]",
-          "raymond:before:leading-[7px]",
         ]),
       );
   });
 
-  // A dot's name is among an item's own words and is set as they are, in their colour as raymond
-  // had it from the start: the colour, a tag's or the accent's, is the dot's alone.
+  // A dot's name is among an item's own words and is set as they are, in their colour: the
+  // colour, a tag's or the accent's, is the dot's alone.
   it("sets a dot's name as the text around it, the colour in the dot alone", () => {
     render(
       <>

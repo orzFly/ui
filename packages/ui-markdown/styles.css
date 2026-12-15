@@ -307,57 +307,15 @@
     color: inherit;
   }
 
-  /* Under raymond. Each rule nests `@variant raymond` inside its selector, so
-     it is generated only in an app that imports @orz/ui/styles/raymond.css.
-     Inline code keeps the body's size, since Courier New at 85% of 11px
-     drops under nine pixels, and its chip is a static edge, Windows 2000's
-     one-pixel sunken border, which reads on the face and the window alike.
-     That edge is the whole chip, as Windows 2000 lays no fill under code:
-     on the face, the window and a highlighted row alike, the ground and the
-     words are the line's own.
-     The unrendered fence is a read-only field: sunken, on the window
-     colour. */
-  /* biome-ignore lint/style/noDescendingSpecificity: inside a fence the rule above outranks this one, as it should; it sets the same ground and words */
-  .markdown-body code {
-    @variant raymond {
-      padding: 0 0.25em;
-      font-size: 1em;
-      background-color: transparent;
-      color: inherit;
-      box-shadow:
-        inset 1px 1px var(--3d-shadow),
-        inset -1px -1px var(--3d-highlight);
-    }
-  }
-  .markdown-body pre {
-    @variant raymond {
-      background-color: var(--window);
-      box-shadow: var(--shadow-sunken);
-    }
-  }
-  .markdown-body pre code {
-    @variant raymond {
-      padding: 0;
-      box-shadow: none;
-    }
-  }
-
   /* A fence no renderer draws is still a block in the document, so it takes
      the frame the others have: the card's colour, in the hairline rule,
-     lifted a hair, and under raymond the sunken well on the window colour
-     that ContentFrame and CodeBlock draw. Only the fence's own <pre>: a code
-     view's are drawn in a frame already, and reset no shadow. */
+     lifted a hair. Only the fence's own <pre>: a code view's are drawn in a
+     frame already, and reset no shadow. */
   .markdown-body .markdown-fence > pre {
     border-radius: var(--radius-frame);
     background-color: var(--card);
     box-shadow:
       0 0 0 1px var(--border),
       var(--shadow-lift);
-  }
-  .markdown-body .markdown-fence > pre {
-    @variant raymond {
-      background-color: var(--window);
-      box-shadow: var(--shadow-sunken);
-    }
   }
 }

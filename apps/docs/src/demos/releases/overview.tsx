@@ -318,13 +318,13 @@ export function Overview({
           )}
         </Field>
         <div className="grid gap-2">
-          <Field purpose="setting" label="Pause when the error budget burns">
+          <Field variant="setting" label="Pause when the error budget burns">
             <Switch
               checked={plan.pause}
               onCheckedChange={(pause) => onChange({ pause })}
             />
           </Field>
-          <Field purpose="setting" label="Post each step to #releases">
+          <Field variant="setting" label="Post each step to #releases">
             <Switch
               checked={plan.notify}
               onCheckedChange={(notify) => onChange({ notify })}

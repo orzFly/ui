@@ -6,12 +6,7 @@ import {
 } from "@orz/fixtures/account.ts";
 import { Button } from "@orz/ui/components/button";
 import { InfoPopover } from "@orz/ui/components/info-popover";
-import {
-  NavList,
-  NavListFrame,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
 import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
@@ -185,27 +180,27 @@ export function Settings() {
 
   return (
     <Pane
-      purpose="app"
+      variant="app"
       className="h-full overflow-y-auto md:grid md:grid-cols-[14rem_1fr] md:overflow-hidden"
     >
       <Pane
-        purpose="sidebar"
+        variant="sidebar"
         edge={{ md: "end" }}
         className={cn(
           "flex flex-col p-2 max-md:min-h-full md:min-h-0 md:p-3",
           view.open && "max-md:hidden",
         )}
       >
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Settings" className="min-h-0 flex-1 overflow-y-auto">
             {/* The server cannot ask the width, so it draws the wide screen's list. */}
             <ClientOnly fallback={sections(true)}>
               <Wide>{sections}</Wide>
             </ClientOnly>
           </nav>
-        </NavListFrame>
+        </div>
       </Pane>
-      <Pane purpose="panel" asChild>
+      <Pane variant="panel" asChild>
         <section
           aria-labelledby="settings-section-title"
           className={cn(

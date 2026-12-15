@@ -36,7 +36,7 @@ variables:
 | Variable | Default |
 |---|---|
 | `--hex-font` | `var(--font-mono)`, then the system monospace fonts |
-| `--hex-row-height` | `var(--spacing-row-dense)`, the style's dense row |
+| `--hex-row-height` | `var(--spacing-row-dense)`, the dense row |
 | `--hex-fill` | `color-mix(in oklch, var(--primary) 32%, var(--background))` |
 | `--hex-edge` | `var(--primary)` |
 | `--hex-twin-fill` | `color-mix(in oklch, var(--foreground) 6%, var(--background))` |
@@ -187,7 +187,7 @@ in.
 | `rows` | | A fixed viewport height in rows; omitted, the view fills its parent's height |
 | `resizable` | `false` | A resize handle in the bottom corner: `true` for both ways, `"horizontal"` or `"vertical"` |
 | `showAddresses`, `showColumnLabels`, `showText`, `showStatusBar` | `true` | |
-| `frame` | `true` | The border and rounded corners, and under raymond the sunken well; `false` inside a surface that frames the view already, where it takes the surface's whole width and draws its focus as a ring inside its edge |
+| `frame` | `true` | The border and rounded corners; `false` inside a surface that frames the view already, where it takes the surface's whole width and draws its focus as a ring inside its edge |
 | `statusBar` | | `(status) => node`: hands what the status bar says (the caret's offset or the selection, "Loading…", "Read failed at …"; `null` when there is nothing) to a status line of the caller's, such as the viewer's footer, and draws no status bar or size of its own. Not on `HexEditor`, whose typing mode is in its status bar |
 | `uppercase` | `true` | Hex digit case |
 | `fadeZeroBytes` | `true` | Fades `00` |

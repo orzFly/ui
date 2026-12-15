@@ -8,7 +8,7 @@ import { withWidth } from "./decorators.tsx";
 const meta = {
   title: "ui/Primitives/GroupHeading",
   component: GroupHeading,
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: { children: "Indent with" },
   decorators: [withWidth("max-w-sm")],
 } satisfies Meta<typeof GroupHeading>;

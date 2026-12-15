@@ -70,8 +70,8 @@ const USAGE = `import {
   ModalPageTitle,
 } from "@orz/ui/components/modal-page";
 
-<Pane purpose="viewport" className="flex min-h-dvh flex-col [--viewport-top:3.5rem]">
-  <Pane purpose="banner" asChild className="sticky top-0 z-40 h-14">
+<Pane variant="viewport" className="flex min-h-dvh flex-col [--viewport-top:3.5rem]">
+  <Pane variant="banner" asChild className="sticky top-0 z-40 h-14">
     <header>…</header>
   </Pane>
   <ModalPage
@@ -134,7 +134,7 @@ const taskOf = (id: number) => TASKS.find((task) => task.id === id) ?? FIRST;
 /** The app's header, which stays in reach over an open page. */
 function header(ref?: RefObject<HTMLDivElement | null>): ReactNode {
   return (
-    <Pane ref={ref} purpose="banner" asChild className="sticky top-0 z-40 h-14">
+    <Pane ref={ref} variant="banner" asChild className="sticky top-0 z-40 h-14">
       <header className="flex items-center gap-2 px-3 md:gap-6 md:px-5">
         <span className="font-semibold text-ui">Tasks</span>
         <TabNav aria-label="Views" className="hidden md:flex">
@@ -168,7 +168,7 @@ function taskRows(
   open: (id: number) => void,
 ): ReactNode {
   return (
-    <List purpose="listbox" className="p-1">
+    <List variant="listbox" className="p-1">
       <ul>
         {tasks.map((task) => (
           <li key={task.id}>
@@ -200,11 +200,11 @@ function taskRows(
 function panes(current: number | null, open: (id: number) => void): ReactNode {
   return (
     <Pane
-      purpose="app"
+      variant="app"
       className="sticky top-(--viewport-top) flex h-[calc(100dvh-var(--viewport-top)-var(--viewport-gap,0px))]"
     >
       <Pane
-        purpose="sidebar"
+        variant="sidebar"
         className="hidden w-56 shrink-0 overflow-y-auto p-2 md:block"
       >
         <NavList aria-label="Projects">
@@ -217,7 +217,7 @@ function panes(current: number | null, open: (id: number) => void): ReactNode {
           ))}
         </NavList>
       </Pane>
-      <Pane purpose="document" className="min-w-0 flex-1 overflow-y-auto">
+      <Pane variant="document" className="min-w-0 flex-1 overflow-y-auto">
         {taskRows(TASKS, current, open)}
       </Pane>
     </Pane>
@@ -367,7 +367,7 @@ const meta = {
     };
     return (
       <Pane
-        purpose="viewport"
+        variant="viewport"
         className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
       >
         {header()}
@@ -416,7 +416,7 @@ export const ScrolledBehind: Story = {
     const { showCloseButton, onOpenChange, ...root } = args;
     return (
       <Pane
-        purpose="viewport"
+        variant="viewport"
         className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
       >
         {header()}
@@ -429,7 +429,7 @@ export const ScrolledBehind: Story = {
         >
           <ModalPageBehind className="mx-auto w-full max-w-3xl flex-1">
             <Pane
-              purpose="banner"
+              variant="banner"
               edge="bottom"
               className="sticky top-(--viewport-top) z-10 flex items-center gap-2 px-4 py-2"
             >
@@ -492,7 +492,7 @@ export const ScrollInsets: Story = {
     );
     return (
       <Pane
-        purpose="viewport"
+        variant="viewport"
         className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
       >
         {header(top)}
@@ -560,7 +560,7 @@ export const EscapeInFields: Story = {
     );
     return (
       <Pane
-        purpose="viewport"
+        variant="viewport"
         className="flex min-h-dvh flex-col [--viewport-top:3.5rem]"
       >
         {header()}

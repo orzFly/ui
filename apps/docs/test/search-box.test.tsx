@@ -9,7 +9,6 @@ import {
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SITE_STYLES } from "../src/head.ts";
 import { SiteHeader } from "../src/layout.tsx";
 import { Router } from "../src/router.tsx";
 import { setShortcutsEnabled } from "../src/shortcuts.ts";
@@ -29,7 +28,6 @@ beforeEach(() => {
     storageKey: "search-box-test",
     themes: builtinThemes,
     terminalThemes: builtinThemes,
-    styles: SITE_STYLES,
   });
 });
 afterEach(() => {
@@ -102,11 +100,10 @@ const headings = () =>
   );
 
 describe("the header's box", () => {
-  it("offers four examples in an empty box", async () => {
+  it("offers three examples in an empty box", async () => {
     const { box } = await draw();
     await act(async () => box.focus());
-    expect(options().slice(0, 4)).toEqual([
-      "/style raymondRaymond style",
+    expect(options().slice(0, 3)).toEqual([
       "/theme draculaDracula theme",
       "/touchTouch sizes",
       "in:demos mailMail demo",
@@ -129,8 +126,8 @@ describe("the header's box", () => {
     expect(options().slice(0, 4)).toEqual([
       "toast",
       "/dark",
-      "/style raymondRaymond style",
       "/theme draculaDracula theme",
+      "/touchTouch sizes",
     ]);
   });
 

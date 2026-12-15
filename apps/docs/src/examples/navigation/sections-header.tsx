@@ -19,7 +19,7 @@ export function SectionsHeader() {
   return (
     <Frame inset className="w-3xl min-w-48 max-w-full resize-x overflow-hidden">
       <Pane
-        purpose="banner"
+        variant="banner"
         edge="bottom"
         asChild
         className="flex items-center gap-3 px-3"

@@ -833,7 +833,7 @@ const THEMES: ValueProviders = {
       { value: "default", hint: "Tessera" },
       { value: "dracula" },
       { value: "vs", hint: "Visual Studio" },
-      { value: "windows-standard", hint: "Windows Standard" },
+      { value: "tokyo-night", hint: "Tokyo Night" },
     ],
   },
   notes: { search: async () => [{ value: "touching words" }] },
@@ -955,7 +955,7 @@ describe("argument rows", () => {
 describe("filtering argument options", () => {
   const options = [
     { value: "default", hint: "Tessera" },
-    { value: "windows-standard", hint: "Windows Standard" },
+    { value: "tokyo-night", hint: "Tokyo Night" },
     { value: "dracula", hint: "Dracula" },
     { value: "solarized", hint: "Solarized Dark" },
     { value: "dark-plus", hint: "Dark+" },
@@ -974,9 +974,9 @@ describe("filtering argument options", () => {
   });
 
   it("finds a hint by any of its words, or from its start", () => {
-    expect(values("stan")).toEqual(["windows-standard"]);
+    expect(values("nig")).toEqual(["tokyo-night"]);
     expect(values("tess")).toEqual(["default"]);
-    expect(values("windows st")).toEqual(["windows-standard"]);
+    expect(values("tokyo ni")).toEqual(["tokyo-night"]);
   });
 
   it("keeps everything for nothing typed", () => {
@@ -1002,7 +1002,7 @@ describe("commands for a word", () => {
 
   it("puts names first, then values, then the values whose hint it begins", () => {
     expect(lines("touc")).toEqual(["/touch", "/sizes touch"]);
-    expect(lines("stand")).toEqual(["/theme windows-standard"]);
+    expect(lines("nigh")).toEqual(["/theme tokyo-night"]);
     expect(lines("tess")).toEqual(["/theme default"]);
   });
 

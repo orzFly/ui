@@ -4,7 +4,7 @@ import { Switch } from "@orz/ui/components/switch";
 export function ExplainedSetting() {
   return (
     <Field
-      purpose="setting"
+      variant="setting"
       label="Format on save"
       info="Tidies indentation and trailing spaces each time a file is saved."
     >

@@ -77,7 +77,7 @@ export function Compose({
 
   return (
     <Pane
-      purpose="window"
+      variant="window"
       docked={{ initial: "fill", md: size === "expanded" ? "none" : "bottom" }}
       asChild
     >
@@ -94,7 +94,7 @@ export function Compose({
             "md:top-4 md:left-4 md:max-w-3xl lg:left-auto lg:w-[48rem] md:bottom-4",
         )}
       >
-        <Pane purpose="titlebar" asChild>
+        <Pane variant="titlebar" asChild>
           <header className="flex h-12 shrink-0 items-center gap-1 pr-2 pl-1 md:h-10 md:pr-1 md:pl-3">
             <ActionButton
               label="Close and keep as a draft"
@@ -153,7 +153,7 @@ export function Compose({
             size === "minimised" && "md:hidden",
           )}
         >
-          <Pane purpose="panel" edge="bottom" asChild>
+          <Pane variant="panel" edge="bottom" asChild>
             <div>
               <div className="flex items-center gap-2 px-3">
                 <label
@@ -193,7 +193,7 @@ export function Compose({
               </datalist>
             </div>
           </Pane>
-          <Pane purpose="panel" edge="bottom" asChild>
+          <Pane variant="panel" edge="bottom" asChild>
             <div className="flex items-center gap-2 px-3">
               <label
                 htmlFor="compose-subject"
@@ -215,10 +215,10 @@ export function Compose({
             placeholder="Write in markdown…"
             initialValue={draft.body}
             onSubmit={send}
-            purpose="document"
+            variant="document"
             className="min-h-0 flex-1 overflow-y-auto px-1"
           />
-          <Pane purpose="panel" edge="top" asChild>
+          <Pane variant="panel" edge="top" asChild>
             <div className="flex items-center gap-2 p-2 max-md:hidden">
               <Button type="submit">
                 <SendIcon />
@@ -233,7 +233,7 @@ export function Compose({
               </ActionButton>
             </div>
           </Pane>
-          <Pane purpose="panel" edge="top" asChild>
+          <Pane variant="panel" edge="top" asChild>
             <div className="flex p-2 md:hidden">
               <Button variant="ghost" onClick={() => onDiscard(current())}>
                 <Trash2Icon />

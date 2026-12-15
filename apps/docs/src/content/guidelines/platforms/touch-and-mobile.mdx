@@ -66,11 +66,10 @@ what keeps a finger on the right target, drawing nothing larger than a field's t
 
 - A field's text grows to {font(classes.input, coarse)}px, and the field to the
   {touch(classes.input)}px that text needs. Every button, of every size, every `SegmentedControl`
-  and every `Select` trigger is drawn that tall too, so a field and the controls beside it line up
-  in every style, a form's row and a toolbar's alike. An icon button is that height square.
+  and every `Select` trigger is drawn that tall too, so a field and the controls beside it line up,
+  a form's row and a toolbar's alike. An icon button is that height square.
 - Every control takes a transparent `::after` {touchSpacing}px square, centred on it, as its hit
-  area; one smaller than a field, a checkbox, a switch, a chip, keeps the size its style draws it
-  at.
+  area; one smaller than a field, a checkbox, a switch, a chip, keeps its own size.
 - Neighbouring targets stand {touchSpacing}px apart, centre to centre, so no two hit areas overlap.
   A row of icon buttons is as wide as with a mouse: each keeps the rest of {touchSpacing}px beside
   it, whatever height it is drawn.
@@ -187,8 +186,8 @@ A small control you draw yourself reserves the room the same way: `touch:mx-hit-
 drawn a field's height, as a button is; `touch:mx-hit-xs` beside one that keeps an `xs` size,
 `hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, and
 a row of buttons that wraps keeps its lines apart by twice the token,
-`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the style's control sizes, so
-the centres stand {touchSpacing}px apart in every style.
+`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the control sizes, so the
+centres stand {touchSpacing}px apart.
 
 Four cases may stand closer:
 
@@ -280,7 +279,7 @@ A keyboard opening shrinks only the visual viewport: the page keeps its height, 
   edge without working out the rest of the page's style again.
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
   `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them, of
-  the keyboard, and of the foot of a frame round the window (`Pane purpose="viewport"`).
+  the keyboard, and of the foot of a frame round the window (`Pane variant="viewport"`).
 
 ```tsx
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
@@ -348,7 +347,7 @@ const height = useElementHeight(() => header.current, 56);
   it settle with the header. Pin it one pixel under the header's height, so it tucks under the
   header's border: at some zoom levels Firefox snaps the two to different device-pixel rows and
   leaves a hairline of page between them.
-- A header that is the top of a frame round the window (`Pane purpose="viewport"`) takes the frame
+- A header that is the top of a frame round the window (`Pane variant="viewport"`) takes the frame
   along: mark the frame `data-header-follow` too, and its top edge slides away and back with the
   header. Its `--viewport-top` stays the header's height where it stands still.
 - Only the reader's own scrolling moves it. A jump to an anchor keeps it where it is, and it settles

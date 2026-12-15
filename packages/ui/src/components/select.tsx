@@ -112,26 +112,17 @@ function SelectValue({
 
 /**
  * A field's trigger, `SelectTrigger`'s and `SelectButton`'s alike. Raised, as
- * a button is: it is pressed to choose, where a field is typed into. Under
- * raymond a sunken field, as Textarea's, with the raised drop-down button
- * inside its right edge, pressed while open, and the value filled with the
- * highlight while it has the focus. The value is one line. A small avatar is
- * as tall as a small trigger, and fills even a default one's room inside its
- * border and bevel, so an avatar the chosen item shows is drawn at the line's
- * height, as QueryBox's lead draws one; under raymond at the style's small
- * size, whatever size the item gave it.
+ * a button is: it is pressed to choose, where a field is typed into. The
+ * value is one line. A small avatar is as tall as a small trigger, and fills
+ * even a default one's room inside its border and bevel, so an avatar the
+ * chosen item shows is drawn at the line's height, as QueryBox's lead draws
+ * one, whatever size the item gave it.
  */
 const SELECT_TRIGGER =
-  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm touch:h-field-touch data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 **:data-[slot=avatar]:size-4.5 touch:hit-area touch:text-base raymond:bg-field raymond:hover:bg-field raymond:bg-clip-padding raymond:pr-5 raymond:shadow-sunken raymond:[--focus-offset:-4px] raymond:[--input:transparent] raymond:focus-visible:[--select-lit:1] [@container_style(--select-lit:1)]:[&&&>*]:data-[slot=select-value]:bg-primary [@container_style(--select-lit:1)]:[&&&>*]:data-[slot=select-value]:text-primary-foreground raymond:**:data-[slot=avatar]:size-4";
+  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm touch:h-field-touch data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 **:data-[slot=avatar]:size-4.5 touch:hit-area touch:text-base";
 
-// The value and the ▾ were drawn from the trigger as `focus-visible:*:data-[slot=…]:`, a rule
-// whose subject inside `:is()` is `*`, which restyled everything under any element whose focus or
-// `data-state` changed. The ▾ is the trigger's own and reads it from above in its own classes;
-// the value, which takes no class (Radix's Value drops it), is lit through --select-lit, set on
-// the trigger, by a rule under a container query on it, at the weight the old rule had (`&&&`).
-/** The ▾ at a field trigger's end; under raymond its drop-down button. */
-const SELECT_ICON =
-  "pointer-events-none size-4 text-muted-foreground raymond:absolute raymond:inset-y-0.5 raymond:right-0.5 raymond:h-auto raymond:touch:h-auto raymond:w-4 raymond:bg-(--3d-face) raymond:fill-current raymond:p-0.75 raymond:text-foreground raymond:shadow-raised raymond:[:where([data-slot=select-trigger],[data-slot=select-button])[data-state=open]>&[data-slot=select-icon]]:shadow-pressed";
+/** The ▾ at a field trigger's end. */
+const SELECT_ICON = "pointer-events-none size-4 text-muted-foreground";
 
 function SelectTrigger({
   ref,
@@ -166,7 +157,7 @@ function SelectTrigger({
 /**
  * A button drawn as a `SelectTrigger`, for a field whose list is another
  * component's, a `FilterMenu`'s: in a form it lines up with the fields
- * beside it, under every style and on touch. Its children are the value;
+ * beside it, on touch too. Its children are the value;
  * `placeholder`, muted, stands in while there is none.
  */
 function SelectButton({
@@ -205,17 +196,14 @@ function SelectButton({
 }
 
 /**
- * The list, floating or a sheet, hands its own colour down as the ground, as a popover does,
- * the window colour under raymond: portalled to the page's root, it would otherwise hand down
- * the page's, and what mixes its fill with the ground, a tag, came out a step darker.
+ * The list, floating or a sheet, hands its own colour down as the ground, as a popover does:
+ * portalled to the page's root, it would otherwise hand down the page's, and what mixes its
+ * fill with the ground, a tag, came out a step darker.
  */
-const SELECT_GROUND =
-  "[--background:var(--popover)] raymond:[--background:var(--window)]";
+const SELECT_GROUND = "[--background:var(--popover)]";
 
-// Under raymond a list box dropped from the field: the window colour in a
-// black frame, with no bevel.
 const FLOATING_SELECT =
-  "relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) raymond:bg-(--window) raymond:shadow-none raymond:ring-(--3d-dark-shadow)";
+  "relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
 
 function SelectContent({
   ref,
@@ -271,7 +259,7 @@ function SelectContent({
         ref={surfaceRef}
         className={
           sheet
-            ? cn(className, MENU_SHEET, "raymond:bg-(--window)", SELECT_GROUND)
+            ? cn(className, MENU_SHEET, SELECT_GROUND)
             : cn(
                 FLOATING_SELECT,
                 SELECT_GROUND,
@@ -308,9 +296,8 @@ function SelectContent({
           className={
             sheet
               ? MENU_SHEET_LIST
-              : // Padded as a menu is; under raymond a list box, its rows
-                // against its frame.
-                "p-1 data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width) raymond:p-0"
+              : // Padded as a menu is.
+                "p-1 data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)"
           }
           {...(sheet && {
             role: "listbox",
@@ -333,13 +320,8 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      // Set in as far as the items' words, which raymond sets further in
-      // over the field (SelectItem).
-      className={cn(
-        MENU_GROUP_LABEL,
-        "raymond:in-data-[position=item-aligned]:pl-2.5",
-        className,
-      )}
+      // Set in as far as the items' words.
+      className={cn(MENU_GROUP_LABEL, className)}
       {...props}
     />
   );
@@ -354,21 +336,16 @@ function SelectItem({
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
-        // Under raymond a highlighted item takes the highlight colour, the
-        // palette's primary; accent stays the soft fill an app's rows use.
-        // The highlight alone marks the picked item: no check. Laid over the
-        // field, Radix puts the picked item's words over the value; under
-        // raymond, whose list has no padding, its words start as far in as
-        // the field's, so the list's edge falls on the field's. The focus's
-        // text colour reaches what is inside through --select-item-lit, as a
-        // DropdownMenuItem's highlight does through --menu-item-lit.
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--select-item-lit:1] [@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)] *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2 raymond:pr-1.5 raymond:in-data-[position=item-aligned]:pl-2.5 raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)]",
+        // The focus's text colour reaches what is inside through
+        // --select-item-lit, as a DropdownMenuItem's highlight does through
+        // --menu-item-lit.
+        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--select-item-lit:1] [@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         ROW_ICONS,
         className,
       )}
       {...props}
     >
-      <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center raymond:hidden">
+      <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="pointer-events-none" />
         </SelectPrimitive.ItemIndicator>
@@ -385,11 +362,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn(
-        // Under raymond an etched line, as a Separator's.
-        "pointer-events-none -mx-1 my-1 h-px bg-border raymond:shadow-[0_1px_var(--3d-highlight)]",
-        className,
-      )}
+      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
       {...props}
     />
   );

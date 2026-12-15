@@ -59,9 +59,9 @@ export function ThreadList() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="panel">
+        <Pane variant="panel">
           <Pane
-            purpose="toolbar"
+            variant="toolbar"
             edge="bottom"
             className="flex items-center gap-1 px-3 py-1.5"
           >
@@ -93,7 +93,7 @@ export function ThreadList() {
               </TooltipContent>
             </Tooltip>
           </Pane>
-          <List purpose="collection">
+          <List variant="collection">
             {threads.length > 0 ? (
               <ul>
                 {threads.map((thread) => (

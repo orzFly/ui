@@ -251,7 +251,7 @@ function pairDetails(pieces: Piece[], made: Set<Element>): Piece[] {
 
 /**
  * Where a fold may be recognised. `p` and the phrasing elements are absent on
- * purpose: HTML forbids `<details>` inside `<p>`, and CommonMark gives only
+ * variant: HTML forbids `<details>` inside `<p>`, and CommonMark gives only
  * the block form a node of its own, so `a <details>b</details> c` is a line
  * whose author meant those characters.
  */

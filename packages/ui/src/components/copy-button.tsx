@@ -36,7 +36,7 @@ type CopyButtonProps = Omit<
      */
     text: string | (() => string | null | undefined);
     /**
-     * The height, one of the style's control sizes; without words the button is the square of
+     * The height, one of the control sizes; without words the button is the square of
      * it. Outside a toolbar `default`, inside one the bar's, unless given.
      */
     size?: Size;

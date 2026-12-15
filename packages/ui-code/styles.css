@@ -37,39 +37,6 @@ diffs-container {
     color-scheme: dark;
   }
 }
-/* Under raymond code reads on the window colour, as in an editor, not on the
-   face: a syntax colour held to the page would fall under 4.5:1 on the grey.
-   A rule rather than a raymond: class, because pierre renders the element. */
-diffs-container {
-  @variant raymond {
-    --diffs-light-bg: var(--window);
-    --diffs-dark-bg: var(--window);
-    /* "N unmodified lines" is a square band of the face. pierre rounds it
-       in its shadow root, which no rule out here reaches; --orz-diffs-square
-       is what the patch view's own shadow CSS squares it on. */
-    --diffs-bg-separator-override: var(--3d-face);
-    --orz-diffs-square: 1;
-  }
-}
-/* A patch's files run together on one well, each after the first parted by
-   an etched line across the gap pierre leaves between them. On the header
-   row, which is ours, rather than the item, which pierre measures. */
-diffs-container + diffs-container > [slot="header-custom"] {
-  @variant raymond {
-    position: relative;
-    &::before {
-      content: "";
-      position: absolute;
-      inset-inline: 0;
-      top: -5px;
-      height: 2px;
-      box-shadow:
-        inset 0 1px var(--3d-shadow),
-        inset 0 -1px var(--3d-highlight);
-    }
-  }
-}
-
 /* A patch's +/- counts take the theme's diff colours, mixed toward the
    foreground so small text stays legible. */
 .diff-addition-text {

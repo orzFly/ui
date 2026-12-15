@@ -39,9 +39,9 @@ async function loadStylesheet(id: string, base: string) {
 }
 
 /**
- * The CSS an app's build writes for `classes`: the package's whole stylesheet and raymond's
- * over Tailwind's theme, so every class compiles, a theme colour's as well; and `sheets`, paths
- * from this package's root, as an app imports a package's own stylesheet.
+ * The CSS an app's build writes for `classes`: the package's whole stylesheet over Tailwind's
+ * theme, so every class compiles, a theme colour's as well; and `sheets`, paths from this
+ * package's root, as an app imports a package's own stylesheet.
  */
 export async function compiledCss(
   classes: readonly string[],
@@ -50,7 +50,6 @@ export async function compiledCss(
   const source = [
     '@import "tailwindcss/theme.css" layer(theme);',
     '@import "./theme.css";',
-    '@import "./styles/raymond.css";',
     ...sheets.map((sheet) => `@import "${sheet}";`),
     "@tailwind utilities;",
   ].join("\n");
@@ -70,7 +69,7 @@ export function classesIn(source: string): string[] {
 }
 
 /**
- * `classesIn`, template strings' text too (a look built as `${FLAT} raymond:…`), with the
+ * `classesIn`, template strings' text too (a look built as `… ${ROW_ICONS}`), with the
  * comments left out first: their code spans name classes the source no longer writes.
  */
 export function sourceClasses(source: string): string[] {

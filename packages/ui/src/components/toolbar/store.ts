@@ -468,7 +468,7 @@ export class ToolbarStore extends OverflowStore<
    * Keeps the row as tall as its tallest part in any form, so the bar keeps
    * its height as a search turns into its icon or a part goes into the ⋯
    * menu. Only the first height is written at once. A later one comes from
-   * parts that changed size (a style drawing them anew, a transition), heard
+   * parts that changed size (a pointer of another kind, a transition), heard
    * through the ResizeObserver: the row resized while it delivers is a
    * change it cannot deliver until the next frame, and it reports a loop.
    */

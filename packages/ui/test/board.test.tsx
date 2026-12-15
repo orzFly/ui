@@ -1076,7 +1076,7 @@ describe("Board drop, as the copy goes", () => {
   });
 
   it("puts the card in place in the frame after the release when nothing eases the copy, though a duration stays", async () => {
-    // As reduced motion and raymond leave it: `transition-none` takes the properties alone.
+    // As reduced motion leaves it: `transition-none` takes the properties alone.
     render(<Example />);
     grab("a", 100, 70);
     await pointer("pointermove", 320, 120);

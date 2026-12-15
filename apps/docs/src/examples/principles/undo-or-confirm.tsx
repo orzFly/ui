@@ -18,7 +18,7 @@ export function UndoOrConfirm() {
   const [confirming, setConfirming] = useState(false);
   return (
     <div className="text-ui">
-      <List purpose="collection">
+      <List variant="collection">
         <ul>
           <ListItem asChild>
             <li className="flex min-h-row items-center gap-2 py-1">

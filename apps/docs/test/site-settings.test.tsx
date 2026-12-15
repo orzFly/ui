@@ -1,14 +1,10 @@
 // @vitest-environment happy-dom
-import { builtinThemes, defaultStyle, type Theme } from "@orz/themes";
+import { builtinThemes } from "@orz/themes";
 import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
 import { act, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import {
-  CharacterKeysSetting,
-  SizesSetting,
-  StyleSetting,
-} from "../src/site-settings.tsx";
+import { CharacterKeysSetting, SizesSetting } from "../src/site-settings.tsx";
 import { setSizes } from "../src/site-sizes.ts";
 
 declare global {
@@ -16,29 +12,16 @@ declare global {
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
-// A second style, which no shipped stylesheet draws yet.
-const bevel = { id: "bevel", label: "Bevel" };
-const bevelDay: Theme = {
-  ...(builtinThemes[1] as Theme),
-  id: "bevel-day",
-  label: "Bevel Day",
-  styles: ["bevel"],
-};
-
 let unmount = () => {};
 afterEach(() => {
   unmount();
   localStorage.clear();
 });
 
-function draw(
-  styles = [defaultStyle, bevel],
-  settings: ReactNode = <StyleSetting />,
-) {
+function draw(settings: ReactNode) {
   const store = createThemeStore({
     storageKey: "settings-test",
-    themes: [...builtinThemes, bevelDay],
-    styles,
+    themes: builtinThemes,
   });
   const container = document.createElement("div");
   document.body.append(container);
@@ -54,34 +37,11 @@ function draw(
   return { store, container };
 }
 
-describe("StyleSetting", () => {
-  it("draws nothing while the site offers one style", () => {
-    expect(draw([defaultStyle]).container.innerHTML).toBe("");
-  });
-
-  it("offers each style, checking the committed one, and switches on a pick", () => {
-    const { store, container } = draw();
-    const radios = [...container.querySelectorAll("[role=radio]")];
-    expect(radios.map((r) => r.nextElementSibling?.textContent)).toEqual([
-      "Default",
-      "Bevel",
-    ]);
-    expect(radios.map((r) => r.getAttribute("aria-checked"))).toEqual([
-      "true",
-      "false",
-    ]);
-    act(() => (radios[1] as HTMLElement).click());
-    expect(store.getStyle()).toBe("bevel");
-    expect(store.getPref().ui?.theme).toBe("bevel-day");
-    expect(radios[1]?.getAttribute("aria-checked")).toBe("true");
-  });
-});
-
 describe("SizesSetting", () => {
   afterEach(() => setSizes("auto"));
 
   it("offers Auto, Pointer and Touch, Auto checked until one is picked", () => {
-    const { container } = draw(undefined, <SizesSetting />);
+    const { container } = draw(<SizesSetting />);
     const radios = [...container.querySelectorAll("[role=radio]")];
     expect(radios.map((r) => r.nextElementSibling?.textContent)).toEqual([
       "Auto",
@@ -96,7 +56,7 @@ describe("SizesSetting", () => {
   });
 
   it("sizes the whole site for the pointer picked, and back to the device on Auto", () => {
-    const { container } = draw(undefined, <SizesSetting />);
+    const { container } = draw(<SizesSetting />);
     const radios = () => [
       ...container.querySelectorAll<HTMLElement>("[role=radio]"),
     ];
@@ -112,7 +72,7 @@ describe("SizesSetting", () => {
   });
 
   it("follows a pick made elsewhere, a command say", () => {
-    const { container } = draw(undefined, <SizesSetting />);
+    const { container } = draw(<SizesSetting />);
     act(() => setSizes("touch"));
     const checked = container.querySelector("[role=radio][aria-checked=true]");
     expect(checked?.nextElementSibling?.textContent).toBe("Touch");
@@ -122,9 +82,7 @@ describe("SizesSetting", () => {
 describe("the settings' explanations", () => {
   it("sit behind an (i) right after each label, with no line under it", () => {
     const { container } = draw(
-      undefined,
       <>
-        <StyleSetting />
         <SizesSetting />
         <CharacterKeysSetting />
       </>,
@@ -133,13 +91,12 @@ describe("the settings' explanations", () => {
       ...container.querySelectorAll("[data-slot=info-popover-trigger]"),
     ];
     expect(infos.map((info) => info.getAttribute("aria-label"))).toEqual([
-      "About style",
       "About sizes",
       "About character keys",
     ]);
     expect(
       infos.map((info) => info.previousElementSibling?.textContent),
-    ).toEqual(["Style", "Sizes", "Character keys"]);
+    ).toEqual(["Sizes", "Character keys"]);
     expect(container.querySelector("p, [aria-describedby]")).toBeNull();
   });
 });

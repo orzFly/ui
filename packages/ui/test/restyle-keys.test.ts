@@ -30,13 +30,11 @@ const PACKAGES = join(import.meta.dirname, "../..");
 const SET_ONCE: Record<string, string> = {
   "data-slot": "a part's name, which never changes",
   "data-size": "a prop, set as the part is drawn",
-  "data-purpose": "a prop, set as the part is drawn",
   "data-variant": "a prop, set as the part is drawn",
   "data-intent": "a prop, set as the part is drawn",
   "data-color": "a column's colour, set as it is drawn",
   "data-tint": "a board's prop, set as it is drawn",
   "data-fill": "a table's prop, set as it is drawn",
-  "data-default": "an icon's own mark, set as it is drawn",
   "data-toolbar-internal": "the toolbar's own parts, set as they are drawn",
   "data-pointer": "the pointer a page or an example forces, set once",
   "data-relayout":
@@ -46,7 +44,6 @@ const SET_ONCE: Record<string, string> = {
   role: "a part's role, set as it is drawn",
   type: "a control's type, set as it is drawn",
   tabindex: "whether a part takes the focus, set as it is drawn",
-  "data-style": "the style the reader picks, set on a root once a page",
   "data-orz-cast": "a player's own mark, set as it is drawn",
   "data-header-follow":
     "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
@@ -110,10 +107,10 @@ describe("restyle on a state's toggle (UI-508)", () => {
   // stylesheet, to the same rule.
   it("nor does a package's own stylesheet", async () => {
     const own = (css: string) => utilityRules(css, { layers: true });
-    // theme.css and raymond.css, which every compile here holds, then each package's own.
+    // theme.css, which every compile here holds, then each package's own.
     const base = own(await compiledCss([]));
     const seen = new Map<string, CompiledRule>(
-      base.map((rule) => [`theme.css, raymond.css: ${rule.selector}`, rule]),
+      base.map((rule) => [`theme.css: ${rule.selector}`, rule]),
     );
     const known = new Set(base.map((rule) => rule.selector));
     for (const pkg of readdirSync(PACKAGES)) {
@@ -178,13 +175,9 @@ describe("restyle on a state's toggle (UI-508)", () => {
 
   it("reads a look built from template strings", () => {
     const look = readFileSync(
-      join(PACKAGES, "ui/src/components/breadcrumb/look.ts"),
+      join(PACKAGES, "ui/src/components/nav-list.tsx"),
       "utf8",
     );
-    expect(
-      sourceClasses(look).some((cls) =>
-        cls.includes("[:where([data-slot=breadcrumb-item]):hover_&]"),
-      ),
-    ).toBe(true);
+    expect(sourceClasses(look)).toContain("data-current:shadow-place");
   });
 });

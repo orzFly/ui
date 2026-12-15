@@ -12,7 +12,6 @@ import { List, ListItem } from "@orz/ui/components/list";
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
@@ -56,9 +55,9 @@ export function MailSurfaces() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="app" className="grid sm:grid-cols-[10rem_1fr]">
+        <Pane variant="app" className="grid sm:grid-cols-[10rem_1fr]">
           <Pane
-            purpose="sidebar"
+            variant="sidebar"
             edge="end"
             className="grid content-start gap-3 p-2 touch:pt-hit-sm max-sm:hidden"
           >
@@ -66,33 +65,31 @@ export function MailSurfaces() {
               <SquarePenIcon />
               Compose
             </Button>
-            <NavListFrame asChild>
-              <nav aria-label="Folders">
-                <NavList>
-                  {FOLDERS.map(({ title, Icon, count }) => (
-                    <NavListItem key={title}>
-                      <NavListLink current={title === folder} asChild>
-                        <button type="button" onClick={() => setFolder(title)}>
-                          <Icon />
-                          {title}
-                          {count && <NavListCount>{count}</NavListCount>}
-                        </button>
-                      </NavListLink>
-                    </NavListItem>
-                  ))}
-                </NavList>
-              </nav>
-            </NavListFrame>
+            <nav aria-label="Folders">
+              <NavList>
+                {FOLDERS.map(({ title, Icon, count }) => (
+                  <NavListItem key={title}>
+                    <NavListLink current={title === folder} asChild>
+                      <button type="button" onClick={() => setFolder(title)}>
+                        <Icon />
+                        {title}
+                        {count && <NavListCount>{count}</NavListCount>}
+                      </button>
+                    </NavListLink>
+                  </NavListItem>
+                ))}
+              </NavList>
+            </nav>
           </Pane>
-          <Pane purpose="panel" className="min-w-0">
+          <Pane variant="panel" className="min-w-0">
             <Pane
-              purpose="toolbar"
+              variant="toolbar"
               edge="bottom"
               className="flex items-center gap-2 px-3 py-3"
             >
               <span className="font-medium text-ui">{folder}</span>
             </Pane>
-            <List purpose="listbox">
+            <List variant="listbox">
               <ul aria-label="Conversations">
                 {ROWS.map(({ thread, last }) => (
                   <ListItem

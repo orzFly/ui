@@ -1,6 +1,5 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Select,
@@ -93,13 +92,13 @@ export function DemoCode({
   if (file === undefined) return null;
   const path = pathOf(dir, file);
   return (
-    <Pane purpose="app" className="flex h-full overflow-hidden">
+    <Pane variant="app" className="flex h-full overflow-hidden">
       <Pane
-        purpose="sidebar"
+        variant="sidebar"
         edge="end"
         className="hidden w-64 shrink-0 flex-col md:flex"
       >
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Source" className="min-h-0 flex-1 overflow-y-auto">
             <FileTree
               // Opened afresh for each demo, every folder open.
@@ -130,14 +129,14 @@ export function DemoCode({
               }}
             </FileTree>
           </nav>
-        </NavListFrame>
+        </div>
       </Pane>
-      <Pane purpose="panel" asChild>
+      <Pane variant="panel" asChild>
         <section
           aria-labelledby={titleId}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <Pane purpose="toolbar" edge="bottom" asChild>
+          <Pane variant="toolbar" edge="bottom" asChild>
             <header className="flex shrink-0 items-center gap-3 px-3 py-2 md:px-4">
               <Select value={file.name} onValueChange={onSource}>
                 <SelectTrigger
@@ -185,7 +184,7 @@ export function DemoCode({
               </CopyButton>
             </header>
           </Pane>
-          <Pane purpose="document" className="flex min-h-0 flex-1 flex-col">
+          <Pane variant="document" className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-auto">
               <CodeBlock
                 filename={path}

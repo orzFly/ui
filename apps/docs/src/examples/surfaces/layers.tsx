@@ -53,7 +53,7 @@ export function Layers() {
           <CardTitle>api v2.48.1</CardTitle>
         </CardHeader>
         <CardContent className="grid gap-3">
-          <List purpose="collection">
+          <List variant="collection">
             {CHECKS.map((check) => (
               <ListItem
                 key={check.name}

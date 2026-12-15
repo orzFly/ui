@@ -5,7 +5,6 @@ import {
   type ResolvedPalette,
   resolvePalette,
   schemesOf,
-  stylesOf,
   type Tokens,
   variantsOf,
 } from "../src/index.ts";
@@ -20,9 +19,7 @@ import {
 export const resolvedPalettes: {
   name: string;
   tokens: Tokens;
-  styleTokens?: Record<string, string>;
   syntax?: ResolvedPalette["syntax"];
-  styles: readonly string[];
   scheme: ColorScheme;
 }[] = builtinThemes.flatMap((theme) =>
   schemesOf(theme).flatMap((scheme) => {
@@ -36,7 +33,7 @@ export const resolvedPalettes: {
           ...resolvePalette(theme, scheme, id, { amoled })!,
         })),
       );
-    return shown.flatMap(({ id, tokens, styleTokens, syntax }) => {
+    return shown.flatMap(({ id, tokens, syntax }) => {
       const key = JSON.stringify([tokens, syntax]);
       if (seen.has(key)) return [];
       seen.add(key);
@@ -44,9 +41,7 @@ export const resolvedPalettes: {
         {
           name: `${theme.id} ${scheme} ${id}`,
           tokens,
-          styleTokens,
           syntax,
-          styles: stylesOf(theme),
           scheme,
         },
       ];

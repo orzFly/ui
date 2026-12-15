@@ -17,9 +17,8 @@ function TextLink({
   return (
     <Comp
       data-slot="text-link"
-      // Under raymond in regular weight, as a web view's links are.
       className={cn(
-        "font-medium text-link underline underline-offset-4 outline-none focus-visible:focus-ring raymond:font-normal",
+        "font-medium text-link underline underline-offset-4 outline-none focus-visible:focus-ring",
         className,
       )}
       {...props}

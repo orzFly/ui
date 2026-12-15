@@ -329,7 +329,7 @@ export const ListToolbar: Story = {
 
 /**
  * The bar idle over the bar selecting, each holding ListToolbar's parts: one
- * height in either state, under every style and pointer.
+ * height in either state, under either pointer.
  */
 export const OneHeight: Story = {
   args: { "aria-label": "Issues" },

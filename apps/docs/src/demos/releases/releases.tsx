@@ -525,7 +525,7 @@ export function Releases({
     />
   );
   const aside = (
-    <Pane purpose="sidebar" edge="end" asChild>
+    <Pane variant="sidebar" edge="end" asChild>
       <aside
         aria-label="Places"
         className="flex min-h-0 flex-col max-xl:hidden"
@@ -544,7 +544,7 @@ export function Releases({
               <TooltipProvider>
                 <Pane
                   ref={root}
-                  purpose="app"
+                  variant="app"
                   tabIndex={-1}
                   onKeyDown={onKeyDown}
                   className={cn(
@@ -570,7 +570,7 @@ export function Releases({
                   </ClientOnly>
                   {place.section === "releases" ? (
                     <>
-                      <Pane purpose="panel" asChild>
+                      <Pane variant="panel" asChild>
                         <section
                           aria-label="Releases"
                           className={cn(
@@ -579,7 +579,7 @@ export function Releases({
                           )}
                         >
                           <Pane
-                            purpose="toolbar"
+                            variant="toolbar"
                             edge="bottom"
                             className="flex items-center px-2 py-2 md:hidden"
                           >
@@ -632,7 +632,7 @@ export function Releases({
                           </div>
                         </section>
                       </Pane>
-                      <Pane purpose="panel" asChild>
+                      <Pane variant="panel" asChild>
                         <section
                           aria-labelledby={titleId}
                           className={cn(
@@ -660,7 +660,7 @@ export function Releases({
                       </Pane>
                     </>
                   ) : (
-                    <Pane purpose="panel" asChild>
+                    <Pane variant="panel" asChild>
                       <section
                         aria-label={
                           place.section === "services"
@@ -678,7 +678,7 @@ export function Releases({
                     </Pane>
                   )}
                   <Pane
-                    purpose="statusbar"
+                    variant="statusbar"
                     asChild
                     className="col-span-full flex items-center gap-3 px-3 py-1 tabular-nums"
                   >

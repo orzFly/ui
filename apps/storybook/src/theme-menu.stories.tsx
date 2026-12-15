@@ -115,13 +115,13 @@ export const CustomThemes: Story = {
   },
 };
 
-const SWATCH_THEMES = ["default", "dracula", "nord", "windows-standard"];
+const SWATCH_THEMES = ["default", "dracula", "nord"];
 
 /**
  * A theme as the menu draws it, for an app to draw one the same way
  * elsewhere (a `QueryBox`'s theme values, say): a slice for each scheme the
  * theme paints, light and dark, on its background with a dot of its primary.
- * Windows Standard has no dark palette, so it is whole. A screen reader
+ * Dracula and Nord have no light palette, so theirs are whole. A screen reader
  * skips it; the name beside it says which theme it is.
  */
 export const ThemeSwatch: Story = {

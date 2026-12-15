@@ -8,7 +8,8 @@ import { describe, expect, it } from "vitest";
 // The faces fonts.css ships, read as a browser gets them: the woff2 files and the rules naming
 // them. scripts/fonts/ writes both; these hold what the library leans on.
 
-// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which
+// node:fs refuses as a file URL.
 const PACKAGE = join(import.meta.dirname, "..");
 const FONTS = join(PACKAGE, "fonts");
 const require = createRequire(join(PACKAGE, "package.json"));

@@ -1,7 +1,6 @@
 import { EmptyState } from "@orz/ui/components/empty-state";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
 import { Input } from "@orz/ui/components/input";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import type { FileStatus } from "@orz/ui/lib/file-tree";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { SearchIcon } from "lucide-react";
@@ -36,7 +35,7 @@ export function RepositoryFiles() {
     path.toLowerCase().includes(needle),
   ).length;
   return (
-    <NavListFrame className="max-w-72">
+    <div className="max-w-72">
       <nav aria-label="Repository" className="flex flex-col gap-2 py-2">
         <div className="px-2">
           <Input
@@ -80,6 +79,6 @@ export function RepositoryFiles() {
           </FileTree>
         )}
       </nav>
-    </NavListFrame>
+    </div>
   );
 }

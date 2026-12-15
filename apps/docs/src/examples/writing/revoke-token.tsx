@@ -19,7 +19,7 @@ export function RevokeToken() {
           Scripts and bots that need one get it from the command line.
         </EmptyState>
       ) : (
-        <List purpose="collection">
+        <List variant="collection">
           <ul>
             {tokens.map((token) => (
               <ListItem key={token.id} asChild>

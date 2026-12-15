@@ -165,16 +165,6 @@ describe("wallShots", () => {
     ]);
   });
 
-  it("keeps a style in the look", () => {
-    expect(
-      picturesOf("settings", {
-        theme: "windows-standard",
-        mode: "light",
-        style: "raymond",
-      })[0]?.look,
-    ).toEqual({ theme: "windows-standard", mode: "light", style: "raymond" });
-  });
-
   it("refuses a demo with no look", () => {
     expect(() => wallShots([{ dir: "new", meta: { title: "New" } }])).toThrow(
       /new\.mdx: no meta\.look/,

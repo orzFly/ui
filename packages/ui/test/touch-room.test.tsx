@@ -15,7 +15,6 @@ import {
   Dialog,
   DialogContent,
   DialogTitle,
-  DialogTitleBar,
 } from "../src/components/dialog.tsx";
 import { FrameBar } from "../src/components/frame.tsx";
 import { InfoPopover } from "../src/components/info-popover.tsx";
@@ -71,13 +70,13 @@ function touchTokens(): string {
 const CONTROL_ROW =
   "touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch";
 describe("touch tokens", () => {
-  it("make P, the touch spacing, 36px, in px and in no style's hands", () => {
+  it("make P, the touch spacing, 36px, in px", () => {
     const start = THEME.indexOf("@theme static {");
     const block = THEME.slice(start, THEME.indexOf("\n}", start));
     expect(block).toContain("--spacing-touch: 36px;");
   });
 
-  it("are what the hit area reaches past a control of each size, read in the style it is drawn in", () => {
+  it("are what the hit area reaches past a control of each size", () => {
     const block = touchTokens();
     for (const [token, size] of [
       ["hit-xs", "control-xs"],
@@ -91,7 +90,7 @@ describe("touch tokens", () => {
     }
   });
 
-  it("make a field on touch tall enough for 16px text, and no shorter than the style's control", () => {
+  it("make a field on touch tall enough for 16px text, and no shorter than a control", () => {
     expect(touchTokens()).toContain(
       "--spacing-field-touch: max(var(--spacing-control), 2rem);",
     );
@@ -199,27 +198,6 @@ describe("an icon button's room on touch", () => {
       expect.arrayContaining(["-my-1", "touch:my-hit-field"]),
     );
   });
-
-  it("follows a raymond caption box's drawn 16px in a Pane titlebar and a DialogTitleBar", () => {
-    const { container } = render(
-      <Pane purpose="titlebar" data-testid="titlebar" />,
-    );
-    const room =
-      "raymond:touch:[&_:is(button,a)[data-size^=icon]]:[--hit-room:calc((var(--spacing-touch)-16px)/2)]";
-    expect(
-      classesOf(container.querySelector("[data-testid=titlebar]") as Element),
-    ).toContain(room);
-    render(
-      <Dialog open>
-        <DialogContent aria-describedby={undefined} showCloseButton={false}>
-          <DialogTitleBar data-testid="bar">
-            <DialogTitle>Title</DialogTitle>
-          </DialogTitleBar>
-        </DialogContent>
-      </Dialog>,
-    );
-    expect(classesOf(screen.getByTestId("bar"))).toContain(room);
-  });
 });
 
 describe("parts that space themselves on touch", () => {
@@ -253,7 +231,7 @@ describe("parts that space themselves on touch", () => {
 
   it("a vertical ListItem that is a button or a link is the touch spacing tall", () => {
     render(
-      <List purpose="collection">
+      <List variant="collection">
         <ListItem asChild>
           <button type="button">Inbox</button>
         </ListItem>
@@ -267,12 +245,12 @@ describe("parts that space themselves on touch", () => {
   it("a vertical ListItem that holds a control is a hit area tall; a horizontal one is not", () => {
     render(
       <>
-        <List purpose="collection">
+        <List variant="collection">
           <ListItem data-testid="row">
             <Button size="icon-xs" aria-label="More" />
           </ListItem>
         </List>
-        <List purpose="collection" orientation="horizontal">
+        <List variant="collection" orientation="horizontal">
           <ListItem data-testid="column" />
         </List>
       </>,
@@ -284,7 +262,7 @@ describe("parts that space themselves on touch", () => {
 });
 
 describe("room on touch", () => {
-  it("sets the Dialog's corner X down by its hit area's overhang and in by its own room, and grows raymond's caption to keep it there", () => {
+  it("sets the Dialog's corner X down by its hit area's overhang and in by its own room", () => {
     render(
       <Dialog open>
         <DialogContent aria-describedby={undefined}>
@@ -298,14 +276,8 @@ describe("room on touch", () => {
         "mx-(--hit-room)",
         "touch:top-hit-field",
         "touch:right-0",
-        "raymond:touch:top-[calc(var(--spacing-touch)/2-4px)]",
-        "raymond:touch:right-0",
-        "raymond:touch:[--hit-room:calc((var(--spacing-touch)-16px)/2)]",
       ]),
     );
-    expect(
-      classesOf(screen.getByText("Title").closest("h2") as Element),
-    ).toContain("raymond:touch:min-h-touch");
   });
 
   it("makes a Card's header that holds a target and its footer the touch spacing tall, an icon button's own room at its end", () => {
@@ -328,12 +300,6 @@ describe("room on touch", () => {
     // At least the touch spacing: a header the card made taller stays so.
     expect(header).toContain(
       "touch:has-[a[href],button]:min-h-[max(var(--card-header-h,var(--spacing-row)),var(--spacing-touch))]",
-    );
-    // Under raymond the frame's top runs through the grown header's middle.
-    expect(
-      classesOf(container.querySelector("[data-slot=card]") as Element),
-    ).toContain(
-      "raymond:touch:has-[>[data-slot=card-header]_:is(a[href],button)]:before:top-[calc(max(var(--card-header-h),var(--spacing-touch))/2)]",
     );
     expect(header.filter((c) => /pr-hit/.test(c))).toEqual([]);
     const footer = container.querySelector("[data-slot=card-footer]");
@@ -368,7 +334,6 @@ describe("room on touch", () => {
         expect.arrayContaining([
           tall,
           "touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)]",
-          "raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)]",
         ]),
       );
     }
@@ -451,31 +416,19 @@ describe("room on touch", () => {
     ).not.toContain("touch:min-h-touch");
   });
 
-  it("makes a Pane toolbar or titlebar the touch spacing tall, in every style", () => {
+  it("makes a Pane toolbar or titlebar the touch spacing tall", () => {
     const { container } = render(
       <>
-        <Pane purpose="toolbar" data-testid="toolbar" />
-        <Pane purpose="titlebar" data-testid="titlebar" />
+        <Pane variant="toolbar" data-testid="toolbar" />
+        <Pane variant="titlebar" data-testid="titlebar" />
       </>,
     );
     const toolbar = container.querySelector("[data-testid=toolbar]") as Element;
     const titlebar = container.querySelector(
       "[data-testid=titlebar]",
     ) as Element;
-    expect(classesOf(toolbar)).toEqual(
-      expect.arrayContaining([
-        "touch:min-h-touch",
-        "raymond:touch:min-h-touch",
-        "raymond:touch:py-hit-sm",
-      ]),
-    );
-    expect(classesOf(titlebar)).toEqual(
-      expect.arrayContaining([
-        "touch:min-h-touch",
-        "raymond:touch:min-h-touch",
-      ]),
-    );
-    expect(classesOf(titlebar)).not.toContain("raymond:touch:pr-[11px]");
+    expect(classesOf(toolbar)).toContain("touch:min-h-touch");
+    expect(classesOf(titlebar)).toContain("touch:min-h-touch");
   });
 
   it("makes the media bar the touch spacing tall, its end buttons' own room at its sides", () => {

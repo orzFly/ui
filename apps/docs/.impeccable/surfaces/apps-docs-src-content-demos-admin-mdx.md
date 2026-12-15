@@ -32,7 +32,7 @@ someone, and the toast's Undo taking back that one change alone.
 - **THESIS.** An admin's sections live in one line across the top, and each page is modules
   standing on the ground under its own title line. It refuses the workbench of a sidebar beside
   one card that fills the box.
-- **OWN-WORLD.** The library's default style itself: the module mosaic, white modules on the grey
+- **OWN-WORLD.** The library's look itself: the module mosaic, white modules on the grey
   ground, the primary only for where the reader is and the main action; it brings no colour of its
   own, and status colour only for status (an expired invitation, two-step sign-in off, storage
   nearly full).

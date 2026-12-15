@@ -107,7 +107,7 @@ function AccountMenu() {
 export function TopBar() {
   const { place, workspace } = useAdmin();
   return (
-    <Pane purpose="banner" edge="bottom" asChild>
+    <Pane variant="banner" edge="bottom" asChild>
       <header className="flex shrink-0 items-stretch gap-1 px-2 md:gap-3">
         <div className="flex shrink-0 items-center py-1.5">
           <WorkspaceSwitcher />

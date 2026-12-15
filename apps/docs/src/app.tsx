@@ -80,9 +80,7 @@ function ReadingPage({
       )}
       {/* The sheet spans the text and the gaps either side of it, which
           become its padding; below xl it stops a module gap short of the
-          window's edge. The padding is a layer in, since a style may give
-          the sheet's own edge a padding of its own, as raymond's sunken well
-          does. */}
+          window's edge. */}
       <main
         className={cn(
           "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:content-start md:pb-10 xl:col-end-5",
@@ -90,7 +88,7 @@ function ReadingPage({
         )}
       >
         <Pane
-          purpose="document"
+          variant="document"
           className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0"
         >
           {sticky}
@@ -222,7 +220,7 @@ export function App() {
   }
   return (
     <Pane
-      purpose="viewport"
+      variant="viewport"
       className="flex min-h-dvh flex-col text-prose [--viewport-top:var(--site-header)]"
     >
       <SiteHeader section={section} />

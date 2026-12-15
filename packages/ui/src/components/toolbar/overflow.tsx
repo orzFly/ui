@@ -6,7 +6,7 @@ import { Button } from "../button.tsx";
 import { DropdownMenuLabel, DropdownMenuTrigger } from "../dropdown-menu.tsx";
 import { OverflowMenu as SharedOverflowMenu } from "../overflow/menu.tsx";
 import { CommandTooltip, RovingItem } from "./command.tsx";
-import { FLAT, iconSize } from "./look.ts";
+import { iconSize } from "./look.ts";
 import {
   ToolbarInternalContext,
   ToolbarItemContext,
@@ -32,11 +32,7 @@ const noSubscribe = () => () => {};
  * button in a `ButtonGroup` keeps none.
  */
 export function overflowClass(count: number, className?: string) {
-  return cn(
-    FLAT,
-    count > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto",
-    className,
-  );
+  return cn(count > 0 && "mx-0 w-auto gap-[3px] px-1 touch:w-auto", className);
 }
 
 /** What the ⋯ button holds: its ellipsis, then how many parts in it are set away from their defaults. */
@@ -51,7 +47,7 @@ export function OverflowFace({ count }: { count: number }) {
           variant="marker"
           aria-hidden
           data-slot="toolbar-overflow-count"
-          className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums raymond:h-3.5"
+          className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums"
         >
           {count >= 10 ? "9+" : count}
         </Badge>
@@ -63,11 +59,10 @@ export function OverflowFace({ count }: { count: number }) {
 /** Marks a row of the ⋯ menu whose part is set away from its default. */
 function ActiveMark() {
   return (
-    // Under raymond a square, as the period drew every mark.
     <span
       aria-hidden
       data-slot="toolbar-active-mark"
-      className="size-1.5 shrink-0 rounded-full bg-current raymond:rounded-none"
+      className="size-1.5 shrink-0 rounded-full bg-current"
     />
   );
 }

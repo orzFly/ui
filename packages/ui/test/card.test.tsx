@@ -20,11 +20,9 @@ describe("Card", () => {
     expect(classes?.contains("min-w-0")).toBe(true);
   });
 
-  // Under raymond the frame, the card's own ::before, runs through the
-  // header's middle. It cannot read a height the header sets on itself, so a
-  // header made taller (UI-422: a pull request comment's, 36px) is set on the
-  // card, and the header and the frame both read it there.
-  it("holds the header's least height, which the header and the frame both read", () => {
+  // A header made taller (UI-422: a pull request comment's, 36px) is set on
+  // the card, and the header reads it there.
+  it("holds the header's least height, which the header reads", () => {
     const { container } = render(
       <Card className="[--card-header-h:--spacing(9)]">
         <CardHeader>
@@ -35,9 +33,6 @@ describe("Card", () => {
     const card = classesOf(container.querySelector("[data-slot=card]"));
     expect(card).toContain("[--card-header-h:--spacing(9)]");
     expect(card).not.toContain("[--card-header-h:var(--spacing-row)]");
-    expect(card).toContain(
-      "raymond:has-[>[data-slot=card-header]]:before:top-[calc(var(--card-header-h)/2)]",
-    );
     const header = classesOf(
       container.querySelector("[data-slot=card-header]"),
     );
@@ -96,22 +91,6 @@ describe("Card in an intent", () => {
     expect(classesOf(el)).not.toContain("[--background:var(--card)]");
   });
 
-  it("writes the legend and its marker in the status colour under raymond, and nothing else", () => {
-    expect(classesOf(card("warning"))).toEqual(
-      expect.arrayContaining([
-        "[--intent:var(--warning)]",
-        "raymond:bg-card",
-        "raymond:[--background:var(--card)]",
-        "raymond:*:data-[slot=card-header]:bg-transparent",
-        "raymond:*:data-[slot=card-header]:border-transparent",
-        "raymond:*:data-[slot=card-footer]:bg-transparent",
-        "raymond:*:data-[slot=card-footer]:border-transparent",
-        "raymond:**:data-[slot=card-title]:text-(--intent)",
-        "raymond:[&>[data-slot=card-header]>[data-slot=module-marker]]:text-(--intent)",
-      ]),
-    );
-  });
-
   it("draws none of it without one", () => {
     const el = card();
     expect(el?.hasAttribute("data-intent")).toBe(false);
@@ -121,17 +100,14 @@ describe("Card in an intent", () => {
 });
 
 describe("ModuleMarker", () => {
-  // The default style draws nothing for a marker with no icon; the element
-  // stays, so a style can draw a mark of its own on it.
-  it("marks itself empty without an icon", () => {
+  it("draws nothing without an icon", () => {
     const { container } = render(<ModuleMarker />);
-    const marker = container.querySelector("[data-slot=module-marker]");
-    expect(marker?.hasAttribute("data-empty")).toBe(true);
+    expect(container.querySelector("[data-slot=module-marker]")).toBeNull();
   });
 
-  it("is not empty with an icon", () => {
+  it("draws its icon", () => {
     const { container } = render(<ModuleMarker icon={<svg />} />);
     const marker = container.querySelector("[data-slot=module-marker]");
-    expect(marker?.hasAttribute("data-empty")).toBe(false);
+    expect(marker?.querySelector("svg")).not.toBeNull();
   });
 });

@@ -33,7 +33,7 @@ export function MoveToProject() {
       matchText(project.name, query) || matchText(project.key, query),
   );
   return (
-    <List purpose="collection" framed className="max-w-lg">
+    <List variant="collection" framed className="max-w-lg">
       <ul>
         {tasks.map((task) => (
           <ListItem key={task.id} asChild>

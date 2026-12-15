@@ -42,7 +42,7 @@ export function ProjectSwitcher() {
   return (
     <Frame inset>
       <Pane
-        purpose="banner"
+        variant="banner"
         edge="bottom"
         asChild
         className="flex items-center gap-3 px-3"

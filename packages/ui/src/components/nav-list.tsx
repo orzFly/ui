@@ -51,41 +51,14 @@ function NavList({
       <ul
         data-slot="nav-list"
         data-variant={variant}
-        // Under raymond a rail is a list in its frame's well, as rows are.
         className={cn(
           "flex flex-col",
-          variant === "rail" && "border-l raymond:border-l-0",
+          variant === "rail" && "border-l",
           className,
         )}
         {...props}
       />
     </NavListContext.Provider>
-  );
-}
-
-/**
- * The frame an app's own column of places sits in, around its `nav` and every list and heading
- * inside, which a style may draw as a well. With `asChild` it is the `nav` itself. A nav that
- * scrolls puts its scroller inside the frame: a well's bevel is an inset shadow, which a
- * scroller would paint its rows over.
- */
-function NavListFrame({
-  asChild = false,
-  className,
-  ...props
-}: React.ComponentProps<"div"> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot.Root : "div";
-  return (
-    <Comp
-      data-slot="nav-list-frame"
-      // Under raymond a sunken well in the window colour, as Explorer draws
-      // its folder pane.
-      className={cn(
-        "raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken raymond:[--tree-ground:var(--window)]",
-        className,
-      )}
-      {...props}
-    />
   );
 }
 
@@ -105,7 +78,7 @@ const indent = (
 
 const LINK: Record<NavListVariant, string> = {
   rows: `relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:shadow-place data-current:state-cue ${ROW_ICONS}`,
-  rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue raymond:ml-0 raymond:min-h-row raymond:touch:min-h-touch raymond:py-0 raymond:[--focus-offset:-1px] ${ROW_ICONS}`,
+  rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue ${ROW_ICONS}`,
 };
 
 /**
@@ -144,18 +117,11 @@ function NavListLink({
       style={indent(depth, style, variant === "rail" ? 3 : 4)}
       className={cn(
         LINK[variant],
-        // Under raymond the rows are a tree's or a list box's: black on the
-        // well with no hover, the current one filled with the highlight, its
-        // quiet text and a primary mark inside swapped onto it as List's are
-        // (through --nav-list-swap and a container query, as List's go
-        // through --list-swap), and its focus rectangle drawn in the
-        // highlight's text colour.
-        "raymond:text-foreground raymond:transition-none raymond:not-data-current:hover:bg-transparent raymond:not-data-current:hover:text-foreground raymond:data-current:bg-primary raymond:data-current:font-normal raymond:data-current:text-primary-foreground raymond:data-current:[--ring:var(--primary-foreground)] raymond:data-current:[--foreground:var(--primary-foreground)] raymond:data-current:[--muted-foreground:var(--primary-foreground)] raymond:data-current:[--list-highlight:var(--primary)] raymond:data-current:[--list-highlight-text:var(--primary-foreground)] raymond:data-current:[--nav-list-swap:1] [@container_style(--nav-list-swap:1)]:[&&&>*]:[--primary:var(--list-highlight-text)] [@container_style(--nav-list-swap:1)]:[&&&>*]:[--primary-foreground:var(--list-highlight)]",
         // A group's place shares its row with the toggle. While the group is
         // closed over the current place the row takes the current fill and
         // the link the text and cue, so its own hover fill keeps the cue.
         row &&
-          "min-w-0 flex-1 pr-1 [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-medium [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-normal raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-primary-foreground",
+          "min-w-0 flex-1 pr-1 [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-medium [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue",
         className,
       )}
       {...props}
@@ -204,7 +170,7 @@ function NavListHeading({
       data-slot="nav-list-heading"
       style={indent(depth, style)}
       className={cn(
-        "flex min-h-row items-end px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline raymond:font-bold",
+        "flex min-h-row items-end px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline",
         className,
       )}
       {...props}
@@ -307,10 +273,9 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
         {...props}
         data-slot="nav-list-group-row"
         // Closed over the current place, the row is drawn as the current
-        // place's: the fill here, the text and cue on its link. raymond
-        // fills it with the highlight; the +/- box keeps its own white.
+        // place's: the fill here, the text and cue on its link.
         className={cn(
-          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:shadow-place raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-primary raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:[--muted-foreground:var(--primary-foreground)] raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:[--ring:var(--primary-foreground)]",
+          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:shadow-place",
           className,
         )}
       />
@@ -337,15 +302,10 @@ function NavListGroupToggle({
   // Drawn open by the stylesheet rather than by `expanded`, so a group the
   // reader has not touched is right in its first frame.
   const marker = (
-    <>
-      <ChevronDownIcon
-        aria-hidden
-        className="size-3.5 shrink-0 text-muted-foreground transition-transform [@media(hover:hover)]:[:where([data-slot=nav-list-group-toggle]):hover_&]:text-foreground [:where([data-slot=nav-list-group])[data-state=open]_&]:rotate-180 [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:rotate-180 motion-reduce:transition-none raymond:hidden"
-      />
-      {/* tree.tsx's 9px box, written again because the tree's is placed on
-            its connecting lines and this one ends the row. */}
-      <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=nav-list-group])[data-state=open]_&]:after:hidden [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:after:hidden" />
-    </>
+    <ChevronDownIcon
+      aria-hidden
+      className="size-3.5 shrink-0 text-muted-foreground transition-transform [@media(hover:hover)]:[:where([data-slot=nav-list-group-toggle]):hover_&]:text-foreground [:where([data-slot=nav-list-group])[data-state=open]_&]:rotate-180 [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:rotate-180 motion-reduce:transition-none"
+    />
   );
   return (
     <button
@@ -363,8 +323,8 @@ function NavListGroupToggle({
         "group/nav-list-toggle outline-none",
         icon
           ? // A square the row's height, which grows to the touch spacing
-            // with the row. Under raymond the tree view's box, with no hover.
-            "flex w-row shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:w-touch raymond:transition-none raymond:hover:bg-transparent raymond:focus-visible:focus-ring raymond:[--focus-offset:-1px]"
+            // with the row.
+            "flex w-row shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:w-touch"
           : // The heading's whole text, reaching back over the heading's
             // padding so the cue of a group closed over the current place
             // sits on the row's edge, where a current link draws its own.
@@ -372,13 +332,7 @@ function NavListGroupToggle({
         className,
       )}
     >
-      {!icon && (
-        // raymond has no cue; it highlights the words alone, as a tree view
-        // does its current item's.
-        <span className="min-w-0 truncate raymond:-mx-0.5 raymond:px-0.5 raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-primary raymond:[:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-primary-foreground">
-          {children}
-        </span>
-      )}
+      {!icon && <span className="min-w-0 truncate">{children}</span>}
       {icon ? (
         marker
       ) : (
@@ -416,7 +370,6 @@ function NavListGroupContent({
 export {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListGroup,
   NavListGroupContent,
   NavListGroupRow,

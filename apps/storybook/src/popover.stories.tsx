@@ -50,7 +50,7 @@ export const LongList: Story = {
         <Button variant="outline">Pick a label</Button>
       </PopoverTrigger>
       <PopoverContent>
-        <List purpose="menu">
+        <List variant="menu">
           <ul>
             {Array.from({ length: 60 }, (_, i) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: static filler rows

@@ -62,25 +62,4 @@ describe("a table that fills its pane", () => {
     expect(classes("table-container")).not.toContain("flex-1");
     expect(classes("table-scroller")).not.toContain("overflow-y-auto");
   });
-
-  // A scroller paints its rows over its own inset shadow: the well is the
-  // frame round it.
-  it.each([true, false])(
-    "draws raymond's well round the scroller (fill %s)",
-    (fill) => {
-      const { slot, classes } = parts(fill);
-      expect(classes("table-container")).toContain("raymond:shadow-sunken");
-      expect(slot("table-scroller").parentElement).toBe(
-        slot("table-container"),
-      );
-      expect(
-        classes("table-scroller").filter(
-          (c) => c.includes("shadow") || c.includes("bg-"),
-        ),
-      ).toEqual([]);
-      expect(
-        classes("table-container").filter((c) => c.includes("overflow")),
-      ).toEqual([]);
-    },
-  );
 });

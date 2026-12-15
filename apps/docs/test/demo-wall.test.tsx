@@ -51,14 +51,7 @@ describe("the demo wall", () => {
     }
   });
 
-  it("names the look a picture wears, from the theme and the style", () => {
-    expect(
-      lookLabel({
-        theme: "windows-standard",
-        mode: "light",
-        style: "raymond",
-      }),
-    ).toBe("Windows Standard · Raymond");
+  it("names the look a picture wears, from the theme and its side", () => {
     expect(lookLabel({ theme: "warm-ink", mode: "dark" })).toBe(
       "Warm Ink dark",
     );
@@ -70,7 +63,7 @@ describe("the demo wall", () => {
         li.querySelector("[data-slot=preview-card-label]")?.textContent ?? "",
     );
     expect(labels[0]).toBe("Tessera lightTessera dark");
-    expect(labels).toContain("Windows Standard · Raymond");
+    expect(labels).toContain("Visual Studio light");
   });
 
   it("shows each picture at its own size, for a phone below md, and loads it late", () => {

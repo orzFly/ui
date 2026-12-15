@@ -26,7 +26,7 @@ export function ThemedChecks() {
         </CardAction>
       </CardHeader>
       <CardContent className="px-0">
-        <List purpose="collection">
+        <List variant="collection">
           <ul className="text-ui">
             {CI_RUN.jobs.map((job) => (
               <ListItem key={job.id} asChild>

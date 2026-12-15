@@ -16,13 +16,6 @@ export {
   variantsOf,
 } from "./resolve.ts";
 export { SELECTION_APART, selectionOf } from "./selection.ts";
-export {
-  DEFAULT_STYLE,
-  defaultStyle,
-  raymondStyle,
-  stylesOf,
-  themesForStyle,
-} from "./styles.ts";
 export { DEFAULT_SYNTAX, textMateTheme } from "./syntax.ts";
 export {
   LANE_TARGET,
@@ -53,7 +46,6 @@ export { solarized } from "./themes/solarized.ts";
 export { tokyoNight } from "./themes/tokyo-night.ts";
 export { vs } from "./themes/vs.ts";
 export { warmInk } from "./themes/warm-ink.ts";
-export { windowsStandard } from "./themes/windows-standard.ts";
 export {
   AMOLED_VARIANT,
   DEFAULT_VARIANT,
@@ -72,7 +64,6 @@ export type {
   ResolvedPalette,
   ResolvedTerminal,
   ResolveOptions,
-  Style,
   SyntaxRoles,
   TerminalPalette,
   TerminalTheme,

@@ -3,10 +3,7 @@ import { cn } from "@orz/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-/**
- * A line across the view that says what it could not show: the warning colour on its own tint,
- * raymond's info tip yellow under raymond.
- */
+/** A line across the view that says what it could not show: the warning colour on its own tint. */
 export function WarningStrip({
   children,
   action,
@@ -27,7 +24,7 @@ export function WarningStrip({
       role="status"
       data-slot="json-warning"
       className={cn(
-        "flex flex-none items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning raymond:border-(--3d-shadow) raymond:bg-(--info) raymond:text-(--info-foreground)",
+        "flex flex-none items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning",
         !onDismiss && !action && "py-1 pr-2",
         className,
       )}

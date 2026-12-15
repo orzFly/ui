@@ -125,11 +125,11 @@ const rank = (a: Rule, b: Rule) =>
   Number(b.important) - Number(a.important) || compare(b.weight, a.weight);
 
 /**
- * The size an icon draws at under the default style, as the cascade picks it:
- * from the icon's own `size-*` and every `[&…]:size-*` of the elements around
- * it that matches it, an important one first, then the heaviest. Two of one
- * rank and different sizes are left to the stylesheet's order, which nothing
- * here should rely on: that throws. Takes the icon, or an element holding it.
+ * The size an icon draws at, as the cascade picks it: from the icon's own
+ * `size-*` and every `[&…]:size-*` of the elements around it that matches it,
+ * an important one first, then the heaviest. Two of one rank and different
+ * sizes are left to the stylesheet's order, which nothing here should rely
+ * on: that throws. Takes the icon, or an element holding it.
  */
 export function drawnIconSize(element: Element): string {
   const icon =

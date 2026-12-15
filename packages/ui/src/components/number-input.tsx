@@ -62,12 +62,6 @@ function widestValue(
   return ends.reduce((a, b) => (b.length > a.length ? b : a));
 }
 
-// A step's icons read their button from above, as their own classes: written on
-// the button as `enabled:active:[&_svg]:`, a rule whose subject is only `svg`
-// restyled every svg under any element whose press or disabled state changed.
-const STEP_ICON =
-  "raymond:[:enabled:active>svg&]:translate-px raymond:[:disabled>svg&]:drop-shadow-[1px_1px_0_var(--3d-highlight)]";
-
 /**
  * A number typed or stepped, with step buttons on its trailing edge: a count,
  * a port, a font size. The arrow keys step it, Page Up and Page Down step it
@@ -188,54 +182,18 @@ function NumberInput({
         }}
         // Bare until the pointer is over one; then it rises as a key and
         // sinks while held, as a bare button does.
-        // Under raymond each is a raised half of an up-down control, its
-        // arrow a small black triangle that moves a pixel while held, and
-        // embossed grey when it can go no further.
-        className={cn(
-          "relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch",
-          "raymond:w-4 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:transition-none raymond:enabled:hover:bg-(--3d-face) raymond:enabled:active:shadow-[inset_0_0_0_1px_var(--3d-shadow)] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:touch:w-touch",
-        )}
+        className="relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch"
       >
         {direction > 0 ? (
-          <ChevronUpIcon
-            className={cn("size-3 touch:hidden raymond:hidden", STEP_ICON)}
-          />
+          <ChevronUpIcon className="size-3 touch:hidden" />
         ) : (
-          <ChevronDownIcon
-            className={cn("size-3 touch:hidden raymond:hidden", STEP_ICON)}
-          />
+          <ChevronDownIcon className="size-3 touch:hidden" />
         )}
         {direction > 0 ? (
-          <PlusIcon
-            className={cn(
-              "hidden size-4 touch:block raymond:hidden",
-              STEP_ICON,
-            )}
-          />
+          <PlusIcon className="hidden size-4 touch:block" />
         ) : (
-          <MinusIcon
-            className={cn(
-              "hidden size-4 touch:block raymond:hidden",
-              STEP_ICON,
-            )}
-          />
+          <MinusIcon className="hidden size-4 touch:block" />
         )}
-        <svg
-          aria-hidden
-          viewBox="0 0 5 3"
-          className={cn(
-            "hidden h-0.75 w-1.25 fill-current [shape-rendering:crispEdges] raymond:block",
-            STEP_ICON,
-          )}
-        >
-          <path
-            d={
-              direction > 0
-                ? "M2 0h1v1h1v1h1v1H0V2h1V1h1z"
-                : "M0 0h5v1H4v1H3v1H2V2H1V1H0z"
-            }
-          />
-        </svg>
       </button>
     );
   };
@@ -251,13 +209,9 @@ function NumberInput({
           "--value-room": `${widestValue(min, max, step).length}ch`,
         } as React.CSSProperties
       }
-      // Under raymond the field is sunken on the window colour, as Input's,
-      // with the up-down control inside its bevel; its focus rectangle goes
-      // round the text alone.
       className={cn(
         "flex h-control w-full min-w-0 overflow-hidden rounded-control border border-input bg-field text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 touch:h-field-touch touch:text-base",
         "[--value-pad:--spacing(2.5)] touch:min-w-min",
-        "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken raymond:has-[input:focus-visible]:outline-none raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100 raymond:[--value-pad:--spacing(0.5)]",
         className,
       )}
     >
@@ -305,12 +259,12 @@ function NumberInput({
           if (text !== null) set(current());
           onBlur?.(event);
         }}
-        className="w-0 min-w-0 flex-1 bg-transparent px-(--value-pad) py-1 tabular-nums outline-none touch:min-w-[calc(var(--value-room)+2*var(--value-pad))] placeholder:text-muted-foreground disabled:cursor-not-allowed raymond:mx-0.5 raymond:my-0.75 raymond:py-0 raymond:focus-visible:focus-ring raymond:focus-visible:[--focus-offset:0px] raymond:disabled:text-(--3d-shadow)"
+        className="w-0 min-w-0 flex-1 bg-transparent px-(--value-pad) py-1 tabular-nums outline-none touch:min-w-[calc(var(--value-room)+2*var(--value-pad))] placeholder:text-muted-foreground disabled:cursor-not-allowed"
         {...props}
       />
       <div
         data-slot="number-input-steps"
-        className="flex flex-col border-input border-l touch:flex-row-reverse raymond:my-0.5 raymond:mr-0.5 raymond:border-0"
+        className="flex flex-col border-input border-l touch:flex-row-reverse"
       >
         {stepButton(1)}
         {stepButton(-1)}

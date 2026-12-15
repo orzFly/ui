@@ -67,10 +67,9 @@ function SelectSlot({
       )}
       {/* Faded rather than hidden: a hidden box would take neither the focus nor a press.
           Faded on a span of its own rather than on the box: a disabled box sets its own
-          opacity under a pseudo-class, and under a style its attribute too, which outranks a
-          bare opacity-0 and would draw the box over the icon. Out here the two opacities
-          multiply, so the box hides whatever its look, and once shown keeps a disabled
-          Checkbox's. */}
+          opacity under a pseudo-class, which outranks a bare opacity-0 and would draw the box
+          over the icon. Out here the two opacities multiply, so the box hides, and once shown
+          keeps a disabled Checkbox's. */}
       <span
         data-slot="select-slot-box"
         className="inline-grid place-items-center opacity-0 [:where([data-slot=select-slot])[data-revealed]_&]:opacity-100 [:where([data-slot=select-slot]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=checked])_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=indeterminate])_&]:opacity-100 touch:in-data-selecting:opacity-100"

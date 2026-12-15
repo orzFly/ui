@@ -29,9 +29,9 @@ export function MailSelection() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="panel">
+        <Pane variant="panel">
           <Pane
-            purpose="toolbar"
+            variant="toolbar"
             edge="bottom"
             className="flex items-center gap-0.5 px-1.5 py-1"
           >
@@ -49,7 +49,7 @@ export function MailSelection() {
               </Tooltip>
             ))}
           </Pane>
-          <List purpose="listbox" selection={selection}>
+          <List variant="listbox" selection={selection}>
             <ul aria-label="Conversations">
               {INBOX.map((thread) => (
                 <ListItem key={thread.id} value={thread.id} asChild>

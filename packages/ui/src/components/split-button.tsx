@@ -27,7 +27,7 @@ import {
   Roving,
   useLabelHost,
 } from "./toolbar/command.tsx";
-import { FLAT, menuIntent, textType } from "./toolbar/look.ts";
+import { menuIntent, textType } from "./toolbar/look.ts";
 import {
   LabelHostContext,
   OUT_OF_FLOW,
@@ -181,17 +181,6 @@ function SplitButton({
   );
 }
 
-// In a toolbar, under raymond, pointing at either half raises both, the
-// lit edge of the arrow's half against the dark edge of the command's
-// etching the line between them; the half held, open or pressed sinks alone.
-// The pair's hover is read by its `data-split-button`, never
-// `group-hover/split:`, whose `.part:is(… *)` restyled everything in any group
-// the pointer crossed. An arbitrary variant sorts after FLAT's `aria-pressed:` and Button's
-// `aria-[current=page]:`, where `group-hover` sorted before them, so a pressed or current half
-// keeps its sunk look under the pointer by a rule of its own, as a held or open one does.
-const IN_BAR =
-  "raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[@media(hover:hover)]:[:where([data-split-button]):hover_&]:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
-
 /**
  * The command half. With `asChild` it is the caller's link. In a toolbar
  * its `ToolbarLabel` hides to fit as a `ToolbarButton`'s does.
@@ -286,11 +275,7 @@ function SplitButtonAction({
             onClick={onClick}
             data-slot="split-button-action"
             aria-label={props["aria-label"] ?? (hidden ? text : undefined)}
-            className={cn(
-              "rounded-e-none focus-visible:z-10",
-              internal && split.variant === "ghost" && [FLAT, IN_BAR],
-              className,
-            )}
+            className={cn("rounded-e-none focus-visible:z-10", className)}
           >
             {children}
           </Button>
@@ -354,9 +339,8 @@ function SplitButtonMenu({
                 // An outline's borders overlap into one; any other
                 // variant is parted by a line in its own text colour.
                 outline
-                  ? "-ms-px raymond:ms-0"
-                  : "before:pointer-events-none before:absolute before:inset-y-1.5 before:start-0 before:w-px before:bg-current before:opacity-20 raymond:before:hidden",
-                internal && split.variant === "ghost" && [FLAT, IN_BAR],
+                  ? "-ms-px"
+                  : "before:pointer-events-none before:absolute before:inset-y-1.5 before:start-0 before:w-px before:bg-current before:opacity-20",
               )}
             >
               <ChevronDownIcon />

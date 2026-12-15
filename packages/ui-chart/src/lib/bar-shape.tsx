@@ -9,8 +9,6 @@ const BAR_MIN = 24;
 const BAR_SHARE = 0.62;
 /** What is left between two bars that fill their buckets, and between a stack's segments. */
 export const BAR_GAP = 2;
-/** The narrowest bar raymond edges in the window text. */
-const EDGED_MIN = 4;
 /** The height of a bar of 0, which tells it from a value not known. */
 const ZERO_HEIGHT = 2;
 
@@ -25,10 +23,8 @@ export const barWidth = (band: number) =>
   );
 
 /**
- * The corners at a bar's far end: the chip's radius held to 2px, as theme.css holds a small
- * part's corners to the style's token, so raymond's 0 squares them. The near end is straight.
- * A stack's segment above another leaves a 2px gap below it, which raymond closes, its edge
- * there being the segment's own.
+ * The corners at a bar's far end: the chip's radius held to 2px. The near end is straight. A
+ * stack's segment above another leaves a 2px gap below it.
  */
 const UP =
   "[clip-path:inset(0_round_min(var(--radius-chip),2px)_min(var(--radius-chip),2px)_0_0)]";
@@ -99,8 +95,7 @@ export interface BarShapeProps {
 /**
  * A bar in its bucket: as wide as `barWidth` gives, centred, its far corners rounded. A bar of
  * 0 is a 2px stub, a value not known draws nothing. A bucket still counting is outlined in the
- * series colour and hatched inside. Under raymond a bar is square and edged in the window
- * text, as Excel 2000 drew one.
+ * series colour and hatched inside.
  */
 export function BarShape({
   x = 0,
@@ -149,7 +144,7 @@ export function BarShape({
         height={Math.max(0, box.height - 0.75)}
         fill={`url(#${hatch})`}
         style={style}
-        className={`stroke-(--series) [stroke-width:1.5px] forced-color-adjust-none ${clip} raymond:[clip-path:none] raymond:[shape-rendering:crispEdges] raymond:[stroke-width:1px]`}
+        className={`stroke-(--series) [stroke-width:1.5px] forced-color-adjust-none ${clip}`}
       />
     );
   }
@@ -160,12 +155,7 @@ export function BarShape({
       width={w}
       height={box.height}
       style={style}
-      className={cn(
-        "fill-(--series) forced-color-adjust-none raymond:[clip-path:none] raymond:[shape-rendering:crispEdges]",
-        clip,
-        // A bar a few pixels wide would be all edge, a month of hours a black mass.
-        w >= EDGED_MIN && "raymond:stroke-foreground",
-      )}
+      className={cn("fill-(--series) forced-color-adjust-none", clip)}
     />
   );
 }

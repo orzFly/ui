@@ -33,7 +33,7 @@ export function BoxedGroups() {
             </GroupHeading>
             {group.settings.map((setting) => (
               <Fragment key={setting.id}>
-                <Separator purpose="group" />
+                <Separator />
                 <div className="flex items-center justify-between gap-4 px-3 py-1.5 touch:min-h-touch">
                   <Label htmlFor={setting.id}>{setting.label}</Label>
                   <Switch id={setting.id} defaultChecked={setting.on} />

@@ -125,7 +125,7 @@ const MIN_HIDDEN = 3;
 
 // A selected row takes a listbox's picked look, as `ListItem` draws it.
 const SELECTED_ROW =
-  "data-selected:bg-accent data-selected:text-accent-foreground data-selected:state-cue data-selected:hover:bg-accent raymond:data-selected:bg-primary raymond:data-selected:hover:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--ring:var(--primary-foreground)] raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-selected:[--border:var(--primary-foreground)]";
+  "data-selected:bg-accent data-selected:text-accent-foreground data-selected:state-cue data-selected:hover:bg-accent";
 
 function AttachmentRow({
   items,
@@ -179,7 +179,7 @@ function AttachmentRow({
       // On touch the touch spacing tall, as a ListItem that holds a control
       // is, so the actions of rows stacked share no tap.
       className={cn(
-        "flex items-center hover:bg-muted/40 touch:min-h-touch raymond:hover:bg-transparent",
+        "flex items-center hover:bg-muted/40 touch:min-h-touch",
         SELECTED_ROW,
       )}
       onPointerEnter={(e) => {
@@ -285,7 +285,7 @@ function AttachmentThumbnail({
         {/* The checker shows where a transparent image has no pixels, as
             the viewer's canvas does; the image keeps its own proportions. */}
         <span
-          className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border [@media(hover:hover)]:[:where(.group):hover_&]:ring-foreground/40 raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
+          className="flex h-24 items-center justify-center overflow-hidden rounded-item ring-1 ring-border [@media(hover:hover)]:[:where(.group):hover_&]:ring-foreground/40"
           style={CHECKER}
         >
           <img
@@ -390,18 +390,6 @@ function useOpenOnHash(id: string | undefined, onNamed: () => void) {
   }, [id]);
 }
 
-// Under raymond the header is the group box's legend, as a card's is. The
-// toggle and the bar mask the frame running through them in the card's face,
-// whatever gaps the bar leaves between its parts at a pointer's sizes, and
-// the frame's line is drawn again where the bar has room to spare: across the
-// title's item, behind its words, and in a spacer. Drawn over the header's
-// whole height, at the middle the card's frame runs through.
-const LEGEND_RULE =
-  "raymond:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
-// The words on that line mask it, with half the gap between them on either
-// side, as a card's legend does.
-const LEGEND_WORDS =
-  "raymond:bg-card raymond:[outline:calc(var(--spacing)*1)_solid_var(--card)]";
 /**
  * How much of the closed card's file names the header keeps before its commands give way: their
  * words, then the commands themselves into the ⋯ menu. The start of the first name.
@@ -414,7 +402,7 @@ const SUMMARY_KEEP_CHARS = 10;
 // (`labelCollapse="always"`) before the file names give up theirs: a list's
 // actions, a Download all, are what an icon names well enough.
 const CARD_BAR =
-  "pointer-events-none relative z-1 min-w-0 flex-1 p-0 raymond:bg-card [&_:is(a,button,input,label,select,textarea,[tabindex])]:pointer-events-auto raymond:**:data-[slot=toolbar-spacer]:self-stretch raymond:**:data-[slot=toolbar-spacer]:bg-[linear-gradient(to_bottom,transparent_50%,var(--3d-shadow)_50%,var(--3d-shadow)_calc(50%+1px),var(--3d-highlight)_calc(50%+1px),var(--3d-highlight)_calc(50%+2px),transparent_calc(50%+2px))]";
+  "pointer-events-none relative z-1 min-w-0 flex-1 p-0 [&_:is(a,button,input,label,select,textarea,[tabindex])]:pointer-events-auto";
 
 /**
  * A list of files. Every row with an address is a real link (so copy-link and
@@ -506,7 +494,7 @@ export function AttachmentList({
     <>
       {shown.length > 0 && (
         <ul
-          className="divide-y raymond:divide-y-0"
+          className="divide-y"
           onPointerDownCapture={
             selection ? sweep.onPointerDownCapture : undefined
           }
@@ -529,7 +517,7 @@ export function AttachmentList({
         <div
           className={cn(
             "flex flex-wrap gap-3 p-3",
-            shown.length > 0 && "border-t raymond:border-t-0",
+            shown.length > 0 && "border-t",
           )}
         >
           {pictures.map(({ item, index }) => (
@@ -555,32 +543,20 @@ export function AttachmentList({
         flex
         minWidth={80}
         keepChars={SUMMARY_KEEP_CHARS}
-        className={cn(
-          "gap-2 self-stretch px-1 raymond:bg-clip-content",
-          LEGEND_RULE,
-        )}
+        className="gap-2 self-stretch px-1"
         aria-hidden
       >
-        <CardTitle className={cn("shrink-0", LEGEND_WORDS)}>{title}</CardTitle>
-        <span
-          className={cn(
-            "shrink-0 text-muted-foreground tabular-nums",
-            LEGEND_WORDS,
-          )}
-        >
+        <CardTitle className="shrink-0">{title}</CardTitle>
+        <span className="shrink-0 text-muted-foreground tabular-nums">
           {items.length}
         </span>
         {!isOpen && (
           // Words only, in the list's order: the files are links once open.
           // Only the room the title and the count leave, down to the start of
-          // the first name; under raymond only as wide as its words, the
-          // frame's line after them.
+          // the first name.
           <ToolbarItemText
             id={summaryId}
-            className={cn(
-              "ml-1 flex-1 basis-0 text-muted-foreground raymond:ml-0 raymond:pl-1 raymond:flex-initial raymond:basis-auto",
-              LEGEND_WORDS,
-            )}
+            className="ml-1 flex-1 basis-0 text-muted-foreground"
           >
             {items.map((item) => item.name).join(", ")}
           </ToolbarItemText>
@@ -592,22 +568,15 @@ export function AttachmentList({
         id={id}
         data-state={isOpen ? "open" : "closed"}
         data-selecting={selecting}
-        // As tall as the header's toolbar, which a style that draws the
-        // card's frame through the header's middle reads too. Closed under
-        // raymond, the group box shuts to a strip under its legend, its foot
-        // clear of the bar that masks the frame.
-        className={cn(
-          "gap-0 py-0 [--card-header-h:--spacing(8)] raymond:data-[state=closed]:pb-1.5",
-          className,
-        )}
+        // As tall as the header's toolbar.
+        className={cn("gap-0 py-0 [--card-header-h:--spacing(8)]", className)}
       >
         <CardHeader
           className={cn(
             // The toggle, the header's one button of its own, takes the
             // header's hover, and its focus ring goes round the header above
-            // the bar, which would otherwise cover it where a style masks the
-            // card's frame with it.
-            "relative flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''] has-[>button:hover]:bg-muted/40 has-[>button:focus-visible]:after:focus-ring-inset raymond:has-[>button:hover]:bg-transparent",
+            // the bar, which would otherwise cover it.
+            "relative flex-nowrap gap-0 py-0 pr-1.5 after:pointer-events-none after:absolute after:inset-0 after:z-2 after:content-[''] has-[>button:hover]:bg-muted/40 has-[>button:focus-visible]:after:focus-ring-inset",
             !isOpen && "border-b-0",
           )}
         >
@@ -618,22 +587,13 @@ export function AttachmentList({
             aria-controls={bodyId}
             aria-describedby={isOpen ? undefined : summaryId}
             onClick={() => setOpen(!isOpen)}
-            className="flex shrink-0 cursor-pointer items-center self-stretch text-muted-foreground outline-none before:absolute before:inset-0 before:content-[''] hover:text-foreground raymond:bg-card"
+            className="flex shrink-0 cursor-pointer items-center self-stretch text-muted-foreground outline-none before:absolute before:inset-0 before:content-[''] hover:text-foreground"
           >
             <ChevronRightIcon
               aria-hidden
               className={cn(
-                "size-4 transition-transform duration-150 motion-reduce:transition-none raymond:hidden",
+                "size-4 transition-transform duration-150 motion-reduce:transition-none",
                 isOpen && "rotate-90",
-              )}
-            />
-            {/* Under raymond the tree view's 9px box, as NavList's toggle
-                draws it: a minus open, a plus closed. */}
-            <span
-              aria-hidden
-              className={cn(
-                "relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block",
-                isOpen && "after:hidden",
               )}
             />
             <span className="sr-only">
@@ -680,13 +640,7 @@ export function AttachmentList({
             </Toolbar>
           )}
         </CardHeader>
-        {/* Under raymond the rows are a list view inside the group box: a
-            sunken well in the window colour, as the frame's are. */}
-        <div
-          id={bodyId}
-          hidden={!isOpen}
-          className="raymond:mx-(--card-spacing) raymond:mb-(--card-spacing) raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken"
-        >
+        <div id={bodyId} hidden={!isOpen}>
           {body}
         </div>
       </Card>
@@ -703,15 +657,9 @@ export function AttachmentList({
   );
 
   return (
-    // Under raymond the list is a list view: a sunken well in the window
-    // colour, its title on a band of the face across the top, and its rows
-    // on the well unruled, as Explorer's details view draws files.
     <section
       data-selecting={selecting}
-      className={cn(
-        "rounded-frame ring-1 ring-border raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken raymond:ring-0",
-        className,
-      )}
+      className={cn("rounded-frame ring-1 ring-border", className)}
       id={id}
     >
       {selection ? (
@@ -740,7 +688,7 @@ export function AttachmentList({
           )}
         </SelectionBar>
       ) : (
-        <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui raymond:border-b-0 raymond:bg-(--3d-face)">
+        <div className="flex items-center gap-2 border-b bg-muted/40 px-3 py-1.5 text-ui">
           <PaperclipIcon className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="truncate font-medium">{title}</span>
           <span className="text-muted-foreground">{items.length}</span>
@@ -752,7 +700,7 @@ export function AttachmentList({
           type="button"
           aria-expanded={expanded}
           onClick={() => setExpanded((v) => !v)}
-          className="flex w-full items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground touch:min-h-touch hover:bg-muted/40 hover:text-foreground raymond:border-b-0 raymond:hover:bg-transparent"
+          className="flex w-full items-center gap-1 border-b px-3 py-2 text-ui-sm text-muted-foreground touch:min-h-touch hover:bg-muted/40 hover:text-foreground"
           data-testid="attachment-fold-toggle"
         >
           {folded ? (

@@ -114,9 +114,7 @@ describe("FilterMenu while its rows are on their way", () => {
       const option = screen.getAllByRole("option")[0] as HTMLElement;
       const sizing = (el: HTMLElement) =>
         [...el.classList].filter((name) =>
-          /^(?:(?:touch|raymond):)*(?:min-h-|h-|py-|pt-|pb-|text-ui)/.test(
-            name,
-          ),
+          /^(?:touch:)?(?:min-h-|h-|py-|pt-|pb-|text-ui)/.test(name),
         );
       expect(placeholderRows()).toHaveLength(3);
       for (const row of placeholderRows()) {

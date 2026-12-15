@@ -95,8 +95,7 @@ function fileLabel(file: FileDiffMetadata): string {
 
 // Opaque, in the colour the diffs are drawn on: the row stays pinned over
 // its file's lines as they scroll under it.
-const HEADER_ROW =
-  "flex min-w-0 items-center gap-2 bg-background px-3 text-ui raymond:bg-(--window)";
+const HEADER_ROW = "flex min-w-0 items-center gap-2 bg-background px-3 text-ui";
 const HEADER_HEIGHT = { height: "var(--patch-header-height)" };
 
 function CommitHeader({ commit }: { commit: PatchCommit }) {
@@ -106,8 +105,7 @@ function CommitHeader({ commit }: { commit: PatchCommit }) {
     <div className={HEADER_ROW} style={HEADER_HEIGHT}>
       <GitCommitHorizontalIcon className="size-4 shrink-0 text-muted-foreground" />
       {commit.series !== undefined && (
-        // Under raymond a static edge, Windows 2000's one-pixel sunken border.
-        <span className="shrink-0 rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums raymond:border-transparent raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]">
+        <span className="shrink-0 rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums">
           {commit.series}
         </span>
       )}
@@ -166,7 +164,7 @@ function FileHeader({
             // Ghost draws an expanded button pressed, as for an open menu;
             // this one is expanded whenever its file's diff shows, so only
             // hover and a press draw it.
-            className="text-muted-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none raymond:aria-expanded:not-hover:not-active:shadow-none"
+            className="text-muted-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none"
             aria-expanded={!folded}
             aria-label={name}
             onClick={onToggle}

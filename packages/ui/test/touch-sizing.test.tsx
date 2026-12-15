@@ -191,23 +191,20 @@ describe("touch sizes", () => {
     expectHitAreaOnly(screen.getByRole("radio"));
   });
 
-  it("RadioGroup spaces its rows the touch spacing apart in every style, so hit areas do not overlap", () => {
+  it("RadioGroup spaces its rows the touch spacing apart, so hit areas do not overlap", () => {
     render(
       <RadioGroup aria-label="R">
         <RadioGroupItem value="a" aria-label="A" />
       </RadioGroup>,
     );
-    // What a 16px radio leaves of the spacing; under raymond a 12px one.
-    expect(classesOf(screen.getByRole("radiogroup"))).toEqual(
-      expect.arrayContaining([
-        "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
-        "raymond:touch:gap-y-[calc(var(--spacing-touch)-0.75rem)]",
-      ]),
+    // What a 16px radio leaves of the spacing.
+    expect(classesOf(screen.getByRole("radiogroup"))).toContain(
+      "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
     );
   });
 
-  // A style's or a pointer's gap outranks a caller's plain one, so on both
-  // axes it would stand a row of radios each against the label before it.
+  // A pointer's gap outranks a caller's plain one, so on both axes it would
+  // stand a row of radios each against the label before it.
   it("RadioGroup leaves the gap between options in a row to its caller", () => {
     render(
       <RadioGroup aria-label="R" className="flex gap-x-4">
@@ -241,8 +238,8 @@ describe("touch sizes", () => {
       ),
     ).toContain("touch:flex-row-reverse");
     for (const name of ["Increase", "Decrease"]) {
-      expect(classesOf(screen.getByRole("button", { name }))).toEqual(
-        expect.arrayContaining(["touch:w-touch", "raymond:touch:w-touch"]),
+      expect(classesOf(screen.getByRole("button", { name }))).toContain(
+        "touch:w-touch",
       );
     }
   });
@@ -593,12 +590,10 @@ describe("touch sizes", () => {
     expect(classesOf(slot("reorder-item"))).toEqual(
       expect.arrayContaining(["touch:min-h-touch", "touch:[&:is(tr)]:h-touch"]),
     );
-    expect(classesOf(slot("reorder-handle"))).toEqual(
-      expect.arrayContaining(["touch:w-touch", "raymond:touch:w-touch"]),
-    );
-    // Centres at least the touch spacing apart, whatever the style's button
-    // size: each button keeps the rest of it beside it, so the pair needs no
-    // touch gap of its own.
+    expect(classesOf(slot("reorder-handle"))).toContain("touch:w-touch");
+    // Centres at least the touch spacing apart, whatever the buttons' size:
+    // each button keeps the rest of it beside it, so the pair needs no touch
+    // gap of its own.
     expect(
       classesOf(slot("reorder-buttons")).filter((c) => c.includes("touch:")),
     ).toEqual([]);
@@ -636,18 +631,13 @@ describe("touch sizes", () => {
     const slot = (name: string) =>
       container.querySelector(`[data-slot="${name}"]`) as Element;
     // The ⋯ on the line under the box stands the touch spacing from it: the
-    // box keeps the rest of it below a 16px box, under raymond a 13px one,
-    // and the strip keeps the ⋯'s hit area whole above it.
+    // box keeps the rest of it below a 16px box, and the strip keeps the ⋯'s
+    // hit area whole above it.
     const box = screen.getByRole("checkbox");
     expectHitAreaOnly(box);
-    expect(classesOf(box)).toEqual(
-      expect.arrayContaining(["size-4", "raymond:size-3.25"]),
-    );
-    expect(classesOf(slot("board-card-select"))).toEqual(
-      expect.arrayContaining([
-        "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
-        "raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
-      ]),
+    expect(classesOf(box)).toContain("size-4");
+    expect(classesOf(slot("board-card-select"))).toContain(
+      "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
     );
     expect(classesOf(slot("board-card-actions"))).toContain(
       "touch:min-h-touch",
@@ -671,8 +661,7 @@ describe("touch sizes", () => {
       </Board>,
     );
     // It leads a line of the card's content, centred in it: the line is the touch spacing tall
-    // on touch, so nothing on the lines above and below stands in its hit area. Under raymond
-    // the cell is still 16px, the 13px box centred in it, so the room is the same.
+    // on touch, so nothing on the lines above and below stands in its hit area.
     const box = screen.getByRole("checkbox");
     expectHitAreaOnly(box);
     const cell = container.querySelector(
@@ -684,7 +673,6 @@ describe("touch sizes", () => {
         "touch:my-[calc((var(--spacing-touch)-1rem)/2)]",
       ]),
     );
-    expect(classesOf(cell).filter((c) => c.startsWith("raymond:"))).toEqual([]);
   });
 
   it("a board column's button to fold keeps a hit area the touch spacing across, which a folded strip holds, and shows where nothing hovers (UI-486)", () => {

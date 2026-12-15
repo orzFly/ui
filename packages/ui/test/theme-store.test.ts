@@ -49,6 +49,13 @@ const ink: TerminalTheme = {
   },
 };
 
+/** A UI theme with a light side alone. */
+const daylight: Theme = {
+  id: "daylight",
+  label: "Daylight",
+  light: solarized.light as NonNullable<Theme["light"]>,
+};
+
 const html = document.documentElement;
 const stores: ThemeStore[] = [];
 function store(options: Partial<Parameters<typeof createThemeStore>[0]> = {}) {
@@ -139,13 +146,10 @@ describe("normalizePref", () => {
     ).toEqual({ ui: { theme: "github", mode: "light" } });
     expect(
       normalizePref(
-        {
-          ui: { theme: "windows-standard", mode: "light", amoled: true },
-          style: "raymond",
-        },
-        { themes: builtinThemes, styles: ["default", "raymond"] },
+        { ui: { theme: "daylight", mode: "light", amoled: true } },
+        { themes: [...builtinThemes, daylight] },
       ).ui,
-    ).toEqual({ theme: "windows-standard", mode: "light" });
+    ).toEqual({ theme: "daylight", mode: "light" });
   });
 
   it("reads the AMOLED variant stored before as amoled: true", () => {
@@ -227,25 +231,12 @@ describe("parseStoredPref", () => {
     expect(parseStoredPref(slug, slots)).toEqual({ ui });
   });
 
-  it("reads a stored AMOLED variant as amoled: true, the remembered picks' too", () => {
+  it("reads a stored AMOLED variant as amoled: true", () => {
     const raw = JSON.stringify({
       ui: { theme: "github", mode: "dark", variant: "amoled" },
-      style: "raymond",
-      uiByStyle: {
-        default: { theme: "solarized", mode: "system", variant: "amoled" },
-      },
     });
-    expect(
-      parseStoredPref(raw, {
-        themes: builtinThemes,
-        styles: ["default", "raymond"],
-      }),
-    ).toEqual({
-      ui: { theme: "windows-standard", mode: "light" },
-      style: "raymond",
-      uiByStyle: {
-        default: { theme: "solarized", mode: "system", amoled: true },
-      },
+    expect(parseStoredPref(raw, slots)).toEqual({
+      ui: { theme: "github", mode: "dark", amoled: true },
     });
   });
 
@@ -287,13 +278,11 @@ describe("createThemeStore", () => {
     expect(themes.getResolved()).toEqual({
       theme: dracula,
       colorScheme: "dark",
-      style: "default",
       variant: "default",
       amoled: false,
       pick: { theme: "dracula", mode: "dark" },
     });
     expect(html.dataset.theme).toBe("dracula");
-    expect(html.dataset.style).toBe("default");
     expect(html.dataset.variant).toBeUndefined();
     expect(html.classList.contains("dark")).toBe(true);
     expect(styleText()).toMatch(
@@ -681,10 +670,7 @@ describe("createThemeStore", () => {
     stubDarkQuery(false);
     const root = document.createElement("div");
     const themes = store({ root });
-    themes.setPref({
-      ui: { theme: "tokyo-night", mode: "dark" },
-      style: "default",
-    });
+    themes.setPref({ ui: { theme: "tokyo-night", mode: "dark" } });
     const portal = themes.getPortalContainer();
     expect(portal).not.toBeNull();
     expect(portal?.parentElement).toBe(document.body);
@@ -696,7 +682,6 @@ describe("createThemeStore", () => {
     );
     expect(portal?.classList.contains("dark")).toBe(true);
     expect(portal?.dataset.theme).toBe("tokyo-night");
-    expect(portal?.dataset.style).toBe("default");
 
     themes.setPref({ ui: { theme: "github", mode: "light" } });
     expect(portal?.classList.contains("dark")).toBe(false);
@@ -848,9 +833,8 @@ describe("createThemeStore", () => {
     });
     const cache = stored("app-theme-paint");
     expect(Object.keys(cache.ui).sort()).toEqual(
-      ["amoled", "dark", "light", "style", "theme"].sort(),
+      ["amoled", "dark", "light", "theme"].sort(),
     );
-    expect(cache.ui.style).toBe("default");
     expect(cache.ui.amoled).toBe(true);
     expect(cache.ui.dark).toContain("--background: oklch(0 0 0);");
     expect(cache.ui.dark).toContain("--terminal-background: #000000;");
@@ -863,7 +847,6 @@ describe("createThemeStore", () => {
     expect(Object.keys(stored("app-theme-paint"))).toEqual(["ui"]);
     expect(Object.keys(stored("app-theme-paint").ui).sort()).toEqual([
       "light",
-      "style",
       "theme",
     ]);
   });

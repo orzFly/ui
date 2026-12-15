@@ -14,7 +14,7 @@ export function Commits({
 }) {
   return (
     <div className="grid min-w-0 gap-4">
-      <List purpose="listbox" framed asChild>
+      <List variant="listbox" framed asChild>
         <ol aria-label="Commits">
           {COMMITS.map((commit) => (
             <ListItem

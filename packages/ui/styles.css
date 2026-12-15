@@ -60,11 +60,10 @@
 
 /* Scroll bars, which belong to no component: thin, the thumb a little over
    half of the quiet words wherever it scrolls, on no track, so a bar takes the
-   colours of the page, a card, a well or the dark side it is on. Every
-   style's, and of no weight, so a style that draws bars of its own
-   (raymond.css) sets these back to auto in its scope.
+   colours of the page, a card, a well or the dark side it is on. Of no
+   weight, so an app's own bars win.
 
-   Under a viewport's frame (Pane purpose="viewport") the window's own bar is
+   Under a viewport's frame (Pane variant="viewport") the window's own bar is
    the frame's, written after so it wins on the root. Its gutter is kept, so
    the frame's right side stands still from a short page to a long one, except
    in full screen, where no frame is drawn. The root is the frame's colour,
@@ -81,7 +80,7 @@
       )
       transparent;
   }
-  :where(:root:has([data-slot="pane"][data-purpose="viewport"])) {
+  :where(:root:has([data-slot="pane"][data-variant="viewport"])) {
     background-color: var(--color-viewport);
     scrollbar-color: color-mix(
         in oklab,
@@ -94,15 +93,15 @@
        the whole page each time the root's padding passes between a var() and
        the length useScrollInsets writes over it, as the first one mounts and
        the last unmounts. test/scrollbars.test.ts holds the lengths to the
-       token, here and in raymond.css. */
+       token. */
     scroll-padding-bottom: 0.25rem;
   }
   @media (width >= 48rem) {
-    :where(:root:has([data-slot="pane"][data-purpose="viewport"])) {
+    :where(:root:has([data-slot="pane"][data-variant="viewport"])) {
       scroll-padding-bottom: 0.5rem;
     }
   }
-  :where(:root:has([data-slot="pane"][data-purpose="viewport"])):fullscreen {
+  :where(:root:has([data-slot="pane"][data-variant="viewport"])):fullscreen {
     scrollbar-gutter: auto;
   }
 }
@@ -168,15 +167,10 @@
     background-color: var(--color-scrim);
     animation: menu-sheet-scrim var(--duration-overlay) ease-out;
   }
-  /* backdrop-blur-xs, which a modal window under raymond does without. */
+  /* backdrop-blur-xs. */
   @supports (backdrop-filter: blur(0)) {
     &::before {
       backdrop-filter: blur(4px);
-    }
-  }
-  @variant raymond {
-    &::before {
-      backdrop-filter: none;
     }
   }
   &:has(> [data-state="closed"])::before {

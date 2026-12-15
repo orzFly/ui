@@ -26,7 +26,6 @@ import {
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
 import { List, ListItem } from "@orz/ui/components/list";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import {
@@ -322,15 +321,15 @@ export function Repository() {
     <TooltipProvider>
       <ContentRenderers renderers={RENDERERS}>
         <Pane
-          purpose="app"
+          variant="app"
           className="relative flex h-full max-h-dvh min-h-0 overflow-hidden"
         >
-          <Pane purpose="sidebar" edge="end" asChild>
+          <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label={PROJECT}
               className={`flex min-h-0 flex-col gap-2 p-2 max-md:flex-1 md:w-72 md:shrink-0 lg:w-80 ${path === "" ? "" : "max-md:hidden"}`}
             >
-              <NavListFrame className="flex min-h-0 flex-1 flex-col">
+              <div className="flex min-h-0 flex-1 flex-col">
                 <nav
                   aria-label="Repository"
                   className="flex min-h-0 flex-1 flex-col"
@@ -498,7 +497,7 @@ export function Repository() {
                     )}
                   </div>
                 </nav>
-              </NavListFrame>
+              </div>
             </aside>
           </Pane>
           <div
@@ -580,7 +579,7 @@ function Place({
           </SegmentedControl>
         )}
       </Toolbar>
-      <Pane purpose="document" className="min-h-0 flex-1 overflow-y-auto">
+      <Pane variant="document" className="min-h-0 flex-1 overflow-y-auto">
         {!known ? (
           <EmptyState
             icon={FileXIcon}
@@ -762,7 +761,7 @@ function Listing({
     );
   }
   return (
-    <List purpose="collection" className="p-2" asChild>
+    <List variant="collection" className="p-2" asChild>
       <ul aria-label={path === "" ? PROJECT : path.slice(0, -1)}>
         {items.map((item) => {
           const Icon = item.directory ? FolderIcon : fileTypeIcon(item.name);

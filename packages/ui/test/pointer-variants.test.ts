@@ -79,8 +79,8 @@ async function compiled(): Promise<Rule[]> {
     "@theme { --spacing: 0.25rem; }",
     ...VARIANTS.map((v) => blockOf(`@custom-variant ${v} {`)),
     blockOf("@layer theme {\n  [data-pointer"),
-    // A theme store's own root, as UI-427 declares it: the scheme and the
-    // style start afresh there, and the pointer is left to pass.
+    // A theme store's own root, as UI-427 declares it: the scheme starts
+    // afresh there, and the pointer is left to pass.
     blockOf("@layer theme {\n  :root,\n  [data-orz-theme-root]"),
     "@tailwind utilities;",
   ].join("\n");
@@ -180,7 +180,7 @@ function under(...steps: Step[]): Element {
     if (pointer !== undefined) next.setAttribute("data-pointer", pointer);
     if (step.startsWith("root")) {
       next.setAttribute("data-orz-theme-root", "window");
-      next.setAttribute("data-style", "default");
+      next.setAttribute("data-theme", "default");
       next.className = "dark";
     }
     parent.append(next);

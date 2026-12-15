@@ -57,14 +57,13 @@ async function hydrate(route: string, html: string): Promise<string[]> {
   const { builtinThemes } = await import("@orz/themes");
   const { createThemeStore, ThemeProvider } = await import("@orz/ui/theme");
   const { App } = await import("../src/app.tsx");
-  const { SITE_STYLES, THEME_STORAGE_KEY } = await import("../src/head.ts");
+  const { THEME_STORAGE_KEY } = await import("../src/head.ts");
   const { loadPage } = await import("../src/pages.ts");
   const { Router } = await import("../src/router.tsx");
   const themes = createThemeStore({
     storageKey: THEME_STORAGE_KEY,
     themes: builtinThemes,
     terminalThemes: builtinThemes,
-    styles: SITE_STYLES,
   });
   await loadPage(route);
   const host = document.createElement("div");

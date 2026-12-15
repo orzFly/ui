@@ -48,7 +48,7 @@ export function OpeningNotes() {
       </div>
       <Frame asChild>
         <Pane
-          purpose="document"
+          variant="document"
           asChild
           className="grid min-h-32 content-start gap-2 p-4"
         >

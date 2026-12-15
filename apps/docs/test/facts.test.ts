@@ -3,18 +3,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import {
-  builtinThemes,
-  defaultStyle,
-  raymondStyle,
-  themesForStyle,
-} from "@orz/themes";
+import { builtinThemes } from "@orz/themes";
 import { autoTagColor, Badge, TAG_COLORS } from "@orz/ui/components/badge";
 import { SegmentedControlCount } from "@orz/ui/components/segmented-control";
 import { Toaster } from "@orz/ui/components/sonner";
 import { formatTimestampRange } from "@orz/ui/components/timestamp";
 import { ToolbarCount } from "@orz/ui/components/toolbar";
-import { createThemeStore, ThemeProvider, useStyle } from "@orz/ui/theme";
+import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
 import { ANSI_PREVIEW_MAX_BYTES } from "@orz/ui-ansi";
 import { CAST_MAX_BYTES } from "@orz/ui-asciinema";
 import { LARGE_DIFF_LINES } from "@orz/ui-code";
@@ -129,12 +124,12 @@ describe("typography", () => {
   it("sets a figure in the prose scale's third heading, bold and in tabular figures", () => {
     const value = classOf(
       "description-list.tsx",
-      "group-data-[purpose=figures]/dl:text-heading-3",
+      "group-data-[variant=figures]/dl:text-heading-3",
     ).split(" ");
     expect(value).toEqual(
       expect.arrayContaining(
         ["text-heading-3", "font-bold", "tabular-nums"].map(
-          (utility) => `group-data-[purpose=figures]/dl:${utility}`,
+          (utility) => `group-data-[variant=figures]/dl:${utility}`,
         ),
       ),
     );
@@ -143,7 +138,7 @@ describe("typography", () => {
         "apps/docs/src/content/guidelines/foundations/typography.mdx",
       ).replace(/\s+/g, " "),
     ).toContain(
-      'A figure read at a glance, a `DescriptionList` with `purpose="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
+      'A figure read at a glance, a `DescriptionList` with `variant="figures"`, steps out of the UI scale into the prose scale\'s `text-heading-3`, bold and in tabular figures,',
     );
   });
 
@@ -158,75 +153,7 @@ describe("typography", () => {
   });
 });
 
-describe("styles", () => {
-  const text = read("apps/docs/src/content/guidelines/foundations/styles.mdx");
-  const themes = builtinThemes;
-
-  it("names the style options as createThemeStore takes them", () => {
-    expect(named(text, / style alone, and the menu has no Style row/)).toEqual([
-      "createThemeStore({ styles, defaultStyle })",
-      "defaultStyle",
-      "styles",
-    ]);
-    const bevel = { id: "bevel", label: "Bevel" };
-    const offered = createThemeStore({
-      storageKey: "facts",
-      themes,
-      styles: [defaultStyle, bevel],
-      defaultStyle: "bevel",
-    });
-    expect(offered.getStyle()).toBe("bevel");
-    expect(
-      createThemeStore({ storageKey: "facts", themes }).getStyles(),
-    ).toEqual([defaultStyle]);
-  });
-
-  it("names how to offer raymond", () => {
-    expect(named(text, / whose built-in themes\s+include its own/)).toEqual([
-      "@orz/themes",
-      "@orz/ui",
-      "@orz/ui/styles.css",
-      "@orz/ui/styles/raymond.css",
-      "raymondStyle",
-    ]);
-    expect(raymondStyle.id).toBe("raymond");
-    expect(themesForStyle(builtinThemes, raymondStyle.id)).not.toEqual([]);
-    expect(
-      Object.keys(workspaces().get("@orz/ui")?.manifest.exports ?? {}),
-    ).toContain("./styles/*.css");
-    expect(
-      readFileSync(
-        new URL("../../../packages/ui/styles/raymond.css", import.meta.url),
-      ),
-    ).toBeTruthy();
-  });
-
-  it("names the calls that switch the style", () => {
-    expect(named(text, / switches it\./)).toEqual([
-      "ThemeMenu",
-      "setStyle",
-      "useStyle()",
-    ]);
-    expect(
-      createThemeStore({ storageKey: "facts", themes }).setStyle,
-    ).toBeTypeOf("function");
-    expect(useStyle).toBeTypeOf("function");
-  });
-});
-
 describe("color", () => {
-  it("names colours raymond's palettes add as tokens of raymondStyle", () => {
-    const text = read("apps/docs/src/content/guidelines/foundations/color.mdx");
-    const sentence = text
-      .replace(/\s+/g, " ")
-      .match(/raymond draws its bevels from [^.]*\./)?.[0];
-    const tokens = [...(sentence ?? "").matchAll(/`([^`]+)`/g)].map(
-      ([, name = ""]) => name,
-    );
-    expect(tokens.length).toBeGreaterThan(0);
-    expect(raymondStyle.tokens).toEqual(expect.arrayContaining(tokens));
-  });
-
   it("names the tag colour autoTagColor never picks", () => {
     const text = read("apps/docs/src/content/guidelines/foundations/color.mdx");
     const picked = new Set(

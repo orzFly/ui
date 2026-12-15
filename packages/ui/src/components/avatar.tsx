@@ -31,7 +31,7 @@ function Avatar({
       }
       className={cn(
         "group/avatar relative flex size-8 shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
-        "data-[shape=circle]:rounded-full data-[shape=circle]:after:rounded-full data-[shape=square]:rounded-item data-[shape=square]:after:rounded-item raymond:rounded-none raymond:after:rounded-none raymond:after:border-0 raymond:after:mix-blend-normal raymond:after:shadow-sunken raymond:data-[size=sm]:size-4",
+        "data-[shape=circle]:rounded-full data-[shape=circle]:after:rounded-full data-[shape=square]:rounded-item data-[shape=square]:after:rounded-item",
         className,
       )}
       {...props}
@@ -100,19 +100,15 @@ function AvatarFallback({
         // Out of flow, as the glyph inside it is: a block in flow here puts
         // a line break into what a selection across the avatar copies, as
         // from a mention inline in a sentence.
-        // Under raymond the letter is the face's dark shadow, which a
-        // selected row's highlight text does not reach.
         // In a group, the part the next avatar covers is end padding: the
         // fill still runs under it, but fitWidth measures only what shows.
-        "absolute inset-0 @container-size rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground group-data-[size=sm]/avatar:text-ui-sm raymond:text-(--3d-dark-shadow) raymond:group-data-[size=sm]/avatar:text-[9px] raymond:group-data-[size=sm]/avatar:leading-none",
+        "absolute inset-0 @container-size rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground group-data-[size=sm]/avatar:text-ui-sm",
         className,
       )}
       {...props}
     >
       {/* The fallback's text size is the most the letters take. A box too
-          short for it brings them down to 9/16 of its height, the largest
-          share any size draws them at (raymond's 16px small one), so every
-          size keeps its type in every style. Centred by translation rather
+          short for it brings them down to 9/16 of its height. Centred by translation rather
           than by flex or text-align, which would start a glyph wider than
           the box at an edge. Its 50% is of the padding box, so it takes off
           half of what a group covers to centre in what shows. */}
@@ -150,10 +146,7 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
       className={cn(
         // An avatar loses the overlap and the next one's 2px ring
         // (`ring-2`); its fallback keeps its letters out of that part.
-        // Raymond's sunken tiles sit 2px apart instead, as Win98 lays
-        // icons: overlapping squares clip letters at every size, and its
-        // 16px small one has none to spare.
-        "group/avatar-group flex [--avatar-group-overlap:--spacing(1)] -space-x-(--avatar-group-overlap) *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)] raymond:[--avatar-group-overlap:--spacing(-0.5)] raymond:*:data-[slot=avatar]:ring-(--3d-face)",
+        "group/avatar-group flex [--avatar-group-overlap:--spacing(1)] -space-x-(--avatar-group-overlap) *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)]",
         className,
       )}
       {...props}
@@ -170,8 +163,6 @@ function AvatarGroupCount({
       data-slot="avatar-group-count"
       className={cn(
         "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
-        // Holding no image, it takes its bevel on the box itself.
-        "raymond:rounded-none raymond:text-(--3d-dark-shadow) raymond:shadow-sunken raymond:ring-(--3d-face) raymond:group-has-data-[size=sm]/avatar-group:size-4 raymond:group-has-data-[size=sm]/avatar-group:text-[9px] raymond:group-has-data-[size=sm]/avatar-group:leading-none",
         className,
       )}
       {...props}

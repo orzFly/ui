@@ -4,7 +4,6 @@ import { FileDrop, FileDropTrigger } from "@orz/ui/components/file-drop";
 import { GroupHeading } from "@orz/ui/components/group-heading";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { LoadFailure } from "@orz/ui/components/load-failure";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
@@ -335,10 +334,10 @@ export function BinaryInspector() {
   }
 
   return (
-    <FileDrop asChild purpose="pane" onFile={openFile}>
+    <FileDrop asChild variant="pane" onFile={openFile}>
       <div className="flex h-full flex-col">
         <div className="flex min-h-0 flex-1">
-          <Pane purpose="sidebar" edge="end" asChild>
+          <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label="File and structure"
               className="hidden w-64 shrink-0 flex-col md:flex"
@@ -353,7 +352,7 @@ export function BinaryInspector() {
                 </InfoPopover>
               </div>
               <Pane
-                purpose="panel"
+                variant="panel"
                 edge="bottom"
                 className="grid gap-2 px-3 pt-1 pb-3"
               >
@@ -362,7 +361,7 @@ export function BinaryInspector() {
               <GroupHeading asChild className="px-3 pt-3 pb-1">
                 <h2>Structure</h2>
               </GroupHeading>
-              <NavListFrame className="mx-1.5 mb-3 flex min-h-0 flex-1 flex-col">
+              <div className="mx-1.5 mb-3 flex min-h-0 flex-1 flex-col">
                 <nav
                   aria-label="Structure"
                   className="min-h-0 flex-1 overflow-y-auto"
@@ -375,16 +374,16 @@ export function BinaryInspector() {
                     />
                   )}
                 </nav>
-              </NavListFrame>
+              </div>
             </aside>
           </Pane>
-          <Pane purpose="panel" asChild>
+          <Pane variant="panel" asChild>
             <section
               aria-label="Bytes"
               className="flex min-w-0 flex-1 flex-col"
             >
               <Pane
-                purpose="panel"
+                variant="panel"
                 edge="bottom"
                 className="grid gap-2 p-2 md:hidden"
               >
@@ -401,7 +400,7 @@ export function BinaryInspector() {
               <div className="flex min-h-0 flex-1 p-2 md:p-3">{body}</div>
             </section>
           </Pane>
-          <Pane purpose="panel" edge="start" asChild>
+          <Pane variant="panel" edge="start" asChild>
             <aside
               aria-label="Inspector"
               className="hidden w-72 shrink-0 overflow-y-auto p-3 lg:block"
@@ -410,7 +409,7 @@ export function BinaryInspector() {
             </aside>
           </Pane>
         </div>
-        {/* The safe area pads below the bar, so a style that tightens the bar keeps clear of it. */}
+        {/* The safe area pads below the bar, so the bar's own padding keeps clear of it. */}
         <footer className="pb-[max(0px,calc(env(safe-area-inset-bottom)-0.5rem))]">
           <Toolbar
             edge="top"

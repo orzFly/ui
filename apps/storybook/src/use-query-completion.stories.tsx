@@ -97,7 +97,7 @@ export const Usage: Story = {
           render={(text) => highlightQuery(text, parts, SCHEMA, PROVIDERS)}
         />
         {rows.length > 0 && (
-          <List purpose="listbox">
+          <List variant="listbox">
             <ul>
               {rows.map((row) => (
                 <li key={row.id}>

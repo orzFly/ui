@@ -185,7 +185,6 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
     const at = parts();
     mark(at);
     expect(drawn(at)).toBe("box");
-    expect(drawn(at, { raymond: true })).toBe("box");
   });
 
   it("draws the icon on a touch screen until a card is ticked, then the box", () => {
@@ -201,16 +200,13 @@ describe("BoardCardSelect with an icon (UI-495)", () => {
     expect(drawn(ticked, touch)).toBe("box");
   });
 
-  it("fades the two across each other as a box without an icon fades, and swaps them at once under raymond", () => {
+  it("fades the two across each other as a box without an icon fades", () => {
     const at = parts();
     for (const part of [at.icon, at.box]) {
       expect(cascaded(rules, part, "transition-property")).toBe("opacity");
       expect(cascaded(rules, part, "transition-duration")).toBe(
         cascaded(rules, at.icon, "transition-duration"),
       );
-      expect(
-        cascaded(rules, part, "transition-property", { raymond: true }),
-      ).toBe("none");
     }
   });
 

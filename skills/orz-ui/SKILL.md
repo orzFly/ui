@@ -27,7 +27,7 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - Never hand-draw a control the library has (nav rows are `NavList`, a tree of places `Tree`,
   a tree of files `FileTree`, sections `TabNav`, a path up to the page `Breadcrumb`, menus
   `DropdownMenu`, a label with its control and the error or limit under it `Field`, a setting
-  row `Field purpose="setting"`, the Discard and Save at the foot of a form `SaveBar`, terms
+  row `Field variant="setting"`, the Discard and Save at the foot of a form `SaveBar`, terms
   beside their values or a list of shortcuts `DescriptionList`, a form
   field that opens a `FilterMenu` `SelectButton`, confirmations `ConfirmDialog`, the count and actions over selected rows `SelectionBar`, the box that ticks a
   row `TableRowSelect` or `ListItemSelect` under a `Table` or `List` given a `selection`, a list
@@ -79,11 +79,11 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   the value the user stored, passed to `Badge variant="marker"` (or `"dot"`, the colour in a dot
   alone, before a name set as the text around it) as `color`.
 - No component for what you need? Compose it from library components before drawing your own.
-- A light tweak on top (a token colour, a size, a weight) is fine when it holds up in every style
-  and theme; check it in each. A size is the UI scale's in a tool (`text-ui`, `text-ui-sm`,
+- A light tweak on top (a token colour, a size, a weight) is fine when it holds up in every
+  theme; check it in each. A size is the UI scale's in a tool (`text-ui`, `text-ui-sm`,
   `text-title`) and the prose scale's in text that is read (`text-prose`, `text-heading-3`), never
-  Tailwind's own `text-sm` or `text-lg`, which no style redraws. Prefer leaving a component's
-  hover/current/selected look to it: a style redraws it.
+  Tailwind's own `text-sm` or `text-lg`, which stand outside both scales. Leave a component's
+  hover/current/selected look to it.
 
 ## Packages
 

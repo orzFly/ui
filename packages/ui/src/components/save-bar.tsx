@@ -43,10 +43,8 @@ function SaveBar({
       data-sticky={sticky || undefined}
       className={cn(
         "flex flex-wrap items-center justify-end gap-2",
-        // Under raymond the buttons stand on the window's face under an
-        // etched line, as a property sheet's OK, Cancel and Apply do.
         sticky &&
-          "sticky bottom-0 z-10 mt-auto border-t bg-background px-3 py-2 touch:static raymond:border-transparent raymond:bg-(--3d-face) raymond:px-2 raymond:py-1.5 raymond:shadow-[inset_0_1px_var(--3d-shadow),inset_0_2px_var(--3d-highlight)]",
+          "sticky bottom-0 z-10 mt-auto border-t bg-background px-3 py-2 touch:static",
         className,
       )}
       {...props}
@@ -55,7 +53,7 @@ function SaveBar({
       <span
         role="status"
         data-slot="save-bar-status"
-        className="me-auto text-muted-foreground text-ui-sm raymond:text-foreground"
+        className="me-auto text-muted-foreground text-ui-sm"
       >
         {dirty ? dirtyLabel : null}
       </span>

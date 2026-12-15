@@ -35,7 +35,6 @@ import {
   type ThemeMode,
   type ThemePick,
   type ThemePreview,
-  useStyle,
   useTerminalTheme,
   useTheme,
   useThemeSlots,
@@ -46,7 +45,6 @@ import {
   previewForVariant,
   schemesDefining,
 } from "../theme/picks.ts";
-import { themesShownFor } from "../theme/pref.ts";
 import { Button, buttonVariants } from "./button.tsx";
 import { DropdownMenuCheckboxItem } from "./dropdown-menu.tsx";
 import {
@@ -231,18 +229,16 @@ function TerminalSwatch({
  * brings it up on the highlighted row, which moving onto a row makes it; with
  * nothing to hover (touch, some styluses) it stays on every custom row, or it
  * could never be reached. Not `transition-all`, which would keep it on a row
- * the highlight has left for the length of a fade. Under raymond the
- * highlight's fill shows through it, and only its bevel rises under the
- * pointer. It reads its row by the row's slot, never `group-…/option:`, whose
- * `.part:is(… *)` restyled everything under any element whose
- * `data-highlighted` changed.
+ * the highlight has left for the length of a fade. It reads its row by the
+ * row's slot, never `group-…/option:`, whose `.part:is(… *)` restyled
+ * everything under any element whose `data-highlighted` changed.
  */
 const EDIT = cn(
   buttonVariants({
     variant: "ghost",
     size: "icon-xs",
     className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible raymond:hover:bg-transparent",
+      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:visible",
   }),
 );
 
@@ -328,14 +324,8 @@ export function ThemeMenu({
   const previewing = useRef(false);
 
   const { pref, setPref, preview } = ui;
-  const style = useStyle();
-  // The committed style's, so a preview of another style leaves the list alone.
-  const uiThemes = useMemo(
-    () => themesShownFor(ui.themes, style.committed),
-    [ui.themes, style.committed],
-  );
   const themes: readonly TerminalTheme[] =
-    slot === "ui" ? uiThemes : terminal.themes;
+    slot === "ui" ? ui.themes : terminal.themes;
   // The composed custom themes lead the list. Only that run counts: a stored
   // custom theme whose id a base theme took is left out of the list, and the
   // base theme must not show as custom.
@@ -483,14 +473,6 @@ export function ThemeMenu({
     // A row not yet highlighted takes the pointer through FilterMenu next.
     if (target.current?.row.id !== row.id) return;
     pointAt({ row, side });
-  };
-
-  const pickStyle = (id: string) => {
-    goIdle();
-    previewing.current = false;
-    style.setStyle(id);
-    // Reports null, and setPref already showed the commit.
-    menu.current?.resetHighlight();
   };
 
   const onOpenChange = (next: boolean) => {
@@ -728,26 +710,6 @@ export function ThemeMenu({
     );
   };
 
-  const styleRow = slot === "ui" && style.styles.length > 1 && (
-    <SegmentedControl
-      aria-label="Style"
-      value={style.committed}
-      onValueChange={pickStyle}
-      className="mx-2 mt-2 auto-cols-fr"
-    >
-      {style.styles.map(({ id, label }) => (
-        <SegmentedControlItem
-          key={id}
-          value={id}
-          // Keeps focus, and so the keys, in the filter box.
-          onMouseDown={(event) => event.preventDefault()}
-        >
-          {label}
-        </SegmentedControlItem>
-      ))}
-    </SegmentedControl>
-  );
-
   const schemes = committedTheme ? schemesOf(committedTheme) : [];
   const noSide = (side: ColorScheme) =>
     `${committedTheme?.label ?? "This theme"} has no ${side} palette`;
@@ -776,6 +738,7 @@ export function ThemeMenu({
             value={mode}
             disabled={!usable}
             title={title}
+            // Keeps focus, and so the keys, in the filter box.
             onMouseDown={(event) => event.preventDefault()}
           >
             <Icon aria-hidden />
@@ -800,12 +763,6 @@ export function ThemeMenu({
         </DropdownMenuCheckboxItem>
       </SegmentedControlMenu>
     </SegmentedControl>
-  );
-  const header = (
-    <>
-      {styleRow}
-      {modes}
-    </>
   );
 
   const Icon: LucideIcon =
@@ -837,7 +794,7 @@ export function ThemeMenu({
       selectedSubmenuId={
         following ? undefined : subId(current.theme, committedVariant)
       }
-      header={header}
+      header={modes}
       placeholder={slot === "ui" ? "Filter themes…" : "Filter terminal themes…"}
       inputLabel={slot === "ui" ? "Filter themes" : "Filter terminal themes"}
       listLabel={slot === "ui" ? "Themes" : "Terminal themes"}

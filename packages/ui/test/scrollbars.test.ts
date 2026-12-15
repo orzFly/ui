@@ -2,11 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-// Scroll bars belong to no component: styles.css draws the default style's
-// for every element, and raymond.css draws its own over them in its scope.
-// Read as text; apps/docs/test/raymond-opt-in.test.ts compiles the sheets.
+// Scroll bars belong to no component: styles.css draws them for every
+// element. Read as text.
 
-// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
+// class, which node:fs refuses as a file URL.
 const read = (file: string) =>
   readFileSync(join(import.meta.dirname, file), "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -14,7 +14,6 @@ const read = (file: string) =>
     .replace(/\( /g, "(")
     .replace(/ \)/g, ")");
 const STYLES = read("../styles.css");
-const RAYMOND = read("../styles/raymond.css");
 const THEME = read("../theme.css");
 
 /** The declarations of the first rule whose selector is `head`, after `from`. */
@@ -31,7 +30,7 @@ function rule(text: string, head: string, from = 0) {
 }
 
 const VIEWPORT_ROOT =
-  ':where(:root:has([data-slot="pane"][data-purpose="viewport"]))';
+  ':where(:root:has([data-slot="pane"][data-variant="viewport"]))';
 const MD = "@media (width >= 48rem) {";
 
 /** A length as the stylesheets write it, in pixels at a 16px rem. */
@@ -56,7 +55,7 @@ describe("scroll bars", () => {
       "color-mix(in oklab, var(--muted-foreground) 55%, transparent) transparent",
     );
     // In the base layer, under no variant and no style query: weightless,
-    // so a style's scope wins.
+    // so an app's own bars win.
     const layer = STYLES.lastIndexOf("@layer base {", base.at);
     expect(STYLES.slice(layer, base.at)).not.toMatch(/@container|@variant/);
   });
@@ -97,24 +96,12 @@ describe("scroll bars", () => {
     const wide = rule(STYLES, VIEWPORT_ROOT, md);
     expect(STYLES.slice(md, wide.at)).toBe(`${MD} `);
     expect(wide.body).toMatch(/^scroll-padding-bottom: [^;]+;$/);
-    const raymond = rule(RAYMOND, `[data-style="raymond"]${VIEWPORT_ROOT}`);
-    const raymondGap = /--viewport-gap: ([^;]+);/.exec(RAYMOND)?.[1] ?? "";
     for (const [where, written, gap] of [
       ["below md", phone.get("scroll-padding-bottom"), gaps[0][1]],
       ["from md", wide.get("scroll-padding-bottom"), gaps[1][1]],
-      ["under raymond", raymond.get("scroll-padding-bottom"), raymondGap],
     ] as const) {
       expect(written, where).toMatch(/^[\d.]+(rem|px)$/);
       expect(px(written ?? "", tokens), where).toBe(px(gap, tokens));
     }
-  });
-
-  it("are raymond's own in its scope, the default style's taken back to auto", () => {
-    const scope = RAYMOND.indexOf("@scope");
-    expect(scope).toBeGreaterThan(0);
-    const own = rule(RAYMOND, ":scope, *", scope);
-    expect(own.get("scrollbar-width")).toBe("auto");
-    expect(own.get("scrollbar-color")).toBe("auto");
-    expect(own.body).toContain("&::-webkit-scrollbar");
   });
 });

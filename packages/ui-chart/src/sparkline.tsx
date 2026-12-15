@@ -128,7 +128,7 @@ export function Sparkline<Row extends TimeChartRow>({
       {last !== null && last !== undefined && (
         <span
           aria-hidden
-          className="absolute size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-(--series) forced-color-adjust-none raymond:size-2 raymond:rounded-none raymond:border raymond:border-foreground"
+          className="absolute size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-(--series) forced-color-adjust-none"
           style={{ left: `${x(lastIndex)}%`, bottom: `${100 - y(last)}%` }}
         />
       )}

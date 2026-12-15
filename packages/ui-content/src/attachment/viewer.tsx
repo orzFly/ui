@@ -466,13 +466,12 @@ function ViewerBody({
 
 /**
  * A pane around a view that fills it edge to edge (`data-content-flush` on its root): out to the
- * dialog's sides and up against the title bar, over a rule to the footer; under raymond a sunken
- * well inside the window's frame, two pixels under the caption. It never scrolls, the view does,
- * so the height it hands down leaves out its rule, or its well's bevel. `--content-inset` tells a
- * strip of the view's own how far in the title bar's words start.
+ * dialog's sides and up against the title bar, over a rule to the footer. It never scrolls, the
+ * view does, so the height it hands down leaves out its rule. `--content-inset` tells a strip of
+ * the view's own how far in the title bar's words start.
  */
 const FLUSH =
-  "has-[>[data-content-flush]]:-mx-4 has-[>[data-content-flush]]:-mt-4 has-[>[data-content-flush]]:overflow-hidden has-[>[data-content-flush]]:border-b has-[>[data-content-flush]]:[--content-inset:--spacing(4)] raymond:has-[>[data-content-flush]]:mx-[calc(var(--spacing)*-4+3px)] raymond:has-[>[data-content-flush]]:mt-[calc(var(--spacing)*-4+2px)] raymond:has-[>[data-content-flush]]:border-b-0 raymond:has-[>[data-content-flush]]:bg-(--window) raymond:has-[>[data-content-flush]]:p-0.5 raymond:has-[>[data-content-flush]]:shadow-sunken raymond:has-[>[data-content-flush]]:[--background:var(--window)] raymond:has-[>[data-content-flush]]:[--content-inset:--spacing(2)]";
+  "has-[>[data-content-flush]]:-mx-4 has-[>[data-content-flush]]:-mt-4 has-[>[data-content-flush]]:overflow-hidden has-[>[data-content-flush]]:border-b has-[>[data-content-flush]]:[--content-inset:--spacing(4)]";
 
 /** The viewer's scrolling body, between its title row and its footer. */
 function ViewerPane({
@@ -490,7 +489,7 @@ function ViewerPane({
       // out of the height it hands down. A renderer in "viewer" placement no
       // longer knows the pane it is drawn in, so the pane hands down the
       // height it may fill; maximized, that is its content box, which a rule
-      // or a bevel is already outside of.
+      // is already outside of.
       // A flush pane never scrolls, so there it is a container's height: a
       // percentage resolves to no cap through a view's wrappers of auto
       // height, and a code file would run past the pane's foot.
@@ -499,7 +498,7 @@ function ViewerPane({
         FLUSH,
         maximized
           ? "flex-1 [--attachment-pane-height:100%] has-[>[data-content-flush]]:[container-type:size] has-[>[data-content-flush]]:[--attachment-pane-height:100cqh]"
-          : "max-h-[75vh] [--attachment-pane-height:75vh] has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-1px)] raymond:has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-4px)]",
+          : "max-h-[75vh] [--attachment-pane-height:75vh] has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-1px)]",
       )}
     >
       {children}
@@ -1089,9 +1088,7 @@ export function AttachmentViewer({
                   >
                     <ChevronLeftIcon />
                   </PageButton>
-                  {/* Under raymond a small sunken box on the caption, its
-                      digits in the window text on the face. */}
-                  <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums raymond:bg-(--3d-face) raymond:px-1 raymond:font-normal raymond:leading-3.5 raymond:text-foreground raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]">
+                  <span className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums">
                     {position}
                   </span>
                   <PageButton name={`Next ${noun}`} onClick={() => step(1)}>

@@ -275,8 +275,8 @@ export function cssLengths(): CssLengths {
 /**
  * The style tokens a class can name, from theme.css's `@theme static` block, by namespace and
  * name: `spacing.control` is `h-control`'s 32 (px), `text.ui-sm` `text-ui-sm`'s size, and
- * `duration.overlay` `duration-(--duration-overlay)`'s 100 (ms). These are the default style's
- * values, which is what every number a page quotes is. `spacing.touch` is P, the touch
+ * `duration.overlay` `duration-(--duration-overlay)`'s 100 (ms), the values every number a page
+ * quotes is. `spacing.touch` is P, the touch
  * spacing; the touch tokens theme.css works out from it in `@theme inline` (`hit-xs`,
  * `field-touch`) are worked out here the same way.
  */

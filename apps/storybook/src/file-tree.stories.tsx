@@ -11,7 +11,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withNavListFrame, withScroller, withWidth } from "./decorators.tsx";
+import { withScroller, withWidth } from "./decorators.tsx";
 
 const PATHS = [
   ".github/workflows/ci.yml",
@@ -71,7 +71,7 @@ const meta = {
     virtualize: { control: "inline-radio", options: ["auto", true, false] },
     children: { control: false },
   },
-  decorators: [withNavListFrame, withWidth("max-w-72")],
+  decorators: [withWidth("max-w-72")],
   // Each row a link to its path; a plain click also makes it the current file.
   render: function Render(args, context) {
     const updateArgs = argsUpdater(context);

@@ -97,9 +97,9 @@ export interface HexViewProps {
   showText?: boolean;
   showStatusBar?: boolean;
   /**
-   * The view's edge: a border and rounded corners, and under raymond a sunken well. Default true;
-   * false inside a surface that frames it already, where the view takes the surface's whole
-   * width and draws its focus as a ring inside its edge.
+   * The view's edge: a border and rounded corners. Default true; false inside a surface that
+   * frames it already, where the view takes the surface's whole width and draws its focus as a
+   * ring inside its edge.
    */
   frame?: boolean;
   /**

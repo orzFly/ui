@@ -34,8 +34,7 @@ drop out, as it does for its own overlays.
 
 ## What moves, and how long
 
-The components already animate, and an app adds little to them. This is how the default style
-moves them; another [style](/guidelines/foundations/styles/) may move a part its own way.
+The components already animate, and an app adds little to them. This is how they move:
 
 | What | Motion | Duration |
 |---|---|---|
@@ -93,7 +92,7 @@ system settings, and the browser reports it as `prefers-reduced-motion: reduce`.
 one of the rules on [Accessibility](/guidelines/content/accessibility/#motion-and-zoom).
 
 - **`@orz/ui`'s overlays already honour it.** A menu, popover, select, hover card, tooltip, dialog
-  or sheet keeps its fade and drops any zoom or slide its style gives it, and the auto-hiding header
+  or sheet keeps its fade and drops any zoom or slide, and the auto-hiding header
   snaps instead of settling. It comes with `@orz/ui/styles.css`, with nothing to turn on, and
   covers any markup of your own drawn with the same `animate-in` / `animate-out` classes
   (`slide-in-from-*`, `zoom-in-*`, `spin-in-*`, `blur-in-*`).

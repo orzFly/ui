@@ -3,7 +3,6 @@ import { recognizeCommandLine } from "@orz/query";
 import { builtinThemes } from "@orz/themes";
 import { createThemeStore, type ThemeStore } from "@orz/ui/theme";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SITE_STYLES } from "../src/head.ts";
 import {
   runSiteCommand,
   type SiteState,
@@ -22,7 +21,6 @@ beforeEach(() => {
     storageKey: "site-commands-test",
     themes: builtinThemes,
     terminalThemes: builtinThemes,
-    styles: SITE_STYLES,
   });
   sizes = "auto";
 });
@@ -37,11 +35,8 @@ function state(): SiteState {
   return {
     pref: store.getPref(),
     themes: store.getThemes(),
-    styles: store.getStyles(),
-    style: store.getStyle(),
     sizes,
     setPref: (next) => store.setPref(next),
-    setStyle: (id) => store.setStyle(id),
     setSizes: (next) => {
       sizes = next;
       setSizes(next);
@@ -64,7 +59,6 @@ function run(text: string): () => void {
 const look = () => {
   const pref = store.getPref();
   return {
-    style: store.getStyle(),
     theme: pref.ui?.theme,
     mode: pref.ui?.mode,
     pointer: document.documentElement.getAttribute("data-pointer"),
@@ -74,7 +68,6 @@ const look = () => {
 describe("the site's commands", () => {
   it.each([
     ["/theme dracula", { theme: "dracula" }],
-    ["/style raymond", { style: "raymond", theme: "windows-standard" }],
     ["/mode dark", { mode: "dark" }],
     ["/dark", { mode: "dark" }],
     ["/light", { mode: "light" }],
@@ -89,33 +82,18 @@ describe("the site's commands", () => {
     expect(look()).toEqual(before);
   });
 
-  it("switch style along with a theme of another style, and back", () => {
-    run("/theme nord");
-    run("/theme windows-standard");
-    expect(look()).toMatchObject({
-      style: "raymond",
-      theme: "windows-standard",
-      mode: "light",
-    });
-    run("/style default");
-    expect(look()).toMatchObject({ style: "default", theme: "nord" });
-  });
-
   it("refuse a mode the theme has no palette for", () => {
-    run("/style raymond");
-    expect(line("/dark")).toMatchObject({
+    run("/theme dracula");
+    expect(line("/light")).toMatchObject({
       compiled: null,
-      reason: "Windows Standard has no dark palette.",
+      reason: "Dracula has no light palette.",
     });
-    expect(line("/mode auto")?.reason).toBe(
-      "Windows Standard has no dark palette.",
-    );
+    expect(line("/mode auto")?.reason).toBe("Dracula has no light palette.");
   });
 
   it("refuse what would change nothing, saying it is so already", () => {
     run("/theme dracula");
     expect(line("/theme dracula")?.reason).toBe("Theme is already Dracula.");
-    expect(line("/style default")?.reason).toBe("Style is already Default.");
     run("/touch");
     expect(line("/sizes touch")?.reason).toBe("Sizes are already Touch.");
   });
@@ -125,7 +103,6 @@ describe("the site's commands", () => {
     const commands = siteCommands(state());
     expect(commands.commands.map((c) => [c.name, c.detail])).toEqual([
       ["theme", "Dracula"],
-      ["style", "Default"],
       ["mode", "Dark"],
       ["sizes", "Auto"],
       ["light", "Light mode"],
@@ -137,17 +114,15 @@ describe("the site's commands", () => {
     expect(nord?.command.summarize(nord.args)).toBe("Nord theme");
   });
 
-  it("offer the style's themes first, the others with their style's name", () => {
+  it("offer every theme, named where the name is more than the id", () => {
     const options = siteProviders(state()).theme;
     const values =
       options && "options" in options ? (options.options ?? []) : [];
-    const at = (id: string) => values.findIndex((o) => o.value === id);
-    expect(at("dracula")).toBeLessThan(at("windows-standard"));
+    expect(values.map((o) => o.value)).toEqual(
+      store.getThemes().map((theme) => theme.id),
+    );
     expect(values.find((o) => o.value === "dracula")?.hint).toBeUndefined();
     expect(values.find((o) => o.value === "vs")?.hint).toBe("Visual Studio");
-    expect(values.find((o) => o.value === "windows-standard")?.hint).toBe(
-      "Windows Standard · Raymond",
-    );
   });
 
   it("put what ran in the toast's words", () => {
@@ -162,9 +137,8 @@ describe("the examples", () => {
   const lines = (coarse = false) =>
     siteExamples(state(), coarse).map((e) => `${e.line} · ${e.hint}`);
 
-  it("are a style, a theme, touch sizes and a demo, at first", () => {
+  it("are a theme, touch sizes and a demo, at first", () => {
     expect(lines()).toEqual([
-      "/style raymond · Raymond style",
       "/theme dracula · Dracula theme",
       "/touch · Touch sizes",
       "in:demos mail · Mail demo",
@@ -172,19 +146,14 @@ describe("the examples", () => {
   });
 
   it("turn to the way back once there", () => {
-    run("/style raymond");
-    expect(lines()[0]).toBe("/style default · Default style");
-    // Dracula is a default-style theme: the example says it takes the style along.
-    expect(lines()[1]).toBe("/theme dracula · Dracula theme · Default style");
     run("/theme dracula");
-    expect(lines()[1]).toBe("/theme default · Tessera theme");
+    expect(lines()[0]).toBe("/theme default · Tessera theme");
     run("/touch");
-    expect(lines()[2]).toBe("/sizes auto · Auto sizes");
+    expect(lines()[1]).toBe("/sizes auto · Auto sizes");
   });
 
   it("leave touch sizes out where the device is coarse already", () => {
     expect(lines(true)).toEqual([
-      "/style raymond · Raymond style",
       "/theme dracula · Dracula theme",
       "in:demos mail · Mail demo",
     ]);

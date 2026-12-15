@@ -354,7 +354,6 @@ describe("in a bar of the caller's", () => {
     const root = container.querySelector<HTMLElement>(".ansi-view");
     expect(root?.classList).not.toContain("ring-1");
     expect(root?.classList).not.toContain("rounded-frame");
-    expect(root?.className).not.toContain("raymond:shadow-sunken");
   });
 
   it("keeps its row, edge and Download without either prop", () => {

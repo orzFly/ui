@@ -22,10 +22,10 @@ import {
  * page's comparison: its cells wrap, sit at the top of their row, and take the size of the prose
  * around them, and its rows take no hover.
  */
-type TablePurpose = "data" | "prose";
+type TableVariant = "data" | "prose";
 
 /**
- * Rows of records, or of prose with `purpose="prose"`. Given a `selection` from `useSelection`,
+ * Rows of records, or of prose with `variant="prose"`. Given a `selection` from `useSelection`,
  * each `TableRow` with a `value` takes part in it: a `TableRowSelect` in the row ticks it, Shift
  * ticks the run from the last one, and a press on a box dragged across other rows ticks every
  * row it crosses, or unticks them from a ticked box, scrolling at the scroller's edges on the
@@ -33,14 +33,14 @@ type TablePurpose = "data" | "prose";
  * and scrolls inside it, its header staying at the top.
  */
 function Table<K extends SelectionKey>({
-  purpose = "data",
+  variant = "data",
   fill = false,
   selection,
   className,
   onPointerDownCapture,
   ...props
 }: React.ComponentProps<"table"> & {
-  purpose?: TablePurpose;
+  variant?: TableVariant;
   /**
    * Take the rest of a flex column's height, or all of its parent's, and scroll inside it under a
    * header that stays at the top: a table filling a pane beside the details of its open row.
@@ -54,13 +54,7 @@ function Table<K extends SelectionKey>({
     <RowSelectionContext.Provider value={rows.selection}>
       <div
         data-slot="table-container"
-        // Under raymond a table is a list box, sunken on the window colour.
-        // The well is the frame round the scroller, never the scroller,
-        // which would paint its rows over the well's inset bevel.
-        className={cn(
-          "w-full raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken",
-          fill && "flex h-full min-h-0 flex-1 flex-col",
-        )}
+        className={cn("w-full", fill && "flex h-full min-h-0 flex-1 flex-col")}
       >
         <div
           data-slot="table-scroller"
@@ -75,11 +69,11 @@ function Table<K extends SelectionKey>({
         >
           <table
             data-slot="table"
-            data-purpose={purpose}
+            data-variant={variant}
             data-fill={fill || undefined}
             className={cn(
               "group/table w-full caption-bottom",
-              purpose === "prose"
+              variant === "prose"
                 ? "border-collapse text-prose-sm"
                 : "text-ui-sm",
               className,
@@ -118,7 +112,7 @@ function TableBody({ className, ...props }: React.ComponentProps<"tbody">) {
       data-slot="table-body"
       // Prose keeps the rule under its last row.
       className={cn(
-        "[&_tr:last-child]:border-0 group-data-[purpose=prose]/table:[&_tr:last-child]:border-b raymond:group-data-[purpose=prose]/table:[&_tr:last-child]:border-b-transparent",
+        "[&_tr:last-child]:border-0 group-data-[variant=prose]/table:[&_tr:last-child]:border-b",
         className,
       )}
       {...props}
@@ -165,29 +159,14 @@ function TableRow({
         // cell's own background stays under, so selected rows in a run read
         // as one stroke, as in a list box. Up rather than down: under the
         // last row it would overflow the scroller by the rule's width.
-        // Under raymond rows carry no rules and no hover. The current row,
-        // or a selected one with no checkbox, takes the highlight; a selected
-        // row beside a ticked box takes the face instead, as Windows draws a
-        // selection that is not the focused one, since the box already marks
-        // it. There is no bar, so the first cell stays unpositioned: a
-        // positioned cell paints the row's fill short of its transparent
-        // rule, a line of the well across the face. The highlight's quiet text and outlined chips take its text
-        // colour, as Windows draws them, and inside the row primary and its
-        // text colour swap, as in a List's: a filled chip stays a chip, and a
-        // mark drawn in primary (a dot, a link) takes the highlight's text
-        // colour. The swap goes through --list-highlight, as two properties
-        // naming each other would be a cycle and draw nothing. The dotted
-        // focus rectangle of a link in the row takes the highlight's text
-        // colour too, as Windows inverts it there: in the ring's own it was
-        // dark dots on the highlight.
-        // The cue and the swap go on the row's cells, which may be the
-        // caller's: a rule over the row's state that named them (`*:`) would
-        // restyle everything under any element that toggles the state. The
-        // states set --table-cue and --table-swap on the row instead, and
-        // rules under container queries on them draw the cells, at the weight
-        // the old rules had (`&&&`); every row sets its own cue, so a table in
-        // a cell draws none from the row around it.
-        "border-b transition-colors hover:bg-muted/50 group-data-[purpose=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue raymond:[@container_style(--table-cue:picked)]:[&&>*:first-child]:static raymond:border-b-transparent raymond:hover:bg-transparent raymond:has-aria-expanded:bg-transparent raymond:aria-[current=true]:shadow-none raymond:[&[data-state=selected]:not([aria-current=true]):has([role=checkbox],[type=checkbox])]:bg-(--3d-face) raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:bg-primary raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:text-primary-foreground raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--accent:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--border:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--muted-foreground:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--ring:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--list-highlight:var(--primary)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--list-highlight-text:var(--primary-foreground)] raymond:[&:is([aria-current=true],[data-state=selected]:not(:has([role=checkbox],[type=checkbox])))]:[--table-swap:1] [@container_style(--table-swap:1)]:[&&&&>*]:[--primary:var(--list-highlight-text)] [@container_style(--table-swap:1)]:[&&&&>*]:[--primary-foreground:var(--list-highlight)]",
+        // The cue goes on the row's first cell, which may be the caller's: a
+        // rule over the row's state that named it (`*:`) would restyle
+        // everything under any element that toggles the state. The states set
+        // --table-cue on the row instead, and rules under container queries on
+        // it draw the cell, at the weight the old rules had (`&&&`); every row
+        // sets its own cue, so a table in a cell draws none from the row
+        // around it.
+        "border-b transition-colors hover:bg-muted/50 group-data-[variant=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue",
         className,
       )}
       {...props}
@@ -267,12 +246,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        // Under raymond a column header is a raised button in regular weight.
         // A checkbox or radio alone in the cell sits on a line no taller than
         // itself, which the row centres as it would the box. On touch, see
         // TableCell.
-        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:font-normal raymond:shadow-raised",
-        "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:bg-transparent group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:font-medium group-data-[purpose=prose]/table:whitespace-normal group-data-[purpose=prose]/table:text-muted-foreground raymond:group-data-[purpose=prose]/table:bg-(--3d-face) raymond:group-data-[purpose=prose]/table:py-0.5 raymond:group-data-[purpose=prose]/table:text-foreground",
+        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:bg-transparent group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:font-medium group-data-[variant=prose]/table:whitespace-normal group-data-[variant=prose]/table:text-muted-foreground",
         className,
       )}
       {...props}
@@ -285,20 +263,20 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        // Under raymond a row is as tight as what it holds. A checkbox or
-        // radio alone in the cell sits on a line no taller than itself, which
-        // the row centres as it would the box. On touch a row that holds a
-        // control (a box, a select, a button, a field, a TableRowLink) is at
-        // least as tall as the control's hit area, so the hit areas of rows
-        // one above the other never meet: a cell's height is its least, so
-        // the row still grows with what it holds, as a list's min-h-touch
-        // lets it; a control is a field's height there, which the cell holds
-        // with no padding of its own. At the table's edge a box sits in by the rest of its hit
-        // area, what the style's box leaves of the touch spacing, since the
-        // table's scroller clips: picking rows is what such a table is for.
-        // An icon button's own margin leaves that room.
-        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:py-0 touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs raymond:touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-0.8125rem)/2)] raymond:py-0",
-        "group-data-[purpose=prose]/table:h-auto group-data-[purpose=prose]/table:px-3 group-data-[purpose=prose]/table:py-2 group-data-[purpose=prose]/table:align-top group-data-[purpose=prose]/table:whitespace-normal raymond:group-data-[purpose=prose]/table:py-1",
+        // A checkbox or radio alone in the cell sits on a line no taller than
+        // itself, which the row centres as it would the box. On touch a row
+        // that holds a control (a box, a select, a button, a field, a
+        // TableRowLink) is at least as tall as the control's hit area, so the
+        // hit areas of rows one above the other never meet: a cell's height
+        // is its least, so the row still grows with what it holds, as a
+        // list's min-h-touch lets it; a control is a field's height there,
+        // which the cell holds with no padding of its own. At the table's edge
+        // a box sits in by the rest of its hit area, what its 16px leave of
+        // the touch spacing, since the table's scroller clips: picking rows is
+        // what such a table is for. An icon button's own margin leaves that
+        // room.
+        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:py-0 touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:align-top group-data-[variant=prose]/table:whitespace-normal",
         className,
       )}
       {...props}
@@ -319,16 +297,15 @@ function TableRowLink({
   return (
     <Comp
       data-slot="table-row-link"
-      // No colour of its own: it takes the row's, the current row's under
-      // raymond included, or the caller's muted one. A name struck through, a
-      // closed item's, keeps its strike under the underline. Under raymond in
-      // regular weight, as its column headers are. On touch a hit area on its
+      // No colour of its own: it takes the row's, or the caller's muted one. A
+      // name struck through, a closed item's, keeps its strike under the
+      // underline. On touch a hit area on its
       // line; a name cut short clips only along the line there, which would
       // cut the hit area off at its height. A clip is no scroll container, so
       // a link that is a flex or grid item would keep its words' width as its
       // least and never be cut: it may shrink to nothing, as hidden lets it.
       className={cn(
-        "relative font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring [&.line-through]:hover:[text-decoration-line:underline_line-through] [&.line-through]:focus-visible:[text-decoration-line:underline_line-through] touch:min-w-0 touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline raymond:font-normal",
+        "relative font-medium outline-none hover:underline focus-visible:underline focus-visible:focus-ring [&.line-through]:hover:[text-decoration-line:underline_line-through] [&.line-through]:focus-visible:[text-decoration-line:underline_line-through] touch:min-w-0 touch:overflow-x-clip touch:overflow-y-visible touch:hit-area-inline",
         className,
       )}
       {...props}
@@ -358,8 +335,8 @@ export {
   TableHead,
   TableHeader,
   TableHeadSelect,
-  type TablePurpose,
   TableRow,
   TableRowLink,
   TableRowSelect,
+  type TableVariant,
 };

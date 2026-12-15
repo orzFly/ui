@@ -38,9 +38,9 @@ export function ThreadToolbar() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane purpose="panel" className="grid gap-3">
+        <Pane variant="panel" className="grid gap-3">
           <Pane
-            purpose="toolbar"
+            variant="toolbar"
             edge="bottom"
             className="flex items-center gap-0.5 px-1.5 py-1"
           >

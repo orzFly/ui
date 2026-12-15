@@ -2,8 +2,6 @@ import {
   builtinThemes,
   type CustomTerminalTheme,
   type CustomTheme,
-  defaultStyle,
-  raymondStyle,
   type TerminalTheme,
   type TerminalTokens,
 } from "@orz/themes";
@@ -60,7 +58,6 @@ export function OwnRoot({
       persistCustomThemes: false,
       root,
       themes: builtinThemes,
-      styles: [defaultStyle, raymondStyle],
     });
     own.setPref(initial.current);
     setStore(own);
@@ -339,7 +336,7 @@ export function PageSample() {
 export function Header({ children }: { children?: ReactNode }) {
   return (
     <Pane
-      purpose="banner"
+      variant="banner"
       edge="bottom"
       asChild
       className="flex items-center justify-between pb-2"

@@ -21,7 +21,7 @@ import { useQueryHistory } from "@orz/ui/hooks/use-query-history";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { isApplePlatform } from "@orz/ui/lib/platform";
 import { cn, mergeRefs } from "@orz/ui/lib/utils";
-import { useStyle, useTheme } from "@orz/ui/theme";
+import { useTheme } from "@orz/ui/theme";
 import {
   BookOpenIcon,
   CheckIcon,
@@ -163,16 +163,12 @@ function useCoarsePointer(): boolean {
 /** How the site looks now, as the commands read and change it. */
 function useSiteState(): SiteState {
   const theme = useTheme();
-  const style = useStyle();
   const sizes = useSizes();
   return {
     pref: theme.pref,
     themes: theme.themes,
-    styles: style.styles,
-    style: style.committed,
     sizes,
     setPref: theme.setPref,
-    setStyle: style.setStyle,
     setSizes,
   };
 }

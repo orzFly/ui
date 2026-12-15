@@ -32,7 +32,6 @@ import { List, ListItem } from "@orz/ui/components/list";
 import { LoadFailure } from "@orz/ui/components/load-failure";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
 import { MediaControls } from "@orz/ui/components/media-controls";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import { QueryBox, type ValueRowContent } from "@orz/ui/components/query-box";
 import {
@@ -157,7 +156,7 @@ const STATUS = {
 function FileTreeBody() {
   const [current, setCurrent] = useState("packages/client/src/retry.ts");
   return (
-    <NavListFrame className="h-full">
+    <div className="h-full">
       <FileTree
         aria-label="Files"
         paths={PATHS}
@@ -176,7 +175,7 @@ function FileTreeBody() {
           />
         )}
       </FileTree>
-    </NavListFrame>
+    </div>
   );
 }
 
@@ -346,7 +345,7 @@ const CHANNELS: Record<string, { name: string; detail: string }> = {
 function ReorderBody() {
   const [items, setItems] = useState(Object.keys(CHANNELS));
   return (
-    <List purpose="collection">
+    <List variant="collection">
       <Reorder
         items={items}
         onMove={(move) => setItems((xs) => moveItem(xs, move))}
@@ -428,7 +427,7 @@ const QUOTED =
 function Quotable() {
   const region = useSelectionRegion("alice");
   return (
-    <Pane purpose="document" asChild>
+    <Pane variant="document" asChild>
       <p ref={region} className="text-ui">
         {QUOTED}
       </p>

@@ -61,8 +61,6 @@ describe("PreviewCard", () => {
     expect(classes(picture)).toContain(
       "[:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
     );
-    // Under raymond the focus rectangle goes round the name instead.
-    expect(classes(link)).toContain("raymond:focus-visible:focus-ring");
   });
 
   it("takes another heading level and a router's link through asChild", () => {

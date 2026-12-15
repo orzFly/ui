@@ -4,8 +4,7 @@
 // The classes come from `buttonVariants` or, for every part no export hands over, from @orz/ui's
 // source through `virtual:orz-ui-source`, which fails the build when it cannot find one. The
 // readers here know the few utilities those classes use; a shape they do not know throws. A
-// class that names a style token (`h-control`) reads the token's value in theme.css, which
-// is the default style's.
+// class that names a style token (`h-control`) reads the token's value in theme.css.
 
 import source from "virtual:orz-ui-source";
 import { buttonVariants } from "@orz/ui/components/button";

@@ -109,7 +109,7 @@ each puts it in the avatar. A PDF gets the message under the row.
 - Pass `onReject`, and say what the field takes in the `Field`'s `error`: "Choose a PNG, JPEG or
   WebP image." A file the app turns away after reading it, too large or not an image after all, is
   reported the same way, saying what happened (see [Principles](/guidelines/principles/#say-what-happened)).
-- A viewer or an editor that opens the file dropped on it is a `FileDrop` with `purpose="pane"`, put
+- A viewer or an editor that opens the file dropped on it is a `FileDrop` with `variant="pane"`, put
   on the region with `asChild`; the [Binary inspector](/demos/binary-inspector/) takes a file
   dropped anywhere on its window.
 
@@ -174,7 +174,7 @@ async function saveAndOpen() {
 
 Settings that apply as they change (Switches, see [Choosing a control](/guidelines/patterns/choosing-a-control/))
 have nothing unsaved, so a settings page of Switches needs no guard and no Save button. Each is a
-`Field` with `purpose="setting"`: the label on the leading edge, the control on the trailing one,
+`Field` with `variant="setting"`: the label on the leading edge, the control on the trailing one,
 and the row's spacing and the separators between rows left to the list around it.
 
 ## On each platform

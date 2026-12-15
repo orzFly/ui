@@ -3,11 +3,10 @@ import { describe, expect, it } from "vitest";
 import { Checkbox, SelectSlot } from "../src/components/checkbox.tsx";
 
 // SelectSlot fades its box out with `opacity-0` until it is wanted. The box's
-// own looks set its opacity too, under a variant: `disabled:opacity-50`, and
-// raymond's `disabled:opacity-100`, which adds the style's attribute. Either
-// outranks a bare `opacity-0` on the same element, which would draw a disabled
-// box over the icon, half faded or whole, while it should be hidden. Two
-// elements' opacities multiply instead, whichever rule wins on each.
+// own look sets its opacity too, under a variant: `disabled:opacity-50`, which
+// outranks a bare `opacity-0` on the same element and would draw a disabled
+// box over the icon, half faded, while it should be hidden. Two elements'
+// opacities multiply instead, whichever rule wins on each.
 
 const STATES = [
   { name: "idle", revealed: false, checked: false },

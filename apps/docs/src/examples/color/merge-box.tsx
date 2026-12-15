@@ -29,7 +29,7 @@ export function MergeBox() {
         </p>
       </CardContent>
       <CardContent>
-        <List purpose="collection">
+        <List variant="collection">
           <ul>
             {CI_RUN.jobs.map((job) => (
               <ListItem key={job.id} asChild>

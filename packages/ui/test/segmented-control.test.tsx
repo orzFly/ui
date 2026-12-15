@@ -46,97 +46,85 @@ const track = () => {
 };
 
 describe("SegmentedControl's size", () => {
-  describe.each(["default", "raymond"] as const)("under %s", (style) => {
-    it.each(["xs", "sm", "default"] as const)(
-      "on a %s bar is as tall as the commands beside it, in their type",
-      async (size) => {
-        render(<Bar size={size} />);
-        await settle();
-        const command = box(screen.getByRole("button", { name: "New" }), style);
-        const own = box(track(), style);
-        expect(own.height).toBe(command.height);
-        for (const segment of document.querySelectorAll(
-          "[data-slot=segmented-control-item]",
-        )) {
-          expect(box(segment, style).type).toBe(command.type);
-          // More, and the track would grow past the commands' height.
-          expect(needs(segment, style)).toBeLessThanOrEqual(
-            (own.height ?? 0) - 2 * own.padding,
-          );
-        }
-        // With no track drawn, a segment is the commands' height itself.
-        if (style === "raymond") expect(own.padding).toBe(0);
-      },
-    );
+  it.each(["xs", "sm", "default"] as const)(
+    "on a %s bar is as tall as the commands beside it, in their type",
+    async (size) => {
+      render(<Bar size={size} />);
+      await settle();
+      const command = box(screen.getByRole("button", { name: "New" }));
+      const own = box(track());
+      expect(own.height).toBe(command.height);
+      for (const segment of document.querySelectorAll(
+        "[data-slot=segmented-control-item]",
+      )) {
+        expect(box(segment).type).toBe(command.type);
+        // More, and the track would grow past the commands' height.
+        expect(needs(segment)).toBeLessThanOrEqual(
+          (own.height ?? 0) - 2 * own.padding,
+        );
+      }
+    },
+  );
 
-    it.each(["xs", "sm", "default"] as const)(
-      "off a toolbar at %s is as tall as a button of that size beside it, a segment's words inside it",
-      (size) => {
-        render(
-          <div>
-            <SegmentedControl
-              aria-label="State"
-              defaultValue="open"
-              size={size}
-            >
-              <SegmentedControlItem value="open">Open</SegmentedControlItem>
-            </SegmentedControl>
-            <Button size={size}>New</Button>
-          </div>,
-        );
-        const own = box(track(), style);
-        const segment = screen.getByRole("button", { name: "Open" });
-        expect(own.height).toBe(
-          box(screen.getByRole("button", { name: "New" }), style).height,
-        );
-        // No track: each segment is a key of its own, edge and all.
-        expect(own.padding).toBe(0);
-        expect(box(segment, style).type).toBe("text-ui-sm");
-        expect(needs(segment, style)).toBeLessThanOrEqual(
-          (own.height ?? 0) - (style === "default" ? 2 : 0),
-        );
-      },
-    );
-
-    // A menu's header over a list that runs out of room is such a column.
-    it.each(["xs", "sm", "default"] as const)(
-      "at %s keeps its height where a column runs short of room",
-      (size) => {
-        render(
+  it.each(["xs", "sm", "default"] as const)(
+    "off a toolbar at %s is as tall as a button of that size beside it, a segment's words inside it",
+    (size) => {
+      render(
+        <div>
           <SegmentedControl aria-label="State" defaultValue="open" size={size}>
             <SegmentedControlItem value="open">Open</SegmentedControlItem>
-          </SegmentedControl>,
-        );
-        const height = track()
-          .className.split(/\s+/)
-          .find((name) => /^h-control/.test(name));
-        expect(height).toBeDefined();
-        expect(track().className.split(/\s+/)).toContain(`min-${height}`);
-      },
-    );
+          </SegmentedControl>
+          <Button size={size}>New</Button>
+        </div>,
+      );
+      const own = box(track());
+      const segment = screen.getByRole("button", { name: "Open" });
+      expect(own.height).toBe(
+        box(screen.getByRole("button", { name: "New" })).height,
+      );
+      // No track: each segment is a key of its own, edge and all.
+      expect(own.padding).toBe(0);
+      expect(box(segment).type).toBe("text-ui-sm");
+      expect(needs(segment)).toBeLessThanOrEqual((own.height ?? 0) - 2);
+    },
+  );
 
-    it("off a toolbar with no size is a control's height", () => {
+  // A menu's header over a list that runs out of room is such a column.
+  it.each(["xs", "sm", "default"] as const)(
+    "at %s keeps its height where a column runs short of room",
+    (size) => {
       render(
-        <SegmentedControl aria-label="State" defaultValue="open">
+        <SegmentedControl aria-label="State" defaultValue="open" size={size}>
           <SegmentedControlItem value="open">Open</SegmentedControlItem>
         </SegmentedControl>,
       );
-      expect(box(track(), style).height).toBe(token(style, "spacing-control"));
-    });
+      const height = track()
+        .className.split(/\s+/)
+        .find((name) => /^h-control/.test(name));
+      expect(height).toBeDefined();
+      expect(track().className.split(/\s+/)).toContain(`min-${height}`);
+    },
+  );
 
-    it("in a toolbar takes the size it is given over the bar's", async () => {
-      render(
-        <Toolbar aria-label="Issues" size="xs">
-          <SegmentedControl aria-label="State" defaultValue="open" size="sm">
-            <SegmentedControlItem value="open">Open</SegmentedControlItem>
-          </SegmentedControl>
-        </Toolbar>,
-      );
-      await settle();
-      expect(box(track(), style).height).toBe(
-        token(style, "spacing-control-sm"),
-      );
-    });
+  it("off a toolbar with no size is a control's height", () => {
+    render(
+      <SegmentedControl aria-label="State" defaultValue="open">
+        <SegmentedControlItem value="open">Open</SegmentedControlItem>
+      </SegmentedControl>,
+    );
+    expect(box(track()).height).toBe(token("spacing-control"));
+  });
+
+  it("in a toolbar takes the size it is given over the bar's", async () => {
+    render(
+      <Toolbar aria-label="Issues" size="xs">
+        <SegmentedControl aria-label="State" defaultValue="open" size="sm">
+          <SegmentedControlItem value="open">Open</SegmentedControlItem>
+        </SegmentedControl>
+      </Toolbar>,
+    );
+    await settle();
+    expect(box(track()).height).toBe(token("spacing-control-sm"));
   });
 
   it.each(["xs", "sm", "default"] as const)(
@@ -155,7 +143,7 @@ describe("SegmentedControl's size", () => {
         "[data-slot=segmented-control-items]",
       );
       if (!held) throw new Error("no segments held");
-      expect(box(held, "default").height).toBe(box(command, "default").height);
+      expect(box(held).height).toBe(box(command).height);
     },
   );
 });

@@ -59,7 +59,7 @@ const meta = {
   title: "ui-codemirror/CodeEditor",
   component: CodeEditor,
   decorators: [withWidth("max-w-xl")],
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: {
     ariaLabel: "Notes",
     placeholder: "Write something…",
@@ -71,7 +71,7 @@ const meta = {
     keymap: { control: false },
     extensions: { control: false },
     onView: { control: false },
-    purpose: { control: "inline-radio", options: ["field", "document"] },
+    variant: { control: "inline-radio", options: ["field", "document"] },
   },
 } satisfies Meta<typeof CodeEditor>;
 
@@ -82,11 +82,11 @@ export const Playground: Story = {};
 
 /**
  * The file a pane exists to edit, filling it with no frame of its own: the pane around it draws
- * the edges. Under Raymond it is a sunken well, as Notepad's page is, and shows the caret alone.
+ * the edges.
  */
 export const Document: Story = {
   args: {
-    purpose: "document",
+    variant: "document",
     ariaLabel: "deploy.json",
     language: jsonSupport,
     lineNumbers: true,
@@ -100,7 +100,7 @@ export const Document: Story = {
   decorators: [
     (Story) => (
       <Frame asChild>
-        <Pane purpose="panel" className="flex h-48 flex-col">
+        <Pane variant="panel" className="flex h-48 flex-col">
           <Story />
         </Pane>
       </Frame>
@@ -109,7 +109,7 @@ export const Document: Story = {
   parameters: {
     docs: {
       source: {
-        code: `<CodeEditor purpose="document" ariaLabel="deploy.json" language={jsonSupport} lineNumbers initialValue={json} className="min-h-0 flex-1" />`,
+        code: `<CodeEditor variant="document" ariaLabel="deploy.json" language={jsonSupport} lineNumbers initialValue={json} className="min-h-0 flex-1" />`,
         language: "tsx",
       },
     },

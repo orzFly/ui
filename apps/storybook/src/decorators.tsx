@@ -1,6 +1,5 @@
 import { OwnStore } from "@orz/fixtures/themes.tsx";
 import { Button } from "@orz/ui/components/button";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import type { ThemeStore, ThemeStoreOptions } from "@orz/ui/theme";
 import { type ContentRenderer, ContentRenderers } from "@orz/ui-content";
 import {
@@ -53,13 +52,6 @@ export function withScroller(height: number): Decorator {
     </div>
   );
 }
-
-/** The frame an app's pane of places or files sits in, which raymond draws as a well. */
-export const withNavListFrame: Decorator = (Story) => (
-  <NavListFrame>
-    <Story />
-  </NavListFrame>
-);
 
 /**
  * The viewer's pane height, which a frame renderer fills: the viewer sets it,

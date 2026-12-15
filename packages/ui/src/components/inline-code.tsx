@@ -13,11 +13,9 @@ function InlineCode({ className, ...props }: React.ComponentProps<"code">) {
       // The chip is the ink laid thin over the ground, so it steps a card, a
       // tint and a selected row alike and keeps their hue; the words are the
       // line's own colour with a little ink, so what the theme holds to
-      // 4.5:1 on the ground still holds on the chip. Under raymond the
-      // fixed-width face alone, as a help topic sets code, with no chip
-      // around it and the line's own words.
+      // 4.5:1 on the ground still holds on the chip.
       className={cn(
-        "rounded-[min(var(--radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink raymond:bg-transparent raymond:px-0 raymond:text-inherit",
+        "rounded-[min(var(--radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink",
         className,
       )}
       {...props}

@@ -14,7 +14,6 @@ import {
   FileTree,
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Select,
@@ -155,13 +154,13 @@ export function ConfigEditor() {
   };
 
   return (
-    <Pane purpose="app" className="flex h-full overflow-hidden">
+    <Pane variant="app" className="flex h-full overflow-hidden">
       <Pane
-        purpose="sidebar"
+        variant="sidebar"
         edge="end"
         className="hidden w-64 shrink-0 flex-col md:flex"
       >
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Config" className="min-h-0 flex-1 overflow-y-auto">
             <FileTree
               aria-label="Files"
@@ -186,14 +185,14 @@ export function ConfigEditor() {
               }}
             </FileTree>
           </nav>
-        </NavListFrame>
+        </div>
       </Pane>
-      <Pane purpose="panel" asChild>
+      <Pane variant="panel" asChild>
         <section
           aria-labelledby="config-file-title"
           className="flex min-h-0 min-w-0 flex-1 flex-col"
         >
-          <Pane purpose="toolbar" edge="bottom" asChild>
+          <Pane variant="toolbar" edge="bottom" asChild>
             <header className="flex shrink-0 items-center gap-3 px-3 py-2 md:px-4">
               {/* The tree folds into a Select on a phone, where a column would take the editor's room. */}
               <Select value={name} onValueChange={open}>
@@ -265,11 +264,11 @@ export function ConfigEditor() {
             onView={(next) => {
               view.current = next;
             }}
-            purpose="document"
+            variant="document"
             lineNumbers
             className="min-h-0 flex-1"
           />
-          <Pane purpose="statusbar" asChild>
+          <Pane variant="statusbar" asChild>
             <footer
               id={PROBLEM_ID}
               className="flex min-h-9 shrink-0 items-center px-3 md:px-4"
@@ -280,7 +279,7 @@ export function ConfigEditor() {
                   Valid JSON · {draft.split("\n").length} lines
                 </span>
               ) : (
-                // Stretched rather than min-h-9, so a style that tightens the bar brings it in too.
+                // Stretched rather than min-h-9, so the bar's own height carries it.
                 <button
                   type="button"
                   onClick={showProblem}
@@ -315,7 +314,7 @@ export function ConfigEditor() {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <Pane purpose="document">
+            <Pane variant="document">
               <CodeDiffBlock filename={name} before={before} after={draft} />
             </Pane>
           </DialogBody>

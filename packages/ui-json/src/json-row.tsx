@@ -88,7 +88,7 @@ function Highlight({ text, needle }: { text: string; needle: string }) {
   return <>{parts}</>;
 }
 
-/** A row's height, from the style's dense row; the touch row is `Tree`'s. */
+/** A row's height, the dense row; the touch row is `Tree`'s. */
 export const ROW_HEIGHT_CLASS = "h-row-dense touch:h-touch";
 
 /** The left edge of a row's content at `depth`: 6px, then 12px a level. */
@@ -109,12 +109,11 @@ export const indentOf = (depth: number) =>
 // border is wider than 1px. The layers share the tree's stacking context,
 // which is why rows are placed by `top` rather than a transform, and they
 // sit above every row's own background, so a hovered neighbour cannot cover
-// the contour; text sits above the fills. Under raymond the highlight,
-// white on navy, with no frame.
+// the contour; text sits above the fills.
 const EDGE =
   "before:absolute before:z-1 before:border before:border-primary before:content-['']";
 const FILL =
-  "after:absolute after:z-2 after:border after:border-transparent after:bg-accent after:bg-clip-padding after:content-[''] raymond:after:bg-primary";
+  "after:absolute after:z-2 after:border after:border-transparent after:bg-accent after:bg-clip-padding after:content-['']";
 /**
  * A value's piece: its element, and the ⋯'s room after the row's content, which the selection's
  * ⋯ stands in.
@@ -175,15 +174,9 @@ const BLOCK_PIECE = cn(
 );
 /** Text and controls, above the fills. */
 const ABOVE = "relative z-3";
-// What the selection covers is lettered in the highlight's text under
-// raymond, every token colour included. A rule over the state that named
-// every token (`data-in-selection:**:`) would restyle everything under any
-// element that toggles the state, so the state sets --json-in-selection, and
-// one rule under a container query on it colours the tokens, at the weight the
-// old rule had (`&&&`). A row's parts read its hover and the view's focus by
-// their slots, never `group-…:`, whose `.part:is(… *)` restyled the same way.
-const SELECTED_TEXT =
-  "raymond:data-in-selection:text-primary-foreground raymond:data-in-selection:[--json-in-selection:1] [@container_style(--json-in-selection:1)]:[:is(&&&_*)]:text-primary-foreground";
+// A row's parts read its hover and the view's focus by their slots, never
+// `group-…:`, whose `.part:is(… *)` restyled everything under any element
+// whose state changed.
 /** The keyboard's row, ringed above the selection's fills. */
 const FOCUS_RING =
   "after:pointer-events-none after:absolute after:inset-0 after:z-4 after:content-[''] [:where([data-slot=json-view-tree]):focus-visible_&]:after:focus-ring-inset";
@@ -344,7 +337,7 @@ const MenuButton = memo(function MenuButton({
 });
 
 const SELECTION_BUTTON = cn(
-  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-field raymond:bg-primary raymond:text-primary-foreground",
+  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-field",
   HELD,
   ON_LAST_LINE,
 );
@@ -640,7 +633,7 @@ const RowContent = memo(function RowContent({
             className={cn(
               "relative flex-none text-primary",
               wrap && cn("max-w-1/2 break-all whitespace-pre-wrap", LINE_BAND),
-              keySelected && cn(KEY_PIECE, "-mx-0.5 px-0.5", SELECTED_TEXT),
+              keySelected && cn(KEY_PIECE, "-mx-0.5 px-0.5"),
             )}
           >
             <span className={ABOVE}>
@@ -676,7 +669,7 @@ const RowContent = memo(function RowContent({
         className={cn(
           "relative flex min-w-0 flex-1 self-stretch pr-1.5",
           wrap ? cn("items-start", PIECE_BAND) : "items-center",
-          valueSelected && cn(PIECE, joinsNext && JOINS_NEXT, SELECTED_TEXT),
+          valueSelected && cn(PIECE, joinsNext && JOINS_NEXT),
         )}
       >
         <span
@@ -802,7 +795,6 @@ function JsonRowViewImpl({
             content,
             "pr-1.5",
             inBlock && cn(BLOCK_PIECE, joinsNext && JOINS_NEXT),
-            SELECTED_TEXT,
           )}
           style={reachStyle}
         >
@@ -819,13 +811,12 @@ function JsonRowViewImpl({
   const rowClass = cn(
     ROW_BASE,
     layout,
-    !inBlock && "can-hover:hover:bg-muted/70 raymond:hover:bg-transparent",
+    !inBlock && "can-hover:hover:bg-muted/70",
     focused && FOCUS_RING,
   );
   const blockClass = cn(
     content,
     inBlock && cn(BLOCK_PIECE, joinsNext && JOINS_NEXT),
-    SELECTED_TEXT,
   );
   const ownMenu = (name: string) =>
     reach ? (
@@ -845,7 +836,7 @@ function JsonRowViewImpl({
         className={cn(
           SLOT,
           HELD,
-          "bg-background invisible [@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:visible can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible raymond:can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-background",
+          "bg-background invisible [@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:visible can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible",
           wrap ? cn("self-end", ON_LAST_LINE) : "self-center",
           showMenu && "visible",
         )}

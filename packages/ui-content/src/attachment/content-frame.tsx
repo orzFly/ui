@@ -11,24 +11,10 @@ import * as React from "react";
 
 /**
  * The edge around a block in a document: a `Frame`, whose lid is its `ContentHeader` and whose
- * foot is its cut bar; the content runs edge to edge between them. Under raymond a sunken well in
- * the window colour, handed down as the ground; a block with a ground of its own, such as a
- * terminal's, sets it under `raymond:` too, or the well's colour wins.
+ * foot is its cut bar; the content runs edge to edge between them.
  */
-export function ContentFrame({
-  className,
-  ...props
-}: React.ComponentProps<"div">) {
-  return (
-    <Frame
-      data-slot="content-frame"
-      {...props}
-      className={cn(
-        "raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken raymond:ring-0 raymond:[--background:var(--window)]",
-        className,
-      )}
-    />
-  );
+export function ContentFrame(props: React.ComponentProps<"div">) {
+  return <Frame data-slot="content-frame" {...props} />;
 }
 
 export type ContentHeaderProps = {
@@ -59,7 +45,7 @@ export type ContentHeaderProps = {
   /**
    * The block's commands, as toolbar parts themselves (`ToolbarButton`, `ToolbarItem`, a
    * renderer's title-bar outlet), wrapped in nothing: short of room they go into the header's ⋯.
-   * They take the header's colour for its controls, under every style.
+   * They take the header's colour for its controls.
    */
   children?: React.ReactNode;
   className?: string;
@@ -87,13 +73,7 @@ export function ContentHeader({
       data-slot="content-header"
       aria-labelledby={named ? nameId : undefined}
       aria-label={named ? undefined : label}
-      // Under raymond a band of the face along the top of the well. A ghost
-      // button takes the colour it sits in until hovered: muted on the band,
-      // the text colour on raymond's face.
-      className={cn(
-        "raymond:border-b-0 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-none",
-        className,
-      )}
+      className={className}
     >
       {/* With no words to cut, the item is as wide as its marker, which the
           bar then counts, and the room after it is a spacer's: a flexible

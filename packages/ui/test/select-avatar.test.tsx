@@ -13,7 +13,7 @@ import {
 // its border and bevel, so the trigger draws the avatar its chosen item shows
 // at the line's height, as QueryBox's lead does. happy-dom compiles no
 // Tailwind, so this holds the classes: they reach the avatar however deep the
-// item put it, and under raymond give it the style's small size.
+// item put it.
 
 describe("SelectTrigger", () => {
   for (const size of ["sm", "default"] as const) {
@@ -38,10 +38,7 @@ describe("SelectTrigger", () => {
       const sizes = [...trigger.classList].filter((name) =>
         name.includes("data-[slot=avatar]"),
       );
-      expect(sizes).toEqual([
-        "**:data-[slot=avatar]:size-4.5",
-        "raymond:**:data-[slot=avatar]:size-4",
-      ]);
+      expect(sizes).toEqual(["**:data-[slot=avatar]:size-4.5"]);
     });
   }
 });

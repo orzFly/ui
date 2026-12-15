@@ -1,17 +1,14 @@
 import {
   builtinThemes,
-  DEFAULT_STYLE,
   groundOf,
   resolvePalette,
   schemesOf,
-  stylesOf,
   type Tokens,
   variantsOf,
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
 import {
   contrast,
-  hexOklab,
   type Lab,
   lab,
   lch,
@@ -36,25 +33,21 @@ const NON_TEXT = 3;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
 
-// Every palette of a theme the default style draws, under every variant it
-// offers; raymond draws a button as a push button on its face, which none of
-// these looks reach. One that paints a side exactly as an earlier one does
-// is listed once, under the earlier name.
-const PALETTES = builtinThemes
-  .filter((theme) => stylesOf(theme).includes(DEFAULT_STYLE))
-  .flatMap((theme) =>
-    schemesOf(theme).flatMap((scheme) => {
-      const seen = new Set<string>();
-      return variantsOf(theme).flatMap(({ id }) => {
-        // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-        const { tokens } = resolvePalette(theme, scheme, id)!;
-        const key = JSON.stringify(tokens);
-        if (seen.has(key)) return [];
-        seen.add(key);
-        return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
-      });
-    }),
-  );
+// Every palette of a theme, under every variant it offers. One that paints a
+// side exactly as an earlier one does is listed once, under the earlier name.
+const PALETTES = builtinThemes.flatMap((theme) =>
+  schemesOf(theme).flatMap((scheme) => {
+    const seen = new Set<string>();
+    return variantsOf(theme).flatMap(({ id }) => {
+      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+      const { tokens } = resolvePalette(theme, scheme, id)!;
+      const key = JSON.stringify(tokens);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
+    });
+  }),
+);
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */
 function scalars(scheme: string) {
@@ -216,11 +209,6 @@ describe("intent and tint looks", () => {
         "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]",
       );
     }
-    expect(FRAME).toContain(
-      "raymond:bg-[linear-gradient(to_right,var(--intent),color-mix(in_oklab,var(--intent),#fff_10%)_60%,color-mix(in_oklab,var(--intent),#fff_20%))]",
-    );
-    expect(FRAME).toContain("raymond:text-intent-reversed");
-    expect(CARD).toContain("raymond:**:data-[slot=card-title]:text-(--intent)");
   });
 
   it("hold a tint's words to AA at rest, under the pointer, held and chosen", () => {
@@ -284,22 +272,6 @@ describe("intent and tint looks", () => {
   });
 });
 
-// The palettes raymond draws, where a frame's lid in an intent is a caption
-// and a card's legend is written in the status colour.
-const RAYMOND_PALETTES = builtinThemes
-  .filter((theme) => stylesOf(theme).includes("raymond"))
-  .flatMap((theme) =>
-    schemesOf(theme).flatMap((scheme) =>
-      variantsOf(theme).map(({ id }) => {
-        // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-        const { tokens } = resolvePalette(theme, scheme, id)!;
-        return { name: `${theme.id} ${scheme} ${id}`, scheme, tokens };
-      }),
-    ),
-  );
-
-const WHITE = hexOklab("#ffffff");
-
 describe("frame and card intents", () => {
   it("hold the words on a lid, a header and a foot, and on what they hold, to AA", () => {
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
@@ -323,35 +295,5 @@ describe("frame and card intents", () => {
       }),
     );
     expect(failures("surface", rows, AA)).toEqual([]);
-  });
-
-  // The caption runs from the colour, lightening all the way, to the colour
-  // mixed with 20% white, so its words hold wherever a narrow lid runs them
-  // to: at 40%, a window's caption's light end, they fell to 3:1.
-  it("hold a raymond caption's words to AA from its start to its end", () => {
-    expect(RAYMOND_PALETTES.length).toBeGreaterThan(0);
-    const rows = RAYMOND_PALETTES.flatMap(({ name, scheme, tokens }) =>
-      STATUSES.flatMap((status) => {
-        const look = looks(tokens, scheme, tokens[status]);
-        return [
-          ["start", look.colour],
-          ["end", mix(look.colour, WHITE, 0.8)],
-        ].map(([where, under]) => ({
-          name: `${name} ${status} ${where}`,
-          ratio: contrast(look.reversed, under as Lab),
-        }));
-      }),
-    );
-    expect(failures("caption", rows, AA)).toEqual([]);
-  });
-
-  it("hold a raymond legend in a status colour to AA on the card", () => {
-    const rows = RAYMOND_PALETTES.flatMap(({ name, tokens }) =>
-      STATUSES.map((status) => ({
-        name: `${name} ${status}`,
-        ratio: contrast(oklab(tokens[status]), oklab(tokens.card)),
-      })),
-    );
-    expect(failures("legend", rows, AA)).toEqual([]);
   });
 });

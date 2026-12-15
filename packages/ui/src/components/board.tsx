@@ -615,7 +615,7 @@ class Engine {
 
   /**
    * Slides the cards the open place moved from where they were laid out before (`first`) to
-   * where they are now. Under reduced motion and raymond the class that eases it is off, and
+   * where they are now. Under reduced motion the class that eases it is off, and
    * they are there at once.
    */
   slide() {
@@ -1067,7 +1067,7 @@ class Engine {
       drag.settling = true;
       // The place's dashed edge fades as the copy fills it, or it would show through the card's.
       this.root?.setAttribute("data-settling", "");
-      // Under reduced motion and raymond the duration stays and the eased properties go.
+      // Under reduced motion the duration stays and the eased properties go.
       const { transitionDuration, transitionProperty } =
         getComputedStyle(ghost);
       const slides =
@@ -1596,10 +1596,10 @@ function timeLeft(animation: Animation) {
 // out. The copy floats as a menu does; it glides into place only once it is let go, and into a
 // folded column fades as it goes. Its count fades as the cards it stood for land.
 const GHOST =
-  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none raymond:data-settling:transition-none";
+  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none";
 
 const GHOST_COUNT =
-  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out [:where([data-slot=board-ghost])[data-settling]_&]:opacity-0 motion-reduce:transition-none raymond:rounded-none raymond:shadow-none raymond:transition-none";
+  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised transition-opacity duration-150 ease-out [:where([data-slot=board-ghost])[data-settling]_&]:opacity-0 motion-reduce:transition-none";
 
 /** What a board's parts draw from: its drag's state, and the props it last rendered with. */
 interface BoardShared {
@@ -1846,7 +1846,7 @@ function Board({
         // the cards inherit changes under a drag (the engine captures the pointer instead), as a
         // change there restyles every element of every card.
         className={cn(
-          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2 raymond:gap-2",
+          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2",
           className,
         )}
         onPointerDownCapture={
@@ -1958,21 +1958,18 @@ function BoardColumn({
 
 // Folded, the lane is a strip 40px wide at every width, its button's hit area stretched over
 // it. A strip a drag would drop into takes a ring inside its edge: the primary's, as what may be
-// done; under raymond inside the sunken bevel, which stays. A colour runs a band 3px tall along
-// the top and is mixed into the lane's ground, the whole lane's or, with the board's tint
-// `header`, the header's alone; a strip takes it whole either way, a step more of it under a
-// drag, and the ring in the colour, the theme's at its hue. The shares are LANE_TINT's and
-// LANE_TARGET's (@orz/themes), written out as Tailwind needs them; a test holds them alike.
-// Under raymond the ground is the window, the band takes the window text's edge a tag's swatch
-// has, and the ring stays the highlight: the style's tag colours are Windows' own, yellow among
-// them. Under a drag a column takes `cursor: auto`, the value it inherits where the app sets
-// none around the board: its style stays as it was, and the board's grab cursor reaches no
-// further (see Board). Out of a drag, it inherits whatever the app sets.
+// done. A colour runs a band 3px tall along the top and is mixed into the lane's ground, the
+// whole lane's or, with the board's tint `header`, the header's alone; a strip takes it whole
+// either way, a step more of it under a drag, and the ring in the colour, the theme's at its
+// hue. The shares are LANE_TINT's and LANE_TARGET's (@orz/themes), written out as Tailwind
+// needs them; a test holds them alike. Under a drag a column takes `cursor: auto`, the value it
+// inherits where the app sets none around the board: its style stays as it was, and the
+// board's grab cursor reaches no further (see Board). Out of a drag, it inherits whatever the
+// app sets.
 const COLUMN = [
-  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))] raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:data-folded:data-target:shadow-[var(--shadow-sunken),inset_0_0_0_4px_var(--primary)]",
-  "[--board-lane:var(--ground)] [--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%] raymond:[--board-lane:var(--window)]",
-  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--board-lane))]",
-  "raymond:data-color:border-t-5 raymond:data-color:[border-image:linear-gradient(var(--foreground)_1px,var(--board-column-color)_1px_4px,var(--foreground)_4px)_5_0_0/5px_0_0]",
+  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
+  "[--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%]",
+  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--ground))]",
 ];
 
 /**
@@ -2046,11 +2043,9 @@ function BoardColumnFold() {
 
 // Open, it stands 6px in from the lane's edge. Where the pointer can hover it shows under the
 // pointer on the header or with the focus, which are written under can-hover: as the class that
-// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way. On
-// touch under raymond it is a pixel taller than the room a band leaves the header, and gives the
-// pixel back rather than push the cards down.
+// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way.
 const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 raymond:group-data-color/board-column:touch:-my-px can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none raymond:transition-none";
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none";
 // Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
 // not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
 // translate would shrink the ::before to the button under the pointer and send the click that
@@ -2059,19 +2054,18 @@ const FOLD_SHUT =
   "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none [:where([data-slot=board])[data-dragging]_&]:pointer-events-none";
 
 // Its text starts where a card's does: the lane's padding, the card's edge and its own. A lane's
-// band takes its height out of the header's, under every pointer, so the cards stay where they
-// were: 3px, and under raymond 5px with its edge.
+// band takes its 3px out of the header's height, under every pointer, so the cards stay where
+// they were.
 const HEADER =
-  "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(--spacing(11)-3px)] group-data-color/board-column:pt-px group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)] raymond:group-data-color/board-column:min-h-[calc(--spacing(11)-5px)] raymond:group-data-color/board-column:pt-0 raymond:group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-5px)]";
-// With the board's tint `header`, the lane's colour is the header's alone; under raymond the
-// header stands inside the well's 2px bevel, its text where it was.
+  "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(--spacing(11)-3px)] group-data-color/board-column:pt-px group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)]";
+// With the board's tint `header`, the lane's colour is the header's alone.
 const HEADER_TINT =
-  "group-data-[tint=header]/board-column:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--board-lane))] raymond:group-data-[tint=header]/board-column:mx-0.5 raymond:group-data-[tint=header]/board-column:mt-0.5 raymond:group-data-[tint=header]/board-column:pr-2.5 raymond:group-data-[tint=header]/board-column:pl-[calc(--spacing(5)-1px)] raymond:group-data-color/board-column:group-data-[tint=header]/board-column:min-h-[calc(--spacing(11)-7px)] raymond:group-data-color/board-column:group-data-[tint=header]/board-column:touch:min-h-[calc(var(--spacing-touch)-7px)]";
+  "group-data-[tint=header]/board-column:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))]";
 // Down the strip, Han upright and Latin on its side; nothing an app hangs past the header's
 // edge, a dot before the title say, leaves the strip. Its button stands 6px from the strip's
 // top, a band's included.
 const HEADER_FOLDED =
-  "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0 group-data-color/board-column:pt-[3px] raymond:group-data-color/board-column:pt-px";
+  "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0 group-data-color/board-column:pt-[3px]";
 
 /**
  * The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions; at
@@ -2221,7 +2215,7 @@ function BoardPlaceholder({
       data-slot="board-placeholder"
       style={{ ...style, height }}
       className={cn(
-        "shrink-0 cursor-grabbing rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none raymond:rounded-none raymond:border-foreground raymond:border-dotted raymond:transition-none",
+        "shrink-0 cursor-grabbing rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none",
         className,
       )}
       {...props}
@@ -2434,10 +2428,9 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // as a menu does; let go, it eases back to the card's own look as it glides into place, its tick
 // too should the app clear it on the drop, and the other cards of a stack fade in where they
 // land in the same time. An app that shows the move late starts their fade late, and it runs on
-// past the drop's end, which the opacity among a card's own transitions lets it. Under raymond a
-// card is a raised face, and a ticked one the highlight, as a picked icon in Explorer.
+// past the drop's end, which the opacity among a card's own transitions lets it.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised raymond:transition-none raymond:hover:shadow-raised raymond:data-current:outline-1 raymond:data-current:outline-dotted raymond:data-current:-outline-offset-4 raymond:data-current:outline-foreground raymond:data-selected:ring-0 raymond:data-selected:bg-primary raymond:data-selected:text-primary-foreground raymond:data-selected:[--foreground:var(--primary-foreground)] raymond:data-selected:[--muted-foreground:var(--primary-foreground)] raymond:data-shifting:transition-none raymond:data-held:scale-100 raymond:data-held:shadow-raised raymond:data-lifted:transition-none raymond:data-landing:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
@@ -2555,14 +2548,13 @@ function BoardCardSelect({
     <span
       data-slot="board-card-select"
       data-sweep-start=""
-      // On touch the box keeps below it the room its hit area reaches past it (a 16px box, 13px
-      // under raymond), so a control on the line under it, a card's ⋯, stands the touch spacing
-      // apart. None above: the box stays on the title's first line, and the link it overlaps
+      // On touch the box keeps below it the room its hit area reaches past its 16px, so a
+      // control on the line under it, a card's ⋯, stands the touch spacing apart. None above: the box stays on the title's first line, and the link it overlaps
       // there covers the whole card. A drag's copy stands out of the board, under no hover: the
       // board marks it hovered and its holder selecting. Let go, its box goes as the copy
       // glides, where the card it lands as shows none, and shows the tick the card will.
       className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none raymond:touch:mb-[calc((var(--spacing-touch)-0.8125rem)/2)]",
+        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out",
         className,
       )}
     >
@@ -2571,9 +2563,9 @@ function BoardCardSelect({
   );
 }
 
-// With an icon the box leads a line of the card's content, a 16px cell under raymond too, where
-// the 13px box stands centred: on touch the cell keeps the room its hit area reaches past it
-// above and below, so the line it leads is the touch spacing tall, the box centred in it.
+// With an icon the box leads a line of the card's content, in a 16px cell: on touch the cell
+// keeps the room its hit area reaches past it above and below, so the line it leads is the
+// touch spacing tall, the box centred in it.
 const SELECT_SLOT =
   "relative z-1 inline-grid size-4 shrink-0 place-items-center *:[grid-area:1/1] touch:my-[calc((var(--spacing-touch)-1rem)/2)]";
 
@@ -2582,9 +2574,9 @@ const SELECT_SLOT =
 // across each other as that box fades, the copy's in its glide. The box fades on a span of its
 // own, as in a `SelectSlot`, so a disabled box's own opacity cannot draw it over the icon.
 const SELECT_ICON =
-  "inline-grid place-items-center transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-0 [:where([data-slot=board-card])[data-hovered]_&]:opacity-0 [:where([data-slot=board])[data-selecting]_&]:opacity-0 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-0 [:where([data-slot=board-card][data-selected=true])_&]:opacity-0 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none";
+  "inline-grid place-items-center transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-0 [:where([data-slot=board-card])[data-hovered]_&]:opacity-0 [:where([data-slot=board])[data-selecting]_&]:opacity-0 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-0 [:where([data-slot=board-card][data-selected=true])_&]:opacity-0 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out";
 const SELECT_BOX =
-  "inline-grid place-items-center opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out raymond:transition-none";
+  "inline-grid place-items-center opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out";
 
 /**
  * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag

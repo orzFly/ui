@@ -1,5 +1,4 @@
 import { contrast, painted, rgbOf } from "./rgb.ts";
-import { DEFAULT_STYLE } from "./styles.ts";
 import { TAG_COLORS, tagFill } from "./tag.ts";
 import type { ColorScheme, TokenName, Tokens } from "./types.ts";
 
@@ -22,12 +21,6 @@ export interface ContrastCheck {
   floor: number;
   /** Each pair as [drawn, what it is drawn on]. */
   pairs: readonly (readonly [TokenName, ContrastSurface])[];
-  /**
-   * The styles whose drawing makes these pairs: a palette is held to the
-   * check when its theme belongs to one of them. Absent, every style draws
-   * them.
-   */
-  styles?: readonly string[];
 }
 
 /** WCAG AA for normal-size text (SC 1.4.3). */
@@ -38,20 +31,17 @@ const NON_TEXT = 3;
 /**
  * The pairs the built-in themes are held to. Secondary and status text sits on
  * the page, on muted (an inactive tab) and in popovers (a destructive menu
- * item); selected text on its fill; a field's edge on the surfaces a field
- * sits on; a focus ring, drawn 2px off the control, on what lies behind it,
- * never the control's own fill. Under the default style a file tree's row
- * keeps its status colour, or an ignored file's muted one, on the accent of a
- * hovered or current row, and on a sidebar and its accent.
- * The state cues are each style's own. The default style marks a highlighted
- * or selected row by a tick in its accent-foreground text on its accent fill,
- * in a menu, on the page or in a sidebar, a list box's picked row by a primary
- * bar on the page or a card, or on the accent of the row under the pointer,
- * and the current tab by a primary edge on the page; raymond fills the item with primary, which must stand out from the surface and
- * carry its primary-foreground text. A chart's series sits on the page; a marker badge's text,
- * drawn in primary, on the marker fill. The default style draws a tag's name in its colour on its own
- * fill, that colour mixed into the page; raymond draws the colour as a swatch beside the page's
- * text, which no pair here measures.
+ * item), and a file tree's row keeps its status colour, or an ignored file's
+ * muted one, on the accent of a hovered or current row, and on a sidebar and
+ * its accent; selected text sits on its fill; a field's edge on the surfaces a
+ * field sits on; a focus ring, drawn 2px off the control, on what lies behind
+ * it, never the control's own fill. A highlighted or selected row is marked by
+ * a tick in its accent-foreground text on its accent fill, in a menu, on the
+ * page or in a sidebar, a list box's picked row by a primary bar on the page
+ * or a card, or on the accent of the row under the pointer, and the current
+ * tab by a primary edge on the page. A chart's series sits on the page; a
+ * marker badge's text, drawn in primary, on the marker fill; a tag's name, in
+ * its colour, on its own fill, that colour mixed into the page.
  */
 export const CONTRAST_CHECKS: readonly ContrastCheck[] = [
   {
@@ -75,33 +65,22 @@ export const CONTRAST_CHECKS: readonly ContrastCheck[] = [
             [status, "popover"],
           ] as const,
       ),
+      ...(
+        ["destructive", "success", "warning", "muted-foreground"] as const
+      ).flatMap(
+        (status) =>
+          [
+            [status, "accent"],
+            [status, "sidebar"],
+            [status, "sidebar-accent"],
+          ] as const,
+      ),
     ],
-  },
-  {
-    id: "text",
-    floor: TEXT,
-    styles: [DEFAULT_STYLE],
-    pairs: (
-      ["destructive", "success", "warning", "muted-foreground"] as const
-    ).flatMap(
-      (status) =>
-        [
-          [status, "accent"],
-          [status, "sidebar"],
-          [status, "sidebar-accent"],
-        ] as const,
-    ),
   },
   {
     id: "selection",
     floor: TEXT,
     pairs: [["selection-foreground", "selection"]],
-  },
-  {
-    id: "text",
-    floor: TEXT,
-    styles: ["raymond"],
-    pairs: [["sidebar-primary-foreground", "sidebar-primary"]],
   },
   {
     id: "field",
@@ -126,23 +105,12 @@ export const CONTRAST_CHECKS: readonly ContrastCheck[] = [
   {
     id: "state",
     floor: NON_TEXT,
-    styles: [DEFAULT_STYLE],
     pairs: [
       ["accent-foreground", "accent"],
       ["sidebar-accent-foreground", "sidebar-accent"],
       ["primary", "background"],
       ["primary", "card"],
       ["primary", "accent"],
-    ],
-  },
-  {
-    id: "state",
-    floor: NON_TEXT,
-    styles: ["raymond"],
-    pairs: [
-      ["primary", "background"],
-      ["primary", "popover"],
-      ["sidebar-primary", "sidebar"],
     ],
   },
   {
@@ -160,7 +128,6 @@ export const CONTRAST_CHECKS: readonly ContrastCheck[] = [
   {
     id: "tag",
     floor: TEXT,
-    styles: [DEFAULT_STYLE],
     pairs: TAG_COLORS.map((color) => [`tag-${color}`, "tag-fill"] as const),
   },
 ];
@@ -174,20 +141,14 @@ export interface ContrastRow {
 }
 
 /**
- * Every pair of `CONTRAST_CHECKS` that the palette's styles draw, measured in
- * its tokens; `styles` is its theme's (`stylesOf`). `scheme` picks the share
- * of a tag's colour in its fill.
+ * Every pair of `CONTRAST_CHECKS`, measured in the palette's tokens. `scheme`
+ * picks the share of a tag's colour in its fill.
  */
 export function contrastRows(
   tokens: Tokens,
-  styles: readonly string[],
   scheme: ColorScheme,
 ): ContrastRow[] {
-  return CONTRAST_CHECKS.filter(
-    (check) =>
-      check.styles === undefined ||
-      check.styles.some((style) => styles.includes(style)),
-  ).flatMap(({ id, floor, pairs }) =>
+  return CONTRAST_CHECKS.flatMap(({ id, floor, pairs }) =>
     pairs.map(([foreground, surface]) => {
       const under = rgbOf(
         surface === "tag-fill"

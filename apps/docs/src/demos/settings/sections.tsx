@@ -115,7 +115,7 @@ function Group({ title, children }: { title?: string; children: ReactNode }) {
       <div>
         {Children.toArray(children).map((child, index) => (
           <Fragment key={isValidElement(child) ? child.key : index}>
-            {index > 0 && <Separator purpose="row" />}
+            {index > 0 && <Separator />}
             {child}
           </Fragment>
         ))}
@@ -140,7 +140,7 @@ function EditorPreview({ prefs }: { prefs: Preferences }) {
         Preview
       </figcaption>
       <Frame inset asChild>
-        <Pane purpose="document">
+        <Pane variant="document">
           <pre
             className={cn(
               "p-3 font-mono leading-[1.6] [tab-size:4]",
@@ -174,14 +174,14 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
   return (
     <div className="grid gap-4">
       <Group>
-        <Field purpose="setting" label="Wrap long lines" className="py-3">
+        <Field variant="setting" label="Wrap long lines" className="py-3">
           <Switch
             id="settings-wrap"
             checked={prefs.wrap}
             onCheckedChange={(wrap) => onChange({ wrap })}
           />
         </Field>
-        <Field purpose="setting" label="Show line numbers" className="py-3">
+        <Field variant="setting" label="Show line numbers" className="py-3">
           <Switch
             id="settings-line-numbers"
             checked={prefs.lineNumbers}
@@ -189,7 +189,7 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
           />
         </Field>
         <Field
-          purpose="setting"
+          variant="setting"
           label="Format on save"
           info="Tidies indentation and trailing spaces each time a file is saved."
           className="py-3"
@@ -200,7 +200,7 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
             onCheckedChange={(formatOnSave) => onChange({ formatOnSave })}
           />
         </Field>
-        <Field purpose="setting" label="Font size" className="py-3">
+        <Field variant="setting" label="Font size" className="py-3">
           {(control) => (
             <div className="flex items-center gap-2">
               <NumberInput
@@ -221,7 +221,7 @@ export function EditorSection({ prefs, onChange }: PreferenceProps) {
             </div>
           )}
         </Field>
-        <Field purpose="setting" label="New files open as" className="py-3">
+        <Field variant="setting" label="New files open as" className="py-3">
           <Select
             value={prefs.language}
             onValueChange={(language) => onChange({ language })}
@@ -315,7 +315,7 @@ export function NotificationsSection({ prefs, onChange }: PreferenceProps) {
             const id = `settings-${channel}`;
             return (
               <Fragment key={channel}>
-                {index > 0 && <Separator purpose="row" />}
+                {index > 0 && <Separator />}
                 <ReorderItem
                   id={channel}
                   name={CHANNELS[channel]}
@@ -343,7 +343,7 @@ export function NotificationsSection({ prefs, onChange }: PreferenceProps) {
       </Group>
       <Group>
         <Field
-          purpose="setting"
+          variant="setting"
           label="Weekly summary"
           info="A Monday email of what changed last week, sent even when notifications are off."
           className="py-3"
@@ -372,7 +372,7 @@ function ThemeRows() {
     <>
       <Group>
         <Field
-          purpose="setting"
+          variant="setting"
           label="Theme"
           info="Shared with the menu in this site's top bar: a pick repaints the whole page."
           className="py-3"
@@ -400,7 +400,7 @@ function ThemeRows() {
           )}
         </Field>
         <Field
-          purpose="setting"
+          variant="setting"
           label="Terminal theme"
           info="For logs and recordings, such as a pull request's test output."
           className="py-3"
@@ -429,7 +429,7 @@ function ThemeRows() {
         </Field>
       </Group>
       <Group>
-        <Field purpose="setting" label="Custom themes" className="py-3">
+        <Field variant="setting" label="Custom themes" className="py-3">
           <Button
             id="settings-custom-themes"
             variant="outline"
@@ -646,7 +646,7 @@ export function TokensSection({
           command line.
         </p>
       ) : (
-        <List purpose="collection" asChild>
+        <List variant="collection" asChild>
           <ul>
             {tokens.map((token) => (
               <ListItem key={token.id} asChild>

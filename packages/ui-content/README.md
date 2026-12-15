@@ -644,10 +644,9 @@ after the name, through `ContentTitleBar`, for controls of its own and the text 
 footer lends one after the file's type and size,
 through `ContentStatusBar`, for what the renderer reports, kept whole while the type is cut. A body
 whose root carries `data-content-flush` (a tree, a log, a hex dump, code, a PDF or HTML frame)
-fills the dialog to its sides and up to the title bar, over a rule to the footer, and under raymond
-is a sunken well inside the window's frame; it never scrolls, the view does, and the height it hands
-down leaves the rule or the well's bevel out. Opening, the dialog takes the focus itself rather than
-give it to a search the renderer put in the title bar.
+fills the dialog to its sides and up to the title bar, over a rule to the footer; it never scrolls,
+the view does, and the height it hands down leaves the rule out. Opening, the dialog takes the
+focus itself rather than give it to a search the renderer put in the title bar.
 `AttachmentViewer` is the same dialog on its own, for an app that holds `{ items, index } | null`
 itself and has nothing below a provider to open it, and takes the same `imageLook` props.
 

@@ -14,7 +14,7 @@ export function RevokeToken() {
   const [open, setOpen] = useState(false);
   return (
     <div className="grid">
-      <List purpose="collection">
+      <List variant="collection">
         {tokens.length > 0 ? (
           <ul>
             {tokens.map((token) => (

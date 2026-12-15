@@ -165,7 +165,7 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
   /**
    * Writes the box's two widths, its padding and border added: every link
    * laid out, and the least before the current one folds. Written on every
-   * measure, as a style that changes the padding may change nothing else.
+   * measure, as a change to the padding alone may change nothing else.
    */
   private size(row: HTMLElement, layout: TabNavLayout) {
     const style = getComputedStyle(row);

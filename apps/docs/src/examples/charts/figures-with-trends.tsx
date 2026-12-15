@@ -13,7 +13,7 @@ export function FiguresWithTrends() {
   return (
     <Card>
       <CardContent>
-        <DescriptionList purpose="figures">
+        <DescriptionList variant="figures">
           <DescriptionItem term="Sign-ins, last 14 days">
             <span className="inline-flex items-center gap-2">
               {total(signInDays.map((day) => day.signIns))}

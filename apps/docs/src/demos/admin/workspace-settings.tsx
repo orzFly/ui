@@ -133,7 +133,7 @@ function General({
             }
           />
         </div>
-        <Separator purpose="row" />
+        <Separator />
         <div className="flex items-center justify-between gap-4">
           <Label htmlFor={`${id}-two-step`}>Require two-step sign-in</Label>
           <Switch

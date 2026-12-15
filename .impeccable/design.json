@@ -647,7 +647,7 @@
       {
         "name": "translate-press",
         "value": "0px",
-        "purpose": "A held button sinks into its own box and keeps its place; a style whose buttons shift sets it."
+        "purpose": "A held button sinks into its own box and keeps its place."
       }
     ],
     "breakpoints": [
@@ -690,7 +690,7 @@
       "name": "Segmented Control",
       "kind": "custom",
       "refersTo": "segment-chosen",
-      "description": "Joined grey keys with no track; the chosen one held down with its own edge stepped and no hover. In a button's sizes, as tall as a button of its size in every style.",
+      "description": "Joined grey keys with no track; the chosen one held down with its own edge stepped and no hover. In a button's sizes, as tall as a button of its size.",
       "html": "<div class=\"ds-seg\"><button class=\"ds-seg-item\" aria-pressed=\"true\">Hex</button><button class=\"ds-seg-item\" aria-pressed=\"false\">Text</button><button class=\"ds-seg-item\" aria-pressed=\"false\">Both</button></div>",
       "css": ".ds-seg { display: inline-grid; grid-auto-flow: column; height: 28px; } .ds-seg-item { position: relative; padding: 0 10px; border: 1px solid var(--input, #8a8a83); border-radius: 0; background: oklch(from var(--card, #fff) calc(l - 0.04) c h); color: var(--foreground, #161615); font: 400 12px/18px 'Atkinson Hyperlegible Next UI', 'Noto Sans Variable', system-ui, sans-serif; box-shadow: inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent), inset 0 -1px 0 color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 16%, transparent); cursor: pointer; } .ds-seg-item:not(:first-child) { margin-inline-start: -1px; } .ds-seg-item:first-child { border-radius: 2px 0 0 2px; } .ds-seg-item:last-child { border-radius: 0 2px 2px 0; } .ds-seg-item[aria-pressed=false]:hover { background: oklch(from var(--card, #fff) calc(l - 0.07) c h); } .ds-seg-item[aria-pressed=true] { z-index: 1; background: oklch(from var(--card, #fff) calc(l - 0.15) c h); border-color: oklch(from var(--input, #8a8a83) calc(l - 0.22) c h); box-shadow: inset 0 1px 2px color-mix(in oklab, color-mix(in oklab, var(--background, #f4f4f2) 25%, #000) 28%, transparent); } .ds-seg-item:focus-visible { z-index: 2; outline: 2px solid var(--ring, #3c3c39); outline-offset: 2px; }"
     },
@@ -801,7 +801,7 @@
   ],
   "narrative": {
     "northStar": "The Module Mosaic",
-    "overview": "The default style tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls; the window's own, under a viewport's frame, is the frame's. Under raymond they are the classic bars.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px; that room outranks the style. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide and any travel a style adds.",
+    "overview": "@orz/ui tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls; the window's own, under a viewport's frame, is the frame's.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
       "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
@@ -830,7 +830,7 @@
       },
       {
         "name": "The Held Floors Rule",
-        "body": "Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill under the default style); field edges, focus rings, state cues and chart series 3:1. A syntax theme drawn for a palette holds every colour to 4.5:1 on the page, a card and a popover too, and on a changed line's tint where it names its diff colours: the library's own light palettes draw pierre-light's rules, each colour darkened with its hue kept until it holds, where pierre-light's own fell to under 3:1.",
+        "body": "Every built-in palette passes the contrast checks in `packages/themes/src/contrast.ts`: text pairs 4.5:1 (primary-foreground on primary, primary on the page, quiet ink on the page and the quiet fill, status on the page and popover, a marker badge's count on its fill, a tag's name on its own fill); field edges, focus rings, state cues and chart series 3:1. A syntax theme drawn for a palette holds every colour to 4.5:1 on the page, a card and a popover too, and on a changed line's tint where it names its diff colours: the library's own light palettes draw pierre-light's rules, each colour darkened with its hue kept until it holds, where pierre-light's own fell to under 3:1.",
         "section": "colors"
       },
       {
@@ -845,7 +845,7 @@
       },
       {
         "name": "The Two Scales Rule",
-        "body": "What a tool lays out takes the UI scale and what is read as running text the prose scale, never Tailwind's own steps (`text-sm`, `text-lg`), which no style redraws. A part that stands in both takes the scale of where it stands: a `LinkCard` the prose scale at its default size and the UI scale at `size=\"sm\"`, a `Table` the prose scale as `purpose=\"prose\"`.",
+        "body": "What a tool lays out takes the UI scale and what is read as running text the prose scale, never Tailwind's own steps (`text-sm`, `text-lg`), which stand outside both. A part that stands in both takes the scale of where it stands: a `LinkCard` the prose scale at its default size and the UI scale at `size=\"sm\"`, a `Table` the prose scale as `variant=\"prose\"`.",
         "section": "typography"
       },
       {
@@ -865,7 +865,7 @@
       },
       {
         "name": "The Frame Rule",
-        "body": "The frame round a viewport is the window's, not a layer: no module stands on it and nothing is sunk to it. It draws over the page (`z-index` 39) as the spread of a rounded box's shadow, one box with no seam at any scale, under the banner (40) and anything overlaid (50), and over a modal page and its scrim (38), which scroll under its rounded corners as the page does; a title held at the top of a page (30) slides under them too. A change of theme fades its colour over 200ms, at once under reduced motion and raymond.",
+        "body": "The frame round a viewport is the window's, not a layer: no module stands on it and nothing is sunk to it. It draws over the page (`z-index` 39) as the spread of a rounded box's shadow, one box with no seam at any scale, under the banner (40) and anything overlaid (50), and over a modal page and its scrim (38), which scroll under its rounded corners as the page does; a title held at the top of a page (30) slides under them too. A change of theme fades its colour over 200ms, at once under reduced motion.",
         "section": "elevation"
       },
       {
@@ -881,7 +881,7 @@
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",
-      "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer, whatever the style; draw nothing larger for it.",
+      "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer; draw nothing larger for it.",
       "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.",
       "**Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset."
     ],
@@ -896,7 +896,7 @@
       "**Don't** let a block's name download it: **Download** is a command of its own.",
       "**Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.",
       "**Don't** set UI text below 11px.",
-      "**Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale, which a style redraws.",
+      "**Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale.",
       "**Don't** mark selection or highlight with a fill alone.",
       "**Don't** say a state with a tag colour: a red tag is not an error, and a status has its own colours and words."
     ]

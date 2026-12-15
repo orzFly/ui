@@ -35,10 +35,7 @@ export interface TreeRow<T> {
   /** Open on screen: while filtering, whether any child is shown, whatever the reader opened. */
   expanded: boolean;
   last: boolean;
-  /**
-   * One entry per ancestor, root first: whether that ancestor has a visible sibling after it,
-   * which is where a connector line runs on down past this row.
-   */
+  /** One entry per ancestor, root first: whether that ancestor has a visible sibling after it. */
   continues: readonly boolean[];
   parentId: string | undefined;
   /** `filter` matches this node; false with no filter. */

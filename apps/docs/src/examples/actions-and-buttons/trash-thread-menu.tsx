@@ -32,7 +32,7 @@ export function TrashThreadMenu() {
   return (
     <TooltipProvider>
       <div className="grid gap-3">
-        <Pane purpose="toolbar" className="flex items-center gap-0.5 px-1.5">
+        <Pane variant="toolbar" className="flex items-center gap-0.5 px-1.5">
           <Tooltip>
             <TooltipTrigger asChild>
               <ToolbarButton aria-label="Move to Inbox">

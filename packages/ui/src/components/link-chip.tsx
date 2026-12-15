@@ -98,8 +98,8 @@ export const RICH_CHIP_WRAP = "inline whitespace-nowrap box-decoration-clone";
 /**
  * `-0.125em` sinks the 1em glyph until its middle sits about 0.375em above
  * the baseline, half a capital's height, near where RICH_CHIP_ICON puts it on
- * a one-line chip; it stays inside the line at body, heading and raymond's UI
- * sizes alike. The gap is a margin, as on RICH_CHIP_ICON.
+ * a one-line chip; it stays inside the line at body, heading and UI sizes
+ * alike. The gap is a margin, as on RICH_CHIP_ICON.
  */
 export const RICH_CHIP_WRAP_ICON =
   "inline size-[1em] align-[-0.125em] me-[0.24em]";

@@ -21,7 +21,7 @@ const meta = {
   component: DescriptionList,
   subcomponents: { DescriptionItem },
   parameters: { guidelines: "/guidelines/foundations/surfaces/" },
-  args: { purpose: "facts" },
+  args: { variant: "facts" },
   decorators: [withWidth("max-w-sm")],
   render: (args) => (
     <DescriptionList {...args}>
@@ -44,7 +44,7 @@ export const Playground: Story = {};
 
 /** What each key does, its keys at the far end. */
 export const Keys: Story = {
-  args: { purpose: "keys" },
+  args: { variant: "keys" },
   render: (args) => (
     <DescriptionList {...args}>
       <DescriptionItem term="Search">
@@ -65,7 +65,7 @@ export const Keys: Story = {
 
 /** Numbers read at a glance, each large under its term, side by side. */
 export const Figures: Story = {
-  args: { purpose: "figures" },
+  args: { variant: "figures" },
   render: (args) => (
     <DescriptionList {...args}>
       <DescriptionItem term="Open">38</DescriptionItem>

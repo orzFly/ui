@@ -84,7 +84,7 @@ export function ShortcutsDialog({
             The keys the release console answers to
           </DialogDescription>
         </DialogHeader>
-        <DescriptionList purpose="keys">
+        <DescriptionList variant="keys">
           {Object.values(KEYS).map(({ key, label }) => (
             <DescriptionItem key={key} term={label}>
               <Kbd>{printed(key)}</Kbd>

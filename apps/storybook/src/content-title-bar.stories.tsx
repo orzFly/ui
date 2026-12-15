@@ -233,7 +233,7 @@ export function FilePanel({ source }: { source: FileSource }) {
       <ContentStatusBar source={source} slot={status}>
         <Content source={source} placement="document" />
       </ContentStatusBar>
-      <Pane purpose="statusbar">
+      <Pane variant="statusbar">
         <ContentTitleBarOutlet slot={status} />
       </Pane>
     </ContentFrame>
@@ -330,7 +330,7 @@ export const ContentStatusBar: Story = {
           </ContentStatusBarView>
         </div>
         <Pane
-          purpose="statusbar"
+          variant="statusbar"
           className="flex items-center border-t px-3 py-1.5 text-ui-sm text-muted-foreground"
         >
           <ContentTitleBarOutlet slot={status} />

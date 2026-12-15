@@ -6,19 +6,11 @@
 @layer components {
   /* The chart's own SVG, which recharts renders and the arrow keys read on:
      a rule rather than a class, as recharts gives it none of ours. It takes
-     the focus ring from the keyboard alone. Under raymond, while the keys
-     read a bucket, the dotted focus rectangle is drawn about that bucket's
-     column instead, as Windows 2000 draws a list box's on its focused item
-     and not on the box. */
+     the focus ring from the keyboard alone. */
   [data-slot="chart-plot"] .recharts-surface {
     outline: none;
     &:focus-visible {
       @apply focus-ring;
-    }
-    &[data-reading="keys"]:focus-visible {
-      @variant raymond {
-        outline: none;
-      }
     }
   }
 }

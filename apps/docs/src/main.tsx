@@ -3,7 +3,7 @@ import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
 import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { App } from "./app.tsx";
-import { SITE_STYLES, THEME_STORAGE_KEY } from "./head.ts";
+import { THEME_STORAGE_KEY } from "./head.ts";
 import { loadPage } from "./pages.ts";
 import { storybookRedirect } from "./redirect.ts";
 import { BASE, Router } from "./router.tsx";
@@ -20,7 +20,6 @@ if (redirect) {
     storageKey: THEME_STORAGE_KEY,
     themes: builtinThemes,
     terminalThemes: builtinThemes,
-    styles: SITE_STYLES,
   });
   const route = routeFromPathname(location.pathname, BASE);
   // Hydration has to render what the server rendered, so the page's chunk

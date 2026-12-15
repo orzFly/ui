@@ -12,10 +12,7 @@ declare global {
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const DRACULA: ThemePref = { ui: { theme: "dracula", mode: "dark" } };
-const RAYMOND: ThemePref = {
-  ui: { theme: "windows-standard", mode: "light" },
-  style: "raymond",
-};
+const KABUSHIKI: ThemePref = { ui: { theme: "kabushiki", mode: "light" } };
 
 let unmount = () => {};
 afterEach(() => unmount());
@@ -53,11 +50,10 @@ describe("OwnTheme", () => {
     expect(html.className).toBe(before.className);
   });
 
-  it("follows a new pick, its style included", async () => {
+  it("follows a new pick", async () => {
     const render = await draw(DRACULA);
-    await act(async () => render(RAYMOND));
-    expect(own()?.dataset.style).toBe("raymond");
-    expect(own()?.dataset.theme).toBe("windows-standard");
+    await act(async () => render(KABUSHIKI));
+    expect(own()?.dataset.theme).toBe("kabushiki");
     expect(own()?.classList.contains("dark")).toBe(false);
   });
 
