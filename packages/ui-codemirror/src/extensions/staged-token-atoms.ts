@@ -1024,6 +1024,68 @@ function wholeTokenFilter(knows: (key: string) => boolean): Extension {
 }
 
 /**
+ * A selection a command sets without stepping over atomic ranges keeps no end
+ * inside a unit. Home is one: it stops past a line's leading space, which is
+ * the space before a chip the line starts with. A caret goes to the unit's
+ * nearer end, so Home, pressed again, stays at the line's start; one end of
+ * a selection goes to the end that takes the whole unit in. A selection with
+ * both ends in one unit, a search match in a token's text, is left alone.
+ */
+const caretOutOfUnits = EditorState.transactionFilter.of(
+  (tr): Transaction | TransactionSpec => {
+    if (tr.docChanged || tr.selection === undefined) return tr;
+    if (tr.effects.some((e) => e.is(expandChip))) return tr;
+    const state = tr.startState;
+    const expanded = state.field(expandedField, false) ?? null;
+    const units = (state.field(rangesField, false) ?? []).filter(
+      (u) => !inSegment(u, expanded),
+    );
+    if (units.length === 0) return tr;
+    const around = (pos: number) =>
+      units.find((u) => u.unitFrom < pos && pos < u.unitTo);
+    let moved = false;
+    const ranges = tr.selection.ranges.map((range) => {
+      const atAnchor = around(range.anchor);
+      const atHead = around(range.head);
+      if (atAnchor === undefined && atHead === undefined) return range;
+      if (range.empty && atHead !== undefined) {
+        moved = true;
+        const { unitFrom, unitTo } = atHead;
+        return EditorSelection.cursor(
+          range.head - unitFrom <= unitTo - range.head ? unitFrom : unitTo,
+        );
+      }
+      if (atAnchor === atHead) return range;
+      moved = true;
+      const forward = range.head > range.anchor;
+      const anchor =
+        atAnchor === undefined
+          ? range.anchor
+          : forward
+            ? atAnchor.unitFrom
+            : atAnchor.unitTo;
+      const head =
+        atHead === undefined
+          ? range.head
+          : forward
+            ? atHead.unitTo
+            : atHead.unitFrom;
+      return EditorSelection.range(anchor, head);
+    });
+    if (!moved) return tr;
+    return {
+      selection: EditorSelection.create(ranges, tr.selection.mainIndex),
+      effects: tr.effects,
+      annotations: KEPT_ANNOTATIONS.flatMap((type) => {
+        const value = tr.annotation(type);
+        return value === undefined ? [] : [type.of(value)];
+      }),
+      scrollIntoView: tr.scrollIntoView,
+    };
+  },
+);
+
+/**
  * Redraw every chip in `view` on the next microtask: the staging's files
  * changed without the text (an upload's status, a `clear`). Queued, as it may
  * be called in the middle of an update.
@@ -1037,8 +1099,9 @@ export function refreshStagedTokens(view: EditorView): void {
  * side of it, drawn as a chip: an image's thumbnail, another file's icon,
  * and the link text, which a pasted screenshot under the name the editor gave
  * it goes without. The caret cannot stop inside a unit (arrow keys, clicks
- * and Backspace/Delete all skip atomic ranges), and a filter keeps whole the
- * edits that skip nothing. A unit's spaces show where the sent text keeps
+ * and Backspace/Delete all skip atomic ranges, and a filter moves out what
+ * Home and the other commands that skip nothing leave there), and a filter
+ * keeps whole the edits that skip nothing. A unit's spaces show where the sent text keeps
  * them, both drawn with the chip, so the browser's own caret, and what an
  * input method composes at it, never rests between a space and its chip. A
  * line may break before a chip, never between it and the space after it.
@@ -1080,5 +1143,6 @@ export function stagedTokenAtoms(
       },
     }),
     wholeTokenFilter(knows),
+    caretOutOfUnits,
   ];
 }

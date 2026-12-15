@@ -284,6 +284,47 @@ describe("a staged-file token is one unit with its spaces", () => {
   });
 });
 
+describe("a selection a command leaves inside a unit", () => {
+  // The line `first`, then one a chip starts: its space before the chip is
+  // the line's leading whitespace, which Home stops past.
+  const doc = `first\n ${TOKEN} after`;
+  const lineFrom = 6;
+  const unitTo = lineFrom + 1 + TOKEN.length + 1;
+
+  it("leaves Home at the line's start", () => {
+    const { root, cm } = mount(doc, doc.length);
+    cmPressKey(root, "Home");
+    expect(cm.state.selection.main.head).toBe(lineFrom);
+  });
+
+  it("takes the whole chip into Shift-Home's selection", () => {
+    const { root, cm } = mount(doc, unitTo);
+    cmPressKey(root, "Home", { shiftKey: true });
+    expect(cm.state.selection.main).toMatchObject({
+      anchor: unitTo,
+      head: lineFrom,
+    });
+  });
+
+  it("sends a caret put inside to the unit's nearer end", () => {
+    const { cm } = mount(doc, 0);
+    cm.dispatch({ selection: { anchor: lineFrom + 2 } });
+    expect(cm.state.selection.main.head).toBe(lineFrom);
+    cm.dispatch({ selection: { anchor: unitTo - 2 } });
+    expect(cm.state.selection.main.head).toBe(unitTo);
+  });
+
+  it("leaves a selection with both ends in one token, as a search match", () => {
+    const { cm } = mount(doc, 0);
+    const png = doc.indexOf("png");
+    cm.dispatch({ selection: { anchor: png, head: png + 3 } });
+    expect(cm.state.selection.main).toMatchObject({
+      anchor: png,
+      head: png + 3,
+    });
+  });
+});
+
 describe("the browser's own caret beside a chip", () => {
   /** Every DOM place on line `index` a `Selection` can put a caret. */
   function places(cm: EditorView, index = 0): Array<[Node, number]> {
