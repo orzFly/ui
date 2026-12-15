@@ -46,9 +46,6 @@ function PreviewCardPicture({
         // The link's own pseudo-element takes the pointer over the whole card, so the card's hover
         // is the link's; the picture lifts as a link card does, and the focus ring goes round it.
         "[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:-translate-y-px [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:shadow-surface-hover motion-reduce:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:translate-y-0 [:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
-        // Under raymond the wall is Explorer's thumbnails view: each picture in a 1px shadow edge,
-        // no corner or shadow, and nothing lifts; the focus rectangle goes round the name.
-        "raymond:rounded-none raymond:border-(--3d-shadow) raymond:shadow-none raymond:transition-none raymond:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:translate-y-0 raymond:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:shadow-none raymond:[:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:outline-none",
         className,
       )}
       {...props}
@@ -66,10 +63,7 @@ function PreviewCardTitle({
   return (
     <Comp
       data-slot="preview-card-title"
-      className={cn(
-        "min-w-0 font-medium text-foreground text-ui raymond:font-normal",
-        className,
-      )}
+      className={cn("min-w-0 font-medium text-foreground text-ui", className)}
       {...props}
     />
   );
@@ -89,7 +83,7 @@ function PreviewCardLink({
     <Comp
       data-slot="preview-card-link"
       className={cn(
-        "outline-none after:absolute after:inset-0 after:content-[''] [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:underline raymond:focus-visible:focus-ring",
+        "outline-none after:absolute after:inset-0 after:content-[''] [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:underline",
         className,
       )}
       {...props}
@@ -105,10 +99,7 @@ function PreviewCardLabel({
   return (
     <span
       data-slot="preview-card-label"
-      className={cn(
-        "text-muted-foreground text-ui-sm raymond:text-foreground",
-        className,
-      )}
+      className={cn("text-muted-foreground text-ui-sm", className)}
       {...props}
     />
   );
@@ -123,7 +114,7 @@ function PreviewCardDescription({
     <p
       data-slot="preview-card-description"
       className={cn(
-        "basis-full text-pretty text-muted-foreground text-ui-sm raymond:text-foreground",
+        "basis-full text-pretty text-muted-foreground text-ui-sm",
         className,
       )}
       {...props}

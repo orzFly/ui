@@ -3,11 +3,11 @@ import { join, relative } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // Every package draws shape, type and depth from the style tokens in
-// theme.css, so a style can redraw it by reassigning them. This holds the
+// theme.css, so a change there redraws every part alike. This holds the
 // sources to that: a literal radius, control height, shadow, text size or
-// font family is a part no style can reach. Under touch a part keeps its
-// style's size, and only the touch tokens size what a finger needs: a
-// number there draws it larger.
+// font family is a part the tokens cannot reach. Under touch a part keeps its
+// own size, and only the touch tokens size what a finger needs: a number
+// there draws it larger.
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
 // class, which node:fs refuses as a file URL.
@@ -76,7 +76,7 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     file: "ui-content/src/attachment/media-player.tsx",
     utility: "shadow-md",
     reason:
-      "the play disc sits on a frame of the video, which no style draws and which may be as light as the disc",
+      "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",
   },
   {
     file: "ui-content/src/attachment/compare-canvas.tsx",
@@ -351,14 +351,10 @@ function scanSource(path: string): Finding[] {
   for (const { text } of literals(source)) {
     for (const token of text.split(/\s+/).filter(Boolean)) {
       const { variants, utility } = split(token);
-      // The finger is every style's, raymond's too.
       if (variants.includes("touch")) {
         const problem = touchSizeProblem(utility);
         if (problem) found.push({ file, utility: token, problem });
       }
-      // A style's own variant is that style's drawing, as its stylesheet
-      // under styles/ is: no other style reaches it, so it needs no token.
-      if (variants.includes("raymond")) continue;
       const problem = classProblem(utility);
       if (problem) found.push({ file, utility, problem });
     }
@@ -408,32 +404,9 @@ function declarationProblem(property: string, value: string): string | null {
   }
 }
 
-/** `css` with every `@variant <name> { … }` block cut out, nested rules and all. */
-function withoutVariant(css: string, name: string): string {
-  const head = new RegExp(`@variant\\s+${name}\\s*\\{`, "g");
-  let out = "";
-  let from = 0;
-  for (let match = head.exec(css); match; match = head.exec(css)) {
-    let end = match.index + match[0].length;
-    for (let open = 1; open > 0; end++) {
-      if (css[end] === "{") open++;
-      if (css[end] === "}") open--;
-    }
-    out += css.slice(from, match.index);
-    from = end;
-    head.lastIndex = end;
-  }
-  return out + css.slice(from);
-}
-
 function scanStylesheet(path: string): Finding[] {
   const file = relative(PACKAGES, path);
-  // A `@variant raymond` block is that style's own drawing, as a raymond: class is: no other
-  // style reaches it, so it needs no token.
-  const css = withoutVariant(
-    readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, ""),
-    "raymond",
-  );
+  const css = readFileSync(path, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const found: Finding[] = [];
   for (const match of css.matchAll(/([\w-]+):\s*([^;{}]+);/g)) {
     const [, property = "", value = ""] = match;

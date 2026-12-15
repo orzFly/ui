@@ -163,8 +163,7 @@ function Field({
     <div
       data-slot="field"
       data-purpose="form"
-      // Under raymond the label sits close over its box, as a dialog's do.
-      className={cn("grid gap-2 raymond:gap-1", className)}
+      className={cn("grid gap-2", className)}
     >
       {head}
       {rendered}
@@ -182,11 +181,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="field-description"
-      // Under raymond in the window text, as a dialog's own lines are.
-      className={cn(
-        "text-ui text-muted-foreground raymond:text-foreground",
-        className,
-      )}
+      className={cn("text-ui text-muted-foreground", className)}
       {...props}
     />
   );

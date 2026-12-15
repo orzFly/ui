@@ -80,8 +80,7 @@ const SHADE_CLASS: Record<number, string> = {
   80: "bg-[color-mix(in_oklab,var(--series)_80%,var(--chart-surface))]",
   100: "bg-(--series)",
 };
-const EMPTY_CELL =
-  "border border-border raymond:border-(--3d-shadow) forced-color-adjust-none";
+const EMPTY_CELL = "border border-border forced-color-adjust-none";
 
 const at = (date: string) => `${date}T00:00:00Z`;
 
@@ -259,15 +258,13 @@ export function CalendarHeatmap({
       aria-busy={loading || undefined}
       {...props}
       className={cn(
-        "relative grid gap-2 text-ui-xs [--chart-surface:var(--background)] raymond:[--chart-surface:var(--window)]",
+        "relative grid gap-2 text-ui-xs [--chart-surface:var(--background)]",
         loading && drawn && "opacity-50",
         className,
       )}
       style={{ "--series": fill, ...style } as React.CSSProperties}
     >
-      {/* The well is a frame around the scroller, never the scroller: a scroller paints its
-          content over its own inset shadow. */}
-      <div className="raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken">
+      <div>
         {/* Reversed, a scroller starts at its end: the latest weeks show first, with no script. */}
         {/* The image the keys read on, and the box its focus ring goes around: the grid in it
             may be wider than what shows, and its weekdays' column would cover a ring inside. */}
@@ -279,7 +276,7 @@ export function CalendarHeatmap({
           aria-labelledby={labelledBy}
           aria-describedby={liveId}
           data-reading={via ?? undefined}
-          className="flex flex-row-reverse overflow-x-auto outline-none focus-visible:focus-ring raymond:data-[reading=keys]:focus-visible:outline-none"
+          className="flex flex-row-reverse overflow-x-auto outline-none focus-visible:focus-ring"
           // As wide as the weekdays and a whole number of the narrowest weeks: scrolled to its
           // end, the earliest week in sight starts clear of the weekdays, where a week cut by
           // them would show a sliver beside their names.
@@ -323,7 +320,7 @@ export function CalendarHeatmap({
                 </DelayedSkeleton>
               ) : (
                 empty !== undefined && (
-                  <div className="absolute inset-0 grid place-items-center text-center text-muted-foreground raymond:text-foreground">
+                  <div className="absolute inset-0 grid place-items-center text-center text-muted-foreground">
                     {empty}
                   </div>
                 )
@@ -374,7 +371,7 @@ export function CalendarHeatmap({
                     key={row}
                     aria-hidden
                     data-weekdays={row === 0 ? "" : undefined}
-                    className="sticky left-0 z-1 flex items-center bg-(--chart-surface) pr-3.5 leading-none text-muted-foreground raymond:text-foreground"
+                    className="sticky left-0 z-1 flex items-center bg-(--chart-surface) pr-3.5 leading-none text-muted-foreground"
                     style={{ gridColumn: 1, gridRow: row + 1 }}
                   >
                     {named ? nameOf(named.weekday) : ""}
@@ -386,7 +383,7 @@ export function CalendarHeatmap({
                   key={month.date}
                   aria-hidden
                   data-month=""
-                  className="whitespace-nowrap text-muted-foreground raymond:text-foreground"
+                  className="whitespace-nowrap text-muted-foreground"
                   style={{
                     gridColumn: `${month.column + 2} / span 3`,
                     gridRow: 1,
@@ -409,7 +406,7 @@ export function CalendarHeatmap({
                       "aspect-square rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none",
                       level === 0 && EMPTY_CELL,
                       level > 0 && SHADE_CLASS[shadeOf(level, levels)],
-                      "data-active:outline-2 data-active:outline-foreground raymond:data-active:outline-1 raymond:data-[active=keys]:-outline-offset-1 raymond:data-[active=keys]:outline-dotted",
+                      "data-active:outline-2 data-active:outline-foreground",
                     )}
                     style={{
                       gridColumn: (cell?.column ?? 0) + 2,
@@ -424,20 +421,17 @@ export function CalendarHeatmap({
       </div>
       <ul
         data-slot="chart-legend"
-        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground raymond:text-foreground"
+        className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground"
       >
         {legend.map((range) => (
           <li key={range.level} className="flex items-center gap-1">
             <span
               aria-hidden
               className={cn(
-                "size-2.5 rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none raymond:size-[9px]",
+                "size-2.5 rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none",
                 range.level === 0
                   ? EMPTY_CELL
-                  : cn(
-                      SHADE_CLASS[shadeOf(range.level, levels)],
-                      "raymond:border raymond:border-foreground",
-                    ),
+                  : SHADE_CLASS[shadeOf(range.level, levels)],
               )}
             />
             {range.from === range.to
@@ -457,9 +451,7 @@ export function CalendarHeatmap({
             visibility: placed ? undefined : "hidden",
           }}
         >
-          <span className="text-muted-foreground raymond:text-(--info-foreground)">
-            {when(data[index])}
-          </span>{" "}
+          <span className="text-muted-foreground">{when(data[index])}</span>{" "}
           <span className="font-semibold tabular-nums">
             {text(data[index])}
           </span>

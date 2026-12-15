@@ -37,12 +37,11 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   places a component first of all (position, share of the space, gap to its neighbours). Where no
   component fits, compose one from the library's components before drawing anything. A light tweak
   on top (a muted colour from the tokens, a size, a weight) is allowed when it holds up under every
-  style and theme: check it in each, and prefer to leave a component's own hover, current and
-  selected looks to it, since a style redraws those. A size comes from the type scales a style
-  redraws (`text-ui*`, `text-title`, `text-prose*`, `text-heading-*`), never Tailwind's own steps:
-  each app's `text-steps` test fails on one in its sources (`scripts/text-steps.ts` finds them),
-  as `style-tokens.test.ts` does in the packages'. A look that recurs, or that a style would have
-  to draw differently, belongs in the package, as a variant or a pattern with its story and its
+  theme: check it in each, and leave a component's own hover, current and selected looks to it. A
+  size comes from the type scales (`text-ui*`, `text-title`, `text-prose*`, `text-heading-*`),
+  never Tailwind's own steps: each app's `text-steps` test fails on one in its sources
+  (`scripts/text-steps.ts` finds them), as `style-tokens.test.ts` does in the packages'. A look
+  that recurs belongs in the package, as a variant or a pattern with its story and its
   guideline; add it there rather than tweak it in again. A missing look never stops the work to ask the user.
   The rule for apps is written on the Start page and in `skills/orz-ui/SKILL.md`, for readers who
   build on the library rather than maintain it, so neither says to add anything to it.
@@ -169,46 +168,25 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   through `components.json`'s aliases. Rewrite them to relative `.ts`/`.tsx` paths, because the build
   only rewrites relative imports and biome rejects `@/`.
 
-## Styles
+## Look
 
-A style (`data-style`, `@orz/ui/styles/<id>.css`) is a look the site can wear, picked by the user
-beside the theme. It is not a redesign of every surface.
+The library has one look, drawn by `@orz/ui/styles.css` and each package's own stylesheet; a
+theme changes its colours, never its shapes.
 
-- A style redraws a part where it stands. What a surface holds and in what order stay the caller's,
-  and a style adds nothing visible: an icon button stays icon-only unless the caller gave it text.
-  Edges, fills, bevels, radii and type change, and spacing may tighten to the style's density.
-- How a style draws a part follows what the part is for, not which component drew it. A component
-  that serves several purposes takes a `purpose` prop (`List` `listbox`/`menu`, `Pane`
-  `document`/`toolbar`/`panel`), never `role`, which is ARIA's and says nothing about looks; one
-  purpose with an API of its own is its own component (places to go are `NavList`, framed by
-  `NavListFrame`, and `TabNav`). A hand-written list, nav, toolbar or reading pane in an app or
-  demo uses these components rather than bare markup a style cannot see.
-- A part's look under a style is written in the component's own classes under that style's variant
-  (`raymond:`), beside its default classes, in the part's own package. The style's stylesheet
-  (`styles/<id>.css`) defines the variant and holds its tokens and what belongs to no component
-  (selected text, scroll bars), and draws no part. `theme.css` declares the variant to draw nothing,
-  so an app that does not import the style's stylesheet carries none of its CSS. An element the
-  package does not render itself, such as pierre's `diffs-container`, takes a rule in that
-  package's own stylesheet, written as `@variant <id> { … }` nested in the element's selector, a
-  pseudo-element inside the variant (`@variant raymond { &::before { … } }`), never a
-  `[data-style]` selector. A new style adds the same three: the empty variant in `theme.css`, the
-  real one atop its stylesheet (a style query on `--orz-style`, which its `[data-style="<id>"]`
-  block sets, as raymond's is, so the nearest theme root decides), and its `<id>:` classes and
-  `@variant <id>` blocks. A scroll bar (`::-webkit-scrollbar`) is never under a variant or any
-  style query: Chromium draws a bar of its own, at no width, on every element such a selector
-  matches, the query unmet included. The style's stylesheet scopes it by selector instead, to the
-  nearest root wearing the style, as raymond.css does with `@scope`. Apps and demos never
-  write a style's variant or `[data-style]` themselves: a look they need is a purpose in the
-  library.
+- A component that serves several purposes takes a `variant` prop naming what the part is for
+  (`List` `listbox`/`menu`, `Pane` `document`/`toolbar`/`panel`), never `role`, which is ARIA's
+  and says nothing about looks; one purpose with an API of its own is its own component (places to
+  go are `NavList` and `TabNav`). A hand-written list, nav, toolbar or reading pane in an app or
+  demo uses these components rather than bare markup.
 - A surface sizes from what it holds: padding around its controls, not a fixed height (`py-2.5`,
-  not `h-12`), so every style's control sizes, and the touch sizes, carry it.
+  not `h-12`), so the control sizes, and the touch sizes, carry it.
 - A well drawn with an inset shadow (a sunken pane, a list box) is the frame around a scroller,
   never the scroller: a scrolling element paints its content over its own inset shadow.
-- Adding a style's classes never moves the default style. Check it with `scripts/visual-check.ts`
-  (`--compare`), which captures Storybook or, with `--site`, the built docs site, under any
-  `--theme` and `--style`, or with a before/after capture of the demos the change touches.
-- `DESIGN.md` records the default style for a design tool (impeccable) and the agents it briefs,
-  beside its sidecar `.impeccable/design.json`. Its frontmatter's numbers are `theme.css`'s style
+- A change that should draw nothing new is checked with `scripts/visual-check.ts` (`--compare`),
+  which captures Storybook or, with `--site`, the built docs site, under any `--theme`, or with a
+  before/after capture of the demos the change touches.
+- `DESIGN.md` records the look for a design tool (impeccable) and the agents it briefs, beside
+  its sidecar `.impeccable/design.json`. Its frontmatter's numbers are `theme.css`'s style
   tokens and the default palette's, and its Typography restates the frontmatter's type;
   `packages/ui/test/design-md.test.ts` holds all three together, so a change to a token, or a new
   text token, changes DESIGN.md in the same commit. The sidecar's `narrative` is DESIGN.md's own

@@ -64,7 +64,7 @@ export function AppearanceSettings() {
           )}
         />
       </div>
-      <Separator purpose="row" />
+      <Separator />
       <div className="grid gap-3 py-3">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-1">
@@ -105,7 +105,7 @@ export function AppearanceSettings() {
           ))}
         </pre>
       </div>
-      <Separator purpose="row" />
+      <Separator />
       <div className="flex items-center justify-between gap-4 py-3">
         <Label htmlFor="appearance-custom-themes">Custom themes</Label>
         <Button

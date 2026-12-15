@@ -18,7 +18,7 @@ export const PICTURE_SIZE = {
 export interface DemoPicture {
   /** The file under public/demos/, which the site serves at `demos/<file>`. */
   file: string;
-  look: { theme: string; mode: "light" | "dark"; style?: string };
+  look: { theme: string; mode: "light" | "dark" };
   /** Its size in CSS pixels: the demo's preview as it was drawn. */
   size: readonly [width: number, height: number];
   /** Drawn for a phone, under a coarse pointer; else for a desktop's fine one. */

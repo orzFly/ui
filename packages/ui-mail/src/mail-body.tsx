@@ -53,10 +53,8 @@ export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
       </div>
     );
   }
-  // The frame draws the well; the scroller inside it would paint its lines
-  // over a sunken edge of its own.
   return (
-    <div className="rounded-frame ring-1 ring-border raymond:rounded-none raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken raymond:ring-0">
+    <div className="rounded-frame ring-1 ring-border">
       <section
         aria-label="Message text"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways takes focus so the keyboard can scroll it
@@ -123,7 +121,7 @@ export function HtmlBody({
       )}
       <div
         ref={wellRef}
-        className="overflow-hidden rounded-frame bg-white ring-1 ring-border raymond:rounded-none raymond:p-0.5 raymond:shadow-sunken raymond:ring-0"
+        className="overflow-hidden rounded-frame bg-white ring-1 ring-border"
       >
         {/* No allow-scripts, so the message runs nothing, and with that
             allow-same-origin only lets this page read the frame's height.

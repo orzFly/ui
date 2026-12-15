@@ -134,7 +134,7 @@ export function SeriesPaths({
                       className={cn(
                         "fill-(--series) forced-color-adjust-none",
                         each.stacked
-                          ? "stroke-(--chart-surface) [stroke-linejoin:round] [stroke-width:1.5px] raymond:stroke-foreground raymond:[shape-rendering:crispEdges] raymond:[stroke-width:1px]"
+                          ? "stroke-(--chart-surface) [stroke-linejoin:round] [stroke-width:1.5px]"
                           : "[fill-opacity:0.14]",
                         part.partial &&
                           (each.stacked ? "opacity-50" : "[fill-opacity:0.07]"),

@@ -3,19 +3,20 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 // What theme.css gives a root of its own (`createThemeStore({ root })`) so that the page's look
-// stops at its edge. Read as text; apps/docs/test/raymond-opt-in.test.ts compiles it.
+// stops at its edge. Read as text.
 
-// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which node:fs
+// refuses as a file URL.
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\s+/g, " ");
-const ROOT = "[data-orz-theme-root]:where([data-style])";
+const ROOT = "[data-orz-theme-root]:where([data-theme])";
 
 /** The declarations of the first block that opens with `head` at or after `from`, by name. */
-function block(head: string, from = 0, text = THEME): Map<string, string> {
-  const start = text.indexOf(`${head} {`, from);
+function block(head: string, from = 0): Map<string, string> {
+  const start = THEME.indexOf(`${head} {`, from);
   expect(start, head).toBeGreaterThanOrEqual(0);
-  const body = text.slice(start + head.length + 2, text.indexOf("}", start));
+  const body = THEME.slice(start + head.length + 2, THEME.indexOf("}", start));
   return new Map(
     body
       .split(/;(?![^(]*\))/)
@@ -34,17 +35,14 @@ describe("theme.css, a root of its own", () => {
       "@custom-variant dark { @container style(--orz-scheme: dark) { &:is(:root *) { @slot; } } }",
     );
     const start = block(`@layer theme { :root, ${ROOT}`);
-    expect(Object.fromEntries(start)).toEqual({
-      "--orz-scheme": "light",
-      "--orz-style": "default",
-    });
+    expect(Object.fromEntries(start)).toEqual({ "--orz-scheme": "light" });
     const dark = THEME.indexOf(".dark { --orz-scheme: dark; }");
     expect(dark).toBeGreaterThan(THEME.indexOf(`:root, ${ROOT} {`));
   });
 
   it("takes every @theme variable afresh, from the block's own value", () => {
-    // Every @theme block's, in order: a style token is the page style's on <html>, and one made
-    // from others is worked out there from the page's tokens.
+    // Every @theme block's, in order: a token made from others is worked out on <html> from the
+    // page's tokens.
     const tokens = [...THEME.matchAll(/@theme[^{]*\{/g)].flatMap((head) => [
       ...block(head[0].slice(0, -2), head.index).keys(),
     ]);
@@ -58,15 +56,12 @@ describe("theme.css, a root of its own", () => {
       // Tailwind's preflight sets <html> and <code> in these, made from --font-ui and --font-mono.
       "--default-font-family",
       "--default-mono-font-family",
-      "--link",
     ]);
     for (const name of tokens) {
       // A long one wraps inside its parentheses.
       const value = own.get(name)?.replace(/\( | \)/g, (m) => m.trim());
       expect(value, name).toBe(`--theme(${name} inline)`);
     }
-    // Unset again: a style may set it, and the default leaves it unset.
-    expect(own.get("--link")).toBe("initial");
   });
 
   it("works out the depth tokens again on the root, before .dark does", () => {
@@ -85,14 +80,7 @@ describe("theme.css, a root of its own", () => {
 });
 
 describe("theme.css, the faces", () => {
-  const RAYMOND = readFileSync(
-    join(import.meta.dirname, "../styles/raymond.css"),
-    "utf8",
-  )
-    .replace(/\/\*[\s\S]*?\*\//g, "")
-    .replace(/\s+/g, " ");
-
-  it("starts every stack from the style's own face", () => {
+  it("starts every stack from the UI face", () => {
     const tokens = block("@theme static");
     expect(tokens.get("--font-ui-face")).toMatch(
       /^"Atkinson Hyperlegible Next UI", "Noto Sans Variable"/,
@@ -107,19 +95,11 @@ describe("theme.css, the faces", () => {
     ":lang(ja)",
     ":lang(ko)",
   ])(
-    "keeps the style's face first in %s, then the CJK faces, Linux's among them",
+    "keeps the UI face first in %s, then the CJK faces, Linux's among them",
     (head) => {
       const stack = block(head).get("--font-ui") ?? "";
       expect(stack).toMatch(/^var\(--font-ui-face\), /);
       expect(stack).toContain('"Noto Sans CJK ');
     },
   );
-
-  it("is given raymond's own face, and the stack again worked out from it", () => {
-    const tokens = block('[data-style="raymond"]', 0, RAYMOND);
-    expect(tokens.get("--font-ui-face")).toMatch(/^Tahoma, /);
-    expect(tokens.get("--font-ui")).toBe(
-      block("@theme static").get("--font-ui"),
-    );
-  });
 });

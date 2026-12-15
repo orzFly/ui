@@ -1,6 +1,3 @@
-/** The styles whose looks the ground has to follow: the default one, and raymond. */
-const STYLES = ["", "raymond"] as const;
-
 /** A class's variants and its utility, split at the colons outside its brackets. */
 function parts(token: string): { variants: string[]; utility: string } {
   const out: string[] = [];
@@ -33,28 +30,19 @@ function groundOf(utility: string): string | null {
 }
 
 /**
- * For each style, the colour an element's classes paint it and the ground they hand down as
- * `--background`, where the two part: an empty list where every style's fill is its ground.
- * A style that sets neither keeps the default's.
+ * The colour an element's classes paint it and the ground they hand down as `--background`,
+ * where the two part; null where its fill is its ground.
  */
-export function partedGrounds(
+export function partedGround(
   className: string,
-): { style: string; fill: string | null; ground: string | null }[] {
-  const fill = new Map<string, string>();
-  const ground = new Map<string, string>();
+): { fill: string | null; ground: string | null } | null {
+  let fill: string | null = null;
+  let ground: string | null = null;
   for (const token of className.split(/\s+/).filter(Boolean)) {
     const { variants, utility } = parts(token);
-    if (variants.length > 1) continue;
-    const style = variants[0] ?? "";
-    if (!STYLES.includes(style as (typeof STYLES)[number])) continue;
-    const painted = fillOf(utility);
-    if (painted) fill.set(style, painted);
-    const handed = groundOf(utility);
-    if (handed) ground.set(style, handed);
+    if (variants.length > 0) continue;
+    fill = fillOf(utility) ?? fill;
+    ground = groundOf(utility) ?? ground;
   }
-  return STYLES.map((style) => ({
-    style,
-    fill: fill.get(style) ?? fill.get("") ?? null,
-    ground: ground.get(style) ?? ground.get("") ?? null,
-  })).filter(({ fill, ground }) => fill !== ground);
+  return fill === ground ? null : { fill, ground };
 }

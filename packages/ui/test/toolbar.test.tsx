@@ -727,7 +727,7 @@ describe("Toolbar", () => {
     await layout.resize(80);
     expect(await openMore()).toEqual(["Zoom"]);
     expect(row()?.style.minHeight).toBe("40px");
-    // Drawn taller (another style), it is followed on the next frame.
+    // Drawn taller, it is followed on the next frame.
     const zoom = document.querySelector<HTMLElement>("[data-test-height]");
     if (zoom) zoom.dataset.testHeight = "44";
     await layout.resize(90);
@@ -2216,7 +2216,6 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
     ).toBe("toolbar");
     const strip = screen.getByRole("toolbar", { name: "Strip" });
     expect(strip.hasAttribute("data-purpose")).toBe(false);
-    expect(strip.className).not.toMatch(/raymond:/);
     act(() => screen.getByRole("button", { name: "Archive" }).focus());
     expect((await arrowRight())?.getAttribute("aria-label")).toBe("Delete");
   });

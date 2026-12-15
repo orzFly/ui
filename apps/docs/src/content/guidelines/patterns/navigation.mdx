@@ -66,10 +66,6 @@ added. A part of the label the reader would not want in a copy, such as the titl
 number, takes `select-none`, the space before it included; a part that must not break, such as
 the number, takes `whitespace-nowrap`.
 
-A `NavList` that is a pane of the app's frame, as a mail client's folders beside its messages are,
-sits in a `NavListFrame` around its `nav`, its headings and its scroller, which a style may draw as
-a well. One in a `Sheet` does not: the sheet is its frame.
-
 `Tabs` switch panels and keep the page's URL; `TabNav` and `NavList` go somewhere, and each place
 is a link to its URL, so a middle click, a modified click and the context menu all work as they
 do on any link ([A place is a link](/guidelines/principles/#a-place-is-a-link)). Pass a router's
@@ -94,7 +90,7 @@ words stand a card's padding in from the pane's edge, in line with a header padd
 
 A `TabNav` that runs out of room moves its links into a ⋯ at its end, from the last one back,
 the current one last; they come back in the same order as the room does. How many fit follows the
-widths the style and the pointer draw them at, so never hide a section by a breakpoint, which is
+widths the pointer draws them at, so never hide a section by a breakpoint, which is
 measured off one name and is wrong for the next. Give the sections in the order of how much they
 matter: the last ones wait in the ⋯ first.
 
@@ -156,7 +152,7 @@ When the levels do not fit, they wait in a … from the second level on, the fir
 staying longest: the first is the hierarchy's top, the project or the section, and the last is
 where the reader is. The last level folded keeps its separator after the …, its menu still there.
 Only when the …, that separator and the page are all that is left is the page's name cut short.
-How many fit follows the widths the style and the pointer draw them at, so never hide a level by a
+How many fit follows the widths the pointer draws them at, so never hide a level by a
 breakpoint.
 
 ## When the title scrolls away

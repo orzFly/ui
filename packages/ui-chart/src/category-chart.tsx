@@ -20,7 +20,6 @@ import {
   type PlotBox,
   useReading,
   useReadingInput,
-  type Via,
 } from "./lib/reading.tsx";
 import { fieldValue } from "./lib/rows.ts";
 import { DataTable, LiveRegion } from "./lib/table.tsx";
@@ -31,7 +30,6 @@ import type {
   SeriesColor,
   StringKeys,
 } from "./lib/types.ts";
-import { PlotWell } from "./lib/well.tsx";
 
 export type { ChartColor, SeriesColor } from "./lib/types.ts";
 
@@ -195,7 +193,7 @@ export function CategoryChart<Row>({
       aria-busy={loading || undefined}
       {...props}
       className={cn("text-ui-xs", loading && drawn && "opacity-50", className)}
-      // A row a line and 0.75rem, in the style's own type.
+      // A row a line and 0.75rem, in the chart's own type.
       style={{ height: `calc(${rows} * (1lh + 0.75rem))`, ...style }}
     >
       {/* The pointer, the finger and the keys read the SVG inside, which is the image and takes
@@ -231,10 +229,9 @@ export function CategoryChart<Row>({
             aria-describedby={liveId}
             data-reading={via ?? undefined}
           >
-            <PlotWell extend={lane} />
             <PlotBoxReport onChange={setPlot} />
             {index !== null && (
-              <RowCueAt index={index} count={count} lane={lane} via={via} />
+              <RowCueAt index={index} count={count} lane={lane} />
             )}
             <XAxis type="number" hide domain={[0, top]} allowDataOverflow />
             <YAxis
@@ -247,13 +244,7 @@ export function CategoryChart<Row>({
               tickSize={0}
               tickMargin={NAME_GAP}
               tick={(tick: NameTickProps) => (
-                <NameTick
-                  {...tick}
-                  names={shown}
-                  index={index}
-                  via={via}
-                  measure={measure}
-                />
+                <NameTick {...tick} names={shown} index={index} />
               )}
             />
             <Bar
@@ -268,7 +259,7 @@ export function CategoryChart<Row>({
           </BarChart>
         )}
         {!drawn && !loading && empty !== undefined && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground raymond:text-foreground">
+          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground">
             {empty}
           </div>
         )}
@@ -296,8 +287,7 @@ interface NameTickProps {
 
 /**
  * A category's name, as cut to its column, right-aligned against its bar, muted, in the ink
- * while its row is read. Under raymond, read by a pointer, it is a list's selection, in the
- * name's cell alone.
+ * while its row is read.
  */
 function NameTick({
   x = 0,
@@ -305,45 +295,21 @@ function NameTick({
   payload,
   names,
   index,
-  via,
-  measure,
 }: NameTickProps & {
   names: readonly string[];
   index: number | null;
-  via: Via | null;
-  measure: (text: string) => number;
 }) {
   const row = Number(payload?.value);
-  const text = names[row] ?? "";
-  const read = index === row;
-  const selected = read && via !== "keys" && via !== null;
-  const right = Number(x);
-  const middle = Number(y);
-  const span = measure(text);
   return (
     <g>
-      {selected && (
-        <rect
-          aria-hidden
-          x={Math.round(right - span) - 2.5}
-          y={Math.round(middle) - 7.5}
-          width={Math.round(span) + 4}
-          height={15}
-          className="hidden raymond:inline raymond:fill-primary"
-        />
-      )}
       <text
-        x={right}
-        y={middle}
+        x={Number(x)}
+        y={Number(y)}
         dy="0.35em"
         textAnchor="end"
-        className={cn(
-          "raymond:fill-foreground",
-          read ? "fill-foreground" : "fill-muted-foreground",
-          selected && "raymond:fill-primary-foreground",
-        )}
+        className={index === row ? "fill-foreground" : "fill-muted-foreground"}
       >
-        {text}
+        {names[row] ?? ""}
       </text>
     </g>
   );
@@ -376,7 +342,7 @@ function CategoryBar({
       width={known === 0 ? 2 : Math.max(2, width)}
       height={height}
       style={{ "--series": color } as React.CSSProperties}
-      className={`fill-(--series) forced-color-adjust-none ${ROUNDED} raymond:[clip-path:none] raymond:stroke-foreground raymond:[shape-rendering:crispEdges]`}
+      className={`fill-(--series) forced-color-adjust-none ${ROUNDED}`}
     />
   );
 }
@@ -421,12 +387,10 @@ function RowCueAt({
   index,
   count,
   lane,
-  via,
 }: {
   index: number;
   count: number;
   lane: number;
-  via: Via | null;
 }) {
   const plot = usePlotArea();
   if (!plot) return null;
@@ -436,7 +400,6 @@ function RowCueAt({
       top={plot.y + band * index}
       height={band}
       right={plot.x + plot.width + lane}
-      via={via}
     />
   );
 }

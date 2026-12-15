@@ -121,11 +121,6 @@ describe("HighlightedInput", () => {
       "has-aria-invalid:ring-destructive",
       "has-[input:disabled]:cursor-not-allowed",
       "has-[input:disabled]:opacity-50",
-      "raymond:has-[input:disabled]:opacity-100",
-      // Each of the mirror's spans sets its own colour: the frame marks itself, and a rule
-      // under a container query on the mark greys them (UI-508).
-      "raymond:has-[input:disabled]:[--highlighted-input-disabled:1]",
-      "[@container_style(--highlighted-input-disabled:1)]:[div&&&_span]:text-(--3d-shadow)",
     ]) {
       expect(frame.className.split(" ")).toContain(cls);
     }

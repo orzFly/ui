@@ -266,23 +266,20 @@ const CHIP = cn(
   RICH_CHIP_SKIN,
   // Not a link: nothing changes under the pointer, which stays an arrow.
   "cursor-default hover:border-border hover:bg-muted/40",
-  // Explorer's thumbnail edge: 1px of the 3D shadow all round, square, no
-  // fill, where a Badge's static edge leaves only its top and left on white.
-  "raymond:rounded-none raymond:border-(--3d-shadow) raymond:bg-transparent raymond:hover:border-(--3d-shadow) raymond:hover:bg-transparent",
 );
 
 /** The danger badge's fill and ink, with a full-strength edge. */
 const CHIP_FAILED =
-  "border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] hover:border-destructive hover:bg-destructive/10 dark:bg-destructive/20 dark:hover:bg-destructive/20 raymond:border-destructive raymond:hover:border-destructive raymond:dark:bg-transparent raymond:dark:hover:bg-transparent";
+  "border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] hover:border-destructive hover:bg-destructive/10 dark:bg-destructive/20 dark:hover:bg-destructive/20";
 
 const CHIP_SELECTED =
-  "border-transparent bg-selection text-selection-foreground hover:border-transparent hover:bg-selection raymond:border-transparent raymond:bg-selection raymond:hover:border-transparent raymond:hover:bg-selection";
+  "border-transparent bg-selection text-selection-foreground hover:border-transparent hover:bg-selection";
 
 /** A 1em slot an icon is drawn into, so a late icon moves nothing. */
 const ICON_SLOT = cn(RICH_CHIP_ICON, "inline-block");
 
 const THUMBNAIL =
-  "inline-block h-[1em] w-[1.75em] object-cover object-center rounded-[min(var(--radius-chip),2px)] align-top mt-[0.1em] outline-1 -outline-offset-1 outline-border raymond:rounded-none";
+  "inline-block h-[1em] w-[1.75em] object-cover object-center rounded-[min(var(--radius-chip),2px)] align-top mt-[0.1em] outline-1 -outline-offset-1 outline-border";
 
 /** Over the dimmed face, centred on it, in the chip's own ink. */
 const OVERLAY = "absolute top-[0.1em] left-1/2 -ml-[0.5em] size-[1em]";

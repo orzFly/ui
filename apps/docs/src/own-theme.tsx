@@ -12,10 +12,9 @@ import {
   useRef,
   useState,
 } from "react";
-import { SITE_STYLES } from "./head.ts";
 
 /**
- * A box that wears a theme and style of its own while the page keeps the visitor's: a theme store
+ * A box that wears a theme of its own while the page keeps the visitor's: a theme store
  * on its own root, its rule scoped to that root, which never reads or writes the visitor's pick.
  * The root paints the theme's ground as `<body>` does; classes given to it still answer to the
  * page's look, so what should wear its own goes inside. `pointer` forces the pointer's sizes on
@@ -48,7 +47,6 @@ export function OwnTheme({
       persistCustomThemes: false,
       themes: builtinThemes,
       terminalThemes: builtinThemes,
-      styles: SITE_STYLES,
       root,
     });
     // Before the children first draw under it, so they never show the store's opening pick.

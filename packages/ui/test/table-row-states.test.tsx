@@ -21,8 +21,6 @@ function rowClasses(): string[] {
   return container.querySelector("tr")!.className.split(/\s+/);
 }
 
-const BOX = ":has([role=checkbox],[type=checkbox])";
-
 // A table's rows take a list box's states (list-states.test.tsx): the current
 // row the fill and tick, a selected one only the bar.
 describe("a table row's states", () => {
@@ -32,9 +30,7 @@ describe("a table row's states", () => {
   // its state (UI-508).
   it("draws a selected row only when it is not the current one", () => {
     const classes = rowClasses();
-    const picked = classes.filter(
-      (c) => c.includes("data-[state=selected]:") && !c.startsWith("raymond:"),
-    );
+    const picked = classes.filter((c) => c.includes("data-[state=selected]:"));
     expect(picked.length).toBeGreaterThan(0);
     for (const c of picked) {
       expect(c, c).toMatch(
@@ -64,19 +60,6 @@ describe("a table row's states", () => {
     );
     expect(classes).toContain(
       "[@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue",
-    );
-  });
-
-  // Under raymond the face marks a selected row only where a ticked box
-  // beside it already carries the state; on its own the face barely parts
-  // from the well, so a selected row without a box keeps the highlight.
-  it("gives a selected row the face under raymond only beside a checkbox", () => {
-    const classes = rowClasses();
-    expect(classes.filter((c) => c.includes("bg-(--3d-face)"))).toEqual([
-      `raymond:[&[data-state=selected]:not([aria-current=true])${BOX}]:bg-(--3d-face)`,
-    ]);
-    expect(classes).toContain(
-      `raymond:[&:is([aria-current=true],[data-state=selected]:not(${BOX}))]:bg-primary`,
     );
   });
 });

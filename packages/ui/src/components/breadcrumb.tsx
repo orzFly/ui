@@ -11,7 +11,6 @@ import {
   LINK,
   MENU_TRIGGER,
   NAME,
-  OVERFLOW_TRIGGER,
   PAGE,
   SEPARATOR,
   TEXT,
@@ -84,8 +83,8 @@ const noSubscribe = () => () => {};
  *
  * What does not fit goes into a … from the second level on, then the first;
  * the last level stays, cutting its name short down to two letters and an
- * ellipsis. How many fit follows the widths the style and the pointer draw
- * them at. In a row of other parts it takes the room its levels need before
+ * ellipsis. How many fit follows the widths the pointer draws them at. In a
+ * row of other parts it takes the room its levels need before
  * anything that grows beside it, and gives it up down to the … and the last
  * level before anything beside it shrinks. In a `Toolbar` its links and
  * separators join the bar's arrow keys.
@@ -230,7 +229,6 @@ function BreadcrumbOverflow({ shown }: { shown: boolean }) {
               size={iconSize(size)}
               aria-label={overflowLabel}
               data-slot="breadcrumb-overflow-trigger"
-              className={OVERFLOW_TRIGGER}
             >
               <EllipsisIcon />
             </Button>

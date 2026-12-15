@@ -6,8 +6,8 @@ import { cn } from "../lib/utils.ts";
 
 // On touch every size of a key is drawn a field's height (theme.css,
 // `field-touch`), which a field takes there for its 16px text, so a button
-// lines up with the field beside it under every style; a link, words on a
-// line, keeps its own. Its hit area is the touch spacing P (`hit-area`). An
+// lines up with the field beside it; a link, words on a line, keeps its
+// own. Its hit area is the touch spacing P (`hit-area`). An
 // icon button is that height square and reserves the rest of P as margin,
 // half on each side, so a row or a toolbar of them needs no touch spacing of
 // its own and is as wide as at its own size. Only the room's value
@@ -34,9 +34,9 @@ const BUTTON_IN_FIELD =
 // (theme.css, --color-tint-edge). It steps as a key does, through more of
 // the primary under the pointer and more again held down (on dark, back
 // toward the card), and open on its menu it stays held, its edge a step
-// further into the primary. Under raymond a plain push button.
+// further into the primary.
 const SECONDARY =
-  "border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face) raymond:aria-expanded:text-foreground";
+  "border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed";
 
 // An intent stands a status colour in for the primary, so every look that
 // draws in the primary draws in it instead: solid, the tint, a link.
@@ -47,19 +47,13 @@ const INTENT = {
 } as const;
 const INTENTS = Object.keys(INTENT) as (keyof typeof INTENT)[];
 
-// Under raymond a push button's focus rectangle sits inside its bevel, and
-// the focused button takes the black frame of the window's default; in a
-// message box the button holding the focus takes it however it got there,
-// as the period's message boxes always show one framed button. A
-// disabled one keeps its bevel and embosses its text in grey, not faded.
 const buttonVariants = cva(
-  "group/button relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent text-ui font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area raymond:rounded-none raymond:bg-clip-padding raymond:[--focus-offset:-4px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)] raymond:focus-visible:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)] raymond:in-[[role=alertdialog]]:focus:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
+  "group/button relative inline-flex shrink-0 items-center justify-center rounded-control border border-transparent text-ui font-medium whitespace-nowrap transition-all outline-none select-none focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area",
   {
     variants: {
       variant: {
-        // Every style draws a button raised and sinks it while held or
-        // open; the default style keeps both inside the button's box, so it
-        // stands as tall as a field beside it. Its keys are never the white
+        // A button is drawn raised and sinks while held or open, both inside
+        // its box, so it stands as tall as a field beside it. Its keys are never the white
         // a field is typed into: the primary one is the primary itself,
         // reversed (theme.css, --color-primary-hover), which a tint of it
         // could not stand apart from the page in every palette. Held, every
@@ -68,38 +62,26 @@ const buttonVariants = cva(
         // down, open on its menu, also steps its edge toward the words, so
         // it reads apart from the primary; a press that lets go at once
         // keeps its edge.
-        // Under raymond the default button is on the face, never in the
-        // highlight colour. Inside a dialog it is the one Enter presses, so
-        // it wears the black frame of the window's default, which a
-        // disabled one gives up; elsewhere it is a plain push button.
         default:
-          "bg-primary text-primary-foreground shadow-raised hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed raymond:shadow-raised raymond:active:shadow-pressed raymond:[--primary-foreground:var(--foreground)] raymond:[--primary:var(--3d-face)] raymond:in-[[role=dialog],[role=alertdialog]]:not-disabled:[--shadow-raised:inset_0_0_0_1px_var(--foreground),inset_-2px_-2px_var(--3d-dark-shadow),inset_2px_2px_var(--3d-highlight),inset_-3px_-3px_var(--3d-shadow),inset_3px_3px_var(--3d-light)]",
-        // Under raymond an outline button is a plain push button: the face,
-        // its bevel, no border, and the window text whatever colour the
-        // line around it is set in.
+          "bg-primary text-primary-foreground shadow-raised hover:bg-primary-hover active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed",
         outline:
-          "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed raymond:[--background:var(--3d-face)] raymond:[--card:var(--3d-face)] raymond:[--input:transparent] raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:bg-(--3d-face) raymond:aria-expanded:bg-(--3d-face)",
+          "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed",
         secondary: SECONDARY,
         // A ghost button is bare until the pointer comes to it, then a key as
         // an outline button is, and held down it sinks as one does. One that
         // stays on (`aria-pressed`) is the held key at rest, so no caller
         // draws it; Tailwind writes aria-* after hover:, so it stays held
         // under the pointer. One that is a link to the page on screen marks
-        // it as current. Under raymond a ghost button is a flat toolbar
-        // button, as ToolbarButton is: raised a pixel under the pointer, sunk
-        // a pixel while held or while its menu is open, and the current
-        // page's latched, sunk over the face dithered with its highlight.
+        // it as current.
         ghost:
-          "hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:pressed-cue aria-[current=page]:bg-muted raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-[current=page]:bg-(--3d-highlight) raymond:aria-[current=page]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-[current=page]:bg-size-[2px_2px] raymond:aria-[current=page]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
+          "hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed aria-pressed:pressed-cue aria-[current=page]:bg-muted",
         // The secondary button in the danger intent, so a tint of a status
         // colour is drawn one way, ranked as the secondary is; its words
         // keep more of the red than the foreground mixed into it before
         // did, and read on it in every palette as the tint's do
-        // (test/intent-contrast.test.ts). Under raymond, as secondary, a
-        // plain push button: the wording carries the danger.
+        // (test/intent-contrast.test.ts).
         destructive: `${SECONDARY} ${INTENT.danger}`,
-        // Under raymond a link is underlined at rest, as a web view's are.
-        link: "text-primary underline-offset-4 hover:underline raymond:underline",
+        link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default:
@@ -172,7 +154,7 @@ function Button({
    */
   intent?: VariantProps<typeof buttonVariants>["intent"];
   /**
-   * The height, one of the style's control sizes (`xs`, `sm`, `default`,
+   * The height, one of the control sizes (`xs`, `sm`, `default`,
    * `lg`); an `icon` size is the square of the same height, for a button
    * that holds only an icon, which it draws as large as the text size does.
    * On a coarse pointer every size is drawn a field's height there, so it

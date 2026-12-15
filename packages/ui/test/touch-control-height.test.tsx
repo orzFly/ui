@@ -21,12 +21,12 @@ import {
   ToolbarButton,
   ToolbarSearch,
 } from "../src/components/toolbar.tsx";
-import { box, fieldTouch, STYLES } from "./control-box.ts";
+import { box, FIELD_TOUCH as field } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 // On touch a field is a field's height, for its 16px text, and every control
-// beside it is drawn as tall, so a row of them lines up under every style;
-// a button inside a field's well stays small enough for the well to hold it.
+// beside it is drawn as tall, so a row of them lines up; a button inside a
+// field's well stays small enough for the well to hold it.
 
 let layout: ReturnType<typeof stubToolbarLayout>;
 beforeEach(() => {
@@ -51,12 +51,10 @@ const KEYS = [
 const SIZES = ["xs", "sm", "default", "lg"] as const;
 const ICON_SIZES = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const;
 
-describe.each(STYLES)("on touch under %s", (style) => {
-  const field = fieldTouch(style);
-
+describe("on touch", () => {
   it("a field is a field's height", () => {
     render(<Input aria-label="Name" />);
-    expect(box(screen.getByRole("textbox"), style, coarse).height).toBe(field);
+    expect(box(screen.getByRole("textbox"), coarse).height).toBe(field);
   });
 
   it.each(KEYS)(
@@ -70,7 +68,7 @@ describe.each(STYLES)("on touch under %s", (style) => {
         )),
       );
       for (const button of screen.getAllByRole("button")) {
-        expect(box(button, style, coarse).height).toBe(field);
+        expect(box(button, coarse).height).toBe(field);
       }
     },
   );
@@ -80,7 +78,7 @@ describe.each(STYLES)("on touch under %s", (style) => {
       const classes = buttonVariants({ variant: "link", size });
       const el = document.createElement("button");
       el.className = classes;
-      expect(box(el, style, coarse).height).toBe(box(el, style).height);
+      expect(box(el, coarse).height).toBe(box(el).height);
     }
   });
 
@@ -110,12 +108,12 @@ describe.each(STYLES)("on touch under %s", (style) => {
     for (const trigger of document.querySelectorAll(
       "[data-slot=select-trigger]",
     )) {
-      expect(box(trigger, style, coarse).height).toBe(field);
+      expect(box(trigger, coarse).height).toBe(field);
     }
     for (const track of document.querySelectorAll(
       "[data-slot=segmented-control]",
     )) {
-      expect(box(track, style, coarse).height).toBe(field);
+      expect(box(track, coarse).height).toBe(field);
     }
   });
 
@@ -132,19 +130,13 @@ describe.each(STYLES)("on touch under %s", (style) => {
         </Toolbar>,
       );
       await settle();
-      expect(box(screen.getByRole("searchbox"), style, coarse).height).toBe(
-        field,
-      );
+      expect(box(screen.getByRole("searchbox"), coarse).height).toBe(field);
       for (const name of ["Archive", "New issue"]) {
-        expect(
-          box(screen.getByRole("button", { name }), style, coarse).height,
-        ).toBe(field);
+        expect(box(screen.getByRole("button", { name }), coarse).height).toBe(
+          field,
+        );
       }
-      const clear = box(
-        screen.getByRole("button", { name: "Clear" }),
-        style,
-        coarse,
-      );
+      const clear = box(screen.getByRole("button", { name: "Clear" }), coarse);
       expect(clear.height).toBeLessThanOrEqual(field - 2);
     },
   );
@@ -159,12 +151,7 @@ describe.each(STYLES)("on touch under %s", (style) => {
       </>,
     );
     for (const name of ["Show password", "Clear"]) {
-      // Under raymond the eye stretches to the well's inside (`h-auto`).
-      const { height } = box(
-        screen.getByRole("button", { name }),
-        style,
-        coarse,
-      );
+      const { height } = box(screen.getByRole("button", { name }), coarse);
       expect(height ?? 0).toBeLessThanOrEqual(field - 2);
     }
   });

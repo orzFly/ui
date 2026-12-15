@@ -125,10 +125,7 @@ addons.register("orz/theme", (api) => {
   ) => {
     if (storyGlobals !== undefined) {
       for (const slot of SLOTS) {
-        // The style is picked in the UI slot's menu.
-        pinned[slot] =
-          KEY_OF[slot] in storyGlobals ||
-          (slot === "ui" && "style" in storyGlobals);
+        pinned[slot] = KEY_OF[slot] in storyGlobals;
         handles[slot]?.setPinned(pinned[slot]);
       }
     }
@@ -140,9 +137,7 @@ addons.register("orz/theme", (api) => {
         moved = true;
       }
     }
-    if (moved) {
-      setPref(prefOf(last, defaultThemeId, store.getPref().uiByStyle));
-    }
+    if (moved) setPref(prefOf(last, defaultThemeId));
   };
 
   api.on(

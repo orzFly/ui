@@ -38,9 +38,7 @@ turns with it, while the eleven pictures around it keep the themes they wear.
   each demo a `PreviewCard`, its picture a card on the ground (the rule, the 2px corner, the
   surface shadow, lifting 1px under the pointer) holding the demo as its own page shows it, in its
   own theme and at its own proportions, and under it the name in medium ink, the look in quiet ink
-  and one line of what the demo is in quiet ink. Under raymond the wall is Explorer's thumbnails
-  view: each picture in a 1px shadow edge, nothing lifts, the dotted focus rectangle round the
-  name. The page brings no colour of its own: the colour on the wall is the twelve pictures'.
+  and one line of what the demo is in quiet ink. The page brings no colour of its own: the colour on the wall is the twelve pictures'.
 - **STORY.** A visitor sees a dozen working tools in a dozen looks, finds Releases leading the
   wall in the site's own theme, light or dark as their page is, reads the names, and opens one. An
   agent reads the Markdown copy: the demos as a list, each a heading link with its line.
@@ -48,11 +46,11 @@ turns with it, while the eleven pictures around it keep the themes they wear.
   heading size with the lede under it on the wall's left edge, the Code / About sentence on the
   third column's line, bottom-aligned; then the wall: Releases as a 2×2 picture (about 945px wide,
   1440:1040) in Tessera, Gallery (Tokyo Night) at the top of the right column and Settings
-  (Windows Standard · Raymond) at its foot, its picture's bottom on Releases' and its name on
+  (Visual Studio light) at its foot, its picture's bottom on Releases' and its name on
   Releases' line. No primary button: every picture is the way in.
 - **SIGNATURE.** Switch the page between light and dark: Releases turns with it while the other
   eleven keep their own. Motion: a picture lifts 1px under the pointer over 100ms, not under
-  reduced motion or raymond; nothing else moves.
+  reduced motion; nothing else moves.
 - **FORM.** A wall of demo pictures, direction B of UI-424, pinned by the user on UI-425; seed:
   none (no roll: the user pinned the direction).
 - **FINISH.** unreviewed and undocumented is unfinished; this build ends with the finish review,

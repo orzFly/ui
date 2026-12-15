@@ -209,9 +209,8 @@ const PLACES: { name: string; color?: TagColor }[] = [
 ];
 
 /**
- * Tags in a current place and in a highlighted option, where raymond fills
- * the row with the highlight: the name and the swatch's edge turn white and
- * the swatch keeps its colour.
+ * Tags in a current place and in a highlighted option, whose rows recolour
+ * what they hold: each tag keeps its colour.
  */
 export const InHighlightedRow: Story = {
   tags: ["edge", "!autodocs"],

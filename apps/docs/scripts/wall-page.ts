@@ -376,7 +376,7 @@ async function snapshot({
     pin.visibility = "hidden";
   }
   // WebKit fetches a picture's CSS backgrounds only once it first draws the picture, and often
-  // never draws them after (raymond's ticks); a background that is one SVG, drawn once, goes in
+  // never draws them after; a background that is one SVG, drawn once, goes in
   // as that SVG, under what the box holds.
   for (const el of live) {
     const twin = twinOf.get(el);

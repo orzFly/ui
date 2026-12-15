@@ -9,7 +9,6 @@ import {
 } from "@orz/ui/components/preview-card";
 import { cn } from "@orz/ui/lib/utils";
 import type { ReactNode } from "react";
-import { SITE_STYLES } from "../head.ts";
 import type { DemoLook } from "../page.ts";
 import { nav, pages } from "../pages.ts";
 import { BASE, Link } from "../router.tsx";
@@ -18,18 +17,14 @@ import { type DemoPicture, picturesOf, SITE_THEME } from "./demo-pictures.ts";
 type Worn = Exclude<DemoLook, "site">;
 
 /**
- * The look a picture wears, as the wall names it under the picture: the theme's name, its side
- * where the theme has both, and the style where it is not the default (`Warm Ink dark`,
- * `Tokyo Night`, `Windows Standard · Raymond`).
+ * The look a picture wears, as the wall names it under the picture: the theme's name, and its
+ * side where the theme has both (`Warm Ink dark`, `Tokyo Night`).
  */
-export function lookLabel({ theme, mode, style }: Worn): string {
+export function lookLabel({ theme, mode }: Worn): string {
   const found = builtinThemes.find(({ id }) => id === theme);
   if (!found) throw new Error(`no built-in theme ${theme}`);
   const sides = found.light && found.dark ? ` ${mode}` : "";
-  const worn = SITE_STYLES.find(({ id }) => id === style);
-  const styled =
-    style === undefined || worn === SITE_STYLES[0] ? "" : ` · ${worn?.label}`;
-  return `${found.label}${sides}${styled}`;
+  return `${found.label}${sides}`;
 }
 
 /** What a demo is, in the one clause its description opens with, before the colon. */

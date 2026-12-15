@@ -19,8 +19,7 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 
-// The type of each, without where it sits (padding) or how a style redraws
-// it (raymond:).
+// The type of each, without where it sits (padding).
 const type = (el: HTMLElement) =>
   el.className
     .split(/\s+/)

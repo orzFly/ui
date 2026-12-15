@@ -6,13 +6,14 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { formatColor, parseColor } from "../src/lib/color.ts";
 
-// DESIGN.md is the default style as a design tool reads it: impeccable, and the agents it briefs,
+// DESIGN.md is the library's look as a design tool reads it: impeccable, and the agents it briefs,
 // build new screens from its frontmatter and its prose. Its numbers are this package's style
 // tokens and the default palette's, so they are held here: a token changed in theme.css fails
 // until DESIGN.md says the same, and a text token added to theme.css fails until DESIGN.md gives
 // it an entry. Nothing else would tell the next screen built from DESIGN.md that it is stale.
 
-// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which node:fs
+// refuses as a file URL.
 const PACKAGE = join(import.meta.dirname, "..");
 const REPO = join(PACKAGE, "../..");
 const read = (path: string) => readFileSync(path, "utf8");
@@ -66,7 +67,7 @@ function declared(css: string, head: string): Record<string, string> {
 }
 
 const THEME = read(join(PACKAGE, "theme.css"));
-// The style tokens, the default style's values.
+// The style tokens.
 const STYLE = declared(THEME, "@theme static {");
 const RADIUS = declared(THEME, "\n:root {").radius;
 const TRACKING_TIGHT = declared(
@@ -80,7 +81,7 @@ const TRACKING_TIGHT = declared(
 
 const px = (rem: string) => `${Number.parseFloat(rem) * 16}px`;
 
-/** A font stack as DESIGN.md writes it: names unquoted, the style's face read in. */
+/** A font stack as DESIGN.md writes it: names unquoted, the UI face read in. */
 function stack(value: string): string {
   return value
     .replace("var(--font-ui-face)", STYLE["font-ui-face"])
@@ -110,7 +111,7 @@ describe("DESIGN.md typography", () => {
   const entries = Object.entries(FRONT.typography);
   const typography = section("Typography");
 
-  it("sizes each entry as its text token, in the style's sans or its monospace", () => {
+  it("sizes each entry as its text token, in the UI sans or the monospace", () => {
     for (const [key, entry] of entries) {
       const token = textToken(key);
       expect(entry.fontSize, key).toBe(STYLE[`text-${token}`]);

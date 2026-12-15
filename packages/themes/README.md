@@ -54,11 +54,6 @@ const theme: Theme = {
 - A **terminal-only theme** (`TerminalTheme`) has terminal tokens and no UI tokens. It can be
   picked for a terminal, and it can be used before a UI mapping for it exists. Every `Theme` is
   also a `TerminalTheme`, so a terminal can follow any UI theme.
-- A theme belongs to the **styles** it lists in `styles`, by id; absent, it belongs to the default
-  style (`DEFAULT_STYLE`, described by `defaultStyle`). A `Style` is `{ id, label, tokens? }`, where
-  `tokens` names the colours beyond the UI tokens that its palettes supply in `styleTokens`. Every
-  built-in theme is in the default style but Windows Standard, which is raymond's (`raymondStyle`,
-  drawn by `@orz/ui/styles/raymond.css`).
 
 Themes are plain JSON with no functions or classes, so a theme built by hand, imported or composed
 can be stored, sent and compared like a built-in one.
@@ -74,25 +69,24 @@ import { github } from "@orz/themes/themes/github";
 ```
 
 <!-- generated:themes by scripts/readme.ts: run `pnpm fmt` after changing a built-in theme -->
-| Theme | Import | Style | Light | Dark |
-|---|---|---|---|---|
-| Tessera | `defaultTheme` (`default`) | Default | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
-| Warm Ink | `warmInk` (`warm-ink`) | Default | ✓ | ✓ |
-| Kabushiki | `kabushiki` | Default | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki |
-| Picotera | `picotera` | Default | Pico | Tera |
-| Solarized | `solarized` | Default | ✓ | ✓ |
-| Visual Studio | `vs` | Default | ✓ | ✓ |
-| GitHub | `github` | Default | ✓ | ✓ |
-| Catppuccin | `catppuccin` | Default | Latte; Mocha (Gray), Frappé (Gray), Macchiato (Gray) | Mocha; Frappé, Macchiato, Mocha (Gray), Frappé (Gray), Macchiato (Gray) |
-| Gruvbox | `gruvbox` | Default | ✓ | ✓ |
-| Prohibitorum | `prohibitorum` | Default | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus |
-| Dracula | `dracula` | Default |  | ✓ |
-| Nord | `nord` | Default |  | ✓ |
-| Tokyo Night | `tokyoNight` (`tokyo-night`) | Default |  | ✓ |
-| One Dark | `oneDark` (`one-dark`) | Default |  | ✓ |
-| Monokai | `monokai` | Default |  | ✓ |
-| Afterglow | `afterglow` | Default |  | ✓ |
-| Windows Standard | `windowsStandard` (`windows-standard`) | Raymond | ✓ |  |
+| Theme | Import | Light | Dark |
+|---|---|---|---|
+| Tessera | `defaultTheme` (`default`) | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson | ✓; Blue, Indigo, Violet, Teal, Green, Amber, Vermilion, Crimson |
+| Warm Ink | `warmInk` (`warm-ink`) | ✓ | ✓ |
+| Kabushiki | `kabushiki` | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki | ✓; Ai, Enji, Tokiwa, Kaki, Edomurasaki |
+| Picotera | `picotera` | Pico | Tera |
+| Solarized | `solarized` | ✓ | ✓ |
+| Visual Studio | `vs` | ✓ | ✓ |
+| GitHub | `github` | ✓ | ✓ |
+| Catppuccin | `catppuccin` | Latte; Mocha (Gray), Frappé (Gray), Macchiato (Gray) | Mocha; Frappé, Macchiato, Mocha (Gray), Frappé (Gray), Macchiato (Gray) |
+| Gruvbox | `gruvbox` | ✓ | ✓ |
+| Prohibitorum | `prohibitorum` | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus | ✓; Nord, Sand, Matcha, Sakura, Lavender, Lagoon, Citrus |
+| Dracula | `dracula` |  | ✓ |
+| Nord | `nord` |  | ✓ |
+| Tokyo Night | `tokyoNight` (`tokyo-night`) |  | ✓ |
+| One Dark | `oneDark` (`one-dark`) |  | ✓ |
+| Monokai | `monokai` |  | ✓ |
+| Afterglow | `afterglow` |  | ✓ |
 
 Every dark side can be shown in AMOLED.
 <!-- /generated -->
@@ -135,9 +129,8 @@ syntax theme and its JSON round trip.
   `amoled` says whether it was. `resolveTerminal` does the same for terminal tokens and accepts
   terminal-only themes; in AMOLED only its background goes black, unless the side declares its own
   form.
-- `schemesOf(theme)`, `variantsOf(theme)`, `stylesOf(theme)` and `isUiTheme(theme)` describe a
-  theme for a picker; `themesForStyle(themes, styleId)` keeps the themes of one style.
-- `renderDeclarations(tokens, scheme, styleTokens?)` and `renderTerminalDeclarations(terminal)`
+- `schemesOf(theme)`, `variantsOf(theme)` and `isUiTheme(theme)` describe a theme for a picker.
+- `renderDeclarations(tokens, scheme)` and `renderTerminalDeclarations(terminal)`
   return the CSS declarations for a rule body (`color-scheme: dark; --background: …;`). After the
   UI tokens come `--ground-c` and `--ground-h` from `groundOf(tokens)`: the page's OKLCh chroma and
   hue, which `@orz/ui`'s keys and wells take while stepping their lightness from the card, so a
@@ -159,8 +152,7 @@ syntax theme and its JSON round trip.
   tokens, or is detached (`{ tokens, terminal }`) and owns all of them. A side's terminal can base
   on any theme in the list, terminal-only ones included, with an optional `scheme`. A side whose
   base is missing is dropped, and the result is null when no side is left. Compose again whenever
-  the list changes, so a custom theme follows its base. A based side brings its base theme's
-  styles and style tokens; a detached one belongs to the custom theme's `style`.
+  the list changes, so a custom theme follows its base.
 - `composeTerminalTheme(custom, themes)` does the same for a `CustomTerminalTheme`
   (`kind: "terminal"`), a custom theme made of terminal colours alone. Each side is a
   `CustomTerminal`, resolved exactly as a UI side's terminal is, and the result is a
@@ -185,14 +177,13 @@ syntax theme and its JSON round trip.
   toward `gray`.
 - `xtermTheme(terminal)` maps terminal tokens onto xterm.js's `ITheme` field names:
   `terminal.options.theme = xtermTheme(tokens)`.
-- `contrastRows(tokens, styles, scheme)`, from `@orz/themes/contrast`, measures a palette against
+- `contrastRows(tokens, scheme)`, from `@orz/themes/contrast`, measures a palette against
   `CONTRAST_CHECKS`: the token pairs this package's tests hold every built-in theme to, each with
   its WCAG floor (4.5:1 for text, selected text, a marker badge's text and a tag's text on its
   own fill, 3:1 for a field's edge, a focus ring, the bar on a highlighted row, the current tab's edge
-  and a chart's series). `styles` is the theme's (`stylesOf`), since each style draws some pairs of its
-  own, and `scheme` picks the share of a tag's colour in its fill, a surface written `tag-fill`. A
-  row carries the pair, its ratio and its floor, so a theme editor or a test of your own palette can
-  list what falls short.
+  and a chart's series). `scheme` picks the share of a tag's colour in its fill, a surface written
+  `tag-fill`. A row carries the pair, its ratio and its floor, so a theme editor or a test of your
+  own palette can list what falls short.
 
 ## Entry points
 
@@ -200,7 +191,7 @@ syntax theme and its JSON round trip.
 |---|---|
 | `@orz/themes` | `builtinThemes`, each built-in theme, the functions above but `contrastRows`, `TOKEN_NAMES`, `TERMINAL_TOKEN_NAMES`, `LATE_TOKEN_NAMES`, `DEFAULT_VARIANT`, types |
 | `@orz/themes/contrast` | `contrastRows`, `CONTRAST_CHECKS`, `ContrastCheck`, `ContrastRow`, `ContrastSurface` |
-| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `kabushiki`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink`, `windows-standard` |
+| `@orz/themes/themes/<name>` | `afterglow`, `catppuccin`, `default`, `dracula`, `github`, `gruvbox`, `kabushiki`, `monokai`, `nord`, `one-dark`, `picotera`, `prohibitorum`, `solarized`, `tokyo-night`, `vs`, `warm-ink` |
 
 ## Sources
 
@@ -208,8 +199,7 @@ The UI tokens were ported from `@orz/ui`'s earlier stylesheet. The terminal toke
 theme's upstream terminal palette; `terminal-background` and `terminal-foreground` are the
 palette's own background and foreground, so a terminal sits on the page's surface. Where upstream
 sets no cursor, the cursor is the foreground (Monokai takes its editor cursor, `#f8f8f0`), and
-where it sets no selection, the selection is VS Code's fallback. Windows Standard's terminal keeps
-the Windows console's own black, on which its sixteen colours were drawn.
+where it sets no selection, the selection is VS Code's fallback.
 
 Afterglow is a terminal scheme with no UI of its own, so its UI tokens were drawn here: its
 neutral greys for the surfaces, its amber for the accent, and its red, green, orange and magenta
@@ -219,8 +209,7 @@ colours are its Sublime Text theme's, the editor scheme the terminal one was mad
 A ported theme's selected text on the page is its editor selection, the terminal's, laid over the
 page and darkened or lightened by `selectionOf` where it all but vanished into a fill: Solarized's
 and One Dark's into `muted`. Catppuccin's is Mauve rather than Overlay 2, which on Latte matches
-Surface 0, and Picotera's and Prohibitorum's are their own `primary` tinted into the page. Windows
-Standard selects in its highlight, as Windows does.
+Surface 0, and Picotera's and Prohibitorum's are their own `primary` tinted into the page.
 
 | Theme | Terminal palette | Licence |
 |---|---|---|
@@ -235,6 +224,5 @@ Standard selects in its highlight, as Windows does.
 | Tokyo Night | [folke/tokyonight.nvim](https://github.com/folke/tokyonight.nvim) "night" | MIT header on the generated extras; the repository is Apache-2.0 |
 | One Dark | [One Dark Pro](https://github.com/Binaryify/OneDark-Pro) | MIT |
 | Prohibitorum | none upstream; Tailwind CSS 4.3.3's palette, UI tokens from [Prohibitorum](https://github.com/TundraWork/Prohibitorum) `6d3bc42` (see `src/prohibitorum.ts`); code and terminal colours drawn here, Matcha's, Nord's and Lavender's from [Everforest](https://github.com/sainnhe/everforest)'s, Nord's and Catppuccin's accents | Apache-2.0, see `NOTICE`; Tailwind CSS, Everforest, Nord and Catppuccin are MIT |
-| Windows Standard | the Windows 2000 console's sixteen colours | — |
 | Monokai | [VS Code's built-in Monokai](https://github.com/microsoft/vscode/tree/main/extensions/theme-monokai) | MIT |
 | Afterglow | [YabataDesign/afterglow-itermcolors](https://github.com/YabataDesign/afterglow-itermcolors) `acdd71f`, code colours from [YabataDesign/afterglow-theme](https://github.com/YabataDesign/afterglow-theme) `8af113f`; UI tokens drawn here | none stated upstream; credited in `NOTICE` |

@@ -388,7 +388,7 @@ const PIERRE_LIGHT: Rule[] = [
 ];
 
 /**
- * The syntax of one of the default style's own light palettes: pierre-light, held to the floor.
+ * The syntax of one of the library's own light palettes: pierre-light, held to the floor.
  * pierre takes a diff's green and red from the theme, or else its own brighter pair, so the
  * palette's, which are pierre-light's, go in too.
  */

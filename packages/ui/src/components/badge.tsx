@@ -1,43 +1,27 @@
 import { TAG_COLORS, type TagColor } from "@orz/themes";
 import { cva, type VariantProps } from "class-variance-authority";
-import type { ClassValue } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 import { autoTagColor, tagInkOf } from "../lib/tag-color.ts";
 import { cn } from "../lib/utils.ts";
 
-// Under raymond a badge that is not filled is a static edge, Windows 2000's
-// one-pixel sunken border, and no tint: a tinted badge keeps its tinted text
-// on whatever face it sits on.
-const STATIC_EDGE =
-  "raymond:border-transparent raymond:bg-transparent raymond:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:dark:bg-transparent raymond:[a]:hover:bg-transparent";
-
 // A marker in a tag's colour, `--tag-ink`, which Badge sets: the name and the
 // edge in it, on it mixed into the page at TAG_FILL's share (16% light, 24%
 // dark). Important, so a menu row that recolours every descendant on
-// highlight leaves the tag its colour. Under raymond the colour is a swatch
-// before the name, edged in the name's colour, and the name takes the text
-// around it, so a row filled with the highlight turns both white and the
-// swatch keeps its colour. The swatch holds a kept space on a line as tall as
-// its inside, which gives it the name's baseline: empty, its baseline would be
-// its bottom edge, and as the badge's first item it sets the badge's, so a tag
-// set in running text would sit off the line.
-const TAG_MARKER = [
-  "border-(color:--tag-ink)/35 bg-[color-mix(in_oklab,var(--tag-ink)_16%,var(--background))] text-(color:--tag-ink)! dark:bg-[color-mix(in_oklab,var(--tag-ink)_24%,var(--background))] [a]:hover:border-(color:--tag-ink)",
-  "raymond:border-transparent raymond:bg-transparent raymond:text-inherit! raymond:dark:bg-transparent raymond:[a]:hover:border-transparent raymond:[a]:hover:bg-transparent",
-  "raymond:before:size-[9px] raymond:before:shrink-0 raymond:before:border raymond:before:border-current raymond:before:bg-(color:--tag-ink) raymond:before:whitespace-pre raymond:before:leading-[7px] raymond:before:content-['_']",
-];
+// highlight leaves the tag its colour.
+const TAG_MARKER =
+  "border-(color:--tag-ink)/35 bg-[color-mix(in_oklab,var(--tag-ink)_16%,var(--background))] text-(color:--tag-ink)! dark:bg-[color-mix(in_oklab,var(--tag-ink)_24%,var(--background))] [a]:hover:border-(color:--tag-ink)";
 
 // A tag as a dot of its colour before its name, with no edge or fill, for tags set among an
 // item's own words, a card's on a board say, where a chip would outweigh the item's title. The
 // name is one of those words and is set as they are, a highlighted or current row's included,
 // so the colour is the dot's alone: it sets no colour, and its inherited size and weight stand
-// in for the badge's own `text-ui-xs font-medium`, which cn drops for them. Under raymond the
-// dot is the tag marker's swatch. The dot holds the swatch's kept space, for the same baseline.
-const DOT = [
-  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-[length:inherit] font-[weight:inherit] before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']",
-  "raymond:before:size-[9px] raymond:before:rounded-none raymond:before:border raymond:before:border-current raymond:before:leading-[7px]",
-];
+// in for the badge's own `text-ui-xs font-medium`, which cn drops for them. The dot holds a
+// kept space on a line as tall as its inside, which gives it the name's baseline: empty, its
+// baseline would be its bottom edge, and as the badge's first item it sets the badge's, so a
+// tag set in running text would sit off the line.
+const DOT =
+  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-[length:inherit] font-[weight:inherit] before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']";
 const TAG_DOT = [DOT, "before:bg-(color:--tag-ink)"];
 
 /**
@@ -50,19 +34,13 @@ type BadgeIntent = "success" | "warning" | "danger";
 // with 65% foreground, the same mix as Button's destructive variant, for the
 // same reason. Never the colour filled: a verdict button is the one solid
 // fill of a status colour.
-const STATUS: Record<BadgeIntent, ClassValue> = {
-  success: [
+const STATUS: Record<BadgeIntent, string> = {
+  success:
     "border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20",
-    STATIC_EDGE,
-  ],
-  warning: [
+  warning:
     "border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20",
-    STATIC_EDGE,
-  ],
-  danger: [
+  danger:
     "border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20",
-    STATIC_EDGE,
-  ],
 };
 
 // The status variants, by the intent each is the old name of.
@@ -83,17 +61,10 @@ const badgeVariants = cva(
         destructive: STATUS.danger,
         success: STATUS.success,
         warning: STATUS.warning,
-        outline: [
+        outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-          STATIC_EDGE,
-        ],
-        // Under raymond the marker keeps its fill inside the static edge, as
-        // raymond's module marker square does.
-        marker: [
+        marker:
           "border-primary/35 bg-marker text-primary [a]:hover:border-primary",
-          STATIC_EDGE,
-          "raymond:bg-marker raymond:dark:bg-marker raymond:[a]:hover:bg-marker",
-        ],
         dot: [DOT, "before:bg-primary"],
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",

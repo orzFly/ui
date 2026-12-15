@@ -18,7 +18,7 @@ import { FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 import { fn } from "storybook/test";
 import { argsUpdater } from "./args.ts";
-import { withNavListFrame, withScroller, withWidth } from "./decorators.tsx";
+import { withScroller, withWidth } from "./decorators.tsx";
 
 interface FileNode extends TreeNode<FileNode> {
   name: string;
@@ -100,7 +100,7 @@ const meta: Meta<typeof Tree<FileNode>> = {
     currentToken: { control: "inline-radio", options: ["page", "location"] },
     virtualize: { control: "inline-radio", options: ["auto", true, false] },
   },
-  decorators: [withNavListFrame, withWidth("max-w-64")],
+  decorators: [withWidth("max-w-64")],
 };
 
 export default meta;

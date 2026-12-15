@@ -50,8 +50,7 @@ global. `theme.css` carries no `@source`, so that surface names the files Tailwi
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row
 heights (`--spacing-control`), corners (`--radius-control`, `--radius-surface`), shadows, text
-sizes, fonts, the focus ring and overlay motion. Their values are the default style's. Its shadows
-are mixed from the page's `--background`, so they take the theme's hue.
+sizes, fonts, the focus ring and overlay motion. Its shadows are mixed from the page's `--background`, so they take the theme's hue.
 
 `--font-ui` and `--font-mono` name Atkinson Hyperlegible Next and OpenMono first, then the
 system's faces. `styles.css` loads neither; to draw them, import `fonts.css` beside `styles.css`,
@@ -137,52 +136,22 @@ store.setPref({
 - `setThemes(list)` and `setTerminalThemes(list)` replace those lists at runtime. A pick whose theme
   leaves the list comes back when the theme returns.
 
-A **style** draws the components (radii, edges, type, density, focus, motion) and is picked beside
-the theme. `createThemeStore({ styles, defaultStyle })` takes the styles the app offers, each a
-`Style` from `@orz/themes` whose stylesheet the app imports; without `styles` it offers the default
-style alone. A theme belongs to the styles it lists in `styles` (the default style when it lists
-none), and the UI pick is always one of the current style's themes.
-
-One more style ships: raymond, Windows 2000, with its own theme, Windows Standard, among
-`builtinThemes`. Its stylesheet turns on every part's raymond look, in every package, and an app
-that does not import it carries none of raymond's CSS. Import it after `styles.css` (before it,
-only its tokens apply) and offer it beside the default one:
-
-```css
-@import "@orz/ui/styles.css";
-@import "@orz/ui/styles/raymond.css";
-```
-
-```ts
-import { builtinThemes, defaultStyle, raymondStyle } from "@orz/themes";
-
-createThemeStore({ themes: builtinThemes, styles: [defaultStyle, raymondStyle] });
-```
-
-- `pref.style` is the picked style, absent for the store's default one.
-- `store.setStyle(id)` switches it, remembering the UI pick under the style it leaves
-  (`pref.uiByStyle`) and returning to the one remembered under `id`, or to that style's first
-  theme. The terminal pick is not tied to a style.
-- A custom theme belongs to its base theme's styles; a fully custom one records the style it was
-  made under (`CustomTheme.style`).
-
 The store paints through one `<style data-orz-theme>` element in `<head>`, holding a single
-`:root { … }` rule rendered from the data, the palette's own `styleTokens` included. It also toggles
-`.dark` and sets `data-theme`, `data-variant`, `data-style` and `data-terminal-theme` on the root. Given a `root` other than `<html>`, the store
+`:root { … }` rule rendered from the data. It also toggles
+`.dark` and sets `data-theme`, `data-variant` and `data-terminal-theme` on the root. Given a `root` other than `<html>`, the store
 keeps an element of its own, sets `data-orz-theme-root` on that root to an id unique to the store,
 and scopes the rule to it, so stores on different roots never repaint each other. The rule has
 plain `:root` specificity, so a stylesheet loaded later, or a `:root:root` selector, can still
 retune a token for every theme.
 
 A store with a UI slot makes its own `root` a root of its own: what is inside it wears that store's
-theme and style, whatever the page wears, nested to any depth.
+theme, whatever the page wears, nested to any depth.
 
-- `dark:` and a style's variant (`raymond:`) follow the nearest root, not any ancestor's `.dark`
-  or `data-style`. They are container style queries on `--orz-scheme` and `--orz-style`, which
-  `<html>`, each root, `.dark` and a style's stylesheet declare: Chrome 111, Safari 18 and
-  Firefox 151 run them, and an older browser draws no `dark:` or style-variant class at all.
-- The root takes the default style's tokens afresh, rather than inheriting the page style's, and
-  works its shadows out from its own background.
+- `dark:` follows the nearest root, not any ancestor's `.dark`. It is a container style query on
+  `--orz-scheme`, which `<html>`, each root and `.dark` declare: Chrome 111, Safari 18 and
+  Firefox 151 run it, and an older browser draws no `dark:` class at all.
+- The root takes the style tokens afresh, rather than inheriting the page's, and works its shadows
+  out from its own background.
 - It is drawn as `<body>` is: its background, text colour, font and text size, in the base layer,
   so a class on it still wins. Classes on the root element itself answer to the page around it, so
   give the store a wrapper element and draw the box inside it.
@@ -202,9 +171,6 @@ theme and style, whatever the page wears, nested to any depth.
   list is empty and the two calls are ignored.
 - `useThemeSlots()` returns `{ ui, terminal }`: which slots the store has. The two hooks fall back
   where theirs is missing, so they cannot tell you.
-- `useStyle()` returns `{ style, committed, styles, setStyle }`: the style on screen (a hovered one
-  included), the picked one, the styles offered, and the switch. Outside a provider it reports the
-  default style alone.
 
 ### Theme menu
 
@@ -225,8 +191,6 @@ do at once.
 
 - `slot` is `"ui"` (default) or `"terminal"`. A picker whose slot the store lacks renders nothing.
   The terminal picker adds a "Same as UI" row and a Terminal only group.
-- With more than one style offered, the UI picker adds a Style row above the modes, switching on
-  a click, and lists only the picked style's themes.
 - `onCustomize` adds a "Custom themes…" row, which calls it with no id, and an edit button on each
   custom theme's row, which calls it with that theme's id. The second argument is the menu's slot,
   so a new theme opened from the terminal menu is a terminal theme; a callback that takes only the
@@ -379,8 +343,8 @@ A default variant, `amoled` when it is off, and a following terminal are left ou
 
 Prefs stored by earlier versions of `@orz/ui` are read and rewritten in this shape on the next
 write. A plain slug such as `solarized-dark` becomes `{ theme: "solarized", mode: "dark" }`, and
-`system`, `light` and `dark` map onto the `default` theme. A pick whose variant was `amoled`,
-remembered ones in `uiByStyle` included, becomes `amoled: true` with no variant. An app that keeps
+`system`, `light` and `dark` map onto the `default` theme. A pick whose variant was `amoled`
+becomes `amoled: true` with no variant. An app that keeps
 its old `storageKey` keeps its users' themes.
 
 When the app keeps the pick on its server, keep `persistPref` on and hand the server's answer to
@@ -432,17 +396,12 @@ side it can show to that cookie (path `/`, one year, `SameSite=Lax`). `themePain
 turns the cookie's value, URL-encoded or not, into CSS for a `<style>` in `<head>`: the background
 and `color-scheme` on `html`, with the dark side under `@media (prefers-color-scheme: dark)` when
 both are stored. A side whose colour could break out of the rule is dropped, and a missing or
-malformed value gives `""`. The cookie holds the committed style too, and
-`themePaintCookieRootAttributes(value)` returns `{ "data-style": id }` for `<html>`, or `{}`, so
-the page has the style's shapes before any script runs. The guard script sets `data-style` from
-its cache the same way.
+malformed value gives `""`.
 
 ```ts
 // a server template
-const value = request.cookies["app-theme-paint"];
-const css = themePaintCookieStyle(value);
-const { "data-style": style } = themePaintCookieRootAttributes(value);
-html`<html${style ? ` data-style="${style}"` : ""}><head><style>${css}</style>…</head>`;
+const css = themePaintCookieStyle(request.cookies["app-theme-paint"]);
+html`<html><head><style>${css}</style>…</head>`;
 ```
 
 ## For agents
@@ -778,11 +737,10 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/components/<name>` | `avatar`, `badge`, `board`, `breadcrumb`, `button`, `card`, `checkbox`, `color-picker`, `confirm-dialog`, `copy-button`, `description-list`, `dialog`, `dropdown-menu`, `empty-state`, `field`, `file-drop`, `file-tree`, `filter-menu`, `frame`, `group-heading`, `highlighted-input`, `hover-card`, `info-popover`, `inline-code`, `input`, `kbd`, `label`, `link-card`, `link-chip`, `list`, `load-failure`, `load-more`, `media-controls`, `meter`, `modal-page`, `nav-list`, `number-input`, `pane`, `password-input`, `popover`, `preview-card`, `query-box`, `query-highlight`, `radio-group`, `reorder`, `save-bar`, `search-input`, `segmented-control`, `select`, `selection-action`, `selection-bar`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `split-button`, `sticky-title`, `switch`, `tab-nav`, `table`, `tabs`, `text-link`, `textarea`, `theme-editor`, `theme-menu`, `timestamp`, `toggle`, `toolbar`, `tooltip`, `tree`, `unsaved-changes-dialog` |
 | `@orz/ui/hooks/<name>` | `scroll-insets`, `use-cloned-edge-room`, `use-element-height`, `use-media-query`, `use-overlay-scrollbars`, `use-paged-append`, `use-pointer-hold`, `use-query-completion`, `use-query-history`, `use-selection`, `use-slash-shortcut`, `use-sweep-select`, `viewport-chrome` |
 | `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `portal-container`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils`, `wrap-hang` |
-| `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `useStyle`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `themePaintCookieRootAttributes`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
+| `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
-| `@orz/ui/styles/<name>.css` | `raymond` |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc
 shows the TanStack Router wiring. Register the work that can be lost with `useDirtySource()` from

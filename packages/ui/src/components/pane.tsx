@@ -2,11 +2,10 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
-import { CAPTION_BUTTONS } from "./caption.ts";
 
 /**
- * What a region of an app's frame is for, which decides how each style draws
- * it. `app` is the frame itself, the box its other panes sit side by side in;
+ * What a region of an app's frame is for, which decides how it is drawn.
+ * `app` is the frame itself, the box its other panes sit side by side in;
  * `document` holds what is read or written (a message, a diff, an
  * editor); `toolbar` holds the controls that act on it; `statusbar` says
  * how it stands, in a line along the window's foot (a line count, the
@@ -66,7 +65,7 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
   "xl",
 ];
 
-// The default style lays an app out as modules on the page's ground: what
+// An app is laid out as modules on the page's ground: what
 // is read and worked on, each pane the app sets beside another, is a card a
 // module gap from the next, and a sidebar, the way around, stands on the
 // ground between them with no fill or rule of its own. A part that paints
@@ -241,75 +240,6 @@ function dockedClasses(docked: PaneResponsive<PaneDocked>) {
   return steps(docked).map(([at, side]) => DOCKED[at][side]);
 }
 
-// A style redraws a pane where it stands: what it holds and in what
-// order stay the caller's, though its spacing may tighten. Under raymond an
-// app is the face, its panes parted by a splitter's width of it; a
-// document is a sunken well in the window colour, as Outlook Express draws
-// its preview pane, and a part inside that fills with bg-background fills
-// with the window colour too; a toolbar is a rebar band on the face, as tall
-// as its controls and three pixels more each way (on touch, the rest of their
-// hit areas), whatever height the caller gave it for the default style, an
-// etched line above and below it and a gripper drawn over its leading
-// padding; a status bar is the face with
-// one shallow sunken panel inset two pixels from its edges, as Explorer
-// draws its own, and as tall as its text and that panel, its quiet text in
-// the window text as Explorer's is; a sidebar and a panel are the face, the
-// ground a tree pins its branches on too. A window is the face inside a
-// raised frame, square, docked or not; its
-// titlebar spans it in the caption gradient with its title in bold, grey
-// while the focus is elsewhere on the page, and its icon buttons are the
-// small raised caption boxes; on touch it is the touch spacing tall, and each
-// box keeps beside it what its 16px leave of that. A banner is a rebar band too, opaque,
-// but keeps its caller's height; a viewport's banner as well, what it holds
-// drawn as on the page rather than on the frame. A viewport's frame is the
-// face, four pixels wide and square, round a client area sunk into it, as
-// a window's edge is; it does not fade as the colours change. Each keeps
-// the default style's rules at their width, in no colour, as the edges
-// replace them.
-//
-// A well's bevel is an inset shadow, which a scrolling element paints its
-// content over: the well is the frame around a scroller, never the scroller,
-// and its two pixels of padding keep the scroller inside the bevel.
-/**
- * raymond's `relative` on a toolbar or a status bar, there only to hold the
- * bevel drawn on its `::before`. A pane its caller places itself (a bar fixed
- * to the window's foot, a sticky one) holds the bevel as well, and the
- * style's `relative`, written after, would take the caller's place from it
- * (UI-476): it gives way to a `fixed`, `sticky` or `absolute` in `className`.
- */
-// Whole class names, matched by splitting rather than in a pattern: Tailwind
-// reads this file for classes, and a pattern's text would read as one.
-const RELATIVE = "raymond:relative";
-const POSITIONS = new Set(["fixed", "sticky", "absolute"]);
-const positioned = (className: string | undefined) =>
-  className?.split(/\s+/).some((name) => POSITIONS.has(name)) ?? false;
-const withoutRelative = (classes: string) =>
-  classes
-    .split(" ")
-    .filter((name) => name !== RELATIVE)
-    .join(" ");
-
-const PURPOSE: Record<PanePurpose, string> = {
-  app: "raymond:gap-0.5 raymond:bg-(--3d-face) raymond:p-0.5",
-  banner:
-    "raymond:border-transparent raymond:bg-(--3d-face) raymond:backdrop-blur-none raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)] raymond:[:where([data-purpose=viewport])>&]:transition-none raymond:[:where([data-purpose=viewport])>&]:*:off-viewport",
-  viewport:
-    "raymond:before:transition-none raymond:motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:[transition:top_150ms_ease-out]",
-  document:
-    "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:p-0.5 raymond:shadow-sunken raymond:[--background:var(--window)]",
-  toolbar:
-    "raymond:relative raymond:h-auto raymond:min-h-0 raymond:touch:min-h-touch raymond:border-transparent raymond:bg-(--3d-face) raymond:py-[3px] raymond:touch:py-hit-sm raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)] raymond:before:absolute raymond:before:inset-y-1 raymond:before:left-0.5 raymond:before:w-[3px] raymond:before:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:before:content-['']",
-  statusbar:
-    "raymond:relative raymond:min-h-0 raymond:border-transparent raymond:bg-(--3d-face) raymond:text-foreground raymond:[--muted-foreground:var(--foreground)] raymond:px-[5px] raymond:py-1 raymond:before:pointer-events-none raymond:before:absolute raymond:before:inset-0.5 raymond:before:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:before:content-['']",
-  sidebar:
-    "raymond:border-transparent raymond:bg-(--3d-face) raymond:[--tree-ground:var(--3d-face)]",
-  panel:
-    "raymond:border-transparent raymond:bg-(--3d-face) raymond:[--tree-ground:var(--3d-face)]",
-  window:
-    "raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:p-[3px] raymond:shadow-raised",
-  titlebar: `raymond:h-auto raymond:min-h-0 raymond:touch:min-h-touch raymond:gap-0.5 raymond:border-0 raymond:bg-[linear-gradient(to_right,var(--caption),var(--caption-gradient))] raymond:py-0.5 raymond:pr-0.5 raymond:pl-1 raymond:font-bold raymond:text-(--caption-foreground) raymond:[--font-weight-medium:700] raymond:in-[body:has(:focus:not([data-purpose=window]_*))]:bg-[linear-gradient(to_right,var(--caption-inactive),var(--caption-inactive-gradient))] raymond:in-[body:has(:focus:not([data-purpose=window]_*))]:text-(--caption-inactive-foreground) ${CAPTION_BUTTONS}`,
-};
-
 /** A region of an app's frame, drawn for its purpose. With `asChild` it is the caller's element. */
 function Pane({
   purpose,
@@ -320,7 +250,7 @@ function Pane({
   ...props
 }: React.ComponentProps<"div"> & {
   purpose: PanePurpose;
-  /** The side that meets the pane beside it, where the default style rules it off. */
+  /** The side that meets the pane beside it, where it is ruled off. */
   edge?: PaneResponsive<PaneEdge>;
   /** A `window`'s: the edge of the window it is docked against. */
   docked?: PaneResponsive<PaneDocked>;
@@ -335,9 +265,6 @@ function Pane({
         LOOK[purpose],
         purpose === "window" && dockedClasses(docked),
         edgeClasses(edge, purpose === "sidebar"),
-        positioned(className)
-          ? withoutRelative(PURPOSE[purpose])
-          : PURPOSE[purpose],
         className,
       )}
       {...props}

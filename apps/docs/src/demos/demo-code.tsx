@@ -1,6 +1,5 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Select,
@@ -99,7 +98,7 @@ export function DemoCode({
         edge="end"
         className="hidden w-64 shrink-0 flex-col md:flex"
       >
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Source" className="min-h-0 flex-1 overflow-y-auto">
             <FileTree
               // Opened afresh for each demo, every folder open.
@@ -130,7 +129,7 @@ export function DemoCode({
               }}
             </FileTree>
           </nav>
-        </NavListFrame>
+        </div>
       </Pane>
       <Pane purpose="panel" asChild>
         <section

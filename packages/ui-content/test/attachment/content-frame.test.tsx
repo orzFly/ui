@@ -10,7 +10,7 @@ const header = (container: HTMLElement) =>
   container.querySelector("[data-slot=content-header]") as HTMLElement;
 
 describe("ContentFrame", () => {
-  it("draws the card's colour in the hairline rule, handing it down, and a sunken well under raymond", () => {
+  it("draws the card's colour in the hairline rule, handing it down", () => {
     const { container } = render(
       <ContentFrame className="marked" data-testid="frame">
         body
@@ -26,8 +26,6 @@ describe("ContentFrame", () => {
         "bg-card",
         "[--background:var(--card)]",
         "overflow-clip",
-        "raymond:shadow-sunken",
-        "raymond:[--background:var(--window)]",
         "marked",
       ]),
     );
@@ -192,7 +190,7 @@ describe("ContentHeader", () => {
     ).toBeNull();
   });
 
-  it("puts its commands in its row as they are, in its colour for them under every style", () => {
+  it("puts its commands in its row as they are, in its colour for them", () => {
     const { container } = render(
       <ContentHeader icon={<FileIcon />} name="a.md">
         <ToolbarButton aria-label="Copy">
@@ -202,25 +200,17 @@ describe("ContentHeader", () => {
     );
     const end = screen.getByRole("button", { name: "Copy" }).parentElement;
     expect(end?.dataset.slot).toBe("toolbar-row");
-    // Muted on the strip, which the buttons take until hovered, and the text
-    // colour on raymond's face.
-    expect(classes(header(container))).toEqual(
-      expect.arrayContaining([
-        "text-muted-foreground",
-        "raymond:text-foreground",
-      ]),
-    );
+    // Muted on the strip, which the buttons take until hovered.
+    expect(classes(header(container))).toContain("text-muted-foreground");
   });
 
-  it("is a row tall, a hit area tall on touch, and a band of the face under raymond", () => {
+  it("is a row tall, a hit area tall on touch", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
     expect(classes(header(container))).toEqual(
       expect.arrayContaining([
         "min-h-row",
         "touch:min-h-touch",
         "border-b",
-        "raymond:bg-(--3d-face)",
-        "raymond:border-b-0",
         "select-none",
       ]),
     );

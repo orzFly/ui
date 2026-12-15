@@ -261,15 +261,15 @@ describe("useQueryCompletion · commands", () => {
 
   it("offers an argument's values, narrowed by value and then by name", () => {
     const { result } = mountCommands({
-      value: "/theme w",
+      value: "/theme t",
       providers: LOOK_PROVIDERS,
     });
-    expect(texts(result)).toEqual(["windows-standard"]);
+    expect(texts(result)).toEqual(["tokyo-night"]);
     const byName = mountCommands({
-      value: "/theme stand",
+      value: "/theme night",
       providers: LOOK_PROVIDERS,
     });
-    expect(texts(byName.result)).toEqual(["windows-standard"]);
+    expect(texts(byName.result)).toEqual(["tokyo-night"]);
     expect(
       texts(mountCommands({ value: "/mode ", providers: {} }).result),
     ).toEqual(["auto", "light", "dark"]);

@@ -51,13 +51,9 @@ function PasswordInput({
   return (
     <div
       data-slot="password-input"
-      // Input's well, with the button inside it on the trailing edge. Under
-      // raymond the field is sunken on the window colour, as Input's, and
-      // the button a raised one inside its bevel, as Select's arrow is;
-      // its focus rectangle goes round the text alone.
+      // Input's well, with the button inside it on the trailing edge.
       className={cn(
         "flex h-control w-full min-w-0 items-center rounded-control border border-input bg-field pe-0.5 text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 touch:h-field-touch touch:text-base",
-        "raymond:items-stretch raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:shadow-sunken raymond:has-[input:focus-visible]:outline-none raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100",
         className,
       )}
     >
@@ -67,7 +63,7 @@ function PasswordInput({
         type={shown ? "text" : "password"}
         data-slot="password-input-field"
         disabled={disabled}
-        className="h-full min-w-0 flex-1 bg-transparent py-1 ps-2.5 pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed raymond:mx-0.5 raymond:my-0.75 raymond:h-auto raymond:px-0.5 raymond:py-0 raymond:focus-visible:focus-ring raymond:focus-visible:[--focus-offset:0px] raymond:disabled:text-(--3d-shadow)"
+        className="h-full min-w-0 flex-1 bg-transparent py-1 ps-2.5 pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
         {...props}
       />
       <Button
@@ -101,10 +97,7 @@ function PasswordInput({
         }}
         // The button fills the well's inside, so only its icon moves down to
         // the well's lit middle.
-        className={cn(
-          BUTTON_IN_FIELD,
-          "[&_svg]:translate-y-(--sunken-centre) raymond:mx-0 raymond:my-0.5 raymond:h-auto raymond:w-4.5 raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:hover:shadow-raised raymond:active:shadow-pressed raymond:aria-pressed:bg-(--3d-face) raymond:aria-pressed:shadow-sunken raymond:[&_svg]:size-3",
-        )}
+        className={cn(BUTTON_IN_FIELD, "[&_svg]:translate-y-(--sunken-centre)")}
       >
         <EyeIcon />
       </Button>

@@ -70,7 +70,7 @@ const meta = {
       </TableFooter>
     </Table>
   ),
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
 } satisfies Meta<typeof Table>;
 
 export default meta;

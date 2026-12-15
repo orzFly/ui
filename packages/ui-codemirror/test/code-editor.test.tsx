@@ -258,25 +258,6 @@ describe("CodeEditor's selection without the focus", () => {
   });
 });
 
-describe("CodeEditor as a document", () => {
-  // Under raymond a document that draws its own well keeps its text 2px off
-  // the bevel; one in a document pane leaves the well to the pane.
-  it("keeps 2px inside its own well under raymond, over the caller's padding", () => {
-    const view = render(
-      <CodeEditor purpose="document" className="px-2 py-2" />,
-    );
-    const host = view.container.querySelector('[data-slot="code-editor"]');
-    expect(host?.className).toContain(
-      "raymond:not-in-data-[purpose=document]:*:m-0.5",
-    );
-    expect(host?.className).toMatch(/(^| )px-2 py-2( |$)/);
-    expect(host?.className).not.toMatch(/:p-0\.5\b/);
-    expect(host?.className).toContain(
-      "raymond:in-data-[purpose=document]:shadow-none",
-    );
-  });
-});
-
 // The view mounts in an effect, after the page is laid out and, served from a
 // server, drawn; a host that stood empty until then grew by a line or more
 // under a page that had placed itself against it (UI-511). Its stand-in holds

@@ -328,7 +328,7 @@ const textValue = (file: FileNode) => file.segments.join(" / ");
  * Each status's colour rides on `data-status`.
  */
 const MARK =
-  "flex w-3 shrink-0 items-center justify-center text-ui-xs font-semibold tabular-nums data-[status=added]:text-success data-[status=deleted]:text-destructive data-[status=modified]:text-warning data-[status=renamed]:text-success data-[status=untracked]:text-success raymond:text-ui raymond:font-bold";
+  "flex w-3 shrink-0 items-center justify-center text-ui-xs font-semibold tabular-nums data-[status=added]:text-success data-[status=deleted]:text-destructive data-[status=modified]:text-warning data-[status=renamed]:text-success data-[status=untracked]:text-success";
 
 const LETTERS: Partial<Record<FileRowStatus, string>> = {
   added: "A",
@@ -372,9 +372,8 @@ const NAME: Partial<Record<FileRowStatus, string>> = {
   deleted: "text-destructive",
   renamed: "text-success",
   untracked: "text-success",
-  // The default style draws every row muted, so an ignored one fades
-  // further; raymond draws rows black, and an ignored one grey.
-  ignored: "text-muted-foreground opacity-60 raymond:opacity-100",
+  // Every row is drawn muted, so an ignored one fades further.
+  ignored: "text-muted-foreground opacity-60",
 };
 
 /**
@@ -417,7 +416,7 @@ function FileTreeItem({
           className={cn(
             status === "ignored" &&
               !row.current &&
-              "text-muted-foreground opacity-60 raymond:opacity-100",
+              "text-muted-foreground opacity-60",
           )}
         />
       )}

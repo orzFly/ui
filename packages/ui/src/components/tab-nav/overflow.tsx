@@ -55,7 +55,7 @@ export function TabNavOverflowTrigger({
           {...(more ? {} : { inert: true, "aria-hidden": true })}
           className={cn(
             TAB,
-            "touch:min-w-touch aria-expanded:text-foreground raymond:aria-expanded:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]",
+            "touch:min-w-touch aria-expanded:text-foreground",
             !more && OUT_OF_FLOW,
           )}
         >

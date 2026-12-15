@@ -504,18 +504,6 @@ describe("TimeChart", () => {
       act(() => svg.focus());
       expect(readout(container)).toBeNull();
     });
-
-    it("draws raymond's dotted rectangle about the column read by keys, and none for a pointer", async () => {
-      const { container } = await draw();
-      point(container, 3);
-      const dotted = () =>
-        container.querySelector(
-          "rect[class*='raymond:[stroke-dasharray:1_1]']",
-        );
-      expect(dotted()).toBeNull();
-      fireEvent.keyDown(surface(container), { key: "ArrowLeft" });
-      expect(dotted()).not.toBeNull();
-    });
   });
 
   describe("read by a finger", () => {

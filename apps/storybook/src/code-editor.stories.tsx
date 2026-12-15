@@ -59,7 +59,7 @@ const meta = {
   title: "ui-codemirror/CodeEditor",
   component: CodeEditor,
   decorators: [withWidth("max-w-xl")],
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: {
     ariaLabel: "Notes",
     placeholder: "Write something…",
@@ -82,7 +82,7 @@ export const Playground: Story = {};
 
 /**
  * The file a pane exists to edit, filling it with no frame of its own: the pane around it draws
- * the edges. Under Raymond it is a sunken well, as Notepad's page is, and shows the caret alone.
+ * the edges.
  */
 export const Document: Story = {
   args: {

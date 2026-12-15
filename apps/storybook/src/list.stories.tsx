@@ -22,7 +22,7 @@ const row = "flex min-h-row w-full items-center gap-2 px-2.5 text-left";
 const meta = {
   title: "ui/Primitives/List",
   component: List,
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: { purpose: "listbox", orientation: "vertical", className: "w-56" },
   argTypes: {
     purpose: {
@@ -58,7 +58,10 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/** The same rows under each purpose: switch the toolbar's Style to Raymond to see them part. */
+/**
+ * The same rows under each purpose: the listbox marks the row picked, the menu only the one
+ * under the pointer.
+ */
 export const Purposes: Story = {
   render: (args) => (
     <div className="flex flex-wrap items-start gap-6">

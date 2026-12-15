@@ -11,7 +11,6 @@ import {
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListGroup,
   NavListGroupContent,
   NavListGroupToggle,
@@ -146,7 +145,7 @@ export function Sidebar({
         <SquarePenIcon />
         Compose
       </Button>
-      <NavListFrame className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <nav aria-label="Folders" className="min-h-0 flex-1 overflow-y-auto">
           <NavList>
             {PLACES.map(({ query: place, title, Icon }) => (
@@ -190,7 +189,7 @@ export function Sidebar({
             </NavListGroupContent>
           </NavListGroup>
         </nav>
-      </NavListFrame>
+      </div>
       <div className="flex items-center gap-2 border-t pt-3">
         <Avatar size="sm" aria-hidden>
           <AvatarFallback>Y</AvatarFallback>
@@ -232,44 +231,42 @@ export function Rail({
         </TooltipTrigger>
         <TooltipContent side="right">Compose</TooltipContent>
       </Tooltip>
-      <NavListFrame asChild>
-        <nav aria-label="Folders" className="mt-2">
-          <NavList className="gap-1">
-            {PLACES.map(({ query: place, title, Icon }) => (
-              <NavListItem key={place}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <NavListLink
-                      asChild
-                      current={query === place}
-                      className="size-9 justify-center px-0"
+      <nav aria-label="Folders" className="mt-2">
+        <NavList className="gap-1">
+          {PLACES.map(({ query: place, title, Icon }) => (
+            <NavListItem key={place}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <NavListLink
+                    asChild
+                    current={query === place}
+                    className="size-9 justify-center px-0"
+                  >
+                    <PlaceLink
+                      query={place}
+                      onShow={onShow}
+                      aria-label={
+                        counts[place] ? `${title}, ${counts[place]}` : title
+                      }
                     >
-                      <PlaceLink
-                        query={place}
-                        onShow={onShow}
-                        aria-label={
-                          counts[place] ? `${title}, ${counts[place]}` : title
-                        }
-                      >
-                        <Icon />
-                        {(counts[place] ?? 0) > 0 && (
-                          <span
-                            aria-hidden
-                            className="absolute top-0.5 right-0.5 min-w-4 rounded-chip bg-primary px-1 text-ui-xs text-primary-foreground leading-4 tabular-nums"
-                          >
-                            {counts[place]}
-                          </span>
-                        )}
-                      </PlaceLink>
-                    </NavListLink>
-                  </TooltipTrigger>
-                  <TooltipContent side="right">{title}</TooltipContent>
-                </Tooltip>
-              </NavListItem>
-            ))}
-          </NavList>
-        </nav>
-      </NavListFrame>
+                      <Icon />
+                      {(counts[place] ?? 0) > 0 && (
+                        <span
+                          aria-hidden
+                          className="absolute top-0.5 right-0.5 min-w-4 rounded-chip bg-primary px-1 text-ui-xs text-primary-foreground leading-4 tabular-nums"
+                        >
+                          {counts[place]}
+                        </span>
+                      )}
+                    </PlaceLink>
+                  </NavListLink>
+                </TooltipTrigger>
+                <TooltipContent side="right">{title}</TooltipContent>
+              </Tooltip>
+            </NavListItem>
+          ))}
+        </NavList>
+      </nav>
       <DropdownMenu>
         <Tooltip>
           <TooltipTrigger asChild>

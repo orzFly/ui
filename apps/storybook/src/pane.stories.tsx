@@ -6,12 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@orz/ui/components/card";
-import {
-  NavList,
-  NavListFrame,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
@@ -72,7 +67,7 @@ const VIEWPORT = `<Pane
 const meta = {
   title: "ui/Primitives/Pane",
   component: Pane,
-  parameters: { guidelines: "/guidelines/foundations/styles/" },
+  parameters: { guidelines: "/guidelines/foundations/composition/" },
   args: {
     purpose: "document",
     className: "max-w-md p-4",
@@ -96,12 +91,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Playground: Story = {};
 
-/**
- * An app's frame, each region marked with what it is for: switch the toolbar's Style to Raymond to
- * see the panes part on the face, the toolbar become a band, the document a sunken well and the
- * status bar a shallow sunken panel along the foot. The document's scroller sits inside it, so the
- * well stays drawn around what scrolls.
- */
+/** An app's frame, each region marked with what it is for. */
 export const App: Story = {
   args: {
     purpose: "app",
@@ -113,25 +103,23 @@ export const App: Story = {
       <Pane {...args}>
         <Pane purpose="sidebar" edge="end" asChild>
           <aside aria-label="Mail" className="flex w-40 shrink-0 flex-col p-2">
-            <NavListFrame className="flex min-h-0 flex-1 flex-col">
-              <nav
-                aria-label="Folders"
-                className="min-h-0 flex-1 overflow-y-auto"
-              >
-                <NavList>
-                  {FOLDERS.map(({ title, Icon }) => (
-                    <NavListItem key={title}>
-                      <NavListLink current={title === current} asChild>
-                        <button type="button" onClick={() => setCurrent(title)}>
-                          <Icon />
-                          {title}
-                        </button>
-                      </NavListLink>
-                    </NavListItem>
-                  ))}
-                </NavList>
-              </nav>
-            </NavListFrame>
+            <nav
+              aria-label="Folders"
+              className="min-h-0 flex-1 overflow-y-auto"
+            >
+              <NavList>
+                {FOLDERS.map(({ title, Icon }) => (
+                  <NavListItem key={title}>
+                    <NavListLink current={title === current} asChild>
+                      <button type="button" onClick={() => setCurrent(title)}>
+                        <Icon />
+                        {title}
+                      </button>
+                    </NavListLink>
+                  </NavListItem>
+                ))}
+              </NavList>
+            </nav>
           </aside>
         </Pane>
         <div className="flex min-w-0 flex-1 flex-col">
@@ -182,8 +170,7 @@ export const App: Story = {
  * The whole window in a frame: the banner, a child of the viewport, is the frame's top, and the
  * page is the screen inside it, scrolling as the window does. The frame is the primary's colour
  * at a fixed depth, and what stands on it is drawn as the dark side draws, from the frame's own
- * colour. The caller sets the frame's top at the banner's height (`--viewport-top`). Switch the
- * toolbar's Style to Raymond to see the window's edge round a sunken client area.
+ * colour. The caller sets the frame's top at the banner's height (`--viewport-top`).
  */
 export const Viewport: Story = {
   args: {
@@ -245,10 +232,7 @@ export const Viewport: Story = {
   ),
 };
 
-/**
- * A window of the app's own over the rest, with its `titlebar`; under Raymond the caption greys
- * while the focus is elsewhere on the page.
- */
+/** A window of the app's own over the rest, with its `titlebar`. */
 export const Window: Story = {
   args: {
     purpose: "window",

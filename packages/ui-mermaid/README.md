@@ -131,13 +131,13 @@ pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …),
 sets them on the package's wrappers from the theme tokens where the diagram sits: text, edges and
 messages in `--foreground`, boxes on `--muted` edged in `--input`, a gantt's bars and a chart's
 series in `--chart-1` to `--chart-5`, corners in `--radius-control`.
-Every `@orz/ui` theme and style gets its own colours with no table to maintain, and a new theme,
+Every `@orz/ui` theme gets its own colours with no table to maintain, and a new theme,
 colour scheme, variant or AMOLED repaints a diagram at once, without drawing it again, inside a
 `ThemeProvider` or not. A `.pele` drawing an app makes itself is left alone.
 
 Text is measured in the fonts in effect on the diagram's element, `font-family` and `--font-mono`,
-so a diagram is drawn again when they change, as a style with fonts of its own changes them, and
-when a web font finishes loading, once a frame however many of its files land.
+read again on a theme change, so a diagram is drawn again when they differ then, and when a web
+font finishes loading, once a frame however many of its files land.
 
 ## Loading
 

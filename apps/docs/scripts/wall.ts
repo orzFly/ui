@@ -302,7 +302,6 @@ async function take(
   const [width, height] = shot.size;
   const pref = JSON.stringify({
     ui: { theme: shot.look.theme, mode: shot.look.mode },
-    ...(shot.look.style === undefined ? {} : { style: shot.look.style }),
   });
   const key = JSON.stringify(THEME_STORAGE_KEY);
   await tab.send("Page.addScriptToEvaluateOnNewDocument", {

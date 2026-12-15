@@ -1,10 +1,8 @@
 import {
   AMOLED_VARIANT,
   builtinThemes,
-  DEFAULT_STYLE,
   resolvePalette,
   schemesOf,
-  stylesOf,
   type Tokens,
   variantsOf,
 } from "@orz/themes";
@@ -30,32 +28,29 @@ const AA = 4.5;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
 
-// Every palette of a theme the default style draws, under every variant it
-// offers, and each dark one again in AMOLED; raymond draws a code span with
-// no chip. One that paints a side exactly as an earlier one does is listed
-// once, under the earlier name.
-const PALETTES = builtinThemes
-  .filter((theme) => stylesOf(theme).includes(DEFAULT_STYLE))
-  .flatMap((theme) =>
-    schemesOf(theme).flatMap((scheme) => {
-      const seen = new Set<string>();
-      return variantsOf(theme)
-        .filter(({ id }) => id !== AMOLED_VARIANT)
-        .flatMap(({ id }) =>
-          (scheme === "dark" ? [false, true] : [false]).map((amoled) => ({
-            id: amoled ? `${id} amoled` : id,
-            // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-            tokens: resolvePalette(theme, scheme, id, { amoled })!.tokens,
-          })),
-        )
-        .flatMap(({ id, tokens }) => {
-          const key = JSON.stringify(tokens);
-          if (seen.has(key)) return [];
-          seen.add(key);
-          return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
-        });
-    }),
-  );
+// Every palette of a theme, under every variant it offers, and each dark one
+// again in AMOLED. One that paints a side exactly as an earlier one does is
+// listed once, under the earlier name.
+const PALETTES = builtinThemes.flatMap((theme) =>
+  schemesOf(theme).flatMap((scheme) => {
+    const seen = new Set<string>();
+    return variantsOf(theme)
+      .filter(({ id }) => id !== AMOLED_VARIANT)
+      .flatMap(({ id }) =>
+        (scheme === "dark" ? [false, true] : [false]).map((amoled) => ({
+          id: amoled ? `${id} amoled` : id,
+          // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+          tokens: resolvePalette(theme, scheme, id, { amoled })!.tokens,
+        })),
+      )
+      .flatMap(({ id, tokens }) => {
+        const key = JSON.stringify(tokens);
+        if (seen.has(key)) return [];
+        seen.add(key);
+        return [{ name: `${theme.id} ${scheme} ${id}`, scheme, tokens }];
+      });
+  }),
+);
 
 /** The scalars of a side: light's in :root, dark's where .dark sets its own. */
 function scalars(scheme: string) {
@@ -191,12 +186,7 @@ describe("code span", () => {
     expect(token("code-ink")).toBe(
       "color-mix(in oklab, currentColor, var(--foreground) var(--share-code-ink))",
     );
-    for (const cls of [
-      "bg-code",
-      "text-code-ink",
-      "raymond:bg-transparent",
-      "raymond:text-inherit",
-    ]) {
+    for (const cls of ["bg-code", "text-code-ink"]) {
       expect(INLINE_CODE).toContain(cls);
     }
     // On a frame's lid the item's words hand their colour down as

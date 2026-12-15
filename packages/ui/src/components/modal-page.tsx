@@ -549,7 +549,7 @@ function ModalPageContent({
       <div
         data-slot="modal-page-scrim"
         data-state={state}
-        className="fixed inset-0 z-38 bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:pointer-events-none data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards raymond:backdrop-blur-none"
+        className="fixed inset-0 z-38 bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:pointer-events-none data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
         onClick={(event) => {
           // A right click, or a control-click, which opens the context menu
           // on macOS, leaves it open, as a dialog's scrim does.
@@ -581,11 +581,7 @@ function ModalPageContent({
           }}
         >
           {/* No aria-modal: the header stays in reach, and VoiceOver hides
-              everything outside a modal dialog. What is behind is inert.
-              Under raymond the raised edge is drawn over the page, on a
-              layer of its own above the sticky title and the X: drawn on
-              the page itself, it was covered by whatever paints its own
-              ground inside, the sticky title and a composer at its foot. */}
+              everything outside a modal dialog. What is behind is inert. */}
           <div
             ref={panelRef}
             role="dialog"
@@ -593,7 +589,7 @@ function ModalPageContent({
             tabIndex={-1}
             data-slot="modal-page-content"
             className={cn(
-              "pointer-events-auto relative mx-auto w-full max-w-5xl flex-1 bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:ring-1 md:ring-border raymond:ring-0 raymond:md:shadow-none raymond:md:after:pointer-events-none raymond:md:after:absolute raymond:md:after:inset-0 raymond:md:after:z-32 raymond:md:after:shadow-overlay raymond:md:after:content-['']",
+              "pointer-events-auto relative mx-auto w-full max-w-5xl flex-1 bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:ring-1 md:ring-border",
               className,
             )}
             {...props}
@@ -665,7 +661,7 @@ function ModalPageClose({
 
 /**
  * The X: a bare icon button named Close, its name in its tooltip, drawn as
- * `StickyTitleTop` is under every style; a link to `closeHref` when the
+ * `StickyTitleTop` is; a link to `closeHref` when the
  * `ModalPage` has one. For a `StickyTitle`'s actions, or a page's own title
  * row, once the corner X has scrolled away. Outside a `ModalPage` it renders
  * nothing.

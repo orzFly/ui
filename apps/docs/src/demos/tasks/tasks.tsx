@@ -465,7 +465,7 @@ export function Tasks() {
                 />
               )}
             </div>
-            {/* The safe area pads below the bar, so a style that tightens the bar keeps clear of it. */}
+            {/* The safe area pads below the bar, so the bar's own padding keeps clear of it. */}
             <footer className="shrink-0 pb-[max(0px,calc(env(safe-area-inset-bottom)-9.5px))]">
               <Pane
                 purpose="toolbar"

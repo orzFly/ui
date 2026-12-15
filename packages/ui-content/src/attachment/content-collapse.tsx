@@ -232,7 +232,7 @@ export function ContentCollapseBody({
         {cut && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background print:hidden raymond:hidden"
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background print:hidden"
           />
         )}
       </div>
@@ -259,11 +259,10 @@ export function ContentCollapseBody({
           }}
           // The block's foot, its frame's band as its header is, and a key
           // across the block: lighter under the pointer, sunk while held. Its
-          // glyph is the header's commands' size. Under raymond a band of the
-          // face, raised and sunk as a flat toolbar button is.
+          // glyph is the header's commands' size.
           className={cn(
             FRAME_BAR.bottom,
-            "flex w-full cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-pressed focus-visible:focus-ring-inset print:hidden raymond:border-t-0 raymond:bg-(--3d-face) raymond:text-foreground raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:active:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] [&_svg]:size-3 [&_svg]:shrink-0",
+            "flex w-full cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-pressed focus-visible:focus-ring-inset print:hidden [&_svg]:size-3 [&_svg]:shrink-0",
           )}
         >
           {opens ? (

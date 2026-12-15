@@ -66,11 +66,10 @@ what keeps a finger on the right target, drawing nothing larger than a field's t
 
 - A field's text grows to {font(classes.input, coarse)}px, and the field to the
   {touch(classes.input)}px that text needs. Every button, of every size, every `SegmentedControl`
-  and every `Select` trigger is drawn that tall too, so a field and the controls beside it line up
-  in every style, a form's row and a toolbar's alike. An icon button is that height square.
+  and every `Select` trigger is drawn that tall too, so a field and the controls beside it line up,
+  a form's row and a toolbar's alike. An icon button is that height square.
 - Every control takes a transparent `::after` {touchSpacing}px square, centred on it, as its hit
-  area; one smaller than a field, a checkbox, a switch, a chip, keeps the size its style draws it
-  at.
+  area; one smaller than a field, a checkbox, a switch, a chip, keeps its own size.
 - Neighbouring targets stand {touchSpacing}px apart, centre to centre, so no two hit areas overlap.
   A row of icon buttons is as wide as with a mouse: each keeps the rest of {touchSpacing}px beside
   it, whatever height it is drawn.
@@ -187,8 +186,8 @@ A small control you draw yourself reserves the room the same way: `touch:mx-hit-
 drawn a field's height, as a button is; `touch:mx-hit-xs` beside one that keeps an `xs` size,
 `hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, and
 a row of buttons that wraps keeps its lines apart by twice the token,
-`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the style's control sizes, so
-the centres stand {touchSpacing}px apart in every style.
+`touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the control sizes, so the
+centres stand {touchSpacing}px apart.
 
 Four cases may stand closer:
 

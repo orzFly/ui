@@ -340,14 +340,13 @@ function CastPlayer({
   const ratio = `${info.cols * CELL_WIDTH} / ${info.rows * LINE_HEIGHT}`;
 
   return (
-    // A block in a document as any other is, on the terminal's own ground
-    // under every style, which raymond's window-coloured well would otherwise
-    // take; filling the screen, it has no edge.
+    // A block in a document as any other is, on the terminal's own ground;
+    // filling the screen, it has no edge.
     <ContentFrame
       ref={frameRef}
       data-orz-cast={id}
       className={cn(
-        "bg-terminal-background raymond:bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
+        "bg-terminal-background [&:fullscreen]:rounded-none [&:fullscreen]:shadow-none [&:fullscreen]:ring-0",
         capped && "flex flex-col",
         className,
       )}
@@ -373,8 +372,7 @@ function CastPlayer({
               capped && "absolute inset-0",
               // No terminal came, so the failure stands on the frame's own
               // ground rather than the terminal's, which its colours are not
-              // drawn for: Windows Standard's terminal is black under black
-              // text.
+              // drawn for.
               load instanceof Error && "bg-background text-foreground",
             )}
             style={capped ? undefined : { aspectRatio: ratio }}

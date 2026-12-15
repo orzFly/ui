@@ -742,8 +742,8 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
 const frame = (el: Element | null) =>
   (el?.className ?? "")
     .split(/\s+/)
-    .filter((c) => /^(raymond:)?(shadow|ring|border)(-|$)/.test(c))
-    .filter((c) => !/^(raymond:)?border-0$/.test(c))
+    .filter((c) => /^(shadow|ring|border)(-|$)/.test(c))
+    .filter((c) => c !== "border-0")
     .sort();
 
 describe("FilterMenu's frame", () => {

@@ -267,13 +267,12 @@ function BuiltinThemes() {
           <TableRow>
             <TableHead>Theme</TableHead>
             <TableHead>Import</TableHead>
-            <TableHead>Style</TableHead>
             <TableHead>Light</TableHead>
             <TableHead>Dark</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
-          {themeTable.rows.map(({ label, id, name, styles, light, dark }) => (
+          {themeTable.rows.map(({ label, id, name, light, dark }) => (
             <TableRow key={id}>
               <TableCell>{label}</TableCell>
               <TableCell>
@@ -285,7 +284,6 @@ function BuiltinThemes() {
                   </>
                 )}
               </TableCell>
-              <TableCell>{styles.join(", ")}</TableCell>
               <TableCell>{light}</TableCell>
               <TableCell>{dark}</TableCell>
             </TableRow>

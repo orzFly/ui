@@ -1,9 +1,7 @@
 import {
   builtinThemes,
-  DEFAULT_STYLE,
   resolvePalette,
   schemesOf,
-  stylesOf,
   variantsOf,
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
@@ -22,21 +20,18 @@ import {
 /** WCAG AA for normal-size text: a banner's sections and its quiet words. */
 const AA = 4.5;
 
-// Every palette of a theme the default style draws, under every variant it
-// offers, the accents included: the frame round the window is worked out of
-// the primary, so each accent draws a frame of its own. raymond's frame is
-// its face, and the banner on it a rebar band in the page's own colours.
-const PALETTES = builtinThemes
-  .filter((theme) => stylesOf(theme).includes(DEFAULT_STYLE))
-  .flatMap((theme) =>
-    schemesOf(theme).flatMap((scheme) =>
-      variantsOf(theme).map(({ id }) => {
-        // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
-        const { tokens } = resolvePalette(theme, scheme, id)!;
-        return { name: `${theme.id} ${scheme} ${id}`, scheme, tokens };
-      }),
-    ),
-  );
+// Every palette of a theme, under every variant it offers, the accents
+// included: the frame round the window is worked out of the primary, so each
+// accent draws a frame of its own.
+const PALETTES = builtinThemes.flatMap((theme) =>
+  schemesOf(theme).flatMap((scheme) =>
+    variantsOf(theme).map(({ id }) => {
+      // biome-ignore lint/style/noNonNullAssertion: schemesOf lists only present sides
+      const { tokens } = resolvePalette(theme, scheme, id)!;
+      return { name: `${theme.id} ${scheme} ${id}`, scheme, tokens };
+    }),
+  ),
+);
 
 // The frame's chroma cap and its words, read off the tokens rather than
 // transcribed, so retuning either without measuring again fails here.

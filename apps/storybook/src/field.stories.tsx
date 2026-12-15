@@ -71,11 +71,11 @@ export const Settings: Story = {
       <Field {...args} label="Wrap long lines" className="py-2">
         <Switch defaultChecked />
       </Field>
-      <Separator purpose="row" />
+      <Separator />
       <Field {...args} label="Font size" className="py-2">
         <NumberInput min={11} max={20} defaultValue={13} className="w-20" />
       </Field>
-      <Separator purpose="row" />
+      <Separator />
       <Field {...args} label="New files open as" className="py-2">
         <Select defaultValue="markdown">
           <SelectTrigger className="w-36">

@@ -7,16 +7,12 @@ import type { ColorScheme } from "@orz/themes";
  */
 const PAGE_BACKGROUND = "background-color: var(--background);";
 
-/** The paint cookie's value, as JSON: each side's background the UI pick can show, and its style. */
-export type PaintCookie = Partial<Record<ColorScheme, string>> & {
-  style?: string;
-};
+/** The paint cookie's value, as JSON: each side's background the UI pick can show. */
+export type PaintCookie = Partial<Record<ColorScheme, string>>;
 
 // A colour as a token holds one: no `;`, braces, quotes or `<`, which could
 // close the declaration, the rule or the <style> it lands in.
 const COLOR = /^[\w#.,%()/+\- ]{1,100}$/;
-// An id as a style has one, safe in any attribute however it is quoted.
-const STYLE_ID = /^[\w-]{1,64}$/;
 
 /** An open `(` would swallow the rest of the stylesheet as a function's arguments. */
 function balanced(color: string): boolean {
@@ -75,20 +71,6 @@ export function themePaintCookieStyle(
   return light || dark;
 }
 
-/**
- * The attributes for a server to put on `<html>` beside `themePaintCookieStyle()`, from the same
- * cookie value: `{ "data-style": id }`, so the page has the style's shapes before any script
- * runs; `{}` for a missing or malformed value.
- */
-export function themePaintCookieRootAttributes(
-  value: string | null | undefined,
-): { "data-style"?: string } {
-  const style = value ? parseCookie(value)?.style : undefined;
-  return typeof style === "string" && STYLE_ID.test(style)
-    ? { "data-style": style }
-    : {};
-}
-
 /** Inside a `<script>`, so `<` is escaped: a key holding `</script>` would end it. */
 function literal(value: string): string {
   return JSON.stringify(value).replace(/</g, "\\u003c");
@@ -145,7 +127,6 @@ export function themePaintGuardScript({
       root.classList.toggle("dark", ui.scheme === "dark");
       root.dataset.theme = cache.ui.theme;
       if (cache.ui.variant) root.dataset.variant = cache.ui.variant;
-      if (cache.ui.style) root.dataset.style = cache.ui.style;
     }
     if (terminal) root.dataset.terminalTheme = cache.terminal.theme;
   } catch {}

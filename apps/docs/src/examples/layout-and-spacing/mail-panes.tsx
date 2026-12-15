@@ -1,12 +1,7 @@
 import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
-import {
-  NavList,
-  NavListFrame,
-  NavListItem,
-  NavListLink,
-} from "@orz/ui/components/nav-list";
+import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Sheet,
@@ -48,22 +43,20 @@ const THREADS = INBOX_THREADS.filter((thread) => !thread.folder).slice(0, 5);
 
 function Folders() {
   return (
-    <NavListFrame asChild>
-      <nav aria-label="Folders" className="h-full">
-        <NavList>
-          {PLACES.map(({ title, Icon }) => (
-            <NavListItem key={title}>
-              <NavListLink current={title === "Inbox"} asChild>
-                <button type="button">
-                  <Icon />
-                  {title}
-                </button>
-              </NavListLink>
-            </NavListItem>
-          ))}
-        </NavList>
-      </nav>
-    </NavListFrame>
+    <nav aria-label="Folders" className="h-full">
+      <NavList>
+        {PLACES.map(({ title, Icon }) => (
+          <NavListItem key={title}>
+            <NavListLink current={title === "Inbox"} asChild>
+              <button type="button">
+                <Icon />
+                {title}
+              </button>
+            </NavListLink>
+          </NavListItem>
+        ))}
+      </NavList>
+    </nav>
   );
 }
 

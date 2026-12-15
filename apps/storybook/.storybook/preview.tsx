@@ -43,7 +43,6 @@ import {
 import { jsxSourceOptions } from "./jsx-source.ts";
 import { withOneRender } from "./one-render.tsx";
 import { storybookTheme } from "./storybook-theme.ts";
-import { STYLES } from "./styles.ts";
 import {
   CUSTOMIZE_EVENT,
   type CustomizeMessage,
@@ -60,7 +59,6 @@ const themes = createThemeStore({
   persistPref: false,
   themes: builtinThemes,
   terminalThemes: builtinThemes,
-  styles: STYLES,
 });
 const DEFAULT_THEME = builtinThemes[0].id;
 
@@ -70,9 +68,6 @@ const last: ThemeGlobals = {
   ...urlGlobals(location.search),
 };
 themes.setPref(prefOf(last, DEFAULT_THEME));
-/** The globals as a pref, keeping the picks this store remembers per style. */
-const globalsPref = () =>
-  prefOf(last, DEFAULT_THEME, themes.getPref().uiByStyle);
 
 // A docs page that renders its stories in iframes (ThemeMenu's) takes their
 // URL from PREVIEW_URL, and Storybook remounts them on every globals change.
@@ -103,7 +98,7 @@ function applyGlobals(globals: Readonly<Record<string, unknown>>) {
   }
   if (!moved) return;
   syncPreviewUrl();
-  setPref(globalsPref());
+  setPref(prefOf(last, DEFAULT_THEME));
 }
 
 function emitPreview(preview: ThemePreview | null, isDraft = false) {
@@ -269,7 +264,6 @@ function PinnedTheme({
       root: ref.current ?? undefined,
       themes: builtinThemes,
       terminalThemes: builtinThemes,
-      styles: STYLES,
     });
     // The page store's custom themes, kept in step: a pin may name one, and
     // the toolbar's editor changes them in this tab, which fires no `storage`.
@@ -288,10 +282,10 @@ function PinnedTheme({
       own.dispose();
     };
   }, []);
-  const { theme, terminal, style } = globals;
+  const { theme, terminal } = globals;
   useLayoutEffect(() => {
-    store?.setPref(prefOf({ theme, terminal, style }, DEFAULT_THEME));
-  }, [store, theme, terminal, style]);
+    store?.setPref(prefOf({ theme, terminal }, DEFAULT_THEME));
+  }, [store, theme, terminal]);
   return (
     <div ref={ref} className="bg-background p-4 text-foreground">
       {store && <ThemeProvider store={store}>{children}</ThemeProvider>}
@@ -300,7 +294,7 @@ function PinnedTheme({
 }
 
 const withTheme: Decorator = (Story, context) => {
-  const { theme, terminal, style } = context.globals;
+  const { theme, terminal } = context.globals;
   // On a docs page every inline story mounts at once; each applying its pin
   // to the page's store would repaint the page once per pin. The page's own
   // globals reach that store through the channel listeners above.
@@ -310,11 +304,11 @@ const withTheme: Decorator = (Story, context) => {
   // In story view the channel listeners apply a change first; this is the
   // fallback for a story's own globals.
   useEffect(() => {
-    if (!docs) applyGlobals({ theme, terminal, style });
-  }, [docs, theme, terminal, style]);
+    if (!docs) applyGlobals({ theme, terminal });
+  }, [docs, theme, terminal]);
   if (pinned) {
     return (
-      <PinnedTheme globals={{ theme, terminal, style }}>
+      <PinnedTheme globals={{ theme, terminal }}>
         <Story />
         <Toaster />
       </PinnedTheme>
@@ -371,8 +365,6 @@ const preview: Preview = {
   globalTypes: {
     theme: { description: "Theme" },
     terminal: { description: "Terminal theme" },
-    // Picked in the Theme menu's Style row, which drives data-style.
-    style: { description: "Style" },
     // What `touch:` sizes follow. "device" leaves it to the primary pointer;
     // the other two set data-pointer, so a desktop previews touch sizing.
     pointer: {

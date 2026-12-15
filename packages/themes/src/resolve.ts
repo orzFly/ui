@@ -109,9 +109,6 @@ export function resolvePalette(
   };
   const syntax = over?.syntax ?? palette.syntax;
   if (syntax !== undefined) resolved.syntax = syntax;
-  if (palette.styleTokens !== undefined) {
-    resolved.styleTokens = { ...palette.styleTokens };
-  }
   return resolved;
 }
 

@@ -5,12 +5,9 @@ import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { Pane } from "../src/components/pane.tsx";
 
-// The default style's classes alone: raymond's are its own business.
 const classes = (props: ComponentProps<typeof Pane>) => {
   const { container } = render(<Pane {...props} />);
-  return (container.firstElementChild as HTMLElement).className
-    .split(" ")
-    .filter((each) => !each.startsWith("raymond:"));
+  return (container.firstElementChild as HTMLElement).className.split(/\s+/);
 };
 
 describe("Pane", () => {
@@ -112,39 +109,7 @@ describe("Pane", () => {
   });
 });
 
-describe("Pane under raymond, placed by its caller (UI-476)", () => {
-  const classesOf = (className?: string) =>
-    (
-      render(
-        <Pane purpose="toolbar" className={className}>
-          <span>Quote reply</span>
-        </Pane>,
-      ).container.firstElementChild?.getAttribute("class") ?? ""
-    ).split(/\s+/);
-
-  it("holds its bevel with raymond's relative when the caller places it nowhere", () => {
-    expect(classesOf("flex gap-2")).toContain("raymond:relative");
-  });
-
-  it.each(["fixed inset-x-0 bottom-0", "sticky top-0", "absolute inset-0"])(
-    "keeps the caller's %s rather than raymond's relative",
-    (className) => {
-      const classes = classesOf(className);
-      expect(classes).not.toContain("raymond:relative");
-      expect(classes).toContain(className.split(" ")[0]);
-      // The rest of raymond's toolbar is still drawn.
-      expect(classes).toContain("raymond:bg-(--3d-face)");
-    },
-  );
-});
-
 describe("Pane as a viewport (UI-380)", () => {
-  const all = (props: ComponentProps<typeof Pane>) =>
-    (
-      render(<Pane {...props} />).container.firstElementChild?.getAttribute(
-        "class",
-      ) ?? ""
-    ).split(/\s+/);
   // A banner that is a viewport's child, not any banner inside one: an app's
   // own banner in a page the viewport frames stays the page's.
   const IN_VIEWPORT = "[:where([data-purpose=viewport])>&]:";
@@ -171,9 +136,6 @@ describe("Pane as a viewport (UI-380)", () => {
     );
     // Its top is the banner's.
     expect(got.join(" ")).not.toMatch(/(?:^| )(?:pt|py|p)-/);
-    expect(all({ purpose: "viewport" })).toContain(
-      "raymond:before:transition-none",
-    );
   });
 
   it("settles its top with a moving banner's, on the banner's own transition, where marked to", () => {
@@ -188,13 +150,11 @@ describe("Pane as a viewport (UI-380)", () => {
     const top = `top_${banner?.replace(" ", "_")}`;
     const SETTLING =
       "motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:";
-    const got = all({ purpose: "viewport" });
+    const got = classes({ purpose: "viewport" });
     expect(got.filter((each) => each.includes("data-header-settling"))).toEqual(
       [
         // Its fade as the colours change goes on as it was.
         `${SETTLING}[transition:${top},box-shadow_200ms_var(--ease-out)]`,
-        // raymond's frame does not fade, but it moves.
-        `raymond:${SETTLING}[transition:${top}]`,
       ],
     );
     // Only where motion is wanted: reduced, the frame keeps its transition-none.
@@ -226,26 +186,6 @@ describe("Pane as a viewport (UI-380)", () => {
       "backdrop-blur",
       "supports-[backdrop-filter]:bg-card/80",
     ]);
-    expect(
-      all({ purpose: "banner" }).filter(
-        (name) =>
-          name.startsWith("raymond:") &&
-          !name.startsWith(`raymond:${IN_VIEWPORT}`),
-      ),
-    ).toEqual([
-      "raymond:border-transparent",
-      "raymond:bg-(--3d-face)",
-      "raymond:backdrop-blur-none",
-      "raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)]",
-    ]);
-  });
-
-  it("draws what a viewport's banner holds as on the page again under raymond, after the frame's look", () => {
-    const got = all({ purpose: "banner" });
-    const on = got.indexOf(`${IN_VIEWPORT}*:on-viewport`);
-    const off = got.indexOf(`raymond:${IN_VIEWPORT}*:off-viewport`);
-    expect(on).toBeGreaterThanOrEqual(0);
-    expect(off).toBeGreaterThan(on);
   });
 
   it("draws the fields and key caps on a viewport's banner, and its suggestions back on the page", () => {

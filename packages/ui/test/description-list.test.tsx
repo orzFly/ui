@@ -52,7 +52,7 @@ describe("DescriptionList", () => {
   });
 
   // A figure is the item, term over value: the pair is a box of its own, and
-  // the value is set large in the type a style redraws, not Tailwind's steps.
+  // the value is set large in the library's type scale, not Tailwind's steps.
   it("stacks a figure's term over its value, the value large", () => {
     const { container } = render(
       <DescriptionList purpose="figures">

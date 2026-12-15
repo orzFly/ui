@@ -34,9 +34,9 @@ afterEach(() => {
 
 const classes = (el: Element | null) =>
   el?.getAttribute("class")?.split(/\s+/) ?? [];
-/** The padding classes of an element: `p-1`, `raymond:p-0`. */
+/** The padding classes of an element: `p-1`. */
 const padding = (el: Element | null) =>
-  classes(el).filter((c) => /^(raymond:)?p-/.test(c));
+  classes(el).filter((c) => c.startsWith("p-"));
 
 function Fruit({ position }: { position?: "popper" | "item-aligned" }) {
   return (
@@ -68,31 +68,16 @@ describe("Select's list", () => {
       );
       const menuPadding = padding(
         document.querySelector("[data-slot=dropdown-menu-content]"),
-      ).filter((c) => !c.startsWith("raymond:"));
+      );
       expect(menuPadding).toEqual(["p-1"]);
       menu.unmount();
       render(<Fruit position={position} />);
       const viewport = document.querySelector("[data-radix-select-viewport]");
       expect(viewport?.getAttribute("data-position")).toBe(position);
-      // Under raymond a list box, its rows against its frame.
-      expect(padding(viewport)).toEqual([...menuPadding, "raymond:p-0"]);
+      expect(padding(viewport)).toEqual(menuPadding);
       expect(
         padding(document.querySelector("[data-slot=select-group]")),
       ).toEqual([]);
     });
   }
-
-  it("sets its rows' words and its group labels in as far as the field's under raymond, laid over it", () => {
-    render(<Fruit />);
-    const aligned = "raymond:in-data-[position=item-aligned]:pl-2.5";
-    for (const slot of ["select-item", "select-label"]) {
-      for (const el of document.querySelectorAll(`[data-slot=${slot}]`)) {
-        expect(classes(el), slot).toContain(aligned);
-      }
-    }
-    // The field's words stand that far in: its padding, inside its border.
-    expect(
-      classes(document.querySelector("[data-slot=select-trigger]")),
-    ).toContain("pl-2.5");
-  });
 });

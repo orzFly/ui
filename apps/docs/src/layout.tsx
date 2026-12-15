@@ -12,7 +12,6 @@ import {
 } from "@orz/ui/components/link-card";
 import {
   NavList,
-  NavListFrame,
   NavListGroup,
   NavListGroupContent,
   NavListGroupRow,
@@ -313,14 +312,14 @@ export function Sidebar({ section }: { section: NavNode }) {
       className="sticky top-(--site-header) hidden h-[calc(100dvh-var(--site-header)-var(--viewport-gap))] w-60 shrink-0 flex-col pr-2 pl-[max(0.5rem,env(safe-area-inset-left))] md:flex"
     >
       <aside>
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav
             aria-label={section.title}
             className="min-h-0 flex-1 overflow-y-auto pt-module pb-4"
           >
             <NavTree node={section} />
           </nav>
-        </NavListFrame>
+        </div>
       </aside>
     </Pane>
   );
@@ -408,9 +407,9 @@ export function Toc({
       {toc.length > 0 && (
         <nav aria-label="On this page">
           <p className="mb-2 font-medium">On this page</p>
-          <NavListFrame>
+          <div>
             <TocList toc={toc} active={active} />
-          </NavListFrame>
+          </div>
         </nav>
       )}
       {api.length > 0 && <ApiLinks titles={api} className="mt-6" />}

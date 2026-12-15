@@ -116,7 +116,7 @@ export function SettingsSheet({
             <Field purpose="setting" label="A release fails" className="py-2">
               <Switch defaultChecked />
             </Field>
-            <Separator purpose="row" />
+            <Separator />
             <Field
               purpose="setting"
               label="A gate is close to breaking"
@@ -125,7 +125,7 @@ export function SettingsSheet({
             >
               <Switch defaultChecked />
             </Field>
-            <Separator purpose="row" />
+            <Separator />
             <Field
               purpose="setting"
               label="Every step of every release"

@@ -22,12 +22,11 @@ function DescriptionList({
       className={cn(
         // Centred, not on a baseline: a value led by an avatar or a control
         // has none it shares with its words (a clipped avatar's is its
-        // bottom edge, a field's text is larger on touch). Under raymond the
-        // rows close up, as a properties dialog's do.
+        // bottom edge, a field's text is larger on touch).
         "group/dl text-ui",
         purpose === "figures"
           ? "flex flex-wrap gap-x-8 gap-y-3"
-          : "grid items-center gap-x-4 gap-y-1.5 raymond:gap-y-1",
+          : "grid items-center gap-x-4 gap-y-1.5",
         purpose === "keys" && "grid-cols-[minmax(0,1fr)_auto] gap-x-6",
         purpose === "facts" && "grid-cols-[auto_minmax(0,1fr)]",
         className,
@@ -58,14 +57,10 @@ function DescriptionItem({
       className="contents group-data-[purpose=figures]/dl:grid"
     >
       <dt
-        className={cn(
-          // A fact's term, and a figure's, is quiet beside its value; under
-          // raymond it is in the window text, as a dialog's own words are.
-          // What a key does is the line itself, in the list's own colour,
-          // which a list of keys turned off mutes.
-          "group-data-[purpose=facts]/dl:text-muted-foreground raymond:group-data-[purpose=facts]/dl:text-foreground",
-          "group-data-[purpose=figures]/dl:text-muted-foreground raymond:group-data-[purpose=figures]/dl:text-foreground",
-        )}
+        // A fact's term, and a figure's, is quiet beside its value. What a
+        // key does is the line itself, in the list's own colour, which a
+        // list of keys turned off mutes.
+        className="group-data-[purpose=facts]/dl:text-muted-foreground group-data-[purpose=figures]/dl:text-muted-foreground"
       >
         {htmlFor ? <label htmlFor={htmlFor}>{term}</label> : term}
       </dt>

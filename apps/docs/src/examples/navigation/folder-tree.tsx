@@ -1,4 +1,3 @@
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Tree, TreeCount, TreeItem, TreeLabel } from "@orz/ui/components/tree";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { FolderIcon, FolderOpenIcon, InboxIcon, SendIcon } from "lucide-react";
@@ -45,7 +44,7 @@ const FOLDERS: Folder[] = [
 export function FolderTree() {
   const [current, setCurrent] = useState("website");
   return (
-    <NavListFrame className="max-w-64">
+    <div className="max-w-64">
       <nav aria-label="Mail" className="py-2">
         <Tree aria-label="Folders" items={FOLDERS} current={current}>
           {(folder, row) => {
@@ -74,6 +73,6 @@ export function FolderTree() {
           }}
         </Tree>
       </nav>
-    </NavListFrame>
+    </div>
   );
 }

@@ -107,27 +107,25 @@ const dev = () => {
 
 // Literal, not built from shared strings: Tailwind only generates the classes
 // it finds written out. The lifted row floats as a menu does, on the popover
-// ground with its ring and hard shadow; under raymond it is the highlight, as
-// a dragged list item is in Explorer, and nothing slides. A table row's
-// fill goes on its cells too: TableRow's hover and raymond's unfilled rows
-// outrank a fill on the row. A row's own transform would be overridden while
-// it moves. The cells are the caller's, with nothing a rule over the row's
-// state could name but their type, which reached every cell under any element
-// that toggles `data-lifted`: the state sets --reorder-lifted, and a rule
-// under a container query on it fills the cells.
+// ground with its ring and hard shadow. A table row's fill goes on its cells
+// too: TableRow's hover outranks a fill on the row. A row's own transform
+// would be overridden while it moves. The cells are the caller's, with
+// nothing a rule over the row's state could name but their type, which
+// reached every cell under any element that toggles `data-lifted`: the state
+// sets --reorder-lifted, and a rule under a container query on it fills the
+// cells.
 const ITEM =
-  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none touch:min-h-touch touch:[&:is(tr)]:h-touch raymond:data-lifted:bg-primary raymond:data-lifted:text-primary-foreground raymond:data-lifted:shadow-none raymond:data-lifted:ring-0 raymond:data-lifted:[--foreground:var(--primary-foreground)] raymond:data-lifted:[--muted-foreground:var(--primary-foreground)] raymond:data-lifted:[--reorder-lifted:raymond] [@container_style(--reorder-lifted:raymond)]:[&&&>td]:bg-primary raymond:data-shifting:transition-none";
+  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none touch:min-h-touch touch:[&:is(tr)]:h-touch";
 
 // No fill, border or padding of its own: the whole group slides over its
 // neighbours while a row crosses it, and the frame is the List's or Table's.
 const GROUP =
-  "data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-has-lifted:relative data-has-lifted:z-10 raymond:data-shifting:transition-none";
+  "data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-has-lifted:relative data-has-lifted:z-10";
 
-// Under raymond the grip is a toolbar's: two raised bars, the icon dropped.
 const HANDLE =
-  "relative flex w-6 shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none touch-none [-webkit-touch-callout:none] not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50 [&_svg]:size-3.5 touch:w-touch raymond:w-3.5 raymond:touch:w-touch raymond:gap-px raymond:[&_svg]:hidden raymond:before:h-3 raymond:before:w-[3px] raymond:before:bg-(--3d-face) raymond:before:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:before:content-[''] raymond:after:h-3 raymond:after:w-[3px] raymond:after:bg-(--3d-face) raymond:after:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:after:content-['']";
+  "relative flex w-6 shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none touch-none [-webkit-touch-callout:none] not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50 [&_svg]:size-3.5 touch:w-touch";
 
-const BUTTONS = "flex shrink-0 gap-0.5 raymond:gap-0";
+const BUTTONS = "flex shrink-0 gap-0.5";
 
 type Dir = -1 | 1;
 
@@ -471,7 +469,7 @@ class Engine {
       this.unlift();
       if (this.settling === finish) this.settling = undefined;
     };
-    // Under reduced motion and raymond nothing slides: no wait.
+    // Under reduced motion nothing slides: no wait.
     if (!moving.some(([el]) => hasTransition(el))) {
       finish();
       return;

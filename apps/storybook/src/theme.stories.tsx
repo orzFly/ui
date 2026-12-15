@@ -2,14 +2,9 @@ import { Header, OwnRoot, PageSample } from "@orz/fixtures/themes.tsx";
 import {
   builtinThemes,
   type ColorScheme,
-  defaultStyle,
-  github,
-  type Style,
   schemesOf,
-  type Theme,
   TOKEN_NAMES,
   variantsOf,
-  vs,
 } from "@orz/themes";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
@@ -24,7 +19,6 @@ import {
   type ThemePref,
   ThemeProvider as ThemeProviderView,
   type ThemeStore,
-  useStyle,
   useTerminalTheme,
   useTheme,
   useThemeSlots,
@@ -56,24 +50,6 @@ const { ui, terminal } = useThemeSlots();
 // createThemeStore({ themes }) → { ui: true, terminal: false }
 // createThemeStore({ terminalThemes }) → { ui: false, terminal: true }
 // outside any ThemeProvider → { ui: true, terminal: false }`;
-
-const USE_STYLE = `import { builtinThemes, defaultStyle, type Style } from "@orz/themes";
-import { createThemeStore, useStyle } from "@orz/ui/theme";
-import "./compact.css"; // [data-style="compact"] { … }
-
-// Offer only the styles whose stylesheets the app imports; the default style needs none.
-const compact: Style = { id: "compact", label: "Compact" };
-const store = createThemeStore({
-  storageKey: "app-theme",
-  themes: [...builtinThemes, ...compactThemes], // a theme lists its styles in \`styles\`
-  styles: [defaultStyle, compact],
-  defaultStyle: "default",
-});
-// Back to the theme last picked under compact, or compact's first theme.
-store.setStyle("compact");
-
-const { style, committed, styles, setStyle } = useStyle();
-// style: what is shown, a hovered one included; committed: the pick`;
 
 /** Pick a theme from the toolbar, or click a swatch below; this page follows it. */
 const meta = {
@@ -206,8 +182,8 @@ export const Usage: Story = {
  * Every story here already sits under the toolbar's `ThemeProvider`
  * (`preview.tsx`); this one nests a provider over a store of its own, and the
  * nearest provider wins. `root` scopes the store's painting to a wrapper:
- * inside it the store's theme and style hold whatever the toolbar picks, a
- * menu opened there included.
+ * inside it the store's theme holds whatever the toolbar picks, a menu opened
+ * there included.
  */
 export const ThemeProvider: Story = {
   parameters: { docs: { source: { code: THEME_PROVIDER, language: "tsx" } } },
@@ -244,82 +220,6 @@ export const ThemeProvider: Story = {
                   <ThemeMenu />
                 </Header>
                 <PageSample />
-              </Pane>
-            </Frame>
-          </ThemeProviderView>
-        )}
-      </div>
-    );
-  },
-};
-
-/** A second style for the store below; no stylesheet here draws it. */
-const bevel: Style = { id: "bevel", label: "Bevel" };
-const bevelThemes: Theme[] = [vs, github].map((theme) => ({
-  ...theme,
-  id: `bevel-${theme.id}`,
-  label: `Bevel ${theme.label}`,
-  styles: ["bevel"],
-}));
-
-/** Reads `useStyle()` where it is rendered, as definition-list rows. */
-function StyleReadout() {
-  const { style, committed, styles } = useStyle();
-  return (
-    <dl className="grid w-fit grid-cols-[auto_auto] gap-x-6 gap-y-1 text-ui">
-      <dt>style</dt>
-      <dd>
-        <code>{style}</code>
-      </dd>
-      <dt>committed</dt>
-      <dd>
-        <code>{committed}</code>
-      </dd>
-      <dt>styles</dt>
-      <dd>
-        <code>{styles.map((s) => s.id).join(", ")}</code>
-      </dd>
-    </dl>
-  );
-}
-
-/**
- * The style the UI is drawn in, beside the theme. With more than one style
- * offered, `ThemeMenu` shows a Style row; hovering a style previews it, and
- * the list holds that style's themes once it is picked.
- */
-export const UseStyle: Story = {
-  name: "useStyle",
-  parameters: { docs: { source: { code: USE_STYLE, language: "tsx" } } },
-  render: function Render() {
-    const ref = useRef<HTMLDivElement>(null);
-    const [store, setStore] = useState<ThemeStore | null>(null);
-    useLayoutEffect(() => {
-      // See ThemeProvider above: the discarded copy has no root to paint.
-      const root = ref.current;
-      if (!root) return;
-      const own = createThemeStore({
-        storageKey: "orz-storybook-use-style",
-        persistPref: false,
-        persistCustomThemes: false,
-        root,
-        themes: [...builtinThemes, ...bevelThemes],
-        styles: [defaultStyle, bevel],
-      });
-      setStore(own);
-      return () => own.dispose();
-    }, []);
-    return (
-      // See ThemeProvider above: the frame is drawn inside the root.
-      <div ref={ref} className="rounded-frame">
-        {store && (
-          <ThemeProviderView store={store}>
-            <Frame inset asChild>
-              <Pane purpose="app" className="grid gap-4 p-4">
-                <Header>
-                  <ThemeMenu />
-                </Header>
-                <StyleReadout />
               </Pane>
             </Frame>
           </ThemeProviderView>
@@ -390,32 +290,24 @@ export const UseThemeSlots: Story = {
 const OWN_ROOTS = `import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
 
 // One store per window, each on a wrapper of its own.
-const store = createThemeStore({ storageKey: "tour-window", persistPref: false, root: wrapper, themes, styles });
-store.setPref({ ui: { theme: "windows-standard", mode: "light" }, style: "raymond" });
+const store = createThemeStore({ storageKey: "tour-window", persistPref: false, root: wrapper, themes });
+store.setPref({ ui: { theme: "solarized", mode: "light" } });
 <ThemeProvider store={store}>…</ThemeProvider>`;
 
 /** The windows below, each in its own look; the second holds one more. */
 const WINDOWS: { pref: ThemePref; inner?: ThemePref }[] = [
-  { pref: { ui: { theme: "default", mode: "light" }, style: "default" } },
+  { pref: { ui: { theme: "default", mode: "light" } } },
   {
-    pref: { ui: { theme: "default", mode: "dark" }, style: "default" },
-    inner: {
-      ui: { theme: "windows-standard", mode: "light" },
-      style: "raymond",
-    },
+    pref: { ui: { theme: "default", mode: "dark" } },
+    inner: { ui: { theme: "solarized", mode: "light" } },
   },
-  {
-    pref: {
-      ui: { theme: "windows-standard", mode: "light" },
-      style: "raymond",
-    },
-  },
+  { pref: { ui: { theme: "solarized", mode: "light" } } },
 ];
 
 /**
  * Windows with stores of their own under whatever the toolbar picks, one nested in another: each
- * draws in its own theme and style, a menu opened in it included. Pick dark or raymond in the
- * toolbar to see the page's look stop at each window's edge.
+ * draws in its own theme, a menu opened in it included. Pick dark in the toolbar to see the
+ * page's look stop at each window's edge.
  */
 export const OwnRoots: Story = {
   tags: ["edge", "!autodocs"],

@@ -22,7 +22,7 @@ export function Swatch({
         "block shrink-0 bg-(--series) forced-color-adjust-none",
         mark === "line"
           ? "h-0.5 w-3"
-          : "size-2 rounded-[min(var(--radius-chip),1px)] raymond:size-[9px] raymond:border raymond:border-foreground",
+          : "size-2 rounded-[min(var(--radius-chip),1px)]",
         className,
       )}
       style={{ "--series": color } as React.CSSProperties}
@@ -42,7 +42,7 @@ export function Legend({ items }: { items: readonly LegendItem[] }) {
   return (
     <ul
       data-slot="chart-legend"
-      className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground raymond:text-foreground"
+      className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground"
     >
       {items.map((item) => (
         <li key={item.key} className="flex items-center gap-1.5">

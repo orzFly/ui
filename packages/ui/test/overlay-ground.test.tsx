@@ -36,13 +36,13 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
-import { partedGrounds } from "./ground.ts";
+import { partedGround } from "./ground.ts";
 import { dismissToasts } from "./toasts.ts";
 
 /**
- * Every overlay hands its own colour down as `--background`, under each style: portalled to the
- * page's root, it would otherwise hand down the page's, and what mixes its fill with the ground,
- * a tag, is drawn a step off from the same tag on a card (UI-468).
+ * Every overlay hands its own colour down as `--background`: portalled to the page's root, it
+ * would otherwise hand down the page's, and what mixes its fill with the ground, a tag, is drawn
+ * a step off from the same tag on a card (UI-468).
  */
 
 const device = { fine: true, wide: true };
@@ -132,9 +132,9 @@ describe.each([
     for (const slot of slots) {
       // The sheet's own class: drawn as the form named.
       expect(surface(slot).className.includes("max-w-none")).toBe(!wide);
-      expect([slot, partedGrounds(surface(slot).className)]).toEqual([
+      expect([slot, partedGround(surface(slot).className)]).toEqual([
         slot,
-        [],
+        null,
       ]);
     }
   });
@@ -148,7 +148,7 @@ describe("the other overlays", () => {
         <HoverCardContent>Alice</HoverCardContent>
       </HoverCard>,
     );
-    expect(partedGrounds(surface("hover-card-content").className)).toEqual([]);
+    expect(partedGround(surface("hover-card-content").className)).toBeNull();
   });
 
   it("a dialog and a sheet hand their own colours down", () => {
@@ -166,8 +166,8 @@ describe("the other overlays", () => {
         </Sheet>
       </>,
     );
-    expect(partedGrounds(surface("dialog-content").className)).toEqual([]);
-    expect(partedGrounds(surface("sheet-content").className)).toEqual([]);
+    expect(partedGround(surface("dialog-content").className)).toBeNull();
+    expect(partedGround(surface("sheet-content").className)).toBeNull();
   });
 
   it("a toast hands its own colour down", async () => {
@@ -179,14 +179,15 @@ describe("the other overlays", () => {
     const item = shown.closest<HTMLElement>("[data-sonner-toast]");
     if (!item) throw new Error("no toast");
     // Sonner paints the toast itself, from `--normal-bg`, which the Toaster
-    // sets to the popover's colour; raymond paints it with a class.
+    // sets to the popover's colour.
     expect(
       (
         item.closest("[data-sonner-toaster]") as HTMLElement
       ).style.getPropertyValue("--normal-bg"),
     ).toBe("var(--popover)");
-    expect(partedGrounds(item.className)).toEqual([
-      { style: "", fill: null, ground: "popover" },
-    ]);
+    expect(partedGround(item.className)).toEqual({
+      fill: null,
+      ground: "popover",
+    });
   });
 });

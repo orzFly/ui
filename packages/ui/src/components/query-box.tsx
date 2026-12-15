@@ -43,7 +43,7 @@ import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
-import { LISTBOX_GROUP_LABEL } from "./group-label.ts";
+import { GROUP_LABEL } from "./group-label.ts";
 import { type CaretPosition, HighlightedInput } from "./highlighted-input.tsx";
 import { highlightCommand, highlightQuery } from "./query-highlight.tsx";
 
@@ -144,7 +144,7 @@ type BoxRow<R, C = never> =
  * `<a>` and `<div>` rows, which are block already, it changes nothing.
  */
 const OPTION =
-  "flex w-full items-center gap-2 rounded-item px-2 py-1.5 text-ui min-h-row touch:min-h-touch raymond:py-0.5 raymond:touch:py-1.5";
+  "flex w-full items-center gap-2 rounded-item px-2 py-1.5 text-ui min-h-row touch:min-h-touch";
 
 /** Nothing highlighted. Enter then submits what was typed, not an offer. */
 const NONE = -1;
@@ -153,7 +153,7 @@ const NONE = -1;
  * Over a group of rows in the panel: a listbox's group label, as a `List`
  * for picking draws one, set in as far as the rows' text.
  */
-const GROUP_HEADING = `block px-2 pt-1.5 pb-1 ${LISTBOX_GROUP_LABEL}`;
+const GROUP_HEADING = `block px-2 pt-1.5 pb-1 ${GROUP_LABEL}`;
 
 /**
  * Where the panel grows from, floating below the box. Ten rows keep it
@@ -295,15 +295,13 @@ const COMPLETION_ICON = {
  * wider, an avatar, is centred on it and reaches past it evenly into the
  * padding and the gap, rather than pushing this one row's text along.
  * An avatar is sized here to the line of the value's text however deep the
- * app wrapped it (under raymond its own small size, let past the line by a
- * pixel each way), so a person's row stands as tall as any other value's.
+ * app wrapped it, so a person's row stands as tall as any other value's.
  * One wearing an `AvatarBadge` (an agent's) stands a step larger, let past
  * the line by a pixel each way so its row is no taller, its badge at the
- * size that holds an icon, as in a completion row; under raymond it keeps
- * the small size, the badge inside it.
+ * size that holds an icon, as in a completion row.
  */
 const VALUE_LEADING =
-  "flex w-3.5 shrink-0 justify-center **:data-[slot=avatar]:size-4.5 **:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px **:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5 **:data-[slot=avatar-badge]:size-2.5 **:data-[slot=avatar-badge]:[&>svg]:block! **:data-[slot=avatar-badge]:[&>svg]:size-2 raymond:**:data-[slot=avatar]:size-4 raymond:**:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-4 raymond:**:data-[slot=avatar]:-my-px";
+  "flex w-3.5 shrink-0 justify-center **:data-[slot=avatar]:size-4.5 **:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px **:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5 **:data-[slot=avatar-badge]:size-2.5 **:data-[slot=avatar-badge]:[&>svg]:block! **:data-[slot=avatar-badge]:[&>svg]:size-2";
 
 /**
  * A ghost icon button's look, but no button: a second action inside the
@@ -315,8 +313,7 @@ const VALUE_LEADING =
  * onto a row makes it; with nothing to hover (touch, some styluses) it stays
  * on every row, or it could never be reached. Not `transition-all`, which
  * would keep it on a row the highlight has left for the length of a fade.
- * Under raymond the highlight's fill shows through it, and only its bevel
- * rises under the pointer. It reads its row by the row's slot, never
+ * It reads its row by the row's slot, never
  * `group-…/option:`, whose `.part:is(… *)` restyled everything under any
  * element whose hover or `aria-selected` changed.
  */
@@ -325,7 +322,7 @@ const REMOVE = cn(
     variant: "ghost",
     size: "icon-xs",
     className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[@media(hover:hover)]:[:where([data-slot=query-history-row]):hover_&]:visible can-hover:[:where([data-slot=query-history-row])[aria-selected=true]_&]:visible raymond:hover:bg-transparent",
+      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[@media(hover:hover)]:[:where([data-slot=query-history-row]):hover_&]:visible can-hover:[:where([data-slot=query-history-row])[aria-selected=true]_&]:visible",
   }),
 );
 
@@ -1035,13 +1032,7 @@ export function QueryBox<R, C = never>({
     "aria-selected": idx === hl,
     className: cn(
       OPTION,
-      // Under raymond primary and its text colour swap inside the
-      // highlighted row, as in a List's, so a query's keys and anything
-      // else drawn in primary stay seen on the highlight; the swap goes
-      // through --list-highlight, as two properties naming each other would
-      // be a cycle and draw nothing.
-      idx === hl &&
-        "bg-accent text-accent-foreground state-cue raymond:bg-primary raymond:text-primary-foreground raymond:[--foreground:var(--primary-foreground)] raymond:[--muted-foreground:var(--primary-foreground)] raymond:[--list-highlight:var(--primary)] raymond:[--list-highlight-text:var(--primary-foreground)] raymond:*:[--primary:var(--list-highlight-text)] raymond:*:[--primary-foreground:var(--list-highlight)]",
+      idx === hl && "bg-accent text-accent-foreground state-cue",
     ),
     onMouseMove: () => setHighlight(idx),
     onClick: () => choose(rows[idx]),
@@ -1210,7 +1201,7 @@ export function QueryBox<R, C = never>({
           // faded with it when the field is disabled, as it is not inside it.
           <span
             aria-hidden
-            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50 raymond:[:where([data-slot=query-box]):has(input:disabled)_&]:opacity-100 [&_svg]:size-3.5"
+            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50 [&_svg]:size-3.5"
           >
             {leading}
           </span>
@@ -1294,12 +1285,8 @@ export function QueryBox<R, C = never>({
                 // and scrolls it.
                 "mt-2"
               : [
-                  // Under raymond the suggestions drop from the field as a
-                  // combo box's list does: flush under it, on the window
-                  // colour, in a one-pixel black frame, the highlighted row
-                  // in the highlight. Its colour is the ground it hands down,
-                  // as a popover's is.
-                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)] raymond:mt-0 raymond:border-(--3d-dark-shadow) raymond:bg-(--window) raymond:p-0 raymond:shadow-none raymond:[--background:var(--window)]",
+                  // Its colour is the ground it hands down, as a popover's is.
+                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)]",
                   PANEL_ALIGN[listAlign],
                 ],
             panelClassName,

@@ -119,8 +119,8 @@ export const People: Story = {
 
 /**
  * A `SelectButton` opens a `FilterMenu`, for a list a Select cannot hold, and
- * is drawn as the Select above it: the two line up in a form under every
- * style and on touch. `placeholder` stands in until a person is picked.
+ * is drawn as the Select above it: the two line up in a form, on touch too.
+ * `placeholder` stands in until a person is picked.
  */
 export const SelectButton: Story = {
   args: { defaultValue: "pear" },

@@ -6,7 +6,7 @@ import { Input } from "../src/components/input.tsx";
 
 // A browser draws a search field's clear button itself: Chromium a blue ✕ on a
 // light colour-scheme and a white one on a dark, WebKit its theme's icon,
-// Firefox none at all — none of them reached by a style or a theme. So the
+// Firefox none at all — none of them reached by a theme. So the
 // library hides it and draws its own, and says so in one place: `Input`, for
 // every field in every package and app that goes through it.
 //

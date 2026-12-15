@@ -207,10 +207,10 @@ describe("NumberInput", () => {
   // Under a finger the two step buttons stand side by side at a touch target
   // each, three times the column they make under a mouse, and they take the
   // room out of a width the caller measured for a mouse: UI-480, where a
-  // `w-20` font-size field was left 20px of typing room, and 4px under
-  // raymond. So the field asks for room enough to read its own range in, and
-  // `min-w-min` adds the buttons and the border round it. happy-dom lays
-  // nothing out, so what is held here is the asking.
+  // `w-20` font-size field was left 20px of typing room. So the field asks
+  // for room enough to read its own range in, and `min-w-min` adds the
+  // buttons and the border round it. happy-dom lays nothing out, so what is
+  // held here is the asking.
   const room = () =>
     (
       document.querySelector("[data-slot=number-input]") as HTMLElement

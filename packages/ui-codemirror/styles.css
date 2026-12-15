@@ -31,105 +31,16 @@
 }
 
 /* The completion list's looks that a variant decides. CodeMirror draws the
-   popup from completionTheme, which no touch: or raymond: class reaches, so
-   a rule does. Each class is named twice to outrank completionTheme's own
-   selectors, which CodeMirror scopes under a class of its own, wherever the
-   two sheets land in the cascade.
-
-   Under raymond the list is the period's address drop-down: a white list in
-   a 1px black frame, square and flat, its rows flush with the frame and
-   none lit under the pointer, the picked one in the highlight. Inside it
-   the text colours turn the highlight's, and primary and its text colour
-   swap, as in a List's highlighted row, so a drawn part's words and an icon
-   drawn in primary stay seen; the swap goes through --list-highlight, as
-   two properties naming each other would be a cycle and draw nothing. */
+   popup from completionTheme, which no touch: class reaches, so a rule does.
+   Each class is named twice to outrank completionTheme's own selectors,
+   which CodeMirror scopes under a class of its own, wherever the two sheets
+   land in the cascade. */
 .cm-tooltip.cm-tooltip.cm-tooltip-autocomplete.cm-tooltip-autocomplete {
-  @variant raymond {
-    border-color: var(--3d-dark-shadow);
-    border-radius: 0;
-    background-color: var(--window);
-    box-shadow: none;
-  }
-  & > ul {
-    @variant raymond {
-      padding: 0;
-    }
-  }
-  /* A finger's row, as a menu's is, under every style. completionTheme sizes
-     the row and its padding from this. */
+  /* A finger's row, as a menu's is. completionTheme sizes the row and its
+     padding from this. */
   & > ul > li {
     @variant touch {
       --completion-row: var(--spacing-touch);
-    }
-  }
-  /* Raymond's line is exactly as tall as its face, which leaves no room in
-     it for a part in another face or size: a label's code, its bold match
-     and the icon a size down each sat their own font's ascent and descent off
-     the words' baseline, and the row grew a pixel. Under raymond they take no
-     line, and stand on the one the icon's column holds in the row's own face
-     and line, which a row with no detail needs as much as one with. Every row
-     is then that line high, whatever fonts the system has. CodeMirror and
-     callers draw an icon in its ::after, which leaves ::before free. A drawn
-     row sets its label in the row's face, and hides the icon. An icon row
-     hides it too, and the app's icon in its place holds the same line, by
-     completionTheme's rule under every style. */
-  & > ul > li > .cm-completionIcon {
-    @variant raymond {
-      line-height: 0;
-      &::before {
-        content: "\200b";
-        font-size: var(--text-ui);
-        line-height: var(--text-ui--line-height);
-      }
-    }
-  }
-  & > ul > li:not(.cm-completion-drawn) > .cm-completionLabel,
-  & > ul > li .cm-completionMatchedText {
-    @variant raymond {
-      line-height: 0;
-    }
-  }
-  /* The period's drop-down rows are as tight with an icon as without. */
-  & > ul > li:is(.cm-completion-drawn, .cm-completion-face) {
-    @variant raymond {
-      padding-block: 1px;
-    }
-  }
-  /* An avatar at the style's own small size, as in a QueryBox, which fills
-     that tight row exactly: one wearing a badge too, the badge drawn inside
-     it as the period drew a shortcut's arrow inside its icon. */
-  & > ul > li.cm-completion-drawn .cm-completionPart [data-slot="avatar"] {
-    @variant raymond {
-      width: 1rem;
-      height: 1rem;
-    }
-  }
-  & > ul > li:not([aria-selected]):hover {
-    @variant raymond {
-      background-color: transparent;
-    }
-  }
-  /* The swap goes on the row's children, which CodeMirror and the caller
-     draw: a rule over the row's aria-selected that named them (`> *`) would
-     restyle everything under any element that toggles aria-selected, so the
-     row sets --completion-swap, and a rule under a container query on it
-     swaps them, at the weight the old rule had. */
-  & > ul > li[aria-selected] {
-    @variant raymond {
-      background-color: var(--primary);
-      color: var(--primary-foreground);
-      --foreground: var(--primary-foreground);
-      --muted-foreground: var(--primary-foreground);
-      --border: var(--primary-foreground);
-      --list-highlight: var(--primary);
-      --list-highlight-text: var(--primary-foreground);
-      --completion-swap: 1;
-    }
-  }
-  &.cm-tooltip-autocomplete.cm-tooltip-autocomplete > ul > li > * {
-    @container style(--completion-swap: 1) {
-      --primary: var(--list-highlight-text);
-      --primary-foreground: var(--list-highlight);
     }
   }
 }

@@ -325,8 +325,7 @@ export function usePierreSyntaxTheme(): SyntaxTheme | null {
 
 // `.markdown-body pre` and `code`, which a fence sits inside, draw a grey box,
 // padding and smaller type that pierre never draws; each class here beats them.
-const PLAIN_PRE =
-  "m-0 rounded-none bg-transparent p-0 [font:inherit] raymond:shadow-none";
+const PLAIN_PRE = "m-0 rounded-none bg-transparent p-0 [font:inherit]";
 
 // A block per line carries the line's own hang. The newlines stay in the text
 // between the blocks, so it copies and reads as written.
@@ -366,7 +365,7 @@ export function PlainCodeFallback({
 }) {
   return (
     <div className={className}>
-      <div className="my-2 flex bg-(--plain-code-bg) py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [--plain-code-bg:var(--background)] [tab-size:var(--diffs-tab-size,2)] raymond:[--plain-code-bg:var(--window)]">
+      <div className="my-2 flex bg-background py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
         {lineNumbers && (
           <pre
             aria-hidden
@@ -578,18 +577,6 @@ const COMMIT_MESSAGE_CSS = `
 [data-file][data-overflow] [data-line]::after { content: none; }
 `;
 
-// pierre rounds "N unmodified lines" in its own layers, and a value from
-// outside reaches its shadow root only through a custom property: a style
-// that sets --orz-diffs-square on the container (styles.css) gets the band
-// square. Where style queries are unsupported it stays rounded.
-const SQUARE_SEPARATOR_CSS = `
-@container style(--orz-diffs-square: 1) {
-  [data-separator-wrapper], [data-separator-content], [data-expand-button] {
-    border-radius: 0;
-  }
-}
-`;
-
 /**
  * px; the header rows `PatchFiles` callers draw must be exactly
  * `var(--patch-header-height)` tall, which is this with a pointer.
@@ -619,11 +606,7 @@ function patchOptions(
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
     onPostRender: handlePostRender,
-    unsafeCSS:
-      SELECTION_CSS +
-      COMMIT_MESSAGE_CSS +
-      SQUARE_SEPARATOR_CSS +
-      WRAP_INDENT_CSS,
+    unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
     itemMetrics: { diffHeaderHeight: headerHeight },
     // Each item's header row stays pinned to the top of the box while the
@@ -926,25 +909,15 @@ export function CodeBlock({
     </CodeViewBoundary>
   );
   if (!copy) return block;
-  // Under raymond a snippet is a read-only field set in the page around it,
-  // sunken on the window colour, where a file with its line numbers fills
-  // the document it is shown in; Copy is a push button either way. On touch
-  // Copy keeps the rest of its hit area inside the block, for whatever frame
-  // the block is set in, which may clip.
+  // On touch Copy keeps the rest of its hit area inside the block, for
+  // whatever frame the block is set in, which may clip.
   return (
-    <div
-      data-slot="code-block"
-      className={cn(
-        "flex",
-        !lineNumbers &&
-          "raymond:bg-(--window) raymond:p-0.5 raymond:shadow-sunken",
-      )}
-    >
+    <div data-slot="code-block" className="flex">
       <div className="min-w-0 flex-1">{block}</div>
       <CopyButton
         text={contents}
         size="sm"
-        className="m-1 shrink-0 text-muted-foreground touch:m-hit-field touch:hit-area raymond:bg-(--3d-face) raymond:text-foreground raymond:shadow-raised raymond:hover:bg-(--3d-face) raymond:active:shadow-pressed raymond:[&_svg:not([class*='size-'])]:size-3"
+        className="m-1 shrink-0 text-muted-foreground touch:m-hit-field touch:hit-area"
       />
     </div>
   );

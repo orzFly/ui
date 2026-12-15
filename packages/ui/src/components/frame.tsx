@@ -2,7 +2,6 @@ import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
-import { CAPTION_BUTTONS, CAPTION_WORD_BUTTONS } from "./caption.ts";
 import { FrameBarContext, FrameIntentContext } from "./frame-bar-context.ts";
 import { INTENT_COLOUR, type SurfaceIntent } from "./intent.ts";
 import { Toolbar } from "./toolbar.tsx";
@@ -39,14 +38,11 @@ const LOOK = {
 // A frame in an intent: its rule in the status colour, and what it holds on
 // a wash of it, which it hands down as the ground (a current tab's panel, a
 // fade). A frame inside it keeps its own card colour, so a log in a failed
-// run's frame reads as a plate set into it. Under raymond the frame keeps
-// the face and the edges it always had: its lid, a caption in the colour,
-// says the status.
+// run's frame reads as a plate set into it.
 const INTENT_LOOK = {
   raised:
-    "bg-intent-wash ring-intent-edge [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))] raymond:bg-card raymond:ring-border raymond:[--background:var(--card)]",
-  inset:
-    "border-intent-edge bg-intent-wash raymond:border-border raymond:bg-muted/40",
+    "bg-intent-wash ring-intent-edge [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
+  inset: "border-intent-edge bg-intent-wash",
 } as const;
 
 /**
@@ -77,19 +73,6 @@ const FRAME_BAR: Record<FrameBarSide, string> = {
 const INTENT_BAR =
   "border-intent-edge bg-intent-tint text-intent-ink [--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))] [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] [&_[data-slot=toolbar-item-text]]:[--foreground:currentColor] [&_:is(button,a):is([data-variant=ghost],[data-variant=outline]):not([data-intent])]:text-foreground";
 
-// Under raymond the lid is a window's caption in the status colour, with no
-// bevel: its words bold and reversed out of the colour, its buttons the
-// caption's. Its gradient has a dialog caption's three stops, to the colour
-// mixed with white and half as much at 60% along, but only to a fifth of
-// white: the words say the status and a narrow lid runs them to its end,
-// where at two fifths of white they fell to 3:1 (test/intent-contrast.test.ts).
-// The foot is the band it always was.
-const INTENT_STYLE: Record<FrameBarSide, string> = {
-  top: `raymond:border-border raymond:bg-[linear-gradient(to_right,var(--intent),color-mix(in_oklab,var(--intent),#fff_10%)_60%,color-mix(in_oklab,var(--intent),#fff_20%))] raymond:text-intent-reversed raymond:[--muted-foreground:currentColor] raymond:font-bold raymond:[--font-weight-medium:700] raymond:shadow-none ${CAPTION_BUTTONS} ${CAPTION_WORD_BUTTONS}`,
-  bottom:
-    "raymond:border-border raymond:bg-key raymond:text-muted-foreground raymond:[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] raymond:[--muted-foreground:inherit] raymond:[&_[data-slot=toolbar-item-text]]:[--foreground:inherit] raymond:[&_:is(button,a)[data-variant=ghost]:not([data-intent])]:text-inherit",
-};
-
 /**
  * A box set in the flow of a surface (a card, a pane, a sheet) rather than
  * filling it: a block in a document, a comment, a reply box, a set of tabs
@@ -114,7 +97,7 @@ function Frame({
    * colour and what it holds a wash of it; the words on the lid take the
    * colour's ink and must say the status, which the colour alone does not.
    * Its buttons and links keep the theme's colours, and a frame inside it
-   * its own. Under raymond its lid is a caption in the colour.
+   * its own.
    */
   intent?: FrameIntent;
   asChild?: boolean;
@@ -172,7 +155,7 @@ function FrameBar({
         pane={false}
         className={cn(
           FRAME_BAR[side],
-          intent && [INTENT_BAR, INTENT_STYLE[side]],
+          intent && INTENT_BAR,
           "py-0.5 pr-1 pl-2",
           className,
         )}

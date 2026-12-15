@@ -93,23 +93,6 @@
   }
 }
 
-/* A part's look under the raymond style, written beside its default classes
-   rather than as an override in styles/raymond.css: the component knows what
-   the part is for, and the stylesheet does not.
-
-   Declared here to draw nothing; styles/raymond.css, imported later,
-   defines it for real. A variant with no @slot makes Tailwind drop all that
-   is written under it, the raymond: classes and every package stylesheet's
-   `@variant raymond` blocks alike, so an app that does not import the
-   style's stylesheet carries none of its CSS. An empty body is an error,
-   hence the empty rule. Tailwind does not document the drop;
-   apps/docs/test/raymond-opt-in.test.ts fails if it stops. */
-@custom-variant raymond {
-  /* biome-ignore lint/suspicious/noEmptyBlock: the variant must draw nothing */
-  &:not(*) {
-  }
-}
-
 /* A hit area of P, the touch spacing (`--spacing-touch`), around a control
    drawn smaller, for `touch:hit-area`. It is a transparent ::after, so the
    drawn size stays as it is. No two small controls share one: an icon button
@@ -175,12 +158,12 @@
    room a box that clips the button needs between its edge and the button. A
    box leaves that room itself only above and below a control, and beside a
    control that reserves none (a checkbox, a chip). Inline, so each reads the
-   size of the style it is drawn in.
+   control sizes of the root it is drawn in.
    `field-touch` is a field's height on touch: 16px text, which iOS Safari
-   needs not to zoom the page on focus, takes 32px, and a style whose
-   controls are taller keeps its own. Every control is drawn that tall on
-   touch, a field's neighbours as the field, so a row lines up under every
-   style; `hit-field` is what such a control leaves of P. */
+   needs not to zoom the page on focus, takes 32px, or the control height
+   where that is taller. Every control is drawn that tall on touch, a
+   field's neighbours as the field, so a row lines up; `hit-field` is what
+   such a control leaves of P. */
 @theme inline {
   --spacing-hit-xs: calc(
     (var(--spacing-touch) - var(--spacing-control-xs)) /
@@ -204,19 +187,18 @@
 
 /* Style tokens: how the components are drawn, their shape, type, depth,
    density, focus and motion, where a palette is their colours. A plain @theme,
-   not inline, so each utility reads the variable and a [data-style] rule can
-   reassign it at runtime; static, so all of them sit on :root for a viewer's
-   stylesheet or an app's own CSS to read. The values are the default
-   style's. A smaller part caps a token rather than taking one of its own
-   (`rounded-[min(var(--radius-control),8px)]`), so it follows the token down.
-   Under `touch:` nothing is drawn larger: a part keeps its style's look, and
-   only the rows, strips and fields a finger needs are sized, by the touch
-   tokens. */
+   not inline, so each utility reads the variable, which a root of its own
+   sets afresh (below); static, so all of them sit on :root for a viewer's
+   stylesheet or an app's own CSS to read. A smaller part caps a token rather
+   than taking one of its own (`rounded-[min(var(--radius-control),8px)]`), so
+   it follows the token down. Under `touch:` nothing is drawn larger: a part
+   keeps its look, and only the rows, strips and fields a finger needs are
+   sized, by the touch tokens. */
 @theme static {
   /* P, the touch spacing: the side of a control's hit area, the height of a
      row or a strip tapped with a finger, and the least distance between the
      centres of two neighbouring targets. It measures the finger, not the
-     style, so it is in px and no style's stylesheet sets it. */
+     page, so it is in px. */
   --spacing-touch: 36px;
   --spacing-control-xs: 1.375rem;
   --spacing-control-sm: 1.5rem;
@@ -261,8 +243,7 @@
 
   /* Running text an app writes itself, a docs page's or a help topic's, and
      its headings: Tailwind's base, sm, xs and lg, and its 2xl to 5xl for the
-     headings and a display line, so a style can set prose apart from the
-     controls around it. */
+     headings and a display line, set apart from the controls around it. */
   --text-prose: 1rem;
   --text-prose--line-height: 1.5rem;
   --text-prose-sm: 0.875rem;
@@ -291,8 +272,8 @@
      letters, which would let a line run past 75 characters. */
   --max-width-prose: 37em;
 
-  /* The faces that draw the style's letters, first in --font-ui and in each
-     :lang() stack below, so CJK text keeps the style's Latin. */
+  /* The faces that draw the Latin letters, first in --font-ui and in each
+     :lang() stack below, so CJK text keeps them. */
   --font-ui-face: "Atkinson Hyperlegible Next UI", "Noto Sans Variable";
   --font-ui:
     var(--font-ui-face), ui-sans-serif, system-ui, sans-serif,
@@ -310,8 +291,7 @@
   --focus-width: 2px;
   --focus-offset: 2px;
   --focus-style: solid;
-  /* Overlays fade without zooming or sliding; a style that moves them sets
-     the scale and the distances. */
+  /* Overlays fade without zooming or sliding. */
   --duration-overlay: 100ms;
   --overlay-zoom: 1;
   --translate-overlay: 0;
@@ -319,23 +299,20 @@
   --duration-sheet: 100ms;
   --translate-sheet: 0.75rem;
   /* How far a button held down moves: none, as it sinks into its own box
-     and keeps its place in the row; a style whose buttons shift as they are
-     pushed sets it. */
+     and keeps its place in the row. */
   --translate-press: 0px;
 }
 
-/* What the dark variant and each style's variant ask (see dark, above): the
-   scheme and the style of the nearest root. <html> and each root of its own
-   start light and default; .dark, later here, and a style's stylesheet, in a
-   later layer, say otherwise. A root of its own is an element a theme store
-   paints the UI on (`createThemeStore({ root, themes })`), which it marks
-   data-theme; a terminal-only store's root leaves the page's look alone, here
-   and below. `:where()`, so a root weighs no more than .dark. */
+/* What the dark variant asks (see dark, above): the scheme of the nearest
+   root. <html> and each root of its own start light; .dark, later here, says
+   otherwise. A root of its own is an element a theme store paints the UI on
+   (`createThemeStore({ root, themes })`), which it marks data-theme; a
+   terminal-only store's root leaves the page's look alone, here and below.
+   `:where()`, so a root weighs no more than .dark. */
 @layer theme {
   :root,
-  [data-orz-theme-root]:where([data-style]) {
+  [data-orz-theme-root]:where([data-theme]) {
     --orz-scheme: light;
-    --orz-style: default;
   }
   .dark {
     --orz-scheme: dark;
@@ -345,7 +322,7 @@
 /* What touch, can-hover and no-hover ask (see touch, above): the pointer the
    nearest data-pointer names. Nothing declares it outside one, so a style
    query for either value fails there and the media query decides. A root of
-   its own, unlike the scheme and the style, leaves it as it is: the pointer
+   its own, unlike the scheme, leaves it as it is: the pointer
    is the reader's, not the look's, so a window on a page set to touch sizes
    is drawn for touch, with the root's own touch tokens (below), unless it or
    something inside it says otherwise. */
@@ -360,16 +337,13 @@
 
 /* A root of its own takes every variable of this file's @theme blocks afresh,
    and Tailwind's two default families made from them, rather than inheriting
-   them from <html>: there the style tokens are the page's style's, so a
-   default root inside a raymond page would be drawn raymond, and a variable
-   made from others (--color-key, --radius-md) is worked out from the page's
-   tokens and handed down as it is. A style's stylesheet sets its own on
-   [data-style="…"], which a root wearing it matches, in a later layer. The
-   values are the @theme blocks' own (`--theme(… inline)`), and
-   test/theme-root.test.ts holds the lists to each other. --link, which a
-   style may set and the default leaves unset, is unset again. */
+   them from <html>: a variable made from others (--color-key, --radius-md)
+   is worked out from the page's tokens and handed down as it is, and an app
+   may have set a token on <html>. The values are the @theme blocks' own
+   (`--theme(… inline)`), and test/theme-root.test.ts holds the lists to each
+   other. */
 @layer theme {
-  [data-orz-theme-root]:where([data-style]) {
+  [data-orz-theme-root]:where([data-theme]) {
     /* biome-ignore-start lint/correctness/noMissingVarFunction: --theme() takes a token's name, which Tailwind replaces with its value */
     --spacing-hit-xs: --theme(--spacing-hit-xs inline);
     --spacing-hit-sm: --theme(--spacing-hit-sm inline);
@@ -560,7 +534,6 @@
     --default-font-family: --theme(--default-font-family inline);
     --default-mono-font-family: --theme(--default-mono-font-family inline);
     /* biome-ignore-end lint/correctness/noMissingVarFunction: --theme() takes a token's name */
-    --link: initial;
   }
 }
 
@@ -570,7 +543,7 @@
    through it. In the base layer, so a class on the root (bg-transparent)
    still wins. */
 @layer base {
-  [data-orz-theme-root]:where([data-style]) {
+  [data-orz-theme-root]:where([data-theme]) {
     background-color: var(--background);
     color: var(--foreground);
     font-family: var(--font-ui);
@@ -582,8 +555,8 @@
 /* CJK text takes its own language's face: one face for every language would
    draw Chinese with Japanese glyph shapes. None is shipped; the system's, or
    the app's own, fills in ("Noto Sans CJK" is the name Linux distributions
-   install it under). The style's own faces stay first, read from the
-   nearest root's --font-ui-face, so its Latin holds in a CJK paragraph. A
+   install it under). The Latin faces stay first, read from the nearest
+   root's --font-ui-face, so the Latin holds in a CJK paragraph. A
    nested [lang] element re-reads the stack, which it would otherwise
    inherit already resolved. */
 @layer base {
@@ -632,12 +605,12 @@
 }
 
 /* Depth. Not in @theme: Tailwind writes a --shadow-* theme value into the
-   utility itself, where a [data-style] rule could not reach it. A root of
+   utility itself, where a root of its own could not set it again. A root of
    its own sets them again, and .dark after it, so they follow the nearest
    root's scheme rather than the page's. */
 @layer theme {
   :root,
-  [data-orz-theme-root]:where([data-style]) {
+  [data-orz-theme-root]:where([data-theme]) {
     /* Each layer casts a light offset shadow beside its 1px rule: a sharp
        drop right under its edge and a soft spread below that, each layer up
        dropping further. Mixed from the page's own colour toward black, which
@@ -876,9 +849,8 @@
 /* The focus indicator, under `focus-visible:` or `focus-within:`. A colour
    beside it (`focus-visible:outline-destructive`) still wins: Tailwind sorts
    a one-property utility after this one. The ring is read here, not through
-   --color-ring, which resolves where the theme sets it: a row that sets
-   --ring to its highlight's text (raymond's current rows) reaches the ring of
-   what is focused in it. */
+   --color-ring, which resolves where the theme sets it: a part that sets
+   --ring reaches the ring of what is focused in it. */
 @utility focus-ring {
   outline-style: var(--focus-style);
   outline-width: var(--focus-width);
@@ -1025,8 +997,7 @@
 }
 
 /* Back on the page: every token `on-viewport` replaces, as the banner kept
-   it. What a style draws on the frame its own way (raymond's rebar band),
-   and what drops from the banner over the page without a portal. */
+   it, for what drops from the banner over the page without a portal. */
 @utility off-viewport {
   --card: var(--viewport-page-card);
   --background: var(--viewport-page-background);
@@ -1090,9 +1061,8 @@
 
 @theme inline {
   --font-sans: var(--font-ui);
-  /* A link in prose: the text's own colour, unless a style's palette gives
-     links one. */
-  --color-link: var(--link, var(--foreground));
+  /* A link in prose: the text's own colour. */
+  --color-link: var(--foreground);
   /* A key, what is pressed: a button, a select, a toggle, a chosen segment,
      a knob. Steps of lightness from the card rather than a share of the
      words' colour, so a palette whose words sit near its card parts its
@@ -1228,8 +1198,8 @@
      on it: the primary's hue at the scheme's own deep lightness, its chroma
      capped so a bright accent stays a frame rather than a flood, and near
      white in both schemes, held to AA by test/viewport-contrast.test.ts. An
-     app sets --viewport or --viewport-foreground on the root for its own,
-     as a style does. Inline, so a part works it out where it is drawn. */
+     app sets --viewport or --viewport-foreground on the root for its own.
+     Inline, so a part works it out where it is drawn. */
   --color-viewport: var(
     --viewport,
     oklch(from var(--primary) var(--viewport-l) min(c, 0.13) h)
@@ -1306,10 +1276,9 @@
   --color-ansi-bright-white: var(--ansi-bright-white);
 }
 
-/* Tailwind's radius scale, as multiples of --radius. Not inline: an app's
-   own rounded-lg then reads --radius-lg, which a style that squares every
-   corner sets to 0; inline, the utility would read --radius itself, which
-   :root sets outside any layer, where no style's tokens reach it. */
+/* Tailwind's radius scale, as multiples of --radius. Not inline, so an
+   app's own rounded-lg reads --radius-lg, which a root of its own sets
+   afresh (above). */
 @theme {
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -1321,7 +1290,8 @@
 }
 
 /* The rounding of the screen inside a viewport's frame, from md up larger
-   with the frame's wider sides (below). Not inline, so a style squares it. */
+   with the frame's wider sides (below). Not inline, so a root of its own
+   sets it afresh. */
 @theme {
   --radius-viewport: 0.5rem;
 }
@@ -1332,12 +1302,12 @@
    banner takes it off. After the radius above, which it rounds up with. */
 @layer theme {
   :root,
-  [data-orz-theme-root]:where([data-style]) {
+  [data-orz-theme-root]:where([data-theme]) {
     --viewport-gap: calc(var(--spacing-module) / 2);
   }
   @media (width >= 48rem) {
     :root,
-    [data-orz-theme-root]:where([data-style]) {
+    [data-orz-theme-root]:where([data-theme]) {
       --viewport-gap: var(--spacing-module);
       --radius-viewport: 0.625rem;
     }

@@ -42,7 +42,7 @@ function replace(
 /**
  * `MarkdownEditor` on a native textarea: the same handle, submit and cancel
  * keys, dirty tracking, file staging and paste, drop and drag-over
- * callbacks, in `@orz/ui`'s `Textarea`, so every style draws it as a field.
+ * callbacks, in `@orz/ui`'s `Textarea`, which draws it as a field.
  * What exists only as CodeMirror extensions (completion, paste conversion,
  * image pairs, token chips, line commands, `extensions`) is absent, which is
  * the point: a phone keyboard, a screen reader or a spell checker talks to
@@ -222,11 +222,10 @@ export function PlainMarkdownEditor({
       autoCapitalize="sentences"
       className={cn(
         "min-h-0 overflow-auto",
-        // As CodeEditor's document: no frame of its own, the caret alone,
-        // and under raymond the well left to a document pane around it.
+        // As CodeEditor's document: no frame of its own, the caret alone.
         purpose === "document" &&
-          "rounded-none border-transparent bg-transparent [--focus-width:0px] dark:bg-transparent raymond:in-data-[purpose=document]:shadow-none",
-        readOnly && "opacity-50 raymond:bg-(--3d-face) raymond:opacity-100",
+          "rounded-none border-transparent bg-transparent [--focus-width:0px] dark:bg-transparent",
+        readOnly && "opacity-50",
         className,
       )}
       onInput={(event) => {

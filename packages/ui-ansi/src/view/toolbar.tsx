@@ -48,12 +48,6 @@ const BOX_HEIGHT = {
 // own height, and they are `xs` ones inside it, as in any field.
 const IN_XS_BOX = "size-[calc(var(--spacing-control-xs)-2px)]";
 
-// Under raymond a button that latches is a toolbar button, as WordPad's bold
-// is, and while on sunk by a pixel over the face dithered with its highlight,
-// as @orz/ui's Toggle is.
-const RAYMOND_LATCH =
-  "raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
-
 /**
  * The filter after a click on the chip of `key`: a click toggles it, a
  * shift+click shows it alone, or everything again when it already was.
@@ -108,10 +102,7 @@ export function LevelChips({
           // On touch a chip keeps its size, as a Toggle does, where a button
           // is a field's height, and the rest of the touch spacing above and
           // below it, so the lines of chips that wrap share no tap.
-          className={cn(
-            "rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs touch:h-control-xs aria-pressed:no-underline aria-pressed:opacity-100",
-            RAYMOND_LATCH,
-          )}
+          className="rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs touch:h-control-xs aria-pressed:no-underline aria-pressed:opacity-100"
           onClick={onClick(key)}
         >
           <span
@@ -184,7 +175,7 @@ function Toggle({
         variant="ghost"
         aria-label={label}
         aria-pressed={pressed}
-        className={cn(RAYMOND_LATCH, className)}
+        className={className}
         onClick={() => onPressed(!pressed)}
       >
         {children}
@@ -233,12 +224,11 @@ export function SearchBox({
   return (
     <div
       data-slot="ansi-search"
-      // Under raymond the input and its buttons sit in one sunken field on
-      // the window colour. Its icons, the glass's and the buttons', move
-      // down to the well's lit middle, below the box's; the words stay on
-      // the line their height gives them.
+      // The input and its buttons sit in one sunken field. Its icons, the
+      // glass's and the buttons', move down to the well's lit middle, below
+      // the box's; the words stay on the line their height gives them.
       className={cn(
-        "flex w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch raymond:bg-clip-padding raymond:shadow-sunken raymond:[--background:var(--window)] raymond:[--input:transparent] [&_svg]:translate-y-(--sunken-centre)",
+        "flex w-full min-w-0 items-center gap-0.5 rounded-[min(var(--radius-control),8px)] border border-input bg-field pl-1.5 shadow-sunken has-[input:focus-visible]:focus-ring touch:h-field-touch [&_svg]:translate-y-(--sunken-centre)",
         BOX_HEIGHT[size],
       )}
     >
@@ -367,7 +357,7 @@ export function SearchBox({
                   <Badge
                     variant="marker"
                     aria-hidden
-                    className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums raymond:h-3.5"
+                    className="h-4 min-w-4 px-1 py-0 leading-none tabular-nums"
                   >
                     {modesOn}
                   </Badge>

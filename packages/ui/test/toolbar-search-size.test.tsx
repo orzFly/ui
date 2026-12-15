@@ -5,7 +5,7 @@ import {
   ToolbarButton,
   ToolbarSearch,
 } from "../src/components/toolbar.tsx";
-import { box, STYLES } from "./control-box.ts";
+import { box } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -22,7 +22,7 @@ function Icon() {
 
 const SIZES = ["xs", "sm", "default"] as const;
 
-describe.each(STYLES)("ToolbarSearch's field under %s", (style) => {
+describe("ToolbarSearch's field", () => {
   it.each(SIZES)(
     "is as tall as the commands of a bar of size %s, its clear button inside it",
     async (size) => {
@@ -35,12 +35,12 @@ describe.each(STYLES)("ToolbarSearch's field under %s", (style) => {
         </Toolbar>,
       );
       await settle();
-      const field = box(screen.getByRole("searchbox"), style).height;
+      const field = box(screen.getByRole("searchbox")).height;
       expect(field).toBe(
-        box(screen.getByRole("button", { name: "Archive" }), style).height,
+        box(screen.getByRole("button", { name: "Archive" })).height,
       );
       // Inside the field's border, one pixel on each side.
-      const clear = box(screen.getByRole("button", { name: "Clear" }), style);
+      const clear = box(screen.getByRole("button", { name: "Clear" }));
       expect(clear.height).toBeLessThanOrEqual((field ?? 0) - 2);
     },
   );

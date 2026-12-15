@@ -299,10 +299,7 @@ export const Intent: Story = {
   ),
 };
 
-/**
- * A header made taller through `--card-header-h` on the card: a style that
- * draws the frame through the header's middle reads the same height.
- */
+/** A header made taller through `--card-header-h` on the card. */
 export const TallHeader: Story = {
   args: { className: "[--card-header-h:--spacing(9)]" },
   decorators: narrow,

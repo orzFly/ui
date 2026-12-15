@@ -63,8 +63,7 @@ function pixelsOf(value: string): number {
 /**
  * How tall the foot of a frame round the window (`Pane purpose="viewport"`)
  * is, 0 where there is none. The room the frame keeps under the page is its
- * foot's `--viewport-gap`, worked out to pixels at the window's breakpoint
- * and in the style it wears.
+ * foot's `--viewport-gap`, worked out to pixels at the window's breakpoint.
  */
 function frameFoot(): number {
   const frame = document.querySelector(

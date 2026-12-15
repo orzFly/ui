@@ -416,7 +416,7 @@ export function filterOptions(
   return options.filter((o) => o.value.toLowerCase().startsWith(lower));
 }
 
-/** A hint's words, lowercased: `Windows Standard` is `windows`, `standard`. */
+/** A hint's words, lowercased: `Tokyo Night` is `tokyo`, `night`. */
 function hintWords(hint: string | undefined): string[] {
   if (hint === undefined) return [];
   return hint.toLowerCase().split(/[^\p{L}\p{N}]+/u);
@@ -654,8 +654,8 @@ const WORD_COMMAND_MIN = 3;
  * finds them without the slash being typed: a command that needs no argument
  * whose name the word begins (`dar` → `/dark`), then a command whose one
  * argument has a value the word begins (`drac` → `/theme dracula`), then one
- * whose value's hint it begins or begins a word of (`stand` →
- * `/theme windows-standard`, hinted Windows Standard); each band in the
+ * whose value's hint it begins or begins a word of (`nigh` →
+ * `/theme tokyo-night`, hinted Tokyo Night); each band in the
  * registry's order. A word under three characters counts only where it is a
  * name or a value whole.
  *

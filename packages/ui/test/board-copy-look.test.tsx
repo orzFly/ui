@@ -139,25 +139,6 @@ describe("a Board card's copy (UI-492)", () => {
       cascaded(rules, card("data-lifted"), "transition-property", reduce),
     ).toBe("none");
   });
-
-  it.each(KINDS)(
-    "is the card's raised face under raymond, held or let go: $kind",
-    ({ marks }) => {
-      const raymond = { raymond: true };
-      const own = look(card(...marks), raymond);
-      expect(own.shadow).toBe("var(--shadow-raised)");
-      expect(look(card("data-lifted", "data-held", ...marks), raymond)).toEqual(
-        {
-          ...own,
-          scale: "100%",
-        },
-      );
-      expect(look(card("data-lifted", ...marks), raymond)).toEqual(own);
-      expect(
-        cascaded(rules, card("data-lifted"), "transition-property", raymond),
-      ).toBe("none");
-    },
-  );
 });
 
 /** A box to tick in a card with these marks, in `parent`. */
@@ -274,11 +255,12 @@ describe("a Board card's copy, its tick taken off as it glides (UI-500)", () => 
     }
   });
 
-  it("is there at once under reduced motion and raymond, as the copy is", () => {
-    for (const looks of [{ reduce: true }, { raymond: true }])
-      expect(
-        cascaded(rules, card("data-lifted"), "transition-property", looks),
-      ).toBe("none");
+  it("is there at once under reduced motion, as the copy is", () => {
+    expect(
+      cascaded(rules, card("data-lifted"), "transition-property", {
+        reduce: true,
+      }),
+    ).toBe("none");
   });
 });
 
@@ -314,7 +296,7 @@ function Ticking() {
 // whatever the attribute's value: the look it draws is read from the rules an app's build makes,
 // where an empty `data-selected` draws an unticked card (UI-509).
 describe("a Board card's copy, ticked as it glides (UI-509)", () => {
-  it("looks as the ticked card it lands as, its edge, ring and box, by default and under raymond", async () => {
+  it("looks as the ticked card it lands as, its edge, ring and box", async () => {
     render(<Ticking />);
     const at = {
       pointerId: 1,
@@ -353,10 +335,6 @@ describe("a Board card's copy, ticked as it glides (UI-509)", () => {
     // variant as its ring.
     expect(look(copy)).toEqual(look(card("data-lifted", "data-selected")));
     expect(look(copy).ring).not.toBe(look(card("data-lifted")).ring);
-    // Raymond fills a ticked card with the primary, and writes on it in the primary's ink.
-    expect(cascaded(rules, copy, "--foreground", { raymond: true })).toBe(
-      "var(--primary-foreground)",
-    );
     const box = copy.querySelector("[data-slot=board-card-select]");
     if (!box) throw new Error("no box");
     expect(shown(box)).toBe("100%");
@@ -393,10 +371,11 @@ describe("a Board stack's other cards, let down (UI-496)", () => {
     }
   });
 
-  it("are there at once under reduced motion and raymond, as the copy is", () => {
-    for (const looks of [{ reduce: true }, { raymond: true }])
-      expect(
-        cascaded(rules, card("data-landing"), "transition-property", looks),
-      ).toBe("none");
+  it("are there at once under reduced motion, as the copy is", () => {
+    expect(
+      cascaded(rules, card("data-landing"), "transition-property", {
+        reduce: true,
+      }),
+    ).toBe("none");
   });
 });

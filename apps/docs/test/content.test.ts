@@ -4,7 +4,6 @@ import { loadCsf } from "storybook/internal/csf-tools";
 import { describe, expect, it } from "vitest";
 import { demoApis } from "../scripts/data.ts";
 import { exampleExport, metaFrom } from "../scripts/plugins.ts";
-import { SITE_STYLES } from "../src/head.ts";
 import type { PageMeta } from "../src/page.ts";
 import { buildNav, type NavNode, routeOf } from "../src/routes.ts";
 
@@ -138,9 +137,6 @@ describe("demos", () => {
     const theme = builtinThemes.find(({ id }) => id === look.theme);
     expect(theme, look.theme).toBeDefined();
     expect(theme?.[look.mode], `${look.theme} ${look.mode}`).toBeDefined();
-    if (look.style !== undefined) {
-      expect(SITE_STYLES.map(({ id }) => id)).toContain(look.style);
-    }
   });
 
   it("lead with the one demo in the site's own look, and give the rest one each", () => {

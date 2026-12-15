@@ -98,15 +98,12 @@ export interface TreeMenuActions<T> {
 export interface TreeLabels {
   /** The rename field's name. Default `Rename ${name}`. */
   renameItem: (name: string) => string;
-  /** raymond's balloon heading over a refused name. Default `Cannot rename ${name}`. */
-  renameFailed: (name: string) => string;
   /** The ⋯ button's name. Default `Actions for ${name}`. */
   rowActions: (name: string) => string;
 }
 
 const LABELS: TreeLabels = {
   renameItem: (name) => `Rename ${name}`,
-  renameFailed: (name) => `Cannot rename ${name}`,
   rowActions: (name) => `Actions for ${name}`,
 };
 
@@ -262,8 +259,8 @@ function useTreeViewport(
     const target = scroller ?? win;
     target.addEventListener("scroll", read, { passive: true });
     win.addEventListener("resize", read);
-    // The tree's height follows its rows', so a change of style or pointer
-    // that resizes them is heard here too.
+    // The tree's height follows its rows', so a change of pointer that
+    // resizes them is heard here too.
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
@@ -297,8 +294,8 @@ function useTreeViewport(
  * Places nested as deep as their data goes, each branch opened and closed by the reader: an
  * app's folders, a host's machines, a file's parts. `items` are the roots, each a `TreeNode`;
  * `children` renders a `TreeItem` for each node on screen, the tree drawing the indent, the
- * toggle and the lines around it. Name it with `aria-label` or `aria-labelledby`, put it in a
- * `nav`, and frame that with `NavListFrame` when it is a pane of the app.
+ * toggle and the lines around it. Name it with `aria-label` or `aria-labelledby`, and put it in a
+ * `nav`.
  *
  * `current` is the id of the place on screen: its ancestors open when it changes, and it takes
  * the keyboard first. `expanded` with `onExpandedChange` holds the open branches, or
@@ -1501,8 +1498,7 @@ function Tree<T extends TreeNode<T>>({
     data.setData("text/plain", href || (textValue?.(item) ?? labelText(el)));
     data.setData(DRAG_TYPE, dragToken);
     data.effectAllowed = "all";
-    // The row as the drag image, drawn off screen; raymond's is its
-    // highlighted label.
+    // The row as the drag image, drawn off screen.
     const rect = el.getBoundingClientRect();
     const doc = el.ownerDocument;
     const image = doc.createElement("div");
@@ -1512,30 +1508,21 @@ function Tree<T extends TreeNode<T>>({
     image.className = DRAG_IMAGE;
     image.style.width = `${rect.width}px`;
     if (group.length === 1) {
-      image.setAttribute("data-current", "");
       image.style.height = `${rect.height}px`;
       image.append(el.cloneNode(true));
     } else {
-      // Several rows: the default style counts them on the one dragged;
-      // raymond stacks up to three, unhighlighted, as Explorer does.
+      // Several rows: counted on the one dragged.
       image.classList.add("flex-col");
-      const line = (from: HTMLElement, className: string) => {
-        const div = doc.createElement("div");
-        div.className = className;
-        div.style.height = `${rect.height}px`;
-        div.append(from.cloneNode(true));
-        image.append(div);
-        return div;
-      };
+      const line = doc.createElement("div");
+      line.className = "flex items-center";
+      line.style.height = `${rect.height}px`;
+      line.append(el.cloneNode(true));
       const count = doc.createElement("span");
       count.setAttribute("data-slot", "tree-drag-count");
       count.className = DRAG_COUNT;
       count.textContent = String(group.length);
-      line(el, "flex items-center").append(count);
-      const others = group
-        .flatMap((g) => (g.id === id ? [] : (elements.get(g.id) ?? [])))
-        .slice(0, 2);
-      for (const other of others) line(other, "hidden raymond:flex");
+      line.append(count);
+      image.append(line);
     }
     doc.body.append(image);
     data.setDragImage?.(
@@ -1693,9 +1680,6 @@ function Tree<T extends TreeNode<T>>({
             !pinned &&
             ((id === lineBefore && indexOf.get(id) === 0) ||
               (id === lineAfter && indexOf.get(id) === rows.length - 1)),
-          // raymond's highlight leaves the current row for the drop target
-          // while a drag has one, as a tree view's does.
-          "data-yield": isCurrent && dropInto !== undefined && id !== dropInto,
         }}
         context={{
           row,
@@ -1862,13 +1846,9 @@ function Tree<T extends TreeNode<T>>({
       // The indent, the toggle's column and the row's height in variables
       // the rows, guides, lines and gaps all compute from. A coarse pointer
       // makes the row and the toggle's column the touch spacing and widens
-      // the step with them; raymond takes the tree view's 19px step, keeping
-      // touch's under a thumb.
+      // the step with them.
       className={cn(
         "flex flex-col [--tree-inset:calc(var(--spacing)*2)] [--tree-line:calc(var(--tree-toggle)/2)] [--tree-row:var(--spacing-row)] [--tree-step:calc(var(--spacing)*4)] [--tree-toggle:calc(var(--spacing)*5)] touch:[--tree-row:var(--spacing-touch)] touch:[--tree-step:calc(var(--spacing)*6)] touch:[--tree-toggle:var(--spacing-touch)]",
-        // An odd column puts its centre on a half pixel; the dotted lines
-        // take the pixel left of it, which the 9px box centres on.
-        "raymond:[--tree-inset:0.125rem] raymond:[--tree-line:calc(var(--tree-toggle)/2-0.5px)] raymond:[--tree-step:1.1875rem] raymond:[--tree-toggle:1.1875rem] raymond:touch:[--tree-line:calc(var(--tree-toggle)/2)] raymond:touch:[--tree-row:var(--spacing-touch)] raymond:touch:[--tree-step:calc(var(--spacing)*6)] raymond:touch:[--tree-toggle:var(--spacing-touch)]",
         className,
       )}
       onFocus={handleFocus}
@@ -1888,8 +1868,7 @@ function Tree<T extends TreeNode<T>>({
       ref={setRoot}
     >
       {pins.length > 0 && (
-        // Stuck to the scroller's top and taking no room, over the rows and
-        // the raymond toggle boxes they lift.
+        // Stuck to the scroller's top and taking no room, over the rows.
         <div
           aria-hidden
           data-slot="tree-pins"
@@ -1903,11 +1882,11 @@ function Tree<T extends TreeNode<T>>({
                 data-slot="tree-pin"
                 style={{ top: pin.top, zIndex: pins.length - k }}
                 className={cn(
-                  "absolute inset-x-0 h-(--tree-row) bg-[var(--tree-ground,var(--background))] raymond:bg-[var(--tree-ground,var(--window))]",
+                  "absolute inset-x-0 h-(--tree-row) bg-[var(--tree-ground,var(--background))]",
                   // The pins' lower edge, over the row so that its own fill
                   // cannot hide it, and taking no height.
                   k === pins.length - 1 &&
-                    "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border raymond:after:bg-(--3d-shadow)",
+                    "after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:h-px after:bg-border",
                 )}
               >
                 {row.kind === "heading"
@@ -1950,41 +1929,32 @@ const ROW =
   "group/tree-row relative flex min-h-(--tree-row) items-stretch pl-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step))] text-ui select-none";
 
 /**
- * An ancestor's guide down the row: the default style draws one per level, a
- * hairline faint enough to stay chrome; raymond draws the tree view's dotted
- * connector, and only where the ancestor has a sibling still to come.
+ * An ancestor's guide down the row, one per level: a hairline faint enough to
+ * stay chrome.
  */
 function Guides({ continues }: { continues: readonly boolean[] }) {
-  return continues.map((more, k) => (
+  return continues.map((_, k) => (
     <span
       // biome-ignore lint/suspicious/noArrayIndexKey: one per level, never reordered
       key={k}
       aria-hidden
       data-slot="tree-guide"
-      data-continues={more ? "" : undefined}
       style={{
         left: `calc(var(--tree-inset) + ${k} * var(--tree-step) + var(--tree-line))`,
       }}
-      className="pointer-events-none absolute inset-y-0 border-l border-border/50 raymond:border-dotted raymond:border-(--3d-shadow) raymond:not-data-continues:hidden"
+      className="pointer-events-none absolute inset-y-0 border-l border-border/50"
     />
   ));
 }
 
-/**
- * The toggle's column. Under raymond its own lines join the row to its
- * parent's: down from the row above, on to the next sibling unless this is
- * the last, and across to the item, the first root starting at its middle
- * since nothing is above it.
- */
+/** The toggle's column. */
 const TOGGLE =
-  "relative flex w-(--tree-toggle) shrink-0 items-center justify-center raymond:before:absolute raymond:before:inset-y-0 raymond:before:left-(--tree-line) raymond:before:border-l raymond:before:border-dotted raymond:before:border-(--3d-shadow) raymond:[:where([data-slot=tree-row])[data-first]_&]:before:top-[calc(50%-1px)] raymond:[:where([data-slot=tree-row])[data-last]_&]:before:bottom-[calc(50%+1px)] raymond:after:absolute raymond:after:top-[calc(50%-1px)] raymond:after:right-0 raymond:after:left-(--tree-line) raymond:after:border-t raymond:after:border-dotted raymond:after:border-(--3d-shadow)";
+  "relative flex w-(--tree-toggle) shrink-0 items-center justify-center";
 
 /**
  * What a drop would do, on the row: the branch it goes into (a primary wash
  * and frame) and what that branch holds (a fainter wash), or a line on the
- * row's upper or lower edge, from where its item starts. raymond fills only
- * the target's label, as a tree view's drop highlight, and draws the line
- * black with a short upright at each end.
+ * row's upper or lower edge, from where its item starts.
  *
  * The line straddles the edge between two rows, so it only exists while a
  * drop has one: a line at rest, even an empty one, would hang past the first
@@ -1992,15 +1962,15 @@ const TOGGLE =
  * tree's own first and last edges it stays inside its row.
  */
 const DROP =
-  "data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary raymond:data-drop-inside:bg-transparent raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0 before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] raymond:before:bg-position-[left_center,right_center,center] raymond:before:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-before:before:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] raymond:after:bg-position-[left_center,right_center,center] raymond:after:bg-size-[2px_6px,2px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] raymond:data-drop-after:after:bg-[image:linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground)),linear-gradient(var(--foreground),var(--foreground))]";
+  "data-drop-inside:bg-primary/5 data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary before:content-none data-drop-before:before:content-[''] before:pointer-events-none before:absolute before:-top-[3px] data-drop-edge:before:top-0 before:right-0 before:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] before:z-10 before:h-1.5 before:bg-no-repeat before:bg-position-[left_center,center] before:bg-size-[6px_6px,100%_2px] data-drop-before:before:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))] after:content-none data-drop-after:after:content-[''] after:pointer-events-none after:absolute after:-bottom-[3px] data-drop-edge:after:bottom-0 after:right-0 after:left-[calc(var(--tree-inset)+(var(--tree-level)-1)*var(--tree-step)+var(--tree-toggle))] after:z-10 after:h-1.5 after:bg-no-repeat after:bg-position-[left_center,center] after:bg-size-[6px_6px,100%_2px] data-drop-after:after:bg-[image:linear-gradient(var(--primary),var(--primary)),linear-gradient(var(--primary),var(--primary))]";
 
-/** A dragged row's image, off screen; raymond's is its label, highlighted and faint. */
+/** A dragged row's image, off screen. */
 const DRAG_IMAGE =
-  "group/tree-row pointer-events-none fixed -top-[1000px] left-0 flex rounded-control bg-background text-ui text-foreground raymond:rounded-none raymond:bg-transparent raymond:opacity-70";
+  "group/tree-row pointer-events-none fixed -top-[1000px] left-0 flex rounded-control bg-background text-ui text-foreground";
 
 /** How many rows a drag of several carries, on the dragged row's image. */
 const DRAG_COUNT =
-  "mr-2 shrink-0 rounded-control bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums raymond:hidden";
+  "mr-2 shrink-0 rounded-control bg-primary px-1.5 text-ui-xs font-semibold text-primary-foreground tabular-nums";
 
 type RowMarks = Record<`data-${string}`, boolean>;
 
@@ -2059,13 +2029,9 @@ function ItemRow({
         // The rename field draws its own ring; a pinned copy draws its
         // row's.
         "text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground has-focus-visible:not-data-renaming:focus-ring-inset data-focus-visible:focus-ring-inset data-current:bg-accent data-current:font-medium data-current:text-accent-foreground data-current:state-cue",
-        // Under raymond a tree view's rows: black on the well with no hover
-        // and no fill, the highlight and focus rectangle on the label alone.
-        "raymond:text-foreground raymond:transition-none raymond:hover:bg-transparent raymond:hover:text-foreground raymond:has-focus-visible:outline-none raymond:data-focus-visible:outline-none raymond:data-current:bg-transparent raymond:data-current:bg-none raymond:data-current:font-normal raymond:data-current:text-foreground",
         // A selected row takes a primary wash, deeper under the pointer,
-        // that the current row's own look overrides; raymond's only ticks
-        // its box, a tree view's highlight staying on the current row.
-        "data-selected:not-data-current:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--primary)_20%,var(--background))] raymond:data-selected:bg-transparent! raymond:data-selected:text-foreground",
+        // that the current row's own look overrides.
+        "data-selected:not-data-current:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))] data-selected:not-data-current:text-foreground data-selected:not-data-current:hover:bg-[color-mix(in_oklab,var(--primary)_20%,var(--background))]",
         DROP,
       )}
     >
@@ -2087,12 +2053,7 @@ function ItemRow({
         }
       >
         {opens && (
-          <>
-            <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none raymond:hidden" />
-            {/* The tree view's 9px box, a minus in it, and a plus while
-                closed; on a whole pixel so its strokes stay sharp. */}
-            <span className="absolute top-[calc(50%-5px)] left-[calc(var(--tree-line)-4px)] z-10 hidden size-[9px] border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=tree-row])[data-expanded]_&]:after:hidden" />
-          </>
+          <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none" />
         )}
       </span>
       <TreeRowContext.Provider value={context}>
@@ -2130,7 +2091,6 @@ function LoadingRow({
     >
       <Guides continues={row.continues} />
       <span aria-hidden className={TOGGLE} />
-      {/* raymond writes the words where the default style draws a bar. */}
       <span
         role="treeitem"
         tabIndex={-1}
@@ -2138,10 +2098,8 @@ function LoadingRow({
         aria-level={row.level}
         className="flex min-w-0 flex-1 items-center pr-3"
       >
-        <Skeleton className="h-2.5 w-1/2 raymond:hidden" />
-        <span className="sr-only raymond:not-sr-only raymond:text-muted-foreground">
-          {label}
-        </span>
+        <Skeleton className="h-2.5 w-1/2" />
+        <span className="sr-only">{label}</span>
       </span>
     </div>
   );
@@ -2151,7 +2109,7 @@ function LoadingRow({
  * A section's heading: one row tall, so a virtual tree's rows keep their places, its text over
  * the column its roots' icons start in. Hidden from a screen reader, which hears the section's
  * name on its group. A drag over it drops into the section, which it shows as a branch shows a
- * drop into it; raymond highlights its text as a tree view's label.
+ * drop into it.
  */
 function HeadingRow({
   title,
@@ -2179,13 +2137,9 @@ function HeadingRow({
         "group/tree-heading flex min-h-(--tree-row) items-end pr-3 pb-1 pl-[calc(var(--tree-inset)+var(--tree-toggle))] text-ui-sm font-semibold text-foreground select-none",
         virtual && "h-(--tree-row)",
         "data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary",
-        // raymond's rows are dense: the caption sits on them, in bold.
-        "raymond:pb-0 raymond:font-bold raymond:data-drop-target:bg-transparent raymond:data-drop-target:inset-ring-0",
       )}
     >
-      <span className="truncate raymond:px-0.5 raymond:[:where([data-slot=tree-heading])[data-drop-target]_&]:bg-primary raymond:[:where([data-slot=tree-heading])[data-drop-target]_&]:text-primary-foreground">
-        {title}
-      </span>
+      <span className="truncate">{title}</span>
     </div>
   );
 }
@@ -2325,9 +2279,8 @@ function RenameField({
               if (event.currentTarget.ownerDocument.hasFocus()) finish("blur");
             }}
             // A field of the row's size, its ring drawn on its edge so it
-            // stays inside the row; raymond's is a tree view's label edit,
-            // a black frame on the window colour with no bevel.
-            className="h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui dark:bg-background raymond:rounded-none raymond:border-foreground raymond:bg-(--window) raymond:px-0.5 raymond:shadow-none raymond:focus-visible:outline-none"
+            // stays inside the row.
+            className="h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui dark:bg-background"
           />
         </PopoverAnchor>
         <PopoverContent
@@ -2336,14 +2289,9 @@ function RenameField({
           role="status"
           onOpenAutoFocus={(event) => event.preventDefault()}
           onCloseAutoFocus={(event) => event.preventDefault()}
-          // The default style's message is a quiet card ruled in the
-          // destructive colour; raymond's is the balloon Explorer shows
-          // over a bad file name, headed in bold.
-          className="w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive raymond:rounded-none raymond:border raymond:border-foreground raymond:bg-(--info) raymond:text-foreground raymond:shadow-none"
+          // The message is a quiet card ruled in the destructive colour.
+          className="w-auto max-w-72 border-destructive bg-background px-2 py-1.5 text-ui-sm text-destructive"
         >
-          <p className="hidden font-bold raymond:block">
-            {labels.renameFailed(initial)}
-          </p>
           <p id={messageId} data-slot="tree-rename-message">
             {message}
           </p>
@@ -2576,9 +2524,6 @@ function TreeItem({
         // and one rule fades the icons where the item says so: a rule over the state that named
         // the icons would restyle every svg under whatever toggles it, a Board's cards' say.
         "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:[--tree-faded:1] [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:[--tree-faded:1] [@container_style(--tree-faded:1)]:[&&_svg]:opacity-50",
-        // A row drawn without a TreeLabel takes raymond's highlight and focus
-        // rectangle across its item instead.
-        "raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:bg-primary raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:text-primary-foreground raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image]):has(:focus-visible)_&]:focus-ring-inset raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-focus-visible]_&]:focus-ring-inset raymond:not-has-data-[slot=tree-label]:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:[--ring:var(--primary-foreground)]",
         context.selectable && SELECTABLE_ITEM,
         className,
       )}
@@ -2587,23 +2532,18 @@ function TreeItem({
 }
 
 /**
- * The row's text, truncated to fit. raymond draws the current place's highlight and the focus
- * rectangle on it alone, as a tree view does. A rename field covers it, starting at a
- * descendant marked `data-rename-from` when there is one.
+ * The row's text, truncated to fit. A rename field covers it, starting at a descendant marked
+ * `data-rename-from` when there is one.
  */
 function TreeLabel({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="tree-label"
       className={cn(
-        "truncate raymond:px-0.5 raymond:[--focus-offset:-1px] raymond:[--ring:var(--foreground)] raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image]):has(:focus-visible)_&]:focus-ring raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-focus-visible]_&]:focus-ring raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:bg-primary raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:text-primary-foreground raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-current]_&]:[--ring:var(--primary-foreground)]",
+        "truncate",
         // Hidden under the rename field so it cannot show through; faded
-        // while cut or dragged, which raymond leaves to the icon. raymond's
-        // drop target is its label, highlighted.
-        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-renaming]_&]:invisible [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50 [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-100 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-100 raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-drop-target]_&]:bg-primary raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-drop-target]_&]:text-primary-foreground",
-        // raymond's highlight gives way to a drop target elsewhere; and where
-        // a checkbox stands in for the icon, the label is what fades.
-        "raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:bg-transparent! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:text-foreground! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-yield]_&]:[--ring:var(--foreground)]! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-selected][data-cut]_&]:opacity-50! raymond:[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-selected][data-dragging]_&]:opacity-50! raymond:touch:[:where([data-selecting])_:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50! raymond:touch:[:where([data-selecting])_:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50!",
+        // while cut or dragged.
+        "[:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-renaming]_&]:invisible [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-cut]_&]:opacity-50 [:where([data-slot=tree-row],[data-slot=tree-drag-image])[data-dragging]_&]:opacity-50",
         className,
       )}
       {...props}

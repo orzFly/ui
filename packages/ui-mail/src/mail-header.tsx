@@ -48,7 +48,7 @@ function Field({
 }) {
   return (
     <>
-      <dt className="text-muted-foreground raymond:text-foreground">{label}</dt>
+      <dt className="text-muted-foreground">{label}</dt>
       <dd className={mono ? "break-all font-mono" : "break-words"}>
         {children}
       </dd>
@@ -134,7 +134,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
       {open && (
         <dl
           id={detailsId}
-          className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border raymond:rounded-none raymond:bg-(--window) raymond:shadow-sunken raymond:ring-0"
+          className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border"
         >
           {mail.from !== undefined && (
             <Field label="From">{fullName(mail.from)}</Field>

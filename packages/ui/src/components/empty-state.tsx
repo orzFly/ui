@@ -45,11 +45,7 @@ function EmptyState({
         aria-hidden
         className={cn(
           "shrink-0",
-          // Under raymond only the icon turns red, as on a Windows error
-          // box: the text stays in the window text.
-          destructive
-            ? "text-destructive"
-            : "text-muted-foreground raymond:text-foreground",
+          destructive ? "text-destructive" : "text-muted-foreground",
           horizontal ? "size-5" : "size-8",
         )}
       />
@@ -60,13 +56,10 @@ function EmptyState({
       data-slot="empty-state"
       data-orientation={orientation}
       data-tone={tone}
-      // Under raymond the line an empty list view prints in its well, as
-      // Explorer's "This folder is empty": everything in the window text,
-      // set closer together.
       className={cn(
         horizontal
-          ? "flex flex-wrap items-center gap-x-3 gap-y-2 raymond:gap-x-2"
-          : "grid justify-items-center gap-2 text-center raymond:gap-1",
+          ? "flex flex-wrap items-center gap-x-3 gap-y-2"
+          : "grid justify-items-center gap-2 text-center",
         className,
       )}
       {...props}
@@ -74,9 +67,7 @@ function EmptyState({
       {visual}
       <div
         className={
-          horizontal
-            ? "grid min-w-0 flex-1 basis-48 gap-0.5 raymond:gap-0"
-            : "contents"
+          horizontal ? "grid min-w-0 flex-1 basis-48 gap-0.5" : "contents"
         }
       >
         <p
@@ -84,7 +75,7 @@ function EmptyState({
           className={cn(
             "font-medium",
             horizontal && "text-ui",
-            destructive && "text-destructive raymond:text-foreground",
+            destructive && "text-destructive",
           )}
         >
           {title}
@@ -93,7 +84,7 @@ function EmptyState({
           <p
             data-slot="empty-state-description"
             className={cn(
-              "text-muted-foreground raymond:text-foreground",
+              "text-muted-foreground",
               horizontal ? "text-ui-sm" : "text-ui",
             )}
           >

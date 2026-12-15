@@ -1044,11 +1044,7 @@ export function ColorPicker({
                 : `lightness ${round(color.l * 100, 1)}%, chroma ${round(color.c, 3)} (${Math.round(rel * 100)}% of ${gamutName} max)`
         }
         className={cn(
-          // Under raymond each surface the colour is shown on, the area, the
-          // strips, the before-and-after and the swatches, sits in a sunken
-          // edge drawn over it, as the Color dialog's do, and a strip's
-          // thumb is a square raised slider.
-          "relative h-42 cursor-crosshair touch-none overflow-hidden rounded-item outline-none focus-visible:focus-ring raymond:rounded-none raymond:after:pointer-events-none raymond:after:absolute raymond:after:inset-0 raymond:after:shadow-sunken raymond:after:content-['']",
+          "relative h-42 cursor-crosshair touch-none overflow-hidden rounded-item outline-none focus-visible:focus-ring",
           disabled && "pointer-events-none opacity-50",
         )}
         style={
@@ -1204,7 +1200,7 @@ export function ColorPicker({
           title="Before / after"
           // As tall as the value's field and the button beside it, on touch
           // too.
-          className="grid h-control-sm w-9 shrink-0 touch:h-field-touch grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border raymond:relative raymond:border-0 raymond:rounded-none raymond:after:pointer-events-none raymond:after:absolute raymond:after:inset-0 raymond:after:shadow-sunken raymond:after:content-['']"
+          className="grid h-control-sm w-9 shrink-0 touch:h-field-touch grid-cols-2 overflow-hidden rounded-[min(var(--radius-control),8px)] border"
           style={CHECKERBOARD}
         >
           <span
@@ -1365,7 +1361,7 @@ export function ColorPicker({
                     aria-pressed={pressed}
                     disabled={disabled}
                     onClick={() => pickSwatch(text)}
-                    className="relative aspect-square rounded-full border border-black/15 outline-none focus-visible:focus-ring focus-visible:outline-offset-0 disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-popover touch:hit-area raymond:rounded-none raymond:border-0 raymond:shadow-sunken raymond:aria-pressed:ring-1 raymond:aria-pressed:ring-offset-1"
+                    className="relative aspect-square rounded-full border border-black/15 outline-none focus-visible:focus-ring focus-visible:outline-offset-0 disabled:opacity-50 aria-pressed:ring-2 aria-pressed:ring-foreground aria-pressed:ring-offset-2 aria-pressed:ring-offset-popover touch:hit-area"
                     style={{
                       ...CHECKERBOARD,
                       backgroundImage: `linear-gradient(${css(parsed.color)}, ${css(parsed.color)}), ${CHECKERBOARD.backgroundImage}`,
@@ -1418,14 +1414,14 @@ function TrackSlider({
       className="relative flex h-3 w-full touch-none items-center select-none data-disabled:opacity-50 touch:h-touch"
     >
       <SliderPrimitive.Track
-        className="relative h-3 grow overflow-hidden rounded-full raymond:rounded-none raymond:after:pointer-events-none raymond:after:absolute raymond:after:inset-0 raymond:after:shadow-sunken raymond:after:content-['']"
+        className="relative h-3 grow overflow-hidden rounded-full"
         style={trackStyle}
       >
         {children}
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
         aria-label={label}
-        className="block size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] outline-none focus-visible:focus-ring raymond:h-4 raymond:w-2.5 raymond:rounded-none raymond:border-0 raymond:bg-(--3d-face) raymond:shadow-raised"
+        className="block size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] outline-none focus-visible:focus-ring"
       />
     </SliderPrimitive.Root>
   );
@@ -1665,11 +1661,11 @@ export function ColorPickerPopover({
             type="button"
             variant="outline"
             size="sm"
-            className="justify-start pl-1 font-mono text-ui-sm raymond:pl-1.5"
+            className="justify-start pl-1 font-mono text-ui-sm"
           >
             <span
               aria-hidden
-              className="size-5 shrink-0 overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15 raymond:border-(--3d-shadow)"
+              className="size-5 shrink-0 overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15"
               style={CHECKERBOARD}
             >
               <span

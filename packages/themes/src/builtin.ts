@@ -14,13 +14,9 @@ import { solarized } from "./themes/solarized.ts";
 import { tokyoNight } from "./themes/tokyo-night.ts";
 import { vs } from "./themes/vs.ts";
 import { warmInk } from "./themes/warm-ink.ts";
-import { windowsStandard } from "./themes/windows-standard.ts";
 import type { Theme } from "./types.ts";
 
-/**
- * Every built-in theme: the default style's, two-palette themes first, then
- * raymond's.
- */
+/** Every built-in theme, two-palette themes first. */
 export const builtinThemes: readonly Theme[] = [
   defaultTheme,
   warmInk,
@@ -38,5 +34,4 @@ export const builtinThemes: readonly Theme[] = [
   oneDark,
   monokai,
   afterglow,
-  windowsStandard,
 ];

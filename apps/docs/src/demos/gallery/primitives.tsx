@@ -75,7 +75,6 @@ import { Meter } from "@orz/ui/components/meter";
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
@@ -688,7 +687,7 @@ function ListBody() {
 function NavListBody() {
   const [current, setCurrent] = useState("Inbox");
   return (
-    <NavListFrame className="w-full">
+    <div className="w-full">
       <NavList aria-label="Folders">
         {FOLDERS.map(({ title, Icon, count }) => (
           <NavListItem key={title}>
@@ -708,7 +707,7 @@ function NavListBody() {
           </NavListItem>
         ))}
       </NavList>
-    </NavListFrame>
+    </div>
   );
 }
 
@@ -884,7 +883,7 @@ function SeparatorBody() {
   return (
     <div className="grid w-full text-ui">
       <span className="py-2">Wrap long lines</span>
-      <Separator purpose="row" />
+      <Separator />
       <span className="py-2">Show line numbers</span>
       <Separator />
       <div className="flex h-8 items-center gap-2 text-muted-foreground">
@@ -1219,7 +1218,7 @@ const FILES: FileNode[] = [
 
 function TreeBody() {
   return (
-    <NavListFrame className="h-full">
+    <div className="h-full">
       <Tree
         aria-label="Files"
         items={FILES}
@@ -1242,7 +1241,7 @@ function TreeBody() {
           </TreeItem>
         )}
       </Tree>
-    </NavListFrame>
+    </div>
   );
 }
 

@@ -196,7 +196,7 @@ export const Container: Story = {
       if (frame === null) return;
       // A new window has none of the page's styles. Copied in as a
       // Picture-in-Picture window's are, and kept in step, so the frame
-      // follows the toolbar's theme and style; a link is cloned once rather
+      // follows the toolbar's theme; a link is cloned once rather
       // than replaced, which would flash the frame unstyled while it loads.
       const clones = new Map<Element, Element>();
       const mirror = () => {

@@ -81,9 +81,8 @@ function Comment({
                 </span>
               )}
             </CardTitle>
-            {/* In the action, a header part, so a style that runs the card's
-                frame through the header breaks it around the badge; out of
-                the title, which names the article, so the name reads alone. */}
+            {/* In the action, a header part, out of the title, which names
+                the article, so the name reads alone. */}
             <CardAction className="gap-2 text-muted-foreground text-ui-sm">
               {author === PULL_REQUEST.author && (
                 <Badge variant="outline">Author</Badge>
@@ -212,7 +211,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
           {rerunning ? "Re-running…" : "Re-run failed jobs"}
         </Button>
       </header>
-      <Separator purpose="row" />
+      <Separator />
       <List purpose="collection" asChild>
         <ul>
           {CI_RUN.jobs.map((job) => (
@@ -239,7 +238,7 @@ function MergeBox({ onJob }: { onJob(id: string): void }) {
           ))}
         </ul>
       </List>
-      <Separator purpose="row" />
+      <Separator />
       <footer className="flex flex-wrap items-center gap-3 p-3">
         <Button disabled>
           <GitMergeIcon />

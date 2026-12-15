@@ -28,7 +28,7 @@ import {
 import { useOverflowRoot } from "./overflow/root.ts";
 import { fontTextWidth, outerWidth } from "./overflow/util.ts";
 import { Pane, type PaneEdge, type PaneResponsive } from "./pane.tsx";
-import { Separator, type SeparatorPurpose } from "./separator.tsx";
+import { Separator } from "./separator.tsx";
 import {
   CommandTooltip,
   contentOf,
@@ -44,7 +44,6 @@ import {
   useLabelHost,
 } from "./toolbar/command.tsx";
 import {
-  FLAT,
   iconSize,
   menuIntent,
   TOGGLE,
@@ -98,8 +97,8 @@ const noSubscribe = () => () => {};
  * those set away from their defaults last, and the cluster before the last
  * `ToolbarSpacer` before the one after it.
  *
- * How many parts fit at a width follows the sizes the style and the pointer
- * draw them at; the caller sets their order, their groups and their
+ * How many parts fit at a width follows the sizes the pointer draws them at;
+ * the caller sets their order, their groups and their
  * priorities, never a breakpoint. Its height does not follow: it is as tall
  * as its tallest part in any of its forms. One Tab stop holds its commands,
  * the one last focused, and the arrow keys move between them; a search's
@@ -123,7 +122,7 @@ function Toolbar({
   onBlur,
   ...props
 }: Omit<React.ComponentProps<"div">, "dir"> & {
-  /** The side that meets the pane beside it, where the default style rules it off. */
+  /** The side that meets the pane beside it, where it is ruled off. */
   edge?: PaneResponsive<PaneEdge>;
   /** As wide as its parts, up to the width it is given, rather than the whole width. */
   fit?: boolean;
@@ -135,9 +134,9 @@ function Toolbar({
   size?: ToolbarSize;
   /**
    * `false` draws no toolbar of its own: no `Pane purpose="toolbar"` (no
-   * band, grip or rules under a style, no touch height), its look all the
-   * caller's `className`, and `edge` unused. For a strip that draws itself,
-   * such as a frame's bar or a dialog's title bar.
+   * touch height), its look all the caller's `className`, and `edge` unused.
+   * For a strip that draws itself, such as a frame's bar or a dialog's title
+   * bar.
    */
   pane?: boolean;
   /**
@@ -361,8 +360,8 @@ type RulerField = "iconRuler" | "textRuler" | "countRuler" | "wideCountRuler";
 /**
  * An icon button and a text button of the bar's size, drawn as its commands
  * are, and the ⋯ with a count of one digit and of `9+`, all out of sight:
- * what hiding a label gives back, and the ⋯'s widths, read from the style
- * and pointer in force.
+ * what hiding a label gives back, and the ⋯'s widths, read from the pointer
+ * in force.
  */
 function Rulers() {
   const internal = React.useContext(ToolbarInternalContext);
@@ -406,7 +405,6 @@ function Rulers() {
         variant="ghost"
         size={iconSize(internal.size)}
         tabIndex={-1}
-        className={FLAT}
       >
         <svg aria-hidden />
       </Button>
@@ -415,7 +413,6 @@ function Rulers() {
         variant="ghost"
         size={textSize(internal.size)}
         tabIndex={-1}
-        className={FLAT}
       >
         <svg aria-hidden />
         <span />
@@ -690,11 +687,8 @@ type ToolbarButtonProps = Omit<
  * it is a menu item, a check item while it has `aria-pressed`, and a link
  * still with `asChild`; its `onClick` then gets the menu item's event.
  *
- * A style redraws it in place, never re-laid out: raymond keeps it flat until
- * the pointer raises it by one pixel, and sinks it while held or open, as
- * Windows 2000's toolbars do. A command that stays on (a star) sets
- * `aria-pressed`, which the ghost button draws held down, and raymond
- * latched, sunk over a dithered face.
+ * A command that stays on (a star) sets `aria-pressed`, which the ghost
+ * button draws held down.
  *
  * One that opens a menu or a popover of its own cannot be followed into the
  * ⋯ menu: it stays on the bar. `ToolbarMenu` is a menu that can.
@@ -758,7 +752,6 @@ function LoneToolbarButton({
       size={size}
       data-slot="toolbar-button"
       className={cn(
-        variant === "ghost" && FLAT,
         group && group.selection !== "none" && value !== undefined && TOGGLE,
         className,
       )}
@@ -873,12 +866,7 @@ function BarToolbarButton(props: ToolbarButtonProps) {
         asChild={asChild}
         data-slot="toolbar-button"
         aria-label={name}
-        className={cn(
-          variant === "ghost" && FLAT,
-          toggle && TOGGLE,
-          overflowed && OUT_OF_FLOW,
-          className,
-        )}
+        className={cn(toggle && TOGGLE, overflowed && OUT_OF_FLOW, className)}
       >
         {children}
       </Button>
@@ -1116,7 +1104,6 @@ function ToolbarMenuButton({
   value,
   variant = "ghost",
   labelCollapse,
-  className,
   ref,
   ...props
 }: ToolbarMenuButtonProps) {
@@ -1154,7 +1141,6 @@ function ToolbarMenuButton({
             props["aria-labelledby"] ??
             (named ? `${id}-label ${id}-value` : undefined)
           }
-          className={cn(variant === "ghost" && FLAT, className)}
         >
           {icon}
           {!iconOnly && (
@@ -1168,8 +1154,7 @@ function ToolbarMenuButton({
           )}
           {named && (
             // Clipped across only; the padding, which the margin takes back,
-            // keeps a glyph's overhang at either end out of the clip, where
-            // raymond's small type draws the A of "Anyone" a pixel early.
+            // keeps a glyph's overhang at either end out of the clip.
             <span
               id={`${id}-value`}
               className="-mx-0.5 min-w-0 overflow-x-clip px-0.5 text-ellipsis"
@@ -1251,13 +1236,12 @@ function ToolbarSpacer({
 /** A Separator's props, less the word a horizontal rule may carry: a toolbar's stands upright. */
 type ToolbarSeparatorProps = React.ComponentProps<
   typeof SeparatorPrimitive.Root
-> & { purpose?: SeparatorPurpose };
+>;
 
 /**
- * A rule between groups of commands, etched under raymond as every
- * Separator is. In a toolbar one that would part nothing (at an end, beside
- * a spacer or the ⋯, after another) is not drawn, and the ⋯ menu parts what
- * it held at the same place.
+ * A rule between groups of commands. In a toolbar one that would part
+ * nothing (at an end, beside a spacer or the ⋯, after another) is not drawn,
+ * and the ⋯ menu parts what it held at the same place.
  */
 function ToolbarSeparator(props: ToolbarSeparatorProps) {
   const item = React.useContext(ToolbarItemContext);

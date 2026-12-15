@@ -3,8 +3,8 @@
 // new, and one that should can be looked over page by page.
 //
 //   node scripts/visual-check.ts <label> [--url <storybook>] [--static <dir> [--port <n>]]
-//                                        [--style <id>] [--theme <id>] [--filter <text>] [--jobs <n>]
-//   node scripts/visual-check.ts <label> --site <dir> [--port <n>] [--style <id>] [--theme <id>]
+//                                        [--theme <id>] [--filter <text>] [--jobs <n>]
+//   node scripts/visual-check.ts <label> --site <dir> [--port <n>] [--theme <id>]
 //                                        [--filter <text>] [--jobs <n>]
 //   node scripts/visual-check.ts --compare <a> <b>
 //
@@ -16,7 +16,7 @@
 // skipping the Storybook copied under storybook/, into .tmp/visual/<label>/site/; each pointer's
 // captures run in a browser launched as that pointer (visual-pointer.ts), and a page drawn for
 // the other one fails rather than being captured. --theme picks
-// the theme (default "default"), --style the style, --filter keeps the stories whose id, or the
+// the theme (default "default"), --filter keeps the stories whose id, or the
 // routes whose path, contains the text. A comparison writes .tmp/visual/compare-<a>-<b>/
 // (report.md and a diff image per capture that differs, and the same under site/ for the
 // site's captures) and exits 1 when any capture differs.
@@ -106,7 +106,6 @@ interface Options {
   staticDir: string | undefined;
   siteDir: string | undefined;
   port: number;
-  style: string | undefined;
   theme: string;
   filter: string | undefined;
   jobs: number;
@@ -123,7 +122,7 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   }
   if (rest.length !== 1) {
     throw new Error(
-      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--style id] [--theme id] [--filter t] [--jobs n] | --compare <a> <b>",
+      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--theme id] [--filter t] [--jobs n] | --compare <a> <b>",
     );
   }
   return {
@@ -132,7 +131,6 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     staticDir: flags.get("static"),
     siteDir: flags.get("site"),
     port: Number(flags.get("port") ?? 6199),
-    style: flags.get("style"),
     theme: flags.get("theme") ?? DEFAULT_THEME,
     filter: flags.get("filter"),
     jobs: Number(flags.get("jobs") ?? 4),
@@ -290,12 +288,9 @@ async function captureStory(
   variant: Variant,
   options: Options,
 ) {
-  // Under another style the store falls back from the theme to that style's
-  // first theme, on the side the mode asks for if it has one.
   const globals = [
     `theme:${options.theme}_${variant.mode}`,
     `pointer:${variant.pointer}`,
-    ...(options.style === undefined ? [] : [`style:${options.style}`]),
   ];
   const url = `${base}/iframe.html?id=${encodeURIComponent(story.id)}&viewMode=story&globals=${globals.join(";")}`;
   await tab.send("Page.navigate", { url });
@@ -314,7 +309,6 @@ async function capturePage(
   // last capture left dropped, before any of the page's scripts run.
   const pref = JSON.stringify({
     ui: { theme: options.theme, mode: variant.mode },
-    ...(options.style === undefined ? {} : { style: options.style }),
   });
   const key = JSON.stringify(SITE_STORAGE_KEY);
   const { identifier } = await tab.send<{ identifier: string }>(

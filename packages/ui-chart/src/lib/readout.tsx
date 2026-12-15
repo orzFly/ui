@@ -4,8 +4,8 @@ import { Swatch } from "./legend.tsx";
 import type { Mark } from "./types.ts";
 
 /**
- * The readout's box: a popover's look by default, a tooltip's under raymond. It never takes the
- * pointer, and a screen reader reads the live region and the table instead.
+ * The readout's box, in a popover's look. It never takes the pointer, and a screen reader reads
+ * the live region and the table instead.
  */
 export function ReadoutBox({
   className,
@@ -25,7 +25,6 @@ export function ReadoutBox({
       aria-hidden
       className={cn(
         "pointer-events-none absolute z-10 w-max max-w-[min(16rem,100%)] rounded-overlay border bg-popover px-2.5 py-1.5 text-popover-foreground shadow-overlay",
-        "raymond:rounded-none raymond:border-(--info-foreground) raymond:bg-(--info) raymond:px-1 raymond:py-px raymond:text-(--info-foreground) raymond:shadow-none",
         className,
       )}
       style={style}
@@ -53,9 +52,7 @@ export function ReadoutRows({
 }) {
   return (
     <>
-      <div className="text-muted-foreground raymond:text-(--info-foreground)">
-        {when}
-      </div>
+      <div className="text-muted-foreground">{when}</div>
       <div className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2">
         {rows.map((row) => (
           <React.Fragment key={row.key}>

@@ -259,14 +259,12 @@ function TabsList({
             data-slot="tabs-strip"
             data-variant={variant}
             className={cn(
-              // Under raymond either strip is the face, its rule the lit edge.
-              "group/tabs-list relative flex items-stretch text-muted-foreground raymond:border-(--3d-highlight) raymond:bg-(--3d-face) raymond:px-0.5 raymond:pt-0.5 raymond:text-foreground",
+              "group/tabs-list relative flex items-stretch text-muted-foreground",
               // The bar is the band. The strip gives back the bar's padding
               // above and below, so its tabs run from the bar's top to its
               // rule, and the current one over the rule into the panel.
-              // Under raymond the panel's top edge is the rule.
               variant === "default"
-                ? "in-data-frame-bar:-my-0.5 in-data-frame-bar:self-stretch in-data-frame-bar:rounded-none in-data-frame-bar:border-0 in-data-frame-bar:bg-transparent in-data-frame-bar:shadow-none raymond:in-data-frame-bar:-mb-0.5 raymond:in-data-frame-bar:z-1"
+                ? "in-data-frame-bar:-my-0.5 in-data-frame-bar:self-stretch in-data-frame-bar:rounded-none in-data-frame-bar:border-0 in-data-frame-bar:bg-transparent in-data-frame-bar:shadow-none"
                 : cn(
                     "self-stretch border-b in-data-frame-bar:border-b-0",
                     // A line lays its rule on the rule of the bar it stands
@@ -376,12 +374,6 @@ const LINE_TAB = "data-current:tab-line-cue";
 const BAND_TAB =
   "border-x border-transparent data-current:z-1 data-current:border-border data-current:font-semibold in-data-frame-bar:data-current:bg-background in-data-frame-bar:min-h-row in-data-frame-bar:touch:min-h-touch";
 
-// Under raymond each tab, of either strip, is raised from the strip with
-// rounded top corners, and the current one stands two pixels larger every way
-// but down, over its neighbours' edges: raymond has no underlined tab.
-const RAYMOND_TAB =
-  "raymond:mt-0.5 raymond:[--tab-line-cue:var(--tab-cue)] raymond:rounded-t-[3px] raymond:border-0 raymond:[--focus-offset:-3px] raymond:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_0_var(--3d-dark-shadow),inset_-2px_0_var(--3d-shadow)] raymond:data-current:z-1 raymond:data-current:-mx-0.5 raymond:data-current:mt-0 raymond:data-current:bg-(--3d-face) raymond:data-current:px-[calc(var(--spacing)*3+2px)] raymond:data-current:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_0_var(--3d-dark-shadow),inset_-2px_0_var(--3d-shadow)]";
-
 /**
  * One tab. In a strip that runs short of room it goes into the strip's ⋯ as a choice of the
  * same name, a disabled one disabled there; the current one cuts its words short first.
@@ -429,7 +421,6 @@ function TabsTrigger({
       className={cn(
         TAB,
         line ? LINE_TAB : BAND_TAB,
-        RAYMOND_TAB,
         cut && "min-w-0 shrink",
         overflowed && OUT_OF_FLOW,
         className,
@@ -492,7 +483,6 @@ function TabsOverflowTrigger({
           className={cn(
             TAB,
             line ? LINE_TAB : BAND_TAB,
-            RAYMOND_TAB,
             "aria-expanded:text-foreground [&_svg]:size-4",
             !more && OUT_OF_FLOW,
           )}
@@ -519,9 +509,7 @@ function TabsContent({
             // the pane's sides, which clip, so its ring is drawn inside.
             "min-h-0 overflow-y-auto focus-visible:focus-ring-inset"
           : "rounded-item focus-visible:focus-ring",
-        // Under raymond a framed set's panel is raised, its top edge the
-        // strip's rule.
-        variant === "framed" && "rounded-none raymond:shadow-raised",
+        variant === "framed" && "rounded-none",
         className,
       )}
       {...props}

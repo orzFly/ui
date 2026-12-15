@@ -69,11 +69,11 @@ describe("CopyButton", () => {
     );
   });
 
-  it("is a plain ghost button outside a toolbar, not a toolbar's flat command", () => {
+  it("is a plain ghost button outside a toolbar, not a toolbar's command", () => {
     render(<CopyButton text="a" />);
     const button = screen.getByRole("button", { name: "Copy" });
     expect(button.dataset.variant).toBe("ghost");
-    expect(button.className).not.toContain("raymond:border-0");
+    expect(button.dataset.slot).not.toBe("toolbar-button");
   });
 
   it("puts the copying on a button of the caller's own, the icon before its children", async () => {

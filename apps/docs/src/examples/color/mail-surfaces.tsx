@@ -12,7 +12,6 @@ import { List, ListItem } from "@orz/ui/components/list";
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
@@ -66,23 +65,21 @@ export function MailSurfaces() {
               <SquarePenIcon />
               Compose
             </Button>
-            <NavListFrame asChild>
-              <nav aria-label="Folders">
-                <NavList>
-                  {FOLDERS.map(({ title, Icon, count }) => (
-                    <NavListItem key={title}>
-                      <NavListLink current={title === folder} asChild>
-                        <button type="button" onClick={() => setFolder(title)}>
-                          <Icon />
-                          {title}
-                          {count && <NavListCount>{count}</NavListCount>}
-                        </button>
-                      </NavListLink>
-                    </NavListItem>
-                  ))}
-                </NavList>
-              </nav>
-            </NavListFrame>
+            <nav aria-label="Folders">
+              <NavList>
+                {FOLDERS.map(({ title, Icon, count }) => (
+                  <NavListItem key={title}>
+                    <NavListLink current={title === folder} asChild>
+                      <button type="button" onClick={() => setFolder(title)}>
+                        <Icon />
+                        {title}
+                        {count && <NavListCount>{count}</NavListCount>}
+                      </button>
+                    </NavListLink>
+                  </NavListItem>
+                ))}
+              </NavList>
+            </nav>
           </Pane>
           <Pane purpose="panel" className="min-w-0">
             <Pane

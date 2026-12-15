@@ -100,9 +100,8 @@ export interface AnsiViewProps {
    */
   toolbar?: (parts: ReactNode, lent: AnsiViewLent) => ReactNode;
   /**
-   * The view's edge, a ring and rounded corners, and under raymond a sunken well. Default true;
-   * false inside a surface that frames it already. A file that draws its own header is a block,
-   * always framed.
+   * The view's edge, a ring and rounded corners. Default true; false inside a surface that
+   * frames it already. A file that draws its own header is a block, always framed.
    */
   frame?: boolean;
   className?: string;
@@ -134,11 +133,6 @@ const SHOWN_HEIGHT = "70vh";
 
 const CONTENT_PADDING = 8;
 
-// Under raymond a view is a document, a sunken well as a console window's
-// client area is, its bevel on the root around the scroller and never on the
-// scroller, which would paint its rows over it.
-const RAYMOND_WELL = "raymond:p-0.5 raymond:shadow-sunken raymond:ring-0";
-
 // A block's header band, a key's colour stepped from its card, raised.
 const BAND = "border-b border-border bg-key shadow-raised";
 // What stands on a band steps its keys from the band rather than the card, so
@@ -154,9 +148,8 @@ const BAND_ROW = "border-b border-border bg-key";
 
 // The hex grid's and the JSON tree's data size, set here rather than taken
 // from the page: a page's body or prose size drew the log larger than the
-// controls around it. Under raymond a line is as tall as its hex rows.
-const TERMINAL_TEXT =
-  "font-mono text-data leading-4.5 raymond:leading-row-dense";
+// controls around it.
+const TERMINAL_TEXT = "font-mono text-data leading-4.5";
 
 /**
  * The line between the gutter and the text, as a background of the rows'
@@ -1104,12 +1097,11 @@ export function AnsiView({
       </ContentHeader>
     );
     // A block like any other: the terminal's ground is inside the frame,
-    // under the header's band, under every style; raymond's well would
-    // otherwise take the window's colour behind the terminal's text.
+    // under the header's band.
     return (
       <ContentFrame
         className={cn(
-          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground raymond:bg-terminal-background",
+          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground",
           TERMINAL_TEXT,
           className,
         )}
@@ -1136,7 +1128,6 @@ export function AnsiView({
         "ansi-view flex flex-col overflow-hidden bg-terminal-background text-terminal-foreground",
         frame && "rounded-frame ring-1 ring-border",
         TERMINAL_TEXT,
-        frame && RAYMOND_WELL,
         className,
       )}
       style={rootStyle}

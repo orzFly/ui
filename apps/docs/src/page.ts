@@ -28,10 +28,8 @@ export interface PageMeta {
   look?: DemoLook;
 }
 
-/** A demo picture's theme, its side and its style (`raymond`), or "site": see `PageMeta.look`. */
-export type DemoLook =
-  | "site"
-  | { theme: string; mode: "light" | "dark"; style?: string };
+/** A demo picture's theme and its side, or "site": see `PageMeta.look`. */
+export type DemoLook = "site" | { theme: string; mode: "light" | "dark" };
 
 /** A guideline a demo puts into practice, and where in the demo to see it. */
 export interface DemoGuideline {

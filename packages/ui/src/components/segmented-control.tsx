@@ -14,13 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
-import {
-  COUNT,
-  FLAT,
-  type ToolbarSize,
-  textSize,
-  textType,
-} from "./toolbar/look.ts";
+import { COUNT, type ToolbarSize, textSize, textType } from "./toolbar/look.ts";
 import { OverflowLabel } from "./toolbar/overflow.tsx";
 import {
   OUT_OF_FLOW,
@@ -33,18 +27,18 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-// The keys are as tall as a button of the same size in every style, and on
-// touch a field's height, as every button is there, so a run of them lines
-// up with the buttons and fields beside it; on a toolbar
+// The keys are as tall as a button of the same size, and on touch a field's
+// height, as every button is there, so a run of them lines up with the
+// buttons and fields beside it; on a toolbar
 // they also take the commands' type and their icons' size, so the box drawn
 // at rest is no taller than the box a hover draws beside it. A column short
 // of room (a menu's header over its list) would otherwise squeeze the keys to
 // their words' height, which no button beside them is.
 const TRACK: Record<ToolbarSize, string> = {
-  xs: "h-control-xs min-h-control-xs touch:h-field-touch touch:min-h-field-touch raymond:p-0",
-  sm: "h-control-sm min-h-control-sm touch:h-field-touch touch:min-h-field-touch raymond:p-0",
+  xs: "h-control-xs min-h-control-xs touch:h-field-touch touch:min-h-field-touch",
+  sm: "h-control-sm min-h-control-sm touch:h-field-touch touch:min-h-field-touch",
   default:
-    "h-control min-h-control touch:h-field-touch touch:min-h-field-touch raymond:p-0",
+    "h-control min-h-control touch:h-field-touch touch:min-h-field-touch",
 };
 const ICON: Record<ToolbarSize, string> = {
   xs: "[&_svg]:size-3",
@@ -78,20 +72,17 @@ const INTENT_LOOK =
 // edge drawn over its neighbours'. Grey: the primary's tint would read as the
 // secondary button, an action. On touch at least the touch spacing wide: the
 // segments join, so room beside one would part them, and one holding only an
-// icon would share a tap. Under raymond flat until the pointer raises it by a
-// pixel, and the held one sunk by a pixel over the face dithered with its
-// highlight, as a latched toolbar button is; all in the window text. Its
-// words stay on one line, as a button's do: wrapped, they would overflow the
-// key's one height, and a toolbar squeezing the run would measure it as
-// fitting rather than fold it into a dropdown.
+// icon would share a tap. Its words stay on one line, as a button's do:
+// wrapped, they would overflow the key's one height, and a toolbar squeezing
+// the run would measure it as fitting rather than fold it into a dropdown.
 const KEY =
-  "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch raymond:border-0 raymond:text-foreground raymond:transition-none raymond:[--focus-offset:-3px] raymond:disabled:opacity-100 raymond:disabled:text-(--3d-shadow) raymond:disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
+  "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch";
 /** A segment, held while it is the value. */
 const PRESSED_KEY =
-  "enabled:not-aria-pressed:hover:bg-key-hover aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed raymond:enabled:not-aria-pressed:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:aria-pressed:bg-(--3d-highlight) raymond:aria-pressed:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:aria-pressed:bg-size-[2px_2px] raymond:aria-pressed:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "enabled:not-aria-pressed:hover:bg-key-hover aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed";
 /** The menu's key, held while its menu is open. */
 const OPEN_KEY =
-  "enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:z-1 data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed raymond:enabled:not-data-[state=open]:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:data-[state=open]:bg-(--3d-highlight) raymond:data-[state=open]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[state=open]:bg-size-[2px_2px] raymond:data-[state=open]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)]";
+  "enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:z-1 data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed";
 
 // A run with a menu: the segments share the room as ever, and the menu's key
 // stays as narrow as its chevron.
@@ -177,8 +168,8 @@ function SegmentedControl({
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   /**
-   * Its height, one of a `Button`'s text sizes (`xs`, `sm`, `default`), in
-   * every style: give it the size of the buttons and fields in its row. In a
+   * Its height, one of a `Button`'s text sizes (`xs`, `sm`, `default`): give
+   * it the size of the buttons and fields in its row. In a
    * `Toolbar` it defaults to the bar's size, and to `default` elsewhere.
    */
   size?: ToolbarSize;
@@ -401,8 +392,6 @@ function SegmentedControl({
                   ...props.style,
                 } as React.CSSProperties)
           }
-          // Under raymond a run of toolbar buttons only one of which latches,
-          // as WordPad's alignment: on the face, with no track of its own.
           className={cn(
             "grid grid-flow-col",
             menu !== null && WITH_MENU,
@@ -444,7 +433,6 @@ function SegmentedControl({
                       size={textSize(size)}
                       intent={current?.intent}
                       aria-label={name ? `${name}: ${currentText}` : undefined}
-                      className={FLAT}
                     >
                       {current?.label}
                       <ChevronDownIcon className="text-muted-foreground" />
@@ -476,7 +464,6 @@ function SegmentedControl({
                 variant="ghost"
                 size={textSize(size)}
                 tabIndex={-1}
-                className={FLAT}
               >
                 {current?.label}
                 <ChevronDownIcon />

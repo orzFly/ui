@@ -3,7 +3,6 @@ import { CONTRAST_CHECKS, contrastRows } from "../src/contrast.ts";
 import {
   AMOLED_VARIANT,
   builtinThemes,
-  DEFAULT_STYLE,
   resolvePalette,
   variantsOf,
 } from "../src/index.ts";
@@ -30,58 +29,40 @@ import {
 } from "../src/tag.ts";
 import { failures, resolvedPalettes as resolved } from "./palettes.ts";
 
-// A check id names one floor; each style may add its own pairs under it.
-const floors = new Map(CONTRAST_CHECKS.map(({ id, floor }) => [id, floor]));
-
-describe.each([...floors])("%s contrast", (id, floor) => {
-  it(`clears ${floor}:1 for every pair of the check`, () => {
-    expect(
-      new Set(
-        CONTRAST_CHECKS.filter((check) => check.id === id).map((c) => c.floor),
-      ).size,
-    ).toBe(1);
-    const rows = resolved.flatMap(({ name, tokens, styles, scheme }) =>
-      contrastRows(tokens, styles, scheme)
-        .filter((row) => row.check === id)
-        .map((row) => ({
-          name: `${name} ${row.foreground}/${row.surface}`,
-          ratio: row.ratio,
-        })),
-    );
-    expect(failures(id, rows, floor)).toEqual([]);
-  });
-});
+describe.each(CONTRAST_CHECKS.map(({ id, floor }) => [id, floor] as const))(
+  "%s contrast",
+  (id, floor) => {
+    it(`clears ${floor}:1 for every pair of the check`, () => {
+      const rows = resolved.flatMap(({ name, tokens, scheme }) =>
+        contrastRows(tokens, scheme)
+          .filter((row) => row.check === id)
+          .map((row) => ({
+            name: `${name} ${row.foreground}/${row.surface}`,
+            ratio: row.ratio,
+          })),
+      );
+      expect(failures(id, rows, floor)).toEqual([]);
+    });
+  },
+);
 
 // Code is drawn on the page, a card or a popover, each of which sets
-// --background for what it holds; under raymond, on the window. A syntax
-// named from pierre's collection is used as published and not measured.
+// --background for what it holds. A syntax named from pierre's collection is
+// used as published and not measured.
 describe("syntax contrast", () => {
   it("clears 4.5:1 for every colour of a syntax theme drawn for a palette", () => {
-    const rows = resolved.flatMap(
-      ({ name, tokens, styleTokens, styles, syntax }) => {
-        if (typeof syntax !== "object") return [];
-        const grounds: [string, string][] = [];
-        if (styles.includes(DEFAULT_STYLE)) {
-          grounds.push(
-            ["background", tokens.background],
-            ["card", tokens.card],
-            ["popover", tokens.popover],
-          );
-        }
-        if (styles.includes("raymond") && styleTokens?.window) {
-          grounds.push(["window", styleTokens.window]);
-        }
-        return syntax.tokenColors.flatMap((rule) =>
-          grounds.map(([ground, value]) => {
-            const under = rgbOf(value);
-            return {
-              name: `${name} ${rule.scope[0]}/${ground}`,
-              ratio: contrast(painted(rule.settings.foreground, under), under),
-            };
-          }),
-        );
-      },
-    );
+    const rows = resolved.flatMap(({ name, tokens, syntax }) => {
+      if (typeof syntax !== "object") return [];
+      return syntax.tokenColors.flatMap((rule) =>
+        (["background", "card", "popover"] as const).map((ground) => {
+          const under = rgbOf(tokens[ground]);
+          return {
+            name: `${name} ${rule.scope[0]}/${ground}`,
+            ratio: contrast(painted(rule.settings.foreground, under), under),
+          };
+        }),
+      );
+    });
     expect(rows.length).toBeGreaterThan(0);
     expect(failures("syntax", rows, 4.5)).toEqual([]);
   });
@@ -114,7 +95,7 @@ describe("syntax contrast", () => {
     expect(failures("syntax-tint", rows, 4.5)).toEqual([]);
   });
 
-  it("draws the default style's own light palettes in syntax of their own", () => {
+  it("draws the library's own light palettes in syntax of their own", () => {
     // Left to pierre-light, their numbers and properties fell to under 3:1
     // on the page.
     for (const id of ["default", "warm-ink", "kabushiki", "picotera"]) {
@@ -189,13 +170,11 @@ describe("selection fill", () => {
 const SIDEBAR_FILL = 1.2;
 
 describe("sidebar state fill", () => {
-  it(`stands ${SIDEBAR_FILL}:1 off the sidebar wherever the default style draws it`, () => {
-    const rows = resolved
-      .filter(({ styles }) => styles.includes(DEFAULT_STYLE))
-      .map(({ name, tokens }) => ({
-        name: `${name} sidebar-accent/sidebar`,
-        ratio: contrast(rgbOf(tokens["sidebar-accent"]), rgbOf(tokens.sidebar)),
-      }));
+  it(`stands ${SIDEBAR_FILL}:1 off the sidebar`, () => {
+    const rows = resolved.map(({ name, tokens }) => ({
+      name: `${name} sidebar-accent/sidebar`,
+      ratio: contrast(rgbOf(tokens["sidebar-accent"]), rgbOf(tokens.sidebar)),
+    }));
     expect(failures("sidebar-fill", rows, SIDEBAR_FILL)).toEqual([]);
   });
 });
@@ -210,39 +189,36 @@ describe("tag colour blends", () => {
   // gray, is drawn as a color-mix() of them; each such mix keeps 4.5:1 on its
   // own fill.
   it("hold 4.5:1 on their own fill between every two hue-adjacent colours", () => {
-    const rows = resolved
-      .filter(({ styles }) => styles.includes(DEFAULT_STYLE))
-      .flatMap(({ name, tokens, scheme }) =>
-        CHROMATIC.flatMap((from, i) => {
-          const to = CHROMATIC[(i + 1) % CHROMATIC.length];
-          return Array.from({ length: 11 }, (_, step) => step * 10).flatMap(
-            (toShare) =>
-              [0, 25, 50, 75, 100].map((grayShare) => {
-                const ink = blendOf(
-                  tag(tokens, from),
-                  tag(tokens, to),
-                  tag(tokens, "gray"),
-                  toShare / 100,
-                  grayShare / 100,
-                );
-                return {
-                  name: `${name} ${from}→${to} ${toShare}% gray ${grayShare}%`,
-                  ratio: onFill(ink, labOfValue(tokens.background), scheme),
-                };
-              }),
-          );
-        }),
-      );
+    const rows = resolved.flatMap(({ name, tokens, scheme }) =>
+      CHROMATIC.flatMap((from, i) => {
+        const to = CHROMATIC[(i + 1) % CHROMATIC.length];
+        return Array.from({ length: 11 }, (_, step) => step * 10).flatMap(
+          (toShare) =>
+            [0, 25, 50, 75, 100].map((grayShare) => {
+              const ink = blendOf(
+                tag(tokens, from),
+                tag(tokens, to),
+                tag(tokens, "gray"),
+                toShare / 100,
+                grayShare / 100,
+              );
+              return {
+                name: `${name} ${from}→${to} ${toShare}% gray ${grayShare}%`,
+                ratio: onFill(ink, labOfValue(tokens.background), scheme),
+              };
+            }),
+        );
+      }),
+    );
     expect(rows.length).toBeGreaterThan(10000);
     expect(failures("tag-blend", rows, 4.5)).toEqual([]);
   });
 });
 
-// A board column of a tag colour mixes it into its lane, the page's ground under the default
-// style and the window under raymond, at LANE_TINT, and a folded one under a drag at
-// LANE_TARGET. The column's name and its count stay on it, and under the default style the
-// ring of the colour round a strip under a drag is what marks it. Each row is a palette's
-// least across the nine colours.
+// A board column of a tag colour mixes it into its lane, the page's ground, at LANE_TINT, and a
+// folded one under a drag at LANE_TARGET. The column's name and its count stay on it, and the
+// ring of the colour round a strip under a drag is what marks it. Each row is a palette's least
+// across the nine colours.
 describe("lane contrast", () => {
   const SHARES = [
     ["tint", LANE_TINT],
@@ -256,34 +232,30 @@ describe("lane contrast", () => {
     ) => {
       [what: string]: number;
     },
-    styled = (styles: readonly string[]): ("background" | "window")[] =>
-      styles.includes(DEFAULT_STYLE) ? ["background"] : [],
   ) =>
-    resolved.flatMap(({ name, tokens, styleTokens, styles, scheme }) => {
-      const grounds: [string, string][] = styled(styles).map((ground) => [
-        ground,
-        ground === "window" ? (styleTokens?.window ?? "") : tokens.background,
-      ]);
-      return grounds.flatMap(([ground, value]) =>
-        SHARES.flatMap(([which, shares]) => {
-          const least = new Map<string, number>();
-          for (const color of TAG_COLORS) {
-            const ink = tokens[`tag-${color}`];
-            const fill = srgb(
-              mixOklab(labOfValue(value), labOfValue(ink), shares[scheme]),
-            );
-            for (const [what, ratio] of Object.entries(
-              measure(ink, fill, tokens),
-            ))
-              least.set(what, Math.min(least.get(what) ?? ratio, ratio));
-          }
-          return [...least].map(([what, ratio]) => ({
-            name: `${name} ${what}/${ground} ${which}`,
-            ratio,
-          }));
-        }),
-      );
-    });
+    resolved.flatMap(({ name, tokens, scheme }) =>
+      SHARES.flatMap(([which, shares]) => {
+        const least = new Map<string, number>();
+        for (const color of TAG_COLORS) {
+          const ink = tokens[`tag-${color}`];
+          const fill = srgb(
+            mixOklab(
+              labOfValue(tokens.background),
+              labOfValue(ink),
+              shares[scheme],
+            ),
+          );
+          for (const [what, ratio] of Object.entries(
+            measure(ink, fill, tokens),
+          ))
+            least.set(what, Math.min(least.get(what) ?? ratio, ratio));
+        }
+        return [...least].map(([what, ratio]) => ({
+          name: `${name} ${what}/background ${which}`,
+          ratio,
+        }));
+      }),
+    );
   const onLane = (_: string, fill: Rgb, tokens: Record<string, string>) => ({
     foreground: contrast(painted(tokens.foreground, fill), fill),
     "muted-foreground": contrast(
@@ -293,15 +265,12 @@ describe("lane contrast", () => {
   });
 
   it("keeps a column's name and count at 4.5:1 on its tinted lane, and a strip's under a drag", () => {
-    const rows = lanes(onLane, (styles) => [
-      ...(styles.includes(DEFAULT_STYLE) ? (["background"] as const) : []),
-      ...(styles.includes("raymond") ? (["window"] as const) : []),
-    ]);
+    const rows = lanes(onLane);
     expect(rows.length).toBeGreaterThan(100);
     expect(failures("lane", rows, 4.5)).toEqual([]);
   });
 
-  it("rings a strip under a drag at 3:1 in its colour, under the default style", () => {
+  it("rings a strip under a drag at 3:1 in its colour", () => {
     const rows = lanes((ink, fill) => ({
       ring: contrast(srgb(labOfValue(ink)), fill),
     }));

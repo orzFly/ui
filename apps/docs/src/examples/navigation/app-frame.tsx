@@ -1,7 +1,6 @@
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListHeading,
   NavListItem,
   NavListLink,
@@ -68,7 +67,7 @@ export function AppFrame() {
           edge="end"
           className="flex w-48 shrink-0 flex-col"
         >
-          <NavListFrame className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1">
             <nav aria-label="Folders" className="h-full overflow-y-auto py-2">
               <NavList>
                 {FOLDERS.map(({ title, Icon, count }) => (
@@ -113,7 +112,7 @@ export function AppFrame() {
                 </NavListItem>
               </NavList>
             </nav>
-          </NavListFrame>
+          </div>
         </Pane>
         <Pane purpose="document" className="min-w-0 flex-1">
           <p className="p-4 text-muted-foreground text-ui">

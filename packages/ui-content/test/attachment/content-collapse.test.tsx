@@ -288,9 +288,7 @@ describe("ContentCollapse", () => {
   it("drops the bar and the fade from print, and the cut too", () => {
     draw({ collapse: true });
     expect(classes(bar())).toContain("print:hidden");
-    expect(classes(fade())).toEqual(
-      expect.arrayContaining(["print:hidden", "raymond:hidden"]),
-    );
+    expect(classes(fade())).toContain("print:hidden");
     expect(classes(box())).toContain("print:max-h-none");
   });
 

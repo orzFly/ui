@@ -96,7 +96,7 @@ import { AnsiView } from "@orz/ui-ansi";
 | `maxHeight` | How tall the view may grow before it scrolls. Default: it grows to fit. A view long enough to be virtualised is bounded anyway: a screen while a `ContentCollapse` around it is cut, 70vh once that is shown whole, 32rem elsewhere. |
 | `levels` | `true` colours each line by its detected level and, in file chrome, adds the level filter; a function replaces the detector (see [Logs](#logs)). Default `false`. |
 | `toolbar` | `(parts, lent) => node` hands the view's commands to a bar of the caller's (a fence's header, a card's header, the viewer's title bar), and the view draws no header. `parts` are toolbar parts: in file chrome the search, then Wrap lines. `lent.copy` reads what the bar's Copy copies, for `ContentCopy` or `ContentTitleBarCopy`; `lent.count` is the file's line count when there are no level chips. The level chips stay, a strip atop the view inset by `var(--content-inset, 0.5rem)`, the line count at its end. Ctrl+F in the view focuses the handed search. |
-| `frame` | The ring and rounded corners, and under raymond the sunken well. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
+| `frame` | The ring and rounded corners. Default `true`; `false` inside a surface that frames the view already. A file that draws its own header is always framed. |
 | `className` | On the root. |
 
 Copy writes the whole text with its escapes stripped, not only the rows on screen; while a filter

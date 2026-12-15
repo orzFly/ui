@@ -108,17 +108,7 @@ export function HighlightedInput({
         // The input's own states drawn on the frame, as Input draws them on
         // itself: the input is transparent, and fading it would fade nothing
         // the mirror paints.
-        // Under raymond a sunken field, its focus rectangle inside the bevel;
-        // an invalid one draws no ring, the message beside it says so; a
-        // disabled one keeps its bevel on the face, its text grey, reached
-        // in the mirror's spans, each of which sets its own colour. The
-        // spans are the caller's, with nothing a rule over the state could
-        // name but their type, which reached every span under any element
-        // whose state changed; so the state sets a flag on the frame, and
-        // one rule under a container query on it greys them, at the weight
-        // the old rule had.
         "relative h-control rounded-control touch:h-field-touch border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 dark:has-[input:disabled]:bg-input/40",
-        "raymond:border-transparent raymond:bg-clip-padding raymond:shadow-sunken raymond:[--focus-offset:-4px] raymond:has-aria-invalid:ring-0 raymond:has-[input:disabled]:bg-(--3d-face) raymond:has-[input:disabled]:opacity-100 raymond:has-[input:disabled]:[--highlighted-input-disabled:1] [@container_style(--highlighted-input-disabled:1)]:[div&&&_span]:text-(--3d-shadow)",
         className,
       )}
     >

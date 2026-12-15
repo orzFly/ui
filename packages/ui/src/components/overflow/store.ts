@@ -245,7 +245,7 @@ export abstract class OverflowStore<
   }
 
   /**
-   * Starts watching sizes, the pointer and the style; the returned function
+   * Starts watching sizes and the pointer; the returned function
    * stops. All in the row's own window, which lays it out: one a bar was
    * portalled into, a Picture-in-Picture window's, is not this one.
    */
@@ -261,16 +261,16 @@ export abstract class OverflowStore<
         ? view.matchMedia("(pointer: coarse)")
         : null;
     media?.addEventListener("change", solve);
-    // A style or a forced pointer redraws the parts at other sizes, and a
-    // margin that changes (the touch room beside an icon button) is no
-    // resize of the part itself.
+    // A forced pointer redraws the parts at other sizes, and a margin that
+    // changes (the touch room beside an icon button) is no resize of the
+    // part itself.
     const mutations =
       typeof view.MutationObserver === "undefined"
         ? null
         : new view.MutationObserver(solve);
     mutations?.observe(view.document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-style", "data-pointer"],
+      attributeFilter: ["data-pointer"],
       subtree: true,
     });
     let live = true;

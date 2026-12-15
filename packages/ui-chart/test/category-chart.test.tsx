@@ -160,13 +160,9 @@ describe("CategoryChart", () => {
     expect(admin?.getAttribute("class")).toContain("fill-foreground");
     expect(container.querySelector("[data-slot=chart-readout]")).toBeNull();
     expect(live(container)).toBe("Admin: 2");
-    // Under raymond a pointer's row is a list's selection, in the name's cell.
-    expect(
-      container.querySelector("rect.raymond\\:fill-primary"),
-    ).not.toBeNull();
   });
 
-  it("steps rows with ↑ and ↓ as with ← and →, and draws raymond's dotted row for the keys", async () => {
+  it("steps rows with ↑ and ↓ as with ← and →", async () => {
     const { container } = await draw();
     const svg = surface(container);
     fireEvent.keyDown(svg, { key: "Home" });
@@ -176,11 +172,6 @@ describe("CategoryChart", () => {
     expect(live(container)).toBe("Admin: 2");
     fireEvent.keyDown(svg, { key: "ArrowUp" });
     expect(live(container)).toBe("Guest: 3");
-    expect(
-      container.querySelector("rect[class*='raymond:[stroke-dasharray:1_1]']"),
-    ).not.toBeNull();
-    // The keys' row is no selection.
-    expect(container.querySelector("rect.raymond\\:fill-primary")).toBeNull();
   });
 
   it("reads the last row on a focus from the keyboard", async () => {

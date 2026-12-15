@@ -51,7 +51,8 @@ describe("theme.css baseline", () => {
   });
 
   it("has no per-theme blocks left; themes paint from data", () => {
-    expect(STYLES).not.toContain("[data-theme");
+    // `[data-theme]` alone marks a root a store paints the UI on, whatever its theme.
+    expect(STYLES).not.toContain("[data-theme=");
   });
 
   it("maps every terminal token to a Tailwind colour", () => {
@@ -79,8 +80,7 @@ describe("theme.css sunken centre", () => {
 
 describe("theme.css focus ring", () => {
   // --color-ring resolves where the theme sets it, so a row that sets --ring
-  // to its highlight's text (raymond's current rows) never reached the ring
-  // of what was focused in it: dark dots on the highlight.
+  // to its own colour would never reach the ring of what is focused in it.
   it("reads --ring itself, so a row's own ring colour reaches it", () => {
     for (const name of ["focus-ring", "focus-ring-inset"]) {
       const body = new RegExp(`@utility ${name} \\{([^}]*)\\}`).exec(

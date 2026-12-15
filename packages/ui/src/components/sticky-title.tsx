@@ -100,15 +100,13 @@ function StickyTitle({
       className={cn("group/sticky-title sticky top-0 z-30 h-0", className)}
       {...props}
     >
-      {/* The ground of the surface it is placed on, which a document hands down
-          (under raymond the window colour, as its well is). Under raymond it
-          stands on a shadow line and comes and goes at once, as nothing slides
-          in Windows 2000. */}
+      {/* The ground of the surface it is placed on, which a document hands
+          down. */}
       <div
         data-slot="sticky-title-bar"
         inert={!shown}
         className={cn(
-          "absolute inset-x-0 top-0 flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out [:where([data-slot=sticky-title])[data-state=hidden]_&]:invisible [:where([data-slot=sticky-title])[data-state=hidden]_&]:-translate-y-1 [:where([data-slot=sticky-title])[data-state=hidden]_&]:opacity-0 motion-reduce:transition-none raymond:border-(--3d-shadow) raymond:transition-none",
+          "absolute inset-x-0 top-0 flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out [:where([data-slot=sticky-title])[data-state=hidden]_&]:invisible [:where([data-slot=sticky-title])[data-state=hidden]_&]:-translate-y-1 [:where([data-slot=sticky-title])[data-state=hidden]_&]:opacity-0 motion-reduce:transition-none",
           barClassName,
         )}
       >

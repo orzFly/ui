@@ -2,8 +2,6 @@ import {
   builtinThemes,
   type CustomTerminalTheme,
   type CustomTheme,
-  defaultStyle,
-  raymondStyle,
   type TerminalTheme,
   type TerminalTokens,
 } from "@orz/themes";
@@ -60,7 +58,6 @@ export function OwnRoot({
       persistCustomThemes: false,
       root,
       themes: builtinThemes,
-      styles: [defaultStyle, raymondStyle],
     });
     own.setPref(initial.current);
     setStore(own);

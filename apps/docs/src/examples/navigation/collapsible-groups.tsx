@@ -1,6 +1,5 @@
 import {
   NavList,
-  NavListFrame,
   NavListGroup,
   NavListGroupContent,
   NavListGroupRow,
@@ -31,7 +30,7 @@ export function CollapsibleGroups() {
     setCurrent(place);
   };
   return (
-    <NavListFrame className="max-w-64">
+    <div className="max-w-64">
       <nav aria-label="Projects" className="py-2">
         <NavList>
           {PROJECTS.map((project) => (
@@ -97,6 +96,6 @@ export function CollapsibleGroups() {
           </NavListItem>
         </NavList>
       </nav>
-    </NavListFrame>
+    </div>
   );
 }

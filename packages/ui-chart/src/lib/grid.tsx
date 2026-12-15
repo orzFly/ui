@@ -39,7 +39,7 @@ export function TimeAxis({
                 ? "end"
                 : "middle"
           }
-          className="fill-muted-foreground tabular-nums raymond:fill-foreground"
+          className="fill-muted-foreground tabular-nums"
         >
           {text(tick)}
         </text>
@@ -75,8 +75,8 @@ export function GridLines({
           y2={at(tick)}
           className={
             tick === 0
-              ? "stroke-border [shape-rendering:crispEdges] raymond:stroke-(--3d-shadow)"
-              : "stroke-border/60 [shape-rendering:crispEdges] raymond:stroke-(--3d-light)"
+              ? "stroke-border [shape-rendering:crispEdges]"
+              : "stroke-border/60 [shape-rendering:crispEdges]"
           }
         />
       ))}
@@ -87,7 +87,7 @@ export function GridLines({
           y={at(tick)}
           dy="0.35em"
           textAnchor="end"
-          className="fill-muted-foreground tabular-nums raymond:fill-foreground"
+          className="fill-muted-foreground tabular-nums"
         >
           {label(tick)}
         </text>

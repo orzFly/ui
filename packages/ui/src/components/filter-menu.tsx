@@ -404,37 +404,29 @@ const GRACE_MS = 300;
 // A menu's frame over the popover's it is built on, as DropdownMenuContent and
 // its submenu draw theirs: a field beside one opening a DropdownMenu or a
 // Select opens the same depth of surface. Floating only; a sheet keeps its own.
-const MENU_FRAME = "border-0 shadow-menu ring-1 ring-border raymond:ring-0";
+const MENU_FRAME = "border-0 shadow-menu ring-1 ring-border";
 // A ring is drawn outside the box. Against the menu's side, the submenu's
 // would run a pixel inside the menu's, stepping where the submenu's top meets
-// it; a pixel out, the two are one line. Raymond's bevel is inside the box.
+// it; a pixel out, the two are one line.
 const SUBMENU_FRAME =
-  "border-0 ring-1 ring-border raymond:ring-0 data-[side=right]:ml-px data-[side=left]:-ml-px raymond:data-[side=right]:ml-0 raymond:data-[side=left]:ml-0";
+  "border-0 ring-1 ring-border data-[side=right]:ml-px data-[side=left]:-ml-px";
 
-// Under raymond the highlighted row fills with the highlight colour, the
-// palette's primary, as DropdownMenu's items do.
 const ROW_CLASS =
-  "group/option relative flex w-full cursor-default items-center rounded-item text-ui min-h-row touch:min-h-touch select-none raymond:[--accent-foreground:var(--primary-foreground)] raymond:[--accent:var(--primary)] data-disabled:pointer-events-none data-disabled:opacity-50 raymond:data-disabled:opacity-100 raymond:data-disabled:text-(--3d-shadow) raymond:data-disabled:[text-shadow:1px_1px_var(--3d-highlight)]";
+  "group/option relative flex w-full cursor-default items-center rounded-item text-ui min-h-row touch:min-h-touch select-none data-disabled:pointer-events-none data-disabled:opacity-50";
 
 /** A row with the sizing of the icons it holds. */
 const ROW = cn(ROW_CLASS, ROW_ICONS);
 
 const CELL_CLASS = "gap-1.5 py-1 pl-1.5";
 
-// A checkbox's mark keeps the window's text colour under raymond: its dash
-// is drawn in the current colour, which would go white on the box's white.
-// The highlight's text colour reaches everything in the row. A rule over the
-// state that named everything in it (`data-highlighted:**:`) would restyle
-// everything under any element that toggles the state, so the state sets
-// --filter-menu-lit, and one rule under a container query on it colours what
-// is inside, at the weight the old rule had (`&&&`). The parts of a row read
-// its states by its slot, never `group-…/option:`, which Tailwind writes
-// `.part:is(… *)` and which restyled the same way; `group/option` stays for
-// an app's own parts in a row.
+// The parts of a row read its states by its slot, never `group-…/option:`:
+// Tailwind writes that `.part:is(… *)`, from which Chromium cannot tell which
+// elements a state styles, so the same state toggled anywhere restyled
+// everything under it. `group/option` stays for an app's own parts in a row.
 const OPTION_CLASS = cn(
   ROW,
   CELL_CLASS,
-  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue raymond:data-highlighted:[--filter-menu-lit:1] [@container_style(--filter-menu-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
+  "data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue",
 );
 
 /**
@@ -444,7 +436,7 @@ const OPTION_CLASS = cn(
 const ACTION_CLASS = cn(
   "relative flex min-w-0 flex-1 items-center self-stretch rounded-item pr-6.5",
   CELL_CLASS,
-  "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent [:where([data-slot=filter-menu-row])[data-highlighted]_&]:text-accent-foreground [:where([data-slot=filter-menu-row])[data-highlighted]_&]:state-cue raymond:[:where([data-slot=filter-menu-row])[data-highlighted]_&]:[--filter-menu-lit:1] [@container_style(--filter-menu-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground",
+  "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent [:where([data-slot=filter-menu-row])[data-highlighted]_&]:text-accent-foreground [:where([data-slot=filter-menu-row])[data-highlighted]_&]:state-cue",
 );
 
 /**
@@ -455,23 +447,13 @@ const ACTION_CLASS = cn(
 const SUBMENU_KEY =
   "justify-center rounded-item pr-0 hover:bg-key-hover hover:text-foreground touch:w-touch";
 
-/**
- * The key of a submenu beside the menu: held while it is open; under raymond
- * a flat toolbar button, raised a pixel under the pointer and sunk while held.
- */
+/** The key of a submenu beside the menu: held while it is open. */
 // The pointer's look stays over the held one while the pointer is on the key,
 // as it did when the held look was a `group-aria-expanded/option:` class, which
 // sorted before `hover:`; read from the row, it sorts after, so the pointer's
 // look over it is a rule of its own.
 const BESIDE_KEY =
-  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:bg-key-hover raymond:hover:bg-transparent raymond:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-transparent raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-[inset_1px_1px_var(--3d-shadow),inset_-1px_-1px_var(--3d-highlight)] raymond:[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:shadow-[inset_1px_1px_var(--3d-highlight),inset_-1px_-1px_var(--3d-shadow)]";
-
-/**
- * The key of a group opened in place, which no popup hangs from, so it is
- * never held: its ▾ turns to ▴. Under raymond the tree view's ± box, with no
- * hover, as a NavList group's toggle is.
- */
-const INLINE_KEY = "raymond:hover:bg-transparent";
+  "[:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:bg-key-held [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:shadow-pressed [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:hover:bg-key-hover";
 
 /**
  * The room a row of a menu with submenus leaves after its content, single
@@ -494,13 +476,6 @@ const KEY_GUTTER_CHECK = "right-7 touch:right-9.5";
  * own icon stands under the words of the row it belongs to.
  */
 const INLINE_INDENT = "pl-7";
-
-/**
- * A row's cell under multiple selection. Under raymond a row is as tall as
- * its text, 21px: with less padding a 16px icon, an action row's, no longer
- * makes its row taller than a 13px box does.
- */
-const MULTIPLE_CELL = "raymond:py-0.5";
 
 /** The placeholder rows `loading` draws, a bar each, of these widths. */
 const PLACEHOLDER_WIDTHS = ["w-3/5", "w-2/5", "w-1/2"];
@@ -780,7 +755,7 @@ export function FilterMenu<R extends FilterMenuRow>({
     const surface = content.current;
     const wrapper = surface?.parentElement;
     if (!was || pin !== null || !open || !surface || !wrapper) return;
-    // How long the slide takes is the style's, in the surface's class.
+    // The slide's duration comes from the surface's class, none under reduced motion.
     const duration = getComputedStyle(surface)
       .getPropertyValue("--filter-menu-slide")
       .trim();
@@ -1687,7 +1662,9 @@ export function FilterMenu<R extends FilterMenuRow>({
   // Room after the content for the check, which a box before it replaces,
   // and in a menu with submenus for the chevron.
   const roomAfter = multiple
-    ? [gutter ? gutterOf.multiple : "pr-1.5", MULTIPLE_CELL]
+    ? gutter
+      ? gutterOf.multiple
+      : "pr-1.5"
     : gutter
       ? gutterOf.single
       : "pr-8";
@@ -1732,11 +1709,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         {split ? (
           <span
             data-slot="submenu-action"
-            className={
-              multiple
-                ? cn(ACTION_CLASS, "pr-1.5", MULTIPLE_CELL)
-                : ACTION_CLASS
-            }
+            className={multiple ? cn(ACTION_CLASS, "pr-1.5") : ACTION_CLASS}
           >
             {cell}
           </span>
@@ -1751,7 +1724,6 @@ export function FilterMenu<R extends FilterMenuRow>({
               "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:text-foreground",
               keyed && SUBMENU_KEY,
               byClick && BESIDE_KEY,
-              inline && INLINE_KEY,
             )}
             // A split button's other half: it opens the submenu, or opens
             // and closes the group, where the rest of the row picks the
@@ -1778,15 +1750,12 @@ export function FilterMenu<R extends FilterMenuRow>({
               className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
             />
             {inline ? (
-              <>
-                <ChevronDownIcon
-                  aria-hidden
-                  className="transition-transform [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180 motion-reduce:transition-none raymond:hidden"
-                />
-                {/* tree.tsx's 9px box, as a NavList group's toggle draws
-                    it: a minus while open. */}
-                <span className="relative hidden size-[9px] shrink-0 border border-(--3d-shadow) bg-(--window) before:absolute before:inset-x-px before:top-[3px] before:h-px before:bg-foreground after:absolute after:inset-y-px after:left-[3px] after:w-px after:bg-foreground raymond:block [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:after:hidden" />
-              </>
+              // Opened in place, no popup hangs from the group's key, so it is
+              // never held: its ▾ turns to ▴.
+              <ChevronDownIcon
+                aria-hidden
+                className="transition-transform [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180 motion-reduce:transition-none"
+              />
             ) : (
               <ChevronRightIcon aria-hidden />
             )}
@@ -1988,7 +1957,7 @@ export function FilterMenu<R extends FilterMenuRow>({
                   className={cn(
                     ROW_CLASS,
                     CELL_CLASS,
-                    multiple ? ["pr-1.5", MULTIPLE_CELL] : "pr-8",
+                    multiple ? "pr-1.5" : "pr-8",
                   )}
                 >
                   {/* A line of the row's text, which sizes the row as a
@@ -2117,10 +2086,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               data-highlighted={highlighted ? "" : undefined}
               data-selected={selected ? "" : undefined}
               data-disabled={row.disabled ? "" : undefined}
-              className={cn(
-                OPTION_CLASS,
-                multiple ? ["pr-1.5", MULTIPLE_CELL] : "pr-8",
-              )}
+              className={cn(OPTION_CLASS, multiple ? "pr-1.5" : "pr-8")}
               onPointerMove={(event) => {
                 if (sheet && event.pointerType !== "mouse") return;
                 if (!row.disabled && !highlighted) {
@@ -2183,8 +2149,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           side={side}
           sideOffset={sideOffset}
           className={cn(
-            // Under raymond nothing slides, as nothing did in Windows 2000.
-            "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s] raymond:[--filter-menu-slide:0s]",
+            "flex max-h-[min(24rem,var(--radix-popover-content-available-height))] flex-col overflow-hidden p-0 [--filter-menu-slide:150ms] motion-reduce:[--filter-menu-slide:0s]",
             // As wide as a DropdownMenu people pick from, never narrower than
             // its trigger; not its rows' width, which a filter would change
             // with every key.

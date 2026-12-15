@@ -380,11 +380,10 @@ describe("the home page in a browser", () => {
 
     await cross(container, "theme");
     expect(own().dataset.pointer).toBeUndefined();
-    expect(own().dataset.style).toBe("raymond");
-    expect(own().dataset.theme).toBe("windows-standard");
+    expect(own().dataset.theme).toBe("dracula");
 
     await cross(container, "viewers");
-    expect(own().dataset.style).toBe("default");
+    expect(own().dataset.theme).toBe("default");
     expect(propsIn(container)?.tab).toBe("log");
     await press(container, "The window's viewer", "Diff");
     expect(propsIn(container)?.tab).toBe("diff");
@@ -423,10 +422,10 @@ describe("the home page in a browser", () => {
     const container = await draw(1280);
     vi.useFakeTimers();
     await cross(container, "theme");
-    expect(ownIn(container).dataset.theme).toBe("windows-standard");
-    await act(async () => vi.advanceTimersByTime(LOOK_MS));
     expect(ownIn(container).dataset.theme).toBe("dracula");
     expect(ownIn(container).classList.contains("dark")).toBe(true);
+    await act(async () => vi.advanceTimersByTime(LOOK_MS));
+    expect(ownIn(container).dataset.theme).toBe("kabushiki");
     await press(container, "The window's theme", "Warm Ink");
     await act(async () => vi.advanceTimersByTime(LOOK_MS * 5));
     expect(ownIn(container).dataset.theme).toBe("warm-ink");
@@ -441,6 +440,6 @@ describe("the home page in a browser", () => {
     vi.useFakeTimers();
     await cross(container, "theme");
     await act(async () => vi.advanceTimersByTime(LOOK_MS * 5));
-    expect(ownIn(container).dataset.theme).toBe("windows-standard");
+    expect(ownIn(container).dataset.theme).toBe("dracula");
   });
 });

@@ -7,22 +7,20 @@ import { describe, expect, it } from "vitest";
 // In Chromium a root with a ::selection of its own restyles the whole page at
 // the start and the end of every view transition (UI-519). Read as text.
 
-// Not `new URL(…, import.meta.url)`: see raymond.test.ts.
+// Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which
+// node:fs refuses as a file URL.
 const PACKAGES = join(import.meta.dirname, "../..");
 const read = (file: string) =>
   readFileSync(file, "utf8")
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
 
-/** Every stylesheet the packages ship: each one's styles.css, and @orz/ui's theme and styles. */
+/** Every stylesheet the packages ship: each one's styles.css, and @orz/ui's theme. */
 const SHEETS = [
   ...readdirSync(PACKAGES)
     .map((dir) => join(PACKAGES, dir, "styles.css"))
     .filter((file) => existsSync(file)),
   join(PACKAGES, "ui/theme.css"),
-  ...readdirSync(join(PACKAGES, "ui/styles")).map((file) =>
-    join(PACKAGES, "ui/styles", file),
-  ),
 ];
 
 /** A selector list's selectors, split at the commas outside parentheses. */

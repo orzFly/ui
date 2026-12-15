@@ -65,7 +65,7 @@ export function MermaidBlock({
   const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   const sourceShown = sourceView ?? (
-    <pre className="m-0 overflow-x-auto rounded-none bg-transparent p-3 raymond:shadow-none">
+    <pre className="m-0 overflow-x-auto rounded-none bg-transparent p-3">
       <code>{source}</code>
     </pre>
   );

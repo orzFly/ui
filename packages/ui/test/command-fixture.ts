@@ -70,7 +70,7 @@ export const LOOK_PROVIDERS: ValueProviders = {
       { value: "current", hint: "Current" },
       { value: "dracula", hint: "Dracula" },
       { value: "nord", hint: "Nord" },
-      { value: "windows-standard", hint: "Windows Standard" },
+      { value: "tokyo-night", hint: "Tokyo Night" },
     ],
   },
 };

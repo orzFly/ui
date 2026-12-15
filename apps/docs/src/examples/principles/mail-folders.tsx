@@ -1,7 +1,6 @@
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
@@ -29,30 +28,28 @@ export function MailFolders() {
   const [open, setOpen] = useState("in:inbox");
   return (
     <Pane purpose="sidebar" className="w-56 p-2">
-      <NavListFrame asChild>
-        <nav aria-label="Folders">
-          <NavList>
-            {FOLDERS.map(({ query, title, Icon }) => (
-              <NavListItem key={query}>
-                <NavListLink
-                  href={`${MAIL}?q=${query}`}
-                  current={query === open}
-                  onClick={(event) => {
-                    // Every other click is the browser's: a new tab, a new window, a menu.
-                    if (!isPlainClick(event)) return;
-                    event.preventDefault();
-                    setOpen(query);
-                  }}
-                >
-                  <Icon />
-                  {title}
-                  {query === "in:inbox" && <NavListCount>8</NavListCount>}
-                </NavListLink>
-              </NavListItem>
-            ))}
-          </NavList>
-        </nav>
-      </NavListFrame>
+      <nav aria-label="Folders">
+        <NavList>
+          {FOLDERS.map(({ query, title, Icon }) => (
+            <NavListItem key={query}>
+              <NavListLink
+                href={`${MAIL}?q=${query}`}
+                current={query === open}
+                onClick={(event) => {
+                  // Every other click is the browser's: a new tab, a new window, a menu.
+                  if (!isPlainClick(event)) return;
+                  event.preventDefault();
+                  setOpen(query);
+                }}
+              >
+                <Icon />
+                {title}
+                {query === "in:inbox" && <NavListCount>8</NavListCount>}
+              </NavListLink>
+            </NavListItem>
+          ))}
+        </NavList>
+      </nav>
     </Pane>
   );
 }

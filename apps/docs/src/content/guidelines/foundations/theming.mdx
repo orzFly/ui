@@ -27,7 +27,6 @@ draft as you edit it.
 
 | Choice | Values | Where |
 |---|---|---|
-| Style | The [styles](/guidelines/foundations/styles/) the app offers; there is no choice when it offers one | `ThemeMenu`'s Style row |
 | Theme | The themes the app passes the store, such as [`@orz/themes`' built-ins](#the-built-in-themes) | `ThemeMenu` |
 | Mode | Auto (follows the system), Light, Dark; one-palette themes have one. Use AMOLED draws the dark side in true black, wherever the mode shows it, Auto's nights included | `ThemeMenu`'s mode row, Use AMOLED behind its ▾ |
 | Variant | Per theme, such as Tessera's accents or [Catppuccin's flavours](#the-built-in-themes) | Under its theme in `ThemeMenu`, once the row's ▾ opens them; the picked theme's are open already |
@@ -40,8 +39,7 @@ mode is Auto, and follows a pick made in another tab.
 ## The built-in themes
 
 `@orz/themes` ships these, each a module of its own; `builtinThemes` lists them all. A side
-with a name of its own shows it, and the variants a side adds follow it. Style is the
-[style](/guidelines/foundations/styles/) a theme is drawn for.
+with a name of its own shows it, and the variants a side adds follow it.
 
 <BuiltinThemes />
 
@@ -56,13 +54,6 @@ with a name of its own shows it, and the variants a side adds follow it. Style i
   never flashes white.
 - **Give a terminal its own slot** with `terminalThemes` when the app shows terminal output, so
   someone who likes a light UI can keep a dark terminal.
-
-## Themes belong to styles
-
-A theme lists the styles it is drawn for, as the table above has them, and the menu shows only the
-active style's themes. A custom theme belongs to the styles of the theme it starts from, and one
-made from scratch to the style it was made under. [Styles](/guidelines/foundations/styles/) says
-what a style draws, and how an app offers more than one.
 
 ## What the app does not do
 
@@ -94,9 +85,9 @@ loaded.
 
 **A part that shows a look other than the user's, a theme's preview, a window in a tour or a wall
 of demos each in a theme, gets a theme store of its own, on a wrapper element.**
-`createThemeStore({ root, themes, styles, persistPref: false })` paints that element alone, and
-everything inside it is drawn in the store's theme and style whatever the page wears: its tokens,
-its `dark:` classes and its style's look, and a window nested inside takes its own store's in turn.
+`createThemeStore({ root, themes, persistPref: false })` paints that element alone, and
+everything inside it is drawn in the store's theme whatever the page wears: its tokens and its
+`dark:` classes, and a window nested inside takes its own store's in turn.
 The wrapper is drawn as the page is, its background, text and font from its own theme, and a menu or
 a dialog opened inside it wears its look too, though it opens over the whole page. Build the box
 inside the wrapper, from a `Pane` or a `Frame`: classes on the wrapper itself answer to the page
@@ -111,7 +102,7 @@ for choosing one on the user's behalf.
     set the look with the store's `setPref`.
   </Do>
   <Dont>
-    Put `.dark`, `data-style` or a palette's tokens on an element by hand. Its tokens, its `dark:`
+    Put `.dark` or a palette's tokens on an element by hand. Its tokens, its `dark:`
     classes and the menus opened from it then each follow a different look.
   </Dont>
 </DoDont>

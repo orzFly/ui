@@ -14,7 +14,6 @@ import {
   FileTree,
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
-import { NavListFrame } from "@orz/ui/components/nav-list";
 import { Pane } from "@orz/ui/components/pane";
 import {
   Select,
@@ -161,7 +160,7 @@ export function ConfigEditor() {
         edge="end"
         className="hidden w-64 shrink-0 flex-col md:flex"
       >
-        <NavListFrame className="flex min-h-0 flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <nav aria-label="Config" className="min-h-0 flex-1 overflow-y-auto">
             <FileTree
               aria-label="Files"
@@ -186,7 +185,7 @@ export function ConfigEditor() {
               }}
             </FileTree>
           </nav>
-        </NavListFrame>
+        </div>
       </Pane>
       <Pane purpose="panel" asChild>
         <section
@@ -280,7 +279,7 @@ export function ConfigEditor() {
                   Valid JSON · {draft.split("\n").length} lines
                 </span>
               ) : (
-                // Stretched rather than min-h-9, so a style that tightens the bar brings it in too.
+                // Stretched rather than min-h-9, so the bar's own height carries it.
                 <button
                   type="button"
                   onClick={showProblem}

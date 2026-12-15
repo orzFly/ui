@@ -1,4 +1,4 @@
-import { builtinThemes, DEFAULT_STYLE, raymondStyle } from "@orz/themes";
+import { builtinThemes } from "@orz/themes";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -31,24 +31,17 @@ const themeLabel = (id: string) => {
 
 /** The looks the theme claim walks through, in order, and the pick each one is. */
 const LOOKS = {
-  raymond: {
-    label: raymondStyle.label,
-    pref: {
-      style: raymondStyle.id,
-      ui: { theme: "windows-standard", mode: "light" },
-    },
-  },
   dracula: {
     label: themeLabel("dracula"),
-    pref: { style: DEFAULT_STYLE, ui: { theme: "dracula", mode: "dark" } },
+    pref: { ui: { theme: "dracula", mode: "dark" } },
   },
   kabushiki: {
     label: themeLabel("kabushiki"),
-    pref: { style: DEFAULT_STYLE, ui: { theme: "kabushiki", mode: "light" } },
+    pref: { ui: { theme: "kabushiki", mode: "light" } },
   },
   "warm-ink": {
     label: themeLabel("warm-ink"),
-    pref: { style: DEFAULT_STYLE, ui: { theme: "warm-ink", mode: "light" } },
+    pref: { ui: { theme: "warm-ink", mode: "light" } },
   },
 } satisfies Record<string, { label: string; pref: ThemePref }>;
 type Look = keyof typeof LOOKS | "yours";

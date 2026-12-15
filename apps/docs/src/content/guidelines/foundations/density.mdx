@@ -30,10 +30,8 @@ example to see the same tree make room for a thumb.
 
 ## Sizes
 
-Every number on this page is the default style's. Another
-[style](/guidelines/foundations/styles/) draws the same sizes at its own heights, and a coarse
-pointer draws them all a field's height and adds the same room around them, in every style. Every size of `Button`, as the default style
-draws it:
+A coarse pointer draws every size a field's height and adds the same room around them. Every
+size of `Button`:
 
 | Size | Height | Use |
 |---|---|---|
@@ -53,7 +51,7 @@ job's **Log** in the panel above, and **Archive** at every icon size.
 default, so a field and its button line up on one row. `Select`'s trigger also comes in `sm` for a
 toolbar.
 
-Controls side by side in one row take one size, so their tops and bottoms line up in every style:
+Controls side by side in one row take one size, so their tops and bottoms line up:
 a `SegmentedControl` takes `size` as a `Button` does, and beside `sm` buttons is `sm` too; next
 to a field, which has only the default size, a button keeps the default. A `Toolbar` gives every
 part in it the bar's `size`, so a row of commands, with a segmented control among them, is one
@@ -95,7 +93,7 @@ conversation, then press **Undo** in the toast.
   ([2.5.8](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html)).
 - **Touch.** On a coarse pointer `@orz/ui`'s `touch:` variant draws every button, segmented
   control and select a field's height, {px(button("xs"), coarse)}px, whatever its size, so a row of
-  them lines up with a field in every style; it gives each control an invisible {touchSpacing}px hit
+  them lines up with a field; it gives each control an invisible {touchSpacing}px hit
   area, and keeps neighbouring targets that far apart:
   between the 28pt Apple allows and the 44pt it gives a control by default
   ([Apple HIG: Accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility)),

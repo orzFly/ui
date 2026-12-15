@@ -3,7 +3,6 @@ import { GroupHeading } from "@orz/ui/components/group-heading";
 import {
   NavList,
   NavListCount,
-  NavListFrame,
   NavListGroup,
   NavListGroupContent,
   NavListGroupToggle,
@@ -62,7 +61,7 @@ export function Sidebar({
     place.section === "releases" && place.view === view;
   return (
     <div className="flex h-full min-h-0 flex-col gap-3 py-1">
-      <NavListFrame className="flex min-h-0 flex-1 flex-col">
+      <div className="flex min-h-0 flex-1 flex-col">
         <nav aria-label="Releases" className="min-h-0 flex-1 overflow-y-auto">
           <NavList>
             <NavListItem>
@@ -110,7 +109,7 @@ export function Sidebar({
             </NavListGroupContent>
           </NavListGroup>
         </nav>
-      </NavListFrame>
+      </div>
       <fieldset aria-labelledby={servicesId} className="grid gap-1.5 px-1">
         <GroupHeading id={servicesId} asChild>
           <Heading>Services</Heading>

@@ -1,10 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Button } from "../src/components/button.tsx";
-import {
-  CAPTION_BUTTONS,
-  CAPTION_WORD_BUTTONS,
-} from "../src/components/caption.ts";
 import { FRAME_BAR, Frame, FrameBar } from "../src/components/frame.tsx";
 import {
   Tabs,
@@ -236,17 +232,6 @@ describe("Frame in an intent", () => {
     expect(classes(frame)).toContain("[--intent:var(--destructive)]");
   });
 
-  it("is drawn as it was under raymond, where its lid says the status", () => {
-    const { frame } = inIntent("success");
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining([
-        "raymond:bg-card",
-        "raymond:ring-border",
-        "raymond:[--background:var(--card)]",
-      ]),
-    );
-  });
-
   it("edges an inset sample in it too", () => {
     render(<Frame inset intent="warning" data-testid="sample" />);
     const sample = screen.getByTestId("sample");
@@ -255,8 +240,6 @@ describe("Frame in an intent", () => {
         "border",
         "border-intent-edge",
         "bg-intent-wash",
-        "raymond:border-border",
-        "raymond:bg-muted/40",
       ]),
     );
     expect(classes(sample)).not.toContain("bg-muted/40");
@@ -315,78 +298,6 @@ describe("Frame in an intent", () => {
     const bar = screen.getByRole("toolbar", { name: "Alone" });
     expect(bar.hasAttribute("data-intent")).toBe(false);
     expect(bar.className).not.toContain("intent");
-  });
-
-  // A block's Download and Open in the viewer are links drawn as buttons:
-  // under raymond they are the caption's boxes too, while a name that is a
-  // link stays words.
-  it("draws a link on a caption as the caption's buttons are drawn", () => {
-    expect(CAPTION_BUTTONS).toContain(
-      "raymond:[&_:is(button,a)[data-size^=icon]]:bg-(--3d-face)",
-    );
-    expect(CAPTION_WORD_BUTTONS).toContain(
-      "raymond:[&_:is(button,:where(a[data-size])):not([data-size^=icon])]:bg-(--3d-face)",
-    );
-    render(
-      <Frame intent="danger">
-        <FrameBar aria-label="Lid">
-          <ToolbarItem>
-            <a href="#build.log">build.log</a>
-          </ToolbarItem>
-          <ToolbarButton asChild aria-label="Download">
-            <a href="#download">
-              <svg />
-            </a>
-          </ToolbarButton>
-          <ToolbarItem>
-            <ToolbarFocusable link>
-              <Button variant="outline" size="sm" asChild>
-                <a href="#log">Open log</a>
-              </Button>
-            </ToolbarFocusable>
-          </ToolbarItem>
-        </FrameBar>
-      </Frame>,
-    );
-    const icon = ":is(button,a)[data-size^=icon]";
-    // :where() matches as :is() does; happy-dom reads the plainer spelling.
-    const words = ":is(button,a[data-size]):not([data-size^=icon])";
-    const download = screen.getByRole("link", { name: "Download" });
-    const open = screen.getByRole("link", { name: "Open log" });
-    const name = screen.getByRole("link", { name: "build.log" });
-    expect(download.matches(icon)).toBe(true);
-    expect(open.matches(words)).toBe(true);
-    expect(name.matches(icon) || name.matches(words)).toBe(false);
-  });
-
-  it("draws its lid as a caption in the status colour under raymond, with the caption's buttons, and its foot as a plain band", () => {
-    const { lid, foot } = inIntent("warning");
-    expect(classes(lid)).toEqual(
-      expect.arrayContaining([
-        "raymond:bg-[linear-gradient(to_right,var(--intent),color-mix(in_oklab,var(--intent),#fff_10%)_60%,color-mix(in_oklab,var(--intent),#fff_20%))]",
-        "raymond:text-intent-reversed",
-        "raymond:font-bold",
-        "raymond:shadow-none",
-        "raymond:border-border",
-      ]),
-    );
-    for (const each of `${CAPTION_BUTTONS} ${CAPTION_WORD_BUTTONS}`.split(
-      " ",
-    )) {
-      expect(classes(lid)).toContain(each);
-      expect(classes(foot)).not.toContain(each);
-    }
-    expect(classes(foot)).toEqual(
-      expect.arrayContaining([
-        "raymond:bg-key",
-        "raymond:border-border",
-        "raymond:text-muted-foreground",
-        "raymond:[--muted-foreground:inherit]",
-      ]),
-    );
-    expect(classes(foot).some((c) => c.includes("linear-gradient"))).toBe(
-      false,
-    );
   });
 });
 

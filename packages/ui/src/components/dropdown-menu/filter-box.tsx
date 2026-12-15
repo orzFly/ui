@@ -8,9 +8,7 @@ export function FilterBox({
   ...props
 }: ComponentProps<"input"> & { expanded: boolean }) {
   return (
-    // Under raymond a text box: a sunken well in the window colour, inset
-    // from the menu's frame, with no rule under it.
-    <div className="flex items-center gap-2 border-b px-2.5 raymond:m-1 raymond:gap-1 raymond:border-b-0 raymond:bg-(--window) raymond:px-1 raymond:shadow-sunken">
+    <div className="flex items-center gap-2 border-b px-2.5">
       <SearchIcon
         aria-hidden
         className="size-4 shrink-0 text-muted-foreground"

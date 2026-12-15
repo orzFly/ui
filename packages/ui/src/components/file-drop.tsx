@@ -21,7 +21,7 @@ import { useComposedRef } from "./overflow/util.ts";
  * wait for a transition.
  */
 const HIGHLIGHT = [
-  "pointer-events-none absolute hidden data-drag:block raymond:rounded-none",
+  "pointer-events-none absolute hidden data-drag:block",
   // A field is drawn around, 6px out and under its controls, so nothing it holds is covered.
   "data-[purpose=field]:-inset-1.5 data-[purpose=field]:-z-10 data-[purpose=field]:rounded-frame",
   // A pane fills its box, so its edge is all there is to draw on, over what it holds, in the box's own corners.
@@ -32,12 +32,6 @@ const HIGHLIGHT = [
   "data-[purpose=field]:data-[drag=over]:border data-[purpose=field]:data-[drag=over]:border-primary data-[purpose=field]:data-[drag=over]:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
   // Over a pane: a heavier edge, and a veil faint enough to read the pane through.
   "data-[purpose=pane]:data-[drag=over]:border-2 data-[purpose=pane]:data-[drag=over]:border-primary data-[purpose=pane]:data-[drag=over]:bg-primary/7",
-  // raymond: a dotted line in the bevel's shadow, as its focus rectangle is.
-  "raymond:data-[drag=ready]:border-dotted raymond:data-[drag=ready]:border-(--3d-shadow)",
-  // raymond over a field: a 2px frame in the highlight over the face dithered with its highlight, as the current page's button is latched.
-  "raymond:data-[drag=over]:border-2 raymond:data-[drag=over]:border-primary raymond:data-[purpose=field]:data-[drag=over]:bg-(--3d-highlight) raymond:data-[purpose=field]:data-[drag=over]:bg-[conic-gradient(var(--3d-face)_25%,transparent_0_50%,var(--3d-face)_0_75%,transparent_0)] raymond:data-[purpose=field]:data-[drag=over]:bg-size-[2px_2px]",
-  // raymond over a pane: the frame alone, since its flat face has no veil to show.
-  "raymond:data-[purpose=pane]:data-[drag=over]:bg-transparent",
 ].join(" ");
 
 interface FileDropState {
