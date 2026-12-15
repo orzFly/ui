@@ -314,6 +314,7 @@ function listCommands(sort: Sort, view: View): CommandRegistry<ListCommand> {
           value: { kind: "enum", values: ["newest", "oldest", "updated"] },
         },
       ],
+      foundByValue: true,
       summarize: ([to]) => `sort by ${to}`,
       compile: ([to]) =>
         to === sort ? null : { kind: "sort", sort: to as Sort },
@@ -326,6 +327,7 @@ function listCommands(sort: Sort, view: View): CommandRegistry<ListCommand> {
       args: [
         { name: "view", value: { kind: "enum", values: ["list", "board"] } },
       ],
+      foundByValue: true,
       summarize: ([to]) => `as a ${to}`,
       compile: ([to]) =>
         to === view ? null : { kind: "view", view: to as View },
@@ -348,6 +350,7 @@ const commands = createCommandRegistry<ListCommand>([
     name: "sort",
     detail: sortName[sort],
     args: [{ name: "order", value: { kind: "enum", values: ["newest", "oldest", "updated"] } }],
+    foundByValue: true,
     summarize: ([to]) => \`sort by \${to}\`,
     compile: ([to]) => (to === sort ? null : { kind: "sort", sort: to }),
     invalidReason: ([to]) => \`Already sorted by \${to}.\`,
@@ -945,9 +948,10 @@ export const JumpsOnly: Story = {
  * what it is set to now; `/so` and Tab or Enter writes `/sort ` in, and
  * Enter on a value, or on `/board`, runs it and empties the box. Tab only
  * ever writes in. `/sort newest` while the list is already newest first,
- * `/sort nope`, `/srot`: Enter says in the panel why nothing ran. Without
- * the slash, a word names its commands too: type `board` or `oldest`. A
- * command run is kept with the past queries, drawn as a command.
+ * `/sort nope`, `/srot`: Enter says in the panel why nothing ran. A word
+ * names its commands too, with the slash or without: `oldest` and `/old`
+ * offer `/sort oldest`. A command run is kept with the past queries, drawn
+ * as a command.
  */
 export const Commands: Story = {
   args: { commandsLabel: "Commands" },

@@ -141,6 +141,13 @@ describe("the header's box", () => {
     expect(options()).toContain("/theme draculaDracula theme");
   });
 
+  it("finds a command by a word after the slash too", async () => {
+    const { box } = await draw();
+    await type(box, "/drac");
+    expect(headings()).toContain("Commands");
+    expect(options()).toContain("/theme draculaDracula theme");
+  });
+
   it("runs a command, says so with an undo, and keeps it", async () => {
     const { box } = await draw();
     await type(box, "/dark");

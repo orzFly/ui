@@ -137,6 +137,43 @@ describe("createCommandRegistry", () => {
       ]),
     ).toThrow(/verbatim argument "text" cannot be multiple/);
   });
+
+  it("takes foundByValue only on a command with exactly one argument", () => {
+    const close = COMMANDS[0] as CommandDef<Compiled>;
+    expect(() =>
+      createCommandRegistry([{ ...close, foundByValue: true }]),
+    ).toThrow(
+      /slash command "close": foundByValue needs exactly one argument, not 0/,
+    );
+    expect(() =>
+      createCommandRegistry([
+        {
+          ...close,
+          args: [
+            { name: "a", value: { kind: "free" } },
+            { name: "b", value: { kind: "free" } },
+          ],
+          foundByValue: true,
+        },
+      ]),
+    ).toThrow(/"close": foundByValue needs exactly one argument, not 2/);
+    // One argument, optional or not, is the line's value.
+    expect(() =>
+      createCommandRegistry([
+        {
+          ...close,
+          args: [
+            {
+              name: "how",
+              value: { kind: "enum", values: ["force"] },
+              optional: true,
+            },
+          ],
+          foundByValue: true,
+        },
+      ]),
+    ).not.toThrow();
+  });
 });
 
 describe("slugifyCommandName", () => {

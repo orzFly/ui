@@ -145,7 +145,7 @@ const TAG_COMPLETION = `import { completionWith } from "@orz/ui-codemirror/exten
 <MarkdownEditor extensions={completionWith([])} />`;
 
 const SLASH_COMMANDS = `const registry = createCommandRegistry<Command>([
-  /* close, label, assign, move… */
+  /* close, label (foundByValue: true), assign, move… */
   {
     name: "me",
     detail: "say what you are doing",
@@ -808,6 +808,7 @@ const registry = createCommandRegistry<DemoCommand>([
     args: [
       { name: "label", value: { kind: "named", source: "label" }, rest: true },
     ],
+    foundByValue: true,
     summarize: ([name]) => `label ${name}`,
     compile: ([name]) => ({ type: "label", name: String(name) }),
   },
@@ -899,7 +900,8 @@ const SLASH_DRAFT = [
  * of the line unquoted. `/me` takes it `verbatim`, so its text keeps the
  * quotes it opens with. `argumentOption` draws each argument row as the
  * value is drawn elsewhere: a status as its badge, a label as its chip, a
- * person with their avatar.
+ * person with their avatar. `/label` is `foundByValue`, so `/bug` offers
+ * `/label bug`, its value drawn by `argumentOption` after the command.
  */
 export const SlashCommands: Story = {
   args: { initialValue: SLASH_DRAFT, extensions: commands },

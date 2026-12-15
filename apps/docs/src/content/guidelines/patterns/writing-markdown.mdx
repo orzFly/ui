@@ -81,7 +81,8 @@ rather than over the name. A row that names a task
 draws the task's status icon where the type icon stands and keeps its reference as code, with the
 status at the row's end on the title's line. A slash command's arguments are such rows too: `commandCompletionSource`'s
 `argumentOption` hands each one over with the value it offers, for the app to draw as it draws
-that value elsewhere. Values keep the order the app gives them: statuses in the order work moves
+that value elsewhere, and so is the value of a whole line a word after the slash finds, drawn after
+its command. Values keep the order the app gives them: statuses in the order work moves
 through them, not alphabetically.
 
 ## Slash commands
@@ -89,6 +90,11 @@ through them, not alphabetically.
 A line that spells a command (`/close`, `/label bug`) is taken out of the text and done when the
 text is sent. Name what the commands will do on the send button, from `summarizeCommands`, so the
 author reads what will happen before it does; the editor only marks which lines are commands.
+
+A word after the slash finds whole lines too: `/urg` offers `/label urgent`, below the commands
+whose names it matches. Mark a command `foundByValue` where its value names what the command does
+(a label, a theme, a person); leave it off where the value only qualifies the command
+(`/hide-all force`), which a word should not reach.
 
 A line that reads as a command but will not be done, a label that does not exist or a quote left
 open, is an error the author has to fix before sending, and it waits until they stop typing:

@@ -629,8 +629,14 @@ export function QueryBox<R, C = never>({
   const commandRows: BoxRow<R, C>[] = [];
   if (commands !== undefined) {
     // Two lines that say they do the same (`/touch`, `/sizes touch`) are
-    // one offer, the first and shortest.
+    // one offer, the first and shortest. After the slash, the first is the
+    // name row above, which leaves a whole command written.
     const said = new Set<string>();
+    for (const row of completions.flatMap((result) => result.rows)) {
+      if (row.icon !== "command") continue;
+      const line = recognizeCommandLine(row.apply.value, commands, providers);
+      if (line?.compiled != null) said.add(line.command.summarize(line.args));
+    }
     for (const found of wordCommands) {
       if (commandRows.length === WORD_COMMANDS) break;
       const line = recognizeCommandLine(found.line, commands, providers);

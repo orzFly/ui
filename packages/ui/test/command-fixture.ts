@@ -12,14 +12,16 @@ export type LookCommand =
 
 /**
  * A page's look as commands: two that take an argument, a named one and an
- * enum, and two that take none. `/theme current` compiles to nothing, as a
- * command that would change nothing does.
+ * enum, both found by a value, a third that takes free text, and two that
+ * take none. `/theme current` compiles to nothing, as a command that would
+ * change nothing does.
  */
 export const LOOK_COMMANDS: readonly CommandDef<LookCommand>[] = [
   {
     name: "theme",
     detail: "Current",
     args: [{ name: "theme", value: { kind: "named", source: "theme" } }],
+    foundByValue: true,
     summarize: ([theme]) => `theme ${theme}`,
     compile: ([theme]) =>
       theme === "current" ? null : { kind: "theme", theme: String(theme) },
@@ -34,6 +36,7 @@ export const LOOK_COMMANDS: readonly CommandDef<LookCommand>[] = [
         value: { kind: "enum", values: ["auto", "light", "dark"] },
       },
     ],
+    foundByValue: true,
     summarize: ([mode]) => `mode ${mode}`,
     compile: ([mode]) => ({ kind: "mode", mode: String(mode) }),
   },

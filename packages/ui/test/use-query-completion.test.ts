@@ -332,9 +332,32 @@ describe("useQueryCompletion · commands", () => {
       "/dark",
       "/mode dark",
     ]);
+    // After the slash, the names are the command rows' to offer.
     expect(
-      mountCommands({ value: "/dark", providers: {} }).result.current
+      mountCommands({
+        value: "/dark",
+        providers: {},
+      }).result.current.wordCommands.map((c) => c.line),
+    ).toEqual(["/mode dark"]);
+  });
+
+  it("finds the commands the word after the slash names by a value", () => {
+    const { result } = mountCommands({
+      value: "/drac",
+      providers: LOOK_PROVIDERS,
+    });
+    expect(result.current.wordCommands.map((c) => c.line)).toEqual([
+      "/theme dracula",
+    ]);
+    expect(result.current.wordCommands[0]?.found).not.toBe("name");
+    expect(
+      mountCommands({ value: "/", providers: LOOK_PROVIDERS }).result.current
         .wordCommands,
+    ).toEqual([]);
+    // An argument is being typed: the line has its command already.
+    expect(
+      mountCommands({ value: "/theme dr", providers: LOOK_PROVIDERS }).result
+        .current.wordCommands,
     ).toEqual([]);
   });
 

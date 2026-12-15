@@ -563,6 +563,19 @@ describe("command slots", () => {
     expect(slotAt("/cl")).toMatchObject({ kind: "command", typed: "cl" });
   });
 
+  it("is any word after the slash that holds no space, as typed", () => {
+    for (const typed of ["URG", "area:w", "紧急"]) {
+      expect(slotAt(`/${typed}`)).toEqual({
+        kind: "command",
+        from: 0,
+        to: typed.length + 1,
+        typed,
+      });
+    }
+    expect(slotAt("/label x")).toMatchObject({ kind: "argument", typed: "x" });
+    expect(slotAt("/ x")).toBeNull();
+  });
+
   it("is nothing for a command without arguments or an unknown one", () => {
     expect(slotAt("/close ")).toBeNull();
     expect(slotAt("/clsoe ")).toBeNull();
@@ -775,6 +788,7 @@ const SITE = createCommandRegistry<string>([
     name: "theme",
     detail: "Dracula",
     args: [{ name: "theme", value: { kind: "named", source: "theme" } }],
+    foundByValue: true,
     summarize: () => "",
     compile: ([theme]) => `theme ${theme}`,
   },
@@ -787,6 +801,7 @@ const SITE = createCommandRegistry<string>([
         value: { kind: "enum", values: ["auto", "light", "dark"] },
       },
     ],
+    foundByValue: true,
     summarize: () => "",
     compile: ([mode]) => `mode ${mode}`,
   },
@@ -799,6 +814,7 @@ const SITE = createCommandRegistry<string>([
         value: { kind: "enum", values: ["auto", "pointer", "touch"] },
       },
     ],
+    foundByValue: true,
     summarize: () => "",
     compile: ([sizes]) => `sizes ${sizes}`,
   },
@@ -837,6 +853,42 @@ const THEMES: ValueProviders = {
     ],
   },
   notes: { search: async () => [{ value: "touching words" }] },
+};
+
+/** A tracker's labels, for a `/label` that a value finds. */
+const LABEL_VALUES = [
+  "bug",
+  "area:web",
+  "area:cli",
+  "kind:bug",
+  "needs-brainstorm",
+  "urgent",
+  "紧急修复",
+  "急",
+];
+
+const labelCommand = (foundByValue: boolean) =>
+  createCommandRegistry<string>([
+    {
+      name: "label",
+      detail: "add a label",
+      args: [
+        {
+          name: "label",
+          value: { kind: "named", source: "label" },
+          rest: true,
+        },
+      ],
+      foundByValue,
+      summarize: () => "",
+      compile: ([name]) => `label ${name}`,
+    },
+  ]);
+
+const LABELS = labelCommand(true);
+
+const LABEL_PROVIDERS: ValueProviders = {
+  label: { options: LABEL_VALUES.map((value) => ({ value })) },
 };
 
 describe("command rows", () => {
@@ -899,6 +951,20 @@ describe("command rows", () => {
 
   it("offers nothing past the command word", () => {
     expect(rows("/theme ")).toEqual({ matched: false, rows: [] });
+  });
+
+  it("offers no name for a word no name could start with", () => {
+    const line = "/LAB";
+    expect(
+      commandRows(LABELS, line, commandCompletionSlot(LABELS, line)),
+    ).toEqual({ matched: false, rows: [] });
+  });
+
+  it("replaces the rest of the word past the caret", () => {
+    const line = "/label x";
+    const slot = commandCompletionSlot(LABELS, line.slice(0, 3));
+    const [label] = commandRows(LABELS, line, slot).rows;
+    expect(label?.apply).toEqual({ value: "/label x", caret: 7 });
   });
 });
 
@@ -1019,5 +1085,86 @@ describe("commands for a word", () => {
   it("finds nothing for nothing", () => {
     expect(lines("")).toEqual([]);
     expect(lines("xyzzy")).toEqual([]);
+  });
+
+  it("says which band found each, and where in the value", () => {
+    const found = (word: string) =>
+      commandsForWord(SITE, word, THEMES).map(({ found, match }) => ({
+        found,
+        match,
+      }));
+    expect(found("dar")).toEqual([
+      { found: "name", match: undefined },
+      { found: "value", match: { from: 0, to: 3 } },
+    ]);
+    expect(found("tess")).toEqual([{ found: "hint", match: undefined }]);
+    // A later word of the value, before the hint is looked at.
+    expect(found("nigh")).toEqual([
+      { found: "word", match: { from: 6, to: 10 } },
+    ]);
+  });
+});
+
+describe("commands for a word, by a value", () => {
+  const found = (word: string, registry = LABELS) =>
+    commandsForWord(registry, word, LABEL_PROVIDERS).map(
+      ({ line, found, match }) => ({ line, found, match }),
+    );
+
+  it("finds a value by a later word of it", () => {
+    expect(found("web")).toEqual([
+      {
+        line: "/label area:web",
+        found: "word",
+        match: { from: 5, to: 8 },
+      },
+    ]);
+    expect(found("bra")).toEqual([
+      {
+        line: "/label needs-brainstorm",
+        found: "word",
+        match: { from: 6, to: 9 },
+      },
+    ]);
+  });
+
+  it("puts the values the word begins first, each band in the values' order", () => {
+    expect(found("bug").map(({ line, found }) => [line, found])).toEqual([
+      ["/label bug", "value"],
+      ["/label kind:bug", "word"],
+    ]);
+    expect(found("are").map(({ line }) => line)).toEqual([
+      "/label area:web",
+      "/label area:cli",
+    ]);
+  });
+
+  it("matches across the value's punctuation, whatever the case", () => {
+    expect(found("area:w")).toEqual([
+      {
+        line: "/label area:web",
+        found: "value",
+        match: { from: 0, to: 6 },
+      },
+    ]);
+    expect(found("URG")).toEqual([
+      { line: "/label urgent", found: "value", match: { from: 0, to: 3 } },
+    ]);
+  });
+
+  it("weighs a Han character as two, so two of them are a word", () => {
+    expect(found("紧急")).toEqual([
+      { line: "/label 紧急修复", found: "value", match: { from: 0, to: 2 } },
+    ]);
+    // One weighs two: only a value it is whole.
+    expect(found("紧")).toEqual([]);
+    expect(found("急")).toEqual([
+      { line: "/label 急", found: "value", match: { from: 0, to: 1 } },
+    ]);
+    expect(found("ur")).toEqual([]);
+  });
+
+  it("finds no value of a command that is not foundByValue", () => {
+    expect(found("bug", labelCommand(false))).toEqual([]);
   });
 });

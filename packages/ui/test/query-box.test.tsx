@@ -1960,6 +1960,61 @@ describe("QueryBox · commands", () => {
     );
   });
 
+  it("offers the commands the word after the slash finds by a value, below the names", () => {
+    const onCommand = vi.fn();
+    const box = mountCommands({ onCommand });
+    box.type("/dar");
+    expect(box.options().map((o) => o.textContent)).toEqual([
+      "/dark" + "Dark mode",
+      "/mode darkmode dark",
+    ]);
+    box.type("/drac");
+    const group = box.container.querySelector('[role="group"]');
+    expect(
+      group?.querySelector("[data-slot=query-group-heading]")?.textContent,
+    ).toBe("Commands");
+    const row = group?.querySelector('[role="option"]') as HTMLElement;
+    expect(row.textContent).toBe("/theme draculatheme dracula");
+    fireEvent.click(row);
+    expect(onCommand).toHaveBeenCalledWith(
+      { kind: "theme", theme: "dracula" },
+      "/theme dracula",
+    );
+    expect(box.input.value).toBe("");
+  });
+
+  it("offers no line after the slash that does what a name above it does", () => {
+    const registry = createCommandRegistry<LookCommand>(
+      LOOK.commands.map((c) =>
+        c.name === "dark" ? { ...c, summarize: () => "mode dark" } : c,
+      ),
+    );
+    function Box() {
+      const [value, setValue] = useState("");
+      return (
+        <QueryBox<Past, LookCommand>
+          schema={todouSchema}
+          providers={LOOK_PROVIDERS}
+          value={value}
+          onValueChange={setValue}
+          onSubmit={() => {}}
+          commands={registry}
+          inputProps={{ "aria-label": "Search" }}
+        />
+      );
+    }
+    const utils = render(<Box />);
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "/dar" } });
+    // `/mode dark` says it does what `/dark` does: only the name is offered.
+    expect(
+      [...utils.container.querySelectorAll('[role="option"]')].map(
+        (o) => o.textContent,
+      ),
+    ).toEqual(["/dark" + "Dark mode"]);
+  });
+
   it("writes a command a word names into the box on Tab", () => {
     const onCommand = vi.fn();
     const box = mountCommands({ onCommand });

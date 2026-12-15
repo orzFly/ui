@@ -462,3 +462,163 @@ describe("the package's own rows", () => {
     );
   });
 });
+
+describe("whole command lines", () => {
+  const registry = createCommandRegistry([
+    {
+      name: "close",
+      detail: "close it",
+      args: [],
+      summarize: () => "close",
+      compile: () => "close",
+    },
+    {
+      name: "label",
+      detail: "add a label",
+      args: [
+        {
+          name: "label",
+          value: { kind: "named", source: "label" },
+          rest: true,
+        },
+      ],
+      foundByValue: true,
+      summarize: () => "label",
+      compile: () => "label",
+    },
+    {
+      name: "assign",
+      detail: "assign someone",
+      args: [{ name: "login", value: { kind: "named", source: "member" } }],
+      foundByValue: true,
+      summarize: () => "assign",
+      compile: () => "assign",
+    },
+  ]);
+  const providers: ValueProviders = {
+    label: { options: [{ value: "bug" }, { value: "closed" }] },
+    member: { options: [{ value: "alice", hint: "Maintainer" }] },
+  };
+  const faces = new WeakMap<Completion, string>();
+  const people = new WeakMap<Completion, string>();
+  const face = reactOption(20, "cm-completionFace", (completion) => {
+    const value = faces.get(completion);
+    return value === undefined ? null : <b data-face>{value}</b>;
+  });
+  const avatar = reactOption(20, "cm-completionAvatar", (completion) => {
+    const login = people.get(completion);
+    return login === undefined ? null : <b data-avatar>{login[0]}</b>;
+  });
+
+  /** A panel whose app draws a label as a chip and a person's avatar, or draws nothing. */
+  function mountLines(drawn: boolean) {
+    return render(
+      <MarkdownEditor
+        ariaLabel="Body"
+        extensions={completionWith(
+          [
+            commandCompletionSource(
+              () => registry,
+              () => providers,
+              drawn
+                ? {
+                    argumentOption: (completion, { option, spec }) => {
+                      if (spec.kind !== "named") return completion;
+                      if (spec.source === "label") {
+                        faces.set(completion, option.value);
+                      } else {
+                        people.set(completion, option.value);
+                      }
+                      return completion;
+                    },
+                  }
+                : {},
+            ),
+          ],
+          {
+            optionClass: (c) =>
+              faces.has(c)
+                ? completionRowClass.face
+                : people.has(c)
+                  ? completionRowClass.drawn
+                  : "",
+            addToOptions: [face, avatar],
+          },
+        )}
+      />,
+    );
+  }
+
+  async function rowsFor(root: HTMLElement, typed: string, count: number) {
+    act(() => cmType(root, typed));
+    await waitFor(() =>
+      expect(root.querySelectorAll(".cm-tooltip-autocomplete li")).toHaveLength(
+        count,
+      ),
+    );
+    return [
+      ...root.querySelectorAll<HTMLElement>(".cm-tooltip-autocomplete li"),
+    ];
+  }
+
+  const part = (row: Element | undefined, selector: string) => {
+    const found = row?.querySelector(selector);
+    if (!found) throw new Error(`no ${selector}`);
+    return found;
+  };
+
+  it("leads a whole line with its command, so it reads as it will be written", async () => {
+    const { container } = mountLines(true);
+    const [name, line] = await rowsFor(container, "/clo", 2);
+    expect(line?.classList.contains("cm-completion-line")).toBe(true);
+    const first = line?.firstElementChild;
+    expect(first?.className).toBe("cm-completionCommand");
+    expect(first?.textContent).toBe("/label");
+    expect(line?.textContent?.startsWith("/label")).toBe(true);
+    // A command's name is no line, and draws no command before itself.
+    expect(name?.classList.contains("cm-completion-line")).toBe(false);
+    expect(name?.querySelector(".cm-completionCommand")).toBeNull();
+  });
+
+  it("stands the chip after the command, in the value's place", async () => {
+    const { container } = mountLines(true);
+    const [line] = await rowsFor(container, "/bug", 1);
+    expect(getComputedStyle(part(line, ".cm-completionLabel")).display).toBe(
+      "none",
+    );
+    // Unset is 0, which happy-dom reports as an empty string.
+    const order = (selector: string) =>
+      Number(getComputedStyle(part(line, selector)).order || 0);
+    expect(
+      [".cm-completionIcon", ".cm-completionCommand", ".cm-completionFace"].map(
+        order,
+      ),
+    ).toEqual([-2, -1, 0]);
+  });
+
+  it("stands a drawn part after the command at its own width, the icon column kept", async () => {
+    const { container } = mountLines(true);
+    const [line] = await rowsFor(container, "/ali", 1);
+    expect(line?.classList.contains("cm-completion-drawn")).toBe(true);
+    expect(getComputedStyle(part(line, ".cm-completionIcon")).display).not.toBe(
+      "none",
+    );
+    expect(getComputedStyle(part(line, ".cm-completionAvatar")).width).not.toBe(
+      "14px",
+    );
+  });
+
+  it("shows the value as code where the app draws nothing, the command set as a name is", async () => {
+    const { container } = mountLines(false);
+    const [name, line] = await rowsFor(container, "/clo", 2);
+    expect(part(line, ".cm-completionLabel").textContent).toBe("closed");
+    expect(
+      getComputedStyle(part(line, ".cm-completionLabel")).display,
+    ).not.toBe("none");
+    for (const property of ["fontFamily", "fontSize", "lineHeight"] as const) {
+      expect(
+        getComputedStyle(part(line, ".cm-completionCommand"))[property],
+      ).toBe(getComputedStyle(part(name, ".cm-completionLabel"))[property]);
+    }
+  });
+});

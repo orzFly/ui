@@ -542,3 +542,125 @@ describe("the slash panel's arguments", () => {
     expect(requests[1]?.signal.aborted).toBe(false);
   });
 });
+
+const LINE_LABELS = ["bug", "good first issue", "urgent", "closed", "x"];
+
+/** Close, and a label a word after the slash finds by its value. */
+function lineEditor(labels: readonly string[] = LINE_LABELS) {
+  const registry = createCommandRegistry([
+    {
+      name: "close",
+      detail: "→ Done",
+      args: [],
+      summarize: () => "close",
+      compile: () => ({ type: "close" }),
+    },
+    {
+      name: "label",
+      detail: "add a label",
+      args: [
+        {
+          name: "label",
+          value: { kind: "named", source: "label" },
+          rest: true,
+        },
+      ],
+      foundByValue: true,
+      summarize: () => "label",
+      compile: ([name]) => ({ type: "label", name: String(name) }),
+    },
+  ]);
+  const providers: ValueProviders = {
+    label: { options: labels.map((value) => ({ value })) },
+  };
+  return render(
+    <MarkdownEditor
+      ariaLabel="Body"
+      extensions={completionWith([
+        commandCompletionSource(
+          () => registry,
+          () => providers,
+        ),
+      ])}
+    />,
+  );
+}
+
+describe("the slash panel's whole lines", () => {
+  it("writes the line a value finds, and its newline, on Enter", async () => {
+    const view = lineEditor();
+    await panelFor(view.container, "/bug");
+    expect(labels(view.container)[0]).toBe("/label bug");
+    cmPressKey(view.container, "Enter");
+    const doc = cmGetValue(view.container);
+    expect(doc).toBe("/label bug\n");
+    expect(cmView(view.container).state.selection.main.head).toBe(doc.length);
+    await waitFor(() =>
+      expect(completionStatus(cmView(view.container).state)).toBeNull(),
+    );
+  });
+
+  it("ranks the names first, as CodeMirror matches them", async () => {
+    const view = lineEditor();
+    await panelFor(view.container, "/clo");
+    expect(labels(view.container)).toEqual(["/close", "/label closed"]);
+  });
+
+  it("keeps a line whose value is the one character typed", async () => {
+    // CodeMirror takes a two-character pattern only at word starts, which a
+    // value after the command's space is.
+    const view = lineEditor();
+    await panelFor(view.container, "/x");
+    expect(labels(view.container)).toContain("/label x");
+  });
+
+  it("marks only what the word matched in the value", async () => {
+    const view = lineEditor();
+    await panelFor(view.container, "/fir");
+    expect(labels(view.container)).toContain("/label good first issue");
+    const matched = [
+      ...view.container.querySelectorAll(".cm-completionMatchedText"),
+    ].map((span) => span.textContent);
+    expect(matched).toEqual(["fir"]);
+  });
+
+  it("opens on a word an input method commits", async () => {
+    const view = lineEditor([...LINE_LABELS, "紧急修复"]);
+    await panelFor(view.container, "/");
+    const editor = cmView(view.container);
+    act(() =>
+      editor.dispatch({
+        changes: { from: 1, insert: "紧急" },
+        selection: { anchor: 3 },
+        userEvent: "input.type.compose",
+      }),
+    );
+    await waitFor(() =>
+      expect(labels(view.container)).toContain("/label 紧急修复"),
+    );
+  });
+
+  it("replaces the whole word the cursor is in", async () => {
+    const view = lineEditor();
+    const editor = cmView(view.container);
+    act(() =>
+      editor.dispatch({
+        changes: { from: 0, insert: "/urent" },
+        selection: { anchor: 3 },
+      }),
+    );
+    act(() => cmInput(view.container, "g"));
+    await active(view.container);
+    expect(labels(view.container)).toContain("/label urgent");
+    cmPressKey(view.container, "Enter");
+    expect(cmGetValue(view.container)).toBe("/label urgent\n");
+  });
+
+  it("loses a line matched past its 200th character, as CodeMirror's filter reads no further", async () => {
+    const long = `${"long-".repeat(45)}tail`;
+    const view = lineEditor([long, "tailwind"]);
+    await panelFor(view.container, "/tail");
+    // The value the word begins is offered, so the panel is open.
+    expect(labels(view.container)).toEqual(["/label tailwind"]);
+  });
+});

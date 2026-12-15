@@ -24,6 +24,7 @@ import {
   type CompletionSlot,
   commandCompletionSlot,
   commandLinesOf,
+  commandsForWord,
   filterOptions,
   mergeOptions,
   providerOf,
@@ -33,7 +34,9 @@ import {
   type ValueProviders,
   type ValueSpec,
   type ValueVerdict,
+  type WordCommand,
 } from "@orz/query";
+import { commandLineRows } from "../lib/command-lines.ts";
 import { inCodeContext } from "./code-context.ts";
 
 /**
@@ -41,7 +44,9 @@ import { inCodeContext } from "./code-context.ts";
  * a highlight so a recognized command line is visibly different from prose.
  * Neither decides anything — `@orz/query`'s command parser is the single
  * verdict on what a line means, and it runs again at submit time on the
- * same text.
+ * same text. A word after the slash finds a command by its name, and the
+ * whole line of a command marked `foundByValue` by its value (`/urg` →
+ * `/label urgent`), as `commandsForWord` finds it.
  *
  * The registry and the value providers are usually built from data that
  * loads asynchronously, so they come in through getters: rebuilding the
@@ -69,11 +74,13 @@ export type CommandArgument = {
 export type CommandCompletionOptions = {
   /**
    * Called once for each argument row, after its label, detail, boost and
-   * apply are set, so an app can draw the value as it does elsewhere (a
-   * status as its pill, a person with their avatar). Return the row itself,
-   * after recording it for `completionWith`'s `optionClass` and
-   * `addToOptions` to read, or a new row that keeps its `label` and `apply`.
-   * Never called for a command's name or for the row that ends a command.
+   * apply are set, and once for the value of each whole line a word after
+   * the slash finds (`/urg` → `/label urgent`), so an app can draw the value
+   * as it does elsewhere (a status as its pill, a person with their avatar);
+   * a whole line's stands after its command. Return the row itself, after
+   * recording it for `completionWith`'s `optionClass` and `addToOptions` to
+   * read, or a new row that keeps its `label` and `apply`. Never called for
+   * a command's name or for the row that ends a command.
    */
   argumentOption?: (
     completion: Completion,
@@ -93,25 +100,131 @@ function lineBefore(context: CompletionContext): {
   };
 }
 
+/** The end of the word `pos` stands in or at the end of, on its line. */
+function wordEnd(view: EditorView, pos: number): number {
+  const line = view.state.doc.lineAt(pos);
+  return (
+    pos + (/^\S*/.exec(line.text.slice(pos - line.from))?.[0] ?? "").length
+  );
+}
+
+/** What a word after the slash can still be the start of a name with. */
+const COMMAND_WORD = /^[a-z0-9-]*$/;
+
 function firstLevelOption<T>(command: CommandDef<T>): Completion {
   return {
     label: `/${command.name}`,
     detail: command.detail,
     type: "command",
     apply: (view, _completion, from, to) => {
+      // The whole word goes, not only what is before the cursor: picked with
+      // the cursor inside `/bloc|ed`, the `ed` would be pushed down onto the
+      // next line.
+      const end = wordEnd(view, to);
       // A trailing space for the argument, then straight into the second
       // level — picking `/label` without a label is never the whole intent.
       // A command that takes no argument cannot be followed by anything on
       // this line, so the newline is completed along with it and the cursor
       // lands where the prose starts.
       const takesNone = command.args.length === 0;
-      const insert = takesNone ? `/${command.name}\n` : `/${command.name} `;
+      const spaced = /^[ \t]/.test(view.state.sliceDoc(end, end + 1));
+      const insert = takesNone
+        ? `/${command.name}\n`
+        : spaced
+          ? `/${command.name}`
+          : `/${command.name} `;
       view.dispatch({
-        changes: { from, to, insert },
-        selection: { anchor: from + insert.length },
+        changes: { from, to: end, insert },
+        selection: { anchor: from + insert.length + (spaced ? 1 : 0) },
       });
       if (!takesNone) startCompletion(view);
     },
+  };
+}
+
+/**
+ * A whole line a word after the slash finds (`/urg` → `/label urgent`): its
+ * label is the line, so CodeMirror's own filter keeps it, and its value is
+ * what it shows, drawn by `argumentOption` after the command that
+ * `completionWith` sets before it. Taking it writes the line and its
+ * newline over the word, as a command that takes no argument does.
+ */
+function wholeLine<T>(
+  found: WordCommand<T>,
+  option: ValueOption,
+  spec: ValueSpec,
+  boost: number | undefined,
+  argumentOption: CommandCompletionOptions["argumentOption"],
+): Completion {
+  const row: Completion = {
+    label: found.line,
+    displayLabel: option.value,
+    ...(option.hint === undefined ? {} : { detail: option.hint }),
+    type: "command",
+    ...(boost === undefined ? {} : { boost }),
+    apply: (view, _completion, from, to) => {
+      const insert = `${found.line}\n`;
+      view.dispatch({
+        changes: { from, to: wordEnd(view, to), insert },
+        selection: { anchor: from + insert.length },
+      });
+    },
+  };
+  const drawn =
+    argumentOption === undefined
+      ? row
+      : argumentOption(row, {
+          option,
+          command: found.command.name,
+          index: 0,
+          spec,
+        });
+  commandLineRows.set(drawn, `/${found.command.name}`);
+  return drawn;
+}
+
+/**
+ * The first level: the commands whose names the word could start, which
+ * CodeMirror filters and ranks as it does any row, then the whole lines the
+ * word finds by a value, in the order `commandsForWord` gives. A word no
+ * name could start (`/URG`, `/area:w`, `/紧急`) offers the whole lines alone,
+ * unfiltered.
+ */
+function firstLevelResult<T>(
+  registry: CommandRegistry<T>,
+  typed: string,
+  lineFrom: number,
+  providers: ValueProviders | undefined,
+  argumentOption: CommandCompletionOptions["argumentOption"],
+): CompletionResult | null {
+  const named = COMMAND_WORD.test(typed);
+  const found = commandsForWord(registry, typed, providers).filter(
+    (f) => f.found === "value" || f.found === "word",
+  );
+  if (!named && found.length === 0) return null;
+  const matches = new Map<Completion, readonly number[]>();
+  const lines: Completion[] = [];
+  for (const [i, f] of found.entries()) {
+    const [arg] = f.command.args;
+    if (f.option === undefined || arg === undefined) continue;
+    // CodeMirror ranks a row by its match score plus its boost, and the
+    // score never falls below -2100 less the label's length, so a step of
+    // 100000 puts every line after every name, in the order given.
+    // CodeMirror's documentation keeps boost within -99 to 99, but its code
+    // sets no bound, and steps its own sections 100000 apart.
+    const boost = named ? -100000 * (i + 1) : undefined;
+    const row = wholeLine(f, f.option, arg.value, boost, argumentOption);
+    if (f.match !== undefined) matches.set(row, [f.match.from, f.match.to]);
+    lines.push(row);
+  }
+  return {
+    from: lineFrom,
+    options: named
+      ? [...registry.commands.map(firstLevelOption), ...lines]
+      : lines,
+    // What the word matched in a line's value, which is what the row shows.
+    getMatch: (option) => matches.get(option) ?? [],
+    ...(named ? {} : { filter: false }),
   };
 }
 
@@ -219,6 +332,13 @@ function argumentResult(
   };
 }
 
+/**
+ * The slash panel: the commands a word after the slash names, then the
+ * values of the argument the cursor is in. A whole line a word finds by its
+ * value shows its command before the value only inside `completionWith`,
+ * which draws it; under an `autocompletion` of an app's own, the row is its
+ * value alone.
+ */
 export function commandCompletionSource<T>(
   getRegistry: () => CommandRegistry<T> | null,
   getProviders?: () => ValueProviders | null,
@@ -234,15 +354,19 @@ export function commandCompletionSource<T>(
     if (inCodeContext(syntaxTree(context.state), context.pos)) return null;
 
     const slot = commandCompletionSlot(registry, line.text);
+    const providers = getProviders?.() ?? undefined;
     if (slot?.kind === "command") {
-      return {
-        from: line.from,
-        options: registry.commands.map(firstLevelOption),
-      };
+      return firstLevelResult(
+        registry,
+        slot.typed,
+        line.from,
+        providers,
+        argumentOption,
+      );
     }
     if (slot?.kind !== "argument") return null;
 
-    const provider = providerOf(slot.spec, getProviders?.() ?? undefined);
+    const provider = providerOf(slot.spec, providers);
     const values = slotValues(slot, provider);
     if (values !== "fetch")
       return argumentResult(slot, line, argumentOption, values);

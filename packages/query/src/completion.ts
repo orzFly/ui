@@ -282,13 +282,16 @@ export function queryCompletionSlot(
   return { kind: "key", from: caret, to: caret, typed: "", negated: false };
 }
 
-const FIRST_LEVEL = /^\/([a-z0-9-]*)$/;
+const FIRST_LEVEL = /^\/(\S*)$/;
 const ARGUMENT_LEVEL = /^\/([a-z0-9-]+)[ \t]/;
+/** A word that could still be the start of a command's name. */
+const COMMAND_WORD = /^[a-z0-9-]*$/;
 
 /**
- * The slot at the end of `lineBeforeCaret`: the command word itself, or the
- * argument the caret is in. Null where the line cannot be a command, past
- * the last argument, and for a command that takes none.
+ * The slot at the end of `lineBeforeCaret`: the word after the slash, any
+ * that holds no space, as typed, or the argument the caret is in. Null where
+ * the line cannot be a command, past the last argument, and for a command
+ * that takes none.
  */
 export function commandCompletionSlot<T>(
   registry: CommandRegistry<T>,
@@ -571,18 +574,18 @@ export function valueRows(
  * are is all it can mean; past it, only the names it begins are offered. A
  * row's text names the arguments to come (`/theme <theme>`, an optional one
  * in brackets), and taking it writes the name, with a space after it when
- * an argument follows, so the argument can just be typed.
+ * an argument follows, so the argument can just be typed. Only a word made
+ * of the characters a name is made of offers names.
  */
 export function commandRows<T>(
   registry: CommandRegistry<T>,
   line: string,
   slot: CompletionSlot | null,
 ): SourceResult<CompletionRow> {
-  if (slot?.kind !== "command") return EMPTY;
-  const typed = slot.typed.toLowerCase();
-  // The rest of the name past the caret is replaced too, not left behind.
-  const to =
-    slot.to + (/^[a-z0-9-]*/.exec(line.slice(slot.to))?.[0] ?? "").length;
+  if (slot?.kind !== "command" || !COMMAND_WORD.test(slot.typed)) return EMPTY;
+  const typed = slot.typed;
+  // The rest of the word past the caret is replaced too, not left behind.
+  const to = slot.to + (/^\S*/.exec(line.slice(slot.to))?.[0] ?? "").length;
   const rows = registry.commands
     .filter((command) => command.name.startsWith(typed))
     .map((command): CompletionRow => {
@@ -644,20 +647,70 @@ export type WordCommand<T> = {
   command: CommandDef<T>;
   /** The argument's value the word named, as its provider gave it. */
   option?: ValueOption;
+  /**
+   * How the word found it: the command's name, the value's start, the
+   * start of a later word of the value, or the value's hint.
+   */
+  found: "name" | "value" | "word" | "hint";
+  /** For `value` and `word`: the part of `option.value` the word matched. */
+  match?: { from: number; to: number };
 };
 
-/** Shorter words name a value only by being it: `vs`, never `da`. */
+/**
+ * Lighter words name a value only by being it: `vs` and `急`, never `da`.
+ * Compared with a word's weight (`wordWeight`), not its length.
+ */
 const WORD_COMMAND_MIN = 3;
 
+const WIDE_LETTER =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
+
 /**
- * The commands a word names, each as the line that runs it, for a box that
- * finds them without the slash being typed: a command that needs no argument
- * whose name the word begins (`dar` → `/dark`), then a command whose one
- * argument has a value the word begins (`drac` → `/theme dracula`), then one
- * whose value's hint it begins or begins a word of (`nigh` →
- * `/theme tokyo-night`, hinted Tokyo Night); each band in the
- * registry's order. A word under three characters counts only where it is a
- * name or a value whole.
+ * A Han, kana or Hangul character weighs two, any other one: one of those
+ * says as much as a few letters do, so two of them (`紧急`) are a word.
+ */
+function wordWeight(word: string): number {
+  let weight = 0;
+  for (const character of word) weight += WIDE_LETTER.test(character) ? 2 : 1;
+  return weight;
+}
+
+/** A value's words, as a hint's are split: `area:web` is `area`, `web`. */
+const VALUE_WORD = /[\p{L}\p{N}]+/gu;
+
+/** Where `word` (already lowercased) begins `value` or a later word of it. */
+function valueMatch(
+  value: string,
+  lower: string,
+): { found: "value" | "word"; from: number; to: number } | null {
+  if (wordWeight(lower) < WORD_COMMAND_MIN) {
+    return value.toLowerCase() === lower
+      ? { found: "value", from: 0, to: value.length }
+      : null;
+  }
+  const n = lower.length;
+  const at = (from: number) =>
+    value.slice(from, from + n).toLowerCase() === lower;
+  if (at(0)) return { found: "value", from: 0, to: n };
+  for (const { index } of value.matchAll(VALUE_WORD)) {
+    if (index > 0 && at(index)) {
+      return { found: "word", from: index, to: index + n };
+    }
+  }
+  return null;
+}
+
+/**
+ * The commands a word names, each as the line that runs it: a command that
+ * needs no argument whose name the word begins (`dar` → `/dark`); then, for
+ * a command that is `foundByValue`, a value the word begins (`drac` →
+ * `/theme dracula`), a value a later word of which it begins (`web` →
+ * `/label area:web`, its words split as a hint's are), and a value whose
+ * hint it begins or begins a word of (`visual` → `/theme vs`, hinted Visual
+ * Studio). Each band in the registry's order, then the values'. Case does
+ * not count. A word that weighs under three, a Han, kana or Hangul character
+ * weighing two and any other one, counts only where it is a name or a value
+ * whole: `vs`, `急`, never `da`.
  *
  * Values come from the spec and from an `options` provider's snapshot; a
  * `search` provider is never asked, as the word is not the reader's request
@@ -671,18 +724,23 @@ export function commandsForWord<T>(
 ): WordCommand<T>[] {
   const lower = word.toLowerCase();
   if (lower === "") return [];
-  const whole = Array.from(lower).length < WORD_COMMAND_MIN;
-  const begins = (text: string) =>
-    whole ? text === lower : text.startsWith(lower);
-  const byName: WordCommand<T>[] = [];
-  const byValue: WordCommand<T>[] = [];
-  const byHint: WordCommand<T>[] = [];
+  const whole = wordWeight(lower) < WORD_COMMAND_MIN;
+  const bands: Record<WordCommand<T>["found"], WordCommand<T>[]> = {
+    name: [],
+    value: [],
+    word: [],
+    hint: [],
+  };
   for (const command of registry.commands) {
-    if (command.args.every((arg) => arg.optional) && begins(command.name)) {
-      byName.push({ line: `/${command.name}`, command });
+    const named = whole
+      ? command.name === lower
+      : command.name.startsWith(lower);
+    if (command.args.every((arg) => arg.optional) && named) {
+      bands.name.push({ line: `/${command.name}`, command, found: "name" });
     }
     const [arg] = command.args;
-    if (arg === undefined || command.args.length !== 1) continue;
+    if (!command.foundByValue || arg === undefined || command.args.length !== 1)
+      continue;
     const provider = providerOf(arg.value, providers);
     const snapshot =
       provider !== undefined && "options" in provider
@@ -690,12 +748,23 @@ export function commandsForWord<T>(
         : [];
     for (const option of mergeOptions(builtinOptions(arg.value), snapshot)) {
       const spelled = arg.rest ? option.value : quoteShellWord(option.value);
-      const found = { line: `/${command.name} ${spelled}`, command, option };
-      if (begins(option.value.toLowerCase())) byValue.push(found);
-      else if (!whole && hintBegins(option.hint, lower)) byHint.push(found);
+      const line = `/${command.name} ${spelled}`;
+      const match = valueMatch(option.value, lower);
+      if (match !== null) {
+        const { found, from, to } = match;
+        bands[found].push({
+          line,
+          command,
+          option,
+          found,
+          match: { from, to },
+        });
+      } else if (!whole && hintBegins(option.hint, lower)) {
+        bands.hint.push({ line, command, option, found: "hint" });
+      }
     }
   }
-  return [...byName, ...byValue, ...byHint];
+  return [...bands.name, ...bands.value, ...bands.word, ...bands.hint];
 }
 
 /**

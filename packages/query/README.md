@@ -102,16 +102,19 @@ before `compile` runs; the reason lands in `invalid`.
 ## Completion
 
 `queryCompletionSlot` and `commandCompletionSlot` say what is being typed at the caret: a key, a
-value, a command or an argument, with its extent and value spec. Inside a brace group the slot is
-only the current alternative. `slotValues` lists what fits (or answers `"fetch"` for a `search`
+value, a command or an argument, with its extent and value spec. A command's slot is any word after
+the slash that holds no space, as typed. Inside a brace group the slot is only the current
+alternative. `slotValues` lists what fits (or answers `"fetch"` for a `search`
 provider), and a provider's option that restates an enum value or a special takes its place rather
 than adding a second row (`mergeOptions`). `keyRows` and `valueRows` turn a query slot into rows that
 carry the rewritten query; a value row also carries, in `value`, the option it offers as it was
 given, with its key and spec, so an app can draw it as it draws that value elsewhere. `commandRows`
 and `argumentRows` do the same for a command line's slot, the command's name standing as an
-argument value's key; `filterArgumentOptions` narrows an argument's options by value, then by a
-word of their hint. `commandsForWord` finds the commands a bare word names, each as the whole line
-that runs it (`drac` → `/theme dracula`), for a box that offers them without the slash. `orderRows`
+argument value's key; `commandRows` offers names only for a word made of the characters a name is
+made of. `filterArgumentOptions` narrows an argument's options by value, then by a word of their
+hint. `commandsForWord` finds the commands a word names, each as the whole line that runs it
+(`drac` → `/theme dracula`), by a name, or by a value of a command marked `foundByValue`, and says
+which (`found`) and where in the value (`match`). `orderRows`
 keeps the submit row first unless something is genuinely being completed; `bandRows` gives the two
 bands it goes between, for a box with no submit row.
 

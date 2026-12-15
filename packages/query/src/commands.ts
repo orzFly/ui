@@ -61,6 +61,12 @@ export type CommandDef<T> = {
   /** One-line panel description, e.g. "→ Done". */
   detail: string;
   args: readonly ArgSpec[];
+  /**
+   * A word that begins one of its argument's values, or begins a word of
+   * one, finds the whole line: `urg` and `/urg` offer `/label urgent`. Only
+   * for a command that takes exactly one argument.
+   */
+  foundByValue?: boolean;
   /** Summary for the submit button, e.g. "close" or "label area:web". */
   summarize: (args: readonly ArgValue[]) => string;
   /** Null when the arguments name nothing that exists. */
@@ -82,7 +88,9 @@ const COMMAND_NAME = /^[a-z0-9-]+$/;
  * not in user input. So are a required argument after an optional one and a
  * rest argument that is not last, since no line could reach them, and a
  * verbatim argument that does not take the rest of the line, or is
- * `multiple`, which would expand the braces it keeps.
+ * `multiple`, which would expand the braces it keeps, and a command
+ * `foundByValue` that does not take exactly one argument, whose line a
+ * value could not spell.
  */
 export function createCommandRegistry<T>(
   commands: readonly CommandDef<T>[],
@@ -96,6 +104,11 @@ export function createCommandRegistry<T>(
     }
     if (byName.has(command.name)) {
       throw new Error(`slash command "${command.name}" is defined twice`);
+    }
+    if (command.foundByValue && command.args.length !== 1) {
+      throw new Error(
+        `slash command "${command.name}": foundByValue needs exactly one argument, not ${command.args.length}`,
+      );
     }
     for (const [i, arg] of command.args.entries()) {
       if (arg.verbatim && !arg.rest) {

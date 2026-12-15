@@ -19,7 +19,7 @@ type Compiled =
   | { type: "hide_all"; force: boolean }
   | { type: "move"; status: string };
 
-const LABELS = ["bug", "area:web", "good first issue"];
+const LABELS = ["bug", "area:web", "good first issue", "urgent", "closed", "x"];
 
 const COMMANDS: CommandDef<Compiled>[] = [
   {
@@ -35,6 +35,7 @@ const COMMANDS: CommandDef<Compiled>[] = [
     args: [
       { name: "label", value: { kind: "named", source: "label" }, rest: true },
     ],
+    foundByValue: true,
     summarize: ([name]) => `label ${name}`,
     compile: ([name]) =>
       typeof name === "string" && LABELS.includes(name)
@@ -213,6 +214,139 @@ describe("commandCompletionSource (the panel)", () => {
     expect(
       bare(new CompletionContext(EditorState.create({ doc: "/" }), 1, false)),
     ).toBeNull();
+  });
+});
+
+describe("whole lines from the first level", () => {
+  const source = commandCompletionSource(
+    () => registry,
+    () => PROVIDERS,
+  );
+  const at = (doc: string, pos = doc.length) => {
+    const result = source(
+      new CompletionContext(EditorState.create({ doc }), pos, false),
+    );
+    if (result instanceof Promise) throw new Error("unexpected fetch");
+    return result;
+  };
+  const labels = (doc: string) => at(doc)?.options.map((o) => o.label);
+  /** Takes the row `label` with the cursor at `pos`, in a real view. */
+  const accept = (doc: string, pos: number, label: string) => {
+    const result = at(doc, pos);
+    const option = result?.options.find((o) => o.label === label);
+    if (result === null || typeof option?.apply !== "function") {
+      throw new Error(`no ${label} row for ${doc}`);
+    }
+    const view = new EditorView({
+      state: EditorState.create({ doc, selection: { anchor: pos } }),
+    });
+    option.apply(view, option, result.from, pos);
+    return {
+      doc: view.state.doc.toString(),
+      caret: view.state.selection.main.anchor,
+    };
+  };
+
+  it("offers the names, then the lines a value finds", () => {
+    const result = at("/bug");
+    expect(result?.options.map((o) => o.label)).toEqual([
+      "/close",
+      "/label",
+      "/hide-all",
+      "/label bug",
+    ]);
+    expect(result?.filter).toBeUndefined();
+    expect(result?.options[3]).toMatchObject({
+      displayLabel: "bug",
+      type: "command",
+      boost: -100000,
+    });
+  });
+
+  it("marks where in the value the word matched", () => {
+    const result = at("/fir");
+    const line = result?.options.find(
+      (o) => o.label === "/label good first issue",
+    );
+    if (result === null || line === undefined) throw new Error("no line");
+    expect(result.getMatch?.(line)).toEqual([5, 8]);
+  });
+
+  it("offers the lines alone, unfiltered, for a word no name could start", () => {
+    for (const doc of ["/BUG", "/area:w"]) {
+      const result = at(doc);
+      expect(result?.filter).toBe(false);
+      expect(result?.options).toHaveLength(1);
+      expect(result?.options[0]?.boost).toBeUndefined();
+    }
+    expect(labels("/BUG")).toEqual(["/label bug"]);
+    expect(labels("/area:w")).toEqual(["/label area:web"]);
+  });
+
+  it("offers only names for nothing typed, or a name's word no value has", () => {
+    expect(labels("/")).toEqual(["/close", "/label", "/hide-all"]);
+    expect(labels("/zzz")).toEqual(["/close", "/label", "/hide-all"]);
+    expect(at("/zzz")?.filter).toBeUndefined();
+    expect(at("/ZZZ")).toBeNull();
+  });
+
+  it("hands each line's value to argumentOption, and offers the row it returns", () => {
+    const seen: CommandArgument[] = [];
+    const drawn: Completion[] = [];
+    const drawing = commandCompletionSource(
+      () => registry,
+      () => PROVIDERS,
+      {
+        argumentOption: (completion, argument) => {
+          seen.push(argument);
+          const row = { ...completion, type: "label" };
+          drawn.push(row);
+          return row;
+        },
+      },
+    );
+    const result = drawing(
+      new CompletionContext(EditorState.create({ doc: "/bug" }), 4, false),
+    );
+    if (result === null || result instanceof Promise) throw new Error("none");
+    expect(seen).toEqual([
+      {
+        option: { value: "bug" },
+        command: "label",
+        index: 0,
+        spec: { kind: "named", source: "label" },
+      },
+    ]);
+    expect(result.options.at(-1)).toBe(drawn[0]);
+    expect(result.getMatch?.(drawn[0] as Completion)).toEqual([0, 3]);
+  });
+
+  it("writes the line and its newline over the whole word", () => {
+    expect(accept("/bug", 4, "/label bug")).toEqual({
+      doc: "/label bug\n",
+      caret: 11,
+    });
+    // The cursor inside the word: what follows it goes too.
+    expect(accept("/buggy", 4, "/label bug")).toEqual({
+      doc: "/label bug\n",
+      caret: 11,
+    });
+  });
+
+  it("writes a name over the whole word too", () => {
+    expect(accept("/closed", 3, "/close")).toEqual({
+      doc: "/close\n",
+      caret: 7,
+    });
+    // A space already there is the argument's.
+    expect(accept("/label x", 3, "/label")).toEqual({
+      doc: "/label x",
+      caret: 7,
+    });
+    expect(accept("/labelx", 3, "/label")).toEqual({
+      doc: "/label ",
+      caret: 7,
+    });
   });
 });
 

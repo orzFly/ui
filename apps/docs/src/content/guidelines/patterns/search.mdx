@@ -164,8 +164,9 @@ one value to save.
   `/theme `. Any other row is written in, `/theme ` waiting for its value, and Tab only ever writes
   in. Enter with nothing highlighted runs the line as typed, or says in the panel why it cannot
   and leaves the box as it was.
-- A word typed without the slash names its commands too: `dark` offers `/dark`, `dracula` offers
-  `/theme dracula`. They come under `commandsLabel` after the app's rows, only those that would
+- A word names its commands too, with the slash or without: `dark` offers `/dark`, and `dracula`
+  or `/drac` offers `/theme dracula`, for a command marked `foundByValue`. They come under
+  `commandsLabel`, after the app's rows, or after the names the word begins; only those that would
   run, and a line two of them would spell alike (`/touch`, `/sizes touch`) once. A click, or an
   arrow and Enter, runs one; `highlightFirst` never lands on one, so a word and Enter goes
   somewhere rather than changing everything.

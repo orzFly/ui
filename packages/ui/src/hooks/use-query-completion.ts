@@ -53,8 +53,10 @@ function wordAt(value: string, caret: number): string {
  * Given `commands`, a value that starts with a slash is a command line: its
  * completions are the commands' names, then an argument's values, fetched
  * as a qualifier's are, and never the schema's keys; `command` is the line's
- * verdict. Any other value is a query, and `wordCommands` are the commands
- * the word at the caret names (`commandsForWord`), not yet compiled.
+ * verdict. Below the names, `wordCommands` are the commands the word after
+ * the slash finds by a value (`/drac` → `/theme dracula`). Any other value
+ * is a query, and `wordCommands` are the commands the word at the caret
+ * names (`commandsForWord`). Neither is compiled yet.
  *
  * With `enabled: false` nothing is offered and nothing is fetched; `parts`
  * are still parsed, since the highlighting needs them either way, and so is
@@ -80,7 +82,11 @@ export function useQueryCompletion<C = never>({
   completions: SourceResult<CompletionRow>[];
   /** The value as a command line, or null where it is none. */
   command: RecognizedLine<C> | null;
-  /** The commands the word at the caret names, where the value is no command line. */
+  /**
+   * The commands the word at the caret names (`commandsForWord`), not yet
+   * compiled: outside a command line, all it finds; after the slash, all but
+   * the names, which the command rows already offer.
+   */
   wordCommands: WordCommand<C>[];
   loading: boolean;
 } {
@@ -189,12 +195,18 @@ export function useQueryCompletion<C = never>({
       ? null
       : recognizeCommandLine(value, registry, providers);
   const word =
-    enabled && commands !== undefined && registry === undefined
-      ? wordAt(value, caret)
-      : "";
-  const wordCommands =
+    !enabled || commands === undefined
+      ? ""
+      : registry === undefined
+        ? wordAt(value, caret)
+        : slot?.kind === "command"
+          ? slot.typed
+          : "";
+  const found =
     word === "" || commands === undefined
       ? []
       : commandsForWord(commands, word, providers);
+  const wordCommands =
+    registry === undefined ? found : found.filter((c) => c.found !== "name");
   return { parts, completions, command, wordCommands, loading };
 }

@@ -8,6 +8,7 @@ import { type Extension, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import type { ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { commandLineRows } from "../lib/command-lines.ts";
 import { spaceAfterAccept } from "./completion-space.ts";
 import { snippetFieldKeys, tagCompletionSource } from "./tag-completion.ts";
 
@@ -47,10 +48,36 @@ export function completionWith(
     snippetFieldKeys,
     // With filter:false CodeMirror ignores boost and preserves source order.
     // Put tags first so <det selects the template while retaining caller rows.
-    autocompletion({ override: [tagCompletionSource, ...sources], ...rows }),
+    autocompletion({
+      override: [tagCompletionSource, ...sources],
+      ...rows,
+      optionClass: (option) =>
+        [
+          rows.optionClass?.(option) ?? "",
+          commandLineRows.has(option) ? "cm-completion-line" : "",
+        ]
+          .filter(Boolean)
+          .join(" "),
+      addToOptions: [
+        // First in the row's DOM, so a screen reader reads the line as it
+        // will be written.
+        { position: Number.MIN_SAFE_INTEGER, render: commandPart },
+        ...(rows.addToOptions ?? []),
+      ],
+    }),
     spaceAfterAccept,
     completionTheme,
   ];
+}
+
+/** A whole command line's command (`/label`), ahead of its value. */
+function commandPart(option: Completion): Node | null {
+  const command = commandLineRows.get(option);
+  if (command === undefined) return null;
+  const part = document.createElement("span");
+  part.className = "cm-completionCommand";
+  part.textContent = command;
+  return part;
 }
 
 /** Every `reactOption` host, which `completionTheme` sizes to its part. */
@@ -104,7 +131,9 @@ export function reactOption(
 /**
  * Row classes `completionTheme` draws, for `CompletionRows.optionClass` to
  * return. Whichever a row takes, its text starts where every other row's
- * does.
+ * does. On a whole command line a slash panel offers (`/label urgent`), the
+ * drawn part stands after the command at its own width, not in the icon's
+ * column; a `face` still takes the value's place.
  */
 export const completionRowClass = {
   /**
@@ -299,4 +328,21 @@ export const completionTheme = EditorView.theme({
   // on its label's shorter line, its code a pixel off every other row's.
   // CodeMirror and callers draw an icon in ::after.
   ".cm-completionIcon::before": { content: "'\\200b'" },
+  // A whole line's command, set as the label's code is.
+  ".cm-completionCommand": {
+    flex: "none",
+    fontFamily: "var(--font-mono)",
+    fontSize: "var(--text-ui-sm)",
+    lineHeight: "var(--text-ui-sm--line-height)",
+  },
+  // A whole line reads as it will be written: the icon column, the command,
+  // then the value as the row draws it, and the detail.
+  ".cm-completion-line .cm-completionIcon": { order: "-2" },
+  ".cm-completion-line .cm-completionCommand": { order: "-1" },
+  // The column holds the line's start in every row, drawn or not.
+  ".cm-completion-line.cm-completion-drawn .cm-completionIcon, .cm-completion-line.cm-completion-icon .cm-completionIcon":
+    { display: "block" },
+  // A drawn part stands after the command at its own width, not in the icon column.
+  [`.cm-completion-line.cm-completion-drawn > .${PART}, .cm-completion-line.cm-completion-icon > .${PART}`]:
+    { width: "auto", justifyContent: "flex-start" },
 });

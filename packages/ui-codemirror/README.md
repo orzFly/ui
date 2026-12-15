@@ -259,6 +259,8 @@ const registry = createCommandRegistry<Action>([
     name: "label",
     detail: "add a label",
     args: [{ name: "label", value: { kind: "named", source: "label" }, rest: true }],
+    // `/bug` offers `/label bug` too.
+    foundByValue: true,
     summarize: ([name]) => `label ${name}`,
     compile: ([name]) => ({ type: "label", name: String(name) }),
   },
@@ -312,6 +314,13 @@ A command is a whole line of the document. Lines inside fenced code are never co
 reason. Arguments are shell words (`/move 'In Progress' alice`); see `@orz/query` for rest and
 `multiple` arguments.
 
+A word after the slash finds the commands whose names it could start, then the whole lines of the
+commands marked `foundByValue` whose value it begins, or begins a later word of (`/urg` →
+`/label urgent`), as `@orz/query`'s `commandsForWord` finds them. A line shows its value as
+`argumentOption` draws it, after its command, and taking it writes the whole line and a newline
+over the word. The command before the value is drawn by `completionWith`: under an `autocompletion`
+of the app's own the row is its value alone, and one with `filterStrict` set would drop every line.
+
 The panel offers the current argument's values, inserts a space and reopens for the next argument,
 and leads with an `↵ end of command` row while every remaining argument is optional. A `search`
 provider is asked per keystroke and the request is aborted when the next key arrives. The highlight
@@ -335,7 +344,8 @@ status as its pill or a person with their avatar, pass `argumentOption` in the t
 gets each argument row once it is complete, with the option as its provider gave it (so whatever
 else the app put on it is there), the command, which argument, and its spec; record the row for
 `completionWith`'s `optionClass` and `addToOptions` to read and return it, or return a new row that
-keeps its `label` and `apply`:
+keeps its `label` and `apply`. A whole line's value is handed over the same way, as the command's
+first argument:
 
 ```tsx
 const statuses = new WeakMap<Completion, Status>();
