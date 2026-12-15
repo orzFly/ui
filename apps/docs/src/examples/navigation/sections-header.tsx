@@ -1,6 +1,6 @@
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import { Frame } from "@orz/ui/components/frame";
-import { Pane } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -18,12 +18,7 @@ export function SectionsHeader() {
   const [section, setSection] = useState("Board");
   return (
     <Frame inset className="w-3xl min-w-48 max-w-full resize-x overflow-hidden">
-      <Pane
-        variant="banner"
-        edge="bottom"
-        asChild
-        className="flex items-center gap-3 px-3"
-      >
+      <Banner asChild className="flex items-center gap-3 px-3">
         <header>
           <span className="min-w-0 truncate font-semibold text-ui">
             Website relaunch
@@ -54,7 +49,7 @@ export function SectionsHeader() {
             New issue
           </Button>
         </header>
-      </Pane>
+      </Banner>
     </Frame>
   );
 }

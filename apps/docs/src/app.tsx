@@ -87,10 +87,7 @@ function ReadingPage({
           sidebar && "md:ml-60",
         )}
       >
-        <Pane
-          variant="document"
-          className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0"
-        >
+        <Pane className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0">
           {sticky}
           <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
             {children}

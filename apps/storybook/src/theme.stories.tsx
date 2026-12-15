@@ -8,7 +8,7 @@ import {
 } from "@orz/themes";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
-import { Pane } from "@orz/ui/components/pane";
+import { PaneGroup } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -215,12 +215,12 @@ export const ThemeProvider: Story = {
         {store && (
           <ThemeProviderView store={store}>
             <Frame inset asChild>
-              <Pane variant="app" className="grid gap-4 p-4">
+              <PaneGroup className="grid gap-4 p-4">
                 <Header>
                   <ThemeMenu />
                 </Header>
                 <PageSample />
-              </Pane>
+              </PaneGroup>
             </Frame>
           </ThemeProviderView>
         )}
@@ -321,7 +321,7 @@ export const OwnRoots: Story = {
           className="rounded-frame"
         >
           <Frame inset asChild>
-            <Pane variant="app" className="grid gap-4 p-4">
+            <PaneGroup className="grid gap-4 p-4">
               <Header>
                 <ThemeMenu />
               </Header>
@@ -329,16 +329,16 @@ export const OwnRoots: Story = {
               {inner && (
                 <OwnRoot pref={inner} className="rounded-frame">
                   <Frame inset asChild>
-                    <Pane variant="app" className="grid gap-4 p-4">
+                    <PaneGroup className="grid gap-4 p-4">
                       <Header>
                         <ThemeMenu />
                       </Header>
                       <PageSample />
-                    </Pane>
+                    </PaneGroup>
                   </Frame>
                 </OwnRoot>
               )}
-            </Pane>
+            </PaneGroup>
           </Frame>
         </OwnRoot>
       ))}

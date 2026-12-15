@@ -29,7 +29,7 @@ export function MailSelection() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="panel">
+        <Pane>
           <Pane
             variant="toolbar"
             edge="bottom"

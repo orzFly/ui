@@ -3,7 +3,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@orz/ui/components/dropdown-menu";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -197,8 +197,8 @@ export function Notes() {
           state={viewer.state}
           onStateChange={viewer.onStateChange}
         >
-          <Pane variant="app" className="flex h-full overflow-hidden">
-            <Pane variant="panel" edge={{ md: "end" }} asChild>
+          <PaneGroup className="flex h-full overflow-hidden">
+            <Pane edge={{ md: "end" }} asChild>
               <nav
                 aria-label="Notebook"
                 className={cn(
@@ -230,7 +230,7 @@ export function Notes() {
               </nav>
             </Pane>
             {note && (
-              <Pane variant="panel" asChild>
+              <Pane asChild>
                 <article
                   aria-labelledby="note-title"
                   className={cn(
@@ -330,7 +330,6 @@ export function Notes() {
                   </header>
                   <div className="flex min-h-0 flex-1">
                     <Pane
-                      variant="panel"
                       edge={mode === "split" ? { lg: "end" } : "none"}
                       asChild
                     >
@@ -355,7 +354,7 @@ export function Notes() {
                         />
                       </section>
                     </Pane>
-                    <Pane variant="document" asChild>
+                    <Pane asChild>
                       <section
                         aria-label="Preview"
                         className={cn(
@@ -390,7 +389,7 @@ export function Notes() {
                 </article>
               </Pane>
             )}
-          </Pane>
+          </PaneGroup>
         </AttachmentViewerProvider>
       </ContentRenderers>
     </TooltipProvider>

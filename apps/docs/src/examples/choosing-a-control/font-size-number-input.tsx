@@ -29,7 +29,7 @@ export function FontSizeNumberInput() {
         </div>
       </div>
       <Frame inset asChild>
-        <Pane variant="document">
+        <Pane>
           <pre
             className="overflow-x-auto p-3 font-mono leading-[1.6]"
             style={{ fontSize }}

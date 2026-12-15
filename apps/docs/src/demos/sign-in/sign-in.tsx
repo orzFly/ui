@@ -1,5 +1,5 @@
 import { NOW, PEOPLE, WORKSPACES } from "@orz/fixtures/workspace.ts";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { TimestampProvider } from "@orz/ui/components/timestamp";
 import {
   Fragment,
@@ -175,11 +175,8 @@ export function SignIn() {
     <TimestampProvider now={NOW}>
       {/* The module stands a fixed way down the box, so a message that lengthens it never
           moves its top, and a short box scrolls it. */}
-      <Pane
-        variant="app"
-        className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center"
-      >
-        <Pane variant="panel" asChild>
+      <PaneGroup className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center">
+        <Pane asChild>
           <section
             ref={panel}
             aria-labelledby={titleId}
@@ -204,7 +201,7 @@ export function SignIn() {
             <Fragment key={step}>{body}</Fragment>
           </section>
         </Pane>
-      </Pane>
+      </PaneGroup>
     </TimestampProvider>
   );
 }

@@ -27,7 +27,7 @@ import {
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { EllipsisIcon } from "lucide-react";
 import {
@@ -223,8 +223,8 @@ export function SupportQueue() {
       : column,
   );
   return (
-    <Pane variant="app" className="flex h-96 overflow-hidden">
-      <Pane variant="panel" className="flex min-w-0 flex-1 flex-col">
+    <PaneGroup className="flex h-96 overflow-hidden">
+      <Pane className="flex min-w-0 flex-1 flex-col">
         <Board
           aria-label="Tickets"
           className="flex-1"
@@ -265,6 +265,6 @@ export function SupportQueue() {
           ))}
         </Board>
       </Pane>
-    </Pane>
+    </PaneGroup>
   );
 }

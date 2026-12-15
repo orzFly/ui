@@ -81,9 +81,7 @@ function Panel({ title, children }: { title: string; children: ReactNode }) {
         <h3>{title}</h3>
       </GroupHeading>
       <Frame asChild>
-        <Pane variant="panel" className="min-w-0 p-2">
-          {children}
-        </Pane>
+        <Pane className="min-w-0 p-2">{children}</Pane>
       </Frame>
     </section>
   );

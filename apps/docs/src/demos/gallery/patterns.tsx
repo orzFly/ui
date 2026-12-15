@@ -427,7 +427,7 @@ const QUOTED =
 function Quotable() {
   const region = useSelectionRegion("alice");
   return (
-    <Pane variant="document" asChild>
+    <Pane asChild>
       <p ref={region} className="text-ui">
         {QUOTED}
       </p>

@@ -9,7 +9,7 @@ import { Button } from "@orz/ui/components/button";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
 import { EmptyState } from "@orz/ui/components/empty-state";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   SegmentedControl,
   SegmentedControlItem,
@@ -347,11 +347,8 @@ export function Tasks() {
   return (
     <TooltipProvider>
       {/* Capped at a screen, so in a box with no height of its own the table still scrolls. */}
-      <Pane
-        variant="app"
-        className="flex h-full max-h-dvh min-h-0 overflow-hidden"
-      >
-        <Pane variant="panel" asChild>
+      <PaneGroup className="flex h-full max-h-dvh min-h-0 overflow-hidden">
+        <Pane asChild>
           <section
             ref={list}
             aria-labelledby="tasks-title"
@@ -406,7 +403,7 @@ export function Tasks() {
             </Toolbar>
             <div className="flex min-h-0 flex-1 flex-col">
               {empty ? (
-                <Pane variant="document" className="flex-1 px-4 py-12">
+                <Pane className="flex-1 px-4 py-12">
                   <EmptyState
                     icon={ListTodoIcon}
                     title="No tasks match"
@@ -518,7 +515,7 @@ export function Tasks() {
           </section>
         </Pane>
         {task && detailActions && wide && (
-          <Pane variant="panel" edge="start" asChild>
+          <Pane edge="start" asChild>
             <aside
               aria-labelledby="task-details-title"
               className="flex w-96 shrink-0 flex-col"
@@ -551,7 +548,7 @@ export function Tasks() {
             </aside>
           </Pane>
         )}
-      </Pane>
+      </PaneGroup>
       <Sheet
         open={task !== undefined && !wide}
         onOpenChange={(open) => {

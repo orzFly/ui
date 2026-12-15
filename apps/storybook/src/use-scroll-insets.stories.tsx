@@ -1,9 +1,10 @@
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
 import { Frame } from "@orz/ui/components/frame";
 import { Label } from "@orz/ui/components/label";
-import { Pane } from "@orz/ui/components/pane";
 import { Textarea } from "@orz/ui/components/textarea";
+import { Window } from "@orz/ui/components/window";
 import {
   holdRevealed,
   landAtBottom,
@@ -89,10 +90,8 @@ export const Usage: Story = {
 
     return (
       <>
-        <Pane
+        <Banner
           ref={toolbar}
-          variant="banner"
-          edge="bottom"
           className="fixed inset-x-0 top-0 z-10 flex flex-wrap items-center gap-2 p-2"
         >
           {[3, 12, 25, FOLDED, 40].map((n) => (
@@ -122,7 +121,7 @@ export const Usage: Story = {
           >
             {composing ? "Close composer" : "Open composer"}
           </Button>
-        </Pane>
+        </Banner>
         <main className="grid gap-2 px-4 pt-16 pb-[100vh]">
           {SECTIONS.map((n) => {
             const section = (
@@ -153,9 +152,8 @@ export const Usage: Story = {
           })}
         </main>
         {composing && (
-          <Pane
+          <Window
             ref={composer}
-            variant="window"
             docked="bottom"
             className="fixed inset-x-0 bottom-0 p-2"
           >
@@ -164,7 +162,7 @@ export const Usage: Story = {
               placeholder="A composer pinned to the bottom edge"
               className="h-32"
             />
-          </Pane>
+          </Window>
         )}
       </>
     );
@@ -207,10 +205,8 @@ export const HeldLanding: Story = {
 
     return (
       <>
-        <Pane
+        <Banner
           ref={toolbar}
-          variant="banner"
-          edge="bottom"
           className="fixed inset-x-0 top-0 z-10 flex items-center gap-2 p-2"
         >
           <Button variant="outline" size="sm" onClick={() => landOn(20)}>
@@ -220,7 +216,7 @@ export const HeldLanding: Story = {
             Land at the end
           </Button>
           <span className="text-muted-foreground">{late} of 6 late images</span>
-        </Pane>
+        </Banner>
         <main className="grid gap-2 px-4 pt-16 [overflow-anchor:none]">
           <Frame inset style={{ height: late * 120 }} aria-hidden="true" />
           {SECTIONS.map((n) => (

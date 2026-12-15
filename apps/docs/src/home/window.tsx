@@ -4,8 +4,8 @@ import {
   LinkCardDescription,
   LinkCardTitle,
 } from "@orz/ui/components/link-card";
-import { Pane } from "@orz/ui/components/pane";
 import { DelayedSkeleton, Skeleton } from "@orz/ui/components/skeleton";
+import { Window, WindowTitleBar } from "@orz/ui/components/window";
 import { useMediaQuery } from "@orz/ui/hooks/use-media-query";
 import { cn } from "@orz/ui/lib/utils";
 import { type ThemePref, useTheme } from "@orz/ui/theme";
@@ -100,13 +100,13 @@ export function HomeWindow({
       // Its root paints its theme's ground, square behind the window's rounded corners.
       className={cn("max-xl:hidden bg-transparent", className)}
     >
-      <Pane variant="window" asChild>
+      <Window asChild>
         <section
           ref={frame}
           aria-labelledby={titleId}
           className="flex h-full min-h-0 flex-col overflow-hidden"
         >
-          <Pane variant="titlebar" asChild>
+          <WindowTitleBar asChild>
             <header className="flex shrink-0 items-center gap-2 py-1 pr-1 pl-3">
               <h2
                 id={titleId}
@@ -121,14 +121,14 @@ export function HomeWindow({
                 </Link>
               </Button>
             </header>
-          </Pane>
+          </WindowTitleBar>
           <div className="relative min-h-0 flex-1">
             <ClientOnly fallback={<Waiting />}>
               <WindowBody frame={frame} tab={tab} />
             </ClientOnly>
           </div>
         </section>
-      </Pane>
+      </Window>
     </OwnTheme>
   );
 }

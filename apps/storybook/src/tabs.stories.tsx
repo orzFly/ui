@@ -1,6 +1,6 @@
 import { Card } from "@orz/ui/components/card";
 import { FrameBar } from "@orz/ui/components/frame";
-import { Pane as PaneView } from "@orz/ui/components/pane";
+import { PaneGroup, Pane as PaneView } from "@orz/ui/components/pane";
 import {
   Tabs,
   TabsContent,
@@ -31,14 +31,14 @@ const BUILDS = Array.from({ length: 24 }, (_, i) => `Build ${140 - i}`);
 
 /** A details pane of an app's frame, the item's title above the set. */
 const withDetailsPane: Decorator = (Story) => (
-  <PaneView variant="app" className="flex h-96 flex-col">
-    <PaneView variant="panel" className="flex min-h-0 flex-1 flex-col">
+  <PaneGroup className="flex h-96 flex-col">
+    <PaneView className="flex min-h-0 flex-1 flex-col">
       <p className="px-3 pt-2.5 pb-2 font-semibold text-title">
         Release v2.48.1
       </p>
       <Story />
     </PaneView>
-  </PaneView>
+  </PaneGroup>
 );
 
 const meta = {

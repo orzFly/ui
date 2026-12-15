@@ -1,5 +1,6 @@
-import { Pane } from "@orz/ui/components/pane";
+import { Banner } from "@orz/ui/components/banner";
 import { Textarea } from "@orz/ui/components/textarea";
+import { Window } from "@orz/ui/components/window";
 import {
   useVisualViewportInsets,
   VIEWPORT_CHROME_EVENT,
@@ -61,9 +62,7 @@ export const Usage: Story = {
     }, []);
     return (
       <>
-        <Pane
-          variant="banner"
-          edge="bottom"
+        <Banner
           asChild
           className="sticky z-10 p-2"
           style={{ top: "var(--vv-top, 0px)" }}
@@ -72,21 +71,20 @@ export const Usage: Story = {
             --vv-top: <strong>{edges.top}px</strong> · --vv-bottom:{" "}
             <strong>{edges.bottom}px</strong>
           </header>
-        </Pane>
+        </Banner>
         <main className="grid gap-2 p-4">
           {PARAGRAPHS.map((n) => (
             <p key={n}>Paragraph {n}</p>
           ))}
         </main>
-        <Pane
-          variant="window"
+        <Window
           docked="bottom"
           data-vv-follow=""
           className="sticky p-2"
           style={{ bottom: "var(--vv-bottom, 0px)" }}
         >
           <Textarea aria-label="Composer" placeholder="Focus me on a phone" />
-        </Pane>
+        </Window>
       </>
     );
   },

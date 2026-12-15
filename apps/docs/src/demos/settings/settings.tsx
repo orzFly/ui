@@ -7,7 +7,7 @@ import {
 import { Button } from "@orz/ui/components/button";
 import { InfoPopover } from "@orz/ui/components/info-popover";
 import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { UnsavedChangesDialog } from "@orz/ui/components/unsaved-changes-dialog";
 import { MD_UP, useMediaQuery } from "@orz/ui/hooks/use-media-query";
 import { isPlainClick } from "@orz/ui/lib/link";
@@ -179,10 +179,7 @@ export function Settings() {
   );
 
   return (
-    <Pane
-      variant="app"
-      className="h-full overflow-y-auto md:grid md:grid-cols-[14rem_1fr] md:overflow-hidden"
-    >
+    <PaneGroup className="h-full overflow-y-auto md:grid md:grid-cols-[14rem_1fr] md:overflow-hidden">
       <Pane
         variant="sidebar"
         edge={{ md: "end" }}
@@ -200,7 +197,7 @@ export function Settings() {
           </nav>
         </div>
       </Pane>
-      <Pane variant="panel" asChild>
+      <Pane asChild>
         <section
           aria-labelledby="settings-section-title"
           className={cn(
@@ -275,6 +272,6 @@ export function Settings() {
           setLeavingTo(null);
         }}
       />
-    </Pane>
+    </PaneGroup>
   );
 }

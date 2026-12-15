@@ -1,5 +1,6 @@
 import type { CompletionValue } from "@orz/query";
 import { Badge } from "@orz/ui/components/badge";
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   DropdownMenu,
@@ -16,7 +17,6 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { Pane } from "@orz/ui/components/pane";
 import { QueryBox, type ValueRowContent } from "@orz/ui/components/query-box";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import {
@@ -210,9 +210,7 @@ export function TopBar({
 }) {
   const { place } = useNavigation();
   return (
-    <Pane
-      variant="banner"
-      edge="bottom"
+    <Banner
       asChild
       className={cn("flex items-center gap-2 px-2 md:gap-4 md:px-3", className)}
     >
@@ -300,6 +298,6 @@ export function TopBar({
           </DropdownMenu>
         </div>
       </header>
-    </Pane>
+    </Banner>
   );
 }

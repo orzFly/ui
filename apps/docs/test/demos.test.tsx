@@ -457,7 +457,7 @@ describe("repository", () => {
     await wait();
     expect(changes?.getAttribute("aria-pressed")).toBe("true");
     expect(
-      container.querySelector("[data-variant=document] .lucide-file-diff"),
+      container.querySelector("[data-slot=pane] .lucide-file-diff"),
     ).not.toBeNull();
   });
 });
@@ -2302,7 +2302,7 @@ describe("releases", () => {
         );
       });
     const app = (container: HTMLElement) =>
-      container.querySelector<HTMLElement>("[data-variant=app]");
+      container.querySelector<HTMLElement>("[data-slot=pane-group]");
 
     it("moves, picks and opens a row, and lists the keys it answers to", async () => {
       const container = await draw(Releases, WIDTHS.desktop);

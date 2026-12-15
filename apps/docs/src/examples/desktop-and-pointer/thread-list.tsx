@@ -59,7 +59,7 @@ export function ThreadList() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="panel">
+        <Pane>
           <Pane
             variant="toolbar"
             edge="bottom"

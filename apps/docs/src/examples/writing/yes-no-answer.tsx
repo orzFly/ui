@@ -1,16 +1,16 @@
 import { Button } from "@orz/ui/components/button";
-import { Pane } from "@orz/ui/components/pane";
+import { Window, WindowTitleBar } from "@orz/ui/components/window";
 
 export function YesNoAnswer() {
   return (
-    <Pane variant="window" className="grid">
-      <Pane variant="titlebar" className="flex items-center px-3 py-1.5">
+    <Window className="grid">
+      <WindowTitleBar className="flex items-center px-3 py-1.5">
         <p className="font-medium text-ui">Revoke the token for ci-runner?</p>
-      </Pane>
+      </WindowTitleBar>
       <div className="flex justify-end gap-2 p-3">
         <Button variant="outline">No</Button>
         <Button>Yes</Button>
       </div>
-    </Pane>
+    </Window>
   );
 }

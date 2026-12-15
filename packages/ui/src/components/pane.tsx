@@ -2,87 +2,46 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import {
+  type PaneBreakpoint,
+  type PaneResponsive,
+  steps,
+} from "./responsive.ts";
 
 /**
- * What a region of an app's frame is for, which decides how it is drawn.
- * `app` is the frame itself, the box its other panes sit side by side in;
- * `document` holds what is read or written (a message, a diff, an
- * editor); `toolbar` holds the controls that act on it; `statusbar` says
- * how it stands, in a line along the window's foot (a line count, the
- * first error); `sidebar` is the column of places to go beside the rest (an
- * app's folders, a settings screen's sections, a file list); `panel` holds
- * everything else on the window's face (a details column, a composer's rows
- * of fields). `window` is a window of the app's own that floats over the
- * rest (a composer docked in a corner), and `titlebar` its caption: its
- * title and the buttons that minimise, resize or close it. `banner` is the
- * bar across the top of a site or app that its pages scroll under (a logo,
- * the sections, search); it keeps the height its caller gives it, which
- * whatever sticks below it is offset by. The deep bar across the top of a
- * whole window is a `Masthead`, not a pane.
+ * A strip or column along a pane, drawn for what it is: `toolbar` holds the
+ * controls that act on the pane it runs along; `statusbar` says how that
+ * stands, in a line along its foot (a line count, the first error);
+ * `sidebar` is the column of places to go beside the rest (an app's
+ * folders, a settings screen's sections, a file list).
  */
-type PaneVariant =
-  | "app"
-  | "banner"
-  | "document"
-  | "toolbar"
-  | "statusbar"
-  | "sidebar"
-  | "panel"
-  | "window"
-  | "titlebar";
-
-type PaneBreakpoint = "initial" | "sm" | "md" | "lg" | "xl";
-
-/**
- * One value, or the value from each breakpoint up, as
- * `{ initial: "bottom", md: "end" }`: a pane's place moves as the layout
- * puts its panes side by side.
- */
-type PaneResponsive<T> = T | Partial<Record<PaneBreakpoint, T>>;
+type PaneVariant = "sidebar" | "toolbar" | "statusbar";
 
 /** The side of a pane that meets the pane beside it, `"none"` where none does. */
 type PaneEdge = "top" | "bottom" | "start" | "end" | "none";
 
-/**
- * The edge of the window a `window` is docked against, which draws no edge
- * or rounding there; `"fill"` when it fills the window, `"none"` when it
- * floats.
- */
-type PaneDocked = "top" | "bottom" | "start" | "end" | "fill" | "none";
-
-const BREAKPOINTS: readonly PaneBreakpoint[] = [
-  "initial",
-  "sm",
-  "md",
-  "lg",
-  "xl",
-];
-
-// An app is laid out as modules on the page's ground: what
-// is read and worked on, each pane the app sets beside another, is a card a
-// module gap from the next, and a sidebar, the way around, stands on the
-// ground between them with no fill or rule of its own. A part that paints
-// the ground it sits on (bg-background) paints its card's, or in a window
-// the window's. On a phone the app is one sheet, the screen, with no ground
-// round it. Inside a card it rules off each edge a pane meets another at,
-// and fills a sidebar only while it stands beside the rest: a sidebar that
-// fills a phone's screen, or sits above the rest, is no column. A titlebar
-// heads its window and a status bar runs along its foot, so their rules are
-// their own. On touch a toolbar and a titlebar are at least the touch
-// spacing tall, so a box that clips at their edge leaves their controls'
-// whole; the room at their ends is the caller's padding. Every class is
-// written out whole, for Tailwind to find.
+// Inside a card a pane rules off each edge it meets another at, and fills a
+// sidebar only while it stands beside the rest: a sidebar that fills a
+// phone's screen, or sits above the rest, is no column. A status bar runs
+// along its pane's foot, so its rule is its own. On touch a toolbar is at
+// least the touch spacing tall, so a box that clips at its edge leaves its
+// controls whole; the room at its ends is the caller's padding.
 const LOOK: Record<PaneVariant, string> = {
-  app: "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:rounded-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:shadow-surface md:[&>:not([data-variant=sidebar]):not([data-variant=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:border-0 md:[&>[data-variant=sidebar]]:bg-transparent",
-  banner: "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80",
-  document: "",
   toolbar: "touch:min-h-touch",
   statusbar: "border-t text-muted-foreground text-ui-sm",
   sidebar: "",
-  panel: "",
-  window: "bg-popover shadow-overlay [--background:var(--popover)]",
-  titlebar: "border-b border-border/60 touch:min-h-touch",
 };
+
+// A group is laid out as modules on the page's ground: each pane it sets
+// beside another, what is read and worked on, is a card a module gap from the
+// next, and a sidebar, the way around, stands on the ground between them
+// with no fill or rule of its own. A toolbar or a status bar it holds runs
+// along the group's own edge, and a window floats over it, so neither is a
+// card. A part that paints the ground it sits on (bg-background) paints its
+// card's. On a phone the group is one sheet, the screen, with no ground round
+// it. Every class is written out whole, for Tailwind to find.
+const GROUP =
+  "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:rounded-surface md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:shadow-surface md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:border-0 md:[&>[data-variant=sidebar]]:bg-transparent";
 
 const EDGE: Record<
   PaneBreakpoint,
@@ -148,60 +107,6 @@ const SIDEBAR_FILL: Record<PaneBreakpoint, readonly [on: string, off: string]> =
     ],
   };
 
-const DOCKED: Record<PaneBreakpoint, Record<PaneDocked, string>> = {
-  initial: {
-    none: "rounded-overlay border",
-    fill: "rounded-none border-0",
-    top: "rounded-overlay rounded-t-none border border-t-0",
-    bottom: "rounded-overlay rounded-b-none border border-b-0",
-    start: "rounded-overlay rounded-s-none border border-s-0",
-    end: "rounded-overlay rounded-e-none border border-e-0",
-  },
-  sm: {
-    none: "sm:rounded-overlay sm:border",
-    fill: "sm:rounded-none sm:border-0",
-    top: "sm:rounded-overlay sm:rounded-t-none sm:border sm:border-t-0",
-    bottom: "sm:rounded-overlay sm:rounded-b-none sm:border sm:border-b-0",
-    start: "sm:rounded-overlay sm:rounded-s-none sm:border sm:border-s-0",
-    end: "sm:rounded-overlay sm:rounded-e-none sm:border sm:border-e-0",
-  },
-  md: {
-    none: "md:rounded-overlay md:border",
-    fill: "md:rounded-none md:border-0",
-    top: "md:rounded-overlay md:rounded-t-none md:border md:border-t-0",
-    bottom: "md:rounded-overlay md:rounded-b-none md:border md:border-b-0",
-    start: "md:rounded-overlay md:rounded-s-none md:border md:border-s-0",
-    end: "md:rounded-overlay md:rounded-e-none md:border md:border-e-0",
-  },
-  lg: {
-    none: "lg:rounded-overlay lg:border",
-    fill: "lg:rounded-none lg:border-0",
-    top: "lg:rounded-overlay lg:rounded-t-none lg:border lg:border-t-0",
-    bottom: "lg:rounded-overlay lg:rounded-b-none lg:border lg:border-b-0",
-    start: "lg:rounded-overlay lg:rounded-s-none lg:border lg:border-s-0",
-    end: "lg:rounded-overlay lg:rounded-e-none lg:border lg:border-e-0",
-  },
-  xl: {
-    none: "xl:rounded-overlay xl:border",
-    fill: "xl:rounded-none xl:border-0",
-    top: "xl:rounded-overlay xl:rounded-t-none xl:border xl:border-t-0",
-    bottom: "xl:rounded-overlay xl:rounded-b-none xl:border xl:border-b-0",
-    start: "xl:rounded-overlay xl:rounded-s-none xl:border xl:border-s-0",
-    end: "xl:rounded-overlay xl:rounded-e-none xl:border xl:border-e-0",
-  },
-};
-
-/** Each breakpoint a value is given at, smallest first. */
-function steps<T extends string>(
-  value: PaneResponsive<T>,
-): [PaneBreakpoint, T][] {
-  if (typeof value === "string") return [["initial", value]];
-  return BREAKPOINTS.flatMap((at) => {
-    const each = value[at];
-    return each === undefined ? [] : [[at, each] as [PaneBreakpoint, T]];
-  });
-}
-
 const beside = (edge: PaneEdge) => edge === "start" || edge === "end";
 
 function edgeClasses(edge: PaneResponsive<PaneEdge>, sidebar: boolean) {
@@ -219,24 +124,22 @@ function edgeClasses(edge: PaneResponsive<PaneEdge>, sidebar: boolean) {
   return classes;
 }
 
-function dockedClasses(docked: PaneResponsive<PaneDocked>) {
-  return steps(docked).map(([at, side]) => DOCKED[at][side]);
-}
-
-/** A region of an app's frame, drawn for its purpose. With `asChild` it is the caller's element. */
+/**
+ * A region of an app's face: what is read, written or worked on (a message,
+ * a diff, an editor, a details column, a composer's rows of fields), or with
+ * a `variant` a strip or column along one. With `asChild` it is the caller's
+ * element.
+ */
 function Pane({
   variant,
   edge = "none",
-  docked = "none",
   asChild = false,
   className,
   ...props
 }: React.ComponentProps<"div"> & {
-  variant: PaneVariant;
+  variant?: PaneVariant;
   /** The side that meets the pane beside it, where it is ruled off. */
   edge?: PaneResponsive<PaneEdge>;
-  /** A `window`'s: the edge of the window it is docked against. */
-  docked?: PaneResponsive<PaneDocked>;
   asChild?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : "div";
@@ -245,8 +148,7 @@ function Pane({
       data-slot="pane"
       data-variant={variant}
       className={cn(
-        LOOK[variant],
-        variant === "window" && dockedClasses(docked),
+        variant && LOOK[variant],
         edgeClasses(edge, variant === "sidebar"),
         className,
       )}
@@ -255,11 +157,28 @@ function Pane({
   );
 }
 
+/**
+ * The box an app's panes sit side by side in. From `md` up it is the ground
+ * they stand on, and draws each pane it directly holds as a card, but a
+ * `sidebar`, `toolbar` or `statusbar` `Pane` and a `Window`; on a phone it is
+ * one sheet. With `asChild` it is the caller's element.
+ */
+function PaneGroup({
+  asChild = false,
+  className,
+  ...props
+}: React.ComponentProps<"div"> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot.Root : "div";
+  return (
+    <Comp data-slot="pane-group" className={cn(GROUP, className)} {...props} />
+  );
+}
+
 export {
   Pane,
   type PaneBreakpoint,
-  type PaneDocked,
   type PaneEdge,
+  PaneGroup,
   type PaneResponsive,
   type PaneVariant,
 };

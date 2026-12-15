@@ -5,6 +5,7 @@ import {
   type TerminalTheme,
   type TerminalTokens,
 } from "@orz/themes";
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   Card,
@@ -13,7 +14,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@orz/ui/components/card";
-import { Pane } from "@orz/ui/components/pane";
 import { ThemeMenu } from "@orz/ui/components/theme-menu";
 import {
   createThemeStore,
@@ -335,17 +335,12 @@ export function PageSample() {
 
 export function Header({ children }: { children?: ReactNode }) {
   return (
-    <Pane
-      variant="banner"
-      edge="bottom"
-      asChild
-      className="flex items-center justify-between pb-2"
-    >
+    <Banner asChild className="flex items-center justify-between pb-2">
       <header>
         <span>app.example</span>
         <div className="flex items-center gap-1">{children}</div>
       </header>
-    </Pane>
+    </Banner>
   );
 }
 

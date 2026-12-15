@@ -2,6 +2,7 @@ import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import { TASKS, type Task } from "@orz/fixtures/tasks.ts";
 import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   Card,
@@ -31,7 +32,7 @@ import {
   ModalPageTitle,
 } from "@orz/ui/components/modal-page";
 import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import {
   StickyTitle,
@@ -200,7 +201,7 @@ function taskRows(
 /** A sidebar and the list beside it, each as tall as the window under the header and scrolling on its own. */
 function panes(current: number | null, open: (id: number) => void): ReactNode {
   return (
-    <Pane variant="app" className="sticky top-14 flex h-[calc(100dvh-3.5rem)]">
+    <PaneGroup className="sticky top-14 flex h-[calc(100dvh-3.5rem)]">
       <Pane
         variant="sidebar"
         className="hidden w-56 shrink-0 overflow-y-auto p-2 md:block"
@@ -215,10 +216,10 @@ function panes(current: number | null, open: (id: number) => void): ReactNode {
           ))}
         </NavList>
       </Pane>
-      <Pane variant="document" className="min-w-0 flex-1 overflow-y-auto">
+      <Pane className="min-w-0 flex-1 overflow-y-auto">
         {taskRows(TASKS, current, open)}
       </Pane>
-    </Pane>
+    </PaneGroup>
   );
 }
 
@@ -416,16 +417,12 @@ export const ScrolledBehind: Story = {
           }}
         >
           <ModalPageBehind className="mx-auto w-full max-w-3xl flex-1">
-            <Pane
-              variant="banner"
-              edge="bottom"
-              className="sticky top-14 z-10 flex items-center gap-2 px-4 py-2"
-            >
+            <Banner className="sticky top-14 z-10 flex items-center gap-2 px-4 py-2">
               <span className="font-semibold text-ui">All tasks</span>
               <span className="text-muted-foreground text-ui">
                 {TASKS.length}
               </span>
-            </Pane>
+            </Banner>
             {taskRows(TASKS, args.open ? current : null, (id) => {
               setCurrent(id);
               update({ open: true });

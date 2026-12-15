@@ -1,6 +1,6 @@
 import { CopyButton } from "@orz/ui/components/copy-button";
 import { FileTree, FileTreeItem } from "@orz/ui/components/file-tree";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   Select,
   SelectContent,
@@ -92,7 +92,7 @@ export function DemoCode({
   if (file === undefined) return null;
   const path = pathOf(dir, file);
   return (
-    <Pane variant="app" className="flex h-full overflow-hidden">
+    <PaneGroup className="flex h-full overflow-hidden">
       <Pane
         variant="sidebar"
         edge="end"
@@ -131,7 +131,7 @@ export function DemoCode({
           </nav>
         </div>
       </Pane>
-      <Pane variant="panel" asChild>
+      <Pane asChild>
         <section
           aria-labelledby={titleId}
           className="flex min-h-0 min-w-0 flex-1 flex-col"
@@ -184,7 +184,7 @@ export function DemoCode({
               </CopyButton>
             </header>
           </Pane>
-          <Pane variant="document" className="flex min-h-0 flex-1 flex-col">
+          <Pane className="flex min-h-0 flex-1 flex-col">
             <div className="min-h-0 flex-1 overflow-auto">
               <CodeBlock
                 filename={path}
@@ -196,6 +196,6 @@ export function DemoCode({
           </Pane>
         </section>
       </Pane>
-    </Pane>
+    </PaneGroup>
   );
 }

@@ -872,7 +872,7 @@
     "dos": [
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
       "**Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.",
-      "**Do** lay modules out in a `ModuleGrid`, an app's panes in a `Pane`, and a box set in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
+      "**Do** lay modules out in a `ModuleGrid`, an app's panes in a `PaneGroup`, and a box set in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
       "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",

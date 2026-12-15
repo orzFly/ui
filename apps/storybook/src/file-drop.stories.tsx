@@ -67,7 +67,7 @@ export const Pane: Story = {
     variant: "pane",
     asChild: true,
     children: (
-      <PaneView variant="panel" className="grid h-64 place-items-center">
+      <PaneView className="grid h-64 place-items-center">
         <FileDropTrigger>
           <FolderOpenIcon />
           Open file…
@@ -113,7 +113,7 @@ export const ToolbarTrigger: Story = {
     variant: "pane",
     asChild: true,
     children: (
-      <PaneView variant="panel" className="flex h-64 flex-col">
+      <PaneView className="flex h-64 flex-col">
         <Toolbar aria-label="Attachments" edge="bottom">
           <FileDropTrigger asChild>
             <ToolbarButton>
@@ -139,7 +139,7 @@ export const Nested: Story = {
     variant: "pane",
     asChild: true,
     children: (
-      <PaneView variant="panel" className="grid h-80 content-center gap-6 p-6">
+      <PaneView className="grid h-80 content-center gap-6 p-6">
         <FileDropTrigger className="justify-self-start">
           <FolderOpenIcon />
           Open file…

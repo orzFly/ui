@@ -22,7 +22,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { EllipsisIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -56,8 +56,8 @@ export function ReviewBoard() {
   const move = (ids: string[], to: { column: string; index: number }) =>
     setColumns((now) => moveCards(now, ids, to));
   return (
-    <Pane variant="app" className="flex h-96 overflow-hidden">
-      <Pane variant="panel" className="flex min-w-0 flex-1 flex-col">
+    <PaneGroup className="flex h-96 overflow-hidden">
+      <Pane className="flex min-w-0 flex-1 flex-col">
         <Board
           aria-label="Pull requests"
           className="flex-1"
@@ -133,6 +133,6 @@ export function ReviewBoard() {
           ))}
         </Board>
       </Pane>
-    </Pane>
+    </PaneGroup>
   );
 }

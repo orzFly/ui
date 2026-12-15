@@ -8,6 +8,7 @@ import {
   AvatarGroupCount,
 } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import { Banner } from "@orz/ui/components/banner";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -80,7 +81,7 @@ import {
   NavListLink,
 } from "@orz/ui/components/nav-list";
 import { NumberInput } from "@orz/ui/components/number-input";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { PasswordInput } from "@orz/ui/components/password-input";
 import {
   Popover,
@@ -160,6 +161,7 @@ import {
   TooltipTrigger,
 } from "@orz/ui/components/tooltip";
 import { Tree, TreeCount, TreeItem, TreeLabel } from "@orz/ui/components/tree";
+import { Window, WindowTitleBar } from "@orz/ui/components/window";
 import { isPlainClick } from "@orz/ui/lib/link";
 import type { TreeNode } from "@orz/ui/lib/tree-rows";
 import {
@@ -174,12 +176,14 @@ import {
   FolderOpenIcon,
   GitMergeIcon,
   InboxIcon,
+  MinusIcon,
   PencilIcon,
   RotateCcwIcon,
   SendIcon,
   StarIcon,
   TrashIcon,
   UploadIcon,
+  XIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -230,6 +234,38 @@ function BadgeBody() {
       <Badge variant="marker" color="red">
         bug
       </Badge>
+    </div>
+  );
+}
+
+function BannerBody() {
+  const [current, setCurrent] = useState("Inbox");
+  return (
+    <div className="h-full overflow-y-auto">
+      <Banner className="sticky top-0 z-10 flex h-11 items-center gap-2 px-3">
+        <span className="font-semibold text-ui">Mail</span>
+        <TabNav aria-label="Folders" className="min-w-0 flex-1">
+          {MAIL_FOLDERS.map((folder) => (
+            <TabNavLink
+              key={folder}
+              href={`#${folder.toLowerCase()}`}
+              current={folder === current}
+              onClick={(event) => {
+                if (!isPlainClick(event)) return;
+                event.preventDefault();
+                setCurrent(folder);
+              }}
+            >
+              {folder}
+            </TabNavLink>
+          ))}
+        </TabNav>
+      </Banner>
+      <div className="grid gap-2 p-3 text-ui">
+        {INBOX_THREADS.slice(0, 8).map((thread) => (
+          <p key={thread.id}>{thread.subject}</p>
+        ))}
+      </div>
     </div>
   );
 }
@@ -780,7 +816,7 @@ function NumberInputBody() {
 
 function PaneBody() {
   return (
-    <Pane variant="app" className="flex h-full min-h-28">
+    <PaneGroup className="flex h-full min-h-28">
       <Pane variant="sidebar" edge="end" className="w-20 shrink-0 p-1">
         <NavList aria-label="Places" variant="rail">
           <NavListItem>
@@ -810,7 +846,7 @@ function PaneBody() {
             <TrashIcon />
           </Button>
         </Pane>
-        <Pane variant="document" className="min-h-0 flex-1 p-2 text-ui-sm">
+        <Pane className="min-h-0 flex-1 p-2 text-ui-sm">
           Retry once is enough here.
         </Pane>
         <Pane
@@ -821,7 +857,7 @@ function PaneBody() {
           4 unread
         </Pane>
       </div>
-    </Pane>
+    </PaneGroup>
   );
 }
 
@@ -1283,9 +1319,27 @@ function TreeBody() {
   );
 }
 
+function WindowBody() {
+  return (
+    <Window className="flex w-full max-w-64 flex-col overflow-hidden">
+      <WindowTitleBar className="flex items-center gap-1 py-0.5 pr-0.5 pl-2">
+        <span className="min-w-0 flex-1 truncate text-ui">New message</span>
+        <Button variant="ghost" size="icon-xs" aria-label="Minimise">
+          <MinusIcon />
+        </Button>
+        <Button variant="ghost" size="icon-xs" aria-label="Close">
+          <XIcon />
+        </Button>
+      </WindowTitleBar>
+      <Pane className="p-2 text-ui">Thanks for the review.</Pane>
+    </Window>
+  );
+}
+
 export const PRIMITIVES: Tile[] = [
   { title: `${P}/Avatar`, Body: AvatarBody },
   { title: `${P}/Badge`, Body: BadgeBody },
+  { title: `${P}/Banner`, fit: "flush", Body: BannerBody },
   { title: `${P}/Breadcrumb`, Body: BreadcrumbBody },
   { title: `${P}/Button`, Body: ButtonBody },
   { title: `${P}/Card`, Body: CardBody },
@@ -1357,4 +1411,5 @@ export const PRIMITIVES: Tile[] = [
     fit: "flush",
     Body: TreeBody,
   },
+  { title: `${P}/Window`, Body: WindowBody },
 ];

@@ -14,7 +14,7 @@ import {
   FileTree,
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   Select,
   SelectContent,
@@ -154,7 +154,7 @@ export function ConfigEditor() {
   };
 
   return (
-    <Pane variant="app" className="flex h-full overflow-hidden">
+    <PaneGroup className="flex h-full overflow-hidden">
       <Pane
         variant="sidebar"
         edge="end"
@@ -187,7 +187,7 @@ export function ConfigEditor() {
           </nav>
         </div>
       </Pane>
-      <Pane variant="panel" asChild>
+      <Pane asChild>
         <section
           aria-labelledby="config-file-title"
           className="flex min-h-0 min-w-0 flex-1 flex-col"
@@ -314,7 +314,7 @@ export function ConfigEditor() {
             </DialogDescription>
           </DialogHeader>
           <DialogBody>
-            <Pane variant="document">
+            <Pane>
               <CodeDiffBlock filename={name} before={before} after={draft} />
             </Pane>
           </DialogBody>
@@ -343,6 +343,6 @@ export function ConfigEditor() {
           setLeavingTo(null);
         }}
       />
-    </Pane>
+    </PaneGroup>
   );
 }

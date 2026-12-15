@@ -38,7 +38,7 @@ export function ThreadToolbar() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="panel" className="grid gap-3">
+        <Pane className="grid gap-3">
           <Pane
             variant="toolbar"
             edge="bottom"

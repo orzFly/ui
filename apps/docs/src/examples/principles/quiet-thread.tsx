@@ -34,7 +34,7 @@ export function QuietThread() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="panel" asChild className="flex flex-col">
+        <Pane asChild className="flex flex-col">
           <article>
             <Pane
               variant="toolbar"
@@ -52,7 +52,7 @@ export function QuietThread() {
                 </Tooltip>
               ))}
             </Pane>
-            <Pane variant="document">
+            <Pane>
               <header className="grid gap-1 px-4 pt-3">
                 <h3 className="font-semibold text-prose leading-snug">
                   {THREAD.subject}
@@ -78,7 +78,7 @@ export function QuietThread() {
                 </div>
               )}
             </Pane>
-            <Pane variant="panel" edge="top" asChild className="flex gap-2 p-3">
+            <Pane edge="top" asChild className="flex gap-2 p-3">
               <form
                 aria-label="Reply"
                 onSubmit={(event) => event.preventDefault()}

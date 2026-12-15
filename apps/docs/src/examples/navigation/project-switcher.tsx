@@ -1,3 +1,4 @@
+import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   FilterMenu,
@@ -5,7 +6,6 @@ import {
   matchText,
 } from "@orz/ui/components/filter-menu";
 import { Frame } from "@orz/ui/components/frame";
-import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
 import { ChevronsUpDownIcon } from "lucide-react";
@@ -41,12 +41,7 @@ export function ProjectSwitcher() {
   };
   return (
     <Frame inset>
-      <Pane
-        variant="banner"
-        edge="bottom"
-        asChild
-        className="flex items-center gap-3 px-3"
-      >
+      <Banner asChild className="flex items-center gap-3 px-3">
         <header>
           <FilterMenu
             query={query}
@@ -91,7 +86,7 @@ export function ProjectSwitcher() {
             ))}
           </TabNav>
         </header>
-      </Pane>
+      </Banner>
     </Frame>
   );
 }

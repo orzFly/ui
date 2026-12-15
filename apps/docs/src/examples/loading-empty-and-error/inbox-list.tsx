@@ -57,7 +57,7 @@ export function InboxList() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="panel" className="min-w-0">
+        <Pane className="min-w-0">
           <Pane
             variant="toolbar"
             edge="bottom"

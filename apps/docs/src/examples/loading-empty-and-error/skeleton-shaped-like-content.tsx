@@ -1,13 +1,13 @@
 import { NOTE_FOLDERS } from "@orz/fixtures/notes.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { Skeleton } from "@orz/ui/components/skeleton";
 
 export function SkeletonShapedLikeContent() {
   return (
     <Frame asChild>
-      <Pane variant="app" className="grid grid-cols-[6rem_1fr]">
+      <PaneGroup className="grid grid-cols-[6rem_1fr]">
         <Pane variant="sidebar" edge="end" className="min-w-0 p-2">
           <nav aria-label="Folders">
             <NavList>
@@ -23,7 +23,7 @@ export function SkeletonShapedLikeContent() {
             </NavList>
           </nav>
         </Pane>
-        <Pane variant="document" className="min-w-0">
+        <Pane className="min-w-0">
           <ul
             aria-label="Loading notes"
             className="grid content-start gap-3 p-3"
@@ -36,7 +36,7 @@ export function SkeletonShapedLikeContent() {
             ))}
           </ul>
         </Pane>
-      </Pane>
+      </PaneGroup>
     </Frame>
   );
 }

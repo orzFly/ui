@@ -6,6 +6,8 @@ export const meta = {
   api: [
     "ui/Primitives/Card",
     "ui/Primitives/Pane",
+    "ui/Primitives/Window",
+    "ui/Primitives/Banner",
     "ui/Primitives/Masthead",
     "ui/Primitives/Frame",
     "ui/Primitives/LinkCard",
@@ -44,7 +46,7 @@ set inside a card, so it is a tile: a quiet fill with no edge of its own.
 
 | Layer | What draws it | Stands on | Holds |
 |---|---|---|---|
-| Ground | The page; an app's frame, between its panes (`Pane variant="app"`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes, a sidebar, a page's title line |
+| Ground | The page; an app's frame, between its panes (`PaneGroup`) | Nothing | Cards in a `ModuleGrid`, a `LinkCard`, a `PreviewCard`, an app's panes, a sidebar, a page's title line |
 | Surface | A `Card`; a pane the app draws as one; the sheet a page is read on; a `Dialog`, a `Sheet`, a `Popover` | The ground, or over the page for an overlay | A header, text, fields, rows, tiles and frames |
 | Frame | `Frame`, `ContentFrame`, `FenceFrame`, `Tabs variant="framed"`, `List framed` | A surface, in its flow | A lid, a foot, and one block edge to edge between them |
 | Rows and tiles | `List`, `Table`, `NavList`, `LinkCard` with `variant="row"` or `"tile"` | A surface or a frame; a sidebar's `NavList` stands on the ground | Text and controls, never a box |
@@ -106,16 +108,16 @@ days needs no green.
 
 ## Panes
 
-**An app's frame is `Pane variant="app"`, and between its panes it is ground: from `md` up it lays
+**An app's frame is a `PaneGroup`, and between its panes it is ground: from `md` up it lays
 them a module gap apart, each pane that is read or worked on drawn as a card, and the sidebar
 standing on the ground with no fill of its own.** A pane is a surface, then, and holds what a card
 holds. A region whose content is modules, a dashboard's or an admin screen's, is no pane: it is a
 `ModuleGrid` on the page's ground under the app's banner, as the Admin demo's sections are. On a
 phone the app is one sheet, the screen, and its panes are regions of it, ruled off where they meet.
 
-A toolbar, a status bar and a titlebar are strips along a pane's edge rather than boxes: they take
-the pane's ground and a rule of their own ([Composition](/guidelines/foundations/composition/)
-names each `variant`).
+A toolbar, a status bar and a window's `WindowTitleBar` are strips along a pane's edge rather than
+boxes: they take the pane's ground and a rule of their own
+([Composition](/guidelines/foundations/composition/) names each part).
 
 A site or a tool may head the whole window with a `Masthead`: a deep bar in the theme's own
 colour across the window's full width, holding its name, its sections, search and the account.
@@ -123,7 +125,7 @@ It is the window's, not a layer: no module stands on it and nothing is sunk to i
 controls stand on its colour. The page under it is the page as it always is, its ground and the
 cards or the sheet on that ground, meeting the bar's foot with a straight edge and running the
 window's width, so what sticks under the bar keeps both its top corners. One window has one; a bar
-a page scrolls under that heads no window is a `Pane variant="banner"`.
+a page scrolls under that heads no window is a `Banner`.
 
 Tabs that switch everything a pane shows below its header, as a release's overview, log and diff
 do in the [Releases demo](/demos/releases/), are a strip of the pane too: `Tabs variant="pane"`

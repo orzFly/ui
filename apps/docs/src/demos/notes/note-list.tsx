@@ -88,11 +88,7 @@ export function NoteList({
   const filtered = query !== "" || chosen.size > 0;
   return (
     <>
-      <Pane
-        variant="panel"
-        edge="bottom"
-        className="grid shrink-0 gap-2 p-2 touch:pt-hit-sm"
-      >
+      <Pane edge="bottom" className="grid shrink-0 gap-2 p-2 touch:pt-hit-sm">
         <div className="flex items-center gap-2 touch:min-h-touch">
           <h2 className="flex-1 px-1 font-semibold">Notes</h2>
           <Button size="sm" variant="outline" onClick={onNew}>

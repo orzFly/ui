@@ -140,7 +140,7 @@ function EditorPreview({ prefs }: { prefs: Preferences }) {
         Preview
       </figcaption>
       <Frame inset asChild>
-        <Pane variant="document">
+        <Pane>
           <pre
             className={cn(
               "p-3 font-mono leading-[1.6] [tab-size:4]",

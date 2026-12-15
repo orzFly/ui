@@ -26,7 +26,7 @@ import {
   FileTreeItem,
 } from "@orz/ui/components/file-tree";
 import { List, ListItem } from "@orz/ui/components/list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { SearchInput } from "@orz/ui/components/search-input";
 import {
   SegmentedControl,
@@ -320,10 +320,7 @@ export function Repository() {
   return (
     <TooltipProvider>
       <ContentRenderers renderers={RENDERERS}>
-        <Pane
-          variant="app"
-          className="relative flex h-full max-h-dvh min-h-0 overflow-hidden"
-        >
+        <PaneGroup className="relative flex h-full max-h-dvh min-h-0 overflow-hidden">
           <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label={PROJECT}
@@ -512,7 +509,7 @@ export function Repository() {
               origin={work.origin}
             />
           </div>
-        </Pane>
+        </PaneGroup>
       </ContentRenderers>
     </TooltipProvider>
   );
@@ -579,7 +576,7 @@ function Place({
           </SegmentedControl>
         )}
       </Toolbar>
-      <Pane variant="document" className="min-h-0 flex-1 overflow-y-auto">
+      <Pane className="min-h-0 flex-1 overflow-y-auto">
         {!known ? (
           <EmptyState
             icon={FileXIcon}

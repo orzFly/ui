@@ -351,11 +351,7 @@ export function BinaryInspector() {
                   in your browser and never uploaded.
                 </InfoPopover>
               </div>
-              <Pane
-                variant="panel"
-                edge="bottom"
-                className="grid gap-2 px-3 pt-1 pb-3"
-              >
+              <Pane edge="bottom" className="grid gap-2 px-3 pt-1 pb-3">
                 {filePicker}
               </Pane>
               <GroupHeading asChild className="px-3 pt-3 pb-1">
@@ -377,16 +373,12 @@ export function BinaryInspector() {
               </div>
             </aside>
           </Pane>
-          <Pane variant="panel" asChild>
+          <Pane asChild>
             <section
               aria-label="Bytes"
               className="flex min-w-0 flex-1 flex-col"
             >
-              <Pane
-                variant="panel"
-                edge="bottom"
-                className="grid gap-2 p-2 md:hidden"
-              >
+              <Pane edge="bottom" className="grid gap-2 p-2 md:hidden">
                 {filePicker}
                 {doc && !fetching && (
                   <StructureSelect
@@ -400,7 +392,7 @@ export function BinaryInspector() {
               <div className="flex min-h-0 flex-1 p-2 md:p-3">{body}</div>
             </section>
           </Pane>
-          <Pane variant="panel" edge="start" asChild>
+          <Pane edge="start" asChild>
             <aside
               aria-label="Inspector"
               className="hidden w-72 shrink-0 overflow-y-auto p-3 lg:block"

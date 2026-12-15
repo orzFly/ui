@@ -48,6 +48,7 @@ import {
   TabsTrigger,
 } from "../src/components/tabs.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
+import { WindowTitleBar } from "../src/components/window.tsx";
 
 // What a box that clips its controls leaves them on touch, so a hit area
 // stays whole inside it. The geometry itself needs a browser; this holds the
@@ -416,19 +417,19 @@ describe("room on touch", () => {
     ).not.toContain("touch:min-h-touch");
   });
 
-  it("makes a Pane toolbar or titlebar the touch spacing tall", () => {
+  it("makes a Pane toolbar or a window title bar the touch spacing tall", () => {
     const { container } = render(
       <>
         <Pane variant="toolbar" data-testid="toolbar" />
-        <Pane variant="titlebar" data-testid="titlebar" />
+        <WindowTitleBar data-testid="title-bar" />
       </>,
     );
     const toolbar = container.querySelector("[data-testid=toolbar]") as Element;
-    const titlebar = container.querySelector(
-      "[data-testid=titlebar]",
+    const titleBar = container.querySelector(
+      "[data-testid=title-bar]",
     ) as Element;
     expect(classesOf(toolbar)).toContain("touch:min-h-touch");
-    expect(classesOf(titlebar)).toContain("touch:min-h-touch");
+    expect(classesOf(titleBar)).toContain("touch:min-h-touch");
   });
 
   it("makes the media bar the touch spacing tall, its end buttons' own room at its sides", () => {

@@ -1,3 +1,4 @@
+import { Banner } from "@orz/ui/components/banner";
 import {
   NavList,
   NavListCount,
@@ -5,7 +6,7 @@ import {
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { isPlainClick } from "@orz/ui/lib/link";
 import {
@@ -32,13 +33,8 @@ export function AppFrame() {
   const [section, setSection] = useState("Mail");
   const [place, setPlace] = useState("Inbox");
   return (
-    <Pane variant="app" className="flex h-80 flex-col">
-      <Pane
-        variant="banner"
-        edge="bottom"
-        asChild
-        className="flex h-11 shrink-0 items-stretch gap-4 px-3"
-      >
+    <PaneGroup className="flex h-80 flex-col">
+      <Banner asChild className="flex h-11 shrink-0 items-stretch gap-4 px-3">
         <header>
           <span className="flex items-center font-semibold text-ui">
             Office
@@ -60,7 +56,7 @@ export function AppFrame() {
             ))}
           </TabNav>
         </header>
-      </Pane>
+      </Banner>
       <div className="flex min-h-0 flex-1">
         <Pane
           variant="sidebar"
@@ -114,12 +110,12 @@ export function AppFrame() {
             </nav>
           </div>
         </Pane>
-        <Pane variant="document" className="min-w-0 flex-1">
+        <Pane className="min-w-0 flex-1">
           <p className="p-4 text-muted-foreground text-ui">
             {section} · {place}
           </p>
         </Pane>
       </div>
-    </Pane>
+    </PaneGroup>
   );
 }

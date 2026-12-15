@@ -100,7 +100,7 @@ export const Document: Story = {
   decorators: [
     (Story) => (
       <Frame asChild>
-        <Pane variant="panel" className="flex h-48 flex-col">
+        <Pane className="flex h-48 flex-col">
           <Story />
         </Pane>
       </Frame>

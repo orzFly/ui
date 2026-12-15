@@ -1,3 +1,4 @@
+import { Banner } from "@orz/ui/components/banner";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -81,12 +82,7 @@ export function BreadcrumbPath() {
   };
   return (
     <Frame inset className="w-3xl min-w-32 max-w-full resize-x overflow-hidden">
-      <Pane
-        variant="banner"
-        edge="bottom"
-        asChild
-        className="flex items-center px-2 py-1.5"
-      >
+      <Banner asChild className="flex items-center px-2 py-1.5">
         <header>
           <Breadcrumb aria-label="Handbook">
             {pages.map((page, depth) => {
@@ -123,8 +119,8 @@ export function BreadcrumbPath() {
             })}
           </Breadcrumb>
         </header>
-      </Pane>
-      <Pane variant="document" className="px-4 py-6">
+      </Banner>
+      <Pane className="px-4 py-6">
         <p className="font-semibold text-heading-3">{pages.at(-1)?.name}</p>
       </Pane>
     </Frame>

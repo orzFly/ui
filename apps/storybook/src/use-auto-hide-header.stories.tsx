@@ -1,4 +1,4 @@
-import { Pane } from "@orz/ui/components/pane";
+import { Banner } from "@orz/ui/components/banner";
 import { useAutoHideHeader } from "@orz/ui/hooks/viewport-chrome";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
@@ -53,9 +53,7 @@ export const Usage: Story = {
     useAutoHideHeader(header, true);
     return (
       <>
-        <Pane
-          variant="banner"
-          edge="bottom"
+        <Banner
           asChild
           className="sticky z-10 flex h-14 items-center px-4"
           style={{ top: "calc(var(--vv-top, 0px) - var(--header-hide, 0px))" }}
@@ -63,7 +61,7 @@ export const Usage: Story = {
           <header ref={header} data-header-follow="">
             Header
           </header>
-        </Pane>
+        </Banner>
         <main className="grid gap-2 p-4">
           {PARAGRAPHS.map((n) => (
             <p key={n}>Paragraph {n}</p>

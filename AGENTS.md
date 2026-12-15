@@ -174,10 +174,11 @@ The library has one look, drawn by `@orz/ui/styles.css` and each package's own s
 theme changes its colours, never its shapes.
 
 - A component that serves several purposes takes a `variant` prop naming what the part is for
-  (`List` `listbox`/`menu`, `Pane` `document`/`toolbar`/`panel`), never `role`, which is ARIA's
+  (`List` `listbox`/`menu`, `Pane` `sidebar`/`toolbar`/`statusbar`), never `role`, which is ARIA's
   and says nothing about looks; one purpose with an API of its own is its own component (places to
-  go are `NavList` and `TabNav`). A hand-written list, nav, toolbar or reading pane in an app or
-  demo uses these components rather than bare markup.
+  go are `NavList` and `TabNav`, a window of the app's own and its `docked` a `Window`). A
+  hand-written list, nav, toolbar or reading pane in an app or demo uses these components rather
+  than bare markup.
 - A surface sizes from what it holds: padding around its controls, not a fixed height (`py-2.5`,
   not `h-12`), so the control sizes, and the touch sizes, carry it.
 - A well drawn with an inset shadow (a sunken pane, a list box) is the frame around a scroller,

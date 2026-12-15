@@ -1,6 +1,6 @@
 import { Badge } from "@orz/ui/components/badge";
 import { ConfirmDialog } from "@orz/ui/components/confirm-dialog";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   Sheet,
   SheetBody,
@@ -542,9 +542,8 @@ export function Releases({
           <ContentRenderers renderers={RENDERERS}>
             <AttachmentViewerProvider>
               <TooltipProvider>
-                <Pane
+                <PaneGroup
                   ref={root}
-                  variant="app"
                   tabIndex={-1}
                   onKeyDown={onKeyDown}
                   className={cn(
@@ -570,7 +569,7 @@ export function Releases({
                   </ClientOnly>
                   {place.section === "releases" ? (
                     <>
-                      <Pane variant="panel" asChild>
+                      <Pane asChild>
                         <section
                           aria-label="Releases"
                           className={cn(
@@ -632,7 +631,7 @@ export function Releases({
                           </div>
                         </section>
                       </Pane>
-                      <Pane variant="panel" asChild>
+                      <Pane asChild>
                         <section
                           aria-labelledby={titleId}
                           className={cn(
@@ -660,7 +659,7 @@ export function Releases({
                       </Pane>
                     </>
                   ) : (
-                    <Pane variant="panel" asChild>
+                    <Pane asChild>
                       <section
                         aria-label={
                           place.section === "services"
@@ -702,7 +701,7 @@ export function Releases({
                       </span>
                     </footer>
                   </Pane>
-                </Pane>
+                </PaneGroup>
                 <Sheet open={menu} onOpenChange={setMenu}>
                   <SheetContent side="left" className="w-72 gap-0">
                     <SheetHeader>

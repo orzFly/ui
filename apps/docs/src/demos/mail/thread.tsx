@@ -285,7 +285,7 @@ export function Thread({
       className="flex min-h-0 flex-1 flex-col"
     >
       <ThreadToolbar thread={thread} actions={actions} />
-      <Pane variant="document" className="flex min-h-0 flex-1 flex-col">
+      <Pane className="flex min-h-0 flex-1 flex-col">
         <div
           ref={scrollRef}
           className="flex min-h-0 flex-1 flex-col overflow-y-auto"

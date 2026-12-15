@@ -202,7 +202,7 @@ export function DemoPage({ children }: { children: ReactNode }) {
           <DemoCode dir={dir} source={source} onSource={setSourceParam} />
         </TabsContent>
         {/* Rendered while closed too, so search indexes the description it holds. */}
-        <Pane variant="document" edge="start" asChild>
+        <Pane edge="start" asChild>
           <aside
             aria-label="About this demo"
             className={cn(

@@ -15,7 +15,7 @@ import {
   NavListItem,
   NavListLink,
 } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { Timestamp } from "@orz/ui/components/timestamp";
 import {
   Tooltip,
@@ -55,7 +55,7 @@ export function MailSurfaces() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="app" className="grid sm:grid-cols-[10rem_1fr]">
+        <PaneGroup className="grid sm:grid-cols-[10rem_1fr]">
           <Pane
             variant="sidebar"
             edge="end"
@@ -81,7 +81,7 @@ export function MailSurfaces() {
               </NavList>
             </nav>
           </Pane>
-          <Pane variant="panel" className="min-w-0">
+          <Pane className="min-w-0">
             <Pane
               variant="toolbar"
               edge="bottom"
@@ -164,7 +164,7 @@ export function MailSurfaces() {
               </ul>
             </List>
           </Pane>
-        </Pane>
+        </PaneGroup>
       </Frame>
     </TooltipProvider>
   );

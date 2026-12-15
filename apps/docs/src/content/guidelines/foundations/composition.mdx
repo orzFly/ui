@@ -12,6 +12,8 @@ export const meta = {
     "ui/Primitives/List",
     "ui/Primitives/NavList",
     "ui/Primitives/Pane",
+    "ui/Primitives/Window",
+    "ui/Primitives/Banner",
     "ui/Primitives/Masthead",
     "ui/Primitives/SegmentedControl",
     "ui/Primitives/Toggle",
@@ -45,21 +47,21 @@ component made for it:
 - **A table's rows** are marked by `TableRow`'s attributes, never a fill of your own: the row
   whose details are open beside the table takes `aria-current="true"`, and rows picked for an
   action take `data-state="selected"`.
-- **A region** is `Pane` with `variant="app"` for the box an app's panes sit side by side in,
-  `"document"` for what is read or written (a message, a diff), `"toolbar"` for the controls that
-  act on it, `"statusbar"` for the line along the foot that says how it stands (a line count, the
-  first error), `"sidebar"` for the column of places to go beside the rest, and `"panel"` for the
-  rest of the window. A window of the app's own that floats over the rest, a docked composer say,
-  is `"window"`, with `docked` naming the edge it sits against, and its caption `"titlebar"`. The
-  bar across the top of a site that its pages scroll under is `"banner"`, which keeps the height
-  you give it, since what sticks below it is offset by that height. The deep bar across the top
-  of the whole window, in the theme's own colour, is a `Masthead` rather than a pane: put it in
-  the page's root, usually first, and give it its place and height as you would a banner. The
-  pane draws its own
-  look: name the side that meets its neighbour with `edge` rather than a border of your own. A
-  box that stands on the ground on its own, a module or a comment, is a `Card`; a box set in a
-  pane's flow rather than filling it, a block or a sample, is a `Frame`, its heading line and its
-  closing actions on `FrameBar`s ([Surfaces](/guidelines/foundations/surfaces/)).
+- **A region** of an app is a `Pane`, set beside the others in the `PaneGroup` that is the box
+  an app's panes sit side by side in. A pane holds what is read, written or worked on (a message,
+  a diff, a details column), and a strip or column along one says what it is with `variant`:
+  `"toolbar"` for the controls that act on it, `"statusbar"` for the line along its foot that
+  says how it stands (a line count, the first error), and `"sidebar"` for the column of places to
+  go beside the rest. A window of the app's own that floats over the rest, a docked composer say,
+  is a `Window`, with `docked` naming the edge it sits against, and its caption a
+  `WindowTitleBar`. The bar across the top of a site that its pages scroll under is a `Banner`,
+  which keeps the height you give it, since what sticks below it is offset by that height. The
+  deep bar across the top of the whole window, in the theme's own colour, is a `Masthead`: put it
+  in the page's root, usually first, and give it its place and height as you would a banner. A
+  pane draws its own look: name the side that meets its neighbour with `edge` rather than a border
+  of your own. A box that stands on the ground on its own, a module or a comment, is a `Card`; a
+  box set in a pane's flow rather than filling it, a block or a sample, is a `Frame`, its heading
+  line and its closing actions on `FrameBar`s ([Surfaces](/guidelines/foundations/surfaces/)).
 - **An editor** is `CodeEditor` or `MarkdownEditor` with `variant="field"`, the default, when it
   is one input among others on a form or under a message, and `"document"` when it is the file or
   text its pane exists to edit and fills that pane, which draws the edges.

@@ -14,8 +14,8 @@ import {
 } from "@orz/ui/components/dialog";
 import { Input } from "@orz/ui/components/input";
 import { Label } from "@orz/ui/components/label";
-import { Pane } from "@orz/ui/components/pane";
 import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
+import { Window } from "@orz/ui/components/window";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { DownloadIcon, PrinterIcon, Share2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -242,14 +242,14 @@ export const Container: Story = {
     }, [frame]);
     return (
       <>
-        <Pane variant="window" asChild>
+        <Window asChild>
           <iframe
             title="Another window"
             srcDoc="<!doctype html><title>Another window</title>"
             className="h-80 w-full"
             onLoad={(event) => setFrame(event.currentTarget.contentDocument)}
           />
-        </Pane>
+        </Window>
         {frame !== null &&
           createPortal(
             <Dialog {...args}>

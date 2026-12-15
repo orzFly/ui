@@ -7,7 +7,7 @@ import { EmptyState } from "@orz/ui/components/empty-state";
 import { List, ListItem, ListItemSelect } from "@orz/ui/components/list";
 import { RefreshFailure } from "@orz/ui/components/load-failure";
 import { LoadMoreFooter } from "@orz/ui/components/load-more";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import { QueryBox, type ValueRowContent } from "@orz/ui/components/query-box";
 import { SelectionBar } from "@orz/ui/components/selection-bar";
 import {
@@ -972,10 +972,7 @@ export function Mail() {
     <TooltipProvider>
       <ContentRenderers renderers={RENDERERS}>
         {/* Capped at a screen, so in a box with no height of its own the panes still scroll. */}
-        <Pane
-          variant="app"
-          className="relative flex h-full max-h-dvh min-h-0 overflow-hidden"
-        >
+        <PaneGroup className="relative flex h-full max-h-dvh min-h-0 overflow-hidden">
           <Pane variant="sidebar" edge="end" asChild>
             <aside
               aria-label="Mail"
@@ -993,7 +990,7 @@ export function Mail() {
               <Rail {...side} />
             </aside>
           </Pane>
-          <Pane variant="panel" edge={{ md: "end" }} asChild>
+          <Pane edge={{ md: "end" }} asChild>
             <section
               aria-label="Mail list"
               className={cn(
@@ -1074,10 +1071,7 @@ export function Mail() {
                 }}
               />
             ) : (
-              <Pane
-                variant="document"
-                className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center"
-              >
+              <Pane className="grid flex-1 place-content-center justify-items-center gap-2 p-8 text-center">
                 <InboxIcon
                   className="size-8 text-muted-foreground"
                   aria-hidden
@@ -1097,7 +1091,7 @@ export function Mail() {
               onSend={send}
             />
           )}
-        </Pane>
+        </PaneGroup>
         <Sheet open={menu} onOpenChange={setMenu}>
           <SheetContent side="left" className="w-72 gap-0 p-0">
             <SheetTitle className="sr-only">Folders</SheetTitle>

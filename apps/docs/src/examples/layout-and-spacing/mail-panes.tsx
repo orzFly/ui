@@ -2,7 +2,7 @@ import { INBOX_PEOPLE, INBOX_THREADS } from "@orz/fixtures/inbox.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { List, ListItem } from "@orz/ui/components/list";
 import { NavList, NavListItem, NavListLink } from "@orz/ui/components/nav-list";
-import { Pane } from "@orz/ui/components/pane";
+import { Pane, PaneGroup } from "@orz/ui/components/pane";
 import {
   Sheet,
   SheetContent,
@@ -67,7 +67,7 @@ export function MailPanes() {
   return (
     <TooltipProvider>
       <Frame asChild>
-        <Pane variant="app" className="flex h-96">
+        <PaneGroup className="flex h-96">
           <Pane
             variant="sidebar"
             edge="end"
@@ -76,7 +76,6 @@ export function MailPanes() {
             <Folders />
           </Pane>
           <Pane
-            variant="panel"
             edge={{ md: "end" }}
             asChild
             className={cn(
@@ -131,7 +130,6 @@ export function MailPanes() {
             </section>
           </Pane>
           <Pane
-            variant="panel"
             asChild
             className={cn(
               "min-w-0 flex-1 flex-col",
@@ -163,20 +161,14 @@ export function MailPanes() {
                       {thread.subject}
                     </h3>
                   </Pane>
-                  <Pane
-                    variant="document"
-                    className="flex min-h-0 flex-1 flex-col"
-                  >
+                  <Pane className="flex min-h-0 flex-1 flex-col">
                     <Markdown className="min-h-0 flex-1 overflow-y-auto p-4 text-ui">
                       {thread.messages[0]?.body ?? ""}
                     </Markdown>
                   </Pane>
                 </>
               ) : (
-                <Pane
-                  variant="document"
-                  className="grid flex-1 place-content-center p-4"
-                >
+                <Pane className="grid flex-1 place-content-center p-4">
                   <p className="text-muted-foreground text-ui">
                     Pick a conversation to read it.
                   </p>
@@ -193,7 +185,7 @@ export function MailPanes() {
               <Folders />
             </SheetContent>
           </Sheet>
-        </Pane>
+        </PaneGroup>
       </Frame>
     </TooltipProvider>
   );

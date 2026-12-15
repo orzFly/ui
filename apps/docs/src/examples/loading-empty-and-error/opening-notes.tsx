@@ -47,11 +47,7 @@ export function OpeningNotes() {
         ))}
       </div>
       <Frame asChild>
-        <Pane
-          variant="document"
-          asChild
-          className="grid min-h-32 content-start gap-2 p-4"
-        >
+        <Pane asChild className="grid min-h-32 content-start gap-2 p-4">
           <article aria-busy={loading}>
             {loading ? (
               <DelayedSkeleton className="grid gap-2">

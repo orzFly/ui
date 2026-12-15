@@ -1,12 +1,12 @@
 import { Button } from "@orz/ui/components/button";
-import { Pane } from "@orz/ui/components/pane";
+import { Window, WindowTitleBar } from "@orz/ui/components/window";
 
 export function VagueConfirmActions() {
   return (
-    <Pane variant="window" className="grid">
-      <Pane variant="titlebar" className="flex items-center px-3 py-1.5">
+    <Window className="grid">
+      <WindowTitleBar className="flex items-center px-3 py-1.5">
         <p className="font-medium text-ui">Are you sure?</p>
-      </Pane>
+      </WindowTitleBar>
       <div className="grid gap-2 p-3">
         <p className="text-muted-foreground text-ui">
           This action cannot be undone.
@@ -16,6 +16,6 @@ export function VagueConfirmActions() {
           <Button>OK</Button>
         </div>
       </div>
-    </Pane>
+    </Window>
   );
 }
