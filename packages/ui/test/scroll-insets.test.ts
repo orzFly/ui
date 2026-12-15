@@ -11,7 +11,10 @@ import {
   usableViewport,
   useScrollInsets,
 } from "../src/hooks/scroll-insets.ts";
-import { VIEWPORT_CHROME_EVENT } from "../src/hooks/viewport-chrome.ts";
+import {
+  useAutoHideHeader,
+  VIEWPORT_CHROME_EVENT,
+} from "../src/hooks/viewport-chrome.ts";
 import { FakeResizeObserver, resizePage } from "./fake-resize-observer.ts";
 
 // Overlays measured on a 1280×800 screen: app header 57, floating title bar
@@ -164,7 +167,7 @@ describe("useScrollInsets (T-299)", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
-    document.documentElement.style.removeProperty("--header-hide");
+    vi.useRealTimers();
     for (const header of document.querySelectorAll("header")) header.remove();
   });
 
@@ -326,10 +329,31 @@ describe("useScrollInsets (T-299)", () => {
   });
 
   it("takes a slid-away header's share off the top", () => {
+    vi.useFakeTimers();
+    let y = 2000;
+    vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
+    vi.spyOn(window, "innerHeight", "get").mockReturnValue(714);
+    vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(
+      5000,
+    );
+    const header = document.createElement("header");
+    Object.defineProperty(header, "offsetHeight", { value: 57 });
+    document.body.append(header);
+    const ref = { current: header };
+    const slide = render(
+      createElement(() => {
+        useAutoHideHeader(ref, true);
+        return null;
+      }),
+    );
+    window.dispatchEvent(new Event("touchstart"));
+    y = 2057;
+    window.dispatchEvent(new Event("scroll"));
+
     stubHeights();
-    document.documentElement.style.setProperty("--header-hide", "57px");
     render(createElement(Harness, { composer: "mounted" }));
     expect(insets()).toEqual({ top: "48px", bottom: "93px" });
+    slide.unmount();
   });
 
   it("adds no header it was not given", () => {

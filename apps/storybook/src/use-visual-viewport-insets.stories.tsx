@@ -11,13 +11,16 @@ import { useEffect, useState } from "react";
 const USAGE = `import { useVisualViewportInsets } from "@orz/ui/hooks/viewport-chrome";
 
 function App() {
-  // Once, at the root: publishes --vv-top and --vv-bottom on <html>.
+  // Once, at the root: writes --vv-top and --vv-bottom on the elements
+  // marked data-vv-follow, which read them.
   useVisualViewportInsets();
   return (
     <>
-      <header className="sticky" style={{ top: "var(--vv-top, 0px)" }}>…</header>
+      <header data-vv-follow="" className="sticky" style={{ top: "var(--vv-top, 0px)" }}>
+        …
+      </header>
       <main>…</main>
-      <div className="sticky" style={{ bottom: "var(--vv-bottom, 0px)" }}>
+      <div data-vv-follow="" className="sticky" style={{ bottom: "var(--vv-bottom, 0px)" }}>
         <textarea />
       </div>
     </>
@@ -29,8 +32,8 @@ const meta = {
   parameters: {
     guidelines: "/guidelines/platforms/touch-and-mobile/",
     layout: "fullscreen",
-    // The edges are sticky and the offsets land on <html>; drawn inline,
-    // they would ride the docs page itself.
+    // The edges stick to the window; drawn inline, they would stick in the
+    // docs page and ride its scroll.
     docs: { story: { inline: false, iframeHeight: 480 } },
   },
 } satisfies Meta;
@@ -65,7 +68,7 @@ export const Usage: Story = {
           className="sticky z-10 p-2"
           style={{ top: "var(--vv-top, 0px)" }}
         >
-          <header>
+          <header data-vv-follow="">
             --vv-top: <strong>{edges.top}px</strong> · --vv-bottom:{" "}
             <strong>{edges.bottom}px</strong>
           </header>
@@ -78,6 +81,7 @@ export const Usage: Story = {
         <Pane
           purpose="window"
           docked="bottom"
+          data-vv-follow=""
           className="sticky p-2"
           style={{ bottom: "var(--vv-bottom, 0px)" }}
         >

@@ -6,6 +6,7 @@ import {
   useRef,
 } from "react";
 import {
+  headerHidden,
   VIEWPORT_CHROME_EVENT,
   visualViewportInsets,
 } from "./viewport-chrome.ts";
@@ -338,8 +339,8 @@ function install(): () => void {
     // reveal would centre its target behind the keyboard. A header
     // useAutoHideHeader has slid partly away covers that much less.
     const edges = visualViewportInsets();
-    const slid = pixelsOf(root.style.getPropertyValue("--header-hide"));
-    const topInset = BREATHING_ROOM + edges.top + Math.max(0, overlays - slid);
+    const topInset =
+      BREATHING_ROOM + edges.top + Math.max(0, overlays - headerHidden());
     // The padding written here replaces the frame's own from styles.css, so
     // the frame's foot is counted here too. A keyboard open over it hides
     // it, and the two cover the window's foot as the taller of them.

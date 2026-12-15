@@ -21,8 +21,11 @@ import { CAPTION_BUTTONS } from "./caption.ts";
  * whatever sticks below it is offset by. `viewport` is a frame round the
  * whole window, the page's root box: a `banner` it holds as a child is the
  * frame's top, and the page is the screen inside the frame. The caller sets
- * where the frame starts, the banner's height, as `--viewport-top`; `edge`
- * and `docked` do nothing for it.
+ * where the frame starts, the banner's height where it stands still, as
+ * `--viewport-top`. Where the banner moves (`useAutoHideHeader` slides it
+ * away, a keyboard's pan carries it), mark the frame `data-header-follow`
+ * too, and its top edge rides the banner. `edge` and `docked` do nothing for
+ * it.
  */
 type PanePurpose =
   | "app"
@@ -79,7 +82,8 @@ const BREAKPOINTS: readonly PaneBreakpoint[] = [
 // the window in the primary's deep colour, its sides and foot the viewport
 // gap wide, round a rounded screen the page scrolls in; the frame is one
 // box fixed to the window, under the banner and over the page, and the
-// page keeps the window's own scroller. A banner that is a viewport's child
+// page keeps the window's own scroller; its top settles with a moving
+// banner's, on the same transition. A banner that is a viewport's child
 // is the frame's top, the full width of the window: opaque in the frame's
 // colour, and what it holds is drawn on the frame (theme.css,
 // `on-viewport`). Every class is written out whole, for Tailwind to find.
@@ -88,7 +92,7 @@ const LOOK: Record<PanePurpose, string> = {
   banner:
     "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 [:where([data-purpose=viewport])>&]:-mx-(--viewport-gap) [:where([data-purpose=viewport])>&]:border-transparent [:where([data-purpose=viewport])>&]:bg-viewport [:where([data-purpose=viewport])>&]:text-viewport-foreground [:where([data-purpose=viewport])>&]:backdrop-blur-none [:where([data-purpose=viewport])>&]:transition-colors [:where([data-purpose=viewport])>&]:duration-200 [:where([data-purpose=viewport])>&]:ease-out [:where([data-purpose=viewport])>&]:motion-reduce:transition-none [:where([data-purpose=viewport])>&]:viewport-band [:where([data-purpose=viewport])>&]:*:on-viewport",
   viewport:
-    "px-(--viewport-gap) pb-(--viewport-gap) before:pointer-events-none before:fixed before:top-(--viewport-top,0px) before:right-(--viewport-gap) before:bottom-(--viewport-gap) before:left-(--viewport-gap) before:z-39 before:rounded-viewport before:shadow-viewport before:transition-shadow before:duration-200 before:ease-out before:content-[''] motion-reduce:before:transition-none",
+    "px-(--viewport-gap) pb-(--viewport-gap) before:pointer-events-none before:fixed before:top-[calc(var(--viewport-top,0px)+var(--vv-top,0px)-var(--header-hide,0px))] before:right-(--viewport-gap) before:bottom-(--viewport-gap) before:left-(--viewport-gap) before:z-39 before:rounded-viewport before:shadow-viewport before:transition-shadow before:duration-200 before:ease-out before:content-[''] motion-reduce:before:transition-none motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:[transition:top_150ms_ease-out,box-shadow_200ms_var(--ease-out)]",
   document: "",
   toolbar: "touch:min-h-touch",
   statusbar: "border-t text-muted-foreground text-ui-sm",
@@ -289,7 +293,8 @@ const PURPOSE: Record<PanePurpose, string> = {
   app: "raymond:gap-0.5 raymond:bg-(--3d-face) raymond:p-0.5",
   banner:
     "raymond:border-transparent raymond:bg-(--3d-face) raymond:backdrop-blur-none raymond:shadow-[inset_0_1px_var(--3d-highlight),inset_0_-1px_var(--3d-shadow)] raymond:[:where([data-purpose=viewport])>&]:transition-none raymond:[:where([data-purpose=viewport])>&]:*:off-viewport",
-  viewport: "raymond:before:transition-none",
+  viewport:
+    "raymond:before:transition-none raymond:motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:[transition:top_150ms_ease-out]",
   document:
     "raymond:border-transparent raymond:bg-(--window) raymond:bg-clip-padding raymond:p-0.5 raymond:shadow-sunken raymond:[--background:var(--window)]",
   toolbar:

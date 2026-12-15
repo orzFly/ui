@@ -156,7 +156,9 @@ describe("Pane as a viewport (UI-380)", () => {
         "px-(--viewport-gap)",
         "pb-(--viewport-gap)",
         "before:fixed",
-        "before:top-(--viewport-top,0px)",
+        // Where the banner stands still, and where it has moved to: the
+        // variables reach the frame only where it is marked to read them.
+        "before:top-[calc(var(--viewport-top,0px)+var(--vv-top,0px)-var(--header-hide,0px))]",
         "before:right-(--viewport-gap)",
         "before:bottom-(--viewport-gap)",
         "before:left-(--viewport-gap)",
@@ -171,6 +173,37 @@ describe("Pane as a viewport (UI-380)", () => {
     expect(got.join(" ")).not.toMatch(/(?:^| )(?:pt|py|p)-/);
     expect(all({ purpose: "viewport" })).toContain(
       "raymond:before:transition-none",
+    );
+  });
+
+  it("settles its top with a moving banner's, on the banner's own transition, where marked to", () => {
+    const css = readFileSync(
+      join(import.meta.dirname, "../styles.css"),
+      "utf8",
+    );
+    const banner = css.match(
+      /html\[data-header-settling\] \[data-header-follow\] \{\s*transition: top (\d+ms ease-out);/,
+    )?.[1];
+    expect(banner).toBeDefined();
+    const top = `top_${banner?.replace(" ", "_")}`;
+    const SETTLING =
+      "motion-safe:[:where([data-header-settling])_&[data-header-follow]]:before:";
+    const got = all({ purpose: "viewport" });
+    expect(got.filter((each) => each.includes("data-header-settling"))).toEqual(
+      [
+        // Its fade as the colours change goes on as it was.
+        `${SETTLING}[transition:${top},box-shadow_200ms_var(--ease-out)]`,
+        // raymond's frame does not fade, but it moves.
+        `raymond:${SETTLING}[transition:${top}]`,
+      ],
+    );
+    // Only where motion is wanted: reduced, the frame keeps its transition-none.
+    expect(got).toContain("motion-reduce:before:transition-none");
+    expect(got).toEqual(
+      expect.arrayContaining([
+        "before:transition-shadow",
+        "before:duration-200",
+      ]),
     );
   });
 

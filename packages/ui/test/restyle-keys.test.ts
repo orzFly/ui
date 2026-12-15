@@ -48,6 +48,10 @@ const SET_ONCE: Record<string, string> = {
   tabindex: "whether a part takes the focus, set as it is drawn",
   "data-style": "the style the reader picks, set on a root once a page",
   "data-orz-cast": "a player's own mark, set as it is drawn",
+  "data-header-follow":
+    "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
+  "data-vv-follow":
+    "an element an app marks as it draws it, to read the viewport chrome variables; never toggled",
 };
 
 /** A package stylesheet's rules over a state a page toggles that stay, each with why. */

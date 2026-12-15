@@ -1,8 +1,11 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { createElement, createRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   belowHeader,
+  headerHidden,
   useAutoHideHeader,
   useVisualViewportInsets,
   VIEWPORT_CHROME_EVENT,
@@ -10,6 +13,33 @@ import {
 } from "../src/hooks/viewport-chrome.ts";
 
 const root = document.documentElement;
+
+/** An element on the page, marked to read the chrome variables or not. */
+function element(...marks: ("data-vv-follow" | "data-header-follow")[]) {
+  const el = document.createElement("div");
+  for (const mark of marks) el.setAttribute(mark, "");
+  document.body.append(el);
+  return el;
+}
+
+/** What the hooks wrote on `el`, a variable left off read as "". */
+function chrome(el: HTMLElement) {
+  return {
+    top: el.style.getPropertyValue("--vv-top"),
+    bottom: el.style.getPropertyValue("--vv-bottom"),
+    hide: el.style.getPropertyValue("--header-hide"),
+  };
+}
+
+const NONE = { top: "", bottom: "", hide: "" };
+
+function Insets() {
+  useVisualViewportInsets();
+  return null;
+}
+
+/** The mutation observer's records arrive in a microtask. */
+const observed = () => Promise.resolve();
 
 /** A visual viewport the tests can move, the way a keyboard or a pan does. */
 function stubVisualViewport(state: {
@@ -94,49 +124,46 @@ describe("visual viewport insets", () => {
     expect(visualViewportInsets()).toEqual({ top: 300, bottom: 38 });
   });
 
-  it("publishes both edges on <html> and follows the keyboard", () => {
+  it("writes both edges on the elements marked to read them, and follows the keyboard", () => {
     const move = stubVisualViewport({ offsetTop: 0, height: 714 });
-    const view = render(
-      createElement(() => {
-        useVisualViewportInsets();
-        return null;
-      }),
-    );
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("0px");
+    const composer = element("data-vv-follow");
+    const header = element("data-header-follow");
+    const plain = element();
+    const view = render(createElement(Insets));
+    // At 0 nothing is written: a reader falls back to 0 itself.
+    expect(chrome(composer)).toEqual(NONE);
 
     move({ height: 377 });
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("337px");
+    expect(chrome(composer)).toEqual({ ...NONE, bottom: "337px" });
     move({ offsetTop: 300 });
-    expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
+    expect(chrome(composer)).toEqual({ ...NONE, top: "300px", bottom: "37px" });
+    // A header rides the top edge only.
+    expect(chrome(header)).toEqual({ ...NONE, top: "300px" });
+    expect(chrome(plain)).toEqual(NONE);
+    expect(root.getAttribute("style")).toBeNull();
 
     view.unmount();
-    expect(root.style.getPropertyValue("--vv-top")).toBe("");
+    expect(chrome(composer)).toEqual(NONE);
+    expect(chrome(header)).toEqual(NONE);
   });
 
   it("writes nothing while the viewport shakes by less than a pixel, and still follows the keyboard", () => {
     vi.stubGlobal("devicePixelRatio", 1.7647);
     const move = stubVisualViewport({ offsetTop: 0, height: 714 });
-    render(
-      createElement(() => {
-        useVisualViewportInsets();
-        return null;
-      }),
-    );
-    const writes = vi.spyOn(root.style, "setProperty");
+    const composer = element("data-vv-follow");
+    render(createElement(Insets));
+    const writes = vi.spyOn(composer.style, "setProperty");
     const announced = vi.fn();
     window.addEventListener(VIEWPORT_CHROME_EVENT, announced);
     for (const offsetTop of SHAKE) move({ offsetTop }, "scroll");
     expect(writes).not.toHaveBeenCalled();
     expect(announced).not.toHaveBeenCalled();
-    expect(root.style.getPropertyValue("--vv-top")).toBe("0px");
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("0px");
+    expect(chrome(composer)).toEqual(NONE);
 
     move({ height: 377 });
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("337px");
+    expect(chrome(composer).bottom).toBe("337px");
     move({ offsetTop: 300 }, "scroll");
-    expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
+    expect(chrome(composer)).toEqual({ ...NONE, top: "300px", bottom: "37px" });
 
     // The same shake over a panned keyboard page moves neither edge.
     writes.mockClear();
@@ -144,9 +171,82 @@ describe("visual viewport insets", () => {
     for (const shake of SHAKE) move({ offsetTop: 300 + shake }, "scroll");
     expect(writes).not.toHaveBeenCalled();
     expect(announced).not.toHaveBeenCalled();
-    expect(root.style.getPropertyValue("--vv-top")).toBe("300px");
-    expect(root.style.getPropertyValue("--vv-bottom")).toBe("37px");
+    expect(chrome(composer)).toEqual({ ...NONE, top: "300px", bottom: "37px" });
     window.removeEventListener(VIEWPORT_CHROME_EVENT, announced);
+  });
+
+  it("writes the edges on a reader that arrives while the keyboard is up, and takes them off one unmarked", async () => {
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    render(createElement(Insets));
+    move({ height: 377 });
+
+    // Mounted with the keyboard up, deep in a part that arrived whole.
+    const part = document.createElement("section");
+    const late = document.createElement("div");
+    late.setAttribute("data-vv-follow", "");
+    part.append(late);
+    document.body.append(part);
+    await observed();
+    expect(chrome(late)).toEqual({ ...NONE, bottom: "337px" });
+
+    const marked = element();
+    marked.setAttribute("data-vv-follow", "");
+    await observed();
+    expect(chrome(marked).bottom).toBe("337px");
+
+    marked.removeAttribute("data-vv-follow");
+    await observed();
+    expect(chrome(marked)).toEqual(NONE);
+
+    // Back at 0, a reader that arrives needs nothing written.
+    move({ height: 714 });
+    expect(chrome(late)).toEqual(NONE);
+    const after = element("data-vv-follow");
+    await observed();
+    expect(chrome(after)).toEqual(NONE);
+  });
+
+  it("keeps the edges until the last of several mounts goes", () => {
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    const composer = element("data-vv-follow");
+    const one = render(createElement(Insets));
+    const two = render(createElement(Insets));
+    move({ height: 377 });
+    one.unmount();
+    expect(chrome(composer).bottom).toBe("337px");
+    two.unmount();
+    expect(chrome(composer)).toEqual(NONE);
+  });
+
+  it("keeps an edge written on an element React draws again with another style", () => {
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    const Composer = ({ tall }: { tall: boolean }) =>
+      createElement("form", {
+        "data-vv-follow": "",
+        style: tall
+          ? { bottom: "var(--vv-bottom, 0px)", minHeight: "10rem" }
+          : { bottom: "var(--vv-bottom, 0px)" },
+      });
+    const view = render(
+      createElement(
+        "div",
+        null,
+        createElement(Insets),
+        createElement(Composer, { tall: false }),
+      ),
+    );
+    move({ height: 377 });
+    view.rerender(
+      createElement(
+        "div",
+        null,
+        createElement(Insets),
+        createElement(Composer, { tall: true }),
+      ),
+    );
+    const form = view.container.querySelector("form") as HTMLFormElement;
+    expect(form.style.minHeight).toBe("10rem");
+    expect(chrome(form).bottom).toBe("337px");
   });
 });
 
@@ -155,16 +255,21 @@ describe("auto-hiding header", () => {
   let y = 0;
   const header = createRef<HTMLElement>();
 
+  // A layer pinned under the header, which rides it.
+  let follower: HTMLElement;
+
   beforeEach(() => {
     vi.useFakeTimers();
     y = 2000;
     vi.spyOn(window, "scrollY", "get").mockImplementation(() => y);
     vi.spyOn(window, "innerHeight", "get").mockReturnValue(714);
     vi.spyOn(root, "scrollHeight", "get").mockReturnValue(5000);
+    // Not marked: the header the hook moves is written whether or not.
     const el = document.createElement("header");
     Object.defineProperty(el, "offsetHeight", { value: HEADER });
     document.body.append(el);
     header.current = el;
+    follower = element("data-header-follow");
   });
 
   function mount(enabled = true) {
@@ -175,7 +280,16 @@ describe("auto-hiding header", () => {
       }),
     );
   }
-  const hidden = () => root.style.getPropertyValue("--header-hide");
+  /** The header's offset, the same on what rides it and in `headerHidden()`. */
+  const hidden = () => {
+    const value = header.current?.style.getPropertyValue("--header-hide");
+    expect(chrome(follower).hide).toBe(value);
+    expect(headerHidden()).toBe(
+      value === "" ? 0 : Number.parseFloat(value ?? ""),
+    );
+    expect(root.style.getPropertyValue("--header-hide")).toBe("");
+    return value;
+  };
   const scrollTo = (next: number) => {
     y = next;
     window.dispatchEvent(new Event("scroll"));
@@ -222,7 +336,7 @@ describe("auto-hiding header", () => {
     scrollTo(2030);
     touch("touchend");
     vi.advanceTimersByTime(200);
-    expect(hidden()).toBe("0px");
+    expect(hidden()).toBe("");
   });
 
   it("cannot stay hidden over the top of the page", () => {
@@ -234,7 +348,7 @@ describe("auto-hiding header", () => {
     // More than half out, but what it would cover is the page's own start.
     touch("touchend");
     vi.advanceTimersByTime(200);
-    expect(hidden()).toBe("0px");
+    expect(hidden()).toBe("");
   });
 
   it("ignores the bounce past either end", () => {
@@ -275,12 +389,57 @@ describe("auto-hiding header", () => {
     scrollTo(2230);
     expect(hidden()).toBe("30px");
   });
+
+  it("writes on a layer that arrives under a slid-away header", async () => {
+    mount();
+    touch("touchstart");
+    scrollTo(2200);
+    const heading = element("data-header-follow");
+    await observed();
+    expect(chrome(heading).hide).toBe(`${HEADER}px`);
+  });
+
+  it("writes each hook's own variables on an element both mark, and takes off only its own", () => {
+    const move = stubVisualViewport({ offsetTop: 0, height: 714 });
+    const both = element("data-vv-follow", "data-header-follow");
+    const insets = render(createElement(Insets));
+    const slide = mount();
+    move({ offsetTop: 300, height: 377 });
+    touch("touchstart");
+    scrollTo(2030);
+    expect(chrome(both)).toEqual({
+      top: "300px",
+      bottom: "37px",
+      hide: "30px",
+    });
+
+    slide.unmount();
+    expect(chrome(both)).toEqual({ top: "300px", bottom: "37px", hide: "" });
+    insets.unmount();
+    expect(chrome(both)).toEqual(NONE);
+  });
 });
 
 describe("belowHeader", () => {
   it("pins a layer under the header as it follows the keyboard and slides", () => {
     expect(belowHeader(56)).toBe(
       "calc(56px + var(--vv-top, 0px) - var(--header-hide, 0px))",
+    );
+  });
+});
+
+describe("styles.css", () => {
+  it("stops the variables at a reader's children", () => {
+    const css = readFileSync(
+      join(import.meta.dirname, "../styles.css"),
+      "utf8",
+    );
+    const rule = css.match(
+      /:where\(\[data-header-follow\], \[data-vv-follow\]\) > \* \{([^}]*)\}/,
+    );
+    const declarations = rule?.[1].replace(/\s+/g, " ").trim();
+    expect(declarations).toBe(
+      "--vv-top: initial; --vv-bottom: initial; --header-hide: initial;",
     );
   });
 });

@@ -273,9 +273,11 @@ the same `env(safe-area-inset-top)`.
 A keyboard opening shrinks only the visual viewport: the page keeps its height, and a sticky
 `bottom: 0` lands behind the keyboard. Two hooks keep the page in the strip that is left:
 
-- **`useVisualViewportInsets()`**, mounted once at the app's root, publishes `--vv-top` and
-  `--vv-bottom` on `<html>`. A sticky edge rides the keyboard with
-  `bottom: var(--vv-bottom, 0px)`, so a composer stays right above it.
+- **`useVisualViewportInsets()`**, mounted once at the app's root, writes `--vv-top` and
+  `--vv-bottom` on each element marked `data-vv-follow`. A sticky edge so marked rides the
+  keyboard with `bottom: var(--vv-bottom, 0px)`, so a composer stays right above it. Only the
+  marked element and its pseudo-elements read them; what it holds does not, so a write moves the
+  edge without working out the rest of the page's style again.
 - **`useScrollInsets({ top, bottom })`** declares the page's sticky header and composer, so every
   `scrollIntoView`, and the anchor and step landings of `revealBlock`, stop clear of them, of
   the keyboard, and of the foot of a frame round the window (`Pane purpose="viewport"`).
@@ -295,6 +297,7 @@ function Thread() {
       <main>…</main>
       <form
         ref={composer}
+        data-vv-follow=""
         className="sticky"
         style={{ bottom: "var(--vv-bottom, 0px)" }}
       >
@@ -341,9 +344,13 @@ const height = useElementHeight(() => header.current, 56);
   header in view, as a full load would.
 - A layer pinned under the header (a list's group heading, a toolbar) takes
   `top: belowHeader(offset)` and `data-header-follow` too, or a strip of page opens between the two
-  while the header moves. Pin it one pixel under the header's height, so it tucks under the header's
-  border: at some zoom levels Firefox snaps the two to different device-pixel rows and leaves a
-  hairline of page between them.
+  while the header moves: the mark is what brings the header's offsets to the layer, and what has
+  it settle with the header. Pin it one pixel under the header's height, so it tucks under the
+  header's border: at some zoom levels Firefox snaps the two to different device-pixel rows and
+  leaves a hairline of page between them.
+- A header that is the top of a frame round the window (`Pane purpose="viewport"`) takes the frame
+  along: mark the frame `data-header-follow` too, and its top edge slides away and back with the
+  header. Its `--viewport-top` stays the header's height where it stands still.
 - Only the reader's own scrolling moves it. A jump to an anchor keeps it where it is, and it settles
   fully in or out when scrolling stops.
 - Do not use it on a short page, a form, or a page whose header holds the action people came for:

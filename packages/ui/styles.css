@@ -206,6 +206,15 @@ html[data-header-settling] [data-header-follow] {
   transition: top 150ms ease-out;
 }
 
+/* useVisualViewportInsets and useAutoHideHeader write their variables on the
+   elements marked to read them; inherited further, every write would restyle
+   each marked element's whole subtree. Their pseudo-elements still inherit. */
+:where([data-header-follow], [data-vv-follow]) > * {
+  --vv-top: initial;
+  --vv-bottom: initial;
+  --header-hide: initial;
+}
+
 /* Reduced motion (SC 2.3.3): what moves across the screen stops, a fade
    stays, so an overlay still reads as arriving rather than blinking in.
    tw-animate-css draws every animate-in / animate-out from the variables its
