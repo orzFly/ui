@@ -1,6 +1,6 @@
 {
   "name": "@orz/ui-chart",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Charts in the theme's series colours: time series, categories, a calendar heatmap and sparklines",
   "license": "BSD-3-Clause",
   "repository": {
