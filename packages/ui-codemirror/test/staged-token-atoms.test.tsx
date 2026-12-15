@@ -284,6 +284,136 @@ describe("a staged-file token is one unit with its spaces", () => {
   });
 });
 
+describe("the browser's own caret beside a chip", () => {
+  /** Every DOM place on line `index` a `Selection` can put a caret. */
+  function places(cm: EditorView, index = 0): Array<[Node, number]> {
+    const found: Array<[Node, number]> = [];
+    const walk = (node: Node) => {
+      const size =
+        node.nodeType === Node.TEXT_NODE
+          ? (node.nodeValue?.length ?? 0)
+          : node.childNodes.length;
+      for (let offset = 0; offset <= size; offset++) found.push([node, offset]);
+      for (const child of node.childNodes) walk(child);
+    };
+    const line = cm.contentDOM.querySelectorAll(".cm-line")[index];
+    if (line === undefined) throw new Error("no line");
+    walk(line);
+    return found;
+  }
+
+  /** The text node right before the element on its line that holds the chip. */
+  function textBeforeChip(cm: EditorView): Text {
+    let holder: Element = chipIn(cm);
+    while (
+      holder.parentElement !== null &&
+      !holder.parentElement.classList.contains("cm-line")
+    ) {
+      holder = holder.parentElement;
+    }
+    let at = holder.previousSibling;
+    while (at !== null && at.nodeType !== Node.TEXT_NODE) {
+      at = at.previousSibling;
+    }
+    if (at === null) throw new Error("no text before the chip");
+    return at as Text;
+  }
+
+  /** CodeMirror's reading of the DOM: a mutation and `selectionchange`. */
+  async function settle() {
+    await act(async () => {
+      await new Promise((done) => setTimeout(done, 0));
+    });
+  }
+
+  it("lands on an end of the unit wherever it is put", () => {
+    const docs = [
+      `看 ${TOKEN} b`,
+      ` ${TOKEN} b`,
+      `a  ${TOKEN} b`,
+      `a ${TOKEN} ${TOKEN} b`,
+      `a ${TOKEN}`,
+      `a ${TOKEN} \nb`,
+    ];
+    for (const doc of docs) {
+      const { cm } = mount(doc, 0);
+      const units = stagedTokenRanges(doc, (key) => key === "1-k3f9");
+      for (const [node, offset] of places(cm)) {
+        const pos = cm.posAtDOM(node, offset);
+        const inside = units.some((u) => u.unitFrom < pos && pos < u.unitTo);
+        expect(inside, `${doc}: ${node.nodeName} ${offset} is ${pos}`).toBe(
+          false,
+        );
+      }
+    }
+  });
+
+  it("is read as the unit's start when it rests at the end of the text before the chip", async () => {
+    const doc = `中文在前 ${TOKEN} after`;
+    const { root, cm } = mount(doc, doc.length);
+    cmFocus(root);
+    const text = textBeforeChip(cm);
+    act(() => {
+      getSelection()?.collapse(text, text.length);
+    });
+    await settle();
+    expect(cm.state.selection.main.head).toBe(4);
+  });
+
+  it("keeps what an input method composes there before the unit, the text node and all", async () => {
+    const doc = `中文在前 ${TOKEN} after`;
+    const { root, cm } = mount(doc, doc.length);
+    cmFocus(root);
+    const text = textBeforeChip(cm);
+    act(() => {
+      getSelection()?.collapse(text, text.length);
+    });
+    await settle();
+    const content = cm.contentDOM;
+    act(() => {
+      content.dispatchEvent(
+        new CompositionEvent("compositionstart", { bubbles: true, data: "" }),
+      );
+    });
+    const end = text.length;
+    for (const candidate of ["d", "da", "dan", "单"]) {
+      act(() => {
+        text.replaceData(end, text.length - end, candidate);
+        getSelection()?.collapse(text, end + candidate.length);
+      });
+      await settle();
+      expect(cmGetValue(root)).toBe(`中文在前${candidate} ${TOKEN} after`);
+      expect(text.isConnected).toBe(true);
+    }
+    act(() => {
+      content.dispatchEvent(
+        new CompositionEvent("compositionend", { bubbles: true, data: "单" }),
+      );
+    });
+    await settle();
+    expect(cmGetValue(root)).toBe(`中文在前单 ${TOKEN} after`);
+    expect(cm.state.selection.main.head).toBe(5);
+  });
+
+  it("leaves a composed insertion at either end of the unit where it is", () => {
+    const doc = `中文在前 ${TOKEN} after`;
+    const unitTo = 6 + TOKEN.length;
+    for (const [at, want] of [
+      [4, `中文在前单 ${TOKEN} after`],
+      [unitTo, `中文在前 ${TOKEN} 单after`],
+    ] as const) {
+      const { cm } = mount(doc, at);
+      cm.dispatch({
+        changes: { from: at, insert: "单" },
+        selection: { anchor: at + 1 },
+        userEvent: "input.type.compose",
+      });
+      expect(cm.state.doc.toString()).toBe(want);
+      expect(cm.state.selection.main.head).toBe(at + 1);
+    }
+  });
+});
+
 describe("a staged file's chip", () => {
   it("stands in for its placeholder, which other links and unknown keys do not", () => {
     const attachment = "![x](/api/projects/p/attachments/1/download/x.png)";
@@ -381,12 +511,21 @@ describe("a staged file's chip", () => {
       expect(lineText(cm), doc).toBe(drawn);
     }
     // The space after a chip goes with it, so a line never starts with it.
+    // The one before is drawn in the same widget, but a line may break
+    // after it.
     const { cm } = mount(`a ${TOKEN} b`, 0);
     const wrapper = chipIn(cm).parentElement;
     expect(wrapper?.className).toBe("whitespace-pre");
     expect(wrapper?.textContent?.endsWith(" ")).toBe(true);
+    const widget = wrapper?.parentElement;
+    expect(widget?.classList).not.toContain("whitespace-pre");
+    expect(widget?.firstChild?.textContent).toBe(" ");
+    expect(widget?.parentElement?.classList).toContain("cm-line");
     const atEnd = mount(`a ${TOKEN} \nb`, 0);
-    expect(chipIn(atEnd.cm).parentElement?.classList).toContain("cm-line");
+    const alone = chipIn(atEnd.cm).parentElement;
+    expect(alone?.classList).not.toContain("whitespace-pre");
+    expect(alone?.textContent).toBe(` ${chipIn(atEnd.cm).textContent}`);
+    expect(alone?.parentElement?.classList).toContain("cm-line");
   });
 
   it("shows its file uploading, failing and staged again", async () => {
@@ -444,6 +583,34 @@ describe("a staged file's chip", () => {
     const alert = part(chipIn(cm), "alert");
     expect(alert).not.toBeNull();
     expect(alert?.classList).not.toContain("text-destructive");
+  });
+
+  it("wears the selection on the spaces it draws, which the selection layer leaves out", () => {
+    const doc = `a ${TOKEN} b`;
+    const { cm } = mount(doc, 0);
+    const spaces = () => [
+      ...cm.contentDOM.querySelectorAll<HTMLElement>("[data-part='space']"),
+    ];
+    expect(
+      spaces().map((s) =>
+        s.closest("[data-space]")?.getAttribute("data-space"),
+      ),
+    ).toEqual(["before", "after"]);
+    expect(spaces().every((s) => !s.classList.contains("bg-selection"))).toBe(
+      true,
+    );
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0, head: doc.length } });
+    });
+    expect(spaces().every((s) => s.classList.contains("bg-selection"))).toBe(
+      true,
+    );
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0, head: 1 } });
+    });
+    expect(spaces().every((s) => !s.classList.contains("bg-selection"))).toBe(
+      true,
+    );
   });
 
   it("draws an icon and the name for a thumbnail the browser cannot draw", async () => {
@@ -513,12 +680,43 @@ describe("pressing a chip", () => {
     expect(chipIn(cm).classList).not.toContain("focus-ring");
   });
 
+  /** The space the chip draws on `side` of it. */
+  function spaceIn(cm: EditorView, side: "before" | "after"): HTMLElement {
+    const found = cm.contentDOM.querySelector<HTMLElement>(
+      `[data-space="${side}"]`,
+    );
+    if (found === null) throw new Error(`no space ${side}`);
+    return found;
+  }
+
   it("only places the caret on the space after it", () => {
     const { root, cm } = mount(doc, 0);
-    const wrapper = chipIn(cm).parentElement;
-    if (wrapper === null) throw new Error("no wrapper");
-    cmPress(wrapper);
+    cmPress(spaceIn(cm, "after"));
     expect(toolbarIn(root)).toBeNull();
+    expect(cm.state.selection.main).toMatchObject({ from: end, to: end });
+  });
+
+  it("puts the caret before it for a press on the space before it", () => {
+    const { root, cm } = mount(doc, doc.length);
+    cmPress(spaceIn(cm, "before"));
+    expect(toolbarIn(root)).toBeNull();
+    expect(cm.state.selection.main).toMatchObject({ from: 1, to: 1 });
+  });
+
+  it("leaves a press on its spaces with a modifier, or over a selection, alone", () => {
+    const { cm } = mount(doc, doc.length);
+    const before = spaceIn(cm, "before");
+    act(() => {
+      before.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, button: 0, shiftKey: true }),
+      );
+    });
+    expect(cm.state.selection.main.head).toBe(doc.length);
+    act(() => {
+      cm.dispatch({ selection: { anchor: 0, head: doc.length } });
+    });
+    cmPress(spaceIn(cm, "before"));
+    expect(cm.state.selection.main).toMatchObject({ from: 0, to: doc.length });
   });
 
   it("leaves a chip under a selection to that selection", () => {

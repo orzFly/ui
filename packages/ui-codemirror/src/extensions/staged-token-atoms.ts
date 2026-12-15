@@ -18,6 +18,7 @@ import {
   type DecorationSet,
   EditorView,
   keymap,
+  type Rect,
   showTooltip,
   type TooltipView,
   ViewPlugin,
@@ -66,9 +67,6 @@ const stagedEntry = Facet.define<Entry, Entry>({
 
 /** A unit — a token and its spaces — for `atomicRanges`; never drawn. */
 const unit = Decoration.mark({});
-
-/** A unit's space where the sent text drops it: beside whitespace or an edge. */
-const hiddenSpace = Decoration.replace({});
 
 /** The staging's files changed without the text: a status, or a `clear`. */
 const refreshChips = StateEffect.define<null>();
@@ -200,8 +198,12 @@ type ChipSpec = {
   thumbnail: boolean;
   status: ChipStatus;
   error: string;
+  /** The space before the unit's token, where the sent text keeps it. */
+  leading: boolean;
   /** The space after the unit's token, where the sent text keeps it. */
   trailing: boolean;
+  /** Where the token starts in its unit: past the space before it, if any. */
+  start: number;
   selected: boolean;
   pressed: boolean;
 };
@@ -215,7 +217,7 @@ function readName(label: string): string {
 function specOf(
   state: EditorState,
   range: StagedTokenRange,
-  trailing: boolean,
+  spaces: { leading: boolean; trailing: boolean },
 ): ChipSpec {
   const doc = state.doc;
   const label = doc.sliceString(range.labelFrom, range.labelTo);
@@ -239,7 +241,8 @@ function specOf(
     thumbnail,
     status,
     error: staged?.error ?? "",
-    trailing,
+    ...spaces,
+    start: range.from - range.unitFrom,
     selected: state.selection.ranges.some(
       (s) => !s.empty && s.from <= range.from && s.to >= range.to,
     ),
@@ -304,6 +307,24 @@ function alertClass(selected: boolean): string {
   return cn(ICON_SLOT, !selected && "text-destructive");
 }
 
+/**
+ * A space the chip draws wears the selection with it: drawSelection leaves a
+ * widget's box out of a selection that runs across it. A press goes through
+ * it to the element holding it, so a finger's tap at the chip's edge still
+ * finds the chip as it did when the space was bare text.
+ */
+function spaceClass(selected: boolean): string {
+  return cn("pointer-events-none", selected && "bg-selection");
+}
+
+function space(selected: boolean): HTMLElement {
+  const dom = document.createElement("span");
+  dom.dataset.part = "space";
+  dom.className = spaceClass(selected);
+  dom.textContent = " ";
+  return dom;
+}
+
 /** The React roots drawing a chip's icons, by the widget's DOM. */
 const iconRoots = new WeakMap<HTMLElement, Root[]>();
 
@@ -323,7 +344,9 @@ function sameLook(a: ChipSpec, b: ChipSpec): boolean {
     a.thumbnail === b.thumbnail &&
     a.status === b.status &&
     a.error === b.error &&
-    a.trailing === b.trailing
+    a.leading === b.leading &&
+    a.trailing === b.trailing &&
+    a.start === b.start
   );
 }
 
@@ -351,6 +374,11 @@ class ChipWidget extends WidgetType {
     chip.className = chipClass(this.spec);
     const alert = chip.querySelector<HTMLElement>("[data-part='alert']");
     if (alert !== null) alert.className = alertClass(this.spec.selected);
+    for (const gap of dom.querySelectorAll<HTMLElement>(
+      "[data-part='space']",
+    )) {
+      gap.className = spaceClass(this.spec.selected);
+    }
     return true;
   }
 
@@ -454,10 +482,38 @@ class ChipWidget extends WidgetType {
       // between the two and starts with that space.
       dom = document.createElement("span");
       dom.className = "whitespace-pre";
-      dom.append(chip, " ");
+      dom.dataset.space = "after";
+      dom.append(chip, space(spec.selected));
+    }
+    if (spec.leading) {
+      // The space before the chip, drawn inside the widget too: between the
+      // two, the browser's caret would rest inside the unit, and the filter
+      // would move what an input method composes there out from under it.
+      // A line may still break before the chip.
+      const outer = document.createElement("span");
+      outer.dataset.space = "before";
+      outer.append(space(spec.selected), dom);
+      dom = outer;
     }
     iconRoots.set(dom, roots);
     return dom;
+  }
+
+  /**
+   * The token's start, inside the unit: where the chip, and the space after
+   * it, start. The toolbar is anchored there.
+   */
+  override coordsAt(dom: HTMLElement, pos: number): Rect | null {
+    if (pos === 0 || pos !== this.spec.start) return null;
+    const body = this.spec.leading ? dom.lastElementChild : dom;
+    const rect = body?.getClientRects()[0];
+    if (rect === undefined) return null;
+    return {
+      left: rect.left,
+      right: rect.left,
+      top: rect.top,
+      bottom: rect.bottom,
+    };
   }
 
   /** A press is CodeMirror's and the browser's first, for the caret and focus. */
@@ -507,13 +563,12 @@ function buildChips(state: EditorState): Chips {
     last = range.unitTo;
     if (inSegment(range, expanded)) continue;
     atoms.push(unit.range(range.unitFrom, range.unitTo));
-    if (range.unitFrom < range.from && !leading) {
-      decorations.push(hiddenSpace.range(range.unitFrom, range.from));
-    }
+    // The whole unit, a space the sent text drops included: no place the
+    // browser's caret can rest then lies inside it.
     decorations.push(
       Decoration.replace({
-        widget: new ChipWidget(specOf(state, range, trailing)),
-      }).range(range.from, range.unitTo),
+        widget: new ChipWidget(specOf(state, range, { leading, trailing })),
+      }).range(range.unitFrom, range.unitTo),
     );
   }
   return {
@@ -557,14 +612,34 @@ function chipAt(target: EventTarget | null): Element | null {
 
 /** The unit a chip on screen draws. */
 function unitOf(view: EditorView, chip: Element): StagedTokenRange | null {
-  // A widget's position is where it starts.
+  // A widget's position is where it starts, which is its unit's.
   const pos = view.posAtDOM(chip);
   const expanded = view.state.field(expandedField);
   return (
     view.state
       .field(rangesField)
-      .find((r) => r.from === pos && !inSegment(r, expanded)) ?? null
+      .find((r) => r.unitFrom === pos && !inSegment(r, expanded)) ?? null
   );
+}
+
+/**
+ * A plain press on a space a chip draws puts the caret at its unit's end on
+ * that side. CodeMirror's hit test takes the space before the chip for a box
+ * of its own, whose right half it reads as the unit's far end; a finger's tap
+ * leaves the browser's caret inside the widget, which reads as the unit's
+ * start whichever space it was on.
+ */
+function pressSpace(view: EditorView, target: EventTarget | null) {
+  if (!(target instanceof HTMLElement) || chipAt(target) !== null) return;
+  const side = target.dataset.space;
+  const selection = view.state.selection;
+  if (side === undefined || selection.ranges.length > 1) return;
+  if (!selection.main.empty) return;
+  const range = unitOf(view, target);
+  if (range === null) return;
+  const anchor = side === "before" ? range.unitFrom : range.unitTo;
+  if (selection.main.head === anchor) return;
+  view.dispatch({ selection: { anchor }, userEvent: "select.pointer" });
 }
 
 /**
@@ -624,15 +699,19 @@ const chipView = ViewPlugin.fromClass(
         const pressing = this.pressing;
         this.pressing = null;
         if (
-          pressing === null ||
-          pressing.covered ||
           event.button !== 0 ||
           event.shiftKey ||
           event.altKey ||
           event.ctrlKey ||
-          event.metaKey ||
-          chipAt(event.target) !== pressing.chip
+          event.metaKey
         ) {
+          return false;
+        }
+        if (pressing === null) {
+          pressSpace(view, event.target);
+          return false;
+        }
+        if (pressing.covered || chipAt(event.target) !== pressing.chip) {
           return false;
         }
         const range = unitOf(view, pressing.chip);
@@ -738,7 +817,11 @@ function createChipToolbar(view: EditorView): TooltipView {
   const sync = () => {
     const range = view.state.field(toolbarField, false);
     if (range) {
-      dom.setAttribute("aria-label", spoken(specOf(view.state, range, false)));
+      const spec = specOf(view.state, range, {
+        leading: false,
+        trailing: false,
+      });
+      dom.setAttribute("aria-label", spoken(spec));
     }
   };
   sync();
@@ -956,10 +1039,12 @@ export function refreshStagedTokens(view: EditorView): void {
  * it goes without. The caret cannot stop inside a unit (arrow keys, clicks
  * and Backspace/Delete all skip atomic ranges), and a filter keeps whole the
  * edits that skip nothing. A unit's spaces show where the sent text keeps
- * them, the one after the chip drawn with it so a line does not break between
- * them.
+ * them, both drawn with the chip, so the browser's own caret, and what an
+ * input method composes at it, never rests between a space and its chip. A
+ * line may break before a chip, never between it and the space after it.
  *
- * Pressing a chip puts the caret after it and opens a toolbar above it, as
+ * Pressing a space a chip draws puts the caret on that side of it. Pressing a
+ * chip puts the caret after it and opens a toolbar above it, as
  * does selecting exactly its unit (Shift+←/→): Edit text opens the
  * placeholder as markdown with its link text selected, until the selection
  * leaves it, Escape or focus leaving the editor; Remove takes the unit out as
