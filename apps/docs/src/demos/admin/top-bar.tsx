@@ -1,5 +1,4 @@
 import { PEOPLE } from "@orz/fixtures/workspace.ts";
-import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import {
   DropdownMenu,
@@ -9,6 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@orz/ui/components/dropdown-menu";
+import { Masthead } from "@orz/ui/components/masthead";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import {
   CheckIcon,
@@ -101,13 +101,13 @@ function AccountMenu() {
 }
 
 /**
- * The bar across the admin: the workspace, its sections as a line of tabs laid on the bar's
- * rule, and the account at the end.
+ * The masthead across the admin: the workspace, its sections as a line of tabs, and the account
+ * at the end.
  */
 export function TopBar() {
   const { place, workspace } = useAdmin();
   return (
-    <Banner asChild>
+    <Masthead asChild>
       <header className="flex shrink-0 items-stretch gap-1 px-2 md:gap-3">
         <div className="flex shrink-0 items-center py-1.5">
           <WorkspaceSwitcher />
@@ -127,6 +127,6 @@ export function TopBar() {
           <AccountMenu />
         </div>
       </header>
-    </Banner>
+    </Masthead>
   );
 }

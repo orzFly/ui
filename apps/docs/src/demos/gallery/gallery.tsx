@@ -69,7 +69,7 @@ function layoutOf(
   const most = Math.max(1, Math.min(wanted, across));
   const rows = Math.ceil(cells / most);
   const k = Math.max(tiles.some(wide) ? 2 : 1, Math.ceil(cells / rows));
-  const gaps = `${k - 1} * var(--spacing-module)`;
+  const gaps = `${k - 1} * 1px`;
   return {
     flex: `${k} 1 calc(${k} * 15rem + ${gaps})`,
     columns: `repeat(auto-fill, minmax(max(15rem, calc((100% - ${gaps}) / ${k})), 1fr))`,
@@ -133,10 +133,7 @@ function Section({
       style={{ flex }}
     >
       <GroupHeading asChild>
-        <h2
-          id={`${sectionId(dir)}-name`}
-          className="px-1 pt-1 pb-1.5 font-mono"
-        >
+        <h2 id={`${sectionId(dir)}-name`} className="px-3 pt-3 pb-2 font-mono">
           {packageName(dir)}
         </h2>
       </GroupHeading>

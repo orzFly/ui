@@ -1,6 +1,7 @@
 import { Badge } from "@orz/ui/components/badge";
 import { Button } from "@orz/ui/components/button";
 import { InlineCode } from "@orz/ui/components/inline-code";
+import { Masthead } from "@orz/ui/components/masthead";
 import { Pane } from "@orz/ui/components/pane";
 import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import { logContent } from "@orz/ui-ansi";
@@ -82,7 +83,7 @@ const SECTIONS: {
 function AppBar() {
   const { owner, name } = PULL_REQUEST.repo;
   return (
-    <Pane edge="bottom" asChild>
+    <Masthead asChild>
       <header className="flex items-center gap-2 px-3 py-2 md:px-4">
         <FolderGit2Icon className="size-5 shrink-0 text-muted-foreground" />
         <p className="min-w-0 truncate">
@@ -96,7 +97,7 @@ function AppBar() {
           <UserAvatar login={PULL_REQUEST_ME} size="default" />
         </p>
       </header>
-    </Pane>
+    </Masthead>
   );
 }
 

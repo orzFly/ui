@@ -191,7 +191,7 @@ export function PageHead({
   action?: ReactNode;
 }) {
   return (
-    <div className="col-span-full flex min-h-control flex-wrap items-center gap-x-4 gap-y-2 px-1.5 pt-3 pb-1">
+    <div className="col-span-full flex min-h-control flex-wrap items-center gap-x-4 gap-y-2 px-3 pt-3 pb-2">
       <h2 id={id} className="font-semibold text-heading-3">
         {title}
       </h2>
