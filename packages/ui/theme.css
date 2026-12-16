@@ -628,8 +628,8 @@
        button, a select and a field side by side stand exactly as tall as
        one another. A button held down, or open on its menu, sinks. */
     --shadow-raised:
-      inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent),
-      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 16%, transparent);
+      inset 0 1px 0 color-mix(in oklab, #fff 48%, transparent),
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 14%, transparent);
     /* A well is shaded under its top edge, and the lip below its foot
        catches the light, so it reads as cut into what holds it. */
     --shadow-sunken:
@@ -653,11 +653,11 @@
     --shadow-place: 0 1px 3px
       color-mix(in oklab, var(--shadow-tint) 10%, transparent);
     --shadow-surface:
-      0 2px 0 color-mix(in oklab, var(--shadow-tint) 9%, transparent),
-      0 4px 10px -2px color-mix(in oklab, var(--shadow-tint) 10%, transparent);
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
+      0 2px 6px -1px color-mix(in oklab, var(--shadow-tint) 8%, transparent);
     --shadow-surface-hover:
-      0 3px 0 color-mix(in oklab, var(--shadow-tint) 12%, transparent),
-      0 7px 16px -2px color-mix(in oklab, var(--shadow-tint) 14%, transparent);
+      0 2px 0 color-mix(in oklab, var(--shadow-tint) 12%, transparent),
+      0 4px 12px -2px color-mix(in oklab, var(--shadow-tint) 12%, transparent);
     --shadow-menu:
       0 3px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
       0 8px 20px -4px color-mix(in oklab, var(--shadow-tint) 18%, transparent);
@@ -719,8 +719,8 @@
      it to show. */
   .dark {
     --shadow-raised:
-      inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
-      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 50%, transparent);
+      inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent),
+      0 1px 0 color-mix(in oklab, #000 48%, transparent);
     --shadow-sunken:
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent),
       0 1px 0 color-mix(in oklab, #fff 7%, transparent);
@@ -737,11 +737,11 @@
     /* A well sits under what holds it, which on a dark page is darker. */
     --color-field: color-mix(in oklab, var(--card), #000 22%);
     --shadow-surface:
-      0 2px 0 color-mix(in oklab, var(--shadow-tint) 55%, transparent),
-      0 5px 14px -2px color-mix(in oklab, var(--shadow-tint) 50%, transparent);
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 45%, transparent),
+      0 3px 10px -2px color-mix(in oklab, var(--shadow-tint) 45%, transparent);
     --shadow-surface-hover:
-      0 3px 0 color-mix(in oklab, var(--shadow-tint) 65%, transparent),
-      0 8px 20px -2px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
+      0 2px 0 color-mix(in oklab, var(--shadow-tint) 55%, transparent),
+      0 5px 14px -2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
     --shadow-menu:
       0 3px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent),
       0 10px 24px -4px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
@@ -858,8 +858,16 @@
 @utility state-cue {
   background-image: var(--state-cue);
   background-position: left center;
-  background-size: 2px 50%;
+  background-size: 2px 100%;
   background-repeat: no-repeat;
+}
+/* Segmented block track for Meter wells. */
+@utility meter-track {
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--color-well) 0 4px,
+    var(--card) 4px 5px
+  );
 }
 /* A list box's or a table's picked row, beside the one that is open: no
    fill, so the open row's stands apart, and a 3px primary bar on its leading

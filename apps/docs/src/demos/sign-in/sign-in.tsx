@@ -175,12 +175,12 @@ export function SignIn() {
     <TimestampProvider now={NOW}>
       {/* The module stands a fixed way down the box, so a message that lengthens it never
           moves its top, and a short box scrolls it. */}
-      <PaneGroup className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center">
+      <PaneGroup className="h-full overflow-y-auto text-ui md:flex md:flex-col md:items-center md:bg-background">
         <Pane asChild>
           <section
             ref={panel}
             aria-labelledby={titleId}
-            className="grid min-h-full content-start gap-6 px-4 py-6 md:my-12 md:min-h-0 md:w-[26rem] md:shrink-0 md:p-8"
+            className="grid min-h-full content-start gap-6 px-4 py-6 md:my-12 md:min-h-0 md:w-[26rem] md:shrink-0 md:rounded-surface md:border md:p-8 md:shadow-surface"
           >
             <header className="flex items-center gap-3">
               <WorkspaceMark name={WORKSPACE.name} size="lg" />

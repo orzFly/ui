@@ -45,9 +45,9 @@ function Meter({
       aria-valuenow={held}
       aria-valuemin={min}
       aria-valuemax={max}
-      // The slider's track, filled up to the value.
+      // The slider's track, segmented in 4px blocks and filled up to the value.
       className={cn(
-        "relative h-1.5 w-full overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken",
+        "relative h-1.5 w-full overflow-hidden rounded-control border border-key-edge bg-well meter-track shadow-sunken",
         intent && INTENT[intent],
         className,
       )}

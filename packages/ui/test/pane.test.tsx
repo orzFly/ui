@@ -104,12 +104,12 @@ describe("PaneGroup", () => {
   it("passes over a window by its slot", () => {
     const got = groupClasses();
     expect(got).toContain(
-      "md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border",
+      "md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-slot=masthead]):not([data-slot=banner]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card",
     );
     expect(got.join(" ")).not.toContain("data-variant=window");
   });
 
-  it("draws a card of each pane it holds, but its sidebar, its bars and a window", () => {
+  it("draws a card surface of each pane it holds, but its sidebar, its bars and a window", () => {
     const { container } = render(
       <PaneGroup>
         <Pane />
@@ -125,7 +125,7 @@ describe("PaneGroup", () => {
     const group = container.firstElementChild as HTMLElement;
     const card = group.className
       .split(/\s+/)
-      .map((name) => /^md:\[&>(.+)\]:border$/.exec(name)?.[1])
+      .map((name) => /^md:\[&>(.+)\]:bg-card$/.exec(name)?.[1])
       .find((selector) => selector !== undefined);
     expect(card).toBeDefined();
     const children = [...group.children] as HTMLElement[];

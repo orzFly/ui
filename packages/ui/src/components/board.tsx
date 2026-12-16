@@ -1846,7 +1846,7 @@ function Board({
         // the cards inherit changes under a drag (the engine captures the pointer instead), as a
         // change there restyles every element of every card.
         className={cn(
-          "group/board flex min-h-0 gap-3 overflow-x-auto overscroll-x-contain p-3 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-3 max-md:gap-2",
+          "group/board flex min-h-0 gap-px overflow-x-auto overscroll-x-contain bg-border p-0 data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none max-md:scroll-px-0",
           className,
         )}
         onPointerDownCapture={
@@ -1967,9 +1967,9 @@ function BoardColumn({
 // board's grab cursor reaches no further (see Board). Out of a drag, it inherits whatever the
 // app sets.
 const COLUMN = [
-  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-surface bg-ground [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
+  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col rounded-none bg-sidebar [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
   "[--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%]",
-  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--ground))]",
+  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--sidebar))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--sidebar))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--sidebar))]",
 ];
 
 /**
@@ -2057,7 +2057,7 @@ const FOLD_SHUT =
 // band takes its 3px out of the header's height, under every pointer, so the cards stay where
 // they were.
 const HEADER =
-  "group/board-column-header flex min-h-11 shrink-0 items-center gap-2 pt-1 pr-3 pl-[calc(--spacing(5)+1px)] text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(--spacing(11)-3px)] group-data-color/board-column:pt-px group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)]";
+  "group/board-column-header flex min-h-control-lg shrink-0 items-center gap-2 border-b bg-muted/60 px-2.5 text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(var(--spacing-control-lg)-3px)] group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)]";
 // With the board's tint `header`, the lane's colour is the header's alone.
 const HEADER_TINT =
   "group-data-[tint=header]/board-column:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--ground))]";
@@ -2108,7 +2108,7 @@ function BoardColumnTitle({
     <Comp
       data-slot="board-column-title"
       className={cn(
-        "flex min-w-0 items-center gap-2 font-semibold text-foreground",
+        "flex min-w-0 items-center gap-2 font-mono font-semibold text-foreground text-ui-xs uppercase tracking-wider",
         className,
       )}
       {...props}
@@ -2124,7 +2124,10 @@ function BoardColumnCount({
   return (
     <span
       data-slot="board-column-count"
-      className={cn("text-muted-foreground tabular-nums", className)}
+      className={cn(
+        "inline-flex h-4 items-center rounded-chip border bg-well px-1.5 font-mono text-muted-foreground text-ui-xs tabular-nums",
+        className,
+      )}
       {...props}
     />
   );
@@ -2430,7 +2433,7 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
 // land in the same time. An app that shows the move late starts their fade late, and it runs on
 // past the drop's end, which the opacity among a card's own transitions lets it.
 const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-surface border bg-card px-3 py-2.5 text-ui shadow-surface transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:shadow-surface-hover has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-tint-edge data-current:shadow-surface-hover data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none";
+  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-control border border-key-edge bg-card px-2.5 py-2 text-ui shadow-raised transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:border-input hover:bg-muted/40 has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:border-primary data-current:bg-accent data-current:text-accent-foreground data-current:pick-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none";
 
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
