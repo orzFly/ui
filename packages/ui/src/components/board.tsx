@@ -1884,9 +1884,9 @@ function BoardSlide({ engine, store }: { engine: Engine; store: BoardStore }) {
 }
 
 /**
- * A column of the board: a lane sunk to the page's ground, which its cards stand in. `name`
- * is what a move is said to land in, and what its button to fold names; by default its
- * `BoardColumnTitle`'s text. A `color` runs a band of it along the lane's top and tints the
+ * A column of the board: a lane tiled across its pane on the sidebar's fill, parted from the next
+ * by one hairline, which its cards stand in. `name` is what a move is said to land in, and what
+ * its button to fold names; by default its `BoardColumnTitle`'s text. A `color` runs a band of it along the lane's top and tints the
  * lane, or its header (the board's `tint`); `--board-column-color` holds it for a mark of the
  * app's own in the header.
  */
@@ -1905,7 +1905,7 @@ function BoardColumn({
   /**
    * The colour of the column's stage: a name from `TAG_COLORS`, which the theme draws, or any
    * CSS colour value, drawn from the theme's tag colours at its hue, as `Badge` draws a tag's.
-   * Absent, or a value that does not parse, the lane is the ground's.
+   * Absent, or a value that does not parse, the lane keeps its own fill.
    */
   color?: TagColor | (string & {});
   /** Draw a colour value as it is, as `Badge`'s `exact` does. */
@@ -1958,10 +1958,11 @@ function BoardColumn({
 
 // Folded, the lane is a strip 40px wide at every width, its button's hit area stretched over
 // it. A strip a drag would drop into takes a ring inside its edge: the primary's, as what may be
-// done. A colour runs a band 3px tall along the top and is mixed into the lane's ground, the
-// whole lane's or, with the board's tint `header`, the header's alone; a strip takes it whole
-// either way, a step more of it under a drag, and the ring in the colour, the theme's at its
-// hue. The shares are LANE_TINT's and LANE_TARGET's (@orz/themes), written out as Tailwind
+// done. Each lane draws the seam round itself, a pixel from its neighbour's, so room the lanes
+// leave beside them is the pane's. A colour runs a band 3px tall along the top and is mixed into
+// the lane's fill, the whole lane's or, with the board's tint `header`, the header's alone; a
+// strip takes it whole either way, a step more of it under a drag, and the ring in the colour,
+// the theme's at its hue. The shares are LANE_TINT's and LANE_TARGET's (@orz/themes), written out as Tailwind
 // needs them; a test holds them alike. Under a drag a column takes `cursor: auto`, the value it
 // inherits where the app sets none around the board: its style stays as it was, and the
 // board's grab cursor reaches no further (see Board). Out of a drag, it inherits whatever the
