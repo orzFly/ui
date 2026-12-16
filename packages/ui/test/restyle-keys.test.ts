@@ -178,6 +178,6 @@ describe("restyle on a state's toggle (UI-508)", () => {
       join(PACKAGES, "ui/src/components/nav-list.tsx"),
       "utf8",
     );
-    expect(sourceClasses(look)).toContain("data-current:shadow-place");
+    expect(sourceClasses(look)).toContain("data-current:state-cue");
   });
 });

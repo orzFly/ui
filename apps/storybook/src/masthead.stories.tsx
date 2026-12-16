@@ -6,6 +6,7 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
+  ModuleGrid,
 } from "@orz/ui/components/card";
 import { Masthead } from "@orz/ui/components/masthead";
 import { SearchInput } from "@orz/ui/components/search-input";
@@ -20,18 +21,20 @@ const FOLDERS = ["Inbox", "Sent", "Drafts"];
 const withPage: Decorator = (Story) => (
   <div className="flex min-h-dvh flex-col">
     <Story />
-    <main className="grid flex-1 content-start gap-module p-module">
-      {INBOX_THREADS.slice(0, 8).map((thread) => (
-        <Card key={thread.id}>
-          <CardHeader>
-            <CardTitle>{thread.subject}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Markdown>{thread.messages[0]?.body ?? ""}</Markdown>
-          </CardContent>
-        </Card>
-      ))}
-    </main>
+    <ModuleGrid asChild className="flex-1">
+      <main>
+        {INBOX_THREADS.slice(0, 8).map((thread) => (
+          <Card key={thread.id}>
+            <CardHeader>
+              <CardTitle>{thread.subject}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Markdown>{thread.messages[0]?.body ?? ""}</Markdown>
+            </CardContent>
+          </Card>
+        ))}
+      </main>
+    </ModuleGrid>
   </div>
 );
 

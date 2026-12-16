@@ -303,14 +303,14 @@ describe("ContentCollapse", () => {
     );
   });
 
-  it("draws the bar as a raised band at the block's foot, a key under the pointer", () => {
+  it("draws the bar as a lit band at the block's foot, a key under the pointer", () => {
     draw({ collapse: true });
     expect(classes(bar())).toEqual(
       expect.arrayContaining([
         "border-t",
         "border-border",
         "bg-key",
-        "shadow-raised",
+        "shadow-lid",
         "hover:bg-key-hover",
         "active:bg-key-held",
         "active:shadow-pressed",

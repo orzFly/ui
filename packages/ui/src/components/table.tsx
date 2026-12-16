@@ -150,8 +150,8 @@ function TableRow({
       className={cn(
         // A row's states are drawn as a list box's rows are (ListItem). The
         // current row (aria-current, the one whose details are open beside
-        // the table) takes the accent fill, text and tick and lifts off the
-        // table, its shadow laid over the row below. A selected row takes no
+        // the table) takes the accent fill, text and bar, flush with the rows
+        // round it. A selected row takes no
         // fill, only the pick cue's bar, so the current one stands apart
         // among selected ones; a row that is current as well is drawn as
         // that, its own checkbox showing it selected. The bar is a layer
@@ -166,7 +166,7 @@ function TableRow({
         // it draw the cell, at the weight the old rules had (`&&&`); every row
         // sets its own cue, so a table in a cell draws none from the row
         // around it.
-        "border-b transition-colors hover:bg-muted/50 group-data-[variant=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:shadow-surface aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue",
+        "border-b transition-colors hover:bg-muted/50 group-data-[variant=prose]/table:hover:bg-transparent has-aria-expanded:bg-muted/50 aria-[current=true]:relative aria-[current=true]:z-1 aria-[current=true]:bg-accent aria-[current=true]:text-accent-foreground aria-[current=true]:hover:bg-accent [--table-cue:initial] aria-[current=true]:[--table-cue:current] [@container_style(--table-cue:current)]:[&&>*:first-child]:state-cue data-[state=selected]:not-aria-[current=true]:[--table-cue:picked] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:relative [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pointer-events-none [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:absolute [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:inset-[-1px_0_0] [@container_style(--table-cue:picked)]:[&&&>*:first-child]:before:pick-cue",
         className,
       )}
       {...props}
@@ -246,10 +246,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        // A checkbox or radio alone in the cell sits on a line no taller than
-        // itself, which the row centres as it would the box. On touch, see
-        // TableCell.
-        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        // A column's name, in the UI face and in sentence case as the data
+        // spells it, quieter than the rows it heads. A checkbox or radio
+        // alone in the cell sits on a line no taller than itself, which the
+        // row centres as it would the box. On touch, see TableCell.
+        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
         "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:bg-transparent group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:font-medium group-data-[variant=prose]/table:whitespace-normal group-data-[variant=prose]/table:text-muted-foreground",
         className,
       )}

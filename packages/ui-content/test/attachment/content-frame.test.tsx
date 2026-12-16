@@ -216,13 +216,13 @@ describe("ContentHeader", () => {
     );
   });
 
-  it("is a raised band whose commands step their keys from it", () => {
+  it("is a lit band whose commands step their keys from it", () => {
     const { container } = render(<ContentHeader icon={<FileIcon />} />);
     expect(classes(header(container))).toEqual(
       expect.arrayContaining([
         "bg-key",
         "border-border",
-        "shadow-raised",
+        "shadow-lid",
         "[--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))]",
         "*:[--card:var(--frame-band)]",
       ]),

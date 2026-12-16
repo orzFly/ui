@@ -110,7 +110,7 @@ export function Sidebar({
           </NavListGroup>
         </nav>
       </div>
-      <fieldset aria-labelledby={servicesId} className="grid gap-1.5 px-1">
+      <fieldset aria-labelledby={servicesId} className="grid gap-1.5 px-3">
         <GroupHeading id={servicesId} asChild>
           <Heading>Services</Heading>
         </GroupHeading>

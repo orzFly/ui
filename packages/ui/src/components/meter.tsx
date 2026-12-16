@@ -12,6 +12,14 @@ const INTENT: Record<MeterIntent, string> = {
   danger: "[--primary:var(--destructive)]",
 };
 
+// The track is cut into cells: one a unit where the capacity counts few
+// enough to see them (20 seats are 20 cells), else tenths. The cuts are the
+// ground the meter stands on, laid over the track and the filled part alike,
+// so what is filled reads in cells too; the image is a pixel wider than the
+// track, which puts the cut after the last cell past its edge.
+const MOST_CELLS = 24;
+const TENTHS = 10;
+
 /**
  * A quantity against its capacity, which it only shows: seats taken, storage used. Name it
  * with `aria-label` or `aria-labelledby`; where the number alone does not say what it counts,
@@ -23,6 +31,7 @@ function Meter({
   max = 100,
   intent,
   className,
+  style,
   ...props
 }: Omit<React.ComponentProps<"div">, "children" | "role"> & {
   /** Held to `min`…`max`. */
@@ -36,6 +45,9 @@ function Meter({
 }) {
   const held = Math.min(max, Math.max(min, value));
   const share = max > min ? ((held - min) / (max - min)) * 100 : 0;
+  const span = max - min;
+  const cells =
+    Number.isInteger(span) && span >= 2 && span <= MOST_CELLS ? span : TENTHS;
   return (
     // biome-ignore lint/a11y/useSemanticElements: each browser draws a meter element its own way, which CSS cannot fully redraw
     <div
@@ -45,18 +57,23 @@ function Meter({
       aria-valuenow={held}
       aria-valuemin={min}
       aria-valuemax={max}
-      // The slider's track, filled up to the value.
+      // The slider's track, filled up to the value and cut into cells.
       className={cn(
         "relative h-1.5 w-full overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken",
         intent && INTENT[intent],
         className,
       )}
+      style={{ "--meter-cells": cells, ...style } as React.CSSProperties}
       {...props}
     >
       <div
         data-slot="meter-fill"
         className="h-full w-(--meter-fill) bg-primary"
         style={{ "--meter-fill": `${share}%` } as React.CSSProperties}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--meter-cells)-1px),var(--background)_calc(100%/var(--meter-cells)-1px)_calc(100%/var(--meter-cells)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat"
       />
     </div>
   );

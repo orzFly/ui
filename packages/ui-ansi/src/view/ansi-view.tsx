@@ -134,7 +134,7 @@ const SHOWN_HEIGHT = "70vh";
 const CONTENT_PADDING = 8;
 
 // A block's header band, a key's colour stepped from its card, raised.
-const BAND = "border-b border-border bg-key shadow-raised";
+const BAND = "border-b border-border bg-key shadow-lid";
 // What stands on a band steps its keys from the band rather than the card, so
 // a chip under the pointer still rises out of it, and one held sinks into it.
 // The spaces around the `+` are CSS's: calc() without them is invalid, and

@@ -77,9 +77,9 @@ const INTENT_LOOK =
 // the run would measure it as fitting rather than fold it into a dropdown.
 const KEY =
   "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch";
-/** A segment, held while it is the value. */
+/** A segment, held while it is the value, and sunk while a press on it lasts. */
 const PRESSED_KEY =
-  "enabled:not-aria-pressed:hover:bg-key-hover aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed";
+  "enabled:not-aria-pressed:hover:bg-key-hover enabled:not-aria-pressed:active:bg-key-held enabled:not-aria-pressed:active:shadow-pressed aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed";
 /** The menu's key, held while its menu is open. */
 const OPEN_KEY =
   "enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:z-1 data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed";

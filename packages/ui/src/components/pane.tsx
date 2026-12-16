@@ -22,26 +22,29 @@ type PaneEdge = "top" | "bottom" | "start" | "end" | "none";
 
 // Inside a card a pane rules off each edge it meets another at, and fills a
 // sidebar only while it stands beside the rest: a sidebar that fills a
-// phone's screen, or sits above the rest, is no column. A status bar runs
-// along its pane's foot, so its rule is its own. On touch a toolbar is at
-// least the touch spacing tall, so a box that clips at its edge leaves its
+// phone's screen, or sits above the rest, is no column. A status bar is a
+// quiet band along its pane's foot, its rule its own. On touch a toolbar is
+// at least the touch spacing tall, so a box that clips at its edge leaves its
 // controls whole; the room at its ends is the caller's padding.
 const LOOK: Record<PaneVariant, string> = {
   toolbar: "touch:min-h-touch",
-  statusbar: "border-t text-muted-foreground text-ui-sm",
+  statusbar: "border-t bg-muted text-muted-foreground text-ui-sm",
   sidebar: "",
 };
 
-// A group is laid out as modules on the page's ground: each pane it sets
-// beside another, what is read and worked on, is a card a module gap from the
-// next, and a sidebar, the way around, stands on the ground between them
-// with no fill or rule of its own. A toolbar or a status bar it holds runs
-// along the group's own edge, and a window floats over it, so neither is a
-// card. A part that paints the ground it sits on (bg-background) paints its
-// card's. On a phone the group is one sheet, the screen, with no ground round
-// it. Every class is written out whole, for Tailwind to find.
+// From md up a group tiles the window: each region it holds meets the next on
+// a hairline, with no gap and no margin, square. Each draws the seam round
+// itself, a pixel from its neighbour's (`shadow-seam`), in place of the edges
+// it rules off inside a card; room the regions leave shows the page's ground.
+// What is read and worked on is a pane on the card; a sidebar, the way
+// around, takes the sidebar's fill and hands its state fill to its rows (see
+// SIDEBAR_FILL); a toolbar takes the card, a status bar its own band. A
+// window floats over the group and a masthead heads it, so neither is
+// tiled. A part that paints the ground it sits on (bg-background) paints its
+// pane's. On a phone the group is one sheet, the screen. Every class is
+// written out whole, for Tailwind to find.
 const GROUP =
-  "bg-card text-foreground [--background:var(--card)] md:gap-module md:bg-background md:p-module md:[--background:inherit] md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:rounded-surface md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:border md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:shadow-surface md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-variant=toolbar]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:border-0 md:[&>[data-variant=sidebar]]:bg-transparent";
+  "bg-card text-foreground [--background:var(--card)] md:gap-px md:bg-background md:[--background:inherit] md:[&>:not([data-slot=window]):not([data-slot=masthead])]:border-0 md:[&>:not([data-slot=window]):not([data-slot=masthead])]:shadow-seam md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-slot=masthead]):not([data-slot=banner]):not([data-variant=toolbar]):not([data-variant=statusbar])]:overflow-clip md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-slot=masthead]):not([data-slot=banner]):not([data-variant=statusbar])]:bg-card md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-slot=masthead]):not([data-slot=banner]):not([data-variant=statusbar])]:[--background:var(--card)] md:[&>[data-variant=sidebar]]:bg-sidebar md:[&>[data-variant=sidebar]]:text-sidebar-foreground md:[&>[data-variant=sidebar]]:[--accent:var(--sidebar-accent)] md:[&>[data-variant=sidebar]]:[--accent-foreground:var(--sidebar-accent-foreground)] md:[&>[data-variant=sidebar]]:[--tree-ground:var(--sidebar)] md:[&>[data-variant=sidebar]]:[--background:var(--sidebar)]";
 
 const EDGE: Record<
   PaneBreakpoint,
@@ -158,10 +161,12 @@ function Pane({
 }
 
 /**
- * The box an app's panes sit side by side in. From `md` up it is the ground
- * they stand on, and draws each pane it directly holds as a card, but a
- * `sidebar`, `toolbar` or `statusbar` `Pane` and a `Window`; on a phone it is
- * one sheet. With `asChild` it is the caller's element.
+ * The box an app's panes sit side by side in. From `md` up it tiles what it
+ * directly holds on hairline seams, square and flush, each pane on the card,
+ * a `sidebar` `Pane` on the sidebar's fill, and leaves a `Window` and a
+ * `Masthead` as they are; on a phone it is one sheet. A pane's own `edge` is
+ * for inside a card or a phone's sheet: in the group the seam is the edge.
+ * With `asChild` it is the caller's element.
  */
 function PaneGroup({
   asChild = false,

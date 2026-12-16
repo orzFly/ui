@@ -527,7 +527,7 @@ describe("every primitive renders", () => {
 });
 
 describe("ModuleGrid", () => {
-  it("holds its modules in a module-grid region", () => {
+  it("tiles its cards on seams, with no gap round them", () => {
     const { container } = render(
       <ModuleGrid>
         <Card>One</Card>
@@ -536,8 +536,27 @@ describe("ModuleGrid", () => {
     );
     const grid = container.querySelector('[data-slot="module-grid"]');
     expect(grid?.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
-    expect(grid?.className).toContain("gap-module");
-    expect(grid?.className).toContain("p-module");
+    const classes = grid?.className.split(" ") ?? [];
+    expect(classes).toContain("gap-px");
+    expect(classes.some((c) => /^p-/.test(c))).toBe(false);
+    expect(classes).toEqual(
+      expect.arrayContaining([
+        "[&>[data-slot=card]]:shadow-seam",
+        "[&>[data-slot=card]:not([data-intent])]:border-0",
+      ]),
+    );
+  });
+
+  it("tiles link cards and a contact sheet's frames as it tiles cards", () => {
+    const { container } = render(<ModuleGrid />);
+    const classes =
+      container.querySelector('[data-slot="module-grid"]')?.className ?? "";
+    expect(classes).toContain(
+      "[&>[data-slot=link-card][data-variant=card]]:shadow-seam",
+    );
+    expect(classes).toContain("[&>[data-slot=frame]]:shadow-seam");
+    // A stack inside another draws no seam of its own round its empty room.
+    expect(classes).not.toContain("[&>[data-slot=module-grid]]");
   });
 
   it("with asChild is the caller's element", () => {
@@ -550,41 +569,29 @@ describe("ModuleGrid", () => {
     );
     const main = container.querySelector("main");
     expect(main?.dataset.slot).toBe("module-grid");
-    expect(main?.className).toContain("gap-module");
+    expect(main?.className).toContain("gap-px");
   });
 
-  it("drops its padding inside another", () => {
+  it("gives way to the caller's gap", () => {
     const { container } = render(
-      <ModuleGrid>
-        <ModuleGrid>
-          <Card>One</Card>
-        </ModuleGrid>
-      </ModuleGrid>,
-    );
-    const inner = container.querySelectorAll('[data-slot="module-grid"]')[1];
-    expect(inner.className).toContain("in-data-[slot=module-grid]:p-0");
-  });
-
-  it("gives way to the caller's padding and gap", () => {
-    const { container } = render(
-      <ModuleGrid className="gap-0 p-0">
+      <ModuleGrid className="gap-0">
         <Card>One</Card>
       </ModuleGrid>,
     );
     const classes = container
       .querySelector('[data-slot="module-grid"]')
       ?.className.split(" ");
-    expect(classes).toContain("p-0");
     expect(classes).toContain("gap-0");
-    expect(classes).not.toContain("p-module");
-    expect(classes).not.toContain("gap-module");
+    expect(classes).not.toContain("gap-px");
   });
 
-  it("leaves each card its own border", () => {
+  it("leaves a card on its own its hairline, square and flat", () => {
     const { container } = render(<Card>One</Card>);
-    const card = container.querySelector('[data-slot="card"]');
-    expect(card?.className.split(" ")).toContain("border");
-    expect(card?.className).not.toContain("ring-1");
+    const classes =
+      container.querySelector('[data-slot="card"]')?.className.split(" ") ?? [];
+    expect(classes).toContain("border");
+    expect(classes).toContain("rounded-surface");
+    expect(classes.some((c) => c.startsWith("shadow-"))).toBe(false);
   });
 });
 
@@ -607,7 +614,7 @@ describe("LinkCard", () => {
     );
   });
 
-  it("draws a card on the ground in its own edge and shadow, and a tile inside a surface in neither", () => {
+  it("draws a card on the ground flat in its own edge, and a tile inside a surface with none", () => {
     const { container } = render(
       <>
         <LinkCard href="#card">Card</LinkCard>
@@ -619,12 +626,11 @@ describe("LinkCard", () => {
     const [card, tile] = [
       ...container.querySelectorAll('[data-slot="link-card"]'),
     ].map((el) => el.className.split(" "));
-    expect(card).toEqual(
-      expect.arrayContaining(["border", "bg-card", "shadow-surface"]),
-    );
+    expect(card).toEqual(expect.arrayContaining(["border", "bg-card"]));
+    expect(card.some((c) => /(^|:)shadow-/.test(c))).toBe(false);
+    expect(card.some((c) => c.includes("translate"))).toBe(false);
     expect(tile).toContain("bg-muted");
     expect(tile).not.toContain("border");
-    expect(tile).not.toContain("shadow-surface");
   });
 
   it("sets an app's UI text at size sm, and marks the one open beside it as a nav marks the current place", () => {

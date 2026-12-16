@@ -239,12 +239,12 @@ const RADIUS_TOKENS = [
 ];
 const SHADOW_TOKENS = [
   "raised",
+  "raised-solid",
+  "lid",
   "sunken",
   "pressed",
   "lift",
-  "place",
-  "surface",
-  "surface-hover",
+  "seam",
   "menu",
   "overlay",
   "viewport",

@@ -43,8 +43,9 @@ function Card({
         // narrows to its column and clips a wider child. A part inside that
         // paints the ground it sits on (bg-background) paints the card's.
         // A pane tab set as the card's content is its head and body: the strip its top row,
-        // the panel running to its foot.
-        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground [--background:var(--card)] border shadow-surface [--card-spacing:--spacing(3)] [--card-header-h:var(--spacing-row)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>[data-slot=tabs][data-variant=pane]]:py-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
+        // the panel running to its foot. It stands flat, square, in its hairline: nothing
+        // floats but an overlay.
+        "group/card flex min-w-0 flex-col gap-(--card-spacing) overflow-clip rounded-surface bg-card py-(--card-spacing) text-ui text-card-foreground [--background:var(--card)] border [--card-spacing:--spacing(3)] [--card-header-h:var(--spacing-row)] has-[>[data-slot=card-header]]:pt-0 has-data-[slot=card-footer]:pb-0 has-[>[data-slot=tabs][data-variant=pane]]:py-0 has-[>img:first-child]:pt-0 data-[size=sm]:[--card-spacing:--spacing(2)] data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-surface *:[img:last-child]:rounded-b-surface",
         intent && [INTENT_COLOUR[intent], INTENT_LOOK],
         className,
       )}
@@ -54,10 +55,13 @@ function Card({
 }
 
 /**
- * A region of modules: its children stand a module gap apart, and the same
- * gap pads the region's edge. One column unless `className` sets the columns
- * and spans. A `ModuleGrid` inside another adds no padding of its own, so a
- * nested stack's edges line up with its neighbours'.
+ * A region of modules, tiled: the cards it holds, link cards and a contact
+ * sheet's frames among them, meet on a hairline, with no gap between them and
+ * none round the region, which runs to the edges of the box it fills. One
+ * column unless `className` sets the columns and spans. A `ModuleGrid` inside
+ * another is a stack of its own cards on the same seams; what is not a card,
+ * a title line, stands on the ground between them. Room a short stack leaves
+ * under its cards is ground, not a box.
  */
 function ModuleGrid({
   className,
@@ -72,7 +76,11 @@ function ModuleGrid({
     <Comp
       data-slot="module-grid"
       className={cn(
-        "grid min-w-0 content-start gap-module p-module *:min-w-0 in-data-[slot=module-grid]:p-0",
+        // Each card, a link card or a contact sheet's frame among them, draws
+        // its own seam round itself, a pixel from its neighbour's, so the two
+        // fall on one line; in a status colour it keeps its own edge inside
+        // the seam.
+        "grid min-w-0 content-start gap-px *:min-w-0 [&>[data-slot=card]]:shadow-seam [&>[data-slot=card]:not([data-intent])]:border-0 [&>[data-slot=link-card][data-variant=card]]:border-0 [&>[data-slot=link-card][data-variant=card]]:shadow-seam [&>[data-slot=frame]]:rounded-none [&>[data-slot=frame]:not([data-intent])]:border-0 [&>[data-slot=frame]]:shadow-seam",
         className,
       )}
       {...props}

@@ -1,4 +1,4 @@
-import { Banner } from "@orz/ui/components/banner";
+import { Masthead } from "@orz/ui/components/masthead";
 import {
   NavList,
   NavListCount,
@@ -34,7 +34,7 @@ export function AppFrame() {
   const [place, setPlace] = useState("Inbox");
   return (
     <PaneGroup className="flex h-80 flex-col">
-      <Banner asChild className="flex h-11 shrink-0 items-stretch gap-4 px-3">
+      <Masthead asChild className="flex h-11 shrink-0 items-stretch gap-4 px-3">
         <header>
           <span className="flex items-center font-semibold text-ui">
             Office
@@ -56,7 +56,7 @@ export function AppFrame() {
             ))}
           </TabNav>
         </header>
-      </Banner>
+      </Masthead>
       <div className="flex min-h-0 flex-1">
         <Pane
           variant="sidebar"

@@ -36,7 +36,7 @@ const GroupRowContext = React.createContext<GroupRowContextValue | null>(null);
 
 /**
  * A column of places to go: an app's folders, a settings screen's sections, a document's parts.
- * Rows tile with no gap; the current one takes the primary's tint, lifted a hair, and the state
+ * Rows tile with no gap; the current one takes the primary's tint and the state
  * cue, its words in the primary, or with `variant="rail"` the cue and the words alone, over the
  * rule. Put it in a `nav` named with `aria-label`, and head
  * each group with a `NavListHeading`.
@@ -77,7 +77,7 @@ const indent = (
     : style;
 
 const LINK: Record<NavListVariant, string> = {
-  rows: `relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:shadow-place data-current:state-cue ${ROW_ICONS}`,
+  rows: `relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue ${ROW_ICONS}`,
   rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue ${ROW_ICONS}`,
 };
 
@@ -275,7 +275,7 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
         // Closed over the current place, the row is drawn as the current
         // place's: the fill here, the text and cue on its link.
         className={cn(
-          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:shadow-place",
+          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint",
           className,
         )}
       />

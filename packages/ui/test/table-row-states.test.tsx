@@ -47,14 +47,13 @@ describe("a table row's states", () => {
     expect(cue.some((c) => /:bg-|:state-cue$/.test(c))).toBe(false);
   });
 
-  it("lifts the current row and gives it the fill and tick", () => {
+  it("gives the current row the fill and tick flush in the grid", () => {
     const classes = rowClasses();
     const current = classes.filter((c) => c.startsWith("aria-[current=true]:"));
     expect(current).toEqual(
       expect.arrayContaining([
         "aria-[current=true]:bg-accent",
         "aria-[current=true]:text-accent-foreground",
-        "aria-[current=true]:shadow-surface",
         "aria-[current=true]:[--table-cue:current]",
       ]),
     );

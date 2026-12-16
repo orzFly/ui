@@ -57,9 +57,9 @@ const INTENT_LOOK = {
 const FRAME_BAR: Record<FrameBarSide, string> = {
   // The spaces in calc() are written as underscores: a calc() whose + has
   // no space round it is invalid, and the band would draw no colour at all.
-  top: "min-h-row border-b border-border bg-key text-ui-sm text-muted-foreground shadow-raised select-none [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--frame-band)] touch:min-h-touch",
+  top: "min-h-row border-b border-border bg-key text-ui-sm text-muted-foreground shadow-lid select-none [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--frame-band)] touch:min-h-touch",
   bottom:
-    "min-h-row border-t border-border bg-key text-ui-sm text-muted-foreground shadow-raised select-none [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--frame-band)] touch:min-h-touch",
+    "min-h-row border-t border-border bg-key text-ui-sm text-muted-foreground shadow-lid select-none [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--frame-band)] touch:min-h-touch",
 };
 
 // The lid and the foot of a frame in an intent: the status colour's tint,

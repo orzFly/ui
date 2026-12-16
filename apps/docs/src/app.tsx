@@ -48,14 +48,21 @@ function NotFound() {
   );
 }
 
+// What stands beside the sheet stands on the sidebar's fill, so its rows
+// highlight and select in the sidebar's state fill, and a part that paints
+// the ground it sits on paints the fill.
+const ON_SIDEBAR =
+  "text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--background:var(--sidebar)]";
+
 /**
- * A page that is read rather than used: its article one sheet on the page's
- * ground, centred in the window, with the way around it (the sidebar, the
- * contents) on the ground beside it and what leads on (previous and next)
- * below it. The first column keeps the sidebar's room on a page without one,
- * so the sheet starts at one place on every page, and a sidebar pushes it
- * aside only once the window is too narrow to centre it. On a phone the sheet
- * is the screen: no ground shows round it.
+ * A page that is read rather than used, tiled as an app is: its article one
+ * sheet running from the header to the window's foot, centred in the window,
+ * and the way around it (the sidebar, the contents) on the sidebar's fill
+ * beside it, met on a hairline; what leads on (previous and next) is a row of
+ * tiles under the sheet, on the same seams. The first column keeps the
+ * sidebar's room on a page without one, so the sheet starts at one place on
+ * every page, and a sidebar pushes it aside only once the window is too
+ * narrow to centre it. On a phone the sheet is the screen.
  */
 function ReadingPage({
   sidebar,
@@ -66,7 +73,7 @@ function ReadingPage({
 }: {
   sidebar?: ReactNode;
   toc?: ReactNode;
-  /** Below the sheet, on the ground. */
+  /** Under the sheet, on its seams. */
   after?: ReactNode;
   /** The page's title, held at the sheet's head once its own has scrolled away. */
   sticky?: ReactNode;
@@ -74,33 +81,38 @@ function ReadingPage({
   children: ReactNode;
 }) {
   return (
-    <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)]">
+    <div className="grid flex-1 grid-cols-1 md:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(max(0px,env(safe-area-inset-right)_-_2.5rem),1fr)] md:bg-sidebar xl:grid-cols-[minmax(15rem,1fr)_2.5rem_minmax(0,48rem)_2.5rem_minmax(14rem,1fr)]">
       {sidebar && (
-        <div className="col-start-1 row-start-1 hidden md:block">{sidebar}</div>
+        <div
+          className={cn("col-start-1 row-start-1 hidden md:block", ON_SIDEBAR)}
+        >
+          {sidebar}
+        </div>
       )}
       {/* The sheet spans the text and the gaps either side of it, which
-          become its padding; below xl it stops a module gap short of the
-          window's edge. */}
+          become its padding, and takes the height the article leaves; below
+          xl it runs to the window's edge. Its sides and the tiles under it
+          draw their seams round themselves, a pixel apart. */}
       <main
         className={cn(
-          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:content-start md:pb-10 xl:col-end-5",
+          "col-span-full row-start-1 flex flex-col md:grid md:grid-cols-subgrid md:grid-rows-[1fr_auto] md:gap-y-px xl:col-end-5",
           sidebar && "md:ml-60",
         )}
       >
-        <Pane className="bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:mt-module md:mr-module md:rounded-surface md:border md:shadow-surface xl:mr-0">
+        <Pane className="flex-1 bg-card [--background:var(--card)] text-card-foreground md:col-start-2 md:col-end-5 md:shadow-seam">
           {sticky}
           <div className="py-8 pr-[max(1.25rem,env(safe-area-inset-right))] pl-[max(1.25rem,env(safe-area-inset-left))] md:px-10 md:py-10">
             {children}
           </div>
         </Pane>
-        {after && (
-          <div className="px-[max(1.25rem,env(safe-area-inset-left))] pt-6 pb-8 md:col-start-2 md:col-end-5 md:mr-module md:px-0 md:pt-module md:pb-0 xl:mr-0">
-            {after}
-          </div>
-        )}
+        {after && <div className="md:col-start-2 md:col-end-5">{after}</div>}
       </main>
       {toc && (
-        <div className="col-start-5 row-start-1 hidden md:block">{toc}</div>
+        <div
+          className={cn("col-start-5 row-start-1 hidden md:block", ON_SIDEBAR)}
+        >
+          {toc}
+        </div>
       )}
     </div>
   );

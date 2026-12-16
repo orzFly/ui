@@ -23,7 +23,7 @@ function Toggle({
       // stand that far apart, and is at least that wide, so a short tag
       // beside another shares no tap.
       className={cn(
-        "relative inline-flex h-control-xs items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed touch:hit-area touch:my-hit-xs touch:min-w-touch [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+        "relative inline-flex h-control-xs items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover active:bg-key-held active:shadow-pressed focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed touch:hit-area touch:my-hit-xs touch:min-w-touch [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
         className,
       )}
       {...props}

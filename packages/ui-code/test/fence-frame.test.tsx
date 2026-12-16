@@ -71,7 +71,7 @@ describe("FenceFrame", () => {
         "no-hover:border-b",
         "no-hover:border-border",
         "no-hover:bg-key",
-        "no-hover:shadow-raised",
+        "no-hover:shadow-lid",
         "no-hover:touch:min-h-touch",
         // Copy steps its key from the band it stands on, as a header's
         // commands do; calc() takes no `+` without the spaces around it.
