@@ -105,8 +105,8 @@ function Label({ look }: { look: DemoLook }) {
 export function DemoWall({ children }: { children?: ReactNode }) {
   const meta = pages.find(({ route }) => route === "/demos/")?.meta;
   return (
-    <div className="mx-auto flex max-w-screen-2xl flex-col px-5 pb-16 md:px-module">
-      <header className="grid gap-x-module gap-y-3 pt-8 pb-6 lg:grid-cols-3 lg:items-end lg:pt-10">
+    <div className="mx-auto flex max-w-screen-2xl flex-col px-5 pb-16">
+      <header className="grid gap-x-3 gap-y-3 pt-8 pb-6 lg:grid-cols-3 lg:items-end lg:pt-10">
         <div className="lg:col-span-2">
           <h1 className="font-semibold text-heading-1 tracking-tight md:text-heading-1-wide">
             {meta?.title}
@@ -126,7 +126,7 @@ export function DemoWall({ children }: { children?: ReactNode }) {
       <ul
         data-pagefind-ignore
         data-markdown-keep
-        className="grid grid-cols-2 gap-x-3 gap-y-5 md:gap-x-module lg:grid-cols-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-5 lg:grid-cols-3"
       >
         {demos().map(({ route, dir, meta: demo }, index) => (
           <li

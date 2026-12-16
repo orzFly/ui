@@ -40,7 +40,7 @@ function pageAt(route: string) {
 /** The window's body until its demo has loaded: nothing for a moment, then a skeleton. */
 function Waiting() {
   return (
-    <DelayedSkeleton aria-busy="true" className="absolute inset-0 p-module">
+    <DelayedSkeleton aria-busy="true" className="absolute inset-0 p-2">
       <Skeleton className="size-full" />
     </DelayedSkeleton>
   );
@@ -97,10 +97,10 @@ export function HomeWindow({
       pref={pref ?? visitors}
       pointer={pointer}
       data-pagefind-ignore
-      // Its root paints its theme's ground, square behind the window's rounded corners.
       className={cn("max-xl:hidden bg-transparent", className)}
     >
-      <Window asChild>
+      {/* Tiled beside the tour's words as a pane, square, on the seam rather than floating. */}
+      <Window asChild docked="fill" className="shadow-seam">
         <section
           ref={frame}
           aria-labelledby={titleId}
