@@ -299,7 +299,7 @@ function taskPage({
           })}
           <div
             ref={composer}
-            className="sticky bottom-0 z-10 -mx-module bg-background px-module pt-2 pb-module"
+            className="sticky bottom-0 z-10 -mx-2 bg-background px-2 pt-2 pb-2"
           >
             <Card>
               <CardContent className="flex items-end gap-2">
@@ -313,7 +313,7 @@ function taskPage({
             </Card>
           </div>
         </ModuleGrid>
-        <aside className="hidden p-module md:block">
+        <aside className="hidden p-2 md:block">
           <DescriptionList className="sticky top-26">
             <DescriptionItem term="Status">
               {STATUS[task.status]}
@@ -558,7 +558,7 @@ export const EscapeInFields: Story = {
             className="max-w-[66rem]"
           >
             {taskPage({ task: FIRST, heading, comments: 2, tools })}
-            <div className="px-module pb-module">
+            <div className="px-2 pb-2">
               <MarkdownEditor
                 ariaLabel="Reply"
                 initialValue="A draft that Escape keeps."

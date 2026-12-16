@@ -139,7 +139,7 @@ rounded:
   chip: "0.125rem"
   item: "0"
   frame: "0.125rem"
-  surface: "0.125rem"
+  surface: "0"
   overlay: "0.125rem"
 spacing:
   control-xs: "1.375rem"
@@ -152,7 +152,6 @@ spacing:
   chip: "1.25rem"
   card: "0.75rem"
   card-sm: "0.5rem"
-  module: "0.5rem"
 components:
   button-primary:
     backgroundColor: "{colors.primary}"

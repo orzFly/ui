@@ -258,6 +258,7 @@ function TabsList({
             ref={strip}
             data-slot="tabs-strip"
             data-variant={variant}
+            data-pane={pane ? "" : undefined}
             className={cn(
               "group/tabs-list relative flex items-stretch text-muted-foreground",
               // The bar is the band. The strip gives back the bar's padding
@@ -277,10 +278,10 @@ function TabsList({
                   ),
               pane
                 ? // The pane's row, which its tabs fold against; before it is
-                  // measured, cut off at the pane's edge. Drawn as a muted band
-                  // so the current tab cuts out in the pane's card surface.
+                  // measured, cut off at the pane's edge. A quiet band, out
+                  // of which the current tab is cut in the panel's ground.
                   cn(
-                    "w-full min-w-0 bg-muted/60 px-3 in-data-[slot=card]:pt-1",
+                    "w-full min-w-0 bg-muted px-3",
                     (!folds || !measured) && "overflow-x-clip",
                   )
                 : !folds || !measured
@@ -367,10 +368,13 @@ const TAB =
   "relative -mb-px inline-flex min-h-control shrink-0 items-center justify-center gap-1.5 rounded-item px-3 text-ui font-medium whitespace-nowrap transition-colors outline-none hover:text-foreground focus-visible:focus-ring disabled:pointer-events-none disabled:opacity-50 data-current:text-foreground touch:hit-area touch:min-w-touch";
 
 // A line's current tab is underlined on its bar's rule, or under its words on
-// a masthead. Inside `Tabs variant="pane"`, the current tab cuts out of the
-// muted band in the pane's card surface with side hairlines (02 Bench style).
+// a masthead. On a pane's band it is also cut out of the band: the panel's
+// ground, edged in the hairline at its sides, over the rule into the panel,
+// its line along its foot. Each tab keeps the edges' width when it is not
+// current, so none moves. Read from the strip, so a line of tabs inside a
+// pane tab's panel stays a line.
 const LINE_TAB =
-  "data-current:tab-line-cue data-current:tab-word-cue in-data-[slot=masthead]:mb-0 in-data-[variant=pane]:border-x in-data-[variant=pane]:border-transparent in-data-[variant=pane]:data-current:z-1 in-data-[variant=pane]:data-current:border-border in-data-[variant=pane]:data-current:bg-card in-data-[variant=pane]:data-current:font-semibold";
+  "data-current:tab-line-cue data-current:tab-word-cue in-data-[slot=masthead]:mb-0 [[data-slot=tabs-strip][data-pane]_&]:border-x [[data-slot=tabs-strip][data-pane]_&]:border-transparent [[data-slot=tabs-strip][data-pane]_&]:data-current:z-1 [[data-slot=tabs-strip][data-pane]_&]:data-current:border-border [[data-slot=tabs-strip][data-pane]_&]:data-current:bg-background [[data-slot=tabs-strip][data-pane]_&]:data-current:font-semibold";
 
 // The tabs are words on the band, the frame's bar. The current one is cut out
 // of it: the frame's ground, which is its card, edged in the frame's

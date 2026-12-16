@@ -18,14 +18,15 @@ type LinkCardVariant = "card" | "tile" | "row";
  */
 type LinkCardSize = "default" | "sm";
 
-// A card lifts off the ground under the pointer. A tile has no edge to lift:
-// its fill steps as a key's does under the pointer, from the quiet fill
+// A card stands flat in its hairline, as every card does; under the pointer
+// its edge steps toward the words and it takes the state fill. A tile has no
+// edge: its fill steps as a key's does under the pointer, from the quiet fill
 // rather than the card, since the state fill sits a shade off the quiet fill
 // and barely showed; its title takes the underline a link takes. The spaces
 // round calc()'s signs are written as underscores, which Tailwind turns back
 // into the spaces calc() needs.
 const VARIANT: Record<LinkCardVariant, string> = {
-  card: "flex min-h-11 flex-col gap-1 rounded-surface border bg-card px-4 py-3 shadow-surface transition-[color,background-color,box-shadow,translate] duration-100 hover:-translate-y-px hover:bg-accent hover:shadow-surface-hover motion-reduce:hover:translate-y-0",
+  card: "flex min-h-11 flex-col gap-1 rounded-surface border bg-card px-4 py-3 transition-[color,background-color,border-color] duration-100 hover:border-input hover:bg-accent",
   tile: "flex min-h-11 flex-col gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--muted)_calc(l_+_var(--step-key-hover)_-_var(--step-key))_c_h)] hover:[&_[data-slot=link-card-title]]:underline",
   row: "grid min-h-row gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-accent sm:grid-cols-[11rem_1fr] touch:min-h-touch [li:first-child>&]:border-t",
 };

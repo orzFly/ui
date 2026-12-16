@@ -114,7 +114,7 @@ describe("Frame", () => {
 });
 
 describe("FrameBar", () => {
-  it("is an xs toolbar drawn as a raised band whose commands step their keys from it", () => {
+  it("is an xs toolbar drawn as a lit band, its light inside its box, whose commands step their keys from it", () => {
     render(
       <FrameBar aria-label="Comment">
         <ToolbarButton aria-label="Edit">E</ToolbarButton>
@@ -129,7 +129,7 @@ describe("FrameBar", () => {
         "border-b",
         "border-border",
         "bg-key",
-        "shadow-raised",
+        "shadow-lid",
         "text-muted-foreground",
         "min-h-row",
         "touch:min-h-touch",

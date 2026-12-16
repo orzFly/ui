@@ -210,9 +210,6 @@
   /* A row of dense data: the hex grid's. */
   --spacing-row-dense: 1.375rem;
   --spacing-chip: 1.25rem;
-  /* The space between two modules, and between a module and the edge of the
-     region the modules fill. */
-  --spacing-module: 0.5rem;
 
   /* Buttons, fields, and the strips that hold them. */
   --radius-control: var(--radius);
@@ -220,8 +217,9 @@
   --radius-item: 0;
   /* A viewer's or an editor's frame. */
   --radius-frame: var(--radius);
-  /* Card and Dialog. */
-  --radius-surface: var(--radius);
+  /* Card, Dialog and the panes of an app: square, as the regions of a
+     window meet on a hairline. */
+  --radius-surface: 0;
   /* Menus, popovers and the like. */
   --radius-overlay: var(--radius);
   --radius-chip: var(--radius);
@@ -360,7 +358,6 @@
     --spacing-row-head: --theme(--spacing-row-head inline);
     --spacing-row-dense: --theme(--spacing-row-dense inline);
     --spacing-chip: --theme(--spacing-chip inline);
-    --spacing-module: --theme(--spacing-module inline);
     --radius-control: --theme(--radius-control inline);
     --radius-item: --theme(--radius-item inline);
     --radius-frame: --theme(--radius-frame inline);
@@ -621,15 +618,26 @@
        --background: what is sunk through a surface to the page, a board's
        lane, reads it. Taken here, as the shadows are. */
     --ground: var(--background);
-    /* Controls are lit from the same light, and drawn inside their own box:
-       what is pressed is raised, a highlight along its top and a shade along
-       its foot; what takes a value, a field, a box to tick, a track, is
-       sunken, shaded along its top. Nothing falls outside the box, so a
-       button, a select and a field side by side stand exactly as tall as
-       one another. A button held down, or open on its menu, sinks. */
+    /* Controls are lit from the same light. What is pressed is a key: a
+       highlight along its top, and a 1px ledge under its foot that stands it
+       off what holds it. What takes a value, a field, a box to tick, a
+       track, is sunken (below). Both reach 1px below the box and no
+       further, so a key and a field side by side share their top and their
+       foot. A key held down, or open on its menu, sinks into the pressed
+       shade, its ledge gone. */
     --shadow-raised:
       inset 0 1px 0 color-mix(in oklab, #fff 48%, transparent),
       0 1px 0 color-mix(in oklab, var(--shadow-tint) 14%, transparent);
+    /* A key whose face is a colour, the primary's: a fainter highlight, which
+       on a deep face would read as a glossy bevel, over a deeper ledge. */
+    --shadow-raised-solid:
+      inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 24%, transparent);
+    /* A band along a block's edge, a frame's lid or foot: lit as a key, but
+       inside its box, as a band stands on nothing. */
+    --shadow-lid:
+      inset 0 1px 0 color-mix(in oklab, #fff 18%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 16%, transparent);
     /* A well is shaded under its top edge, and the lip below its foot
        catches the light, so it reads as cut into what holds it. */
     --shadow-sunken:
@@ -648,16 +656,6 @@
        shadow with no spread, which drop-shadow() can read. */
     --shadow-lift: 0 1px 1.5px
       color-mix(in oklab, var(--shadow-tint) 40%, transparent);
-    /* The current place in a nav, lifted a hair off its column: a soft
-       drop, far fainter than a knob's. */
-    --shadow-place: 0 1px 3px
-      color-mix(in oklab, var(--shadow-tint) 10%, transparent);
-    --shadow-surface:
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
-      0 2px 6px -1px color-mix(in oklab, var(--shadow-tint) 8%, transparent);
-    --shadow-surface-hover:
-      0 2px 0 color-mix(in oklab, var(--shadow-tint) 12%, transparent),
-      0 4px 12px -2px color-mix(in oklab, var(--shadow-tint) 12%, transparent);
     --shadow-menu:
       0 3px 0 color-mix(in oklab, var(--shadow-tint) 10%, transparent),
       0 8px 20px -4px color-mix(in oklab, var(--shadow-tint) 18%, transparent);
@@ -720,7 +718,13 @@
   .dark {
     --shadow-raised:
       inset 0 1px 0 color-mix(in oklab, #fff 8%, transparent),
-      0 1px 0 color-mix(in oklab, #000 48%, transparent);
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent);
+    --shadow-raised-solid:
+      inset 0 1px 0 color-mix(in oklab, #fff 28%, transparent),
+      0 1px 0 color-mix(in oklab, var(--shadow-tint) 70%, transparent);
+    --shadow-lid:
+      inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
+      inset 0 -1px 0 color-mix(in oklab, var(--shadow-tint) 50%, transparent);
     --shadow-sunken:
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent),
       0 1px 0 color-mix(in oklab, #fff 7%, transparent);
@@ -732,16 +736,8 @@
       inset 0 1px 2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
     --shadow-lift: 0 1px 2px
       color-mix(in oklab, var(--shadow-tint) 80%, transparent);
-    --shadow-place: 0 1px 3px
-      color-mix(in oklab, var(--shadow-tint) 40%, transparent);
     /* A well sits under what holds it, which on a dark page is darker. */
     --color-field: color-mix(in oklab, var(--card), #000 22%);
-    --shadow-surface:
-      0 1px 0 color-mix(in oklab, var(--shadow-tint) 45%, transparent),
-      0 3px 10px -2px color-mix(in oklab, var(--shadow-tint) 45%, transparent);
-    --shadow-surface-hover:
-      0 2px 0 color-mix(in oklab, var(--shadow-tint) 55%, transparent),
-      0 5px 14px -2px color-mix(in oklab, var(--shadow-tint) 55%, transparent);
     --shadow-menu:
       0 3px 0 color-mix(in oklab, var(--shadow-tint) 60%, transparent),
       0 10px 24px -4px color-mix(in oklab, var(--shadow-tint) 60%, transparent);
@@ -784,6 +780,18 @@
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
+@utility shadow-raised-solid {
+  --tw-shadow: var(--shadow-raised-solid);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
+@utility shadow-lid {
+  --tw-shadow: var(--shadow-lid);
+  box-shadow:
+    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
+    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
+}
 @utility shadow-sunken {
   --tw-shadow: var(--shadow-sunken);
   box-shadow:
@@ -807,20 +815,13 @@
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
 }
-@utility shadow-place {
-  --tw-shadow: var(--shadow-place);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
-    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-@utility shadow-surface {
-  --tw-shadow: var(--shadow-surface);
-  box-shadow:
-    var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
-    var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
-}
-@utility shadow-surface-hover {
-  --tw-shadow: var(--shadow-surface-hover);
+/* The hairline two regions meet on, drawn by each region round itself: set
+   1px apart (`gap-px`), two neighbours' lines fall on the same pixel, and
+   the room a region leaves past its neighbours shows what lies under them,
+   not a block of the rule's colour. Read here, so a part that sets --border
+   draws its own. */
+@utility shadow-seam {
+  --tw-shadow: 0 0 0 1px var(--border);
   box-shadow:
     var(--tw-inset-shadow), var(--tw-inset-ring-shadow),
     var(--tw-ring-offset-shadow), var(--tw-ring-shadow), var(--tw-shadow);
@@ -849,25 +850,17 @@
   outline-offset: var(--focus-offset);
   outline-color: var(--ring);
 }
-/* The highlighted or selected row: a fill alone measures barely over 1:1
-   against the list, so the row's own text colour draws a 2px tick on its
-   leading edge, held to 3:1 on the fill by the state contrast check. The tick
-   spans the middle half of the row: a bar the row's full height outweighed
-   the row's text. A background image, because a shadow cannot stop short of
-   the row's ends. */
+/* The current or highlighted row: a fill alone measures barely over 1:1
+   against the list, so the row's own text colour draws a 2px bar down its
+   leading edge, held to 3:1 on the fill by the state contrast check. The bar
+   runs the row's full height, flush with the row as the row is with its
+   list. A background image, so it takes no room and a row's own shadow is
+   free. */
 @utility state-cue {
   background-image: var(--state-cue);
   background-position: left center;
   background-size: 2px 100%;
   background-repeat: no-repeat;
-}
-/* Segmented block track for Meter wells. */
-@utility meter-track {
-  background-image: repeating-linear-gradient(
-    90deg,
-    var(--color-well) 0 4px,
-    var(--card) 4px 5px
-  );
 }
 /* A list box's or a table's picked row, beside the one that is open: no
    fill, so the open row's stands apart, and a 3px primary bar on its leading
@@ -957,6 +950,7 @@
   --masthead-page-tab-line-cue: var(--tab-line-cue);
   --masthead-page-tab-word-cue: var(--tab-word-cue);
   --masthead-page-shadow-raised: var(--shadow-raised);
+  --masthead-page-shadow-raised-solid: var(--shadow-raised-solid);
   --masthead-page-shadow-sunken: var(--shadow-sunken);
   --masthead-page-shadow-pressed: var(--shadow-pressed);
   --masthead-page-color-field: var(--color-field);
@@ -1028,7 +1022,10 @@
   );
   --shadow-raised:
     inset 0 1px 0 color-mix(in oklab, #fff 7%, transparent),
-    inset 0 -1px 0 color-mix(in oklab, #000 35%, transparent);
+    0 1px 0 color-mix(in oklab, #000 35%, transparent);
+  --shadow-raised-solid:
+    inset 0 1px 0 color-mix(in oklab, #fff 22%, transparent),
+    0 1px 0 color-mix(in oklab, #000 45%, transparent);
   --shadow-sunken:
     inset 0 1px 2px color-mix(in oklab, #000 45%, transparent),
     0 1px 0 color-mix(in oklab, #fff 7%, transparent);
@@ -1065,6 +1062,7 @@
   --destructive: var(--masthead-page-destructive);
   --success: var(--masthead-page-success);
   --shadow-raised: var(--masthead-page-shadow-raised);
+  --shadow-raised-solid: var(--masthead-page-shadow-raised-solid);
   --shadow-sunken: var(--masthead-page-shadow-sunken);
   --shadow-pressed: var(--masthead-page-shadow-pressed);
   --color-field: var(--masthead-page-color-field);

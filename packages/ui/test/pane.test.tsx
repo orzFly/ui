@@ -101,15 +101,19 @@ describe("PaneGroup", () => {
     return (container.firstElementChild as HTMLElement).className.split(/\s+/);
   };
 
-  it("passes over a window by its slot", () => {
-    const got = groupClasses();
-    expect(got).toContain(
-      "md:[&>:not([data-variant=sidebar]):not([data-slot=window]):not([data-slot=masthead]):not([data-slot=banner]):not([data-variant=toolbar]):not([data-variant=statusbar])]:bg-card",
+  /** The selector a group class of the form `md:[&>…]:<utility>` reaches its children by. */
+  const reach = (utility: string) => {
+    const pattern = new RegExp(
+      `^md:\\[&>(.+)\\]:${utility.replace(/[[\]()]/g, "\\$&")}$`,
     );
-    expect(got.join(" ")).not.toContain("data-variant=window");
-  });
+    const selector = groupClasses()
+      .map((name) => pattern.exec(name)?.[1])
+      .find((found) => found !== undefined);
+    expect(selector, utility).toBeDefined();
+    return selector as string;
+  };
 
-  it("draws a card surface of each pane it holds, but its sidebar, its bars and a window", () => {
+  const tiled = () => {
     const { container } = render(
       <PaneGroup>
         <Pane />
@@ -120,29 +124,77 @@ describe("PaneGroup", () => {
         </Toolbar>
         <Pane variant="statusbar" />
         <Window />
+        <Pane edge="end" />
       </PaneGroup>,
     );
     const group = container.firstElementChild as HTMLElement;
-    const card = group.className
-      .split(/\s+/)
-      .map((name) => /^md:\[&>(.+)\]:bg-card$/.exec(name)?.[1])
-      .find((selector) => selector !== undefined);
-    expect(card).toBeDefined();
-    const children = [...group.children] as HTMLElement[];
-    expect(children).toHaveLength(6);
-    const toolbar = children[3];
+    return [...group.children] as HTMLElement[];
+  };
+
+  it("tiles from md up: no gap but the seam's pixel, and no padding", () => {
+    const got = groupClasses();
+    expect(got).toContain("md:gap-px");
+    expect(got.some((c) => /^md:p-(?!x|y)/.test(c) && c !== "md:p-0")).toBe(
+      false,
+    );
+    expect(got.join(" ")).not.toContain("bg-border");
+  });
+
+  it("draws the seam round every region but a window and a masthead, in place of their own edges", () => {
+    const children = tiled();
+    expect(children).toHaveLength(7);
+    const seam = reach("shadow-seam");
+    const bare = reach("border-0");
+    expect(seam).toBe(bare);
+    expect(children.map((child) => child.matches(seam))).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+    ]);
+    expect(seam).toContain("[data-slot=masthead]");
+  });
+
+  it("puts each pane and bar on the card, but the sidebar and the status bar, which keep their own fills, and a window", () => {
+    const children = tiled();
+    const card = reach("bg-card");
     // The toolbar's own slot wins over the Pane it is drawn as, so its
     // variant is what tells it apart.
-    expect(toolbar.dataset.slot).toBe("toolbar");
-    expect(toolbar.dataset.variant).toBe("toolbar");
-    expect(children.map((child) => child.matches(card as string))).toEqual([
+    expect(children[3].dataset.slot).toBe("toolbar");
+    expect(children[3].dataset.variant).toBe("toolbar");
+    expect(children.map((child) => child.matches(card))).toEqual([
       true,
       true,
       false,
+      true,
       false,
       false,
-      false,
+      true,
     ]);
+    expect(card).not.toContain("data-variant=window");
+  });
+
+  it("fills a sidebar and hands it the sidebar's state fill", () => {
+    const sidebar = tiled()[2];
+    for (const utility of [
+      "bg-sidebar",
+      "[--accent:var(--sidebar-accent)]",
+      "[--accent-foreground:var(--sidebar-accent-foreground)]",
+      "[--tree-ground:var(--sidebar)]",
+    ]) {
+      expect(sidebar.matches(reach(utility)), utility).toBe(true);
+    }
+  });
+});
+
+describe("A status bar", () => {
+  it("is a quiet band along its pane's foot wherever it stands", () => {
+    expect(classes({ variant: "statusbar" })).toEqual(
+      expect.arrayContaining(["border-t", "bg-muted", "text-muted-foreground"]),
+    );
   });
 });
 

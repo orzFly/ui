@@ -42,10 +42,11 @@ function PreviewCardPicture({
       data-slot="preview-card-picture"
       aria-hidden
       className={cn(
-        "mb-1.5 basis-full overflow-clip rounded-surface border bg-card shadow-surface transition-[box-shadow,translate] duration-100 [&_img]:block [&_img]:h-auto [&_img]:w-full",
+        "mb-1.5 basis-full overflow-clip rounded-surface border bg-card transition-[border-color] duration-100 [&_img]:block [&_img]:h-auto [&_img]:w-full",
         // The link's own pseudo-element takes the pointer over the whole card, so the card's hover
-        // is the link's; the picture lifts as a link card does, and the focus ring goes round it.
-        "[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:-translate-y-px [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:shadow-surface-hover motion-reduce:[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:translate-y-0 [:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
+        // is the link's; the picture's edge steps toward the words as a link card's does, and the
+        // focus ring goes round it.
+        "[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:border-input [:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
         className,
       )}
       {...props}

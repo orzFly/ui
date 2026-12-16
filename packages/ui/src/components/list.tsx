@@ -36,8 +36,8 @@ const ListContext = React.createContext<{
 const FRAMED = "overflow-hidden rounded-frame border";
 
 // A listbox's open row and its highlighted one take the accent fill, text and
-// tick that a menu's or a table's highlighted row takes; the open row also
-// lifts off the list, its shadow laid over the row below. A picked row takes
+// bar that a menu's or a table's highlighted row takes, flush with the rows
+// round it, as a table's current row is. A picked row takes
 // no fill, so the open one stands apart among picked ones, only the pick cue's
 // bar; a row that is open or highlighted as well is drawn as that, its own
 // checkbox showing it picked.
@@ -47,9 +47,9 @@ const FRAMED = "overflow-hidden rounded-frame border";
 const ITEM: Record<ListVariant, Record<"vertical" | "horizontal", string>> = {
   listbox: {
     vertical:
-      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-current:shadow-surface data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
+      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
     horizontal:
-      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-current:shadow-surface data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
+      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
   },
   menu: {
     vertical:

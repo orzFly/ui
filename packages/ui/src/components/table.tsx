@@ -150,8 +150,8 @@ function TableRow({
       className={cn(
         // A row's states are drawn as a list box's rows are (ListItem). The
         // current row (aria-current, the one whose details are open beside
-        // the table) takes the accent fill, text and tick and lifts off the
-        // table, its shadow laid over the row below. A selected row takes no
+        // the table) takes the accent fill, text and bar, flush with the rows
+        // round it. A selected row takes no
         // fill, only the pick cue's bar, so the current one stands apart
         // among selected ones; a row that is current as well is drawn as
         // that, its own checkbox showing it selected. The bar is a layer
@@ -246,10 +246,11 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        // A checkbox or radio alone in the cell sits on a line no taller than
-        // itself, which the row centres as it would the box. On touch, see
-        // TableCell.
-        "h-row-head bg-muted px-2 text-left align-middle font-mono font-semibold whitespace-nowrap text-muted-foreground text-ui-xs uppercase tracking-wider [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        // A column's name, in the UI face and in sentence case as the data
+        // spells it, quieter than the rows it heads. A checkbox or radio
+        // alone in the cell sits on a line no taller than itself, which the
+        // row centres as it would the box. On touch, see TableCell.
+        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
         "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:bg-transparent group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:font-medium group-data-[variant=prose]/table:whitespace-normal group-data-[variant=prose]/table:text-muted-foreground",
         className,
       )}

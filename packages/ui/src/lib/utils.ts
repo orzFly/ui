@@ -4,9 +4,9 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 // The style tokens' utilities (theme.css), named to tailwind-merge so a
 // caller's `rounded-none` replaces `rounded-control`, a caller's `p-0` a
-// part's `p-module`, a caller's `touch:min-h-0` a part's `touch:min-h-touch`,
+// part's `p-hit`, a caller's `touch:min-h-0` a part's `touch:min-h-touch`,
 // and `text-ui-sm` or `text-prose-sm` is not taken for a colour. Unnamed, a
-// token goes wrong quietly: `p-module` stays beside the caller's `p-0` and
+// token goes wrong quietly: `p-hit` stays beside the caller's `p-0` and
 // wins by stylesheet order, and `text-prose-sm` is dropped as a colour beside
 // `text-muted-foreground`. test/utils.test.ts reads every token in theme.css
 // and fails on one this list leaves out.
@@ -22,7 +22,6 @@ const twMerge = extendTailwindMerge({
         "row-head",
         "row-dense",
         "chip",
-        "module",
         "hit-xs",
         "hit-sm",
         "hit",
@@ -63,12 +62,12 @@ const twMerge = extendTailwindMerge({
       font: ["ui", "ui-face"],
       shadow: [
         "raised",
+        "raised-solid",
+        "lid",
         "sunken",
         "pressed",
         "lift",
-        "place",
-        "surface",
-        "surface-hover",
+        "seam",
         "menu",
         "overlay",
         "viewport",

@@ -47,7 +47,7 @@ export const Playground: Story = {};
 export const Wall: Story = {
   decorators: [withWidth("max-w-4xl")],
   render: (args) => (
-    <ul className="grid grid-cols-3 gap-x-module gap-y-5">
+    <ul className="grid grid-cols-3 gap-x-3 gap-y-5">
       {[
         {
           name: "Settings",

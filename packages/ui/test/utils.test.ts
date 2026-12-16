@@ -33,9 +33,12 @@ test("cn knows the style tokens' utilities for what they are", () => {
     "text-ui text-card-foreground",
   );
   expect(cn("text-ui", "text-ui-sm")).toBe("text-ui-sm");
-  // ModuleGrid's padding and gap give way to a caller's.
-  expect(cn("gap-module p-module", "p-0")).toBe("gap-module p-0");
-  expect(cn("gap-module p-module", "gap-2")).toBe("p-module gap-2");
+  // A seam or a key's light gives way to a caller's shadow.
+  expect(cn("shadow-seam", "shadow-none")).toBe("shadow-none");
+  expect(cn("shadow-raised", "shadow-raised-solid")).toBe(
+    "shadow-raised-solid",
+  );
+  expect(cn("shadow-overlay", "shadow-seam")).toBe("shadow-seam");
   // A size set apart for prose sits beside a colour, as text-ui does.
   expect(cn("text-prose-sm text-muted-foreground")).toBe(
     "text-prose-sm text-muted-foreground",

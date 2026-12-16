@@ -65,7 +65,7 @@ const buttonVariants = cva(
         // draws rings inside the control, and there this key's face is the
         // bar's words, which the ring, taken from them, barely parts from.
         default:
-          "bg-primary text-primary-foreground shadow-raised hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed",
+          "bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed",
         outline:
           "border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed",
         secondary: SECONDARY,
