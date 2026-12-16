@@ -800,17 +800,17 @@
     }
   ],
   "narrative": {
-    "northStar": "The Module Mosaic",
-    "overview": "@orz/ui tiles a tool's screen from modules: white cards a small gap apart on a grey page, each inside its own 1px rule with a gently squared 2px corner, lifted off the page by a light offset shadow. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon. Depth comes from the step between page and card and from that shadow, never from a tinted band. An app's panes are modules too: what is read and worked on is a card on the grey ground, and the sidebar stands on the ground between them.\n\nControls are lit by one light from above, at two depths, inside their own box. What is pressed (a button, a select, a toggle, a segment, a knob) is a raised grey key, lit along its top and shaded along its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker and loses its light. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki lays the modules on a Japanese portal's grey page with crisp rules and a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls, the window's own included.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide.",
+    "northStar": "The Tiled Bench",
+    "overview": "@orz/ui tiles a tool's window as a terminal does and lights its controls as a workbench's: square panes and modules meet on one 1px hairline, with no gap between them and no margin round them, under a deep masthead across the window's width. Nothing on the page floats or casts a shadow; a region is told from its neighbour by its rule and its fill: white for what is read and worked on, the sidebar's fill for the way around, a quiet band for a strip along a pane's edge. A module's header is clear, ruled off from its content by a faint line, its title in semibold ink after the module's icon, never on a tinted band. Rows run dense, and the current one is barred down its full height.\n\nDepth is left to the controls, lit by one light from above at two depths. What is pressed (a button, a select, a toggle, a segment, a knob, a board's card) is a raised grey key with a 2px corner, lit along its top and standing on a 1px ledge under its foot; never white, which is for fields. What takes a value (a field, a box to tick, a switch, a track) is a sunken well, shaded under its top with a lit lip below its foot. Pressing sinks: a held key steps darker, losing its light and its ledge. Keys and wells are steps of lightness from the card, so every palette parts its states the same distance.\n\nColour is near-monochrome: ink text and a graphite primary on white and warm grey, so the colour on screen is the colour that means something: a status, a tag, a chart's series, the user's selection. What is pressed or on in the primary is the primary itself, its words reversed out of it; where you are is tinted with it instead, the primary's tint behind words in the primary. Where you are and what you can do is carried by weight and by a second channel, an ink tick or a primary edge, rather than by a hue alone. A theme repaints every role: the default palette, Tessera, offers accents that give the primary a hue; Kabushiki tiles the modules as a Japanese portal does, crisp rules over a grey page with a cream highlight, its primary a traditional colour such as kon navy; Warm Ink puts the modules on warm paper with an ink-green primary.\n\nScroll bars are thin, their thumb the quiet ink at 55% on no track, so a bar takes the colours of whatever it scrolls, the window's own included.\n\nDensity holds under every pointer. A coarse one draws nothing larger than a field's text needs: fields take 16px text at 32px, every button, segmented control and select stands 32px with them, whatever its size, it adds a 36px hit area around each control and keeps neighbouring targets 36px apart, and rows and strips a finger taps grow to 36px. Overlays fade in 100ms without moving, save a sheet, which slides 12px in from the edge it comes from as it fades; reduced motion strips that slide.",
     "keyCharacteristics": [
       "Grey page, white modules, ink text, a graphite primary; colour left to status, tags and charts.",
-      "Modules 8px apart on the page, each in its own 1px rule with a 2px corner and a light two-part offset shadow.",
+      "Panes and modules tiled square on one 1px hairline, with no gap, margin or shadow; the grey page shows only where nothing is tiled over it. A deep masthead heads the window.",
       "A clear header ruled off by a faint line, the module's icon before its semibold title.",
-      "A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule, lifted a hair, with a raised grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip runs the pane's row under its header, and the panel fills the rest.",
-      "One light, two depths: raised grey keys for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
+      "A box set in a surface's flow, whether a block in a document or a set of tabs with its panels that is one block among others, is one white plate (`Frame`) in the hairline rule with a 2px corner, lifted a hair, with a lit grey band (`FrameBar`) for its lid and, where it closes on its actions or is cut or plays, its foot. Tabs that switch everything a pane shows are no box in it: their strip is a quiet band across the pane's row under its header, the current tab cut out of it, and the panel fills the rest.",
+      "One light, two depths: raised grey keys on a 1px ledge for what is pressed, sunken wells for what takes a value; pressing sinks in place.",
       "The main action and what is on are the primary itself, reversed; the current place is tinted, its words in the primary.",
       "13px body text, 28px controls and rows under every pointer; under touch, 16px field text at 32px with every control 32px beside it, 36px hit areas and spacing, and 36px tapped rows.",
-      "State cues in two channels: fill plus a 2px ink tick; a current tab cut out of its band into the panel, in semibold ink."
+      "State cues in two channels: fill plus a 2px ink bar down the row's full height; a current tab cut out of its band into the panel, in semibold ink."
     ],
     "rules": [
       {
@@ -844,23 +844,28 @@
         "section": "typography"
       },
       {
+        "name": "The Mono By Nature Rule",
+        "body": "Monospace sets only what is set in it by nature: code, a path or a file's name, a hash, a command, a version as written, the dense data a viewer draws. A column's name, a count, a status word or a heading is never set in it for the look, nor in tracked capitals.",
+        "section": "typography"
+      },
+      {
         "name": "The Two Scales Rule",
         "body": "What a tool lays out takes the UI scale and what is read as running text the prose scale, never Tailwind's own steps (`text-sm`, `text-lg`), which stand outside both. A part that stands in both takes the scale of where it stands: a `LinkCard` the prose scale at its default size and the UI scale at `size=\"sm\"`, a `Table` the prose scale as `variant=\"prose\"`.",
         "section": "typography"
       },
       {
         "name": "The One Light Rule",
-        "body": "Every control is lit from above and drawn inside its own box: what is pressed is raised, what takes a value is sunken, and pressing sinks in place. Nothing a control casts falls outside its box but a knob's lift.",
+        "body": "Every control is lit from above: what is pressed is raised on its ledge, what takes a value is sunken, and pressing sinks in place. Nothing a control casts falls more than 1px outside its box but a knob's lift.",
         "section": "elevation"
       },
       {
-        "name": "The Module Gap Rule",
-        "body": "A module stands apart from its neighbour by the module gap of page, inside its own 1px rule and over its own shadow; never by a tinted band. What must share a line is cells inside one module. A block in a document is a figure inside its module, not a module: it is lifted a hair, never cast on a surface shadow.",
+        "name": "The Seam Rule",
+        "body": "A module meets its neighbour on one hairline, drawn once by what tiles them; never a gap, a shadow or a tinted band. What must read as one is cells inside one module. A block in a document is a figure inside its module, not a module: it keeps its 2px corner and is lifted a hair.",
         "section": "elevation"
       },
       {
         "name": "The Ground Rule",
-        "body": "A card stands on the ground, the page or an app's frame between its panes, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages; one whose look is the point is a picture of the place, itself a card on the ground, its name under it. A board's lanes are the ground again, cut through their pane, so its cards stand on them.",
+        "body": "A card stands on the ground, tiled with its neighbours, and never on another surface. What a card, a pane, the reading sheet or an overlay holds is drawn on its face: text, fields, rows, tiles and frames, never a card. A link to another place takes the look of where it stands: a card on the ground, a tile inside a surface, a row in a list of pages; one whose look is the point is a picture of the place, itself a card on the ground, its name under it. A board's lanes are tiled across their pane, and its cards are keys raised in them.",
         "section": "elevation"
       },
       {
@@ -872,24 +877,26 @@
     "dos": [
       "**Do** head a module with a clear header: its icon if it has one, then its title in semibold, ruled off from the content with no fill.",
       "**Do** set a block in a document on its plate under its lid: the kind's marker, its name in mono, and its commands in the one order, Copy last.",
-      "**Do** lay modules out in a `ModuleGrid`, an app's panes in a `PaneGroup`, and a box set in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
+      "**Do** tile modules in a `ModuleGrid` and an app's panes in a `PaneGroup`, on one seam with no gap or margin, and set a box in a pane's flow in a `Frame`, its heading line on a `FrameBar` lid and its closing actions on its foot; keep figures that read as one inside one module.",
       "**Do** draw what is pressed as a raised grey key and what takes a value as a sunken well, from the key, well and field colours, and let a press sink in place.",
       "**Do** draw the main action and what is on in the primary itself, reversed, and the current place in its tint with its words in tint ink.",
-      "**Do** pair every state fill with a second cue: the 2px ink tick for rows; the current tab is cut out of its band into the panel, in semibold ink.",
+      "**Do** pair every state fill with a second cue: the 2px ink bar down a row's full height; the current tab is cut out of its band into the panel, in semibold ink.",
       "**Do** keep the touch room (36px hit areas, 36px between targets, 36px tapped rows), 16px field text and the 32px of every control beside a field under a coarse pointer; draw nothing larger for it.",
-      "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-surface`), capping a smaller part to the token rather than adding one.",
+      "**Do** read sizes, radii and shadows from the style tokens (`--spacing-control`, `--radius-surface`, `--shadow-raised`), capping a smaller part to the token rather than adding one.",
       "**Do** keep overlays at a 100ms fade with no travel, but for a sheet's 12px slide in from its edge (`--translate-sheet` 0.75rem); under reduced motion, translate, scale, rotate and blur reset."
     ],
     "donts": [
       "**Don't** use primary as a decorative fill or on anything that is not the current place, an action, something on, or a `marker` badge for what the user has set.",
       "**Don't** tint what is on: a tint of a hue-less primary is one more grey beside off.",
       "**Don't** draw a key white, or tint a toggle, a segment, a select or an outline button with the primary.",
-      "**Don't** move a pressed control or cast its shadow outside its box; it sinks where it stands.",
-      "**Don't** round a row or a tab, or a part past `--radius`.",
-      "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its gap; it licenses no band on an ordinary module, a card's header or a dialog's title. A card or a block in an `intent` takes its status colour's tint on its header and footer, or its lid and foot: the tint says how it stands, which no other module's header does.",
-      "**Don't** lay a card on a card, or a link card inside one: inside a surface the parts are rows, the links tiles and the blocks frames. A board's cards stand on its lanes, which are the ground again.",
+      "**Don't** move a pressed control or cast its shadow further than its 1px ledge; it sinks where it stands.",
+      "**Don't** round a row, a tab, a pane or a card, or a part past `--radius`.",
+      "**Don't** set a gap or a margin between tiled regions, or a shadow under a card or a pane: they meet on one seam, and only what is pressed or floats casts a shadow.",
+      "**Don't** set a column's name, a count, a status word or a heading in monospace or tracked capitals for the look.",
+      "**Don't** fill a card's header or footer, or head a module with a tinted band; the grey band is a block's lid, never a module's or a dialog's title. The one exception is a contact sheet of live samples, whose every cell is itself a block set in the sheet's flow: a `Frame` plate under its `FrameBar` lid, the `ModuleGrid` lending only its seams; it licenses no band on an ordinary module, a card's header or a dialog's title. A card or a block in an `intent` takes its status colour's tint on its header and footer, or its lid and foot: the tint says how it stands, which no other module's header does.",
+      "**Don't** lay a card on a card, or a link card inside one: inside a surface the parts are rows, the links tiles and the blocks frames. A board's cards stand in its lanes as keys.",
       "**Don't** let a block's name download it: **Download** is a command of its own.",
-      "**Don't** draw a black, grey or hard-offset shadow; take it from the shadow tokens, which are mixed from the page.",
+      "**Don't** draw a black or grey shadow, or a hard offset past a key's 1px ledge; take it from the shadow tokens, which are mixed from the page.",
       "**Don't** set UI text below 11px.",
       "**Don't** set text in Tailwind's own steps (`text-sm`, `text-lg`): a tool's text takes the UI scale and running text the prose scale.",
       "**Don't** mark selection or highlight with a fill alone.",

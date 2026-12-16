@@ -38,11 +38,15 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   beside a figure `Sparkline`). A `Toolbar`, a `TabNav` or a `Breadcrumb` moves what
   does not fit into its `⋯` (a `Breadcrumb` into its `…`) in the order you give it: never hide a
   command, a section or a level at a breakpoint by hand.
-- A `Card` stands on the page's ground, in a `ModuleGrid`, never on another card, a pane or a
-  dialog. Inside those go rows (`List`, `Table`), links as tiles (`LinkCard variant="tile"`) and
-  blocks in frames; a `LinkCard` drawn as a card is for the ground (Surfaces). A `Board` fills a
-  pane, and its cards stand in its lanes, which are the ground again; a column wears its stage's
-  colour (`color`, as a tag's) and folds to a strip (`folded`). Tabs that are one block
+- Regions are tiled: an app's panes in a `PaneGroup`, a page's modules in a `ModuleGrid`, each
+  square and meeting its neighbour on one hairline the group or grid draws. Set no gap, margin,
+  corner or shadow between or round them; a pane's `edge` in a group rules off only the phone's
+  one sheet, and a `Masthead` heads the window. A `Card` stands on the page's ground, in a
+  `ModuleGrid`, never on another card, a pane or a dialog. Inside those go rows (`List`,
+  `Table`), links as tiles (`LinkCard variant="tile"`) and blocks in frames; a `LinkCard` drawn
+  as a card is for the ground (Surfaces). A `Board` fills a pane, and its cards are keys raised
+  in its lanes; a column wears its stage's colour (`color`, as a tag's) and folds to a strip
+  (`folded`). Tabs that are one block
   among others are `Tabs variant="framed"`; tabs that switch everything a pane shows are
   `Tabs variant="pane"` under its header, never a framed set filling the pane.
 - A block of content in a card, a pane or a document (a code sample, a file, a diagram, a log)
@@ -82,8 +86,9 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - A light tweak on top (a token colour, a size, a weight) is fine when it holds up in every
   theme; check it in each. A size is the UI scale's in a tool (`text-ui`, `text-ui-sm`,
   `text-title`) and the prose scale's in text that is read (`text-prose`, `text-heading-3`), never
-  Tailwind's own `text-sm` or `text-lg`, which stand outside both scales. Leave a component's
-  hover/current/selected look to it.
+  Tailwind's own `text-sm` or `text-lg`, which stand outside both scales. Monospace (`font-mono`)
+  is for what is set in it by nature, code, a path, a hash, a command, never a column's name, a
+  count or a heading for the look. Leave a component's hover/current/selected look to it.
 
 ## Packages
 

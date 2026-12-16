@@ -59,7 +59,8 @@ component made for it:
   deep bar across the top of the whole window, in the theme's own colour, is a `Masthead`: put it
   in the page's root, usually first, and give it its place and height as you would a banner. A
   pane draws its own look: name the side that meets its neighbour with `edge` rather than a border
-  of your own. A box that stands on the ground on its own, a module or a comment, is a `Card`; a
+  of your own, and in a `PaneGroup`, which draws the seam between its panes from `md` up, let the
+  group draw it. A box that stands on the ground on its own, a module or a comment, is a `Card`; a
   box set in a pane's flow rather than filling it, a block or a sample, is a `Frame`, its heading
   line and its closing actions on `FrameBar`s ([Surfaces](/guidelines/foundations/surfaces/)).
 - **An editor** is `CodeEditor` or `MarkdownEditor` with `variant="field"`, the default, when it

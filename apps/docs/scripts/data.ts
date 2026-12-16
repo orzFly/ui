@@ -198,7 +198,6 @@ const INTERNAL = {
   selectContent: ["select.tsx", "FLOATING_SELECT"],
   dropdownMenuContent: ["dropdown-menu.tsx", "FLOATING_MENU"],
   menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
-  moduleGrid: ["card.tsx", "slot:module-grid"],
   delayedSkeleton: ["skeleton.tsx", "slot:delayed-skeleton"],
 } as const;
 

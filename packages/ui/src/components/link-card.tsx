@@ -48,7 +48,7 @@ const SIZE: Record<LinkCardSize, Record<LinkCardVariant, string>> = {
  * A link to another place that says what is there: its `LinkCardTitle`, then a
  * `LinkCardDescription`, and a `LinkCardLabel` above the title where the link needs one ("Next").
  * `aria-current="true"` marks the one whose place is open beside it, as a nav marks the place the
- * reader is in: the primary's tint, and the tick in tint ink. `asChild` renders a router's link.
+ * reader is in: the primary's tint, and the bar in tint ink. `asChild` renders a router's link.
  */
 function LinkCard({
   variant = "card",
