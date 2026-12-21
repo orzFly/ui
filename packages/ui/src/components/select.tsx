@@ -295,6 +295,7 @@ function SelectContent({
           <SelectScrollUpButton />
         )}
         <SelectPrimitive.Viewport
+          data-slot="select-viewport"
           data-position={position}
           className={
             sheet
@@ -348,12 +349,17 @@ function SelectItem({
       )}
       {...props}
     >
-      <span className="pointer-events-none absolute right-2 flex size-4 items-center justify-center">
+      <span
+        data-slot="select-item-indicator"
+        className="pointer-events-none absolute right-2 flex size-4 items-center justify-center"
+      >
         <SelectPrimitive.ItemIndicator>
           <CheckIcon className="pointer-events-none" />
         </SelectPrimitive.ItemIndicator>
       </span>
-      <SelectPrimitive.ItemText>{children}</SelectPrimitive.ItemText>
+      <SelectPrimitive.ItemText data-slot="select-item-text">
+        {children}
+      </SelectPrimitive.ItemText>
     </SelectPrimitive.Item>
   );
 }

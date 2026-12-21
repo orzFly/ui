@@ -35,10 +35,14 @@ export function MenuSheetTitleBar({
           aria-label="Back"
           onClick={onBack}
         >
-          <ChevronLeftIcon className="rtl:rotate-180" />
+          <ChevronLeftIcon
+            data-slot="menu-sheet-back-icon"
+            className="rtl:rotate-180"
+          />
         </Button>
       )}
       <span
+        data-slot="menu-sheet-title"
         id={id}
         className="min-w-0 flex-1 truncate font-heading text-title font-medium"
       >

@@ -642,6 +642,7 @@ function DropdownMenuContent({
         ),
         children: (
           <div
+            data-slot="dropdown-menu-sheet-list"
             role="menu"
             aria-labelledby={title === "" ? undefined : titleId}
             className={MENU_SHEET_LIST}
@@ -1126,7 +1127,10 @@ function DropdownMenuSubTrigger({
           child, and the arrow beside `children` would be a second one. Wrapped,
           the arrow renders inside whatever element the caller passes in. */}
       <Slot.Slottable>{children}</Slot.Slottable>
-      <ChevronRightIcon className="ml-auto" />
+      <ChevronRightIcon
+        data-slot="dropdown-menu-sub-trigger-icon"
+        className="ml-auto"
+      />
     </DropdownMenuPrimitive.SubTrigger>
   );
 }
@@ -1504,6 +1508,7 @@ function useSubFilter(
         />
         <div
           ref={setList}
+          data-slot="dropdown-menu-filter-list"
           id={listId}
           role="listbox"
           aria-labelledby={labelledBy}
@@ -1520,6 +1525,7 @@ function useSubFilter(
           {count === 0 && (
             <div
               ref={emptyRow}
+              data-slot="dropdown-menu-filter-empty"
               role="presentation"
               className="px-2 py-4 text-center text-muted-foreground text-ui"
             >
@@ -1693,6 +1699,7 @@ function DropdownMenuSubContent({
             filter.children
           ) : (
             <div
+              data-slot="dropdown-menu-sheet-list"
               role="menu"
               aria-labelledby={title === "" ? undefined : titleId}
               className={MENU_SHEET_LIST}

@@ -151,6 +151,7 @@ function TooltipContent({
         {/* 2px overlap into the content box prevents subpixel hairline gaps at fractional DPRs (1.25x, 1.5x, 1.75x) on all four sides. */}
         <TooltipPrimitive.Arrow asChild width={10} height={7}>
           <svg
+            data-slot="tooltip-arrow"
             aria-hidden="true"
             width={10}
             height={7}

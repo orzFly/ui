@@ -67,10 +67,18 @@ export function FilterStatus({
   }, [edits, count, empty, loading, note]);
   return (
     <>
-      <span role="status" className="sr-only">
+      <span
+        data-slot="dropdown-menu-filter-status"
+        role="status"
+        className="sr-only"
+      >
         {said.turn === 0 ? said.text : ""}
       </span>
-      <span role="status" className="sr-only">
+      <span
+        data-slot="dropdown-menu-filter-status"
+        role="status"
+        className="sr-only"
+      >
         {said.turn === 1 ? said.text : ""}
       </span>
     </>

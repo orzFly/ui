@@ -558,7 +558,7 @@ function ModalPageContent({
           if (!event.defaultPrevented) setOpen(false);
         }}
       />
-      <div ref={own.frame} className="contents">
+      <div ref={own.frame} data-slot="modal-page-frame" className="contents">
         <div ref={own.before} hidden />
         {phase === "open" && (
           <Opener page={page} spacer={own.before} handlers={handlers} />

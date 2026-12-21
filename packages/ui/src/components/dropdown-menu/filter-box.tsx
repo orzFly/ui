@@ -8,12 +8,17 @@ export function FilterBox({
   ...props
 }: ComponentProps<"input"> & { expanded: boolean }) {
   return (
-    <div className="flex items-center gap-2 border-b px-2.5">
+    <div
+      data-slot="dropdown-menu-filter-box"
+      className="flex items-center gap-2 border-b px-2.5"
+    >
       <SearchIcon
+        data-slot="dropdown-menu-filter-icon"
         aria-hidden
         className="size-4 shrink-0 text-muted-foreground"
       />
       <input
+        data-slot="dropdown-menu-filter-input"
         type="text"
         role="combobox"
         aria-expanded={expanded}

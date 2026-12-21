@@ -2,6 +2,7 @@ import { Button } from "@orz/ui/components/button";
 import { Toaster } from "@orz/ui/components/sonner";
 import { copyToClipboard, offerCopy } from "@orz/ui/lib/clipboard";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useEffect } from "react";
 import { toast } from "sonner";
 
 const USAGE = `import { Toaster } from "@orz/ui/components/sonner";
@@ -103,4 +104,54 @@ export const Kinds: Story = {
       </Button>
     </div>
   ),
+};
+
+/**
+ * Every kind of toast at once, shown on load and kept until the story leaves,
+ * on a `Toaster` of the story's own. Expanded and with room for all of them:
+ * sonner shows three by default and hides the content of those behind. The
+ * toasts take three corners, so all of them fit a desktop window.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { position: "top-right", expand: true, visibleToasts: 14 },
+  render: function Render(args) {
+    useEffect(() => {
+      const kept = {
+        toasterId: "matrix",
+        duration: Number.POSITIVE_INFINITY,
+      } as const;
+      const right = { ...kept, position: "bottom-right" } as const;
+      const left = { ...kept, position: "bottom-left" } as const;
+      const onClick = () => {};
+      const ids = [
+        toast("Saved", kept),
+        toast.success("Published", kept),
+        toast.info("Synced", kept),
+        toast.warning("Unsaved draft", kept),
+        toast.error("Upload failed", kept),
+        toast.loading("Uploading…", kept),
+        toast("Conversation archived", {
+          ...right,
+          action: { label: "Undo", onClick },
+        }),
+        toast("Draft discarded", {
+          ...right,
+          description: "Its text stays in the history for a day.",
+          cancel: { label: "Dismiss", onClick },
+        }),
+        toast("Link copied", { ...right, closeButton: true }),
+        toast.success("Backup complete", { ...left, richColors: true }),
+        toast.info("Sync paused", { ...left, richColors: true }),
+        toast.warning("Storage almost full", { ...left, richColors: true }),
+        toast.error("Build failed", { ...left, richColors: true }),
+        toast("Reconnected", { ...left, invert: true }),
+      ];
+      return () => {
+        for (const id of ids) toast.dismiss(id);
+      };
+    }, []);
+    return <Toaster {...args} id="matrix" />;
+  },
 };

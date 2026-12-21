@@ -1,4 +1,5 @@
 import { Button } from "@orz/ui/components/button";
+import { Kbd } from "@orz/ui/components/kbd";
 import {
   Tooltip,
   TooltipContent,
@@ -7,7 +8,7 @@ import {
 } from "@orz/ui/components/tooltip";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ArchiveIcon, FolderInputIcon, TrashIcon } from "lucide-react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 
 /** `TooltipProvider` wraps the app once; the decorator stands in for it. */
 const meta = {
@@ -79,4 +80,58 @@ export const Sides: Story = {
       ))}
     </div>
   ),
+};
+
+/**
+ * Open on each side, one taking the pointer, one holding a key, and one a
+ * hover opened after the delay, which Radix marks and animates apart.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="grid gap-24 px-40 py-16">
+      <div className="flex gap-40">
+        {(["left", "top", "bottom", "right"] as const).map((side) => (
+          <Tooltip {...args} key={side} open>
+            <TooltipTrigger asChild>
+              <Button variant="outline">{side}</Button>
+            </TooltipTrigger>
+            <TooltipContent side={side} avoidCollisions={false}>
+              Tooltip on the {side}
+            </TooltipContent>
+          </Tooltip>
+        ))}
+      </div>
+      <div className="flex gap-40">
+        <Tooltip {...args} open disableHoverableContent={false}>
+          <TooltipTrigger asChild>
+            <Button variant="outline">hoverable</Button>
+          </TooltipTrigger>
+          <TooltipContent>Takes the pointer</TooltipContent>
+        </Tooltip>
+        <Tooltip {...args} open>
+          <TooltipTrigger asChild>
+            <Button variant="outline">with a key</Button>
+          </TooltipTrigger>
+          <TooltipContent>
+            Search <Kbd>/</Kbd>
+          </TooltipContent>
+        </Tooltip>
+        <Tooltip {...args}>
+          <TooltipTrigger asChild>
+            <Button variant="outline">delayed</Button>
+          </TooltipTrigger>
+          <TooltipContent>Opened after the delay</TooltipContent>
+        </Tooltip>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole("button", { name: "delayed" });
+    await userEvent.hover(trigger);
+    await waitFor(() =>
+      expect(trigger).toHaveAttribute("data-state", "delayed-open"),
+    );
+  },
 };

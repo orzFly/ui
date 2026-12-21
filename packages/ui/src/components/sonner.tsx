@@ -105,11 +105,20 @@ const Toaster = ({ ...props }: ToasterProps) => {
         offset={offset}
         mobileOffset={mobileOffset}
         icons={{
-          success: <CircleCheckIcon className="size-4" />,
-          info: <InfoIcon className="size-4" />,
-          warning: <TriangleAlertIcon className="size-4" />,
-          error: <OctagonXIcon className="size-4" />,
-          loading: <Loader2Icon className="size-4 animate-spin" />,
+          success: (
+            <CircleCheckIcon data-slot="sonner-icon" className="size-4" />
+          ),
+          info: <InfoIcon data-slot="sonner-icon" className="size-4" />,
+          warning: (
+            <TriangleAlertIcon data-slot="sonner-icon" className="size-4" />
+          ),
+          error: <OctagonXIcon data-slot="sonner-icon" className="size-4" />,
+          loading: (
+            <Loader2Icon
+              data-slot="sonner-loading-icon"
+              className="size-4 animate-spin"
+            />
+          ),
         }}
         style={
           {

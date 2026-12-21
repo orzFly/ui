@@ -17,7 +17,12 @@ import { Label } from "@orz/ui/components/label";
 import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
 import { Window } from "@orz/ui/components/window";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { DownloadIcon, PrinterIcon, Share2Icon } from "lucide-react";
+import {
+  DownloadIcon,
+  PencilIcon,
+  PrinterIcon,
+  Share2Icon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { fn } from "storybook/test";
@@ -279,4 +284,98 @@ export const Container: Story = {
       </>
     );
   },
+};
+
+/**
+ * Every part, each dialog in a box of its own that holds its scrim and frame: a header, a
+ * body and a footer; a header holding only its title, which the footer closes up under; and
+ * a title in a title bar.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: function Render(args) {
+    const [rename, setRename] = useState<HTMLDivElement | null>(null);
+    const [remove, setRemove] = useState<HTMLDivElement | null>(null);
+    const [report, setReport] = useState<HTMLDivElement | null>(null);
+    return (
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div ref={setRename} className="h-[36rem] [contain:layout]">
+          {rename !== null && (
+            <Dialog {...args}>
+              <DialogContent container={rename}>
+                <DialogHeader>
+                  <DialogTitle icon={<PencilIcon />}>
+                    Rename project
+                  </DialogTitle>
+                  <DialogDescription>
+                    The slug changes with the name;{" "}
+                    <a href="#slug">old links</a> keep working.
+                  </DialogDescription>
+                </DialogHeader>
+                <DialogBody>
+                  <p>orzui becomes orzui-docs.</p>
+                  <p>Three boards and 41 tasks move with it.</p>
+                  <p>Every member keeps their role.</p>
+                </DialogBody>
+                <DialogFooter>
+                  <DialogClose asChild>
+                    <Button variant="outline">Cancel</Button>
+                  </DialogClose>
+                  <Button>Save</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+        <div ref={setRemove} className="h-[36rem] [contain:layout]">
+          {remove !== null && (
+            <Dialog {...args}>
+              <DialogContent container={remove} aria-describedby={undefined}>
+                <DialogHeader>
+                  <DialogTitle>Delete report.pdf?</DialogTitle>
+                </DialogHeader>
+                <DialogFooter showCloseButton>
+                  <Button variant="destructive">Delete</Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+        <div ref={setReport} className="h-[36rem] [contain:layout]">
+          {report !== null && (
+            <Dialog {...args}>
+              <DialogContent container={report} showCloseButton={false}>
+                <DialogTitleBar aria-label="report.pdf">
+                  <DialogTitle>report.pdf</DialogTitle>
+                  <ToolbarButton>
+                    <DownloadIcon />
+                    <ToolbarLabel>Download</ToolbarLabel>
+                  </ToolbarButton>
+                  <DialogCloseButton />
+                </DialogTitleBar>
+                <DialogDescription>
+                  Quarterly figures for the support queue, 12 pages, updated on
+                  Monday.
+                </DialogDescription>
+              </DialogContent>
+            </Dialog>
+          )}
+        </div>
+      </div>
+    );
+  },
+};
+
+/** The matrix below the `sm` breakpoint, where the footer stacks its buttons. */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { defaultOpen: true },
+  parameters: { docs: { story: { inline: false } } },
+  render: Matrix.render,
 };

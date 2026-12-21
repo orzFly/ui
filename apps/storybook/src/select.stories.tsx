@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@orz/ui/components/select";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { fn } from "storybook/test";
 
 const FRUIT_ITEMS = (
@@ -37,6 +37,33 @@ const FRUIT_ITEMS = (
       <SelectLabel>Other</SelectLabel>
       <SelectItem value="nut">Nut</SelectItem>
     </SelectGroup>
+  </>
+);
+
+/**
+ * A day's hours in four groups, 04:00 disabled: taller than a list has room
+ * for under a trigger at the top of the page.
+ */
+const HOURS = (
+  <>
+    {(["Night", "Morning", "Afternoon", "Evening"] as const).map(
+      (part, index) => (
+        <Fragment key={part}>
+          {index > 0 && <SelectSeparator />}
+          <SelectGroup>
+            <SelectLabel>{part}</SelectLabel>
+            {Array.from({ length: 6 }, (_, at) => {
+              const hour = `${String(index * 6 + at).padStart(2, "0")}:00`;
+              return (
+                <SelectItem key={hour} value={hour} disabled={hour === "04:00"}>
+                  {hour}
+                </SelectItem>
+              );
+            })}
+          </SelectGroup>
+        </Fragment>
+      ),
+    )}
   </>
 );
 
@@ -201,5 +228,120 @@ export const OnAPhone: Story = {
         </SelectContent>
       </Select>
     </div>
+  ),
+};
+
+/**
+ * Triggers and select buttons in each size and state, and a list open as a
+ * popper: the picked hour focused, past the room there is, so both scroll
+ * buttons show.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: (args) => (
+    <div className="flex items-start gap-12">
+      <div className="grid gap-3">
+        {(["default", "sm"] as const).map((size) => {
+          const sm = size === "sm";
+          return (
+            <div key={size} className="flex items-center gap-3">
+              <Select {...args} defaultValue={sm ? "09:00" : "08:00"}>
+                <SelectTrigger
+                  size={size}
+                  aria-label={`Trigger ${size}, value`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>{HOURS}</SelectContent>
+              </Select>
+              <Select {...args}>
+                <SelectTrigger
+                  size={size}
+                  aria-label={`Trigger ${size}, placeholder`}
+                >
+                  <SelectValue placeholder={sm ? "Time" : "Pick a time"} />
+                </SelectTrigger>
+                <SelectContent>{HOURS}</SelectContent>
+              </Select>
+              <Select {...args} defaultValue={sm ? "11:00" : "10:00"} disabled>
+                <SelectTrigger
+                  size={size}
+                  aria-label={`Trigger ${size}, disabled`}
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>{HOURS}</SelectContent>
+              </Select>
+              <Select {...args} defaultValue={sm ? "15:00" : "13:00"}>
+                <SelectTrigger
+                  size={size}
+                  aria-label={`Trigger ${size}, invalid`}
+                  aria-invalid
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>{HOURS}</SelectContent>
+              </Select>
+            </div>
+          );
+        })}
+        {(["default", "sm"] as const).map((size) => {
+          const sm = size === "sm";
+          return (
+            <div key={size} className="flex items-center gap-3">
+              <SelectButtonView
+                size={size}
+                aria-label={`Button ${size}, value`}
+              >
+                {TASK_PEOPLE[sm ? 3 : 0]?.name}
+              </SelectButtonView>
+              <SelectButtonView
+                size={size}
+                aria-label={`Button ${size}, placeholder`}
+                placeholder={sm ? "Person" : "Pick a person"}
+              />
+              <SelectButtonView
+                size={size}
+                aria-label={`Button ${size}, disabled`}
+                disabled
+              >
+                {TASK_PEOPLE[sm ? 2 : 1]?.name}
+              </SelectButtonView>
+              <SelectButtonView
+                size={size}
+                aria-label={`Button ${size}, invalid`}
+                aria-invalid
+                placeholder={sm ? "Assignee" : "Pick an assignee"}
+              />
+            </div>
+          );
+        })}
+      </div>
+      <Select {...args} defaultOpen defaultValue="21:00">
+        <SelectTrigger aria-label="Popper, open">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent position="popper">{HOURS}</SelectContent>
+      </Select>
+    </div>
+  ),
+};
+
+/**
+ * A list open aligned to its item, the picked hour over the trigger and the
+ * hours around it scrolled to.
+ */
+export const MatrixItemAligned: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: { defaultOpen: true, defaultValue: "21:00" },
+  render: (args) => (
+    <Select {...args}>
+      <SelectTrigger aria-label="Item-aligned, open">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>{HOURS}</SelectContent>
+    </Select>
   ),
 };
