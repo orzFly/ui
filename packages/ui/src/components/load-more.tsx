@@ -26,7 +26,7 @@ export function LoadMoreFailure({
   });
 
   return (
-    <div ref={failure} className="contents">
+    <div ref={failure} data-slot="load-more-failure" className="contents">
       <LoadFailure
         message="Couldn't load more."
         detail={error.message}
@@ -86,7 +86,7 @@ export function LoadMoreFooter({
   }
 
   return (
-    <div className="text-center">
+    <div data-slot="load-more" className="text-center">
       <Button ref={loadMore} variant="outline" size="sm" onClick={onLoadMore}>
         {pending ? "Loading…" : "Load more"}
       </Button>

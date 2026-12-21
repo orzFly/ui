@@ -34,6 +34,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
+    file: "ui/src/components/empty-state.tsx",
+    utility: "size-8",
+    reason:
+      "the icon over a state that fills its place is a picture, not a control",
+  },
+  {
     file: "ui/src/components/number-input.tsx",
     utility: "touch:min-w-[calc(var(--value-room)+2*var(--value-pad))]",
     reason:

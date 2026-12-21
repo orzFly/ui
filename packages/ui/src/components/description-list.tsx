@@ -57,6 +57,7 @@ function DescriptionItem({
       className="contents group-data-[variant=figures]/dl:grid"
     >
       <dt
+        data-slot="description-list-term"
         // A fact's term, and a figure's, is quiet beside its value. What a
         // key does is the line itself, in the list's own colour, which a
         // list of keys turned off mutes.
@@ -64,7 +65,10 @@ function DescriptionItem({
       >
         {htmlFor ? <label htmlFor={htmlFor}>{term}</label> : term}
       </dt>
-      <dd className="min-w-0 group-data-[variant=keys]/dl:justify-self-end group-data-[variant=figures]/dl:text-heading-3 group-data-[variant=figures]/dl:font-bold group-data-[variant=figures]/dl:tabular-nums">
+      <dd
+        data-slot="description-list-value"
+        className="min-w-0 group-data-[variant=keys]/dl:justify-self-end group-data-[variant=figures]/dl:text-heading-3 group-data-[variant=figures]/dl:font-bold group-data-[variant=figures]/dl:tabular-nums"
+      >
         {children}
       </dd>
     </div>

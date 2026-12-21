@@ -72,6 +72,7 @@ function Meter({
         style={{ "--meter-fill": `${share}%` } as React.CSSProperties}
       />
       <span
+        data-slot="meter-cells"
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--meter-cells)-1px),var(--background)_calc(100%/var(--meter-cells)-1px)_calc(100%/var(--meter-cells)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat"
       />

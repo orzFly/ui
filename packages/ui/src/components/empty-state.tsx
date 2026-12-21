@@ -42,6 +42,7 @@ function EmptyState({
     const Icon = icon;
     visual = (
       <Icon
+        data-slot="empty-state-icon"
         aria-hidden
         className={cn(
           "shrink-0",
@@ -66,6 +67,7 @@ function EmptyState({
     >
       {visual}
       <div
+        data-slot="empty-state-body"
         className={
           horizontal ? "grid min-w-0 flex-1 basis-48 gap-0.5" : "contents"
         }

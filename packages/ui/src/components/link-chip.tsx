@@ -152,8 +152,18 @@ export function LinkChip({
   const chipRef = React.useMemo(() => mergeRefs(ref, room), [ref, room]);
   const content = (label: React.ReactNode) => (
     <>
-      {Icon && <Icon className={wrap ? RICH_CHIP_WRAP_ICON : RICH_CHIP_ICON} />}
-      <span className={wrap ? RICH_CHIP_WRAP_LABEL : undefined}>{label}</span>
+      {Icon && (
+        <Icon
+          data-slot="link-chip-icon"
+          className={wrap ? RICH_CHIP_WRAP_ICON : RICH_CHIP_ICON}
+        />
+      )}
+      <span
+        data-slot="link-chip-label"
+        className={wrap ? RICH_CHIP_WRAP_LABEL : undefined}
+      >
+        {label}
+      </span>
     </>
   );
   const chipProps = {

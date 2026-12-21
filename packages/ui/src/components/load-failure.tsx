@@ -4,6 +4,7 @@ import { Button } from "./button.tsx";
 import { EmptyState } from "./empty-state.tsx";
 
 function FailureRow({
+  slot,
   message,
   detail,
   onRetry,
@@ -13,6 +14,7 @@ function FailureRow({
   className,
   textClassName,
 }: {
+  slot: "load-failure" | "refresh-failure";
   message: ReactNode;
   detail: string | undefined;
   onRetry: () => void;
@@ -24,6 +26,7 @@ function FailureRow({
 }) {
   return (
     <div
+      data-slot={slot}
       role="status"
       // On touch the button's hit area leaves it no baseline to share, and
       // the line is a hit area tall, as a list row that holds a control is.
@@ -124,6 +127,7 @@ export function LoadFailure({
   }
   return (
     <FailureRow
+      slot="load-failure"
       message={message}
       detail={detail}
       onRetry={onRetry}
@@ -158,6 +162,7 @@ export function RefreshFailure({
 }) {
   return (
     <FailureRow
+      slot="refresh-failure"
       message={`Couldn't refresh ${what} — showing saved data.`}
       detail={detail}
       onRetry={onRetry}

@@ -8,7 +8,8 @@ const COMPONENTS = fileURLToPath(
   new URL("../packages/ui/src/components", import.meta.url),
 );
 
-const SLOT_RE = /data-slot="([^"]+)"/g;
+// As a JSX attribute, `data-slot="x"`, or as a key of a props object, `"data-slot": "x"`.
+const SLOT_RE = /"?data-slot"?(?:=|:\s*)"([^"]+)"/g;
 
 /**
  * Every `data-slot="…"` written as a literal in `packages/ui/src/components/<module>.tsx` and
