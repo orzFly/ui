@@ -60,8 +60,13 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   (`customConditions`) and `vitest.config.ts` (`resolve.conditions`), so its typecheck and tests
   run on source. Its `tsconfig.build.json` resets `customConditions` to `[]`: the build checks
   against the dependency's `dist/`, which `pnpm -r build` builds first. `@orz/ui/vite` is the
-  exception: Node loads it from an app's config, so it has no `@orz/source`, and the workspace's
-  apps import `packages/ui/src/vite/index.ts` by relative path, which Vite compiles with the config.
+  exception: an app's config imports it before any of the app's conditions apply (Vite bundles
+  `vite.config.ts` resolving packages under `node` alone, Storybook imports `main.ts` in Node),
+  so by name it resolves to `dist/`, missing on a fresh clone and stale after a build. It has no
+  `@orz/source`; the workspace imports `packages/ui/src/vite/index.ts` by relative path, so a
+  config runs the plugin's source (Vite bundles it in, and restarts the dev server when it
+  changes). `packages/ui/test/export-conditions.test.ts` holds every package's entries to this,
+  lists the exception with why, and fails on a workspace file that imports it by name.
 - `pnpm test` is one Vitest run over every `packages/*/vitest.config.ts` and
   `apps/*/vitest.config.ts` as a project (the root `vitest.config.ts`), so the whole workspace
   shares one pool of workers sized to the machine; `pnpm --filter <pkg> test` runs one package. A

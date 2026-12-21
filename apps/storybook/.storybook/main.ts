@@ -3,6 +3,8 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { mergeConfig } from "vite";
+// By relative path: Storybook imports this file in Node, where @orz/ui/vite would be dist/,
+// which a fresh clone has not built.
 import { orz } from "../../../packages/ui/src/vite/index.ts";
 import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { MANAGER_FONTS_AT, managerFonts } from "./manager-fonts.ts";
