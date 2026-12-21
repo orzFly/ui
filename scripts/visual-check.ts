@@ -3,7 +3,8 @@
 // new, and one that should can be looked over page by page.
 //
 //   node scripts/visual-check.ts <label> [--url <storybook>] [--static <dir> [--port <n>]]
-//                                        [--theme <id>] [--filter <text>] [--jobs <n>]
+//                                        [--theme <id>] [--filter <text>] [--stories <file>]
+//                                        [--jobs <n>]
 //   node scripts/visual-check.ts <label> --site <dir> [--port <n>] [--theme <id>]
 //                                        [--filter <text>] [--jobs <n>]
 //   node scripts/visual-check.ts --compare <a> <b>
@@ -17,7 +18,8 @@
 // captures run in a browser launched as that pointer (visual-pointer.ts), and a page drawn for
 // the other one fails rather than being captured. --theme picks
 // the theme (default "default"), --filter keeps the stories whose id, or the
-// routes whose path, contains the text. A comparison writes .tmp/visual/compare-<a>-<b>/
+// routes whose path, contains the text; --stories keeps the stories a file lists, one id a line
+// (story-census.ts --select writes one), and with --filter keeps either. A comparison writes .tmp/visual/compare-<a>-<b>/
 // (report.md and a diff image per capture that differs, and the same under site/ for the
 // site's captures) and exits 1 when any capture differs.
 import {
@@ -35,6 +37,7 @@ import pixelmatch from "pixelmatch";
 import pngjs from "pngjs";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
 import { serve } from "./static-server.ts";
+import { readStoryList } from "./story-lists.ts";
 import { type Pointer, pointerCheck } from "./visual-pointer.ts";
 
 const { PNG } = pngjs;
@@ -108,6 +111,8 @@ interface Options {
   port: number;
   theme: string;
   filter: string | undefined;
+  /** The stories a --stories file lists. */
+  stories: Set<string> | undefined;
   jobs: number;
 }
 
@@ -122,7 +127,7 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   }
   if (rest.length !== 1) {
     throw new Error(
-      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--theme id] [--filter t] [--jobs n] | --compare <a> <b>",
+      "usage: visual-check.ts <label> [--url u | --static dir | --site dir] [--theme id] [--filter t] [--stories file] [--jobs n] | --compare <a> <b>",
     );
   }
   return {
@@ -133,6 +138,9 @@ function parseArgs(argv: string[]): { compare: [string, string] } | Options {
     port: Number(flags.get("port") ?? 6199),
     theme: flags.get("theme") ?? DEFAULT_THEME,
     filter: flags.get("filter"),
+    stories: flags.has("stories")
+      ? readStoryList(flags.get("stories") as string)
+      : undefined,
     jobs: Number(flags.get("jobs") ?? 4),
   };
 }
@@ -447,11 +455,15 @@ async function runCapture(options: Options) {
       entries: Record<string, Story & { type: string }>;
     };
     targets = Object.values(index.entries)
-      .filter(
-        (entry) =>
-          entry.type === "story" &&
-          (options.filter === undefined || entry.id.includes(options.filter)),
-      )
+      .filter((entry) => {
+        if (entry.type !== "story") return false;
+        const { filter, stories } = options;
+        if (filter === undefined && stories === undefined) return true;
+        return (
+          stories?.has(entry.id) === true ||
+          (filter !== undefined && entry.id.includes(filter))
+        );
+      })
       .map((story) => ({
         id: story.id,
         run: (tab, variant) => captureStory(tab, base, story, variant, options),
