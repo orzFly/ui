@@ -1,12 +1,14 @@
 "use client";
 
+import "#base/list.css";
+import "#look/list.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
 import type { Selection } from "../hooks/use-selection.ts";
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Checkbox } from "./checkbox.tsx";
-import { GROUP_LABEL } from "./group-label.ts";
 import {
   chain,
   RowSelectionContext,
@@ -27,41 +29,15 @@ import {
  */
 type ListVariant = "listbox" | "menu" | "collection";
 
+/** Which way a list's rows run: down the page, or along it. */
+type ListOrientation = "vertical" | "horizontal";
+
+// A row draws for the nearest List, which hands it the variant and orientation it carries as its
+// own classes (list.css): a list in another list's row draws its own rows.
 const ListContext = React.createContext<{
   variant: ListVariant;
-  orientation: "vertical" | "horizontal";
+  orientation: ListOrientation;
 }>({ variant: "listbox", orientation: "vertical" });
-
-// A framed list clips its rows' fills to its corners.
-const FRAMED = "overflow-hidden rounded-frame border";
-
-// A listbox's open row and its highlighted one take the accent fill, text and
-// bar that a menu's or a table's highlighted row takes, flush with the rows
-// round it, as a table's current row is. A picked row takes
-// no fill, so the open one stands apart among picked ones, only the pick cue's
-// bar; a row that is open or highlighted as well is drawn as that, its own
-// checkbox showing it picked.
-// A collection's rows are parted by a rule.
-// Literal, not built from a shared string: Tailwind only generates the
-// classes it finds written out.
-const ITEM: Record<ListVariant, Record<"vertical" | "horizontal", string>> = {
-  listbox: {
-    vertical:
-      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
-    horizontal:
-      "rounded-item transition-colors hover:bg-accent/60 data-current:relative data-current:z-1 data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue data-selected:not-data-current:not-data-highlighted:pick-cue",
-  },
-  menu: {
-    vertical:
-      "rounded-item transition-colors hover:bg-accent hover:state-cue focus-visible:bg-accent focus-visible:state-cue",
-    horizontal:
-      "rounded-item transition-colors hover:bg-accent hover:state-cue focus-visible:bg-accent focus-visible:state-cue",
-  },
-  collection: {
-    vertical: "not-first:border-t",
-    horizontal: "not-first:border-l",
-  },
-};
 
 /**
  * A list's frame: the element its rows and group labels sit in. With
@@ -82,7 +58,7 @@ function List<K extends SelectionKey>({
   ...props
 }: React.ComponentProps<"div"> & {
   variant: ListVariant;
-  orientation?: "vertical" | "horizontal";
+  orientation?: ListOrientation;
   /**
    * Set in the flow of a surface (a card, a sheet, a pane) rather than filling a column, framed
    * on its own.
@@ -103,9 +79,11 @@ function List<K extends SelectionKey>({
       <RowSelectionContext.Provider value={rows.selection}>
         <Comp
           data-slot="list"
-          data-variant={variant}
-          data-orientation={orientation}
-          className={cn("text-ui", framed && FRAMED, className)}
+          data-framed={framed || undefined}
+          className={clsx(
+            partClass("list", { variant, orientation }),
+            className,
+          )}
           onPointerDownCapture={chain(
             onPointerDownCapture,
             rows.onPointerDownCapture,
@@ -157,14 +135,8 @@ function ListItem({
       data-current={current || undefined}
       data-selected={(selected ?? state.selected) || undefined}
       data-highlighted={highlighted || undefined}
-      className={cn(
-        "outline-none focus-visible:focus-ring-inset",
-        ITEM[variant][orientation],
-        // On touch a row that holds a control, or is one, is the touch
-        // spacing tall, so the targets of rows stacked stand that far apart
-        // and none shares a tap.
-        orientation === "vertical" &&
-          "touch:has-[button,a[href],input,[role=checkbox]]:min-h-touch touch:[&:is(button,a[href])]:min-h-touch",
+      className={clsx(
+        partClass("list-item", { variant, orientation }),
         className,
       )}
       {...props}
@@ -215,7 +187,7 @@ function ListLabel({
   return (
     <Comp
       data-slot="list-label"
-      className={cn(GROUP_LABEL, className)}
+      className={clsx(partClass("list-label"), className)}
       {...props}
     />
   );

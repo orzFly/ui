@@ -1,3 +1,4 @@
+import { readPart } from "@orz/ui/names";
 import {
   act,
   cleanup,
@@ -8,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { WorkflowIcon } from "lucide-react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   CompareLabel,
   type CompareMode,
@@ -212,9 +214,15 @@ describe("MediaCompare", () => {
     const { container } = renderCompare({ title: "settings.svg" });
     const frame = container.firstElementChild as HTMLElement;
     expect(frame.dataset.slot).toBe("media-compare");
-    expect(frame.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["rounded-frame", "ring-1", "ring-border"]),
-    );
+    expect(readPart(frame, "frame")).toEqual({});
+    for (const [property, from] of [
+      ["border-radius", "rounded-frame"],
+      ["--tw-ring-shadow", "ring-1"],
+      ["--tw-ring-color", "ring-border"],
+    ] as const)
+      expect(partCascaded(frame, property), property).toBe(
+        drawn("frame", from, property),
+      );
     const header = screen.getByRole("toolbar", { name: "settings.svg" });
     expect(header.dataset.slot).toBe("content-header");
     expect(
@@ -755,8 +763,12 @@ describe("MediaCompare solo", () => {
     );
     const { container } = renderCompare({ mode: "swipe" });
     const frame = container.firstElementChild as HTMLElement;
-    expect(frame.classList.contains("overflow-clip")).toBe(true);
-    expect(frame.classList.contains("overflow-hidden")).toBe(false);
+    expect(partCascaded(frame, "overflow")).toBe(
+      drawn("frame", "overflow-clip", "overflow"),
+    );
+    expect(partCascaded(frame, "overflow")).not.toBe(
+      drawn("frame", "overflow-hidden", "overflow"),
+    );
     expect(labelOf("after").parentElement?.classList.contains("sticky")).toBe(
       false,
     );

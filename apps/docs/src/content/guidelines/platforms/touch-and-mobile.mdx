@@ -185,8 +185,9 @@ whole, words and all ([Toolbars](/guidelines/patterns/toolbars/)).
 
 A small control you draw yourself reserves the room the same way: `touch:mx-hit-field` beside one
 drawn a field's height, as a button is; `touch:mx-hit-xs` beside one that keeps an `xs` size,
-`hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, and
-a row of buttons that wraps keeps its lines apart by twice the token,
+`hit-sm` an `sm` one. A stack of them outside a `ListItem` gives each row `touch:min-h-touch`, as
+does a `ListItem` you give a least height of your own (`min-h-row`), which replaces the list's on
+touch as well; a row of buttons that wraps keeps its lines apart by twice the token,
 `touch:gap-y-[calc(2*var(--spacing-hit-field))]`. The tokens follow the control sizes, so the
 centres stand {touchSpacing}px apart.
 

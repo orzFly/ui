@@ -1,0 +1,390 @@
+/* Pane's default look. Inside a card a pane rules off each edge it meets another at, and fills a
+   sidebar only while it stands beside the rest: a sidebar that fills a phone's screen, or sits
+   above the rest, is no column. A status bar is a quiet band along its pane's foot, its rule its
+   own.
+
+   An edge moves with the width. `edge` names the side below every breakpoint and `edge-sm` …
+   `edge-xl` the side from each one up, and a pane carries only the steps it was given, so one
+   given from `md` alone draws nothing below `md`. Each step rules off its side and takes away the
+   sides an earlier step ruled off (`:where()` names the earlier ones and weighs nothing); every
+   edge rule weighs one class and they come in breakpoint order, so the widest step that holds
+   decides. The status bar's own rule comes before them, so a step that moves its edge off the
+   top takes that rule away as well, as it always has. A sidebar fills from a step that stands it
+   beside the rest (start or end), and gives its fill back from a later one that does not; those
+   weigh two classes, the sidebar's and the step's.
+
+   A filled sidebar hands its own state fill to the rows it holds as the accent they highlight
+   and select with: the page's accent is drawn for the page's ground, and on a sidebar's it can
+   measure barely over 1:1. Its fill goes along too, as the ground a tree paints its pinned
+   branches on.
+
+   From md up a group tiles the window: each region it holds meets the next on a hairline, with
+   no gap and no margin, square. Each draws the seam round itself, a pixel from its neighbour's
+   (`shadow-seam`), in place of the edges it rules off inside a card; room the regions leave shows
+   the page's ground. What is read and worked on is a pane on the card; a sidebar, the way
+   around, takes the sidebar's fill and hands its state fill to its rows; a toolbar takes the
+   card, a status bar its own band. A window floats over the group and a masthead heads it, so
+   neither is tiled. A part that paints the ground it sits on (bg-background) paints its pane's.
+   On a phone the group is one sheet, the screen. What the group does to the regions it holds is
+   a rule for whatever it holds, in orz.context, so a region's own classes still win over it.
+
+   A group drawn as a Frame (`<Frame asChild>`) takes the frame's fill and ground below md, and
+   the group's own from md up, where it tiles: that pair is settled here, in orz.context, which
+   wins over every frame rule in orz.default. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-pane--variant-statusbar {
+    @apply border-t bg-muted text-muted-foreground text-ui-sm;
+  }
+
+  .orz-pane--edge-top {
+    @apply border-t;
+  }
+  .orz-pane--edge-bottom {
+    @apply border-b;
+  }
+  .orz-pane--edge-start {
+    @apply border-s;
+  }
+  .orz-pane--edge-end {
+    @apply border-e;
+  }
+  .orz-pane--variant-sidebar:is(.orz-pane--edge-start, .orz-pane--edge-end) {
+    @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+  }
+
+  @media (width >= 40rem) {
+    :is(
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-sm-none
+      ):where(.orz-pane--edge-top) {
+      @apply border-t-0;
+    }
+    :is(
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-sm-none
+      ):where(.orz-pane--edge-bottom) {
+      @apply border-b-0;
+    }
+    :is(
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-sm-none
+      ):where(.orz-pane--edge-start) {
+      @apply border-s-0;
+    }
+    :is(
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-none
+      ):where(.orz-pane--edge-end) {
+      @apply border-e-0;
+    }
+    .orz-pane--edge-sm-top {
+      @apply border-t;
+    }
+    .orz-pane--edge-sm-bottom {
+      @apply border-b;
+    }
+    .orz-pane--edge-sm-start {
+      @apply border-s;
+    }
+    .orz-pane--edge-sm-end {
+      @apply border-e;
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end
+      ) {
+      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-sm-none
+      ):where(.orz-pane--edge-start, .orz-pane--edge-end) {
+      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+    }
+  }
+
+  @media (width >= 48rem) {
+    :is(
+        .orz-pane--edge-md-bottom,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-end,
+        .orz-pane--edge-md-none
+      ):where(.orz-pane--edge-top, .orz-pane--edge-sm-top) {
+      @apply border-t-0;
+    }
+    :is(
+        .orz-pane--edge-md-top,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-end,
+        .orz-pane--edge-md-none
+      ):where(.orz-pane--edge-bottom, .orz-pane--edge-sm-bottom) {
+      @apply border-b-0;
+    }
+    :is(
+        .orz-pane--edge-md-top,
+        .orz-pane--edge-md-bottom,
+        .orz-pane--edge-md-end,
+        .orz-pane--edge-md-none
+      ):where(.orz-pane--edge-start, .orz-pane--edge-sm-start) {
+      @apply border-s-0;
+    }
+    :is(
+        .orz-pane--edge-md-top,
+        .orz-pane--edge-md-bottom,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-none
+      ):where(.orz-pane--edge-end, .orz-pane--edge-sm-end) {
+      @apply border-e-0;
+    }
+    .orz-pane--edge-md-top {
+      @apply border-t;
+    }
+    .orz-pane--edge-md-bottom {
+      @apply border-b;
+    }
+    .orz-pane--edge-md-start {
+      @apply border-s;
+    }
+    .orz-pane--edge-md-end {
+      @apply border-e;
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-end
+      ) {
+      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-md-top,
+        .orz-pane--edge-md-bottom,
+        .orz-pane--edge-md-none
+      ):where(
+        .orz-pane--edge-start,
+        .orz-pane--edge-end,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end
+      ) {
+      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+    }
+  }
+
+  @media (width >= 64rem) {
+    :is(
+        .orz-pane--edge-lg-bottom,
+        .orz-pane--edge-lg-start,
+        .orz-pane--edge-lg-end,
+        .orz-pane--edge-lg-none
+      ):where(
+        .orz-pane--edge-top,
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-md-top
+      ) {
+      @apply border-t-0;
+    }
+    :is(
+        .orz-pane--edge-lg-top,
+        .orz-pane--edge-lg-start,
+        .orz-pane--edge-lg-end,
+        .orz-pane--edge-lg-none
+      ):where(
+        .orz-pane--edge-bottom,
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-md-bottom
+      ) {
+      @apply border-b-0;
+    }
+    :is(
+        .orz-pane--edge-lg-top,
+        .orz-pane--edge-lg-bottom,
+        .orz-pane--edge-lg-end,
+        .orz-pane--edge-lg-none
+      ):where(
+        .orz-pane--edge-start,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-md-start
+      ) {
+      @apply border-s-0;
+    }
+    :is(
+        .orz-pane--edge-lg-top,
+        .orz-pane--edge-lg-bottom,
+        .orz-pane--edge-lg-start,
+        .orz-pane--edge-lg-none
+      ):where(
+        .orz-pane--edge-end,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-md-end
+      ) {
+      @apply border-e-0;
+    }
+    .orz-pane--edge-lg-top {
+      @apply border-t;
+    }
+    .orz-pane--edge-lg-bottom {
+      @apply border-b;
+    }
+    .orz-pane--edge-lg-start {
+      @apply border-s;
+    }
+    .orz-pane--edge-lg-end {
+      @apply border-e;
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-lg-start,
+        .orz-pane--edge-lg-end
+      ) {
+      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-lg-top,
+        .orz-pane--edge-lg-bottom,
+        .orz-pane--edge-lg-none
+      ):where(
+        .orz-pane--edge-start,
+        .orz-pane--edge-end,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-end
+      ) {
+      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+    }
+  }
+
+  @media (width >= 80rem) {
+    :is(
+        .orz-pane--edge-xl-bottom,
+        .orz-pane--edge-xl-start,
+        .orz-pane--edge-xl-end,
+        .orz-pane--edge-xl-none
+      ):where(
+        .orz-pane--edge-top,
+        .orz-pane--edge-sm-top,
+        .orz-pane--edge-md-top,
+        .orz-pane--edge-lg-top
+      ) {
+      @apply border-t-0;
+    }
+    :is(
+        .orz-pane--edge-xl-top,
+        .orz-pane--edge-xl-start,
+        .orz-pane--edge-xl-end,
+        .orz-pane--edge-xl-none
+      ):where(
+        .orz-pane--edge-bottom,
+        .orz-pane--edge-sm-bottom,
+        .orz-pane--edge-md-bottom,
+        .orz-pane--edge-lg-bottom
+      ) {
+      @apply border-b-0;
+    }
+    :is(
+        .orz-pane--edge-xl-top,
+        .orz-pane--edge-xl-bottom,
+        .orz-pane--edge-xl-end,
+        .orz-pane--edge-xl-none
+      ):where(
+        .orz-pane--edge-start,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-lg-start
+      ) {
+      @apply border-s-0;
+    }
+    :is(
+        .orz-pane--edge-xl-top,
+        .orz-pane--edge-xl-bottom,
+        .orz-pane--edge-xl-start,
+        .orz-pane--edge-xl-none
+      ):where(
+        .orz-pane--edge-end,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-md-end,
+        .orz-pane--edge-lg-end
+      ) {
+      @apply border-e-0;
+    }
+    .orz-pane--edge-xl-top {
+      @apply border-t;
+    }
+    .orz-pane--edge-xl-bottom {
+      @apply border-b;
+    }
+    .orz-pane--edge-xl-start {
+      @apply border-s;
+    }
+    .orz-pane--edge-xl-end {
+      @apply border-e;
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-xl-start,
+        .orz-pane--edge-xl-end
+      ) {
+      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)];
+    }
+    .orz-pane--variant-sidebar:is(
+        .orz-pane--edge-xl-top,
+        .orz-pane--edge-xl-bottom,
+        .orz-pane--edge-xl-none
+      ):where(
+        .orz-pane--edge-start,
+        .orz-pane--edge-end,
+        .orz-pane--edge-sm-start,
+        .orz-pane--edge-sm-end,
+        .orz-pane--edge-md-start,
+        .orz-pane--edge-md-end,
+        .orz-pane--edge-lg-start,
+        .orz-pane--edge-lg-end
+      ) {
+      @apply bg-transparent text-inherit [--accent:inherit] [--accent-foreground:inherit] [--tree-ground:inherit];
+    }
+  }
+
+  .orz-pane-group {
+    @apply bg-card text-foreground [--background:var(--card)] md:gap-px md:bg-background md:[--background:inherit];
+  }
+}
+
+@layer orz.context {
+  @media (width >= 48rem) {
+    .orz-pane-group.orz-frame {
+      @apply bg-background [--background:inherit];
+    }
+
+    /* Chained `:not()`s rather than one `:not()` of a list, which weighs the same: the tests'
+       cascade reads a plain compound. */
+    .orz-pane-group > :not(.orz-window):not(.orz-masthead) {
+      @apply border-0 shadow-seam;
+    }
+    .orz-pane-group
+      > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
+        .orz-masthead
+      ):not(.orz-banner):not(.orz-pane--variant-toolbar):not(
+        .orz-pane--variant-statusbar
+      ) {
+      @apply overflow-clip;
+    }
+    .orz-pane-group
+      > :not(.orz-pane--variant-sidebar):not(.orz-window):not(
+        .orz-masthead
+      ):not(.orz-banner):not(.orz-pane--variant-statusbar) {
+      @apply bg-card [--background:var(--card)];
+    }
+    .orz-pane-group > .orz-pane--variant-sidebar {
+      @apply bg-sidebar text-sidebar-foreground [--accent:var(--sidebar-accent)] [--accent-foreground:var(--sidebar-accent-foreground)] [--tree-ground:var(--sidebar)] [--background:var(--sidebar)];
+    }
+  }
+}

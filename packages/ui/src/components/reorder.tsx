@@ -1,5 +1,8 @@
 "use client";
 
+import "#base/reorder.css";
+import "#look/reorder.css";
+import { clsx } from "clsx";
 import { ArrowDownIcon, ArrowUpIcon, GripVerticalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -17,7 +20,8 @@ import {
   samePlace,
   stepPlace,
 } from "../lib/reorder-places.ts";
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Kbd } from "./kbd.tsx";
 import {
@@ -105,27 +109,25 @@ const dev = () => {
   }
 };
 
-// Literal, not built from shared strings: Tailwind only generates the classes
-// it finds written out. The lifted row floats as a menu does, on the popover
-// ground with its ring and hard shadow. A table row's fill goes on its cells
-// too: TableRow's hover outranks a fill on the row. A row's own transform
-// would be overridden while it moves. The cells are the caller's, with
-// nothing a rule over the row's state could name but their type, which
-// reached every cell under any element that toggles `data-lifted`: the state
-// sets --reorder-lifted, and a rule under a container query on it fills the
-// cells.
-const ITEM =
-  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none touch:min-h-touch touch:[&:is(tr)]:h-touch";
+// A row's look while lifted and while it slides stays classes on the row rather than rules of
+// the look's (reorder.css): a row may be a TableRow, whose classes (`transition-colors`, its
+// hover and current fills and ink) would win over a look in every state until the table's row
+// joins the contract, and the slide and the floating surface are what a lifted or sliding row
+// is. Written out whole, for Tailwind to find.
+//
+// The lifted row floats as a menu does, on the popover ground with its ring and hard shadow,
+// stacked over the rows round it. A table row's fill goes on its cells too: TableRow's hover
+// outranks a fill on the row. The cells are the caller's, with nothing a rule over the row's
+// state could name but their type, which reached every cell under any element that toggles
+// `data-lifted`: the state sets --reorder-lifted, and a rule under a container query on it fills
+// the cells.
+const HELD_LIFTED =
+  "data-lifted:relative data-lifted:z-10 data-lifted:bg-popover data-lifted:text-popover-foreground data-lifted:shadow-menu data-lifted:ring-1 data-lifted:ring-border data-lifted:[--reorder-lifted:1] [@container_style(--reorder-lifted:1)]:[&&>td]:bg-popover";
 
-// No fill, border or padding of its own: the whole group slides over its
-// neighbours while a row crosses it, and the frame is the List's or Table's.
-const GROUP =
-  "data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-has-lifted:relative data-has-lifted:z-10";
-
-const HANDLE =
-  "relative flex w-6 shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none touch-none [-webkit-touch-callout:none] not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50 [&_svg]:size-3.5 touch:w-touch";
-
-const BUTTONS = "flex shrink-0 gap-0.5";
+// A row's own transform would be overridden while it moves, so the slide is a transition on the
+// translate the engine sets; motion reduced, the row jumps.
+const HELD_SHIFTING =
+  "data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none";
 
 type Dir = -1 | 1;
 
@@ -996,7 +998,7 @@ function Reorder({
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
     region.setAttribute("data-slot", "reorder-status");
-    region.className = "sr-only";
+    region.className = partClass("reorder-status");
     host.append(region);
     engine.region = region;
     return () => {
@@ -1058,7 +1060,7 @@ function ReorderGroup({
     <Comp
       data-slot="reorder-group"
       ref={React.useMemo(() => mergeRefs(register, ref), [register, ref])}
-      className={cn(GROUP, className)}
+      className={clsx(partClass("reorder-group"), className)}
       {...props}
     />
   );
@@ -1106,7 +1108,12 @@ function ReorderItem({
       <Comp
         data-slot="reorder-item"
         ref={React.useMemo(() => mergeRefs(register, ref), [register, ref])}
-        className={cn(ITEM, className)}
+        className={clsx(
+          partClass("reorder-item"),
+          HELD_LIFTED,
+          HELD_SHIFTING,
+          className,
+        )}
         onKeyDown={(event: React.KeyboardEvent<HTMLDivElement>) => {
           onKeyDown?.(event);
           if (
@@ -1151,7 +1158,7 @@ function ReorderHandle({
       data-slot="reorder-handle"
       aria-hidden="true"
       data-disabled={ability.drag ? undefined : ""}
-      className={cn(HANDLE, className)}
+      className={clsx(partClass("reorder-handle"), className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
         if (!event.defaultPrevented) root.engine.grab(id, event);
@@ -1208,7 +1215,7 @@ function ReorderButtons({
   return (
     <span
       data-slot="reorder-buttons"
-      className={cn(BUTTONS, className)}
+      className={clsx(partClass("reorder-buttons"), className)}
       {...props}
     >
       <TooltipProvider>

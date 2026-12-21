@@ -1,9 +1,13 @@
+import "#base/frame.css";
+import "#look/frame.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { FrameBarContext, FrameIntentContext } from "./frame-bar-context.ts";
-import { INTENT_COLOUR, type SurfaceIntent } from "./intent.ts";
+import type { SurfaceIntent } from "./intent.ts";
 import { Toolbar } from "./toolbar.tsx";
 
 /** Which edge of its frame a `FrameBar` runs along: its lid, or its foot. */
@@ -14,36 +18,6 @@ type FrameBarSide = "top" | "bottom";
  * wants the reader before it can go on, `danger` failed.
  */
 type FrameIntent = SurfaceIntent;
-
-// The card's own colour, handed to what is drawn inside as the ground, in the
-// hairline rule a card is edged in and lifted a hair, so a box reads the same
-// on the page and in a card. Not the key's edge: that is drawn to show where a
-// control is, and round a page of code blocks it outweighed the text. Clipped,
-// so its bars and what runs edge to edge between them keep to its corners;
-// the ring is a shadow, which the clip leaves whole. Clipped rather than
-// hidden, as a Card is: a hidden overflow makes the frame a scroll container
-// that never scrolls, which a sticky part inside (a comparison's row under a
-// side shown alone) sticks to instead of the page, and which a focus could
-// scroll out of place. A clip makes no formatting context of its own, so
-// `Frame` adds `flow-root`, or a margin inside (a code view's) would fall
-// through its edge. A frame the caller resizes (`resize-x`) needs
-// `overflow-hidden` back: a clipped box takes no resize handle. A sample shown
-// on its own sits lower: a quiet ground with a rule round it, and no lift.
-const LOOK = {
-  raised:
-    "relative overflow-clip rounded-frame bg-card shadow-lift ring-1 ring-border [--background:var(--card)]",
-  inset: "relative overflow-clip rounded-frame border bg-muted/40",
-} as const;
-
-// A frame in an intent: its rule in the status colour, and what it holds on
-// a wash of it, which it hands down as the ground (a current tab's panel, a
-// fade). A frame inside it keeps its own card colour, so a log in a failed
-// run's frame reads as a plate set into it.
-const INTENT_LOOK = {
-  raised:
-    "bg-intent-wash ring-intent-edge [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
-  inset: "border-intent-edge bg-intent-wash",
-} as const;
 
 /**
  * The band a frame's lid or foot is drawn as, for a strip on a frame that is
@@ -70,6 +44,7 @@ const FRAME_BAR: Record<FrameBarSide, string> = {
 // grey does not (test/intent-contrast.test.ts). Their flat and outline
 // commands rest in the foreground, so the frame lends them no intent; a
 // primary or secondary key, or one with an intent of its own, keeps its look.
+// The colour is the frame's `--intent`, which its look sets (css/frame.css).
 const INTENT_BAR =
   "border-intent-edge bg-intent-tint text-intent-ink [--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))] [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] [&_[data-slot=toolbar-item-text]]:[--foreground:currentColor] [&_:is(button,a):is(.orz-button--variant-ghost,.orz-button--variant-outline):not(.orz-button--intent-success,.orz-button--intent-warning,.orz-button--intent-danger)]:text-foreground";
 
@@ -79,9 +54,9 @@ const INTENT_BAR =
  * with their panels. Its lid and its foot are `FrameBar`s, and what lies
  * between them runs edge to edge. `inset` is a sample shown on its own, such
  * as a preview of an editor's text. With `asChild` it is the caller's element
- * (an `article`, a `form`). It clips what it holds without being a scroller,
- * so a sticky part inside sticks to the page's; one made resizable with
- * `resize-x` takes `overflow-hidden` too.
+ * (an `article`, a `form`), whose own display wins over the frame's. It clips
+ * what it holds without being a scroller, so a sticky part inside sticks to
+ * the page's; one made resizable with `resize-x` takes `overflow-hidden` too.
  */
 function Frame({
   inset = false,
@@ -103,22 +78,12 @@ function Frame({
   asChild?: boolean;
 }) {
   const Comp = asChild ? Slot.Root : "div";
-  const look = inset ? "inset" : "raised";
   return (
     <FrameIntentContext.Provider value={intent}>
       <Comp
         data-slot="frame"
         data-inset={inset ? "" : undefined}
-        data-intent={intent}
-        className={cn(
-          LOOK[look],
-          // Not on the caller's element: Slot joins its classes to the
-          // element's without merging them, and `flow-root` would fight its
-          // own display (a Pane's grid). A caller's display here wins.
-          !asChild && "flow-root",
-          intent && [INTENT_COLOUR[intent], INTENT_LOOK[look]],
-          className,
-        )}
+        className={clsx(partClass("frame", { intent }), className)}
         {...props}
       />
     </FrameIntentContext.Provider>

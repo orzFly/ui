@@ -1,0 +1,128 @@
+/* Window's default look: a surface in the popover's colours, shadowed as an overlay is, framed
+   and rounded only where it floats. Its fill is the ground what it holds stands on: a part that
+   paints the ground it sits on (bg-background) paints the window's.
+
+   Where it is docked it draws no edge and no rounding on the side it is docked against, and none
+   at all where it fills the space it is docked in. `docked` names that side below every
+   breakpoint and `docked-sm` … `docked-xl` the side from each one up; each step draws its frame
+   whole, weighs one class, and comes in breakpoint order, so the widest step that holds decides.
+   A window carries only the steps it was given, so one given from `md` alone draws no frame
+   below `md`.
+
+   Its title bar heads it, so its rule is its own. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-window {
+    @apply bg-popover shadow-overlay [--background:var(--popover)];
+  }
+
+  .orz-window--docked-none {
+    @apply rounded-overlay border;
+  }
+  .orz-window--docked-fill {
+    @apply rounded-none border-0;
+  }
+  .orz-window--docked-top {
+    @apply rounded-overlay rounded-t-none border border-t-0;
+  }
+  .orz-window--docked-bottom {
+    @apply rounded-overlay rounded-b-none border border-b-0;
+  }
+  .orz-window--docked-start {
+    @apply rounded-overlay rounded-s-none border border-s-0;
+  }
+  .orz-window--docked-end {
+    @apply rounded-overlay rounded-e-none border border-e-0;
+  }
+
+  @media (width >= 40rem) {
+    .orz-window--docked-sm-none {
+      @apply rounded-overlay border;
+    }
+    .orz-window--docked-sm-fill {
+      @apply rounded-none border-0;
+    }
+    .orz-window--docked-sm-top {
+      @apply rounded-overlay rounded-t-none border border-t-0;
+    }
+    .orz-window--docked-sm-bottom {
+      @apply rounded-overlay rounded-b-none border border-b-0;
+    }
+    .orz-window--docked-sm-start {
+      @apply rounded-overlay rounded-s-none border border-s-0;
+    }
+    .orz-window--docked-sm-end {
+      @apply rounded-overlay rounded-e-none border border-e-0;
+    }
+  }
+
+  @media (width >= 48rem) {
+    .orz-window--docked-md-none {
+      @apply rounded-overlay border;
+    }
+    .orz-window--docked-md-fill {
+      @apply rounded-none border-0;
+    }
+    .orz-window--docked-md-top {
+      @apply rounded-overlay rounded-t-none border border-t-0;
+    }
+    .orz-window--docked-md-bottom {
+      @apply rounded-overlay rounded-b-none border border-b-0;
+    }
+    .orz-window--docked-md-start {
+      @apply rounded-overlay rounded-s-none border border-s-0;
+    }
+    .orz-window--docked-md-end {
+      @apply rounded-overlay rounded-e-none border border-e-0;
+    }
+  }
+
+  @media (width >= 64rem) {
+    .orz-window--docked-lg-none {
+      @apply rounded-overlay border;
+    }
+    .orz-window--docked-lg-fill {
+      @apply rounded-none border-0;
+    }
+    .orz-window--docked-lg-top {
+      @apply rounded-overlay rounded-t-none border border-t-0;
+    }
+    .orz-window--docked-lg-bottom {
+      @apply rounded-overlay rounded-b-none border border-b-0;
+    }
+    .orz-window--docked-lg-start {
+      @apply rounded-overlay rounded-s-none border border-s-0;
+    }
+    .orz-window--docked-lg-end {
+      @apply rounded-overlay rounded-e-none border border-e-0;
+    }
+  }
+
+  @media (width >= 80rem) {
+    .orz-window--docked-xl-none {
+      @apply rounded-overlay border;
+    }
+    .orz-window--docked-xl-fill {
+      @apply rounded-none border-0;
+    }
+    .orz-window--docked-xl-top {
+      @apply rounded-overlay rounded-t-none border border-t-0;
+    }
+    .orz-window--docked-xl-bottom {
+      @apply rounded-overlay rounded-b-none border border-b-0;
+    }
+    .orz-window--docked-xl-start {
+      @apply rounded-overlay rounded-s-none border border-s-0;
+    }
+    .orz-window--docked-xl-end {
+      @apply rounded-overlay rounded-e-none border border-e-0;
+    }
+  }
+
+  .orz-window-title-bar {
+    @apply border-b border-border/60;
+  }
+}

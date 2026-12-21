@@ -23,6 +23,7 @@ import {
 } from "@orz/ui-content";
 import { buttonCascaded } from "../../ui/test/button-css.ts";
 import { ownRealm } from "../../ui/test/other-window.tsx";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { JsonView } from "../src/json-view.tsx";
 import { parseJson } from "../src/parse.ts";
 import { ROW_BUDGET } from "../src/tree.ts";
@@ -629,17 +630,26 @@ describe("JsonView in a bar of the caller's", () => {
   it("draws no edge of its own with frame={false}", () => {
     const { container } = render(<Lent frame={false} />);
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
-    expect(root?.classList).not.toContain("ring-1");
-    expect(root?.classList).not.toContain("rounded-frame");
-    expect(root?.hasAttribute("data-variant")).toBe(false);
+    if (root === null) throw new Error("no json view");
+    expect(readPart(root, "frame")).toBeNull();
+    expect(root.classList).not.toContain("ring-1");
+    expect(root.classList).not.toContain("rounded-frame");
+    expect(root.hasAttribute("data-variant")).toBe(false);
   });
 
   it("keeps its frame and its own header without either prop", () => {
     const { container } = render(<JsonView value={value} />);
     const root = container.querySelector<HTMLElement>("[data-slot=json-view]");
-    expect(root?.classList).toContain("ring-1");
-    expect(root?.classList).toContain("rounded-frame");
-    expect(root?.firstElementChild?.getAttribute("data-slot")).toBe(
+    if (root === null) throw new Error("no json view");
+    expect(readPart(root, "frame")).toEqual({});
+    for (const [property, from] of [
+      ["--tw-ring-shadow", "ring-1"],
+      ["border-radius", "rounded-frame"],
+    ] as const)
+      expect(partCascaded(root, property), property).toBe(
+        drawn("frame", from, property),
+      );
+    expect(root.firstElementChild?.getAttribute("data-slot")).toBe(
       "content-header",
     );
     expect(screen.getByRole("toolbar", { name: "json" })).toBeTruthy();

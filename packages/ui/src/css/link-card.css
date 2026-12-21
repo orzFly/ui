@@ -1,0 +1,118 @@
+/* LinkCard's default look: a link to another place that says what is there, drawn as where it
+   stands. A card on the page's ground stands flat in its hairline, as every card does; under the
+   pointer its edge steps toward the words and it takes the state fill. A tile inside a surface
+   has no edge: its quiet fill steps as a key's does under the pointer, from the quiet fill rather
+   than the card, since the state fill sits a shade off the quiet fill and barely showed, and its
+   title takes the underline a link takes. A row is one ruled line of a list of pages, its
+   description beside the title from `sm` up; the first row of a list is ruled above too.
+
+   `default` sets it in the prose of a page that is read, `sm` in the UI text of an app's own
+   views, with a card's or a tile's padding to match. Each size and variant drawn together weighs
+   as one class (`:where()` round the variant), after the variants, so a size's padding wins over
+   the variant's and the variant's own states still win over the size.
+
+   The one whose place is open beside it (`aria-current="true"`) is marked as a nav marks the
+   place the reader is in: the primary's tint, and the bar in tint ink. It comes after every
+   variant's own fill and hover, so the mark holds under the pointer too.
+
+   The label's arrow is the label's own size, set apart from its word. In a ModuleGrid a card
+   loses its edge for the seam it draws round itself, as a card there does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-link-card {
+    @apply transition-colors outline-none focus-visible:focus-ring;
+  }
+
+  .orz-link-card--variant-card {
+    @apply flex flex-col gap-1 rounded-surface border bg-card px-4 py-3 hover:border-input hover:bg-accent;
+  }
+  /* Its own transition, in place of the root's: its colours alone, and quicker. */
+  .orz-link-card--variant-card {
+    @apply transition-[color,background-color,border-color] duration-100;
+  }
+
+  /* The spaces round calc()'s signs are written as underscores, which Tailwind turns back into
+     the spaces calc() needs. */
+  .orz-link-card--variant-tile {
+    @apply flex flex-col gap-1 rounded-surface bg-muted px-4 py-3 hover:bg-[oklch(from_var(--muted)_calc(l_+_var(--step-key-hover)_-_var(--step-key))_c_h)];
+  }
+  @media (hover: hover) {
+    .orz-link-card--variant-tile:hover .orz-link-card-title {
+      @apply underline;
+    }
+  }
+
+  .orz-link-card--variant-row {
+    @apply grid gap-x-6 gap-y-0.5 border-b px-2 py-2 hover:bg-accent sm:grid-cols-[11rem_1fr];
+  }
+  li:first-child > .orz-link-card--variant-row {
+    @apply border-t;
+  }
+
+  .orz-link-card--size-default:where(
+    .orz-link-card--variant-card,
+    .orz-link-card--variant-tile
+  ) {
+    @apply text-prose;
+  }
+  .orz-link-card--size-default:where(.orz-link-card--variant-row) {
+    @apply text-prose-sm;
+  }
+  .orz-link-card--size-sm {
+    @apply text-ui;
+  }
+  .orz-link-card--size-sm:where(
+    .orz-link-card--variant-card,
+    .orz-link-card--variant-tile
+  ) {
+    @apply gap-1 px-3 py-2;
+  }
+
+  .orz-link-card[aria-current="true"] {
+    @apply bg-tint text-tint-ink state-cue hover:bg-tint;
+  }
+
+  .orz-link-card-title {
+    @apply font-medium;
+  }
+
+  .orz-link-card-description {
+    @apply text-prose-sm text-muted-foreground;
+  }
+  /* A card's or a tile's description at the default size takes the prose's looser line. A value,
+     not `leading-prose-sm`, whose --tw-leading would hold on to the line a caller's own text size
+     brings. */
+  .orz-link-card--size-default:where(
+    .orz-link-card--variant-card,
+    .orz-link-card--variant-tile
+  ) .orz-link-card-description {
+    line-height: var(--leading-prose-sm);
+  }
+  .orz-link-card--size-sm .orz-link-card-description {
+    @apply text-ui-sm;
+  }
+
+  .orz-link-card-label {
+    @apply flex items-center gap-1 text-prose-xs text-muted-foreground;
+  }
+  .orz-link-card--size-sm:where(
+      .orz-link-card--variant-card,
+      .orz-link-card--variant-tile
+    )
+    .orz-link-card-label {
+    @apply text-ui-xs;
+  }
+}
+
+@layer orz.context {
+  .orz-link-card-label svg {
+    @apply size-3.5 shrink-0;
+  }
+
+  .orz-module-grid > .orz-link-card--variant-card {
+    @apply border-0 shadow-seam;
+  }
+}

@@ -90,7 +90,7 @@ export function SettingsSheet({
                   {order.map((env) => (
                     <ListItem key={env} asChild>
                       <ReorderItem id={env} name={env} asChild>
-                        <li className="flex min-h-row items-center gap-2 pr-1">
+                        <li className="flex min-h-row items-center gap-2 pr-1 touch:min-h-touch">
                           <ReorderHandle />
                           <span className="flex min-w-0 flex-1 items-center gap-2">
                             <Badge variant="dot" color={envColors[env]}>

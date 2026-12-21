@@ -1,0 +1,13 @@
+/* What a frame keeps with its look turned off: it is the containing block of what is placed
+   against its edges inside it (a fade over a cut block's foot, a corner command). The clip and
+   the flow root are the look's: with it off, a frame neither clips nor holds a margin inside it,
+   as any box an app draws. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-frame {
+    position: relative;
+  }
+}

@@ -20,6 +20,18 @@ const ROWS = [
 
 const row = "flex min-h-row w-full items-center gap-2 px-2.5 text-left";
 
+type Orientation = "vertical" | "horizontal";
+
+/**
+ * A row's own least height wins over the list's on touch as well, so a row that is a control, or
+ * holds one, writes the touch spacing back where the list draws it: in a list down the page.
+ */
+const touchTall = (orientation: Orientation = "vertical") =>
+  orientation === "vertical" ? " touch:min-h-touch" : "";
+
+/** `row` for a row that is a control, or holds one, in a list running `orientation`. */
+const controlRow = (orientation?: Orientation) => row + touchTall(orientation);
+
 const meta = {
   title: "ui/Primitives/List",
   component: List,
@@ -42,7 +54,7 @@ const meta = {
         {ROWS.map(({ label, Icon }, i) => (
           <li key={label}>
             <ListItem asChild selected={i === 1}>
-              <button type="button" className={row}>
+              <button type="button" className={controlRow(args.orientation)}>
                 <Icon className="size-4" />
                 {label}
               </button>
@@ -73,7 +85,10 @@ export const Variants: Story = {
             {ROWS.map(({ label, Icon }, i) => (
               <li key={label}>
                 <ListItem asChild selected={variant === "listbox" && i === 1}>
-                  <button type="button" className={row}>
+                  <button
+                    type="button"
+                    className={controlRow(args.orientation)}
+                  >
                     <Icon className="size-4" />
                     {label}
                   </button>
@@ -159,7 +174,7 @@ function Folders({ folders }: { folders: Folder[] }) {
       <ul>
         {folders.map((folder) => (
           <ListItem key={folder.name} value={folder.name} asChild>
-            <li className="flex min-h-row items-center gap-2 px-2.5">
+            <li className="flex min-h-row items-center gap-2 px-2.5 touch:min-h-touch">
               <ListItemSelect aria-label={\`Select \${folder.name}\`} />
               {folder.name}
             </li>
@@ -184,7 +199,7 @@ export const Selection: Story = {
         <ul>
           {ROWS.map(({ label, Icon }) => (
             <ListItem key={label} value={label} asChild>
-              <li className={row}>
+              <li className={controlRow(args.orientation)}>
                 <ListItemSelect aria-label={`Select ${label}`} />
                 <Icon className="size-4" />
                 {label}
@@ -205,7 +220,7 @@ export const Highlighted: Story = {
         {ROWS.map(({ label, Icon }, i) => (
           <li key={label}>
             <ListItem asChild highlighted={i === 1}>
-              <button type="button" className={row}>
+              <button type="button" className={controlRow(args.orientation)}>
                 <Icon className="size-4" />
                 {label}
               </button>
@@ -242,6 +257,10 @@ const MATRIX_STATES = [
 
 /** An `li` that is the row itself, where `row` is the button or link inside one. */
 const cell = "flex min-h-row items-center gap-2 px-2.5";
+
+/** `cell` for a row that holds a control, in a list running `orientation`. */
+const controlCell = (orientation?: Orientation) =>
+  cell + touchTall(orientation);
 
 /**
  * Every variant across and down, plain and framed: a row in each state, a row that is a button,
@@ -293,7 +312,7 @@ export const Matrix: Story = {
                         <button
                           type="button"
                           aria-label={`${name}: inbox button`}
-                          className={row}
+                          className={controlRow(orientation)}
                         >
                           <InboxIcon className="size-4" />
                           Inbox
@@ -305,7 +324,7 @@ export const Matrix: Story = {
                         <a
                           href="#matrix-sent"
                           aria-label={`${name}: sent link`}
-                          className={row}
+                          className={controlRow(orientation)}
                         >
                           <SendIcon className="size-4" />
                           Sent
@@ -313,13 +332,19 @@ export const Matrix: Story = {
                       </ListItem>
                     </li>
                     <ListItem asChild value={name}>
-                      <li aria-label={`${name}: box`} className={cell}>
+                      <li
+                        aria-label={`${name}: box`}
+                        className={controlCell(orientation)}
+                      >
                         <ListItemSelect aria-label={`Select ${name}`} />
                         Box
                       </li>
                     </ListItem>
                     <ListItem asChild>
-                      <li aria-label={`${name}: field`} className={cell}>
+                      <li
+                        aria-label={`${name}: field`}
+                        className={controlCell(orientation)}
+                      >
                         <Input
                           aria-label={`${name}, field`}
                           placeholder="Field"
@@ -349,7 +374,7 @@ export const Matrix: Story = {
                         <button
                           type="button"
                           aria-label="Nested listbox: current"
-                          className={row}
+                          className={controlRow()}
                         >
                           Current
                         </button>
@@ -360,7 +385,7 @@ export const Matrix: Story = {
                         <button
                           type="button"
                           aria-label="Nested listbox: rest"
-                          className={row}
+                          className={controlRow()}
                         >
                           Rest
                         </button>

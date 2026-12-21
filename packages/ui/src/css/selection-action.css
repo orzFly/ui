@@ -1,0 +1,33 @@
+/* SelectionAction's default look, in its two forms, which its host tells apart: for a mouse it
+   floats beside the selection, a row of what the caller put in it 4px apart, each floating as an
+   overlay does; for touch it is a bar along the window's foot, a toolbar Pane
+   (`.orz-pane.orz-selection-action`) on the page's ground let 95% through and blurred behind, the
+   caller's actions sharing its width 8px apart, its padding clear of the home indicator.
+
+   The bar is this family's part attached to the Pane, so its look is in `orz.context` and wins
+   over the Pane's in every state, as a caller's class would; it keeps the Pane's edge along its
+   top. What either form holds is the caller's: a container's rule for any child, in
+   `orz.context` too, so a floating action's shadow wins over a Button's own raised and pressed
+   ones, and a bar's actions shrink, which a Button's own `shrink-0` would stop. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-selection-action:not(.orz-pane) {
+    @apply flex gap-1;
+  }
+}
+
+@layer orz.context {
+  .orz-pane.orz-selection-action {
+    @apply flex gap-2 bg-background/95 p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur;
+  }
+
+  .orz-selection-action:not(.orz-pane) > * {
+    @apply shadow-overlay;
+  }
+  .orz-pane.orz-selection-action > * {
+    @apply flex-1;
+  }
+}

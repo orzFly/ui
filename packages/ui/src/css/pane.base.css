@@ -1,0 +1,15 @@
+/* What a pane keeps with its look turned off: on touch a toolbar is at least the touch spacing
+   tall, so a box that clips at its edge leaves its controls whole; the room at its ends is the
+   caller's padding. A pane and a group otherwise size from their callers, and where a group's
+   regions sit is the caller's grid or flex. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-pane--variant-toolbar {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+}

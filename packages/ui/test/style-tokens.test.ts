@@ -80,6 +80,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the step buttons' column beside the field under a mouse, not a control's height; on touch each is the touch spacing wide",
   },
   {
+    file: "ui/src/css/reorder.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "a row's grip, a column beside its words under a mouse, not a control's height; on touch it is the touch spacing wide",
+  },
+  {
     file: "ui/src/components/color-picker.tsx",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)]",
     reason:

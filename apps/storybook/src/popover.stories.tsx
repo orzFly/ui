@@ -58,7 +58,7 @@ export const LongList: Story = {
                 <ListItem asChild>
                   <button
                     type="button"
-                    className="flex min-h-row w-full items-center px-2.5 text-left"
+                    className="flex min-h-row w-full items-center px-2.5 text-left touch:min-h-touch"
                   >
                     label-{i + 1}
                   </button>

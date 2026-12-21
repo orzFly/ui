@@ -215,7 +215,7 @@ export const ThemeProvider: Story = {
         {store && (
           <ThemeProviderView store={store}>
             <Frame inset asChild>
-              <PaneGroup className="grid gap-4 p-4">
+              <PaneGroup className="grid gap-4 p-4 md:gap-px">
                 <Header>
                   <ThemeMenu />
                 </Header>
@@ -321,7 +321,7 @@ export const OwnRoots: Story = {
           className="rounded-frame"
         >
           <Frame inset asChild>
-            <PaneGroup className="grid gap-4 p-4">
+            <PaneGroup className="grid gap-4 p-4 md:gap-px">
               <Header>
                 <ThemeMenu />
               </Header>
@@ -329,7 +329,7 @@ export const OwnRoots: Story = {
               {inner && (
                 <OwnRoot pref={inner} className="rounded-frame">
                   <Frame inset asChild>
-                    <PaneGroup className="grid gap-4 p-4">
+                    <PaneGroup className="grid gap-4 p-4 md:gap-px">
                       <Header>
                         <ThemeMenu />
                       </Header>

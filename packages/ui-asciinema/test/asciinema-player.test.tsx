@@ -21,6 +21,11 @@ import {
   ownRealm,
   renderThere,
 } from "../../ui/test/other-window.tsx";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+} from "../../ui/test/part-css.ts";
 import { AsciinemaPlayer } from "../src/asciinema-player.tsx";
 import { playerThemeVars } from "../src/player-theme.ts";
 
@@ -273,9 +278,16 @@ describe("AsciinemaPlayer", () => {
   it("stands in a block's frame, on the terminal's ground", () => {
     const { container } = mount(<AsciinemaPlayer cast={CAST} />);
     const frame = container.querySelector<HTMLElement>("[data-orz-cast]");
-    expect(frame?.dataset.slot).toBe("content-frame");
-    expect(frame?.classList).toContain("bg-terminal-background");
-    expect(frame?.classList).not.toContain("bg-card");
+    if (frame === null) throw new Error("no player frame");
+    expect(frame.dataset.slot).toBe("content-frame");
+    // The player's ground over the frame's card.
+    expect(partDeclaration(frame, "background-color")?.layer).toBe("utilities");
+    expect(partCascaded(frame, "background-color")).toBe(
+      drawn("frame", "bg-terminal-background", "background-color"),
+    );
+    expect(partCascaded(frame, "background-color")).not.toBe(
+      drawn("frame", "bg-card", "background-color"),
+    );
   });
 
   it("rebuilds on a new terminal theme, at the same time and still playing", async () => {

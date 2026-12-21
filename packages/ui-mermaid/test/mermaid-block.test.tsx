@@ -1,5 +1,6 @@
 import { builtinThemes } from "@orz/themes";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { readPart } from "@orz/ui/names";
 import { createThemeStore, ThemeProvider } from "@orz/ui/theme";
 import { codeContent, FENCE_COLLAPSE_LINES } from "@orz/ui-code";
 import {
@@ -277,8 +278,10 @@ describe("mermaid sources (T-523)", () => {
     const container = mount(INLINE, { className: "marked" });
     await drawn(container);
     const root = container.firstElementChild;
-    expect(root?.classList.contains("marked")).toBe(true);
-    expect(root?.classList.contains("relative")).toBe(true);
+    if (root === null) throw new Error("no root");
+    expect(root.classList.contains("marked")).toBe(true);
+    // Beside the frame's own part, not in its place.
+    expect(readPart(root, "frame")).toEqual({});
   });
 });
 

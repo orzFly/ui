@@ -97,7 +97,7 @@ describe("typography", () => {
         expect.arrayContaining(["font-heading", "text-title", "font-medium"]),
       );
     }
-    expect(classOf("card.tsx", "slot:card-title").split(" ")).toEqual(
+    expect(partClasses("card", ["orz-card-title"]).split(" ")).toEqual(
       expect.arrayContaining(["font-heading", "text-ui-sm", "font-semibold"]),
     );
     expect(

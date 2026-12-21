@@ -13,9 +13,30 @@ import {
   ToolbarFocusable,
   ToolbarItem,
 } from "../src/components/toolbar.tsx";
+import { CONTRACT } from "../src/contract.ts";
+import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+
+/** Each property the frame's look draws, as the classes it was written in draw it. */
+function looks(el: Element, rows: readonly (readonly [string, string])[]) {
+  for (const [property, from] of rows)
+    expect(partCascaded(el, property), property).toBe(
+      drawn("frame", from, property),
+    );
+}
+
+/** A raised frame's own fill, edge and lift. */
+const RAISED = [
+  ["border-radius", "rounded-frame"],
+  ["background-color", "bg-card"],
+  ["--tw-ring-shadow", "ring-1"],
+  ["--tw-ring-color", "ring-border"],
+  ["--tw-shadow", "shadow-lift"],
+  ["--background", "[--background:var(--card)]"],
+] as const;
 /** The strip a tab list stands in, which draws its band or its rule. */
 const strip = (list: Element) => list.closest("[data-slot=tabs-strip]");
 
@@ -28,17 +49,9 @@ describe("Frame", () => {
     );
     const frame = screen.getByTestId("frame");
     expect(frame.dataset.slot).toBe("frame");
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining([
-        "rounded-frame",
-        "bg-card",
-        "ring-1",
-        "ring-border",
-        "shadow-lift",
-        "[--background:var(--card)]",
-        "marked",
-      ]),
-    );
+    expect(readPart(frame, "frame")).toEqual({});
+    expect(classes(frame)).toContain("marked");
+    looks(frame, RAISED);
     expect(frame.hasAttribute("data-inset")).toBe(false);
   });
 
@@ -52,11 +65,14 @@ describe("Frame", () => {
       </>,
     );
     for (const id of ["raised", "inset"]) {
-      const frame = classes(screen.getByTestId(id));
-      expect(frame).toEqual(
-        expect.arrayContaining(["overflow-clip", "flow-root"]),
+      const frame = screen.getByTestId(id);
+      looks(frame, [
+        ["overflow", "overflow-clip"],
+        ["display", "flow-root"],
+      ]);
+      expect(partCascaded(frame, "overflow"), id).not.toBe(
+        drawn("frame", "overflow-hidden", "overflow"),
       );
-      expect(frame).not.toContain("overflow-hidden");
     }
   });
 
@@ -71,12 +87,16 @@ describe("Frame", () => {
         />
       </>,
     );
-    const flex = classes(screen.getByTestId("flex"));
-    expect(flex).toContain("flex");
-    expect(flex).not.toContain("flow-root");
-    const resized = classes(screen.getByTestId("resized"));
-    expect(resized).toContain("overflow-hidden");
-    expect(resized).not.toContain("overflow-clip");
+    const flex = screen.getByTestId("flex");
+    expect(partDeclaration(flex, "display")?.layer).toBe("utilities");
+    expect(partCascaded(flex, "display")).toBe(
+      drawn("frame", "flex", "display"),
+    );
+    const resized = screen.getByTestId("resized");
+    expect(partDeclaration(resized, "overflow")?.layer).toBe("utilities");
+    expect(partCascaded(resized, "overflow")).toBe(
+      drawn("frame", "overflow-hidden", "overflow"),
+    );
   });
 
   it("sets an inset sample on a quiet ground, edged and not lifted", () => {
@@ -87,25 +107,44 @@ describe("Frame", () => {
     );
     const frame = screen.getByTestId("frame");
     expect(frame.hasAttribute("data-inset")).toBe(true);
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining(["rounded-frame", "border", "bg-muted/40"]),
-    );
-    expect(classes(frame)).not.toContain("shadow-lift");
-    expect(classes(frame)).not.toContain("bg-card");
+    looks(frame, [
+      ["border-radius", "rounded-frame"],
+      ["border-width", "border"],
+      ["background-color", "bg-muted/40"],
+    ]);
+    expect(partCascaded(frame, "--tw-shadow")).toBeUndefined();
+    expect(partCascaded(frame, "--tw-ring-shadow")).toBeUndefined();
+    // A sample hands down no ground of its own.
+    expect(partCascaded(frame, "--background")).toBeUndefined();
   });
 
   it("is the caller's element with asChild", () => {
     render(
-      <Frame asChild>
-        <article aria-label="Comment">body</article>
-      </Frame>,
+      <>
+        <Frame asChild>
+          <article aria-label="Comment">body</article>
+        </Frame>
+        <Frame asChild>
+          <section aria-label="Grid" className="grid">
+            body
+          </section>
+        </Frame>
+      </>,
     );
     const article = screen.getByRole("article", { name: "Comment" });
     expect(article.dataset.slot).toBe("frame");
-    expect(classes(article)).toContain("ring-border");
-    expect(classes(article)).toContain("overflow-clip");
-    // The element keeps its own display: Slot joins classes without merging.
-    expect(classes(article)).not.toContain("flow-root");
+    looks(article, [
+      ["--tw-ring-color", "ring-border"],
+      ["overflow", "overflow-clip"],
+      ["display", "flow-root"],
+    ]);
+    // The frame's display weighs nothing: the element's own wins over it, as
+    // another part's look would (a Pane's grid).
+    expect(partDeclaration(article, "display")?.weight).toEqual([0, 0, 0]);
+    const section = screen.getByRole("region", { name: "Grid" });
+    expect(partCascaded(section, "display")).toBe(
+      drawn("frame", "grid", "display"),
+    );
   });
 
   it("takes a caller's data-slot", () => {
@@ -212,43 +251,55 @@ const COMMAND =
 describe("Frame in an intent", () => {
   it("edges itself in the status colour and lays what it holds on a wash of it, handed down as the ground", () => {
     const { frame } = inIntent("warning");
-    expect(frame.dataset.intent).toBe("warning");
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining([
-        "[--intent:var(--warning)]",
-        "ring-1",
-        "ring-intent-edge",
-        "bg-intent-wash",
+    expect(readPart(frame, "frame")).toEqual({ intent: "warning" });
+    looks(frame, [
+      ["--intent", "[--intent:var(--warning)]"],
+      ["--tw-ring-shadow", "ring-1"],
+      ["--tw-ring-color", "ring-intent-edge"],
+      ["background-color", "bg-intent-wash"],
+      [
+        "--background",
         "[--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
-        "shadow-lift",
-      ]),
-    );
-    expect(classes(frame)).not.toContain("ring-border");
-    expect(classes(frame)).not.toContain("bg-card");
-    expect(classes(frame)).not.toContain("[--background:var(--card)]");
+      ],
+      ["--tw-shadow", "shadow-lift"],
+    ]);
+    for (const [property, from] of [
+      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
+      ["--background", "[--background:var(--card)]"],
+    ] as const)
+      expect(partCascaded(frame, property), property).not.toBe(
+        drawn("frame", from, property),
+      );
   });
 
   it("draws danger in the palette's destructive", () => {
     const { frame } = inIntent("danger");
-    expect(classes(frame)).toContain("[--intent:var(--destructive)]");
+    expect(partCascaded(frame, "--intent")).toBe(
+      drawn("frame", "[--intent:var(--destructive)]", "--intent"),
+    );
   });
 
   it("edges an inset sample in it too", () => {
     render(<Frame inset intent="warning" data-testid="sample" />);
     const sample = screen.getByTestId("sample");
-    expect(classes(sample)).toEqual(
-      expect.arrayContaining([
-        "border",
-        "border-intent-edge",
-        "bg-intent-wash",
-      ]),
+    looks(sample, [
+      ["border-width", "border"],
+      ["border-color", "border-intent-edge"],
+      ["background-color", "bg-intent-wash"],
+    ]);
+    expect(partCascaded(sample, "background-color")).not.toBe(
+      drawn("frame", "bg-muted/40", "background-color"),
     );
-    expect(classes(sample)).not.toContain("bg-muted/40");
+    // Nor the raised form's ground or lift.
+    expect(partCascaded(sample, "--background")).toBeUndefined();
+    expect(partCascaded(sample, "--tw-shadow")).toBeUndefined();
   });
 
   it("draws none of it without one", () => {
     const { frame, lid, foot } = inIntent(undefined);
-    expect(frame.hasAttribute("data-intent")).toBe(false);
+    expect(readPart(frame, "frame")).toEqual({});
+    expect(partCascaded(frame, "--intent")).toBeUndefined();
     for (const el of [frame, lid, foot]) {
       expect(el.className).not.toContain("intent");
     }
@@ -289,10 +340,14 @@ describe("Frame in an intent", () => {
 
   it("leaves a frame inside it, and that frame's lid, as they were", () => {
     const { inner, innerLid } = inIntent("danger");
-    expect(inner.hasAttribute("data-intent")).toBe(false);
-    expect(classes(inner)).toContain("bg-card");
+    expect(readPart(inner, "frame")).toEqual({});
+    looks(inner, RAISED);
     expect(innerLid.hasAttribute("data-intent")).toBe(false);
     expect(classes(innerLid)).toContain("bg-key");
+  });
+
+  it("takes the intents a card takes", () => {
+    expect(CONTRACT.frame.intent.values).toEqual(CONTRACT.card.intent.values);
   });
 
   it("leaves a FrameBar outside any frame as it was", () => {
@@ -319,9 +374,12 @@ describe("Tabs on a Frame", () => {
     const set = screen.getByTestId("tabs");
     expect(set.dataset.slot).toBe("tabs");
     expect(set.dataset.variant).toBe("framed");
-    expect(classes(set)).toEqual(
-      expect.arrayContaining(["ring-border", "bg-card", "gap-0"]),
-    );
+    expect(readPart(set, "frame")).toEqual({});
+    looks(set, [
+      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
+      ["gap", "gap-0"],
+    ]);
     const list = screen.getByRole("tablist");
     expect(list.closest("[data-frame-bar]")).not.toBeNull();
     // On the bar the band is the bar's: the strip stands in it at its full

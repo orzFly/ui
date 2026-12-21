@@ -21,7 +21,7 @@ export function UndoOrConfirm() {
       <List variant="collection">
         <ul>
           <ListItem asChild>
-            <li className="flex min-h-row items-center gap-2 py-1">
+            <li className="flex min-h-row items-center gap-2 py-1 touch:min-h-touch">
               <MailIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">
                 {THREAD.subject}
@@ -48,7 +48,7 @@ export function UndoOrConfirm() {
             </li>
           </ListItem>
           <ListItem asChild>
-            <li className="flex min-h-row items-center gap-2 py-1">
+            <li className="flex min-h-row items-center gap-2 py-1 touch:min-h-touch">
               <KeyRoundIcon className="size-4 shrink-0 text-muted-foreground" />
               <span className="min-w-0 flex-1 truncate">
                 <span className="font-mono">{TOKEN.name}</span>

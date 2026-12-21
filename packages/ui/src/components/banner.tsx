@@ -1,7 +1,10 @@
+import "#base/banner.css";
+import "#look/banner.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * The bar across the top of a site or app that its pages scroll under (a
@@ -20,10 +23,7 @@ function Banner({
   return (
     <Comp
       data-slot="banner"
-      className={cn(
-        "bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/80 border-b",
-        className,
-      )}
+      className={clsx(partClass("banner"), className)}
       {...props}
     />
   );

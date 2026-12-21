@@ -8,6 +8,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewerProvider,
   attachmentCard,
@@ -986,10 +987,17 @@ describe("video and audio", () => {
   ])("frames %s as any block in a document", (tag, name) => {
     const { container } = draw(file(name), "document");
     const frame = container.querySelector(`[data-slot="${tag}-player"]`);
-    expect(frame?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["rounded-frame", "ring-1", "ring-border"]),
-    );
-    expect(frame?.querySelector("[data-slot=content-header]")).not.toBeNull();
+    if (frame === null) throw new Error(`no ${tag} player`);
+    expect(readPart(frame, "frame")).toEqual({});
+    for (const [property, from] of [
+      ["border-radius", "rounded-frame"],
+      ["--tw-ring-shadow", "ring-1"],
+      ["--tw-ring-color", "ring-border"],
+    ] as const)
+      expect(partCascaded(frame, property), property).toBe(
+        drawn("frame", from, property),
+      );
+    expect(frame.querySelector("[data-slot=content-header]")).not.toBeNull();
   });
 
   it.each([

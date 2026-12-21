@@ -9,6 +9,7 @@ import {
   StickyTitleText,
   StickyTitleTop,
 } from "../src/components/sticky-title.tsx";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 /** happy-dom's observer never calls back: this one is fired by hand. */
 class FakeIntersectionObserver {
@@ -82,6 +83,13 @@ function renderStuck() {
 const bar = () =>
   document.querySelector<HTMLElement>("[data-slot=sticky-title-bar]");
 
+/** The element of a part, which must be there. */
+function part(slot: string): Element {
+  const found = document.querySelector(`[data-slot=${slot}]`);
+  if (!found) throw new Error(`no ${slot}`);
+  return found;
+}
+
 describe("StickyTitle", () => {
   beforeEach(() => {
     FakeIntersectionObserver.instances = [];
@@ -132,6 +140,57 @@ describe("StickyTitle", () => {
     // Out of sight at the scroller's top edge, which is above the box.
     act(() => last()?.fire({ bottom: 30, line: 40 }));
     expect(box()?.dataset.state).toBe("shown");
+  });
+
+  // Each state is read on a title drawn afresh: happy-dom keeps what a selector matched, and a
+  // state set on the title after a read does not change it.
+  it("draws the hidden bar out of sight, a step up and faded, with the look off too", () => {
+    renderStuck();
+    expect(box()?.dataset.state).toBe("hidden");
+    const hidden = part("sticky-title-bar");
+    expect(partCascaded(hidden, "visibility")).toBe(
+      drawn("sticky-title-bar", "invisible", "visibility"),
+    );
+    // A skin of the app's own keeps it out of sight: the base hides it, not the look.
+    expect(partDeclaration(hidden, "visibility")?.layer).toBe("orz.base");
+    expect(partCascaded(hidden, "opacity")).toBe(
+      drawn("sticky-title-bar", "opacity-0", "opacity"),
+    );
+    expect(partCascaded(hidden, "--tw-translate-y")).toBe(
+      drawn("sticky-title-bar", "-translate-y-1", "--tw-translate-y"),
+    );
+    // It goes as it comes, eased.
+    expect(partCascaded(hidden, "transition-property")).toBe(
+      drawn(
+        "sticky-title-bar",
+        "transition-[opacity,translate,visibility]",
+        "transition-property",
+      ),
+    );
+  });
+
+  it("draws the shown bar in sight, where it hangs", () => {
+    renderStuck();
+    act(() => last()?.fire({ bottom: 20 }));
+    expect(box()?.dataset.state).toBe("shown");
+    const shown = part("sticky-title-bar");
+    expect(partCascaded(shown, "visibility")).toBeUndefined();
+    expect(partCascaded(shown, "opacity")).toBeUndefined();
+    expect(partCascaded(shown, "--tw-translate-y")).toBeUndefined();
+  });
+
+  it("gives room from the section first and never from the commands", () => {
+    renderStuck();
+    act(() => last()?.fire({ bottom: 0 }));
+    expect(partCascaded(part("sticky-title-text"), "min-width")).toBe("0");
+    expect(partCascaded(part("sticky-title-section"), "min-width")).toBe("0");
+    expect(partCascaded(part("sticky-title-section"), "flex-shrink")).toBe(
+      "100",
+    );
+    expect(partCascaded(part("sticky-title-section-icon"), "flex-shrink")).toBe(
+      "0",
+    );
+    expect(partCascaded(part("sticky-title-actions"), "flex-shrink")).toBe("0");
   });
 
   it("keeps the hidden bar out of the tab order", () => {

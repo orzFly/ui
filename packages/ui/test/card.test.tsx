@@ -2,22 +2,41 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
   Card,
+  CardFooter,
   CardHeader,
   CardTitle,
   ModuleMarker,
 } from "../src/components/card.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded, partDeclaration, px } from "./part-css.ts";
 
-const classesOf = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+const slot = (container: Element, name: string) => {
+  const el = container.querySelector(`[data-slot=${name}]`);
+  if (el === null) throw new Error(`no ${name}`);
+  return el;
+};
+
+/** The header's least height in px, its `var()`s read off the card that sets them. */
+const headerPx = (card: Element, header: Element) =>
+  px(partCascaded(header, "min-height") ?? "", (name) =>
+    partCascaded(card, name),
+  );
 
 describe("Card", () => {
   // A hidden overflow makes the card a scroll container, which a flex column
   // squashes to its padding (UI-265); clip draws the same without that.
   it("clips its overflow rather than hiding it, and still narrows", () => {
     const { container } = render(<Card>Card 1</Card>);
-    const classes = container.firstElementChild?.classList;
-    expect(classes?.contains("overflow-clip")).toBe(true);
-    expect(classes?.contains("overflow-hidden")).toBe(false);
-    expect(classes?.contains("min-w-0")).toBe(true);
+    const card = slot(container, "card");
+    expect(partCascaded(card, "overflow")).toBe(
+      drawn("card", "overflow-clip", "overflow"),
+    );
+    expect(partCascaded(card, "overflow")).not.toBe(
+      drawn("card", "overflow-hidden", "overflow"),
+    );
+    expect(partCascaded(card, "min-width")).toBe(
+      drawn("card", "min-w-0", "min-width"),
+    );
   });
 
   // A header made taller (UI-422: a pull request comment's, 36px) is set on
@@ -30,13 +49,14 @@ describe("Card", () => {
         </CardHeader>
       </Card>,
     );
-    const card = classesOf(container.querySelector("[data-slot=card]"));
-    expect(card).toContain("[--card-header-h:--spacing(9)]");
-    expect(card).not.toContain("[--card-header-h:var(--spacing-row)]");
-    const header = classesOf(
-      container.querySelector("[data-slot=card-header]"),
+    const card = slot(container, "card");
+    expect(partDeclaration(card, "--card-header-h")?.layer).toBe("utilities");
+    expect(partCascaded(card, "--card-header-h")).toBe(
+      drawn("card", "[--card-header-h:--spacing(9)]", "--card-header-h"),
     );
-    expect(header).toContain("min-h-[var(--card-header-h,var(--spacing-row))]");
+    const header = slot(container, "card-header");
+    expect(partCascaded(header, "min-height")).toContain("var(--card-header-h");
+    expect(headerPx(card, header)).toBe(36);
   });
 
   it("makes the header a row tall unless told otherwise", () => {
@@ -47,8 +67,41 @@ describe("Card", () => {
         </CardHeader>
       </Card>,
     );
-    expect(classesOf(container.querySelector("[data-slot=card]"))).toContain(
-      "[--card-header-h:var(--spacing-row)]",
+    const card = slot(container, "card");
+    expect(partCascaded(card, "--card-header-h")).toBe(
+      drawn("card", "[--card-header-h:var(--spacing-row)]", "--card-header-h"),
+    );
+    expect(headerPx(card, slot(container, "card-header"))).toBe(
+      px("var(--spacing-row)"),
+    );
+  });
+
+  it("gives its padding at the top to a header and at the foot to a footer, and spaces a small card closer", () => {
+    const { container } = render(
+      <>
+        <Card data-testid="bare">Body</Card>
+        <Card size="sm">
+          <CardHeader>
+            <CardTitle>Title</CardTitle>
+          </CardHeader>
+          <CardFooter>Done</CardFooter>
+        </Card>
+      </>,
+    );
+    const [bare, small] = container.querySelectorAll("[data-slot=card]");
+    if (!bare || !small) throw new Error("no cards");
+    expect(readPart(small, "card")).toEqual({ size: "sm" });
+    for (const side of ["padding-top", "padding-bottom"]) {
+      expect(partCascaded(bare, side), side).toBe(
+        drawn("card", "py-(--card-spacing)", side),
+      );
+      expect(partCascaded(small, side), side).toBe(drawn("card", "py-0", side));
+    }
+    expect(partCascaded(bare, "--card-spacing")).toBe(
+      drawn("card", "[--card-spacing:--spacing(3)]", "--card-spacing"),
+    );
+    expect(partCascaded(small, "--card-spacing")).toBe(
+      drawn("card", "[--card-spacing:--spacing(2)]", "--card-spacing"),
     );
   });
 });
@@ -63,39 +116,114 @@ describe("Card in an intent", () => {
         <CardHeader icon={<svg />}>
           <CardTitle>Nightly backup</CardTitle>
         </CardHeader>
+        <CardFooter>Restore</CardFooter>
       </Card>,
     );
-    return container.querySelector<HTMLElement>("[data-slot=card]");
+    return {
+      el: slot(container, "card"),
+      header: slot(container, "card-header"),
+      footer: slot(container, "card-footer"),
+      title: slot(container, "card-title"),
+    };
   };
 
   it("edges itself in the status colour, washes its body and tints its header and footer, the title in the ink", () => {
-    const el = card("danger");
-    expect(el?.dataset.intent).toBe("danger");
-    expect(classesOf(el)).toEqual(
-      expect.arrayContaining([
-        "[--intent:var(--destructive)]",
-        "border",
-        "border-intent-edge",
-        "bg-intent-wash",
+    const { el, header, footer, title } = card("danger");
+    expect(readPart(el, "card")).toEqual({ size: "default", intent: "danger" });
+    for (const [property, classes] of [
+      ["--intent", "[--intent:var(--destructive)]"],
+      ["border-width", "border"],
+      ["border-color", "border-intent-edge"],
+      ["background-color", "bg-intent-wash"],
+      [
+        "--background",
         "[--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))]",
-        "*:data-[slot=card-header]:bg-intent-tint",
-        "*:data-[slot=card-header]:border-intent-edge",
-        `*:data-[slot=card-header]:[--muted-foreground:${INK}]`,
-        "*:data-[slot=card-footer]:bg-intent-tint",
-        "*:data-[slot=card-footer]:border-intent-edge",
-        `*:data-[slot=card-footer]:[--muted-foreground:${INK}]`,
-        "**:data-[slot=card-title]:text-intent-ink",
-      ]),
+      ],
+    ] as const)
+      expect(partCascaded(el, property), property).toBe(
+        drawn("card", classes, property),
+      );
+    for (const [part, el] of [
+      ["card-header", header],
+      ["card-footer", footer],
+    ] as const) {
+      for (const [property, classes] of [
+        ["background-color", "bg-intent-tint"],
+        ["border-color", "border-intent-edge"],
+        ["--muted-foreground", `[--muted-foreground:${INK}]`],
+      ] as const)
+        expect(partCascaded(el, property), `${part} ${property}`).toBe(
+          drawn(part, classes, property),
+        );
+    }
+    // The footer keeps to the card's foot.
+    expect(partCascaded(footer, "margin-top")).toBe(
+      drawn("card-footer", "mt-auto", "margin-top"),
     );
-    expect(classesOf(el)).not.toContain("bg-card");
-    expect(classesOf(el)).not.toContain("[--background:var(--card)]");
+    expect(partCascaded(title, "color")).toBe(
+      drawn("card-title", "text-intent-ink", "color"),
+    );
+    expect(partCascaded(el, "background-color")).not.toBe(
+      drawn("card", "bg-card", "background-color"),
+    );
+    expect(partCascaded(el, "--background")).not.toBe(
+      drawn("card", "[--background:var(--card)]", "--background"),
+    );
+  });
+
+  it("draws each status in its own colour", () => {
+    for (const [intent, colour] of [
+      ["success", "success"],
+      ["warning", "warning"],
+      ["danger", "destructive"],
+    ] as const) {
+      const { el } = card(intent);
+      expect(partCascaded(el, "--intent"), intent).toBe(`var(--${colour})`);
+    }
   });
 
   it("draws none of it without one", () => {
-    const el = card();
-    expect(el?.hasAttribute("data-intent")).toBe(false);
-    expect(el?.className).not.toContain("intent");
-    expect(classesOf(el)).toContain("bg-card");
+    const { el, header, footer, title } = card();
+    expect(readPart(el, "card")).toEqual({ size: "default" });
+    expect(el.className).not.toContain("intent");
+    expect(partCascaded(el, "--intent")).toBeUndefined();
+    expect(partCascaded(el, "background-color")).toBe(
+      drawn("card", "bg-card", "background-color"),
+    );
+    expect(partCascaded(el, "--background")).toBe(
+      drawn("card", "[--background:var(--card)]", "--background"),
+    );
+    expect(partCascaded(header, "background-color")).toBeUndefined();
+    expect(partCascaded(footer, "background-color")).toBeUndefined();
+    expect(partCascaded(footer, "margin-top")).toBeUndefined();
+    expect(partCascaded(title, "color")).toBe(
+      drawn("card-title", "text-card-foreground", "color"),
+    );
+  });
+
+  // `**:data-[slot=card-title]` read every title inside, and the descendant
+  // rule keeps that reach, as the inherited `--intent` and quiet ink have it.
+  it("gives a card set in it the ink on its title, and no tint of its own", () => {
+    const { container } = render(
+      <Card intent="danger">
+        <Card data-testid="inner">
+          <CardHeader>
+            <CardTitle>Step</CardTitle>
+          </CardHeader>
+        </Card>
+      </Card>,
+    );
+    const inner = container.querySelector("[data-testid=inner]");
+    if (!inner) throw new Error("no inner card");
+    expect(partCascaded(slot(inner, "card-title"), "color")).toBe(
+      drawn("card-title", "text-intent-ink", "color"),
+    );
+    expect(
+      partCascaded(slot(inner, "card-header"), "background-color"),
+    ).toBeUndefined();
+    expect(partCascaded(inner, "background-color")).toBe(
+      drawn("card", "bg-card", "background-color"),
+    );
   });
 });
 
@@ -105,9 +233,20 @@ describe("ModuleMarker", () => {
     expect(container.querySelector("[data-slot=module-marker]")).toBeNull();
   });
 
-  it("draws its icon", () => {
+  it("draws its icon, at the marker's size", () => {
     const { container } = render(<ModuleMarker icon={<svg />} />);
     const marker = container.querySelector("[data-slot=module-marker]");
-    expect(marker?.querySelector("svg")).not.toBeNull();
+    const icon = marker?.querySelector("svg");
+    if (!marker || !icon) throw new Error("no icon");
+    for (const property of ["width", "height"]) {
+      expect(partCascaded(marker, property), property).toBe(
+        drawn("module-marker", "size-4", property),
+      );
+      expect(partCascaded(icon, property), property).toBe(
+        drawn("module-marker", "[&_svg]:size-3.5", property, {
+          inside: "svg",
+        }),
+      );
+    }
   });
 });

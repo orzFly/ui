@@ -46,6 +46,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "../src/components/dropdown-menu.tsx";
+import { Frame } from "../src/components/frame.tsx";
 import {
   HoverCard,
   HoverCardContent,
@@ -122,7 +123,7 @@ import {
   TooltipTrigger,
 } from "../src/components/tooltip.tsx";
 import { readPart } from "../src/names/index.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 /** One tree per file in src/components/, each carrying a `data-slot` to find. */
 const CASES: [file: string, slot: string, tree: ReactElement][] = [
@@ -539,31 +540,78 @@ describe("ModuleGrid", () => {
       <ModuleGrid>
         <Card>One</Card>
         <Card>Two</Card>
+        <Card intent="danger">Three</Card>
       </ModuleGrid>,
     );
     const grid = container.querySelector('[data-slot="module-grid"]');
-    expect(grid?.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
-    const classes = grid?.className.split(" ") ?? [];
-    expect(classes).toContain("gap-px");
-    expect(classes.some((c) => /^p-/.test(c))).toBe(false);
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "[&>[data-slot=card]]:shadow-seam",
-        "[&>[data-slot=card]:not([data-intent])]:border-0",
-      ]),
+    if (grid === null) throw new Error("no grid");
+    const cards = [...grid.querySelectorAll('[data-slot="card"]')];
+    expect(cards).toHaveLength(3);
+    expect(partCascaded(grid, "gap")).toBe(
+      drawn("module-grid", "gap-px", "gap"),
+    );
+    for (const side of ["top", "right", "bottom", "left"])
+      expect(partCascaded(grid, `padding-${side}`), side).toBeUndefined();
+    for (const card of cards)
+      expect(partCascaded(card, "--tw-shadow")).toBe(
+        drawn("card", "shadow-seam", "--tw-shadow"),
+      );
+    const [one, two, danger] = cards as [Element, Element, Element];
+    for (const card of [one, two])
+      expect(partCascaded(card, "border-width")).toBe(
+        drawn("card", "border-0", "border-width"),
+      );
+    // In a status colour it keeps its own edge inside the seam.
+    expect(partCascaded(danger, "border-width")).toBe(
+      drawn("card", "border", "border-width"),
     );
   });
 
   it("tiles link cards and a contact sheet's frames as it tiles cards", () => {
-    const { container } = render(<ModuleGrid />);
-    const classes =
-      container.querySelector('[data-slot="module-grid"]')?.className ?? "";
-    expect(classes).toContain(
-      "[&>[data-slot=link-card][data-variant=card]]:shadow-seam",
+    const { container } = render(
+      <ModuleGrid>
+        <LinkCard href="#card">Card</LinkCard>
+        <LinkCard href="#tile" variant="tile">
+          Tile
+        </LinkCard>
+        <Frame data-testid="frame">Sheet</Frame>
+        <Frame inset data-testid="inset">
+          Sample
+        </Frame>
+        <Frame inset intent="warning" data-testid="warning">
+          Sample
+        </Frame>
+        <ModuleGrid data-testid="stack">
+          <Card>Inner</Card>
+        </ModuleGrid>
+      </ModuleGrid>,
     );
-    expect(classes).toContain("[&>[data-slot=frame]]:shadow-seam");
+    const [card, tile] = container.querySelectorAll('[data-slot="link-card"]');
+    if (!card || !tile) throw new Error("no link cards");
+    const seam = drawn("card", "shadow-seam", "--tw-shadow");
+    expect(partCascaded(card, "--tw-shadow")).toBe(seam);
+    expect(partCascaded(card, "border-width")).toBe(
+      drawn("link-card", "border-0", "border-width"),
+    );
+    // A tile has no edge to lose, and draws no seam.
+    expect(partCascaded(tile, "--tw-shadow")).toBeUndefined();
+    for (const id of ["frame", "inset", "warning"]) {
+      const frame = screen.getByTestId(id);
+      expect(partCascaded(frame, "--tw-shadow"), id).toBe(seam);
+      expect(partCascaded(frame, "border-radius"), id).toBe(
+        drawn("frame", "rounded-none", "border-radius"),
+      );
+    }
+    expect(partCascaded(screen.getByTestId("inset"), "border-width")).toBe(
+      drawn("frame", "border-0", "border-width"),
+    );
+    expect(partCascaded(screen.getByTestId("warning"), "border-width")).toBe(
+      drawn("frame", "border", "border-width"),
+    );
     // A stack inside another draws no seam of its own round its empty room.
-    expect(classes).not.toContain("[&>[data-slot=module-grid]]");
+    const stack = screen.getByTestId("stack");
+    expect(partCascaded(stack, "--tw-shadow")).toBeUndefined();
+    expect(partCascaded(stack, "box-shadow")).toBeUndefined();
   });
 
   it("with asChild is the caller's element", () => {
@@ -575,8 +623,12 @@ describe("ModuleGrid", () => {
       </ModuleGrid>,
     );
     const main = container.querySelector("main");
-    expect(main?.dataset.slot).toBe("module-grid");
-    expect(main?.className).toContain("gap-px");
+    if (main === null) throw new Error("no main");
+    expect(main.dataset.slot).toBe("module-grid");
+    expect(readPart(main, "module-grid")).toEqual({});
+    expect(partCascaded(main, "gap")).toBe(
+      drawn("module-grid", "gap-px", "gap"),
+    );
   });
 
   it("gives way to the caller's gap", () => {
@@ -585,20 +637,29 @@ describe("ModuleGrid", () => {
         <Card>One</Card>
       </ModuleGrid>,
     );
-    const classes = container
-      .querySelector('[data-slot="module-grid"]')
-      ?.className.split(" ");
-    expect(classes).toContain("gap-0");
-    expect(classes).not.toContain("gap-px");
+    const grid = container.querySelector('[data-slot="module-grid"]');
+    if (grid === null) throw new Error("no grid");
+    expect(partDeclaration(grid, "gap")?.layer).toBe("utilities");
+    expect(partCascaded(grid, "gap")).toBe(
+      drawn("module-grid", "gap-0", "gap"),
+    );
+    expect(partCascaded(grid, "gap")).not.toBe(
+      drawn("module-grid", "gap-px", "gap"),
+    );
   });
 
   it("leaves a card on its own its hairline, square and flat", () => {
     const { container } = render(<Card>One</Card>);
-    const classes =
-      container.querySelector('[data-slot="card"]')?.className.split(" ") ?? [];
-    expect(classes).toContain("border");
-    expect(classes).toContain("rounded-surface");
-    expect(classes.some((c) => c.startsWith("shadow-"))).toBe(false);
+    const card = container.querySelector('[data-slot="card"]');
+    if (card === null) throw new Error("no card");
+    expect(partCascaded(card, "border-width")).toBe(
+      drawn("card", "border", "border-width"),
+    );
+    expect(partCascaded(card, "border-radius")).toBe(
+      drawn("card", "rounded-surface", "border-radius"),
+    );
+    expect(partCascaded(card, "--tw-shadow")).toBeUndefined();
+    expect(partCascaded(card, "box-shadow")).toBeUndefined();
   });
 });
 
@@ -611,13 +672,23 @@ describe("LinkCard", () => {
         <LinkCardDescription>Fields and their labels</LinkCardDescription>
       </LinkCard>,
     );
-    const classesOf = (slot: string) =>
-      container.querySelector(`[data-slot="${slot}"]`)?.className.split(" ") ??
-      [];
-    expect(classesOf("link-card-label")).toContain("text-prose-xs");
-    expect(classesOf("link-card-description")).toContain("text-prose-sm");
-    expect(classesOf("link-card-description")).toContain(
-      "text-muted-foreground",
+    const part = (slot: string) => {
+      const el = container.querySelector(`[data-slot="${slot}"]`);
+      if (el === null) throw new Error(`no ${slot}`);
+      return el;
+    };
+    expect(partCascaded(part("link-card-label"), "font-size")).toBe(
+      drawn("link-card-label", "text-prose-xs", "font-size"),
+    );
+    expect(partCascaded(part("link-card-description"), "font-size")).toBe(
+      drawn("link-card-description", "text-prose-sm", "font-size"),
+    );
+    expect(partCascaded(part("link-card-description"), "color")).toBe(
+      drawn("link-card-description", "text-muted-foreground", "color"),
+    );
+    // At the default size a card's description takes the prose's looser line.
+    expect(partCascaded(part("link-card-description"), "line-height")).toBe(
+      "var(--leading-prose-sm)",
     );
   });
 
@@ -630,14 +701,24 @@ describe("LinkCard", () => {
         </LinkCard>
       </>,
     );
-    const [card, tile] = [
-      ...container.querySelectorAll('[data-slot="link-card"]'),
-    ].map((el) => el.className.split(" "));
-    expect(card).toEqual(expect.arrayContaining(["border", "bg-card"]));
-    expect(card.some((c) => /(^|:)shadow-/.test(c))).toBe(false);
-    expect(card.some((c) => c.includes("translate"))).toBe(false);
-    expect(tile).toContain("bg-muted");
-    expect(tile).not.toContain("border");
+    const [card, tile] = container.querySelectorAll('[data-slot="link-card"]');
+    if (!card || !tile) throw new Error("no link cards");
+    expect(readPart(card, "link-card")).toEqual({
+      variant: "card",
+      size: "default",
+    });
+    expect(partCascaded(card, "border-width")).toBe(
+      drawn("link-card", "border", "border-width"),
+    );
+    expect(partCascaded(card, "background-color")).toBe(
+      drawn("link-card", "bg-card", "background-color"),
+    );
+    for (const property of ["--tw-shadow", "box-shadow", "translate"])
+      expect(partCascaded(card, property), property).toBeUndefined();
+    expect(partCascaded(tile, "background-color")).toBe(
+      drawn("link-card", "bg-muted", "background-color"),
+    );
+    expect(partCascaded(tile, "border-width")).toBeUndefined();
   });
 
   it("sets an app's UI text at size sm, and marks the one open beside it as a nav marks the current place", () => {
@@ -647,14 +728,30 @@ describe("LinkCard", () => {
       </LinkCard>,
     );
     const link = container.querySelector('[data-slot="link-card"]');
-    const classes = link?.className.split(" ") ?? [];
-    expect(classes).toContain("text-ui");
-    expect(classes).not.toContain("text-prose");
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "aria-[current=true]:bg-tint",
-        "aria-[current=true]:state-cue",
-      ]),
+    if (link === null) throw new Error("no link card");
+    expect(readPart(link, "link-card")).toEqual({
+      variant: "tile",
+      size: "sm",
+    });
+    expect(partCascaded(link, "font-size")).toBe(
+      drawn("link-card", "text-ui", "font-size"),
+    );
+    expect(partCascaded(link, "font-size")).not.toBe(
+      drawn("link-card", "text-prose", "font-size"),
+    );
+    // A small tile's padding and least height over the variant's.
+    expect(partCascaded(link, "padding-left")).toBe(
+      drawn("link-card", "px-3", "padding-left"),
+    );
+    expect(partCascaded(link, "min-height")).toBe(
+      drawn("link-card", "min-h-0", "min-height"),
+    );
+    for (const looks of [{}, { hover: true }])
+      expect(partCascaded(link, "background-color", looks)).toBe(
+        drawn("link-card", "bg-tint", "background-color"),
+      );
+    expect(partCascaded(link, "background-image")).toBe(
+      drawn("link-card", "state-cue", "background-image"),
     );
   });
 });

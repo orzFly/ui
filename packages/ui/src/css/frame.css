@@ -1,0 +1,83 @@
+/* Frame's default look: a box set in the flow of a surface. Raised, it is the card's own colour,
+   handed to what is drawn inside as the ground (`--background`), in the hairline rule a card is
+   edged in and lifted a hair, so a box reads the same on the page and in a card. Not the key's
+   edge: that is drawn to show where a control is, and round a page of code blocks it outweighed
+   the text. Inset (`data-inset`), a sample shown on its own, it sits lower: a quiet ground with a
+   rule round it, and no lift; it hands down no ground of its own.
+
+   It is clipped, so its bars and what runs edge to edge between them keep to its corners; the
+   ring is a shadow, which the clip leaves whole. Clipped rather than hidden, as a Card is: a
+   hidden overflow makes the frame a scroll container that never scrolls, which a sticky part
+   inside (a comparison's row under a side shown alone) sticks to instead of the page, and which
+   a focus could scroll out of place. A clip makes no formatting context of its own, so the frame
+   is a flow root, or a margin inside (a code view's) would fall through its edge. That display
+   weighs nothing: the display of an element a frame is drawn on with `asChild` (a Pane's grid, a
+   tab set's column), or a caller's, wins. A frame the caller resizes (`resize-x`) needs
+   `overflow-hidden` back: a clipped box takes no resize handle.
+
+   In an intent its rule is the status colour, and what it holds lies on a wash of it, which a
+   raised frame hands down as the ground (a current tab's panel, a fade). The colour is the
+   frame's own `--intent`, never the primary: the primary button, the links and the focus ring
+   inside keep the theme's. Its lid and foot (FrameBar) read the same `--intent`. A frame inside
+   one keeps its own card colour, so a log in a failed run's frame reads as a plate set into it.
+   Raised and inset are each scoped to their own form, so an inset frame in an intent takes the
+   wash and the edge and none of the raised form's ground.
+
+   In a ModuleGrid a frame is square, and draws its seam round itself as a card there does,
+   keeping a status colour's edge inside it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  :where(.orz-frame) {
+    @apply flow-root;
+  }
+  .orz-frame {
+    @apply overflow-clip rounded-frame;
+  }
+  .orz-frame:not([data-inset]) {
+    @apply bg-card shadow-lift ring-1 ring-border [--background:var(--card)];
+  }
+  .orz-frame[data-inset] {
+    @apply border bg-muted/40;
+  }
+
+  .orz-frame--intent-success {
+    --intent: var(--success);
+  }
+  .orz-frame--intent-warning {
+    --intent: var(--warning);
+  }
+  .orz-frame--intent-danger {
+    --intent: var(--destructive);
+  }
+  :is(
+    .orz-frame--intent-success,
+    .orz-frame--intent-warning,
+    .orz-frame--intent-danger
+  ):not([data-inset]) {
+    @apply bg-intent-wash ring-intent-edge [--background:color-mix(in_oklab,var(--intent)_var(--share-wash),var(--card))];
+  }
+  :is(
+    .orz-frame--intent-success,
+    .orz-frame--intent-warning,
+    .orz-frame--intent-danger
+  )[data-inset] {
+    @apply border-intent-edge bg-intent-wash;
+  }
+}
+
+@layer orz.context {
+  .orz-module-grid > .orz-frame {
+    @apply rounded-none shadow-seam;
+  }
+  .orz-module-grid
+    > .orz-frame:not(
+      .orz-frame--intent-success,
+      .orz-frame--intent-warning,
+      .orz-frame--intent-danger
+    ) {
+    @apply border-0;
+  }
+}

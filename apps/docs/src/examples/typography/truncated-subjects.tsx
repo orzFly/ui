@@ -20,7 +20,7 @@ export function TruncatedSubjects() {
                   type="button"
                   aria-current={id === open ? "true" : undefined}
                   onClick={() => setOpen(id)}
-                  className="flex min-h-row w-full items-baseline gap-2 px-3 py-2 text-left text-ui"
+                  className="flex min-h-row w-full items-baseline gap-2 px-3 py-2 text-left text-ui touch:min-h-touch"
                 >
                   <span className="min-w-0 flex-1 truncate">{subject}</span>
                   <span className="text-muted-foreground text-ui-sm">

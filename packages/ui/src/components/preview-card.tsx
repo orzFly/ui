@@ -1,7 +1,9 @@
+import "#base/preview-card.css";
+import "#look/preview-card.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
-
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * A link to another place whose look is the point, shown as a picture of it standing on the page's
@@ -14,15 +16,7 @@ function PreviewCard({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="preview-card"
-      className={cn(
-        // One wrapping row: the picture and the description each take a line of their own, and
-        // the name and its label share the one between, the label going under the name when the
-        // two do not fit. The picture's margin makes up the rest of its gap to the name. Its
-        // parts read its hover and focus by its slot, never `group-…/preview-card:`, whose
-        // `.part:is(… *)` restyled everything in any card the pointer crossed.
-        "group/preview-card relative flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5",
-        className,
-      )}
+      className={clsx(partClass("preview-card"), className)}
       {...props}
     />
   );
@@ -41,14 +35,7 @@ function PreviewCardPicture({
     <div
       data-slot="preview-card-picture"
       aria-hidden
-      className={cn(
-        "mb-1.5 basis-full overflow-clip rounded-surface border bg-card transition-[border-color] duration-100 [&_img]:block [&_img]:h-auto [&_img]:w-full",
-        // The link's own pseudo-element takes the pointer over the whole card, so the card's hover
-        // is the link's; the picture's edge steps toward the words as a link card's does, and the
-        // focus ring goes round it.
-        "[@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:border-input [:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
-        className,
-      )}
+      className={clsx(partClass("preview-card-picture"), className)}
       {...props}
     />
   );
@@ -64,7 +51,7 @@ function PreviewCardTitle({
   return (
     <Comp
       data-slot="preview-card-title"
-      className={cn("min-w-0 font-medium text-foreground text-ui", className)}
+      className={clsx(partClass("preview-card-title"), className)}
       {...props}
     />
   );
@@ -83,10 +70,7 @@ function PreviewCardLink({
   return (
     <Comp
       data-slot="preview-card-link"
-      className={cn(
-        "outline-none after:absolute after:inset-0 after:content-[''] [@media(hover:hover)]:[:where([data-slot=preview-card]):hover_&]:underline",
-        className,
-      )}
+      className={clsx(partClass("preview-card-link"), className)}
       {...props}
     />
   );
@@ -100,7 +84,7 @@ function PreviewCardLabel({
   return (
     <span
       data-slot="preview-card-label"
-      className={cn("text-muted-foreground text-ui-sm", className)}
+      className={clsx(partClass("preview-card-label"), className)}
       {...props}
     />
   );
@@ -114,10 +98,7 @@ function PreviewCardDescription({
   return (
     <p
       data-slot="preview-card-description"
-      className={cn(
-        "basis-full text-pretty text-muted-foreground text-ui-sm",
-        className,
-      )}
+      className={clsx(partClass("preview-card-description"), className)}
       {...props}
     />
   );

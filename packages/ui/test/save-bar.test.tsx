@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SaveBar } from "../src/components/save-bar.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const inForm = (bar: ReactNode, onSubmit = vi.fn()) =>
   render(
@@ -61,21 +62,28 @@ describe("SaveBar", () => {
     expect(screen.getByRole("status").textContent).toBe("2 unsaved changes");
   });
 
+  // Each form is read on a bar drawn afresh: happy-dom keeps what a selector matched.
   it("sticks to the foot of its scroller with a fine pointer only", () => {
-    const { container, rerender } = inForm(
-      <SaveBar dirty onDiscard={vi.fn()} />,
+    const bar = (container: HTMLElement) => {
+      const found = container.querySelector("[data-slot=save-bar]");
+      if (!found) throw new Error("no save-bar");
+      return found;
+    };
+    const sticky = inForm(<SaveBar dirty onDiscard={vi.fn()} />);
+    const held = bar(sticky.container);
+    expect(partCascaded(held, "position")).toBe("sticky");
+    expect(partCascaded(held, "bottom")).toBe("0");
+    expect(partCascaded(held, "position", { touch: true })).toBe("static");
+    expect(partCascaded(held, "border-top-width")).toBe(
+      drawn("save-bar", "border-t", "border-top-width"),
     );
-    const bar = () =>
-      container.querySelector("[data-slot=save-bar]")?.className.split(/\s+/);
-    expect(bar()).toEqual(
-      expect.arrayContaining(["sticky", "bottom-0", "touch:static"]),
+    sticky.unmount();
+    const { container } = inForm(
+      <SaveBar dirty onDiscard={vi.fn()} sticky={false} />,
     );
-    rerender(
-      <form>
-        <SaveBar dirty onDiscard={vi.fn()} sticky={false} />
-      </form>,
-    );
-    expect(bar()).not.toContain("sticky");
-    expect(bar()).not.toContain("border-t");
+    const row = bar(container);
+    expect(partCascaded(row, "position")).toBeUndefined();
+    expect(partCascaded(row, "position", { touch: true })).toBeUndefined();
+    expect(partCascaded(row, "border-top-width")).toBeUndefined();
   });
 });

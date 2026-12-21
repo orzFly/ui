@@ -1,7 +1,11 @@
+import "#base/sticky-title.css";
+import "#look/sticky-title.css";
+import { clsx } from "clsx";
 import { ArrowUpIcon, ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 
@@ -90,25 +94,18 @@ function StickyTitle({
   const box = React.useRef<HTMLDivElement>(null);
   const refs = React.useMemo(() => mergeRefs(box, ref), [ref]);
   const shown = useScrolledPast(box, watch);
-  // The bar reads the state by the title's slot, never `group-…/sticky-title:`, whose
-  // `.part:is(… *)` restyled everything under any element whose `data-state` changed.
   return (
     <div
       ref={refs}
       data-slot="sticky-title"
       data-state={shown ? "shown" : "hidden"}
-      className={cn("group/sticky-title sticky top-0 z-30 h-0", className)}
+      className={clsx(partClass("sticky-title"), className)}
       {...props}
     >
-      {/* The ground of the surface it is placed on, which a document hands
-          down. */}
       <div
         data-slot="sticky-title-bar"
         inert={!shown}
-        className={cn(
-          "absolute inset-x-0 top-0 flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out [:where([data-slot=sticky-title])[data-state=hidden]_&]:invisible [:where([data-slot=sticky-title])[data-state=hidden]_&]:-translate-y-1 [:where([data-slot=sticky-title])[data-state=hidden]_&]:opacity-0 motion-reduce:transition-none",
-          barClassName,
-        )}
+        className={clsx(partClass("sticky-title-bar"), barClassName)}
       >
         {children}
       </div>
@@ -125,7 +122,7 @@ function StickyTitleText({
     <span
       data-slot="sticky-title-text"
       aria-hidden
-      className={cn("min-w-0 truncate font-semibold", className)}
+      className={clsx(partClass("sticky-title-text"), className)}
       {...props}
     />
   );
@@ -145,17 +142,17 @@ function StickyTitleSection({
     <span
       data-slot="sticky-title-section"
       aria-hidden
-      className={cn(
-        "flex min-w-0 shrink-[100] items-center gap-1.5 overflow-hidden text-muted-foreground",
-        className,
-      )}
+      className={clsx(partClass("sticky-title-section"), className)}
       {...props}
     >
       <ChevronRightIcon
         data-slot="sticky-title-section-icon"
-        className="size-3.5 shrink-0"
+        className={partClass("sticky-title-section-icon")}
       />
-      <span data-slot="sticky-title-section-text" className="truncate">
+      <span
+        data-slot="sticky-title-section-text"
+        className={partClass("sticky-title-section-text")}
+      >
         {children}
       </span>
     </span>
@@ -170,7 +167,7 @@ function StickyTitleActions({
   return (
     <div
       data-slot="sticky-title-actions"
-      className={cn("ml-auto flex shrink-0 items-center gap-1", className)}
+      className={clsx(partClass("sticky-title-actions"), className)}
       {...props}
     />
   );

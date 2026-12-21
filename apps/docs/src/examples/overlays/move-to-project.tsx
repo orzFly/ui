@@ -37,7 +37,7 @@ export function MoveToProject() {
       <ul>
         {tasks.map((task) => (
           <ListItem key={task.id} asChild>
-            <li className="flex min-h-row items-center gap-2 pr-1 pl-3 text-ui">
+            <li className="flex min-h-row items-center gap-2 pr-1 pl-3 text-ui touch:min-h-touch">
               <span className="min-w-0 flex-1 truncate">{task.title}</span>
               <span className="text-ui-sm text-muted-foreground">
                 {task.project}

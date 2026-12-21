@@ -8,8 +8,7 @@ import {
   PreviewCardPicture,
   PreviewCardTitle,
 } from "../src/components/preview-card.tsx";
-
-const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+import { drawn, partCascaded } from "./part-css.ts";
 
 /** What a keyboard can reach inside an element, as the browser decides it from the markup. */
 const focusable = (root: Element) =>
@@ -36,6 +35,17 @@ function Mail({ title }: { title?: React.ReactNode }) {
   );
 }
 
+/** The link's pseudo-element covers the card it is placed against. */
+function expectCovers(link: Element) {
+  for (const [property, from] of [
+    ["position", "after:absolute"],
+    ["inset", "after:inset-0"],
+  ] as const)
+    expect(partCascaded(link, property, { pseudo: "::after" }), property).toBe(
+      drawn("preview-card-link", from, property, { pseudo: "::after" }),
+    );
+}
+
 describe("PreviewCard", () => {
   it("takes the keyboard on its link alone, the picture hidden from assistive technology", () => {
     render(<Mail />);
@@ -50,17 +60,66 @@ describe("PreviewCard", () => {
 
   it("spreads the link over the whole card, and rings the picture when the link has the focus", () => {
     render(<Mail />);
-    expect(classes(screen.getByTestId("card"))).toContain("relative");
-    const link = screen.getByRole("link", { name: "Mail" });
-    expect(classes(link)).toEqual(
-      expect.arrayContaining(["after:absolute", "after:inset-0"]),
+    const card = screen.getByTestId("card");
+    expect(partCascaded(card, "position")).toBe(
+      drawn("preview-card", "relative", "position"),
     );
+    const link = screen.getByRole("link", { name: "Mail" });
+    expectCovers(link);
+    const picture = card.querySelector("[data-slot=preview-card-picture]");
+    if (!picture) throw new Error("no picture");
+    expect(partCascaded(picture, "outline-style")).toBeUndefined();
+  });
+
+  // The ring reads the link's focus from the card: the link takes it here before anything is
+  // read, as happy-dom keeps what a `:has()` matched when an element inside it changes.
+  it("rings the picture while its link has the keyboard's focus", () => {
+    render(<Mail />);
+    screen
+      .getByRole("link", { name: "Mail" })
+      .setAttribute("data-focus-visible", "");
     const picture = screen
       .getByTestId("card")
       .querySelector("[data-slot=preview-card-picture]");
-    expect(classes(picture)).toContain(
-      "[:where([data-slot=preview-card]):has([data-slot=preview-card-link]:focus-visible)_&]:focus-ring",
+    if (!picture) throw new Error("no picture");
+    for (const property of ["outline-style", "outline-width", "outline-color"])
+      expect(partCascaded(picture, property), property).toBe(
+        drawn("preview-card-picture", "focus-ring", property),
+      );
+  });
+
+  it("steps the picture's edge toward the words and underlines the name under the pointer", () => {
+    render(<Mail />);
+    const card = screen.getByTestId("card");
+    const picture = card.querySelector("[data-slot=preview-card-picture]");
+    const link = screen.getByRole("link", { name: "Mail" });
+    if (!picture) throw new Error("no picture");
+    expect(partCascaded(picture, "border-color", { hover: true })).toBe(
+      drawn("preview-card-picture", "border-input", "border-color"),
     );
+    expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
+      drawn("preview-card-link", "underline", "text-decoration-line"),
+    );
+    // Neither on touch, where nothing hovers.
+    expect(
+      partCascaded(picture, "border-color", { hover: true, touch: true }),
+    ).toBeUndefined();
+    expect(
+      partCascaded(link, "text-decoration-line", { hover: true, touch: true }),
+    ).toBeUndefined();
+    // The picture is drawn at the frame's width, its own proportions, as a block.
+    const img = picture.querySelector("img");
+    if (!img) throw new Error("no img");
+    for (const [property, from] of [
+      ["width", "w-full"],
+      ["height", "h-auto"],
+      ["display", "block"],
+    ] as const)
+      expect(partCascaded(img, property), property).toBe(
+        drawn("preview-card-picture", `[&_img]:${from}`, property, {
+          inside: "img",
+        }),
+      );
   });
 
   it("takes another heading level and a router's link through asChild", () => {
@@ -84,6 +143,6 @@ describe("PreviewCard", () => {
     const link = screen.getByRole("link", { name: "Mail" });
     expect(link.dataset.slot).toBe("preview-card-link");
     expect(link.hasAttribute("data-router")).toBe(true);
-    expect(classes(link)).toContain("after:inset-0");
+    expectCovers(link);
   });
 });

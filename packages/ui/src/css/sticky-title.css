@@ -1,0 +1,38 @@
+/* StickyTitle's default look: a band over a hairline a step lighter than an edge, in the ground
+   of the surface it is placed on, which a document hands down (`--background`). It holds the
+   page's title, semibold and cut short to one line, then the section being read after a ›, in
+   quiet words, then the commands at its end. As the page's heading scrolls past, the bar fades
+   in and slides down a step into place; as the heading comes back, it slides back up and fades
+   out. With reduced motion it comes and goes at once.
+
+   The hidden bar reads the state by the title's class, as a child of it, never through
+   `group-…/sticky-title:`, whose `.part:is(… *)` restyled everything under any element whose
+   `data-state` changed. The title's class is in `:where()`, as in the base's rule beside it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-sticky-title-bar {
+    @apply flex items-center gap-1.5 border-b border-border/60 bg-background py-2 text-ui transition-[opacity,translate,visibility] duration-150 ease-out motion-reduce:transition-none;
+  }
+  :where(.orz-sticky-title)[data-state="hidden"] > .orz-sticky-title-bar {
+    @apply -translate-y-1 opacity-0;
+  }
+
+  .orz-sticky-title-text {
+    @apply truncate font-semibold;
+  }
+
+  .orz-sticky-title-section {
+    @apply flex items-center gap-1.5 overflow-hidden text-muted-foreground;
+  }
+
+  .orz-sticky-title-section-text {
+    @apply truncate;
+  }
+
+  .orz-sticky-title-actions {
+    @apply flex items-center gap-1;
+  }
+}

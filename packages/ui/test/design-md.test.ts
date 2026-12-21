@@ -204,17 +204,18 @@ describe("DESIGN.md shape and spacing", () => {
   });
 
   it("spaces each part as its spacing token, and a card as its own padding", () => {
-    // A card pads by its own property, `--card-spacing`, rather than a token.
-    const card = read(join(PACKAGE, "src/components/card.tsx"));
-    const padding = (variant: string) => {
+    // A card pads by its own property, `--card-spacing`, rather than a token: its look sets it
+    // on the card, and on a small one.
+    const card = read(join(PACKAGE, "src/css/card.css"));
+    const padding = (selector: string) => {
       const steps = new RegExp(
-        `(?:^|\\s)${variant.replace(/[[\]]/g, "\\$&")}\\[--card-spacing:--spacing\\((\\d+)\\)\\]`,
+        `\\n\\s*${selector.replace(/[.-]/g, "\\$&")} \\{[^}]*\\[--card-spacing:--spacing\\((\\d+)\\)\\]`,
       ).exec(card)?.[1];
       return `${Number(steps) * 0.25}rem`;
     };
     const own: Record<string, string> = {
-      card: padding(""),
-      "card-sm": padding("data-[size=sm]:"),
+      card: padding(".orz-card"),
+      "card-sm": padding(".orz-card--size-sm"),
     };
     for (const [key, value] of Object.entries(FRONT.spacing)) {
       expect(value, key).toBe(own[key] ?? STYLE[`spacing-${key}`]);

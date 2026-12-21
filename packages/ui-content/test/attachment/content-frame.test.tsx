@@ -1,7 +1,9 @@
 import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import { render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { describe, expect, it } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { ContentFrame, ContentHeader } from "../../src/attachment/index.ts";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
@@ -19,16 +21,18 @@ describe("ContentFrame", () => {
     const frame = screen.getByTestId("frame");
     expect(frame).toBe(container.firstElementChild);
     expect(frame.dataset.slot).toBe("content-frame");
-    expect(classes(frame)).toEqual(
-      expect.arrayContaining([
-        "ring-1",
-        "ring-border",
-        "bg-card",
-        "[--background:var(--card)]",
-        "overflow-clip",
-        "marked",
-      ]),
-    );
+    expect(readPart(frame, "frame")).toEqual({});
+    expect(frame.classList).toContain("marked");
+    for (const [property, from] of [
+      ["--tw-ring-shadow", "ring-1"],
+      ["--tw-ring-color", "ring-border"],
+      ["background-color", "bg-card"],
+      ["--background", "[--background:var(--card)]"],
+      ["overflow", "overflow-clip"],
+    ] as const)
+      expect(partCascaded(frame, property), property).toBe(
+        drawn("frame", from, property),
+      );
   });
 
   it("is a Frame, its header the frame's lid", () => {
@@ -38,7 +42,10 @@ describe("ContentFrame", () => {
       </ContentFrame>,
     );
     expect(header(container).dataset.frameBar).toBe("top");
-    expect(classes(container.firstElementChild)).toContain("shadow-lift");
+    const frame = container.firstElementChild as Element;
+    expect(partCascaded(frame, "--tw-shadow")).toBe(
+      drawn("frame", "shadow-lift", "--tw-shadow"),
+    );
   });
 
   it("takes a caller's data-slot", () => {

@@ -12,8 +12,10 @@ import {
   type ButtonVariant,
   buttonVariants,
 } from "../src/components/button.tsx";
+import { type PartName, partClass } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
 import { type DrawnQuery, drawnBy } from "./drawn-by.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import {
   contrast,
   type Lab,
@@ -28,9 +30,8 @@ import {
 } from "./theme-colour.ts";
 
 const SEGMENT = read("../src/components/segmented-control.tsx");
-const INTENT = read("../src/components/intent.ts");
+// A frame's lid and foot (FrameBar) are drawn by its classes until FrameBar joins the contract.
 const FRAME = read("../src/components/frame.tsx");
-const CARD = read("../src/components/card.tsx");
 
 /** WCAG AA for normal-size text, which every button and segment label is. */
 const AA = 4.5;
@@ -176,6 +177,23 @@ function failures(
   return [...below, ...stale];
 }
 
+/** The quiet ink of a lid, a header and a foot in an intent: the intent's ink. */
+const QUIET_INK =
+  "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]";
+
+/** An element of `part` in `intent`, on the page: a frame `inset` or raised. */
+function surfaceOf(
+  part: Extract<PartName, "card" | "frame">,
+  intent: (typeof INTENT_OF)[(typeof STATUSES)[number]],
+  inset = false,
+): HTMLElement {
+  const el = document.createElement("div");
+  el.className = partClass(part, { intent });
+  if (inset) el.setAttribute("data-inset", "");
+  document.body.append(el);
+  return el;
+}
+
 /** A Button of `variant` and `intent`, an icon inside it, on the page. */
 function buttonOf(variant: ButtonVariant, intent?: ButtonIntent): HTMLElement {
   const button = document.createElement("button");
@@ -271,17 +289,36 @@ describe("intent and tint looks", () => {
       own("tint").replace("--share-tint", "--share-wash"),
     );
     for (const status of STATUSES) {
-      expect(INTENT).toContain(`[--intent:var(--${status})]`);
-    }
-    for (const source of [FRAME, CARD]) {
-      expect(source).toContain("bg-intent-wash");
-      expect(source).toContain("bg-intent-tint");
+      const intent = INTENT_OF[status];
+      const card = surfaceOf("card", intent);
+      const header = card.appendChild(document.createElement("div"));
+      header.className = partClass("card-header");
+      const frame = surfaceOf("frame", intent);
+      const sample = surfaceOf("frame", intent, true);
+      for (const [part, el] of [
+        ["card", card],
+        ["frame", frame],
+        ["frame", sample],
+      ] as const) {
+        expect(partCascaded(el, "--intent"), `${part} ${status}`).toBe(
+          `var(--${status})`,
+        );
+        expect(partCascaded(el, "background-color"), `${part} ${status}`).toBe(
+          drawn(part, "bg-intent-wash", "background-color"),
+        );
+      }
+      expect(partCascaded(header, "background-color"), status).toBe(
+        drawn("card-header", "bg-intent-tint", "background-color"),
+      );
       // Words a caller writes in quiet ink on a lid or a header read in the
       // ink instead, which these rows measure on the tint.
-      expect(source).toContain(
-        "[--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)]",
+      expect(partCascaded(header, "--muted-foreground"), status).toBe(
+        drawn("card-header", QUIET_INK, "--muted-foreground"),
       );
+      for (const el of [card, frame, sample]) el.remove();
     }
+    expect(FRAME).toContain("bg-intent-tint");
+    expect(FRAME).toContain(QUIET_INK);
   });
 
   it("hold a tint's words to AA at rest, under the pointer, held and chosen", () => {

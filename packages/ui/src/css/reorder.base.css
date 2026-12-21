@@ -1,0 +1,56 @@
+/* What a reorder keeps with its look turned off: how its rows and groups stack and size, how a
+   finger works its grip, and the status a screen reader hears a move in. Plain declarations,
+   not @apply, every token read with its theme.css value as a fallback.
+
+   A group holding the lifted row stacks over the groups round it, so the row passes over them.
+   On touch a row is at least the touch spacing tall, and a table's row, which takes a height as
+   its least, that tall. The grip is a 24px column, the touch spacing wide on touch, positioned
+   for what it holds; it takes no touch gesture of the browser's (`touch-action`), and on iOS
+   brings up no callout on a long press, either of which would take the drag from it. The
+   status region is drawn nowhere and read out: a screen reader's only, which is what it is for.
+
+   A row's own least height in an app's classes (`min-h-row`) comes in a later layer and replaces
+   the touch height too: such a row writes `touch:min-h-touch` beside it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-reorder-group[data-has-lifted] {
+    position: relative;
+    z-index: 10;
+  }
+
+  .orz-reorder-item {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  tr.orz-reorder-item {
+    @variant touch {
+      height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-reorder-handle {
+    position: relative;
+    width: 1.5rem;
+    touch-action: none;
+    -webkit-touch-callout: none;
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-reorder-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+}

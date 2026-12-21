@@ -1,0 +1,28 @@
+/* What a selection action keeps with its look turned off: it is fixed in the window, over the
+   page and what is fixed on it. For a mouse it floats moved left by its own width, so the `left`
+   the component writes inline is its right edge, under the selection's last line or over its
+   first; the translate is Tailwind's pair of variables, so a caller's `translate-y-*` moves the
+   other axis and keeps this one. For touch it runs along the window's foot from edge to edge.
+   Where it sits is how it stays clear of the selection and of a thumb, whoever draws it. Plain
+   declarations, not @apply.
+
+   The bar is a Pane's (`.orz-pane.orz-selection-action`), and the Pane's look draws in a later
+   layer than this: it sets none of these. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-selection-action {
+    position: fixed;
+    z-index: 50;
+  }
+  .orz-selection-action:not(.orz-pane) {
+    --tw-translate-x: -100%;
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .orz-pane.orz-selection-action {
+    inset-inline: 0;
+    bottom: 0;
+  }
+}
