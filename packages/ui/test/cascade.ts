@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile } from "tailwindcss";
 import { expect } from "vitest";
-import { weigh } from "./icon-size.ts";
+import { weigh } from "./specificity.ts";
 
 // happy-dom computes no styles: a test that must know what a part draws compiles its classes as
 // an app compiles them and reads the cascade here, the heaviest rule that holds, the last of
@@ -99,22 +99,74 @@ function holds(condition: string, looks: Looks): boolean {
 }
 
 /**
- * A selector's `:hover` and `:focus-visible`, which happy-dom never matches, as attributes a test
- * sets where the pointer rests or the keyboard's focus is: `data-hover`, `data-focus-visible`.
- * An escaped colon is a class name's.
+ * A selector's `:hover`, `:active` and `:focus-visible`, which happy-dom never matches, as
+ * attributes a test sets where the pointer rests, presses or the keyboard's focus is:
+ * `data-hover`, `data-active`, `data-focus-visible`. An escaped colon is a class name's.
  */
 function stated(selector: string): string {
   return selector
     .replace(/(?<!\\):hover\b/g, "[data-hover]")
+    .replace(/(?<!\\):active\b/g, "[data-active]")
     .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]");
+}
+
+/** `text` split at its top-level commas, outside brackets, parentheses and quotes. */
+function topLevel(text: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let quote = "";
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === '"' || c === "'") quote = c;
+    else if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === "," && depth === 0) {
+      parts.push(text.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start).trim());
+  return parts;
+}
+
+/**
+ * A selector with its first `:is(A, B)` or `:where(A, B)` of compound arguments written out as
+ * one selector per argument, or null where it has none. happy-dom matches `:is(A, B)` with
+ * more after it (`:is(.a, .b):active:not([x])`) whenever A matches, whatever follows: a
+ * secondary button, `:is(.orz-button--variant-secondary, …)`, would read as held at rest.
+ */
+function expanded(selector: string): string[] | null {
+  const pseudo = /:(is|where)\(/g;
+  for (let m = pseudo.exec(selector); m; m = pseudo.exec(selector)) {
+    let end = m.index + m[0].length;
+    for (let depth = 1; depth > 0; end++) {
+      if (selector[end] === "(") depth++;
+      if (selector[end] === ")") depth--;
+    }
+    const args = topLevel(selector.slice(m.index + m[0].length, end - 1));
+    // An argument with a combinator (`[data-pointer] *`) is left to `matches` below.
+    if (args.length < 2 || args.some((arg) => /[\s>+~]/.test(arg))) continue;
+    return args.map(
+      (arg) => selector.slice(0, m.index) + arg + selector.slice(end),
+    );
+  }
+  return null;
 }
 
 /**
  * `el.matches(selector)`, reading each `:is(A *)` or `:not(A *)` in it (a `group-` variant's,
  * `touch:`'s `[data-pointer]`) against the ancestors here: happy-dom matches a descendant
- * combinator inside them as if it were not there.
+ * combinator inside them as if it were not there. A selector list, and an `:is()` or `:where()`
+ * of several compound selectors, is matched one selector at a time (`expanded`).
  */
-function matches(el: Element, selector: string): boolean {
+export function matches(el: Element, selector: string): boolean {
+  const list = topLevel(selector);
+  if (list.length > 1) return list.some((one) => matches(el, one));
+  const each = expanded(selector);
+  if (each) return each.some((one) => matches(el, one));
   let rest = selector;
   for (;;) {
     const pseudo = /:(is|not)\(/g;

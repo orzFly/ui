@@ -9,6 +9,7 @@ import {
   ToolbarSearch,
   type ToolbarSearchHandle,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
 import {
   closeWindows,
@@ -176,8 +177,10 @@ function Message() {
   );
 }
 
-const sizeOf = (other: Document, name: string) =>
-  named(other, "button", name)?.dataset.size;
+const sizeOf = (other: Document, name: string) => {
+  const button = named(other, "button", name);
+  return button ? readPart(button, "button")?.size : undefined;
+};
 
 describe.each([
   { realm: false, where: "" },

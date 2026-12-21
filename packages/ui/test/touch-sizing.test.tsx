@@ -82,8 +82,11 @@ import {
   ToolbarButton,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { ThemeProvider } from "../src/theme/index.ts";
+import { buttonCascaded, buttonOf } from "./button-css.ts";
 import { store, sunrise } from "./theme-helpers.ts";
+import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's
 // class, which node:fs refuses as a file URL.
@@ -91,16 +94,66 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
 const classesOf = (el: Element) => el.className.split(/\s+/);
 
-/** On touch a button is a field's height, and takes the ::after of the touch spacing. */
+// A Button draws from its CSS, not its classes: what it draws is read from the cascade there,
+// the caller's classes on it included (button-css.ts).
+const TOUCH = { touch: true } as const;
+
+/** A Button's hit area: on touch only, a centred ::after of at least the touch spacing. */
+function expectButtonHitArea(button: Element) {
+  const after = { touch: true, after: true } as const;
+  expect(buttonCascaded(button, "content", after)).toBe('""');
+  expect(buttonCascaded(button, "position", after)).toBe("absolute");
+  expect(buttonCascaded(button, "translate", after)).toBe("-50% -50%");
+  for (const side of ["min-width", "min-height"])
+    expect(buttonLengths(button, side, after), side).toEqual(
+      tokenPx("spacing-touch"),
+    );
+  expect(buttonCascaded(button, "content", { after: true })).toBeUndefined();
+}
+
+/**
+ * On touch a button is a field's height, an icon one that square, and takes the ::after of the
+ * touch spacing, which its contained layout keeps out of a scroller's overflow; it lines up by
+ * its middle.
+ */
 function expectFieldHeight(el: Element) {
-  const classes = classesOf(el);
-  expect(classes).toContain("relative");
-  expect(classes).toContain("touch:hit-area");
-  expect(
-    classes
-      .filter((c) => /^touch:(h|size|min-h)-/.test(c))
-      .map((c) => c.replace(/^touch:(h|size)-/, "")),
-  ).toEqual(["field-touch"]);
+  expect(buttonOf(el)).toBe(el);
+  for (const touch of [false, true])
+    expect(buttonCascaded(el, "position", { touch })).toBe("relative");
+  expectButtonHitArea(el);
+  expect(buttonCascaded(el, "contain", TOUCH)).toBe("layout");
+  expect(buttonCascaded(el, "vertical-align", TOUCH)).toBe("middle");
+  const field = tokenPx("spacing-field-touch");
+  expect(buttonLengths(el, "height", TOUCH)).toEqual(field);
+  if (readPart(el, "button")?.size.startsWith("icon"))
+    expect(buttonLengths(el, "width", TOUCH)).toEqual(field);
+  // Touch sets no least height of its own.
+  expect(buttonCascaded(el, "min-height", TOUCH)).toBe(
+    buttonCascaded(el, "min-height"),
+  );
+}
+
+/**
+ * An icon button of control `size` is its square; it keeps the room beside it as margin under
+ * any pointer, which on touch, a field's height, is what a field leaves of the touch spacing.
+ */
+function expectIconRoom(button: Element, size: string) {
+  for (const side of ["width", "height"])
+    expect(buttonLengths(button, side), side).toEqual(
+      tokenPx(`spacing-${size}`),
+    );
+  for (const side of ["margin-left", "margin-right"]) {
+    for (const touch of [false, true])
+      expect(buttonCascaded(button, side, { touch }), side).toBe(
+        "var(--hit-room)",
+      );
+    expect(buttonLengths(button, side, TOUCH), side).toEqual(
+      tokenPx("spacing-hit-field"),
+    );
+  }
+  expect(buttonLengths(button, "--hit-room", TOUCH)).toEqual(
+    tokenPx("spacing-hit-field"),
+  );
 }
 
 /** The drawn box keeps its size; touch only adds the ::after of the touch spacing. */
@@ -163,17 +216,17 @@ describe("touch sizes", () => {
     "Button %s, as wide as its words, is drawn at least the touch spacing wide",
     (size) => {
       render(<Button size={size}>OK</Button>);
-      expect(classesOf(screen.getByRole("button"))).toContain(
-        "touch:min-w-touch",
-      );
+      expect(
+        buttonLengths(screen.getByRole("button"), "min-width", TOUCH),
+      ).toEqual(tokenPx("spacing-touch"));
     },
   );
 
   it("a caller's position wins over Button's relative", () => {
     render(<Button className="absolute">B</Button>);
-    const classes = classesOf(screen.getByRole("button"));
-    expect(classes).toContain("absolute");
-    expect(classes).not.toContain("relative");
+    const button = screen.getByRole("button");
+    for (const touch of [false, true])
+      expect(buttonCascaded(button, "position", { touch })).toBe("absolute");
   });
 
   it("Switch, Checkbox and RadioGroupItem keep their drawn size", () => {
@@ -599,13 +652,7 @@ describe("touch sizes", () => {
     ).toEqual([]);
     for (const name of ["Move a up", "Move a down"]) {
       const button = screen.getByRole("button", { name });
-      expect(classesOf(button)).toEqual(
-        expect.arrayContaining([
-          "size-control-xs",
-          "mx-(--hit-room)",
-          "touch:[--hit-room:var(--spacing-hit-field)]",
-        ]),
-      );
+      expectIconRoom(button, "control-xs");
       expectFieldHeight(button);
     }
   });
@@ -698,20 +745,25 @@ describe("touch sizes", () => {
     const shut = screen.getByRole("button", { name: "Unfold Done" });
     expectFieldHeight(open);
     // Folded, the strip places the hit area, which covers it, as the button's ::before does.
-    expect(classesOf(shut)).toContain("touch:hit-area");
+    expectButtonHitArea(shut);
     const strip = shut.closest("[data-slot=board-column]") as Element;
     expect(classesOf(strip)).toContain("data-folded:w-10");
     const touch = /--spacing-touch:\s*(\d+)px/.exec(THEME)?.[1];
     expect(Number(touch)).toBeLessThanOrEqual(40);
     // Nothing hides either button where the pointer cannot hover: only can-hover: does, and a
     // drag under way.
-    for (const button of [open, shut])
+    for (const button of [open, shut]) {
       for (const c of classesOf(button).filter((c) =>
         /(^|:)(opacity-0|invisible|hidden)$/.test(c),
       ))
         expect(c).toMatch(
           /^(can-hover|\[:where\(\[data-slot=board\]\)\[data-dragging\]_&\]):/,
         );
+      // Nor does a rule of the Button's own CSS.
+      expect(buttonCascaded(button, "opacity", TOUCH)).not.toBe("0");
+      expect(buttonCascaded(button, "visibility", TOUCH)).not.toBe("hidden");
+      expect(buttonCascaded(button, "display", TOUCH)).not.toBe("none");
+    }
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {
@@ -733,13 +785,7 @@ describe("touch sizes", () => {
     // keeps, what that height leaves of the touch spacing.
     for (const name of ["Archive", "More actions"]) {
       const button = screen.getByRole("button", { name });
-      expect(classesOf(button)).toEqual(
-        expect.arrayContaining([
-          "size-control",
-          "mx-(--hit-room)",
-          "touch:[--hit-room:var(--spacing-hit-field)]",
-        ]),
-      );
+      expectIconRoom(button, "control");
       expectFieldHeight(button);
     }
   });
@@ -755,14 +801,25 @@ describe("touch sizes", () => {
     );
     const action = screen.getByRole("button", { name: "Merge" });
     const arrow = screen.getByRole("button", { name: "Merge options" });
-    expect(classesOf(action)).toContain("touch:min-w-touch");
-    expect(classesOf(arrow)).toEqual(
-      expect.arrayContaining([
-        "in-data-[slot=button-group]:mx-0",
-        "in-data-[slot=button-group]:touch:min-w-touch",
-      ]),
+    expect(buttonLengths(action, "min-width", TOUCH)).toEqual(
+      tokenPx("spacing-touch"),
     );
     expectFieldHeight(action);
     expectFieldHeight(arrow);
+    // In the group an icon button is drawn the touch spacing wide, and keeps no room beside it
+    // under any pointer; the outline arrow steps back over the action's edge, so the two edges
+    // draw as one.
+    expect(buttonLengths(arrow, "min-width", TOUCH)).toEqual(
+      tokenPx("spacing-touch"),
+    );
+    for (const [side, length] of [
+      ["margin-right", 0],
+      ["margin-left", -1],
+    ] as const)
+      for (const touch of [false, true])
+        expect(
+          buttonLengths(arrow, side, { touch }),
+          `${side}${touch ? " on touch" : ""}`,
+        ).toEqual([length, length]);
   });
 });

@@ -71,7 +71,7 @@ const FRAME_BAR: Record<FrameBarSide, string> = {
 // commands rest in the foreground, so the frame lends them no intent; a
 // primary or secondary key, or one with an intent of its own, keeps its look.
 const INTENT_BAR =
-  "border-intent-edge bg-intent-tint text-intent-ink [--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))] [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] [&_[data-slot=toolbar-item-text]]:[--foreground:currentColor] [&_:is(button,a):is([data-variant=ghost],[data-variant=outline]):not([data-intent])]:text-foreground";
+  "border-intent-edge bg-intent-tint text-intent-ink [--frame-band:color-mix(in_oklab,var(--intent)_var(--share-tint),var(--card))] [--muted-foreground:oklch(from_color-mix(in_oklab,var(--intent),var(--foreground)_35%)_clamp(var(--tint-ink-least),l,var(--tint-ink-most))_c_h)] [&_[data-slot=toolbar-item-text]]:[--foreground:currentColor] [&_:is(button,a):is(.orz-button--variant-ghost,.orz-button--variant-outline):not(.orz-button--intent-success,.orz-button--intent-warning,.orz-button--intent-danger)]:text-foreground";
 
 /**
  * A box set in the flow of a surface (a card, a pane, a sheet) rather than

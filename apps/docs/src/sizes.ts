@@ -1,15 +1,14 @@
 // The numbers the guideline pages quote for @orz/ui's components, and how those move, read off the
 // classes that draw them as a page renders, so a page cannot keep a size, a duration or a motion
 // the component has dropped.
-// The classes come from `buttonVariants` or, for every part no export hands over, from @orz/ui's
-// source through `virtual:orz-ui-source`, which fails the build when it cannot find one. The
+// The classes come from @orz/ui's source through `virtual:orz-ui-source`, which fails the build
+// when it cannot find one: a part's class string, or for `Button` the classes its stylesheets
+// write. The
 // readers here know the few utilities those classes use; a shape they do not know throws. A
 // class that names a style token (`h-control`) reads the token's value in theme.css.
 
 import source from "virtual:orz-ui-source";
-import { buttonVariants } from "@orz/ui/components/button";
-
-type ButtonSize = NonNullable<Parameters<typeof buttonVariants>[0]>["size"];
+import type { ButtonSize } from "@orz/ui/components/button";
 
 /**
  * Lengths from the stylesheets that no class carries: `radius` in rem, `headerSettle` in ms,
@@ -347,8 +346,12 @@ export function entrance(parts: string | string[], from?: string): string {
 /** The options for a coarse pointer's sizes. */
 export const coarse: Options = { pointer: "coarse" };
 
-/** `Button`'s classes at a size. */
-export const button = (size?: ButtonSize) => buttonVariants({ size });
+/** The classes that draw a default `Button` at a size. */
+export function button(size: ButtonSize = "default"): string {
+  const found = source.button[size];
+  if (found === undefined) throw new Error(`no Button size ${size}`);
+  return found;
+}
 
 /** The one value a sentence gives for several things; throws when they part. */
 export function same<T>(first: T, ...rest: T[]): T {

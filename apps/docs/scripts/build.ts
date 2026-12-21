@@ -203,7 +203,9 @@ async function build({ base, outDir, storybook, packageDir }: BuildOptions) {
   // GitHub Pages answers every unknown path with the root's 404.html.
   const missing = await entry.render(`${base}404/`);
   writeFileSync(join(out, "404.html"), fillTemplate(template, missing));
-  rmSync(join(out, ".vite"), { recursive: true });
+  // The manifest served the prerender; the orz plugin's class map, which names each short
+  // class name a page carries, stays with the build.
+  rmSync(manifestFile);
   rmSync(ssrDir, { recursive: true, force: true });
 
   // Before Storybook lands in out/, so its pages are not indexed.

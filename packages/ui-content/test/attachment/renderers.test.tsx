@@ -1,3 +1,4 @@
+import { readPart } from "@orz/ui/names";
 import {
   act,
   fireEvent,
@@ -180,8 +181,8 @@ describe("attachmentCard", () => {
     expect(screen.queryByLabelText("Open in the viewer")).toBeNull();
     // A button as the viewer's own ask is.
     const preview = screen.getByRole("button", { name: "Preview anyway" });
-    expect(preview.dataset.variant).toBe("outline");
-    expect(preview.dataset.size).toBe("sm");
+    expect(readPart(preview, "button")?.variant).toBe("outline");
+    expect(readPart(preview, "button")?.size).toBe("sm");
     fireEvent.click(preview);
     expect(screen.getByTestId("stub").textContent).toBe("stub:big.txt");
   });

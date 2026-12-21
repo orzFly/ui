@@ -435,7 +435,13 @@ function SegmentedControl({
                       aria-label={name ? `${name}: ${currentText}` : undefined}
                     >
                       {current?.label}
-                      <ChevronDownIcon className="text-muted-foreground" />
+                      {/* In an intent its icons take the colour (Button's CSS), the arrow among
+                          them; a class here would come after that. */}
+                      <ChevronDownIcon
+                        className={
+                          current?.intent ? undefined : "text-muted-foreground"
+                        }
+                      />
                     </Button>
                   </CommandTooltip>
                 </DropdownMenuTrigger>

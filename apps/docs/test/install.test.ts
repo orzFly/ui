@@ -40,6 +40,7 @@ describe("install", () => {
         packages: ["overlayscrollbars"],
         for: ["@orz/ui/hooks/use-overlay-scrollbars"],
       },
+      { packages: ["vite"], for: ["@orz/ui/vite"] },
     ]);
   });
 

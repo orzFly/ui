@@ -1,3 +1,4 @@
+import { readPart } from "@orz/ui/names";
 import { render, screen } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { CodeBlock } from "../src/code-block.tsx";
@@ -13,7 +14,7 @@ it("leaves Copy's icon for its button to size", async () => {
   render(<CodeBlock filename="a.ts" contents="const a = 1;" />);
   await screen.findByTestId("code-view");
   const button = screen.getByRole("button", { name: "Copy" });
-  expect(button.dataset.size).toBe("icon-sm");
+  expect(readPart(button, "button")?.size).toBe("icon-sm");
   expect(button.querySelector("svg")?.getAttribute("class")).not.toMatch(
     /size-/,
   );

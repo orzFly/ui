@@ -39,6 +39,7 @@ import {
 } from "../src/components/board.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { tagInk } from "../src/lib/tag-color.ts";
+import { buttonCascaded } from "./button-css.ts";
 import {
   closeWindows,
   openWindow,
@@ -3274,7 +3275,9 @@ describe("Board folded columns (UI-486)", () => {
         "touch:contain-none",
       ]),
     );
-    expect(button.className.split(/\s+/)).not.toContain("relative");
+    // A Button is relative from its own CSS, which the caller's static wins over.
+    for (const touch of [false, true])
+      expect(buttonCascaded(button, "position", { touch })).toBe("static");
   });
 
   it("draws none of a folded column's cards, nor what it shows empty or at its foot", () => {

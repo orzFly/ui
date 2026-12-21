@@ -1,6 +1,20 @@
 import { act } from "@testing-library/react";
 import { vi } from "vitest";
+import { readPart } from "../src/names/index.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
+
+/** An element's size: a Button's from its classes, anything else's from its `data-size`. */
+const sizeOf = (el: Element) =>
+  readPart(el, "button")?.size ?? (el as HTMLElement).dataset?.size;
+
+/** The size of the nearest element around `el`, itself included, that has one. */
+function closestSize(el: Element) {
+  for (let at: Element | null = el; at; at = at.parentElement) {
+    const size = sizeOf(at);
+    if (size !== undefined) return size;
+  }
+  return undefined;
+}
 
 /**
  * happy-dom lays nothing out, so a toolbar would read every width as 0 and
@@ -27,7 +41,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   /** A text button's size: one that sets `column-gap`, not an icon button or the bar. */
   const textButton = (el: Element) => {
     const html = el as HTMLElement;
-    const size = html.dataset?.size;
+    const size = sizeOf(el);
     return (
       size !== undefined &&
       !size.startsWith("icon") &&
@@ -36,7 +50,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
   };
   const letter = (label: Element) => {
     if (classes(label).includes("text-ui-sm")) return 6;
-    const size = label.closest("[data-size]")?.getAttribute("data-size");
+    const size = closestSize(label);
     return size === "xs" || size === "sm" ? 6 : 7;
   };
   const width = (el: Element): number => {
@@ -51,7 +65,7 @@ export function stubToolbarLayout(initial: number, row = "toolbar-row") {
     if (slot === "toolbar-spacer") return 0;
     if (slot === "toolbar-overflow-count")
       return Math.max(16, (el.textContent?.length ?? 0) * 7 + 8);
-    const size = html.dataset?.size;
+    const size = sizeOf(el);
     if (size?.startsWith("icon")) {
       const icon = size === "icon-sm" ? 24 : 28;
       const count = [...el.children].find(

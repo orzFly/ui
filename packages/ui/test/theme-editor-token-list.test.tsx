@@ -14,6 +14,7 @@ import {
   useThemeDraft,
 } from "../src/components/theme-editor/draft.ts";
 import { TokenList } from "../src/components/theme-editor/token-list.tsx";
+import { readPart } from "../src/names/index.ts";
 
 const PRIMARY = "oklch(0.6 0.18 40)";
 
@@ -256,7 +257,7 @@ describe("TokenList rows", () => {
     render(<Harness initial={based} />);
     const reset = screen.getByRole("button", { name: "Reset primary" });
     // A Button, so it takes the xs control size and a touch hit area.
-    expect(reset.dataset.size).toBe("icon-xs");
+    expect(readPart(reset, "button")?.size).toBe("icon-xs");
     fireEvent.click(reset);
     expect(latest.light).toEqual({ base: { theme: "solarized" } });
     expect(screen.queryByRole("button", { name: "Reset primary" })).toBeNull();

@@ -1,5 +1,6 @@
 import { Toolbar } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { readPart } from "@orz/ui/names";
 import {
   ContentTitleBarControls,
   ContentTitleBarCopy,
@@ -299,7 +300,10 @@ describe("in a bar of the caller's", () => {
       within(bar()).getByRole("searchbox", { name: "Search log" }),
     ).toBeTruthy();
     expect(
-      within(bar()).getByRole("button", { name: "Wrap lines" }).dataset.size,
+      readPart(
+        within(bar()).getByRole("button", { name: "Wrap lines" }),
+        "button",
+      )?.size,
     ).toBe("icon-sm");
     fireEvent.click(within(bar()).getByRole("button", { name: "Copy" }));
     expect(writeClipboard).toHaveBeenCalledWith(PLAIN.join("\n"));
@@ -448,9 +452,8 @@ describe("search", () => {
     expect(classes).toContain("h-control-xs");
     expect(classes).toContain("touch:h-field-touch");
     expect(
-      screen
-        .getByRole("button", { name: "Wrap lines" })
-        .getAttribute("data-size"),
+      readPart(screen.getByRole("button", { name: "Wrap lines" }), "button")
+        ?.size,
     ).toBe("icon-xs");
     const inside = row?.querySelectorAll("button") ?? [];
     expect(inside.length).toBe(5);
@@ -481,7 +484,7 @@ describe("search", () => {
     const row = container.querySelector("[data-slot=ansi-search]");
     expect(row?.className.split(/\s+/)).toContain("h-control-sm");
     for (const button of row?.querySelectorAll("button") ?? []) {
-      expect(button.getAttribute("data-size")).toBe("icon-xs");
+      expect(readPart(button, "button")?.size).toBe("icon-xs");
       expect(button.className).not.toContain("--spacing-control-xs)-2px");
     }
   });

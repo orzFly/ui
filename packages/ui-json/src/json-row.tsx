@@ -320,7 +320,11 @@ const MenuButton = memo(function MenuButton({
         else return;
         event.preventDefault();
       }}
-      className={cn(ABOVE, "text-muted-foreground", className)}
+      className={cn(
+        ABOVE,
+        "text-muted-foreground hover:text-foreground aria-expanded:text-foreground",
+        className,
+      )}
     >
       <MoreHorizontalIcon />
       {open && (
@@ -337,7 +341,7 @@ const MenuButton = memo(function MenuButton({
 });
 
 const SELECTION_BUTTON = cn(
-  "pointer-events-auto mx-0 mr-0.5 bg-accent touch:mr-hit-field",
+  "pointer-events-auto mx-0 mr-0.5 bg-accent hover:bg-key active:bg-key-held aria-expanded:bg-key-held touch:mr-hit-field",
   HELD,
   ON_LAST_LINE,
 );
@@ -836,7 +840,7 @@ function JsonRowViewImpl({
         className={cn(
           SLOT,
           HELD,
-          "bg-background invisible [@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:visible can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible",
+          "bg-background hover:bg-key active:bg-key-held aria-expanded:bg-key-held invisible [@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:visible can-hover:[@media(hover:hover)]:[:where([data-slot=json-row]):hover_&]:bg-[color-mix(in_oklab,var(--muted)_70%,var(--background))] aria-expanded:visible touch:visible",
           wrap ? cn("self-end", ON_LAST_LINE) : "self-center",
           showMenu && "visible",
         )}

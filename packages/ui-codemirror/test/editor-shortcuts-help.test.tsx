@@ -3,6 +3,7 @@ import {
   ToolbarButton,
   ToolbarItem,
 } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import {
   act,
   cleanup,
@@ -213,14 +214,14 @@ describe("EditorShortcutsHelp in a Toolbar", () => {
       render(<Bar size={size} />);
       await settle();
       const pin = screen.getByRole("button", { name: "Pin" });
-      expect(pin.dataset.size).toBe(icon);
-      expect(help().dataset.size).toBe(icon);
+      expect(readPart(pin, "button")?.size).toBe(icon);
+      expect(readPart(help(), "button")?.size).toBe(icon);
     },
   );
 
   it("keeps its own small size outside a toolbar", () => {
     render(<EditorShortcutsHelp />);
-    expect(help().dataset.size).toBe("icon-sm");
+    expect(readPart(help(), "button")?.size).toBe("icon-sm");
     expect(help().tabIndex).toBe(0);
   });
 

@@ -403,6 +403,12 @@ importers:
       culori:
         specifier: ^4.0.2
         version: 4.0.2
+      postcss:
+        specifier: ^8.5.31
+        version: 8.5.31
+      postcss-selector-parser:
+        specifier: ^7.1.6
+        version: 7.1.6
       tailwind-merge:
         specifier: ^3.7.0
         version: 3.7.0
@@ -413,6 +419,9 @@ importers:
       '@fontsource-variable/noto-sans':
         specifier: ^5.3.0
         version: 5.3.0
+      '@tailwindcss/node':
+        specifier: ^4.3.3
+        version: 4.3.3
       '@testing-library/react':
         specifier: ^16.3.2
         version: 16.3.3(@testing-library/dom@10.4.2)(@types/react-dom@19.3.0(@types/react@19.3.0))(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)

@@ -1,109 +1,25 @@
 import { expect } from "vitest";
+import { buttonDeclaration, buttonOf, buttonPx, px } from "./button-css.ts";
+import { matches as cascadeMatches } from "./cascade.ts";
+import { compareWeights, type Weight, weigh } from "./specificity.ts";
 
-const ICON_SIZE = "[&_svg:not([class*='size-'])]:size-";
+/** A length as the `size-*` class that draws it, on Tailwind's 4px spacing. */
+const sizeClass = (length: number) => `size-${length / 4}`;
 
-/** The size class a button gives an icon that sets none of its own. */
+/** The size a button gives an icon that sets none of its own, as a `size-*` class. */
 export const iconSize = (button: HTMLElement) => {
-  const sizes = button.className
-    .split(/\s+/)
-    .filter((each) => each.startsWith(ICON_SIZE));
-  expect(sizes).toHaveLength(1);
-  return sizes[0];
+  // A Button sizes the icons it holds from its CSS, so the icon has to be there to be sized.
+  const probe = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  button.append(probe);
+  try {
+    const width = buttonPx(probe, "width");
+    expect(width, "nothing sizes an icon in the button").toBeDefined();
+    expect(buttonPx(probe, "height")).toBe(width);
+    return sizeClass(width ?? 0);
+  } finally {
+    probe.remove();
+  }
 };
-
-type Weight = [number, number, number];
-
-const compare = (a: Weight, b: Weight) =>
-  a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
-
-/** The arguments of a functional pseudo-class, split at their top-level commas. */
-function argumentsOf(text: string): string[] {
-  const parts: string[] = [];
-  let depth = 0;
-  let start = 0;
-  for (let i = 0; i < text.length; i++) {
-    const c = text[i];
-    if (c === "(" || c === "[") depth++;
-    else if (c === ")" || c === "]") depth--;
-    else if (c === "," && depth === 0) {
-      parts.push(text.slice(start, i));
-      start = i + 1;
-    }
-  }
-  parts.push(text.slice(start));
-  return parts;
-}
-
-/**
- * A selector's specificity, for the selectors Tailwind writes for an arbitrary
- * variant: `:where()` weighs nothing, and `:is()`, `:not()` and `:has()` weigh
- * their heaviest argument.
- */
-export function weigh(selector: string): Weight {
-  const weight: Weight = [0, 0, 0];
-  let i = 0;
-  // A class Tailwind writes for a variant escapes its `:`, `/` and brackets: part of the name.
-  const ident = () => {
-    const name = /^(?:[\w-]|\\.)*/.exec(selector.slice(i))?.[0] ?? "";
-    i += name.length;
-    return name;
-  };
-  /** What lies between the bracket at `i` and its match; `i` ends past it. */
-  const enclosed = () => {
-    const open = selector[i];
-    const close = open === "(" ? ")" : "]";
-    const start = i;
-    let depth = 0;
-    for (; i < selector.length; i++) {
-      const c = selector[i];
-      if (c === "'" || c === '"') i = selector.indexOf(c, i + 1);
-      else if (c === open) depth++;
-      else if (c === close && --depth === 0) {
-        i++;
-        return selector.slice(start + 1, i - 1);
-      }
-    }
-    throw new Error(`unclosed ${open} in ${selector}`);
-  };
-  while (i < selector.length) {
-    const c = selector[i];
-    if (c === "#") {
-      i++;
-      ident();
-      weight[0]++;
-    } else if (c === ".") {
-      i++;
-      ident();
-      weight[1]++;
-    } else if (c === "[") {
-      enclosed();
-      weight[1]++;
-    } else if (selector.startsWith("::", i)) {
-      i += 2;
-      ident();
-      weight[2]++;
-    } else if (c === ":") {
-      i++;
-      const name = ident();
-      const inside = selector[i] === "(" ? enclosed() : undefined;
-      if (name === "where") continue;
-      if (inside !== undefined && ["is", "not", "has"].includes(name)) {
-        const heaviest = argumentsOf(inside)
-          .map(weigh)
-          .sort((a, b) => compare(b, a))[0];
-        for (const k of [0, 1, 2] as const) weight[k] += heaviest[k];
-      } else {
-        weight[1]++;
-      }
-    } else if (/[\w-]/.test(c)) {
-      ident();
-      weight[2]++;
-    } else {
-      i++;
-    }
-  }
-  return weight;
-}
 
 const PROBE = "data-icon-size-probe";
 
@@ -113,23 +29,29 @@ const OWN = /^(size-[\d.]+)(!?)$/;
 /** A class that sizes the icons an element holds: one arbitrary variant, then a size. */
 const HOLDER = /^\[(&.*)\]:(size-[\d.]+)(!?)$/;
 
+/** The rule's layer: a Button's CSS (0) sits in orz's layers, below every utility class (1). */
 interface Rule {
   important: boolean;
+  layer: number;
   weight: Weight;
   size: string;
   from: string;
 }
 
-/** Which of two rules the cascade puts first: important, then heavier. */
+/** Which of two rules the cascade puts first: important, then layer, then heavier. */
 const rank = (a: Rule, b: Rule) =>
-  Number(b.important) - Number(a.important) || compare(b.weight, a.weight);
+  Number(b.important) - Number(a.important) ||
+  // CSS reverses the layers for important declarations.
+  (a.important ? a.layer - b.layer : b.layer - a.layer) ||
+  compareWeights(b.weight, a.weight);
 
 /**
  * The size an icon draws at, as the cascade picks it: from the icon's own
- * `size-*` and every `[&…]:size-*` of the elements around it that matches it,
- * an important one first, then the heaviest. Two of one rank and different
- * sizes are left to the stylesheet's order, which nothing here should rely
- * on: that throws. Takes the icon, or an element holding it.
+ * `size-*`, every `[&…]:size-*` of the elements around it that matches it,
+ * and the CSS of a Button it is in, an important one first, then a utility
+ * class over a Button's rule, then the heaviest. Two of one rank and
+ * different sizes are left to the stylesheet's order, which nothing here
+ * should rely on: that throws. Takes the icon, or an element holding it.
  */
 export function drawnIconSize(element: Element): string {
   const icon =
@@ -145,6 +67,7 @@ export function drawnIconSize(element: Element): string {
     if (found)
       rules.push({
         important: found[2] === "!",
+        layer: 1,
         weight: [0, 1, 0],
         size: found[1],
         from: token,
@@ -156,15 +79,36 @@ export function drawnIconSize(element: Element): string {
       if (!found) continue;
       const selector = found[1].replaceAll("_", " ");
       el.setAttribute(PROBE, "");
-      const matches = icon.matches(selector.replaceAll("&", `[${PROBE}]`));
+      // Through cascade.ts: happy-dom reads `:not(.orz-button *)`, a row's way of leaving a
+      // Button's icons alone, without its descendant combinator.
+      const matches = cascadeMatches(
+        icon,
+        selector.replaceAll("&", `[${PROBE}]`),
+      );
       el.removeAttribute(PROBE);
       if (matches)
         rules.push({
           important: found[3] === "!",
+          layer: 1,
           weight: weigh(selector.replaceAll("&", ".holder")),
           size: found[2],
           from: token,
         });
+    }
+  }
+  if (buttonOf(icon)) {
+    // The caller's classes are read above, with the rows' and the icon's own.
+    const width = buttonDeclaration(icon, "width", { utilities: false });
+    const height = buttonDeclaration(icon, "height", { utilities: false });
+    if (width) {
+      expect(height?.value, width.selector).toBe(width.value);
+      rules.push({
+        important: width.important,
+        layer: 0,
+        weight: width.weight,
+        size: sizeClass(px(width.value)),
+        from: width.selector,
+      });
     }
   }
   rules.sort(rank);

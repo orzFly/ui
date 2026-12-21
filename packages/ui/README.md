@@ -12,6 +12,8 @@ pnpm add @orz/ui @orz/query @orz/themes lucide-react radix-ui react react-dom so
 pnpm add @fontsource-variable/noto-sans
 # only for @orz/ui/hooks/use-overlay-scrollbars:
 pnpm add overlayscrollbars
+# only for @orz/ui/vite:
+pnpm add vite
 ```
 <!-- /generated -->
 
@@ -78,6 +80,41 @@ after `styles.css`: `@import "overlayscrollbars/overlayscrollbars.css";`. Its ba
 class of its own in `scrollbars.theme` (`"os-theme-orz wide"`), then sets its `--os-*` sizes on
 `.os-scrollbar.wide`, below `styles.css`. `.wide` alone loses to the theme, which is written with
 two classes so that the library's `.os-scrollbar` cannot reset it.
+
+### Parts, layers and the Vite plugin
+
+The components draw their parts against a contract, `@orz/ui/contract.json`: the parts, the
+class each carries and one for each value of its variant, size and intent, their short names,
+and the tokens a skin may read. A component there imports its own stylesheets, its look and its
+base, which stays when the look is off (its sizes, and on touch its hit area and the room beside
+it), so a bundle carries the look of the components it uses. Its element carries the part's
+class and its values' classes, `orz-button orz-button--variant-ghost orz-button--size-sm`, then
+the caller's `className`. The look is drawn in cascade layers that come before the app's
+utilities, so a class the caller gives wins over it in every state.
+
+```ts
+// vite.config.ts
+import { orz } from "@orz/ui/vite";
+
+export default defineConfig({ plugins: [orz(), tailwindcss()] });
+```
+
+`orz()` writes the page's layer order first in `<head>` (`layers` sets another, `false` none),
+turns a part's look off (`unstyled: ["button"]`, or `true` for every part) by resolving the
+component's import of it to an empty module, and in `vite build` gives every class a short name,
+the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
+in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
+script takes a name from `@orz/ui/names`. It fails on a stylesheet that names an `orz-` class the
+contract does not hold, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
+a short name for a class of its own. Where Vite does not write the page's HTML, or without Vite,
+`layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
+library's own layers in their order.
+
+`orzui skin lint [--contract <path>] <file.css>…`, the package's command, checks a skin the same
+way and also each `var()` it reads without a fallback, against `contract.json`; it exits non-zero
+on a problem. `@orz/ui/css/<name>` are the compiled files: each part's `<part>.css` and
+`<part>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
+every part's base and look for a page that loads them itself.
 
 ## Theme
 
@@ -737,10 +774,14 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/components/<name>` | `avatar`, `badge`, `banner`, `board`, `breadcrumb`, `button`, `card`, `checkbox`, `color-picker`, `confirm-dialog`, `copy-button`, `description-list`, `dialog`, `dropdown-menu`, `empty-state`, `field`, `file-drop`, `file-tree`, `filter-menu`, `frame`, `group-heading`, `highlighted-input`, `hover-card`, `info-popover`, `inline-code`, `input`, `kbd`, `label`, `link-card`, `link-chip`, `list`, `load-failure`, `load-more`, `masthead`, `media-controls`, `meter`, `modal-page`, `nav-list`, `number-input`, `pane`, `password-input`, `popover`, `preview-card`, `query-box`, `query-highlight`, `radio-group`, `reorder`, `save-bar`, `search-input`, `segmented-control`, `select`, `selection-action`, `selection-bar`, `separator`, `sheet`, `skeleton`, `slider`, `sonner`, `split-button`, `sticky-title`, `switch`, `tab-nav`, `table`, `tabs`, `text-link`, `textarea`, `theme-editor`, `theme-menu`, `timestamp`, `toggle`, `toolbar`, `tooltip`, `tree`, `unsaved-changes-dialog`, `window` |
 | `@orz/ui/hooks/<name>` | `scroll-insets`, `use-cloned-edge-room`, `use-element-height`, `use-media-query`, `use-overlay-scrollbars`, `use-paged-append`, `use-pointer-hold`, `use-query-completion`, `use-query-history`, `use-selection`, `use-slash-shortcut`, `use-sweep-select`, `viewport-chrome` |
 | `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `portal-container`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils`, `wrap-hang` |
+| `@orz/ui/names` | `cls`, `sel`, `partClass`, `readPart`: the class names the components carry, as the build spells them (readable, or short in a hashed build) |
+| `@orz/ui/vite` | `orz`, `layerStatement`, `OrzOptions`: the Vite plugin that orders the layers, turns a part's look off and gives the classes short names in a build |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
+| `@orz/ui/css/<name>` | `all.css`, `button.base.css`, `button.css`, `layers.css`, `properties.css` |
+| `@orz/ui/contract.json` | the parts, their classes and short names, and the tokens a skin may read |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc
 shows the TanStack Router wiring. Register the work that can be lost with `useDirtySource()` from

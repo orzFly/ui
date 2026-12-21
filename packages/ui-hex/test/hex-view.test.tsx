@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Toaster } from "@orz/ui/components/sonner";
+import { readPart } from "@orz/ui/names";
 import {
   act,
   fireEvent,
@@ -12,6 +13,7 @@ import {
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buttonCascaded, buttonPx, px } from "../../ui/test/button-css.ts";
 
 import type { HexEncoding } from "../src/encodings.ts";
 import { HEX_BYTES_TYPE } from "../src/hex-paste.ts";
@@ -1060,11 +1062,20 @@ describe("HexView encodings", () => {
     const trigger = root.querySelector(".orz-hex-encoding") as HTMLElement;
     // A ghost button as tall as the dense row; a touch pointer gets the
     // touch spacing to hit.
-    expect(trigger.dataset.variant).toBe("ghost");
-    expect(trigger.dataset.size).toBe("xs");
-    expect(trigger.className.split(" ")).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area"]),
-    );
+    expect(readPart(trigger, "button")?.variant).toBe("ghost");
+    expect(readPart(trigger, "button")?.size).toBe("xs");
+    // Placed for its hit area, which on touch is its layout contained and a
+    // ::after of at least the touch spacing each way.
+    for (const touch of [false, true])
+      expect(buttonCascaded(trigger, "position", { touch })).toBe("relative");
+    expect(buttonCascaded(trigger, "contain", { touch: true })).toBe("layout");
+    expect(
+      buttonCascaded(trigger, "content", { touch: true, after: true }),
+    ).toBe('""');
+    for (const side of ["min-width", "min-height"])
+      expect(buttonPx(trigger, side, { touch: true, after: true }), side).toBe(
+        px("var(--spacing-touch)"),
+      );
     const setData = vi.fn();
     fireEvent.copy(trigger, { clipboardData: { setData } });
     expect(setData).not.toHaveBeenCalled();

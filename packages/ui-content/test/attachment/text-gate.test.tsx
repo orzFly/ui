@@ -1,3 +1,4 @@
+import { readPart } from "@orz/ui/names";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -65,8 +66,8 @@ describe("ContentTextGate", () => {
     // A line of the card's body, not a pane.
     expect(container.querySelector("svg")).toBeNull();
     const preview = screen.getByRole("button", { name: "Preview anyway" });
-    expect(preview.dataset.variant).toBe("outline");
-    expect(preview.dataset.size).toBe("sm");
+    expect(readPart(preview, "button")?.variant).toBe("outline");
+    expect(readPart(preview, "button")?.size).toBe("sm");
     fireEvent.click(preview);
     expect(text()).not.toBeNull();
   });

@@ -11,6 +11,7 @@ import {
   ToolbarCount,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -153,10 +154,10 @@ describe("ToolbarCount", () => {
     ).toBe("true");
     expect(muted.querySelector("[data-slot=toolbar-count]")).not.toBeNull();
     // A text size around the icon and the number, not an icon button's square.
-    expect(muted.dataset.size).toBe("default");
-    expect(screen.getByRole("button", { name: "Reply" }).dataset.size).toBe(
-      "icon",
-    );
+    expect(readPart(muted, "button")?.size).toBe("default");
+    expect(
+      readPart(screen.getByRole("button", { name: "Reply" }), "button")?.size,
+    ).toBe("icon");
     act(() => muted.focus());
     await settle();
     expect(

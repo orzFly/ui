@@ -13,6 +13,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { box, needs, token } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -138,7 +139,9 @@ describe("SegmentedControl's size", () => {
       expect(track().hasAttribute("data-collapsed")).toBe(true);
       const dropdown = screen.getByRole("button", { name: "State: Open" });
       const command = screen.getByRole("button", { name: "New" });
-      expect(dropdown.dataset.size).toBe(command.dataset.size);
+      const commandSize = readPart(command, "button")?.size;
+      expect(commandSize).toBeDefined();
+      expect(readPart(dropdown, "button")?.size).toBe(commandSize);
       const held = document.querySelector(
         "[data-slot=segmented-control-items]",
       );

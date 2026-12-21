@@ -1,6 +1,8 @@
 import { ToolbarButton } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
 import { DocumentCard } from "../../src/attachment/index.ts";
 import {
   type ContentSource,
@@ -11,6 +13,11 @@ import {
   useContentTitleBar,
   useContentView,
 } from "../../src/index.ts";
+
+// A Button draws from its CSS: what a coarse pointer gets is read from its cascade
+// (button-css.ts), the ::after its hit area.
+const TOUCH = { touch: true } as const;
+const AFTER = { touch: true, after: true } as const;
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -112,11 +119,20 @@ describe("DocumentCard", () => {
     expect(expand.tagName).toBe("BUTTON");
     for (const control of [download, expand]) {
       expect(control.dataset.slot).toBe("toolbar-button");
-      expect(control.dataset.size).toBe("icon-xs");
-      // An icon button's hit area and the room it keeps beside it on touch.
-      expect(control.className.split(/\s+/)).toEqual(
-        expect.arrayContaining(["touch:hit-area", "mx-(--hit-room)"]),
-      );
+      expect(readPart(control, "button")?.size).toBe("icon-xs");
+      // An icon button's hit area and the room it keeps beside it on touch:
+      // its layout contained, a ::after of at least the touch spacing each
+      // way, and the room as its margin on either side.
+      expect(buttonCascaded(control, "contain", TOUCH)).toBe("layout");
+      expect(buttonCascaded(control, "content", AFTER)).toBe('""');
+      for (const side of ["min-width", "min-height"])
+        expect(buttonPx(control, side, AFTER), side).toBe(
+          px("var(--spacing-touch)"),
+        );
+      for (const side of ["margin-left", "margin-right"])
+        expect(buttonCascaded(control, side, TOUCH), side).toBe(
+          "var(--hit-room)",
+        );
     }
   });
 

@@ -15,11 +15,13 @@ const toast = vi.hoisted(() => ({
 vi.mock("sonner", () => ({ toast }));
 
 import { Toolbar } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import {
   ContentTitleBarControls,
   ContentTitleBarOutlet,
   useContentTitleBarSlot,
 } from "@orz/ui-content";
+import { buttonCascaded } from "../../ui/test/button-css.ts";
 import { ownRealm } from "../../ui/test/other-window.tsx";
 import { JsonView } from "../src/json-view.tsx";
 import { parseJson } from "../src/parse.ts";
@@ -299,14 +301,26 @@ describe("JsonView menu", () => {
         "touch:before:bg-inherit",
       ]),
     );
-    expect(classes).not.toContain("mx-(--hit-room)");
+    for (const side of ["margin-left", "margin-right"])
+      for (const touch of [false, true]) {
+        expect(
+          buttonCascaded(button, side, { touch, utilities: false }),
+          side,
+        ).toBe("var(--hit-room)");
+        expect(buttonCascaded(button, side, { touch }), side).not.toBe(
+          "var(--hit-room)",
+        );
+      }
     const box = tree().querySelector("[role=treeitem]")?.parentElement;
     expect(box?.className).toContain("touch:[--json-slot:");
     // The toolbar's buttons keep their own room at its start.
     const toolbar = screen.getByRole("toolbar");
     expect(toolbar.className.split(/\s+/)).not.toContain("touch:pl-hit-sm");
     for (const tool of within(toolbar).getAllByRole("button")) {
-      expect(tool.className.split(/\s+/)).toContain("mx-(--hit-room)");
+      for (const side of ["margin-left", "margin-right"])
+        expect(buttonCascaded(tool, side, { touch: true }), side).toBe(
+          "var(--hit-room)",
+        );
     }
   });
 
@@ -549,7 +563,7 @@ describe("JsonView in a bar of the caller's", () => {
     ];
     for (const name of names) {
       const button = within(bar()).getByRole("button", { name });
-      expect(button.dataset.size).toBe("icon-sm");
+      expect(readPart(button, "button")?.size).toBe("icon-sm");
       expect(button.hasAttribute("title")).toBe(false);
     }
     // The search first, Copy last, as the caller placed them.

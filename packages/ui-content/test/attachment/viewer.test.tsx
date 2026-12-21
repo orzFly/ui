@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
 import {
   closeWindows,
   openWindow,
@@ -49,6 +50,11 @@ vi.mock("@orz/ui/lib/clipboard", () => ({ writeClipboard: vi.fn() }));
 beforeEach(() => {
   vi.mocked(writeClipboard).mockReset().mockResolvedValue(true);
 });
+
+// A Button draws from its CSS: what a coarse pointer gets is read from its cascade
+// (button-css.ts), the ::after its hit area.
+const TOUCH = { touch: true } as const;
+const AFTER = { touch: true, after: true } as const;
 
 const RENDERERS = [stubText];
 const HTML = [htmlContent()];
@@ -1131,9 +1137,13 @@ describe("AttachmentViewer footer", () => {
     );
     fireEvent.click(screen.getByText("open"));
     for (const name of ["Open in new tab", "Download"]) {
-      expect(screen.getByRole("link", { name }).className).toContain(
-        "touch:hit-area",
-      );
+      const link = screen.getByRole("link", { name });
+      expect(buttonCascaded(link, "contain", TOUCH), name).toBe("layout");
+      expect(buttonCascaded(link, "content", AFTER), name).toBe('""');
+      for (const side of ["min-width", "min-height"])
+        expect(buttonPx(link, side, AFTER), `${name} ${side}`).toBe(
+          px("var(--spacing-touch)"),
+        );
     }
   });
 });

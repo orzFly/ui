@@ -271,7 +271,7 @@ function TokenListView<N extends string>({
       aria-label={`Reset ${entry.name}`}
       title="Remove the override"
       onClick={() => onReset(entry.name)}
-      className="text-muted-foreground"
+      className="text-muted-foreground hover:text-foreground"
     >
       <RotateCcwIcon />
     </Button>

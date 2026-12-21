@@ -5,6 +5,7 @@ import {
   LoadFailure,
   RefreshFailure,
 } from "../src/components/load-failure.tsx";
+import { buttonCascaded, buttonPx, px } from "./button-css.ts";
 
 describe("LoadFailure", () => {
   it("retries exactly once per click", () => {
@@ -63,9 +64,14 @@ describe("LoadFailure", () => {
     expect(screen.getByRole("status").className.split(/\s+/)).toEqual(
       expect.arrayContaining(["items-baseline", "touch:items-center"]),
     );
-    expect(
-      screen.getByRole("button", { name: "Retry" }).className.split(/\s+/),
-    ).toContain("touch:hit-area");
+    // Its hit area: on touch a ::after of at least the touch spacing each way, and its layout
+    // contained, which leaves it no baseline.
+    const retry = screen.getByRole("button", { name: "Retry" });
+    for (const side of ["min-width", "min-height"])
+      expect(buttonPx(retry, side, { touch: true, after: true }), side).toBe(
+        px("var(--spacing-touch)"),
+      );
+    expect(buttonCascaded(retry, "contain", { touch: true })).toBe("layout");
   });
 });
 

@@ -242,6 +242,153 @@ export function internalClasses(): InternalClasses {
   return out as InternalClasses;
 }
 
+/** A CSS block: its prelude, its own declarations, and the blocks nested in it. */
+interface Block {
+  prelude: string;
+  declarations: [property: string, value: string][];
+  children: Block[];
+}
+
+/** `css` as nested blocks, comments dropped; enough for the part stylesheets of `@orz/ui`. */
+function blocksOf(css: string): Block[] {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  let i = 0;
+  const level = (): Omit<Block, "prelude"> => {
+    const declarations: [string, string][] = [];
+    const children: Block[] = [];
+    let head = "";
+    const declare = () => {
+      const statement = head.trim();
+      head = "";
+      const colon = statement.indexOf(":");
+      if (!statement.startsWith("@") && colon > 0) {
+        declarations.push([
+          statement.slice(0, colon).trim(),
+          statement
+            .slice(colon + 1)
+            .trim()
+            .replace(/\s+/g, " "),
+        ]);
+      }
+    };
+    for (; i < text.length; i++) {
+      const c = text[i];
+      if (c === "(") {
+        // A value's or a selector's parentheses hold commas, colons and semicolons of their own.
+        for (let depth = 0; i < text.length; i++) {
+          head += text[i];
+          if (text[i] === "(") depth++;
+          else if (text[i] === ")" && --depth === 0) break;
+        }
+      } else if (c === ";") declare();
+      else if (c === "{") {
+        const prelude = head.trim().replace(/\s+/g, " ");
+        head = "";
+        i++;
+        children.push({ prelude, ...level() });
+      } else if (c === "}") {
+        declare();
+        return { declarations, children };
+      } else head += c;
+    }
+    return { declarations, children };
+  };
+  return level().children;
+}
+
+const BUTTON_CSS = join(UI, "../css");
+const SIZE = /orz-button--size-([\w-]+)/g;
+const VARIANT = /orz-button--variant-([\w-]+)/g;
+
+/**
+ * The sizes a Button rule applies to: every one for `.orz-button` alone, else those its
+ * selector names; none for one in a group, or one that names looks and leaves out `default`.
+ */
+function sizesOf(selector: string, sizes: readonly string[]): string[] {
+  if (selector.includes("orz-button-group")) return [];
+  const variants = [...selector.matchAll(VARIANT)].map((m) => m[1]);
+  if (variants.length > 0 && !variants.includes("default")) return [];
+  const named = [...selector.matchAll(SIZE)].map((m) => m[1] ?? "");
+  return named.length > 0 ? named : [...sizes];
+}
+
+/** A length declaration of button.base.css as the utility that writes it: `h-control-lg`. */
+function lengthUtility(value: string): string {
+  // The token read, its fallback (theme.css's value or its definition) aside.
+  const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
+  if (token) return token;
+  throw new Error(
+    `packages/ui/src/css/button.base.css: a length of no known shape, ${value}`,
+  );
+}
+
+/**
+ * The classes that draw a default `Button` at each size, for the readers in sizes.ts, which read
+ * Tailwind classes: the `@apply` lists of css/button.css's rules for the button, its `default`
+ * look and the size, then css/button.base.css's declarations as the utility each one is
+ * (`height: var(--spacing-control-lg, …)` is `h-control-lg`, the touch ones under `touch:`).
+ */
+export function buttonClasses(): Record<string, string> {
+  const sizes = [
+    ...new Set(
+      [
+        ...readFileSync(join(BUTTON_CSS, "button.base.css"), "utf8").matchAll(
+          SIZE,
+        ),
+      ].map((m) => m[1] ?? ""),
+    ),
+  ];
+  const out: Record<string, string[]> = Object.fromEntries(
+    sizes.map((s) => [s, []]),
+  );
+  const look = readFileSync(join(BUTTON_CSS, "button.css"), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  for (const [, selector = "", list = ""] of look.matchAll(
+    /^\s*([^{}@/][^{}]*?)\s*\{\s*@apply ([^;]+);/gm,
+  )) {
+    // The button's own rule, its `default` look's and a size's: not another look's, an intent's,
+    // or one drawn in a group.
+    if (!/^\.orz-button(--variant-default|--size-[\w-]+)?$/.test(selector))
+      continue;
+    for (const size of sizesOf(selector, sizes)) out[size]?.push(list);
+  }
+  const base = blocksOf(
+    readFileSync(join(BUTTON_CSS, "button.base.css"), "utf8"),
+  );
+  const visit = (blocks: Block[], selector: string, touch: boolean) => {
+    for (const block of blocks) {
+      if (block.prelude.startsWith("@layer")) {
+        visit(block.children, selector, touch);
+        continue;
+      }
+      if (block.prelude === "&::after") continue;
+      const inTouch = touch || block.prelude === "@variant touch";
+      const at = block.prelude.startsWith("@") ? selector : block.prelude;
+      const props = new Map(block.declarations);
+      const classes: string[] = [];
+      const height = props.get("height");
+      const width = props.get("width");
+      if (height !== undefined) {
+        const token = lengthUtility(height);
+        classes.push(width === undefined ? `h-${token}` : `size-${token}`);
+      }
+      const least = props.get("min-width");
+      if (least !== undefined) classes.push(`min-w-${lengthUtility(least)}`);
+      if (props.get("contain") === "layout") classes.push("hit-area");
+      for (const size of sizesOf(at, sizes)) {
+        out[size]?.push(...classes.map((c) => (inTouch ? `touch:${c}` : c)));
+      }
+      visit(block.children, at, inTouch);
+    }
+  };
+  visit(base, "", false);
+  return Object.fromEntries(
+    Object.entries(out).map(([size, list]) => [size, list.join(" ")]),
+  );
+}
+
 /** Lengths `@orz/ui`'s stylesheets set that no class carries, each the one match of its pattern. */
 const LENGTHS = {
   /** `--radius`, the default palette's corner, in rem. */

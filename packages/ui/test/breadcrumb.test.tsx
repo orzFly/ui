@@ -18,6 +18,9 @@ import {
   ToolbarButton,
   ToolbarItem,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
+import { buttonPx } from "./button-css.ts";
+import { token } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -419,18 +422,32 @@ describe("Breadcrumb", () => {
     await settle();
     const inBar = screen.getByRole("navigation", { name: "In bar" });
     const alone = screen.getByRole("navigation", { name: "Alone" });
-    const classesOf = (root: HTMLElement, slot: string) =>
-      (
-        root.querySelector(`[data-slot=${slot}]`)?.getAttribute("class") ?? ""
-      ).split(/\s+/);
-    expect(classesOf(inBar, "breadcrumb-link")).toContain("h-control-sm");
-    expect(classesOf(inBar, "breadcrumb-menu-trigger")).toContain(
-      "size-control-sm",
-    );
-    expect(classesOf(alone, "breadcrumb-link")).toContain("h-control");
-    expect(classesOf(alone, "breadcrumb-menu-trigger")).toContain(
-      "size-control",
-    );
+    // A Button draws its size from its CSS: its size, and the height the
+    // cascade gives it there.
+    const drawn = (root: HTMLElement, slot: string) => {
+      const el = root.querySelector(`[data-slot=${slot}]`);
+      if (!el) throw new Error(`no ${slot}`);
+      return {
+        size: readPart(el, "button")?.size,
+        height: buttonPx(el, "height"),
+      };
+    };
+    expect(drawn(inBar, "breadcrumb-link")).toEqual({
+      size: "sm",
+      height: token("spacing-control-sm"),
+    });
+    expect(drawn(inBar, "breadcrumb-menu-trigger")).toEqual({
+      size: "icon-sm",
+      height: token("spacing-control-sm"),
+    });
+    expect(drawn(alone, "breadcrumb-link")).toEqual({
+      size: "default",
+      height: token("spacing-control"),
+    });
+    expect(drawn(alone, "breadcrumb-menu-trigger")).toEqual({
+      size: "icon",
+      height: token("spacing-control"),
+    });
   });
 
   it("draws a level without a menu with a plain separator, hidden from a screen reader", async () => {

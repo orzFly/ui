@@ -1,4 +1,6 @@
 // @vitest-environment happy-dom
+
+import { readPart } from "@orz/ui/names";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
@@ -17,12 +19,20 @@ afterEach(() => unmount());
 // A trigger given a button through `asChild` (a sheet's, a menu's) carries the trigger's slot.
 const CONTROLS = "button:not([role=tab]), input, [data-slot=segmented-control]";
 
-/** The control size a part is drawn at, `control-sm` from `h-control-sm` or `size-control-sm`. */
+/**
+ * The control size a part is drawn at, `control-sm` from `h-control-sm` or `size-control-sm`. A
+ * Button draws its size's from its CSS (`sm` and `icon-sm` are `control-sm`), unless a class of
+ * the caller's, which comes after, sets one.
+ */
 function heightOf(el: Element): string {
   const found = el.className
     .split(/\s+/)
     .map((name) => /^(?:h|size)-(control(?:-\w+)?)$/.exec(name)?.[1])
     .filter((size) => size !== undefined);
+  const size = readPart(el, "button")?.size.replace(/^icon-?/, "");
+  if (found.length === 0 && size !== undefined) {
+    return size === "default" || size === "" ? "control" : `control-${size}`;
+  }
   expect(found, el.outerHTML.slice(0, 120)).toHaveLength(1);
   return found[0] ?? "";
 }

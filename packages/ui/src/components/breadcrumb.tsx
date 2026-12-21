@@ -333,7 +333,10 @@ function nameState(level: LevelState) {
   const hidden = level.view === "separator";
   return {
     attrs: { ...slotProps(hidden), "aria-hidden": hidden || undefined },
-    className: cn(level.squeeze && "min-w-0 shrink", hidden && OUT_OF_FLOW),
+    className: cn(
+      level.squeeze && "min-w-0 shrink touch:min-w-touch",
+      hidden && OUT_OF_FLOW,
+    ),
   };
 }
 

@@ -9,6 +9,7 @@ import {
   type ColorPickerProps,
 } from "../src/components/color-picker.tsx";
 import { maxChroma, parseColor } from "../src/lib/color.ts";
+import { buttonCascaded } from "./button-css.ts";
 
 function renderPicker(props: Partial<ColorPickerProps> & { value: string }) {
   const onValueChange = vi.fn();
@@ -938,7 +939,8 @@ describe("ColorPickerPopover", () => {
       name: "Pick colour: #3b82f6",
     });
     expect(trigger.className).toContain("justify-start");
-    expect(trigger.className).not.toContain("justify-center");
+    // The Button's own CSS centres its contents; the caller's class wins.
+    expect(buttonCascaded(trigger, "justify-content")).toBe("flex-start");
   });
 
   it("names the default trigger by its label and the value it shows", () => {

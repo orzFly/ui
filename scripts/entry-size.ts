@@ -114,6 +114,15 @@ export async function measureEntry(
     logLevel: "silent",
     root: dir,
     publicDir: false,
+    plugins: [
+      {
+        // A part's CSS on source is written for Tailwind, which this build has not got, and
+        // only the JavaScript is measured: each stylesheet stands in empty.
+        name: "entry-size:no-css",
+        enforce: "pre",
+        load: (id) => (/\.css(?:$|\?)/.test(id) ? "" : undefined),
+      },
+    ],
     resolve: {
       conditions: ["@orz/source", ...defaultClientConditions],
       dedupe: ["react", "react-dom"],

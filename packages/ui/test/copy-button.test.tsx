@@ -7,6 +7,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { fakeCopyCommand } from "./fake-copy-command.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -40,8 +41,8 @@ describe("CopyButton", () => {
   it("is an icon named Copy, which its tooltip shows", async () => {
     render(<CopyButton text="a" />);
     const button = screen.getByRole("button", { name: "Copy" });
-    expect(button.dataset.size).toBe("icon");
-    expect(button.dataset.variant).toBe("ghost");
+    expect(readPart(button, "button")?.size).toBe("icon");
+    expect(readPart(button, "button")?.variant).toBe("ghost");
     act(() => button.focus());
     expect(
       document.querySelector("[data-slot=tooltip-content]")?.firstChild
@@ -56,23 +57,24 @@ describe("CopyButton", () => {
       </CopyButton>,
     );
     const button = screen.getByRole("button", { name: "Copy token" });
-    expect(button.dataset.size).toBe("sm");
-    expect(button.dataset.variant).toBe("outline");
+    expect(readPart(button, "button")?.size).toBe("sm");
+    expect(readPart(button, "button")?.variant).toBe("outline");
     expect(button.hasAttribute("aria-label")).toBe(false);
     expect(button.hasAttribute("data-state")).toBe(false);
   });
 
   it("draws the icon alone as the square of its size", () => {
     render(<CopyButton text="a" size="xs" aria-label="Copy link" />);
-    expect(screen.getByRole("button", { name: "Copy link" }).dataset.size).toBe(
-      "icon-xs",
-    );
+    expect(
+      readPart(screen.getByRole("button", { name: "Copy link" }), "button")
+        ?.size,
+    ).toBe("icon-xs");
   });
 
   it("is a plain ghost button outside a toolbar, not a toolbar's command", () => {
     render(<CopyButton text="a" />);
     const button = screen.getByRole("button", { name: "Copy" });
-    expect(button.dataset.variant).toBe("ghost");
+    expect(readPart(button, "button")?.variant).toBe("ghost");
     expect(button.dataset.slot).not.toBe("toolbar-button");
   });
 
@@ -228,9 +230,9 @@ describe("CopyButton in a Toolbar", () => {
     );
     await act(async () => {});
     const button = screen.getByRole("button", { name: "Copy token" });
-    expect(button.dataset.size).toBe("default");
+    expect(readPart(button, "button")?.size).toBe("default");
     await layout.resize(40);
-    expect(button.dataset.size).toBe("icon");
+    expect(readPart(button, "button")?.size).toBe("icon");
 
     await layout.resize(10);
     const more = document.querySelector<HTMLElement>(

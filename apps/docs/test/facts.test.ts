@@ -22,6 +22,13 @@ import { MARKDOWN_RENDER_MAX_CHARS } from "@orz/ui-markdown";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import {
+  CONTRACT,
+  NAMES,
+  type OrzClass,
+} from "../../../packages/ui/src/contract.ts";
+import { shortName } from "../../../packages/ui/src/names/hash.ts";
+import { layerStatement } from "../../../packages/ui/src/vite/index.ts";
 import { workspaces } from "../../../scripts/install.ts";
 import { classOf } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
@@ -626,5 +633,56 @@ describe("the home page", () => {
     for (const pkg of Object.values(VIEWERS)) {
       expect(published.has(pkg), pkg).toBe(true);
     }
+  });
+});
+
+describe("the contract", () => {
+  const OWN_LOOK = "apps/docs/src/content/guidelines/foundations/own-look.mdx";
+
+  it.each(["apps/docs/src/content/start.mdx", OWN_LOOK])(
+    "%s writes the layer order the Vite plugin writes",
+    (path) => {
+      const written = [...read(path).matchAll(/^@layer [^;{\n]+;$/gm)].map(
+        ([statement]) => statement,
+      );
+      expect(written.length).toBeGreaterThan(0);
+      for (const statement of written) expect(statement).toBe(layerStatement());
+    },
+  );
+
+  // A class a selector writes (`.orz-buton` among them), and any name that starts as a part's
+  // class does: a part, a modifier, a name a script passes. A condition (`orz-unstyled`) or a
+  // pattern (`orz-<part>`) is neither.
+  const parts = Object.keys(CONTRACT).join("|");
+  const CLASS = new RegExp(
+    `(?<![\\w/-])\\.(orz-[\\w-]+)|(?<![\\w-])(orz-(?:${parts})(?:-[\\w-]*)?)(?![\\w<-])`,
+    "g",
+  );
+
+  it.each([
+    OWN_LOOK,
+    "packages/ui/README.md",
+    "scripts/templates/orz-ui-skill.md",
+  ])("%s names only classes the contract holds", (path) => {
+    const named = new Set(
+      [...read(path).matchAll(CLASS)].map(([, selected, name]) =>
+        String(selected ?? name),
+      ),
+    );
+    expect(named.size).toBeGreaterThan(0);
+    expect(
+      [...named].filter((name) => !NAMES.includes(name as OrzClass)),
+    ).toEqual([]);
+  });
+
+  it("gives the short name a hashed build gives", () => {
+    const pairs = [
+      ...read(OWN_LOOK)
+        .replace(/\s+/g, " ")
+        .matchAll(/`(orz-[\w-]+)` is `(\w+)`/g),
+    ];
+    expect(pairs.length).toBeGreaterThan(0);
+    for (const [, name = "", short] of pairs)
+      expect(shortName(name)).toBe(short);
   });
 });

@@ -1,11 +1,11 @@
 "use client";
 
-import type { VariantProps } from "class-variance-authority";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
 import { cn } from "../lib/utils.ts";
-import { Button, type buttonVariants } from "./button.tsx";
+import { cls } from "../names/index.ts";
+import { Button, type ButtonVariant } from "./button.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -40,7 +40,7 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-type Variant = VariantProps<typeof buttonVariants>["variant"];
+type Variant = ButtonVariant;
 type Size = "xs" | "sm" | "default" | "lg";
 
 const ICON: Record<Size, "icon-xs" | "icon-sm" | "icon" | "icon-lg"> = {
@@ -162,6 +162,7 @@ function SplitButton({
           data-split-button=""
           data-variant={resolvedVariant}
           className={cn(
+            cls("orz-button-group"),
             "group/split relative inline-flex shrink-0 items-stretch",
             overflowed && OUT_OF_FLOW,
             className,

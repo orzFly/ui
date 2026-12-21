@@ -49,10 +49,17 @@ import {
 } from "../src/components/tabs.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { WindowTitleBar } from "../src/components/window.tsx";
+import { cls } from "../src/names/index.ts";
+import { buttonCascaded, buttonPx } from "./button-css.ts";
+import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 
 // What a box that clips its controls leaves them on touch, so a hit area
 // stays whole inside it. The geometry itself needs a browser; this holds the
-// classes that make it.
+// classes that make it, and for a Button, which draws from its CSS, the
+// cascade there (button-css.ts).
+
+const TOUCH = { touch: true } as const;
+const SIDES = ["margin-left", "margin-right"];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 const classesOf = (el: Element) => el.className.split(/\s+/);
@@ -115,20 +122,26 @@ describe("an icon button's room on touch", () => {
           <Button size={size} variant="link" aria-label="Link" />
         </>,
       );
-      const key = classesOf(screen.getByRole("button", { name: "Key" }));
-      expect(key).toEqual(
-        expect.arrayContaining([
-          "mx-(--hit-room)",
-          "touch:size-field-touch",
-          "touch:[--hit-room:var(--spacing-hit-field)]",
-        ]),
+      const key = screen.getByRole("button", { name: "Key" });
+      const link = screen.getByRole("button", { name: "Link" });
+      for (const button of [key, link])
+        for (const side of SIDES)
+          for (const touch of [false, true])
+            expect(buttonCascaded(button, side, { touch }), side).toBe(
+              "var(--hit-room)",
+            );
+      for (const side of ["width", "height"])
+        expect(buttonLengths(key, side, TOUCH), side).toEqual(
+          tokenPx("spacing-field-touch"),
+        );
+      expect(buttonLengths(key, "--hit-room", TOUCH)).toEqual(
+        tokenPx("spacing-hit-field"),
       );
-      expect(key).not.toContain(`touch:[--hit-room:var(--spacing-${token})]`);
-      expect(classesOf(screen.getByRole("button", { name: "Link" }))).toEqual(
-        expect.arrayContaining([
-          "mx-(--hit-room)",
-          `touch:[--hit-room:var(--spacing-${token})]`,
-        ]),
+      expect(buttonLengths(key, "--hit-room", TOUCH)).not.toEqual(
+        tokenPx(`spacing-${token}`),
+      );
+      expect(buttonLengths(link, "--hit-room", TOUCH)).toEqual(
+        tokenPx(`spacing-${token}`),
       );
     },
   );
@@ -137,24 +150,29 @@ describe("an icon button's room on touch", () => {
     render(
       <Button size="icon-sm" aria-label="Clear" className={BUTTON_IN_FIELD} />,
     );
-    const classes = classesOf(screen.getByRole("button"));
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "touch:size-control-xs",
-        "touch:[--hit-room:var(--spacing-hit-xs)]",
-      ]),
+    const button = screen.getByRole("button");
+    for (const side of ["width", "height"]) {
+      expect(buttonLengths(button, side, TOUCH), side).toEqual(
+        tokenPx("spacing-control-xs"),
+      );
+      expect(buttonLengths(button, side, TOUCH), side).not.toEqual(
+        tokenPx("spacing-field-touch"),
+      );
+    }
+    expect(buttonLengths(button, "--hit-room", TOUCH)).toEqual(
+      tokenPx("spacing-hit-xs"),
     );
-    expect(classes).not.toContain("touch:size-field-touch");
-    expect(classes).not.toContain(
-      "touch:[--hit-room:var(--spacing-hit-field)]",
+    expect(buttonLengths(button, "--hit-room", TOUCH)).not.toEqual(
+      tokenPx("spacing-hit-field"),
     );
   });
 
   it("gives a text size no room: it is as wide as its words", () => {
     render(<Button size="xs">Words</Button>);
-    expect(classesOf(screen.getByRole("button"))).not.toContain(
-      "mx-(--hit-room)",
-    );
+    const button = screen.getByRole("button");
+    for (const side of SIDES)
+      for (const touch of [false, true])
+        expect(buttonCascaded(button, side, { touch }), side).toBeUndefined();
   });
 
   it("lets a caller's margin place it: ml-auto keeps its push, mx replaces the room", () => {
@@ -164,40 +182,56 @@ describe("an icon button's room on touch", () => {
         <Button size="icon-xs" className="mx-0.5" aria-label="Own room" />
       </>,
     );
-    expect(classesOf(screen.getByRole("button", { name: "Pushed" }))).toEqual(
-      expect.arrayContaining(["mx-(--hit-room)", "ml-auto"]),
-    );
-    const own = classesOf(screen.getByRole("button", { name: "Own room" }));
-    expect(own).toContain("mx-0.5");
-    expect(own).not.toContain("mx-(--hit-room)");
+    const pushed = screen.getByRole("button", { name: "Pushed" });
+    const own = screen.getByRole("button", { name: "Own room" });
+    for (const touch of [false, true]) {
+      expect(buttonCascaded(pushed, "margin-left", { touch })).toBe("auto");
+      expect(buttonCascaded(pushed, "margin-right", { touch })).toBe(
+        "var(--hit-room)",
+      );
+      for (const side of SIDES) {
+        expect(buttonCascaded(own, side, { touch }), side).not.toBe(
+          "var(--hit-room)",
+        );
+        // mx-0.5
+        expect(buttonPx(own, side, { touch }), side).toBe(2);
+      }
+    }
   });
 
   it("in a button group, joins its neighbours and is drawn the touch spacing wide instead", () => {
     render(
-      <div data-slot="button-group">
+      <div data-slot="button-group" className={cls("orz-button-group")}>
         <Button size="icon-sm" aria-label="Bold" />
       </div>,
     );
-    expect(classesOf(screen.getByRole("button"))).toEqual(
-      expect.arrayContaining([
-        "in-data-[slot=button-group]:mx-0",
-        "in-data-[slot=button-group]:touch:min-w-touch",
-      ]),
+    const button = screen.getByRole("button");
+    for (const side of SIDES)
+      for (const touch of [false, true])
+        expect(buttonLengths(button, side, { touch }), side).toEqual([0, 0]);
+    expect(buttonLengths(button, "min-width", TOUCH)).toEqual(
+      tokenPx("spacing-touch"),
     );
   });
 
   it("leaves InfoPopover's trigger none beside the text it explains, and its room above and below", () => {
     render(<InfoPopover>Why</InfoPopover>);
-    const trigger = classesOf(
-      screen.getByRole("button", { name: "More information" }),
-    );
-    expect(trigger).toContain("mx-0");
-    expect(trigger).not.toContain("mx-(--hit-room)");
+    const trigger = screen.getByRole("button", { name: "More information" });
+    for (const side of SIDES)
+      for (const touch of [false, true]) {
+        expect(buttonCascaded(trigger, side, { touch }), side).not.toBe(
+          "var(--hit-room)",
+        );
+        expect(buttonPx(trigger, side, { touch }), side).toBe(0);
+      }
     // With a pointer it keeps the label's line no taller; on touch, a
     // field's height, it makes it the touch spacing.
-    expect(trigger).toEqual(
-      expect.arrayContaining(["-my-1", "touch:my-hit-field"]),
-    );
+    for (const side of ["margin-top", "margin-bottom"]) {
+      expect(buttonPx(trigger, side), side).toBe(-4);
+      expect(buttonLengths(trigger, side, TOUCH), side).toEqual(
+        tokenPx("spacing-hit-field"),
+      );
+    }
   });
 });
 
@@ -272,13 +306,15 @@ describe("room on touch", () => {
       </Dialog>,
     );
     const close = screen.getByRole("button", { name: "Close" });
-    expect(classesOf(close)).toEqual(
-      expect.arrayContaining([
-        "mx-(--hit-room)",
-        "touch:top-hit-field",
-        "touch:right-0",
-      ]),
+    for (const side of SIDES)
+      for (const touch of [false, true])
+        expect(buttonCascaded(close, side, { touch }), side).toBe(
+          "var(--hit-room)",
+        );
+    expect(buttonLengths(close, "top", TOUCH)).toEqual(
+      tokenPx("spacing-hit-field"),
     );
+    expect(buttonLengths(close, "right", TOUCH)).toEqual([0, 0]);
   });
 
   it("makes a Card's header that holds a target and its footer the touch spacing tall, an icon button's own room at its end", () => {
@@ -468,8 +504,13 @@ describe("room on touch", () => {
     );
     // At the bar's end, past a ToolbarSpacer, rather than pushed there itself.
     const clear = screen.getByRole("button", { name: "Clear selection" });
-    expect(classesOf(clear)).toContain("mx-(--hit-room)");
-    expect(classesOf(clear)).not.toContain("ml-auto");
+    for (const side of SIDES)
+      for (const touch of [false, true]) {
+        expect(buttonCascaded(clear, side, { touch }), side).toBe(
+          "var(--hit-room)",
+        );
+        expect(buttonCascaded(clear, side, { touch }), side).not.toBe("auto");
+      }
     expect(
       clear.closest("[data-slot=toolbar-item]")?.previousElementSibling,
     ).toHaveProperty("dataset.slot", "toolbar-spacer");

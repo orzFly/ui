@@ -1,5 +1,7 @@
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buttonCascaded, buttonPx, px } from "../../ui/test/button-css.ts";
 
 import { createHexDocument, type HexDocument } from "../src/document.ts";
 import {
@@ -168,11 +170,20 @@ describe("HexEditor mode", () => {
     expect(button.textContent).toBe("INS");
     expect(button.getAttribute("aria-label")).toBe("Insert mode, INS");
     expect(button.getAttribute("aria-pressed")).toBe("false");
-    expect(button.dataset.variant).toBe("ghost");
-    expect(button.dataset.size).toBe("xs");
-    expect(button.className.split(" ")).toEqual(
-      expect.arrayContaining(["relative", "touch:hit-area"]),
-    );
+    expect(readPart(button, "button")?.variant).toBe("ghost");
+    expect(readPart(button, "button")?.size).toBe("xs");
+    // Placed for its hit area, which on touch is its layout contained and a
+    // ::after of at least the touch spacing each way.
+    for (const touch of [false, true])
+      expect(buttonCascaded(button, "position", { touch })).toBe("relative");
+    expect(buttonCascaded(button, "contain", { touch: true })).toBe("layout");
+    expect(
+      buttonCascaded(button, "content", { touch: true, after: true }),
+    ).toBe('""');
+    for (const side of ["min-width", "min-height"])
+      expect(buttonPx(button, side, { touch: true, after: true }), side).toBe(
+        px("var(--spacing-touch)"),
+      );
     type("Insert");
     expect(onModeChange).toHaveBeenLastCalledWith("insert");
     expect(root.getAttribute("data-mode")).toBe("insert");

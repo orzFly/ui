@@ -4,7 +4,9 @@ import { beforeAll, describe, expect, it } from "vitest";
 import {
   type CompiledRule,
   compiledCss,
+  compiledParts,
   sourceClasses,
+  statesIn,
   unkeyedStates,
   utilityRules,
 } from "./compiled-selectors.ts";
@@ -135,6 +137,34 @@ describe("restyle on a state's toggle (UI-508)", () => {
         ),
     );
     expect(stale).toEqual([]);
+  });
+
+  // A part whose look is its own CSS (src/css/, `.orz-button`) carries no classes a source could
+  // show, so its compiled rules are read as the build ships them: a state rule's subject is the
+  // part itself, `.orz-button:hover`, never a `*` or a type under it.
+  it("nor does a part's own CSS", () => {
+    const own = [...compiledParts()].flatMap(([file, css]) =>
+      utilityRules(css, { layers: true }).map((rule) => ({ file, rule })),
+    );
+    expect(own.map(({ file }) => file)).toContain("button.css");
+    // It reads the states a part's look turns on.
+    expect(own.some(({ rule }) => statesIn(rule.selector).length > 0)).toBe(
+      true,
+    );
+    const unkeyed = own
+      .filter(({ rule }) => toggled(rule).length > 0)
+      .map(
+        ({ file, rule }) =>
+          `${file}: ${toggled(rule).join(" ")}: ${rule.selector}`,
+      );
+    expect(unkeyed).toEqual([]);
+    const read = (css: string) =>
+      utilityRules(`@layer orz.default { ${css} }`, { layers: true }).some(
+        (rule) => toggled(rule).length > 0,
+      );
+    expect(read(".orz-button:hover { color: red; }")).toBe(false);
+    expect(read(".orz-button:hover * { color: red; }")).toBe(true);
+    expect(read(".orz-button[aria-expanded] svg { color: red; }")).toBe(true);
   });
 
   it("tells the forms that restyle a subtree from those that do not", async () => {

@@ -6,6 +6,12 @@ import {
   SplitButtonAction,
   SplitButtonMenu,
 } from "../src/components/split-button.tsx";
+import { readPart } from "../src/names/index.ts";
+import { buttonCascaded, buttonPx, px } from "./button-css.ts";
+
+// The touch spacing, P.
+const P = px("var(--spacing-touch)");
+const TOUCH = { touch: true } as const;
 
 function Merge({
   disabled,
@@ -64,7 +70,7 @@ describe("SplitButton", () => {
     render(<Merge />);
     const action = screen.getByRole("button", { name: "Merge" });
     const arrow = screen.getByRole("button", { name: "Merge options" });
-    expect(action.dataset.variant).toBe("outline");
+    expect(readPart(action, "button")?.variant).toBe("outline");
     expect(action.className).toContain("rounded-e-none");
     expect(arrow.className).toContain("rounded-s-none");
   });
@@ -103,12 +109,23 @@ describe("SplitButton", () => {
   it("draws each half the touch spacing wide on touch, with no room between them", () => {
     render(<Merge />);
     const arrow = screen.getByRole("button", { name: "Merge options" });
-    const classes = arrow.className.split(/\s+/);
-    // An icon size reserves room beside it, which a button group parts nothing with.
-    expect(classes).toContain("in-data-[slot=button-group]:mx-0");
-    expect(classes).toContain("in-data-[slot=button-group]:touch:min-w-touch");
-    expect(classes).toContain("touch:hit-area");
     const action = screen.getByRole("button", { name: "Merge" });
-    expect(action.className.split(/\s+/)).toContain("touch:min-w-touch");
+    // Its hit area: on touch a ::after of at least P each way, its layout contained.
+    for (const side of ["min-width", "min-height"])
+      expect(buttonPx(arrow, side, { ...TOUCH, after: true }), side).toBe(P);
+    expect(buttonCascaded(arrow, "contain", TOUCH)).toBe("layout");
+    expect(buttonPx(arrow, "min-width", TOUCH)).toBe(P);
+    expect(buttonPx(action, "min-width", TOUCH)).toBe(P);
+    // An icon size reserves room beside it, which a button group parts nothing with; an
+    // outline arrow steps back over the action's edge, so the two edges draw as one.
+    for (const [side, length] of [
+      ["margin-right", 0],
+      ["margin-left", -1],
+    ] as const)
+      for (const touch of [false, true])
+        expect(
+          buttonPx(arrow, side, { touch }),
+          `${side}${touch ? " on touch" : ""}`,
+        ).toBe(length);
   });
 });
