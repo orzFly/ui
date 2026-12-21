@@ -1,0 +1,9 @@
+/* Reads a token nothing declares, and another look's own token, which the build refuses both. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+
+@layer orz.default {
+  .orz-stray {
+    margin: var(--x);
+    padding: var(--y);
+  }
+}

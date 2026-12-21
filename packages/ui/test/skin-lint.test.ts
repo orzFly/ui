@@ -134,6 +134,32 @@ describe("orzui skin lint", () => {
     );
   });
 
+  it("takes a look's own token for a contract token", () => {
+    writeFileSync(
+      join(DIR, "own-tokens.json"),
+      JSON.stringify(contractData(new Map([["button", { "--x": "3px" }]]))),
+    );
+    writeFileSync(
+      join(DIR, "own.css"),
+      ".orz-button { padding: var(--x); margin: var(--y); }\n",
+    );
+    const run = orzui(
+      "skin",
+      "lint",
+      "--contract",
+      "own-tokens.json",
+      "own.css",
+    );
+    expect(run.code).toBe(1);
+    expect(run.out).toBe(
+      "own.css:1:42 var(--y) has no fallback and is neither a contract token nor declared in these files\n",
+    );
+    writeFileSync(join(DIR, "own.css"), ".orz-button { padding: var(--x); }\n");
+    expect(
+      orzui("skin", "lint", "--contract", "own-tokens.json", "own.css"),
+    ).toEqual({ code: 0, out: "", err: "" });
+  });
+
   it("reports a class of the skin's own that a production build would collide with", () => {
     const run = lint({ "short.css": ".XXfZR { color: red }\n" });
     expect(run.code).toBe(1);
