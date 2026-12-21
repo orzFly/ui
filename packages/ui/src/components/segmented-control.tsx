@@ -438,6 +438,7 @@ function SegmentedControl({
                       {/* In an intent its icons take the colour (Button's CSS), the arrow among
                           them; a class here would come after that. */}
                       <ChevronDownIcon
+                        data-slot="segmented-control-chevron"
                         className={
                           current?.intent ? undefined : "text-muted-foreground"
                         }
@@ -464,7 +465,12 @@ function SegmentedControl({
             </DropdownMenu>
           )}
           {inToolbar && collapse === "dropdown" && (
-            <span aria-hidden inert className={OUT_OF_FLOW}>
+            <span
+              aria-hidden
+              inert
+              data-slot="segmented-control-probe"
+              className={OUT_OF_FLOW}
+            >
               <Button
                 ref={probe}
                 variant="ghost"

@@ -116,7 +116,10 @@ function SelectionBar({
     >
       {/* As wide as the box's hit area on touch, so it ends where the
           first command's room begins. */}
-      <span className="flex size-8 shrink-0 items-center justify-center touch:w-touch">
+      <span
+        data-slot="selection-bar-box"
+        className="flex size-8 shrink-0 items-center justify-center touch:w-touch"
+      >
         <Roving disabled={total === 0}>
           {icon === undefined ? (
             <Checkbox {...box} />
@@ -127,6 +130,7 @@ function SelectionBar({
       </span>
       {/* Mounted while idle too, empty: a live region is only read out once it exists. */}
       <span
+        data-slot="selection-bar-count"
         role="status"
         className={
           selecting ? "shrink-0 px-1 font-medium tabular-nums" : "sr-only"

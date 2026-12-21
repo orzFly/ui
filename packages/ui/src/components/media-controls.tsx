@@ -211,15 +211,21 @@ export function MediaControls({
             {playing ? <Pause /> : <Play />}
           </Button>
         </CommandTooltip>
-        <span className="shrink-0 tabular-nums">
+        <span data-slot="media-controls-time" className="shrink-0 tabular-nums">
           {formatTime(shown, long)}
           {known && (
-            <span className={cn("text-muted-foreground", folds.length)}>
+            <span
+              data-slot="media-controls-length"
+              className={cn("text-muted-foreground", folds.length)}
+            >
               {` / ${formatTime(duration, long)}`}
             </span>
           )}
         </span>
-        <div className="relative mx-1 flex min-w-16 flex-1 items-center">
+        <div
+          data-slot="media-controls-seek"
+          className="relative mx-1 flex min-w-16 flex-1 items-center"
+        >
           <Slider
             aria-label="Seek"
             min={0}
@@ -276,7 +282,10 @@ export function MediaControls({
                 </TooltipTrigger>
                 <TooltipContent container={portal}>
                   {marker.label || `Marker ${index + 1}`}{" "}
-                  <span className="tabular-nums opacity-70">
+                  <span
+                    data-slot="media-controls-marker-time"
+                    className="tabular-nums opacity-70"
+                  >
                     {formatTime(marker.time, long)}
                   </span>
                 </TooltipContent>

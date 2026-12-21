@@ -270,6 +270,7 @@ export function ToolbarSearch({
       {/* On the field's well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
+        data-slot="toolbar-search-glass"
         className={cn(
           "pointer-events-none absolute start-2.5 top-sunken-centre size-4 -translate-y-1/2 text-muted-foreground",
           // As small as an `xs` command's icon; on touch, in a field's own
@@ -312,6 +313,7 @@ export function ToolbarSearch({
           type="button"
           variant="ghost"
           size="icon-xs"
+          data-slot="toolbar-search-clear"
           aria-label="Clear"
           // The button fills the well's inside, so only its icon moves down
           // to the well's lit middle; moved whole, it would sit on the foot.
@@ -426,7 +428,12 @@ export function ToolbarSearch({
           {input}
         </div>
         {unit.registered && collapse === "icon" && (
-          <span aria-hidden inert className={OUT_OF_FLOW}>
+          <span
+            aria-hidden
+            inert
+            data-slot="toolbar-search-probe"
+            className={OUT_OF_FLOW}
+          >
             <Button
               ref={probeRef}
               variant="ghost"

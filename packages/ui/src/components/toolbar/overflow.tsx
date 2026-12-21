@@ -78,9 +78,20 @@ export function OverflowValue({
   active: boolean | undefined;
   children: React.ReactNode;
 }) {
-  if (!active) return <span className="text-muted-foreground">{children}</span>;
+  if (!active)
+    return (
+      <span
+        data-slot="toolbar-overflow-value"
+        className="text-muted-foreground"
+      >
+        {children}
+      </span>
+    );
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span
+      data-slot="toolbar-overflow-value"
+      className="inline-flex items-center gap-1.5"
+    >
       <ActiveMark />
       {children}
     </span>
@@ -95,9 +106,17 @@ export function OverflowName({
   marked: boolean;
   children: React.ReactNode;
 }) {
-  if (!marked) return <span className="flex-1">{children}</span>;
+  if (!marked)
+    return (
+      <span data-slot="toolbar-overflow-name" className="flex-1">
+        {children}
+      </span>
+    );
   return (
-    <span className="flex flex-1 items-center gap-1.5">
+    <span
+      data-slot="toolbar-overflow-name"
+      className="flex flex-1 items-center gap-1.5"
+    >
       {children}
       <ActiveMark />
     </span>

@@ -180,7 +180,11 @@ function CopyButton({
     <>
       {button}
       {/* Beside the button rather than in it, where its words would join the button's name. */}
-      <span className="sr-only" aria-live="polite">
+      <span
+        data-slot="copy-button-status"
+        className="sr-only"
+        aria-live="polite"
+      >
         {copied ? copiedLabel : ""}
       </span>
     </>

@@ -361,3 +361,118 @@ export const IconEmptyList: Story = {
   tags: ["edge", "!autodocs"],
   decorators: [withWidth("w-96")],
 };
+
+/**
+ * Each size idle, with a few rows selected, with all of them, and with a few
+ * and no actions of the app's; a list with no rows, its box disabled; the
+ * list's icon standing in for the box, idle and with a selection; a bar that
+ * is no pane, and one with an edge. Each bar, box and command is named after
+ * its cell, for the computed-style probe, and its words sit beside a
+ * command's in the type its size sets.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("w-96")],
+  render: (args) => (
+    <div className="grid gap-3">
+      {(["xs", "sm", "default"] as const).flatMap((size, index) =>
+        (
+          [
+            ["idle", 0, true],
+            ["partly", 2 + index, true],
+            ["all", 25 + index, true],
+            ["partly, no actions", 5 + index, false],
+          ] as const
+        ).map(([state, count, actions]) => {
+          const cell = `${size}, ${state}`;
+          return (
+            <SelectionBar
+              {...args}
+              key={cell}
+              aria-label={`Bar (${cell})`}
+              size={size}
+              count={count}
+              total={25 + index}
+              edge={undefined}
+              selectAllLabel={`Select all (${cell})`}
+              clearLabel={`Clear selection (${cell})`}
+              idle={
+                <>
+                  <ToolbarButton aria-label={`Refresh (${cell})`}>
+                    <RefreshCwIcon />
+                  </ToolbarButton>
+                  <ToolbarItem>{`Inbox (${cell})`}</ToolbarItem>
+                </>
+              }
+            >
+              {actions && (
+                <>
+                  <ToolbarButton aria-label={`Archive (${cell})`}>
+                    <ArchiveIcon />
+                    <ToolbarLabel>Archive</ToolbarLabel>
+                  </ToolbarButton>
+                  <ToolbarItem>{cell}</ToolbarItem>
+                </>
+              )}
+            </SelectionBar>
+          );
+        }),
+      )}
+      <SelectionBar
+        {...args}
+        aria-label="Bar (empty list)"
+        count={0}
+        total={0}
+        edge={undefined}
+        selectAllLabel="Select all (empty list)"
+        idle={<ToolbarItem>Inbox (empty list)</ToolbarItem>}
+      />
+      {(
+        [
+          ["icon, idle", 0],
+          ["icon, partly", 8],
+        ] as const
+      ).map(([cell, count]) => (
+        <SelectionBar
+          {...args}
+          key={cell}
+          aria-label={`Bar (${cell})`}
+          count={count}
+          edge={undefined}
+          icon={<InboxIcon className="size-4 text-muted-foreground" />}
+          selectAllLabel={`Select all (${cell})`}
+          clearLabel={`Clear selection (${cell})`}
+          idle={<ToolbarItem>{`Inbox (${cell})`}</ToolbarItem>}
+        >
+          <ToolbarButton aria-label={`Archive (${cell})`}>
+            <ArchiveIcon />
+          </ToolbarButton>
+        </SelectionBar>
+      ))}
+      <SelectionBar
+        {...args}
+        aria-label="Bar (no pane)"
+        count={9}
+        pane={false}
+        selectAllLabel="Select all (no pane)"
+        clearLabel="Clear selection (no pane)"
+      >
+        <ToolbarButton aria-label="Archive (no pane)">
+          <ArchiveIcon />
+        </ToolbarButton>
+      </SelectionBar>
+      <SelectionBar
+        {...args}
+        aria-label="Bar (edge bottom)"
+        count={10}
+        edge="bottom"
+        selectAllLabel="Select all (edge bottom)"
+        clearLabel="Clear selection (edge bottom)"
+      >
+        <ToolbarButton aria-label="Archive (edge bottom)">
+          <ArchiveIcon />
+        </ToolbarButton>
+      </SelectionBar>
+    </div>
+  ),
+};

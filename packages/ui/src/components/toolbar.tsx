@@ -395,6 +395,7 @@ function Rulers() {
   );
   return (
     <div
+      data-slot="toolbar-rulers"
       data-toolbar-internal=""
       aria-hidden
       inert
@@ -1157,6 +1158,7 @@ function ToolbarMenuButton({
             // keeps a glyph's overhang at either end out of the clip.
             <span
               id={`${id}-value`}
+              data-slot="toolbar-menu-value"
               className="-mx-0.5 min-w-0 overflow-x-clip px-0.5 text-ellipsis"
             >
               {value}
@@ -1166,6 +1168,7 @@ function ToolbarMenuButton({
             // In an intent its icons take the colour (Button's CSS), the arrow among them; a
             // class here would come after that, so it is given only where there is none.
             <ChevronDownIcon
+              data-slot="toolbar-menu-chevron"
               className={props.intent ? undefined : "text-muted-foreground"}
             />
           )}

@@ -86,6 +86,12 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a row's grip, a column beside its words under a mouse, not a control's height; on touch it is the touch spacing wide",
   },
   {
+    file: "ui/src/components/selection-bar.tsx",
+    utility: "size-8",
+    reason:
+      "the select-all box's cell, as tall as the bar's row, so the box and a title after it stand in one place; the box inside is the control",
+  },
+  {
     file: "ui/src/components/color-picker.tsx",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)]",
     reason:
