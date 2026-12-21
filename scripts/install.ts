@@ -142,8 +142,13 @@ export function entriesImporting(workspace: Workspace, peer: string): string[] {
   for (const file of seen) {
     const path = `./${relative(dir, file)}`;
     for (const [key, target] of Object.entries(manifest.exports ?? {})) {
+      // An entry Node loads (a Vite plugin) has no source condition; tsc writes its dist/ file
+      // from the src/ file of the same name.
       const source =
-        typeof target === "string" ? target : target["@orz/source"];
+        typeof target === "string"
+          ? target
+          : (target["@orz/source"] ??
+            target.default?.replace(/^\.\/dist\/(.*)\.js$/, "./src/$1.ts"));
       if (!source) continue;
       const [before = "", after = ""] = source.split("*");
       const star = source.includes("*");

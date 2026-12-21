@@ -12,6 +12,8 @@ pnpm add @orz/ui @orz/query @orz/themes lucide-react radix-ui react react-dom so
 pnpm add @fontsource-variable/noto-sans
 # only for @orz/ui/hooks/use-overlay-scrollbars:
 pnpm add overlayscrollbars
+# only for @orz/ui/vite:
+pnpm add vite
 ```
 <!-- /generated -->
 
@@ -738,6 +740,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/hooks/<name>` | `scroll-insets`, `use-cloned-edge-room`, `use-element-height`, `use-media-query`, `use-overlay-scrollbars`, `use-paged-append`, `use-pointer-hold`, `use-query-completion`, `use-query-history`, `use-selection`, `use-slash-shortcut`, `use-sweep-select`, `viewport-chrome` |
 | `@orz/ui/lib/<name>` | `board-places`, `cell-width`, `cell-width-table`, `clipboard`, `collision-padding`, `color`, `edge-scroll`, `file-tree`, `focus-return`, `link`, `other-window`, `platform`, `portal-container`, `reorder-places`, `scroll-map`, `tag-color`, `text-metrics`, `theme-file`, `toast-region`, `tree-rows`, `tree-window`, `unsaved-guard`, `utils`, `wrap-hang` |
 | `@orz/ui/names` | `cls`, `sel`, `partClass`, `readPart`: the class names the components carry, as the build spells them (readable, or short in a hashed build) |
+| `@orz/ui/vite` | `orz`, `layerStatement`, `OrzOptions`: the Vite plugin that orders the layers, turns a part's look off and gives the classes short names in a build |
 | `@orz/ui/theme` | `createThemeStore`, `ThemeProvider`, `useTheme`, `useTerminalTheme`, `useThemeSlots`, `syntaxSlots`, `DEFAULT_SYNTAX`, `themePaintGuardScript`, `themePaintCookieStyle`, `normalizePref`, `parseStoredPref`, types (the theme data types re-exported from `@orz/themes`) |
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
