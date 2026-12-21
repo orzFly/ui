@@ -891,6 +891,28 @@ describe("ToolbarSearch", () => {
     ).toBe(true);
   });
 
+  // The tab strip, not in the contract yet, draws its display with a utility,
+  // which toolbar.css's hide alone would lose to.
+  it("hides a part of the row that draws its display with a utility while it holds the bar", async () => {
+    render(<Search />);
+    await settle();
+    const strip = document.createElement("div");
+    strip.className = "flex";
+    row()?.prepend(strip);
+    expect(partCascaded(strip, "display")).toBe("flex");
+    await layout.resize(120);
+    fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
+    await settle();
+    await settle();
+    expect(
+      document
+        .querySelector("[data-slot=toolbar]")
+        ?.hasAttribute("data-search-takeover"),
+    ).toBe(true);
+    expect(partCascaded(strip, "display")).toBe("none");
+    strip.remove();
+  });
+
   it("is a Tab stop where it stands, before the commands' one", async () => {
     render(<Search />);
     await settle();

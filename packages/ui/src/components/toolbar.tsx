@@ -88,6 +88,13 @@ import { TooltipProvider } from "./tooltip.tsx";
 
 const noSubscribe = () => () => {};
 
+// The search's takeover hide, held on the row beside toolbar.css's rule while a
+// part not in the contract stands in a row: the tab strip draws its display
+// with a utility, which a rule in orz.context loses to. The `:not()`s are
+// chained, as the tests' cascade reads them.
+const HELD_TAKEOVER =
+  "[&>*:not(.orz-toolbar-search):not(.orz-toolbar-rulers)]:hidden";
+
 /**
  * A row of commands that fits the width it is given: what does not fit goes
  * into a ⋯ menu, and comes back as the room does. Before anything moves,
@@ -289,7 +296,10 @@ function Toolbar({
         // does not fit wraps onto a line of its own, cut off, rather than
         // show half a button (css/toolbar.base.css).
         data-measured={hydrated ? "" : undefined}
-        className={partClass("toolbar-row")}
+        className={clsx(
+          partClass("toolbar-row"),
+          result.takeover && HELD_TAKEOVER,
+        )}
       >
         {children}
         {result.trigger?.at === "end" && <OverflowTrigger />}
