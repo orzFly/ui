@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
 import { moduleSlots } from "./story-lists.ts";
+import { loadAtStorySize } from "./story-viewport.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
 const OUT = join(ROOT, ".tmp/story-census");
@@ -79,15 +80,17 @@ const READY = `(() => {
 const SLOTS = `[...new Set([...document.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")))].sort()`;
 
 async function slotsOf(tab: Tab, base: string, story: string) {
-  await tab.send("Page.navigate", {
-    url: `${base}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=theme:default_light;pointer:fine`,
+  await loadAtStorySize(tab, { width: 1280, height: 800 }, async () => {
+    await tab.send("Page.navigate", {
+      url: `${base}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=theme:default_light;pointer:fine`,
+    });
+    const start = Date.now();
+    while (!(await tab.evaluate<boolean>(READY))) {
+      if (Date.now() - start > 30_000)
+        throw new Error(`${story}: not rendered after 30s`);
+      await delay(50);
+    }
   });
-  const start = Date.now();
-  while (!(await tab.evaluate<boolean>(READY))) {
-    if (Date.now() - start > 30_000)
-      throw new Error(`${story}: not rendered after 30s`);
-    await delay(50);
-  }
   await tab.evaluate("document.fonts.ready.then(() => true)");
   // A story that measures itself and draws again a frame or two later.
   await delay(300);
