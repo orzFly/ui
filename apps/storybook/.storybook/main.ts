@@ -3,6 +3,7 @@ import type { StorybookConfig } from "@storybook/react-vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { mergeConfig } from "vite";
+import { orz } from "../../../packages/ui/src/vite/index.ts";
 import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { MANAGER_FONTS_AT, managerFonts } from "./manager-fonts.ts";
 import { buildToolbar, VITE_SHARED } from "./toolbar/build.ts";
@@ -58,7 +59,7 @@ const config: Config = {
     // A build runs once and exits, which ends the guard with it; the dev server is left alone.
     if (configType === "PRODUCTION") guardMemory("the Storybook build");
     return mergeConfig(base, {
-      plugins: [react(), tailwindcss()],
+      plugins: [react(), tailwindcss(), orz()],
       resolve: VITE_SHARED,
     });
   },
