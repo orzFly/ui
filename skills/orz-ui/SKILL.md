@@ -98,11 +98,12 @@ install line from the Start page (**Install**, and the **Packages** table), or f
 - In a Vite app, add `orz()` from `@orz/ui/vite` to the plugins. It writes the layer order first
   in `<head>` and gives the components' classes short names in a production build. Without Vite,
   write `layerStatement()`'s `@layer …;` first in the first stylesheet.
-- Keep the default look unless the app has a design of its own. Then turn a part's look off
-  (`orz({ unstyled: ["button"] })`, or `true` for every part) and style its classes in
-  `@layer components`: `.orz-button`, `.orz-button--variant-ghost`, `.orz-button:hover`. The
-  part keeps its size and its touch hit area and room. `@orz/ui/contract.json` lists the parts,
-  their values and the tokens a skin may read (Your own look).
+- Keep the default look unless the app has a design of its own. Then turn a component's look
+  off by its module name (`orz({ unstyled: ["button"] })`, `"dialog"` for every part a dialog
+  draws, or `true` for every look) and style its parts' classes in `@layer components`:
+  `.orz-button`, `.orz-button--variant-ghost`, `.orz-button:hover`. Each part keeps its size and
+  its touch hit area and room. `@orz/ui/contract.json` lists the parts, their values, the look
+  that draws each and the tokens a skin may read (Your own look).
 - Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
   `npx orzui skin lint <file.css>…`.
 - Production builds rename the classes in CSS, never in JS. In a script, take names from

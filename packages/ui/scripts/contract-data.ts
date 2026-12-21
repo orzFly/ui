@@ -1,5 +1,6 @@
 // What dist/contract.json holds: the parts, the class of each and of each value of its
-// dimensions, its files, every name's short name, and the tokens a skin may read. Worked out
+// dimensions and the look that draws it; the looks, the parts each draws, its files and its own
+// tokens; every name's short name; and the tokens a skin may read. Worked out
 // from src/contract.ts and theme.css, for scripts/build-css.ts to write and for the tests of
 // what reads it.
 import { readFileSync } from "node:fs";
@@ -7,12 +8,15 @@ import { fileURLToPath } from "node:url";
 import postcss from "postcss";
 import {
   CONTRACT,
-  DRAWN_BY,
   dimensionsOf,
+  LOOKS,
+  type LookName,
+  lookOf,
   modifierName,
   NAMES,
   type PartName,
   partName,
+  partsOf,
   RESERVED_PREFIXES,
 } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
@@ -26,11 +30,20 @@ export interface ContractJson {
     string,
     {
       class: string;
+      look: string;
       dimensions: Record<
         string,
         { default?: string; values: Record<string, string> }
       >;
-      files: { base?: string; look?: string };
+    }
+  >;
+  looks: Record<
+    string,
+    {
+      parts: string[];
+      files: { base: string; look: string };
+      /** The look's own tokens and their defaults, declared in its base file. */
+      tokens: Record<string, string>;
     }
   >;
   names: Record<string, string>;
@@ -67,12 +80,18 @@ export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
   return [...tokens].sort();
 }
 
-export function contractData(): ContractJson {
+/**
+ * The contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, read
+ * from its compiled base file by build-css.ts; a look not in it has none.
+ */
+export function contractData(
+  lookTokens: ReadonlyMap<string, Record<string, string>> = new Map(),
+): ContractJson {
   const parts: ContractJson["parts"] = {};
   for (const part of Object.keys(CONTRACT) as PartName[]) {
-    const own = DRAWN_BY[part] === undefined;
     parts[part] = {
       class: partName(part),
+      look: lookOf(part),
       dimensions: Object.fromEntries(
         dimensionsOf(part).map(([dimension, { values, default: fallback }]) => [
           dimension,
@@ -87,15 +106,21 @@ export function contractData(): ContractJson {
           },
         ]),
       ),
-      files: own
-        ? { base: `css/${part}.base.css`, look: `css/${part}.css` }
-        : {},
+    };
+  }
+  const looks: ContractJson["looks"] = {};
+  for (const look of LOOKS as readonly LookName[]) {
+    looks[look] = {
+      parts: partsOf(look),
+      files: { base: `css/${look}.base.css`, look: `css/${look}.css` },
+      tokens: { ...lookTokens.get(look) },
     };
   }
   return {
     version: 1,
     package: "@orz/ui",
     parts,
+    looks,
     names: Object.fromEntries(NAMES.map((name) => [name, shortName(name)])),
     tokens: themeTokens(),
     reserved: [...RESERVED_PREFIXES],

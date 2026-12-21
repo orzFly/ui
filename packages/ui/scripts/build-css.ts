@@ -14,7 +14,7 @@ import { basename, dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile, optimize } from "@tailwindcss/node";
 import postcss, { type Root } from "postcss";
-import { FILED_PARTS } from "../src/contract.ts";
+import { LOOKS } from "../src/contract.ts";
 import { contractData } from "./contract-data.ts";
 import { BUILT_CSS } from "./css-outputs.ts";
 
@@ -197,9 +197,9 @@ async function main() {
     join(DIST, all),
     [
       LAYERS,
-      ...FILED_PARTS.flatMap((part) => [
-        `@import "./${part}.base.css";`,
-        `@import "./${part}.css";`,
+      ...LOOKS.flatMap((look) => [
+        `@import "./${look}.base.css";`,
+        `@import "./${look}.css";`,
       ]),
       "",
     ].join("\n"),

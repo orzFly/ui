@@ -10,19 +10,14 @@ import {
   type ResolvedConfig,
   type Rolldown,
 } from "vite";
-import {
-  CONTRACT,
-  NAMES,
-  type PartName,
-  RESERVED_PREFIXES,
-} from "../contract.ts";
+import { LOOKS, type LookName, NAMES, RESERVED_PREFIXES } from "../contract.ts";
 import { shortName } from "../names/hash.ts";
 import { nameContract } from "./check.ts";
 import { cssPass } from "./css-pass.ts";
 
 export interface OrzOptions {
-  /** Parts whose default look is off; `true` for all. The base files stay. */
-  unstyled?: boolean | PartName[];
+  /** Looks whose default is off, by component module (`"dialog"`); `true` for all. Their base files stay. */
+  unstyled?: boolean | LookName[];
   /** Short names in `vite build`. The dev server and tests always keep readable names. */
   hash?: boolean; // default true
   /** The page's layer order, `orz` standing for orz's four layers; `false` injects nothing. */
@@ -130,7 +125,7 @@ export function orz(options: OrzOptions = {}): Plugin[] {
       ? ["orz-unstyled"]
       : unstyled === false
         ? []
-        : unstyled.map((part) => `orz-unstyled-${part}`);
+        : unstyled.map((look) => `orz-unstyled-${look}`);
   const hashes = (command: "build" | "serve") =>
     hash !== false && command === "build";
   let resolved: ResolvedConfig | undefined;
@@ -148,11 +143,11 @@ export function orz(options: OrzOptions = {}): Plugin[] {
       name: "orz",
       config() {
         if (!Array.isArray(unstyled)) return;
-        const parts = Object.keys(CONTRACT);
-        for (const part of unstyled) {
-          if (!parts.includes(part)) {
+        const looks: readonly string[] = LOOKS;
+        for (const look of unstyled) {
+          if (!looks.includes(look)) {
             this.error(
-              `orz: unknown part "${part}" in unstyled (parts: ${parts.join(", ")})`,
+              `orz: unknown look "${look}" in unstyled (looks: ${[...looks].sort().join(", ")})`,
             );
           }
         }

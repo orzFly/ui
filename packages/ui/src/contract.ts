@@ -34,11 +34,19 @@ export const CONTRACT = {
 } as const;
 
 /**
- * A part whose look is written in another part's file: how a button sits in a group is the
- * button's look, so Button's CSS draws the group's. Such a part has no `#look/<part>.css` or
- * `#base/<part>.css` of its own.
+ * Every look: a component module's, named after the module, or a directory of shared pieces that
+ * has no module of its own (`menu-sheet`). Each is two files, `css/<look>.css` and
+ * `css/<look>.base.css`, and `orz({ unstyled })` turns a look off by this name.
  */
-export const DRAWN_BY: { readonly [P in PartName]?: PartName } = {
+export const LOOKS = ["button"] as const;
+export type LookName = (typeof LOOKS)[number];
+
+/**
+ * The look that draws a part, where it is not the part's own name: one look per component
+ * module, named after the module (`dialog-content` is the `dialog` look's). How a button sits in
+ * a group is the button's look, so Button's CSS draws the group's root as well.
+ */
+export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "button-group": "button",
 };
 
@@ -106,10 +114,17 @@ export const modifierName = (
   value: string,
 ) => `orz-${part}--${dimension}-${value}` as OrzClass;
 
-/** The parts with CSS files of their own, `css/<part>.css` and `css/<part>.base.css`. */
-export const FILED_PARTS = (Object.keys(CONTRACT) as PartName[]).filter(
-  (part) => DRAWN_BY[part] === undefined,
-);
+/** The look that draws `part`. */
+export function lookOf(part: PartName): LookName {
+  return LOOK_OF[part] ?? (part as LookName);
+}
+
+/** The parts each look draws, in contract order. */
+export function partsOf(look: LookName): PartName[] {
+  return (Object.keys(CONTRACT) as PartName[]).filter(
+    (part) => lookOf(part) === look,
+  );
+}
 
 /** Every class the contract names, readable, in contract order. */
 export const NAMES: readonly OrzClass[] = (
