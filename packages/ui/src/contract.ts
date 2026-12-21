@@ -101,6 +101,7 @@ export const CONTRACT = {
   "load-failure-state": {},
   "load-more": {},
   "load-more-failure": {},
+  "load-more-footer-failure": {},
   // Containers whose own look joins later, named now for the looks of the parts set in them.
   "tooltip-content": {},
   masthead: {},
@@ -175,6 +176,7 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "refresh-failure": "load-failure",
   "load-failure-state": "load-failure",
   "load-more-failure": "load-more",
+  "load-more-footer-failure": "load-more",
 };
 
 /** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */

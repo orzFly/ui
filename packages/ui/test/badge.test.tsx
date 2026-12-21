@@ -10,6 +10,7 @@ import {
   drawn,
   type PartQuery,
   partCascaded,
+  partDeclaration,
 } from "./part-css.ts";
 
 const BADGE_CSS = readFileSync(
@@ -171,6 +172,7 @@ describe("Badge", () => {
       expect(drawsOf(text, "color"), text).toBeUndefined();
       expect(drawsOf(text, "font-size"), text).toBe("inherit");
       expect(drawsOf(text, "font-weight"), text).toBe("inherit");
+      expect(drawsOf(text, "line-height"), text).toBe("inherit");
     }
     const dot = { pseudo: "::before" } as const;
     for (const text of ["named", "value", "exact"])
@@ -187,6 +189,23 @@ describe("Badge", () => {
     expect(drawsOf("plain", "background-color", dot)).toBe(
       value("before:bg-primary", "background-color", dot),
     );
+  });
+
+  it("edges an invalid badge in the destructive colour, a tag's ink included", () => {
+    render(
+      <>
+        <Badge variant="marker" color="red" aria-invalid>
+          inked
+        </Badge>
+        <Badge variant="outline" aria-invalid>
+          plain
+        </Badge>
+      </>,
+    );
+    for (const text of ["inked", "plain"])
+      expect(drawsOf(text, "border-color"), text).toBe(
+        value("border-destructive", "border-color"),
+      );
   });
 
   it("draws an exact colour value as it is", () => {
@@ -272,6 +291,35 @@ describe("Badge intent", () => {
       }
       expect(readPart(now, "badge")).toEqual({ variant: "default", intent });
       expect(readPart(before, "badge")).toEqual({ variant, intent });
+      // As links, under the pointer too, where the default look's fill gives way to the intent's.
+      render(
+        <>
+          <Badge intent={intent} asChild>
+            <a href="#new">new link</a>
+          </Badge>
+          <Badge variant={variant} asChild>
+            <a href="#old">old link</a>
+          </Badge>
+        </>,
+      );
+      for (const looks of [{}, { hover: true }])
+        expect(
+          partDeclaration(
+            screen.getByText("new link"),
+            "background-color",
+            looks,
+          )?.selector,
+          JSON.stringify(looks),
+        ).toMatch(/^\.orz-badge--intent-/);
+      expect(
+        partCascaded(screen.getByText("new link"), "background-color", {
+          hover: true,
+        }),
+      ).toBe(
+        partCascaded(screen.getByText("old link"), "background-color", {
+          hover: true,
+        }),
+      );
       expect(partCascaded(now, "background-color")).not.toBe(
         value("bg-primary", "background-color"),
       );

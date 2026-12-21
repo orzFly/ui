@@ -1069,13 +1069,10 @@
 
 /* What stands on a masthead that a class cannot find: `*:on-masthead`
    leaves no class on what it reaches. A field's edge is a step over the
-   bar, so the well reads as cut into it; a key cap is a shade over the bar,
-   most of the bar's chroma taken out, so a coloured bar does not make it a
-   badge. A fallback avatar is a picture, not a line of quiet words, so its
-   fill stands further over the bar than the muted shade, with most of the
-   chroma taken out as a key cap's is, under the bar's own words. A query
-   box's suggestions drop over the page, inline rather than in a portal, so
-   they are drawn on the page again. */
+   bar, so the well reads as cut into it. A query box's suggestions drop
+   over the page, inline rather than in a portal, so they are drawn on the
+   page again. A key cap and a fallback avatar on a masthead are their own
+   looks' (kbd.css, avatar.css). */
 @layer base {
   [data-slot="masthead"]
     :is(
@@ -1085,15 +1082,6 @@
       [data-slot="textarea"]
     ) {
     --input: oklch(from var(--masthead-band) calc(l + 0.1) c h);
-  }
-  [data-slot="masthead"] [data-slot="kbd"] {
-    --muted: oklch(from var(--masthead-band) calc(l + 0.05) calc(c * 0.4) h);
-    --border: oklch(from var(--masthead-band) calc(l + 0.16) c h);
-  }
-  [data-slot="masthead"]
-    :is([data-slot="avatar-fallback"], [data-slot="avatar-group-count"]) {
-    --muted: oklch(from var(--masthead-band) calc(l + 0.1) calc(c * 0.4) h);
-    --muted-foreground: var(--masthead-band-foreground);
   }
   [data-slot="masthead"] [data-slot="query-box-panel"] {
     @apply off-masthead;

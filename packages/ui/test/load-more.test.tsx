@@ -4,6 +4,7 @@ import {
   LoadMoreFailure,
   LoadMoreFooter,
 } from "../src/components/load-more.tsx";
+import { partCascaded } from "./part-css.ts";
 
 const sentenceOf = () => {
   const sentence = screen.getByRole("status").querySelector("span");
@@ -115,5 +116,29 @@ describe("LoadMoreFooter", () => {
       expect(document.activeElement).toBe(document.body);
       expect(focusRequested.current).toBe(false);
     });
+  });
+});
+
+// The footer's failure stands where its Load more did, centred under the list; one a list
+// places itself, beside its own load-more control, is not.
+describe("the failure's place", () => {
+  it("is centred in the footer alone", () => {
+    const failure = {
+      error: new Error("timed out"),
+      focusRequested: { current: false },
+    };
+    const { unmount } = render(
+      <LoadMoreFooter pending={false} onLoadMore={() => {}} {...failure} />,
+    );
+    expect(partCascaded(screen.getByRole("status"), "justify-content")).toBe(
+      "center",
+    );
+    unmount();
+    render(
+      <LoadMoreFailure onRetry={() => {}} retrying={false} {...failure} />,
+    );
+    expect(
+      partCascaded(screen.getByRole("status"), "justify-content"),
+    ).toBeUndefined();
   });
 });

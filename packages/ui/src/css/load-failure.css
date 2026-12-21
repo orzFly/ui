@@ -30,8 +30,4 @@
   .orz-load-failure-state {
     @apply wrap-anywhere;
   }
-  /* In place of a list's Load more, the line is centred under the list, as the button was. */
-  .orz-load-more-failure .orz-load-failure {
-    @apply justify-center;
-  }
 }

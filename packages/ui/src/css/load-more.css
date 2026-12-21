@@ -12,3 +12,11 @@
     @apply contents;
   }
 }
+
+@layer orz.context {
+  /* The footer's failure, in place of its Load more, is centred under the list, as the button
+     was; a LoadMoreFailure a list places itself is not. */
+  .orz-load-more-footer-failure {
+    @apply justify-center;
+  }
+}

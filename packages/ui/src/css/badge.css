@@ -23,7 +23,7 @@
 
 @layer orz.default {
   .orz-badge {
-    @apply inline-flex shrink-0 items-center justify-center gap-1 overflow-hidden rounded-chip border border-transparent px-2 py-0.5 text-ui-xs font-medium whitespace-nowrap transition-all focus-visible:focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40;
+    @apply inline-flex shrink-0 items-center justify-center gap-1 overflow-hidden rounded-chip border border-transparent px-2 py-0.5 text-ui-xs font-medium whitespace-nowrap transition-all focus-visible:focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5;
   }
 
   .orz-badge--variant-default {
@@ -43,6 +43,8 @@
   }
   .orz-badge--variant-dot {
     @apply gap-1.5 rounded-none border-0 bg-transparent px-0 text-[length:inherit] font-[weight:inherit] before:size-1.5 before:shrink-0 before:rounded-full before:bg-primary before:leading-1.5 before:whitespace-pre before:content-['_'];
+    /* The words' own line, as their size and weight are. */
+    line-height: inherit;
     &[data-color] {
       @apply before:bg-(color:--tag-ink,var(--primary));
     }
@@ -62,6 +64,11 @@
   }
   .orz-badge--intent-danger {
     @apply border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20;
+  }
+
+  /* An invalid badge's edge, after every look and intent, so a tag's ink gives way to it. */
+  .orz-badge {
+    @apply aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40;
   }
 }
 

@@ -7,6 +7,9 @@
 
 @layer orz.default {
   .orz-label {
-    @apply flex items-center gap-2 text-ui leading-none font-medium select-none [:where(.group)[data-disabled=true]_&]:opacity-50 [:where(.peer):disabled~&]:cursor-not-allowed [:where(.peer):disabled~&]:opacity-50;
+    @apply flex items-center gap-2 text-ui font-medium select-none [:where(.group)[data-disabled=true]_&]:opacity-50 [:where(.peer):disabled~&]:cursor-not-allowed [:where(.peer):disabled~&]:opacity-50;
+    /* A line as tall as the words, written as a value rather than as `leading-none`, whose
+       --tw-leading would hold on to the line a caller's own text size brings. */
+    line-height: 1;
   }
 }

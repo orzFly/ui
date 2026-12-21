@@ -1,8 +1,7 @@
+"use client";
+
 import "#base/tooltip.css";
 import "#look/tooltip.css";
-
-("use client");
-
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 

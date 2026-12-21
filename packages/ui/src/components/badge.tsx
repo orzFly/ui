@@ -41,10 +41,10 @@ function badgeVariants({
   variant,
   intent,
 }: PartInput<"badge"> & { className?: string } = {}): string {
-  const classes = partClass("badge", {
+  const classes = `${partClass("badge", {
     variant,
-    intent: intent ?? (variant == null ? undefined : ALIAS[variant]),
-  });
+    intent: variant == null || variant === "default" ? intent : ALIAS[variant],
+  })} ${HELD_ICON}`;
   return className ? `${classes} ${className}` : classes;
 }
 
@@ -71,7 +71,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
         intent?: never;
       }
     | {
-        variant?: "default" | null;
+        variant?: "default";
         color?: never;
         exact?: never;
         /**
@@ -124,7 +124,6 @@ function Badge({
       className={clsx(
         badgeVariants({ variant, intent }),
         variant === "marker" && ink !== undefined && HELD_INK,
-        HELD_ICON,
         className,
       )}
       style={

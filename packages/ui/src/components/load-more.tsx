@@ -1,7 +1,7 @@
 import "#base/load-more.css";
 import "#look/load-more.css";
 import { type RefObject, useEffect, useRef } from "react";
-import { partClass } from "../names/index.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { LoadFailure } from "./load-failure.tsx";
 
@@ -87,6 +87,7 @@ export function LoadMoreFooter({
         onRetry={onLoadMore}
         retrying={pending}
         focusRequested={focusRequested}
+        className={cls("orz-load-more-footer-failure")}
       />
     );
   }

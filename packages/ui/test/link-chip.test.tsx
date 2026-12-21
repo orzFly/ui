@@ -113,6 +113,8 @@ describe("LinkChip", () => {
     const icon = screen.getByRole("link").firstElementChild as Element;
     expect(icon.tagName.toLowerCase()).toBe("svg");
     expect(partCascaded(icon, "vertical-align")).toBe("top");
+    // A size class, which the rows not in the contract yet read to leave it at its own size.
+    expect(icon.getAttribute("class")).toMatch(/(^| )size-\[1em\]( |$)/);
   });
 
   it("with asChild, renders the child element as the chip", () => {
