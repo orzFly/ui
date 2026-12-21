@@ -1,4 +1,5 @@
 import { Label } from "@orz/ui/components/label";
+import { Masthead } from "@orz/ui/components/masthead";
 import { Textarea } from "@orz/ui/components/textarea";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withWidth } from "./decorators.tsx";
@@ -46,6 +47,37 @@ export const States: Story = {
           defaultValue="Read only"
         />
       </div>
+    </div>
+  ),
+};
+
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <Textarea {...args} aria-label="Empty" placeholder="Placeholder" />
+      <Textarea
+        {...args}
+        aria-label="Invalid and disabled"
+        aria-invalid
+        disabled
+        defaultValue="Invalid and disabled"
+      />
+      <Masthead className="grid gap-2 p-3">
+        <div className="grid gap-2">
+          <Textarea
+            {...args}
+            aria-label="On a masthead"
+            defaultValue="On a masthead"
+          />
+          <Textarea
+            {...args}
+            aria-label="On a masthead, invalid"
+            aria-invalid
+            defaultValue="Invalid"
+          />
+        </div>
+      </Masthead>
     </div>
   ),
 };

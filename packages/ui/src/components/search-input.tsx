@@ -51,6 +51,7 @@ function SearchInput({
       {/* On the well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
+        data-slot="search-input-icon"
         className="pointer-events-none size-4 shrink-0 translate-y-(--sunken-centre) text-muted-foreground"
       />
       <input

@@ -1,4 +1,5 @@
 import { HighlightedInput } from "@orz/ui/components/highlighted-input";
+import { Masthead } from "@orz/ui/components/masthead";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState } from "react";
 import { fn } from "storybook/test";
@@ -78,4 +79,33 @@ export const LongText: Story = {
   args: {
     value: `${"A long line that keeps going ".repeat(4)}#until it scrolls and #the tags still line up`,
   },
+};
+
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <HighlightedInput {...args} aria-label="Plain" />
+      <HighlightedInput
+        {...args}
+        aria-label="Empty"
+        value=""
+        placeholder="Type a #tag"
+      />
+      <HighlightedInput {...args} aria-label="Invalid" aria-invalid />
+      <HighlightedInput {...args} aria-label="Disabled" disabled />
+      <HighlightedInput
+        {...args}
+        aria-label="Invalid and disabled"
+        aria-invalid
+        disabled
+      />
+      <HighlightedInput {...args} aria-label="Padded" padding="pl-7" />
+      <Masthead className="p-3">
+        <div>
+          <HighlightedInput {...args} aria-label="On a masthead" />
+        </div>
+      </Masthead>
+    </div>
+  ),
 };

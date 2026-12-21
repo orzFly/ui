@@ -117,6 +117,7 @@ function Field({
   }
   const head = (
     <div
+      data-slot="field-head"
       className="group flex min-w-0 items-center gap-1"
       data-disabled={off || undefined}
     >
@@ -148,7 +149,7 @@ function Field({
         )}
       >
         {errorId || descriptionId ? (
-          <div className="grid min-w-0 gap-1">
+          <div data-slot="field-body" className="grid min-w-0 gap-1">
             {head}
             {notes}
           </div>

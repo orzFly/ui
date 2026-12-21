@@ -37,3 +37,59 @@ export const Range: Story = {
 export const Disabled: Story = {
   args: { defaultValue: [40], disabled: true },
 };
+
+/**
+ * Both orientations, one thumb and two, disabled, with something drawn in the track, and an
+ * upright one that a caller sizes itself, as media controls' volume does.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      <Slider {...args} aria-label="Across" defaultValue={[40]} />
+      <Slider {...args} aria-label="Across range" defaultValue={[20, 80]} />
+      <Slider
+        {...args}
+        aria-label="Across disabled"
+        defaultValue={[40]}
+        disabled
+      />
+      <Slider
+        {...args}
+        aria-label="Across buffered"
+        defaultValue={[40]}
+        trackChildren={
+          <span className="absolute inset-y-0 left-0 w-3/5 bg-primary/25" />
+        }
+      />
+      <div className="flex h-48 gap-6">
+        <Slider
+          {...args}
+          aria-label="Down"
+          orientation="vertical"
+          defaultValue={[40]}
+        />
+        <Slider
+          {...args}
+          aria-label="Down range"
+          orientation="vertical"
+          defaultValue={[20, 80]}
+        />
+        <Slider
+          {...args}
+          aria-label="Down disabled"
+          orientation="vertical"
+          defaultValue={[40]}
+          disabled
+        />
+        <Slider
+          {...args}
+          aria-label="Down sized"
+          orientation="vertical"
+          defaultValue={[40]}
+          className="data-vertical:h-24 data-vertical:min-h-0"
+        />
+      </div>
+    </div>
+  ),
+};

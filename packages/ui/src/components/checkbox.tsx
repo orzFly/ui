@@ -23,8 +23,14 @@ function Checkbox({
         data-slot="checkbox-indicator"
         className={CHECKBOX_INDICATOR}
       >
-        <CheckIcon className="[:where(.group)[data-state=indeterminate]_&]:hidden" />
-        <MinusIcon className="hidden [:where(.group)[data-state=indeterminate]_&]:block" />
+        <CheckIcon
+          data-slot="checkbox-check-icon"
+          className="[:where(.group)[data-state=indeterminate]_&]:hidden"
+        />
+        <MinusIcon
+          data-slot="checkbox-indeterminate-icon"
+          className="hidden [:where(.group)[data-state=indeterminate]_&]:block"
+        />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

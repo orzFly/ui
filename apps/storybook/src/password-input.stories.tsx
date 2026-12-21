@@ -42,3 +42,14 @@ export const NewPassword: Story = {
     </div>
   ),
 };
+
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <PasswordInput {...args} aria-label="Password at rest" />
+      <PasswordInput {...args} aria-label="Invalid password" aria-invalid />
+      <PasswordInput {...args} aria-label="Disabled password" disabled />
+    </div>
+  ),
+};

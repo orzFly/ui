@@ -114,6 +114,7 @@ export function HighlightedInput({
     >
       <div
         aria-hidden
+        data-slot="highlighted-input-mirror"
         className={cn(
           // `items-center` because that is what an input does with its single
           // line, and a block layout would sit it at the top instead.
@@ -136,8 +137,12 @@ export function HighlightedInput({
          * anything about the font would move the mirror relative to the input
          * and stand the caret beside its character.
          */}
-        <div className="min-w-0 flex-1 overflow-hidden">
+        <div
+          data-slot="highlighted-input-clip"
+          className="min-w-0 flex-1 overflow-hidden"
+        >
           <span
+            data-slot="highlighted-input-text"
             className="block w-max whitespace-pre"
             style={{ transform: `translateX(${-scroll}px)` }}
           >
@@ -146,6 +151,7 @@ export function HighlightedInput({
         </div>
       </div>
       <input
+        data-slot="highlighted-input-field"
         {...rest}
         ref={refs}
         value={value}

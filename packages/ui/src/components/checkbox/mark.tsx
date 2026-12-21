@@ -54,9 +54,19 @@ export function CheckboxMark({
       )}
     >
       {state !== "unchecked" && (
-        <span data-state={state} className={CHECKBOX_INDICATOR}>
-          <CheckIcon className="[:where(.group)[data-state=indeterminate]_&]:hidden" />
-          <MinusIcon className="hidden [:where(.group)[data-state=indeterminate]_&]:block" />
+        <span
+          data-slot="checkbox-indicator"
+          data-state={state}
+          className={CHECKBOX_INDICATOR}
+        >
+          <CheckIcon
+            data-slot="checkbox-check-icon"
+            className="[:where(.group)[data-state=indeterminate]_&]:hidden"
+          />
+          <MinusIcon
+            data-slot="checkbox-indeterminate-icon"
+            className="hidden [:where(.group)[data-state=indeterminate]_&]:block"
+          />
         </span>
       )}
     </span>

@@ -183,3 +183,39 @@ export const FunctionChildren: Story = {
     </Field>
   ),
 };
+
+// Each state a field draws, once per purpose, for the probe.
+const MATRIX = [
+  { state: "plain" },
+  { state: "described", description: "Applies to new windows." },
+  { state: "invalid", error: "Could not save; try again." },
+  {
+    state: "described and invalid",
+    description: "Between 1 and 99.",
+    error: "Enter a number of at least 1.",
+  },
+  { state: "disabled", disabled: true },
+] as const;
+
+/** Every purpose with a description, an error, both, and disabled. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { description: undefined },
+  render: (args) => (
+    <div className="grid gap-6">
+      {(["form", "setting"] as const).flatMap((variant) =>
+        MATRIX.map(({ state, ...shown }) => (
+          <Field
+            {...args}
+            {...shown}
+            key={`${variant} ${state}`}
+            variant={variant}
+            label={`${variant === "form" ? "Form" : "Setting"}, ${state}`}
+          >
+            {variant === "form" ? <Input /> : <Switch />}
+          </Field>
+        )),
+      )}
+    </div>
+  ),
+};

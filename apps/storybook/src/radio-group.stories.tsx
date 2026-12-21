@@ -85,3 +85,30 @@ export const Invalid: Story = {
     </RadioGroup>
   ),
 };
+
+/** Every option state, each under a name of its own, for the computed-style probe. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { defaultValue: "comfortable" },
+  render: (args) => (
+    <div className="flex gap-12">
+      {(["plain", "invalid"] as const).map((kind) => (
+        <RadioGroup {...args} key={kind} aria-label={`Density, ${kind}`}>
+          {DENSITIES.map(([value, label]) => (
+            <div key={value} className="flex items-center gap-2">
+              <RadioGroupItem
+                value={value}
+                id={`matrix-${kind}-${value}`}
+                aria-invalid={kind === "invalid" || undefined}
+                disabled={value === "spacious"}
+              />
+              <Label htmlFor={`matrix-${kind}-${value}`}>
+                {`${label}, ${kind}`}
+              </Label>
+            </div>
+          ))}
+        </RadioGroup>
+      ))}
+    </div>
+  ),
+};

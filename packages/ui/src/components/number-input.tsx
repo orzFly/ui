@@ -185,14 +185,26 @@ function NumberInput({
         className="relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch"
       >
         {direction > 0 ? (
-          <ChevronUpIcon className="size-3 touch:hidden" />
+          <ChevronUpIcon
+            data-slot="number-input-chevron"
+            className="size-3 touch:hidden"
+          />
         ) : (
-          <ChevronDownIcon className="size-3 touch:hidden" />
+          <ChevronDownIcon
+            data-slot="number-input-chevron"
+            className="size-3 touch:hidden"
+          />
         )}
         {direction > 0 ? (
-          <PlusIcon className="hidden size-4 touch:block" />
+          <PlusIcon
+            data-slot="number-input-sign"
+            className="hidden size-4 touch:block"
+          />
         ) : (
-          <MinusIcon className="hidden size-4 touch:block" />
+          <MinusIcon
+            data-slot="number-input-sign"
+            className="hidden size-4 touch:block"
+          />
         )}
       </button>
     );
