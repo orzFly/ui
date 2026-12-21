@@ -112,10 +112,13 @@
      viewer, and is read as the link it is drawn beside. A boxed chip draws a
      frame instead of an underline (@orz/ui's link-chip.css), which this rule,
      in a later layer than the chip's look, would draw under it. */
+  .markdown-body a,
+  .markdown-body button[data-slot="link-chip"] {
+    text-underline-offset: 2px;
+  }
   .markdown-body a:not([data-boxed]),
   .markdown-body button[data-slot="link-chip"]:not([data-boxed]) {
     text-decoration: underline;
-    text-underline-offset: 2px;
   }
   /* What externalLinks sets a target on. Generated rather than written into
      the DOM so a copy of the paragraph does not pick it up; the empty alt
