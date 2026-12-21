@@ -1,0 +1,11 @@
+/* What a description list keeps with its look turned off: a value may shrink below its words'
+   width, so a long one runs onto more lines in its own column rather than widening the list. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-description-list-value {
+    min-width: 0;
+  }
+}

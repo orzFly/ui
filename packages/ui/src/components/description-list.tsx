@@ -1,6 +1,12 @@
+import "#base/description-list.css";
+import "#look/description-list.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
+
+export type DescriptionListVariant = PartState<"description-list">["variant"];
 
 /**
  * Terms and what each stands for, a `<dl>` of `DescriptionItem`s. `variant` is what the list is
@@ -14,23 +20,11 @@ function DescriptionList({
   variant = "facts",
   className,
   ...props
-}: React.ComponentProps<"dl"> & { variant?: "facts" | "keys" | "figures" }) {
+}: React.ComponentProps<"dl"> & { variant?: DescriptionListVariant }) {
   return (
     <dl
       data-slot="description-list"
-      data-variant={variant}
-      className={cn(
-        // Centred, not on a baseline: a value led by an avatar or a control
-        // has none it shares with its words (a clipped avatar's is its
-        // bottom edge, a field's text is larger on touch).
-        "group/dl text-ui",
-        variant === "figures"
-          ? "flex flex-wrap gap-x-8 gap-y-3"
-          : "grid items-center gap-x-4 gap-y-1.5",
-        variant === "keys" && "grid-cols-[minmax(0,1fr)_auto] gap-x-6",
-        variant === "facts" && "grid-cols-[auto_minmax(0,1fr)]",
-        className,
-      )}
+      className={clsx(partClass("description-list", { variant }), className)}
       {...props}
     />
   );
@@ -50,21 +44,17 @@ function DescriptionItem({
   children: React.ReactNode;
 }) {
   return (
-    <div
-      data-slot="description-item"
-      // A figure stacks its term over its value; the other purposes lay the
-      // pair out in the list's own columns.
-      className="contents group-data-[variant=figures]/dl:grid"
-    >
+    <div data-slot="description-item" className={partClass("description-item")}>
       <dt
-        // A fact's term, and a figure's, is quiet beside its value. What a
-        // key does is the line itself, in the list's own colour, which a
-        // list of keys turned off mutes.
-        className="group-data-[variant=facts]/dl:text-muted-foreground group-data-[variant=figures]/dl:text-muted-foreground"
+        data-slot="description-list-term"
+        className={partClass("description-list-term")}
       >
         {htmlFor ? <label htmlFor={htmlFor}>{term}</label> : term}
       </dt>
-      <dd className="min-w-0 group-data-[variant=keys]/dl:justify-self-end group-data-[variant=figures]/dl:text-heading-3 group-data-[variant=figures]/dl:font-bold group-data-[variant=figures]/dl:tabular-nums">
+      <dd
+        data-slot="description-list-value"
+        className={partClass("description-list-value")}
+      >
         {children}
       </dd>
     </div>

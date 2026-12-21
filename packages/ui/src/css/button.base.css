@@ -10,6 +10,16 @@
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
 
+/* The button look's own token: how far a button held down moves. None, as it sinks into its own
+   box and keeps its place in the row. Declared here rather than in theme.css, as nothing but the
+   button's look reads it; a theme root takes it afresh, as it takes theme.css's tokens. */
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --translate-press: 0px;
+  }
+}
+
 @layer orz.base {
   /* On touch the hit area is the touch spacing P around the button, a transparent ::after, so
      the drawn size stays as it is (theme.css, `hit-area`). Positioning is the button's own: set

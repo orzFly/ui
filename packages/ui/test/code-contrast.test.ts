@@ -20,7 +20,7 @@ import {
   token,
 } from "./theme-colour.ts";
 
-const INLINE_CODE = read("../src/components/inline-code.tsx");
+const INLINE_CODE = read("../src/css/inline-code.css");
 const FRAME = read("../src/components/frame.tsx");
 
 /** WCAG AA for normal-size text, which a code span in a sentence is. */

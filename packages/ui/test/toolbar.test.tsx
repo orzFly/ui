@@ -1811,7 +1811,7 @@ describe("Toolbar parts set away from their defaults", () => {
     const badge = count();
     expect(badge?.textContent).toBe("2");
     expect(badge?.getAttribute("aria-hidden")).toBe("true");
-    expect(badge?.dataset.variant).toBe("marker");
+    expect(badge && readPart(badge, "badge")?.variant).toBe("marker");
     expect(trigger()?.getAttribute("aria-label")).toBe(
       "More actions (2 active)",
     );

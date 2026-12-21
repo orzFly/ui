@@ -1,0 +1,21 @@
+/* What a separator keeps with its look turned off: a rule is a hairline across, or down, what
+   holds it; a labelled one's halves share the row with the word, at least a step each. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-separator--orientation-horizontal:not([data-label]),
+  .orz-separator-line {
+    width: 100%;
+    height: 1px;
+  }
+  .orz-separator--orientation-vertical:not([data-label]) {
+    width: 1px;
+    align-self: stretch;
+  }
+  .orz-separator-line {
+    flex: 1;
+    min-width: 1rem;
+  }
+}

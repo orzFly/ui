@@ -1,0 +1,5 @@
+/* The query-box look joins the contract in UI-534 batch 8. Until then its parts draw with Tailwind
+   classes, and carry their part class only so the looks of parts set in them can name it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

@@ -1,0 +1,29 @@
+/* Kbd's default look: a key to press as a keycap, in the muted fill and the mono face. On a
+   masthead a key cap is a shade over the bar, most of the bar's chroma taken out, so a coloured
+   bar does not make it a badge; in a tooltip it takes the chip's corner. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-kbd {
+    @apply inline-flex items-center justify-center rounded-[min(var(--radius-control),4px)] border bg-muted px-1 font-mono text-ui-xs text-muted-foreground;
+  }
+}
+
+@layer orz.context {
+  .orz-tooltip-content .orz-kbd {
+    @apply rounded-[min(var(--radius-chip),6px)];
+  }
+  /* The bar's colours are the masthead's own (theme.css, `masthead-band`); the page's stand in
+     only outside one, where this never matches. */
+  .orz-masthead .orz-kbd {
+    --muted: oklch(
+      from var(--masthead-band, var(--background)) calc(l + 0.05) calc(c * 0.4)
+        h
+    );
+    --border: oklch(
+      from var(--masthead-band, var(--background)) calc(l + 0.16) c h
+    );
+  }
+}

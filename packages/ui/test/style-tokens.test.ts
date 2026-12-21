@@ -19,19 +19,46 @@ const PACKAGES = join(import.meta.dirname, "../..");
  */
 const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   {
-    file: "ui/src/components/avatar.tsx",
-    utility: "size-6",
+    file: "ui/src/css/avatar.base.css",
+    utility: "width: 1.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
-    file: "ui/src/components/avatar.tsx",
-    utility: "size-8",
+    file: "ui/src/css/avatar.base.css",
+    utility: "height: 1.5rem",
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
-    file: "ui/src/components/avatar.tsx",
-    utility: "size-10",
+    file: "ui/src/css/avatar.base.css",
+    utility: "width: 2rem",
     reason: "an avatar's sizes are its picture's, not a control's",
+  },
+  {
+    file: "ui/src/css/avatar.base.css",
+    utility: "height: 2rem",
+    reason: "an avatar's sizes are its picture's, not a control's",
+  },
+  {
+    file: "ui/src/css/avatar.base.css",
+    utility: "width: 2.5rem",
+    reason: "an avatar's sizes are its picture's, not a control's",
+  },
+  {
+    file: "ui/src/css/avatar.base.css",
+    utility: "height: 2.5rem",
+    reason: "an avatar's sizes are its picture's, not a control's",
+  },
+  {
+    file: "ui/src/css/empty-state.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a state that fills its place is a picture, not a control",
+  },
+  {
+    file: "ui/src/css/empty-state.base.css",
+    utility: "height: 2rem",
+    reason:
+      "the icon over a state that fills its place is a picture, not a control",
   },
   {
     file: "ui/src/components/number-input.tsx",

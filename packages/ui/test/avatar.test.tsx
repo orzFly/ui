@@ -1,6 +1,11 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Avatar, AvatarFallback } from "../src/components/avatar.tsx";
+import {
+  Avatar,
+  AvatarBadge,
+  AvatarFallback,
+} from "../src/components/avatar.tsx";
+import { partCascaded } from "./part-css.ts";
 
 /** Reports the widths a test names, as the first callback of a real one would. */
 class ReportingResizeObserver {
@@ -146,8 +151,25 @@ describe("AvatarFallback", () => {
 
   it("keeps the letters out of flow, so a selection across them copies no line break", () => {
     const { box, glyph } = renderFallback("AL");
-    expect(box.className).toMatch(/(^| )absolute( |$)/);
-    expect(glyph.className).toMatch(/(^| )absolute( |$)/);
+    expect(partCascaded(box, "position")).toBe("absolute");
+    expect(partCascaded(glyph, "position")).toBe("absolute");
     expect(glyph.textContent).toBe("AL");
+  });
+});
+
+// The controls not in the contract yet size every svg in them with a utility; the badge's icon
+// keeps its own size over them with the important utility it had.
+describe("AvatarBadge", () => {
+  it("holds its icon's size over what holds the avatar", () => {
+    const { container } = render(
+      <Avatar>
+        <AvatarFallback>AL</AvatarFallback>
+        <AvatarBadge data-testid="badge">
+          <svg />
+        </AvatarBadge>
+      </Avatar>,
+    );
+    const badge = container.querySelector("[data-slot=avatar-badge]");
+    expect(badge?.classList).toContain("[&>svg]:size-2!");
   });
 });

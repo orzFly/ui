@@ -19,7 +19,7 @@ describe("shortName", () => {
   });
 
   it("gives every name in the contract a capital and four of 0-9a-zA-Z, none twice", () => {
-    expect(NAMES).toHaveLength(19);
+    expect(new Set(NAMES).size).toBe(NAMES.length);
     for (const name of NAMES)
       expect(shortName(name)).toMatch(/^[A-Z][0-9a-zA-Z]{4}$/);
     expect(new Set(NAMES.map(shortName)).size).toBe(NAMES.length);

@@ -1,11 +1,14 @@
 "use client";
 
+import "#base/tooltip.css";
+import "#look/tooltip.css";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
+import { cls } from "../names/index.ts";
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
 const TOOLTIP_DELAY_MS = 200;
@@ -138,7 +141,8 @@ function TooltipContent({
           // Radix writes inline on it while a modal dialog holds the pointer
           // off the page; styles.css takes the pointer from the wrapper
           // Radix places it in.
-          "not-data-hoverable:pointer-events-none! z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-[min(var(--radius-overlay),8px)] bg-foreground px-3 py-1.5 text-ui-sm text-background duration-(--duration-overlay) transition-none has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-[min(var(--radius-chip),6px)] data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
+          cls("orz-tooltip-content"),
+          "not-data-hoverable:pointer-events-none! z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-[min(var(--radius-overlay),8px)] bg-foreground px-3 py-1.5 text-ui-sm text-background duration-(--duration-overlay) transition-none has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
           className,
         )}
         {...props}

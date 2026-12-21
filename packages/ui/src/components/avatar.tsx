@@ -1,7 +1,20 @@
+import "#base/avatar.css";
+import "#look/avatar.css";
+import { clsx } from "clsx";
 import { Avatar as AvatarPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
+
+// The rows and controls not in the contract yet size every svg in them with utilities, which a
+// look's rule loses to: until they join, a badge's icon keeps its size here as the important
+// utility it beat them with (at the small size the look hides it).
+const HELD_ICON = "[&>svg]:size-2!";
+
+type AvatarPart = PartState<"avatar">;
+export type AvatarSize = AvatarPart["size"];
+export type AvatarShape = AvatarPart["shape"];
 
 function Avatar({
   className,
@@ -9,15 +22,13 @@ function Avatar({
   shape = "circle",
   ...props
 }: React.ComponentProps<typeof AvatarPrimitive.Root> & {
-  size?: "default" | "sm" | "lg";
+  size?: AvatarSize;
   /** Square for marks that are not a person; people stay round. */
-  shape?: "circle" | "square";
+  shape?: AvatarShape;
 }) {
   return (
     <AvatarPrimitive.Root
       data-slot="avatar"
-      data-size={size}
-      data-shape={shape}
       // ARIA allows no name on a role-less span, and a reader that drops it
       // reads the initials instead. As an image the initials and the badge
       // are presentational, so the name is read on its own. An unnamed
@@ -29,11 +40,7 @@ function Avatar({
           ? "img"
           : undefined
       }
-      className={cn(
-        "group/avatar relative flex size-8 shrink-0 select-none after:absolute after:inset-0 after:border after:border-border after:mix-blend-darken data-[size=lg]:size-10 data-[size=sm]:size-6 dark:after:mix-blend-lighten",
-        "data-[shape=circle]:rounded-full data-[shape=circle]:after:rounded-full data-[shape=square]:rounded-item data-[shape=square]:after:rounded-item",
-        className,
-      )}
+      className={clsx(partClass("avatar", { size, shape }), className)}
       {...props}
     />
   );
@@ -46,10 +53,7 @@ function AvatarImage({
   return (
     <AvatarPrimitive.Image
       data-slot="avatar-image"
-      className={cn(
-        "aspect-square size-full rounded-[inherit] object-cover",
-        className,
-      )}
+      className={clsx(partClass("avatar-image"), className)}
       {...props}
     />
   );
@@ -96,26 +100,13 @@ function AvatarFallback({
   return (
     <AvatarPrimitive.Fallback
       data-slot="avatar-fallback"
-      className={cn(
-        // Out of flow, as the glyph inside it is: a block in flow here puts
-        // a line break into what a selection across the avatar copies, as
-        // from a mention inline in a sentence.
-        // In a group, the part the next avatar covers is end padding: the
-        // fill still runs under it, but fitWidth measures only what shows.
-        "absolute inset-0 @container-size rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground group-data-[size=sm]/avatar:text-ui-sm",
-        className,
-      )}
+      className={clsx(partClass("avatar-fallback"), className)}
       {...props}
     >
-      {/* The fallback's text size is the most the letters take. A box too
-          short for it brings them down to 9/16 of its height. Centred by translation rather
-          than by flex or text-align, which would start a glyph wider than
-          the box at an edge. Its 50% is of the padding box, so it takes off
-          half of what a group covers to centre in what shows. */}
       <span
         ref={fitWidth}
         data-slot="avatar-fallback-glyph"
-        className="absolute top-1/2 left-[calc(50%-var(--avatar-covered,0px)/2)] -translate-1/2 text-[length:min(1em,56.25cqh)] whitespace-nowrap"
+        className={partClass("avatar-fallback-glyph")}
       >
         {children}
       </span>
@@ -127,13 +118,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="avatar-badge"
-      className={cn(
-        "absolute right-0 bottom-0 z-10 inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground bg-blend-color ring-2 ring-background select-none",
-        "group-data-[size=sm]/avatar:size-2 group-data-[size=sm]/avatar:[&>svg]:hidden",
-        "group-data-[size=default]/avatar:size-2.5 group-data-[size=default]/avatar:[&>svg]:size-2",
-        "group-data-[size=lg]/avatar:size-3 group-data-[size=lg]/avatar:[&>svg]:size-2",
-        className,
-      )}
+      className={clsx(partClass("avatar-badge"), HELD_ICON, className)}
       {...props}
     />
   );
@@ -143,12 +128,7 @@ function AvatarGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="avatar-group"
-      className={cn(
-        // An avatar loses the overlap and the next one's 2px ring
-        // (`ring-2`); its fallback keeps its letters out of that part.
-        "group/avatar-group flex [--avatar-group-overlap:--spacing(1)] -space-x-(--avatar-group-overlap) *:data-[slot=avatar]:ring-2 *:data-[slot=avatar]:ring-background *:data-[slot=avatar]:not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)]",
-        className,
-      )}
+      className={clsx(partClass("avatar-group"), className)}
       {...props}
     />
   );
@@ -161,10 +141,7 @@ function AvatarGroupCount({
   return (
     <div
       data-slot="avatar-group-count"
-      className={cn(
-        "relative flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-ui text-muted-foreground ring-2 ring-background group-has-data-[size=lg]/avatar-group:size-10 group-has-data-[size=sm]/avatar-group:size-6 [&>svg]:size-4 group-has-data-[size=lg]/avatar-group:[&>svg]:size-5 group-has-data-[size=sm]/avatar-group:[&>svg]:size-3",
-        className,
-      )}
+      className={clsx(partClass("avatar-group-count"), className)}
       {...props}
     />
   );

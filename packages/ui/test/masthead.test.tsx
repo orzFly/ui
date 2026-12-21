@@ -4,11 +4,14 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Masthead } from "../src/components/masthead.tsx";
 
-const theme = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8")
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/\s+/g, " ")
-  .replace(/\( /g, "(")
-  .replace(/ \)/g, ")");
+/** A stylesheet with its comments out and its wrapping undone, a rule on one line. */
+const flat = (path: string) =>
+  readFileSync(join(import.meta.dirname, path), "utf8")
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/\s+/g, " ")
+    .replace(/\( /g, "(")
+    .replace(/ \)/g, ")");
+const theme = flat("../theme.css");
 
 describe("Masthead (UI-522)", () => {
   it("draws the bar opaque in its own colour, what it holds on that colour, fading as a theme changes", () => {
@@ -18,6 +21,7 @@ describe("Masthead (UI-522)", () => {
     expect(bar.hasAttribute("data-variant")).toBe(false);
     const got = bar.className.split(/\s+/);
     expect(got).toEqual([
+      "orz-masthead",
       "bg-masthead",
       "text-masthead-foreground",
       "transition-colors",
@@ -46,9 +50,12 @@ describe("Masthead (UI-522)", () => {
     expect(theme).toContain(
       `${BAR} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
     );
-    expect(theme).toContain(`${BAR} [data-slot="kbd"] { --muted:`);
-    expect(theme).toContain(
-      `${BAR} :is([data-slot="avatar-fallback"], [data-slot="avatar-group-count"]) { --muted:`,
+    // A key cap's and a fallback avatar's are their own looks', inside the bar's part.
+    expect(flat("../src/css/kbd.css")).toContain(
+      ".orz-masthead .orz-kbd { --muted:",
+    );
+    expect(flat("../src/css/avatar.css")).toContain(
+      ".orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) { --muted:",
     );
     expect(theme).toContain(
       `${BAR} [data-slot="query-box-panel"] { @apply off-masthead; }`,

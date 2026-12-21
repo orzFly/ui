@@ -100,3 +100,32 @@ export const AsChild: Story = {
     </LinkChip>
   ),
 };
+
+/** Plain and boxed, cut and wrapped, with an icon and without, for the computed-style probe. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withWidth("max-w-xl")],
+  render: (args) => (
+    <div className="markdown-body flex flex-col gap-2">
+      {[false, true].flatMap((boxed) =>
+        [false, true].flatMap((wrap) =>
+          [true, false].map((icon) => (
+            <p key={`${boxed}-${wrap}-${icon}`}>
+              Read{" "}
+              <LinkChip
+                {...args}
+                boxed={boxed}
+                wrap={wrap}
+                icon={icon ? GlobeIcon : undefined}
+                href="#chip"
+              >
+                {`${boxed ? "boxed" : "plain"} ${wrap ? "wrapped" : "cut"} ${icon ? "icon" : "bare"}`}
+              </LinkChip>{" "}
+              first.
+            </p>
+          )),
+        ),
+      )}
+    </div>
+  ),
+};

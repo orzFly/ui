@@ -780,7 +780,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
-| `@orz/ui/css/<name>` | `all.css`, `button.base.css`, `button.css`, `layers.css`, `properties.css` |
+| `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `badge.base.css`, `badge.css`, `button.base.css`, `button.css`, `description-list.base.css`, `description-list.css`, `empty-state.base.css`, `empty-state.css`, `group-heading.base.css`, `group-heading.css`, `inline-code.base.css`, `inline-code.css`, `kbd.base.css`, `kbd.css`, `label.base.css`, `label.css`, `layers.css`, `link-chip.base.css`, `link-chip.css`, `load-failure.base.css`, `load-failure.css`, `load-more.base.css`, `load-more.css`, `masthead.base.css`, `masthead.css`, `meter.base.css`, `meter.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `select.base.css`, `select.css`, `separator.base.css`, `separator.css`, `skeleton.base.css`, `skeleton.css`, `text-link.base.css`, `text-link.css`, `timestamp.base.css`, `timestamp.css`, `tooltip.base.css`, `tooltip.css` |
 | `@orz/ui/contract.json` | the parts, their classes and short names, and the tokens a skin may read |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc

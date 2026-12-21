@@ -1,0 +1,22 @@
+/* What an empty state keeps with its look turned off: its icon at the orientation's size, and,
+   set beside the text, the text's column taking the rest of the row and shrinking before the
+   action wraps under it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-empty-state--orientation-horizontal .orz-empty-state-icon {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .orz-empty-state--orientation-vertical .orz-empty-state-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+  .orz-empty-state--orientation-horizontal .orz-empty-state-body {
+    flex: 1;
+    flex-basis: 12rem;
+    min-width: 0;
+  }
+}

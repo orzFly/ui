@@ -1,0 +1,54 @@
+/* EmptyState's default look. Vertical, it is a centred column of the icon, the title, the words
+   and the action; horizontal, the icon sits beside the text and the action at the end of the
+   row, for a state among other content. The destructive tone draws the icon and the title in the
+   destructive colour. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-empty-state--orientation-horizontal {
+    @apply flex flex-wrap items-center gap-x-3 gap-y-2;
+  }
+  .orz-empty-state--orientation-vertical {
+    @apply grid justify-items-center gap-2 text-center;
+  }
+
+  .orz-empty-state-icon {
+    @apply shrink-0 text-muted-foreground;
+  }
+  .orz-empty-state--tone-destructive .orz-empty-state-icon {
+    @apply text-destructive;
+  }
+
+  .orz-empty-state--orientation-horizontal .orz-empty-state-body {
+    @apply grid gap-0.5;
+  }
+  .orz-empty-state--orientation-vertical .orz-empty-state-body {
+    @apply contents;
+  }
+
+  .orz-empty-state-title {
+    @apply font-medium;
+  }
+  .orz-empty-state--orientation-horizontal .orz-empty-state-title {
+    @apply text-ui;
+  }
+  .orz-empty-state--tone-destructive .orz-empty-state-title {
+    @apply text-destructive;
+  }
+
+  .orz-empty-state-description {
+    @apply text-ui text-muted-foreground;
+  }
+  .orz-empty-state--orientation-horizontal .orz-empty-state-description {
+    @apply text-ui-sm;
+  }
+
+  .orz-empty-state-action {
+    @apply flex gap-2;
+  }
+  .orz-empty-state--orientation-vertical .orz-empty-state-action {
+    @apply mt-2;
+  }
+}

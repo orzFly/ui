@@ -4,9 +4,16 @@ import {
   DescriptionItem,
   DescriptionList,
 } from "../src/components/description-list.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
-const classesOf = (el: Element | null | undefined) =>
-  el?.className.split(/\s+/) ?? [];
+/** What `property` of `el` cascades to, against what `classes` give it in the look's vocabulary. */
+const draws = (el: Element | null | undefined, property: string) => {
+  if (!el) throw new Error("no element");
+  return partCascaded(el, property);
+};
+const value = (classes: string, property: string) =>
+  drawn("description-list", classes, property);
 
 describe("DescriptionList", () => {
   it("is a list of terms, each with its value", () => {
@@ -24,7 +31,7 @@ describe("DescriptionList", () => {
       [...(dl?.querySelectorAll("dt + dd") ?? [])].map((dd) => dd.textContent),
     ).toEqual(["Today", "production"]);
     // Each pair is wrapped, as a dl allows, and the wrapper lays out nothing.
-    expect(classesOf(dl?.querySelector("dt")?.parentElement)).toContain(
+    expect(draws(dl?.querySelector("dt")?.parentElement, "display")).toBe(
       "contents",
     );
   });
@@ -35,8 +42,8 @@ describe("DescriptionList", () => {
         <DescriptionItem term="To">production</DescriptionItem>
       </DescriptionList>,
     );
-    expect(classesOf(container.querySelector("dl"))).toContain(
-      "grid-cols-[auto_minmax(0,1fr)]",
+    expect(draws(container.querySelector("dl"), "grid-template-columns")).toBe(
+      value("grid-cols-[auto_minmax(0,1fr)]", "grid-template-columns"),
     );
     rerender(
       <DescriptionList variant="keys">
@@ -44,10 +51,12 @@ describe("DescriptionList", () => {
       </DescriptionList>,
     );
     const dl = container.querySelector("dl");
-    expect(dl?.getAttribute("data-variant")).toBe("keys");
-    expect(classesOf(dl)).toContain("grid-cols-[minmax(0,1fr)_auto]");
-    expect(classesOf(dl?.querySelector("dd"))).toContain(
-      "group-data-[variant=keys]/dl:justify-self-end",
+    expect(dl && readPart(dl, "description-list")?.variant).toBe("keys");
+    expect(draws(dl, "grid-template-columns")).toBe(
+      value("grid-cols-[minmax(0,1fr)_auto]", "grid-template-columns"),
+    );
+    expect(draws(dl?.querySelector("dd"), "justify-self")).toBe(
+      value("justify-self-end", "justify-self"),
     );
   });
 
@@ -61,23 +70,21 @@ describe("DescriptionList", () => {
       </DescriptionList>,
     );
     const dl = container.querySelector("dl");
-    expect(dl?.getAttribute("data-variant")).toBe("figures");
-    expect(classesOf(dl)).toEqual(
-      expect.arrayContaining(["flex", "flex-wrap"]),
-    );
-    expect(classesOf(dl)).not.toContain("grid");
+    expect(dl && readPart(dl, "description-list")?.variant).toBe("figures");
+    expect(draws(dl, "display")).toBe("flex");
+    expect(draws(dl, "flex-wrap")).toBe("wrap");
     const item = dl?.querySelector("dt")?.parentElement;
-    expect(classesOf(item)).toContain("group-data-[variant=figures]/dl:grid");
-    expect(classesOf(dl?.querySelector("dt"))).toContain(
-      "group-data-[variant=figures]/dl:text-muted-foreground",
+    expect(draws(item, "display")).toBe("grid");
+    expect(draws(dl?.querySelector("dt"), "color")).toBe(
+      value("text-muted-foreground", "color"),
     );
-    expect(classesOf(dl?.querySelector("dd"))).toEqual(
-      expect.arrayContaining([
-        "group-data-[variant=figures]/dl:text-heading-3",
-        "group-data-[variant=figures]/dl:font-bold",
-        "group-data-[variant=figures]/dl:tabular-nums",
-      ]),
-    );
+    const dd = dl?.querySelector("dd");
+    for (const [classes, property] of [
+      ["text-heading-3", "font-size"],
+      ["font-bold", "font-weight"],
+      ["tabular-nums", "font-variant-numeric"],
+    ])
+      expect(draws(dd, property), classes).toBe(value(classes, property));
   });
 
   // What a key does takes the list's colour, so a list of keys turned off
@@ -88,10 +95,17 @@ describe("DescriptionList", () => {
         <DescriptionItem term="To">production</DescriptionItem>
       </DescriptionList>,
     );
-    const dt = classesOf(container.querySelector("dt"));
-    expect(dt).toContain("group-data-[variant=facts]/dl:text-muted-foreground");
-    expect(dt).not.toContain("text-muted-foreground");
-    expect(dt).not.toContain("text-foreground");
+    expect(draws(container.querySelector("dt"), "color")).toBe(
+      value("text-muted-foreground", "color"),
+    );
+    // A list of its own: happy-dom keeps a selector's match on an element whose ancestor
+    // changed class.
+    const keys = render(
+      <DescriptionList variant="keys">
+        <DescriptionItem term="Search">/</DescriptionItem>
+      </DescriptionList>,
+    );
+    expect(draws(keys.container.querySelector("dt"), "color")).toBeUndefined();
   });
 
   it("makes the term the label of a value that is a control", () => {

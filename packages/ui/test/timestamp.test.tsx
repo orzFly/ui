@@ -10,6 +10,7 @@ import {
   TimestampProvider,
   TimestampRange,
 } from "../src/components/timestamp.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const NOW = Date.parse("2026-11-27T19:30:00Z");
 const MINUTE = 60_000;
@@ -356,7 +357,13 @@ describe("TimestampRange", () => {
     expect(range()?.getAttribute("title")).toBe(
       "Nov 27, 2026, 6:00:00 PM UTC – 7:00:00 PM UTC",
     );
-    expect(range()?.className).toBe("tabular-nums text-ui-sm");
+    const drawnRange = range();
+    if (!drawnRange) throw new Error("no range");
+    // Its digits tabular, by its own look; the caller's class after it.
+    expect(drawnRange.className).toBe("orz-timestamp-range text-ui-sm");
+    expect(
+      partCascaded(drawnRange, "font-variant-numeric", { utilities: false }),
+    ).toBe(drawn("timestamp-range", "tabular-nums", "font-variant-numeric"));
   });
 
   it("ends a span of days on its last instant", () => {

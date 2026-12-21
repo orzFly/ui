@@ -1,0 +1,22 @@
+/* The load-more footer's default look: its button centred under the list, and a failure to load
+   more laid out as the failure line it holds. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-load-more {
+    @apply text-center;
+  }
+  .orz-load-more-failure {
+    @apply contents;
+  }
+}
+
+@layer orz.context {
+  /* The footer's failure, in place of its Load more, is centred under the list, as the button
+     was; a LoadMoreFailure a list places itself is not. */
+  .orz-load-more-footer-failure {
+    @apply justify-center;
+  }
+}

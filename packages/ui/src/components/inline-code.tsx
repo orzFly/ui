@@ -1,6 +1,9 @@
+import "#base/inline-code.css";
+import "#look/inline-code.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * A name or a value from code inside a sentence: a prop, a token, a command's flag. It lays a thin
@@ -10,14 +13,7 @@ function InlineCode({ className, ...props }: React.ComponentProps<"code">) {
   return (
     <code
       data-slot="inline-code"
-      // The chip is the ink laid thin over the ground, so it steps a card, a
-      // tint and a selected row alike and keeps their hue; the words are the
-      // line's own colour with a little ink, so what the theme holds to
-      // 4.5:1 on the ground still holds on the chip.
-      className={cn(
-        "rounded-[min(var(--radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink",
-        className,
-      )}
+      className={clsx(partClass("inline-code"), className)}
       {...props}
     />
   );

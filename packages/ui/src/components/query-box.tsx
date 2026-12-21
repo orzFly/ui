@@ -1,3 +1,5 @@
+import "#base/query-box.css";
+import "#look/query-box.css";
 import {
   bandRows,
   type CommandRegistry,
@@ -41,6 +43,7 @@ import type {
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
+import { cls } from "../names/index.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
 import { GROUP_LABEL } from "./group-label.ts";
@@ -293,15 +296,10 @@ const COMPLETION_ICON = {
  * The icon column, which a value row's own `leading` stands in: as wide as
  * the icon, so the text after it starts where every row's does. Anything
  * wider, an avatar, is centred on it and reaches past it evenly into the
- * padding and the gap, rather than pushing this one row's text along.
- * An avatar is sized here to the line of the value's text however deep the
- * app wrapped it, so a person's row stands as tall as any other value's.
- * One wearing an `AvatarBadge` (an agent's) stands a step larger, let past
- * the line by a pixel each way so its row is no taller, its badge at the
- * size that holds an icon, as in a completion row.
+ * padding and the gap, rather than pushing this one row's text along. An
+ * avatar in it is sized to the line of the value's text (avatar.css).
  */
-const VALUE_LEADING =
-  "flex w-3.5 shrink-0 justify-center **:data-[slot=avatar]:size-4.5 **:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px **:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5 **:data-[slot=avatar-badge]:size-2.5 **:data-[slot=avatar-badge]:[&>svg]:block! **:data-[slot=avatar-badge]:[&>svg]:size-2";
+const VALUE_LEADING = "flex w-3.5 shrink-0 justify-center";
 
 /**
  * A ghost icon button's look, but no button: a second action inside the
@@ -1139,7 +1137,7 @@ export function QueryBox<R, C = never>({
           <span
             aria-hidden
             data-slot="query-value-leading"
-            className={VALUE_LEADING}
+            className={cn(cls("orz-query-value-leading"), VALUE_LEADING)}
           >
             {drawn.leading}
           </span>

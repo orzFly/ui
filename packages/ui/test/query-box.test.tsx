@@ -19,8 +19,10 @@ import {
   type ValueRowContent,
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
+import { partClass } from "../src/names/index.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
 import { partedGround } from "./ground.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -1070,21 +1072,24 @@ describe("QueryBox · value rows the app draws", () => {
     const lead = box
       .options()[0]
       ?.querySelector("[data-slot=query-value-leading]");
-    const classes = [...(lead?.classList ?? [])];
-    // happy-dom compiles no Tailwind, so this holds the variants that say
-    // which avatars the sizes reach: any inside, not only a direct child.
-    const sizes = (variant: string) =>
-      classes.filter((name) => name.startsWith(variant) && /size-/.test(name));
-    expect(sizes("*:data-[slot=avatar]")).toEqual([]);
-    expect(sizes("**:data-[slot=avatar]:size")).toEqual([
-      "**:data-[slot=avatar]:size-4.5",
-    ]);
-    expect(sizes("**:data-[slot=avatar]:has-data-[slot=avatar-badge]")).toEqual(
-      ["**:data-[slot=avatar]:has-data-[slot=avatar-badge]:size-5"],
-    );
+    if (!lead) throw new Error("no leading");
+    // However deep the app put it, not only as a direct child.
+    const deep = lead.appendChild(document.createElement("span"));
+    const avatar = deep.appendChild(document.createElement("span"));
+    avatar.className = partClass("avatar");
+    for (const property of ["width", "height"])
+      expect(partCascaded(avatar, property), property).toBe(
+        drawn("avatar", "size-4.5", property),
+      );
+    const badge = avatar.appendChild(document.createElement("span"));
+    badge.className = partClass("avatar-badge");
+    for (const property of ["width", "height"])
+      expect(partCascaded(avatar, property), property).toBe(
+        drawn("avatar", "size-5", property),
+      );
     // No taller row for it: it reaches past the line instead.
-    expect(classes).toContain(
-      "**:data-[slot=avatar]:has-data-[slot=avatar-badge]:-my-px",
+    expect(partCascaded(avatar, "margin-top")).toBe(
+      drawn("avatar", "-my-px", "margin-top"),
     );
   });
 

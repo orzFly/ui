@@ -1,6 +1,9 @@
+import "#base/kbd.css";
+import "#look/kbd.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * A key to press, as a keycap: the `/` hint in a search box, a row of a shortcuts list. Write
@@ -10,10 +13,7 @@ function Kbd({ className, ...props }: React.ComponentProps<"kbd">) {
   return (
     <kbd
       data-slot="kbd"
-      className={cn(
-        "inline-flex h-5 min-w-5 items-center justify-center rounded-[min(var(--radius-control),4px)] border bg-muted px-1 font-mono text-ui-xs text-muted-foreground",
-        className,
-      )}
+      className={clsx(partClass("kbd"), className)}
       {...props}
     />
   );

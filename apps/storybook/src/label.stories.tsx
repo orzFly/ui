@@ -35,3 +35,27 @@ export const DisabledPeer: Story = {
     </div>
   ),
 };
+
+/** A label beside an enabled peer, a disabled peer, and in a disabled group, for the computed-style probe. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <div className="flex items-center gap-2">
+        <Switch id="label-matrix-on" className="peer" />
+        <Label {...args} htmlFor="label-matrix-on">
+          Enabled peer
+        </Label>
+      </div>
+      <div className="flex items-center gap-2">
+        <Switch id="label-matrix-off" disabled className="peer" />
+        <Label {...args} htmlFor="label-matrix-off">
+          Disabled peer
+        </Label>
+      </div>
+      <div className="group flex items-center gap-2" data-disabled="true">
+        <Label {...args}>In a disabled group</Label>
+      </div>
+    </div>
+  ),
+};

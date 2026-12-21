@@ -913,9 +913,8 @@ describe("ContentLoading", () => {
     expect(root.dataset.slot).toBe("content-loading");
     expect(root.getAttribute("aria-hidden")).toBe("true");
     expect(root.classList).toContain("marked");
-    for (const name of ["animate-in", "fade-in", "fill-mode-backwards"]) {
-      expect(root.classList).toContain(name);
-    }
+    // A DelayedSkeleton: the fade and its delay are its look's (@orz/ui's css/skeleton.css).
+    expect(root.classList).toContain("orz-delayed-skeleton");
     expect(root.querySelectorAll("[data-slot=skeleton]")).toHaveLength(3);
   });
 

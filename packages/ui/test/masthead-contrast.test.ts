@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   builtinThemes,
   resolvePalette,
@@ -86,10 +88,18 @@ const STATUS = ["warning", "destructive", "success"].map(
       ),
     ] as const,
 );
-// A fallback avatar's fill and words, in the `@layer base` rule that finds it.
+// A fallback avatar's fill and words, in avatar.css's rule for one on the bar.
+const AVATAR_CSS = readFileSync(
+  join(import.meta.dirname, "../src/css/avatar.css"),
+  "utf8",
+)
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\s+/g, " ")
+  .replace(/\( /g, "(")
+  .replace(/ \)/g, ")");
 const AVATAR = read(
-  FLAT,
-  String.raw`\[data-slot="masthead"\] :is\(\[data-slot="avatar-fallback"\], \[data-slot="avatar-group-count"\]\) \{ --muted: oklch\(from ${BAND} calc\(l \+ ${NUMBER}\) calc\(c \* ${NUMBER}\) h\); --muted-foreground: ${INK}; \}`,
+  AVATAR_CSS,
+  String.raw`\.orz-masthead :is\(\.orz-avatar-fallback, \.orz-avatar-group-count\) \{ --muted: oklch\(from var\(--masthead-band, var\(--background\)\) calc\(l \+ ${NUMBER}\) calc\(c \* ${NUMBER}\) h\); --muted-foreground: var\(--masthead-band-foreground, var\(--foreground\)\); \}`,
 );
 
 /** The bar theme.css works out of a palette's primary, on its side. */

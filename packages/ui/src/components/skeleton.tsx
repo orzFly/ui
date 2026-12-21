@@ -1,12 +1,16 @@
+import "#base/skeleton.css";
+import "#look/skeleton.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="skeleton"
-      className={cn("animate-pulse rounded-item bg-muted", className)}
+      className={clsx(partClass("skeleton"), className)}
       {...props}
     />
   );
@@ -116,10 +120,7 @@ function DelayedSkeleton({
     <Comp
       ref={merged}
       data-slot="delayed-skeleton"
-      className={cn(
-        "animate-in fill-mode-backwards delay-500 fade-in",
-        className,
-      )}
+      className={clsx(partClass("delayed-skeleton"), className)}
       {...props}
     />
   );

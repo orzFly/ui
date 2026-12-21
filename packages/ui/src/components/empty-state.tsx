@@ -1,6 +1,14 @@
+import "#base/empty-state.css";
+import "#look/empty-state.css";
+import { clsx } from "clsx";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
+
+type EmptyStatePart = PartState<"empty-state">;
+export type EmptyStateTone = EmptyStatePart["tone"];
+export type EmptyStateOrientation = EmptyStatePart["orientation"];
 
 type IconComponent = React.ComponentType<{
   className?: string;
@@ -31,62 +39,45 @@ function EmptyState({
   icon?: IconComponent | React.ReactElement;
   title: React.ReactNode;
   action?: React.ReactNode;
-  orientation?: "vertical" | "horizontal";
-  tone?: "default" | "destructive";
+  orientation?: EmptyStateOrientation;
+  tone?: EmptyStateTone;
 }) {
-  const horizontal = orientation === "horizontal";
-  const destructive = tone === "destructive";
   let visual: React.ReactNode = null;
   if (React.isValidElement(icon)) visual = icon;
   else if (icon) {
     const Icon = icon;
     visual = (
       <Icon
+        data-slot="empty-state-icon"
         aria-hidden
-        className={cn(
-          "shrink-0",
-          destructive ? "text-destructive" : "text-muted-foreground",
-          horizontal ? "size-5" : "size-8",
-        )}
+        className={partClass("empty-state-icon")}
       />
     );
   }
   return (
     <div
       data-slot="empty-state"
-      data-orientation={orientation}
-      data-tone={tone}
-      className={cn(
-        horizontal
-          ? "flex flex-wrap items-center gap-x-3 gap-y-2"
-          : "grid justify-items-center gap-2 text-center",
+      className={clsx(
+        partClass("empty-state", { tone, orientation }),
         className,
       )}
       {...props}
     >
       {visual}
       <div
-        className={
-          horizontal ? "grid min-w-0 flex-1 basis-48 gap-0.5" : "contents"
-        }
+        data-slot="empty-state-body"
+        className={partClass("empty-state-body")}
       >
         <p
           data-slot="empty-state-title"
-          className={cn(
-            "font-medium",
-            horizontal && "text-ui",
-            destructive && "text-destructive",
-          )}
+          className={partClass("empty-state-title")}
         >
           {title}
         </p>
         {children && (
           <p
             data-slot="empty-state-description"
-            className={cn(
-              "text-muted-foreground",
-              horizontal ? "text-ui-sm" : "text-ui",
-            )}
+            className={partClass("empty-state-description")}
           >
             {children}
           </p>
@@ -95,7 +86,7 @@ function EmptyState({
       {action && (
         <div
           data-slot="empty-state-action"
-          className={cn("flex gap-2", !horizontal && "mt-2")}
+          className={partClass("empty-state-action")}
         >
           {action}
         </div>

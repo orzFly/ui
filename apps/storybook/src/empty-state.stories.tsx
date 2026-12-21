@@ -118,3 +118,23 @@ export const Destructive: Story = {
     ),
   },
 };
+
+/** Each tone in each orientation, for the computed-style probe. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-6">
+      {(["default", "destructive"] as const).flatMap((tone) =>
+        (["vertical", "horizontal"] as const).map((orientation) => (
+          <EmptyState
+            {...args}
+            key={`${tone}-${orientation}`}
+            tone={tone}
+            orientation={orientation}
+            title={`${tone} ${orientation}`}
+          />
+        )),
+      )}
+    </div>
+  ),
+};

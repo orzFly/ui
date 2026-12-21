@@ -245,3 +245,65 @@ export const InHighlightedRow: Story = {
     </div>
   ),
 };
+
+/**
+ * Every look as a span and as a link, each intent, the old status names, a marker and a dot with
+ * a colour and without, an icon at either end and an invalid one: what the computed-style probe
+ * reads before and after the look moves.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: ({ color: _color, exact: _exact, intent: _intent, ...args }) => (
+    <div className="grid gap-3 text-ui">
+      {([...VARIANTS, "destructive", "success", "warning"] as const).map(
+        (variant) => (
+          <div key={variant} className="flex flex-wrap items-center gap-2">
+            <Badge {...args} variant={variant} color={undefined}>
+              {`${variant} span`}
+            </Badge>
+            <Badge {...args} variant={variant} asChild>
+              <a href={`#${variant}`}>{`${variant} link`}</a>
+            </Badge>
+            <Badge {...args} variant={variant} aria-invalid>
+              {`${variant} invalid`}
+            </Badge>
+            <Badge {...args} variant={variant}>
+              <CircleDotIcon data-icon="inline-start" />
+              {`${variant} icon start`}
+            </Badge>
+            <Badge {...args} variant={variant}>
+              {`${variant} icon end`}
+              <TagIcon data-icon="inline-end" />
+            </Badge>
+          </div>
+        ),
+      )}
+      {INTENTS.map((intent) => (
+        <div key={intent} className="flex flex-wrap items-center gap-2">
+          <Badge {...args} variant="default" intent={intent}>
+            {`${intent} span`}
+          </Badge>
+          <Badge {...args} variant="default" intent={intent} asChild>
+            <a href={`#${intent}`}>{`${intent} link`}</a>
+          </Badge>
+        </div>
+      ))}
+      {(["marker", "dot"] as const).map((variant) => (
+        <div key={variant} className="flex flex-wrap items-center gap-2">
+          <Badge {...args} variant={variant} color="green">
+            {`${variant} green`}
+          </Badge>
+          <Badge {...args} variant={variant} color="#d73a4a">
+            {`${variant} value`}
+          </Badge>
+          <Badge {...args} variant={variant} color="#d73a4a" exact>
+            {`${variant} exact`}
+          </Badge>
+          <Badge {...args} variant={variant} color="green" asChild>
+            <a href={`#${variant}-green`}>{`${variant} green link`}</a>
+          </Badge>
+        </div>
+      ))}
+    </div>
+  ),
+};

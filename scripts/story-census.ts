@@ -73,7 +73,7 @@ type Tab = Awaited<ReturnType<typeof openTab>>;
 const READY = `(() => {
   const phase = window.__STORYBOOK_PREVIEW__?.currentRender?.phase;
   return ["completed", "finished", "errored", "aborted"].includes(phase) ||
-    document.body.classList.contains("sb-show-errordisplay");
+    document.body?.classList.contains("sb-show-errordisplay") === true;
 })()`;
 
 const SLOTS = `[...new Set([...document.querySelectorAll("[data-slot]")].map((el) => el.getAttribute("data-slot")))].sort()`;

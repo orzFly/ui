@@ -1,0 +1,4 @@
+/* A range of instants keeps nothing with its look turned off: it is words on the line. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

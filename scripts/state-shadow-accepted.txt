@@ -105,3 +105,22 @@ packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-button--size-sm:has([d
 packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-button--size-xs:has([data-icon="inline-end"])	padding-right	# no [data-icon] child: it holds the ellipsis and its count, never an icon marked inline-start or inline-end
 packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-button--size-xs:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds the ellipsis and its count, never an icon marked inline-start or inline-end
 packages/ui/src/components/toolbar/search.tsx	-translate-y-1/2	.orz-button--variant-ghost:active:not([aria-haspopup])	--tw-translate-y, translate	# accepted change (UI-533): held, the clear button stays centred in the field rather than jumping half its height
+apps/docs/src/demos/admin/overview.tsx	mt-px	.orz-query-value-leading .orz-avatar:has(.orz-avatar-badge)	margin-block	# never enters: the avatar is not in a query box's value mark
+apps/docs/src/demos/mail/mail.tsx	px-1	.orz-badge:has([data-icon="inline-end"])	padding-right	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+apps/docs/src/demos/mail/mail.tsx	px-1	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+apps/docs/src/demos/mail/thread.tsx	mt-0.5	.orz-query-value-leading .orz-avatar:has(.orz-avatar-badge)	margin-block	# never enters: the avatar is not in a query box's value mark
+apps/docs/src/demos/releases/parts.tsx	px-0	.orz-badge:has([data-icon="inline-end"])	padding-right	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+apps/docs/src/demos/releases/parts.tsx	px-0	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+apps/docs/src/search-box.tsx	absolute	.orz-tooltip-content .orz-kbd	position	# never enters: the key cap is not in a tooltip
+packages/ui-ansi/src/view/toolbar.tsx	px-1	.orz-badge:has([data-icon="inline-end"])	padding-right	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+packages/ui-ansi/src/view/toolbar.tsx	px-1	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+packages/ui-json/src/inspect-dialog.tsx	text-muted-foreground	.orz-badge--variant-outline:is(a):hover	color	# never enters: the badge is a span, not a link
+packages/ui-json/src/json-row.tsx	text-muted-foreground	.orz-badge--variant-outline:is(a):hover	color	# never enters: the badge is a span, not a link
+packages/ui-markdown/styles.css	.markdown-body button[data-slot="link-chip"]:not([data-boxed])	.orz-link-chip:not([data-boxed]):hover	text-decoration-line	# same value: underlined, as a plain chip under the pointer is, and at rest too, as a link in prose is
+packages/ui-markdown/styles.css	.markdown-body button[data-slot="link-chip"]:not([data-boxed])	.orz-link-chip[data-boxed]	text-decoration-line	# never matches it: the rule leaves out a boxed chip
+packages/ui/src/components/badge.tsx	text-(color:--tag-ink)!	.orz-badge--variant-marker[data-color]	color	# same value: the tag's ink, which the component always sets on an inked marker
+packages/ui/src/components/badge.tsx	text-(color:--tag-ink)!	.orz-badge--variant-outline:is(a):hover	color	# only on an inked marker, which draws no colour under the pointer
+packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-badge:has([data-icon="inline-end"])	padding-right	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
+packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip:not([data-wrap]) .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join
+packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip[data-wrap] .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join

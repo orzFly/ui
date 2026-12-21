@@ -11,7 +11,11 @@ import { describe, expect, it } from "vitest";
 const source = (file: string) =>
   readFileSync(join(import.meta.dirname, "../src/components", file), "utf8");
 const MENU = source("dropdown-menu.tsx");
-const BADGE = source("badge.tsx");
+// Badge's look is its own CSS, written in the same classes.
+const BADGE = readFileSync(
+  join(import.meta.dirname, "../src/css/badge.css"),
+  "utf8",
+);
 
 /** WCAG AA for normal-size text, which every badge and menu label is. */
 const AA = 4.5;
