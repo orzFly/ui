@@ -1162,7 +1162,13 @@ function ToolbarMenuButton({
               {value}
             </span>
           )}
-          {!iconOnly && <ChevronDownIcon className="text-muted-foreground" />}
+          {!iconOnly && (
+            // In an intent its icons take the colour (Button's CSS), the arrow among them; a
+            // class here would come after that, so it is given only where there is none.
+            <ChevronDownIcon
+              className={props.intent ? undefined : "text-muted-foreground"}
+            />
+          )}
         </Button>
       </CommandTooltip>
     </LabelHostContext.Provider>
