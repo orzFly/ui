@@ -77,9 +77,6 @@
       position: absolute;
       inset: -0.5rem;
     }
-    &:disabled {
-      pointer-events: none;
-    }
     @variant touch {
       contain: layout;
       vertical-align: middle;

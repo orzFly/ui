@@ -28,7 +28,7 @@
   }
 
   .orz-slider-thumb {
-    @apply block shrink-0 rounded-control border border-key-edge bg-key bg-[linear-gradient(var(--input),var(--input))] bg-center bg-no-repeat shadow-raised [filter:drop-shadow(var(--shadow-lift))] transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:opacity-50;
+    @apply block shrink-0 rounded-control border border-key-edge bg-key bg-[linear-gradient(var(--input),var(--input))] bg-center bg-no-repeat shadow-raised [filter:drop-shadow(var(--shadow-lift))] transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring;
   }
   .orz-slider--orientation-horizontal .orz-slider-thumb {
     @apply bg-size-[1px_8px];
