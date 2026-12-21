@@ -22,6 +22,7 @@ import {
   ToolbarSeparator,
   ToolbarSpacer,
 } from "../src/components/toolbar.tsx";
+import { box } from "./control-box.ts";
 import { FakeResizeObserver } from "./fake-resize-observer.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -183,10 +184,9 @@ describe("Toolbar gives a width the same layout however it was reached", () => {
 
   it("keeps a hidden label in the type its button's text size sets", () => {
     for (const size of ["xs", "sm", "default", "lg"] as const) {
-      const classes = buttonVariants({ size }).split(/\s+/);
-      expect(textType(size)).toBe(
-        classes.includes("text-ui-sm") ? "text-ui-sm" : "text-ui",
-      );
+      const button = document.createElement("button");
+      button.className = buttonVariants({ size });
+      expect(textType(size)).toBe(box(button).type);
     }
   });
 

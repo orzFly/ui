@@ -147,6 +147,18 @@ const stylesheets = packages
     }
   });
 
+// A part whose look is its own CSS (`src/css/button.css`) writes its classes in `@apply` and its
+// box in plain declarations, which hold to the tokens as a source's classes do.
+const partSheets = packages.flatMap((dir) => {
+  try {
+    return readdirSync(join(dir, "src/css"))
+      .filter((name) => name.endsWith(".css"))
+      .map((name) => join(dir, "src/css", name));
+  } catch {
+    return [];
+  }
+});
+
 /** A string literal's text, with where it starts. */
 interface Literal {
   text: string;
@@ -417,9 +429,132 @@ function scanStylesheet(path: string): Finding[] {
   return found;
 }
 
+/** `value` with each `var()`'s fallback left out, which only a page without theme.css reads. */
+function withoutFallbacks(value: string): string {
+  let out = "";
+  for (let i = 0; i < value.length; i++) {
+    if (!value.startsWith("var(", i)) {
+      out += value[i];
+      continue;
+    }
+    let depth = 0;
+    let comma = -1;
+    let end = i + 4;
+    for (; end < value.length; end++) {
+      const char = value[end];
+      if (char === "(") depth++;
+      else if (char === ")") {
+        if (depth === 0) break;
+        depth--;
+      } else if (char === "," && depth === 0 && comma < 0) comma = end;
+    }
+    out += `var(${value.slice(i + 4, comma < 0 ? end : comma).trim()})`;
+    i = end;
+  }
+  return out;
+}
+
+const SIZE_KEYWORD =
+  /^(?:0|auto|100%|none|fit-content|min-content|max-content)$/;
+
+/**
+ * Why a part's own size declaration names a literal, or null when it does not: under touch, as
+ * a `touch:` class's size, it reads a touch token; elsewhere its height is no literal of a
+ * control's, as `CONTROL_HEIGHT` finds one in a part's class.
+ */
+function sizeDeclarationProblem(
+  property: string,
+  value: string,
+  touch: boolean,
+): string | null {
+  const read = withoutFallbacks(value);
+  if (SIZE_KEYWORD.test(read)) return null;
+  if (touch) {
+    if (!/^(?:min-|max-)?(?:height|width)$/.test(property)) return null;
+    return /var\(--spacing-(?:touch|field-touch|hit)/.test(read)
+      ? null
+      : "a touch size that is not a touch token";
+  }
+  if (!/^(?:min-height|height|width)$/.test(property)) return null;
+  const control = [...read.matchAll(/(\d*\.?\d+)(px|rem)\b/g)].some(
+    ([, n, unit]) => {
+      const px = Number(n) * (unit === "rem" ? 16 : 1);
+      return px >= 24 && px <= 40;
+    },
+  );
+  return control ? "a literal control height" : null;
+}
+
+/**
+ * A part's own CSS: each `@apply`'s classes, held as a part's classes in a source are, and each
+ * declaration, held as a stylesheet's are and, for a size, as those classes' sizes are; under
+ * `@variant touch` both are touch sizes.
+ */
+function scanPartSheet(
+  path: string,
+  text = readFileSync(path, "utf8"),
+): Finding[] {
+  const file = relative(PACKAGES, path);
+  const css = text.replace(/\/\*[\s\S]*?\*\//g, "");
+  const found: Finding[] = [];
+  const touchAt: boolean[] = [];
+  const statement = (line: string) => {
+    const touch = touchAt.at(-1) ?? false;
+    const apply = /^@apply\s+([\s\S]+)$/.exec(line);
+    if (apply) {
+      for (const token of (apply[1] ?? "").split(/\s+/).filter(Boolean)) {
+        const { variants, utility } = split(token);
+        if (touch || variants.includes("touch")) {
+          const problem = touchSizeProblem(utility);
+          if (problem) found.push({ file, utility: token, problem });
+        }
+        const problem = classProblem(utility);
+        if (problem) found.push({ file, utility, problem });
+        if (CONTROL_HEIGHT.test(utility)) {
+          found.push({ file, utility, problem: "a literal control height" });
+        }
+      }
+      return;
+    }
+    const colon = line.indexOf(":");
+    if (line.startsWith("@") || colon < 0) return;
+    const property = line.slice(0, colon).trim();
+    const value = line
+      .slice(colon + 1)
+      .replace(/\s+/g, " ")
+      .trim();
+    const problem =
+      declarationProblem(property, value) ??
+      sizeDeclarationProblem(property, value, touch);
+    if (problem)
+      found.push({ file, utility: `${property}: ${value}`, problem });
+  };
+  let buffer = "";
+  for (const char of css) {
+    if (char === "{") {
+      const head = buffer.trim();
+      buffer = "";
+      touchAt.push(
+        (touchAt.at(-1) ?? false) ||
+          /^@variant touch$/.test(head) ||
+          head === "@media (pointer: coarse)",
+      );
+    } else if (char === "}") {
+      if (buffer.trim()) statement(buffer.trim());
+      buffer = "";
+      touchAt.pop();
+    } else if (char === ";") {
+      statement(buffer.trim());
+      buffer = "";
+    } else buffer += char;
+  }
+  return found;
+}
+
 const findings = [
   ...sources.flatMap(scanSource),
   ...stylesheets.flatMap(scanStylesheet),
+  ...partSheets.flatMap((path) => scanPartSheet(path)),
 ];
 
 const allowed = (finding: Finding) =>
@@ -432,6 +567,12 @@ describe("style tokens", () => {
     expect(sources.length).toBeGreaterThan(50);
     expect(stylesheets.map((path) => relative(PACKAGES, path))).toContain(
       "ui-hex/styles.css",
+    );
+    expect(partSheets.map((path) => relative(PACKAGES, path))).toEqual(
+      expect.arrayContaining([
+        "ui/src/css/button.css",
+        "ui/src/css/button.base.css",
+      ]),
     );
   });
 
@@ -483,10 +624,39 @@ describe("style tokens", () => {
     expect(touchSizeProblem("min-h-0")).toBeNull();
     expect(touchSizeProblem("w-[calc(var(--spacing-touch)/2)]")).toBeNull();
     expect(touchSizeProblem("my-hit-xs")).toBeNull();
+    expect(sizeDeclarationProblem("height", "1.75rem", false)).not.toBeNull();
     expect(
-      scanSource(join(PACKAGES, "ui/src/components/button.tsx")).filter(
-        (finding) => finding.problem === "a literal control height",
+      sizeDeclarationProblem(
+        "height",
+        "var(--spacing-control, 1.75rem)",
+        false,
       ),
-    ).toEqual([]);
+    ).toBeNull();
+    expect(sizeDeclarationProblem("height", "2.5rem", true)).not.toBeNull();
+    expect(
+      sizeDeclarationProblem("min-width", "var(--spacing-touch, 36px)", true),
+    ).toBeNull();
+    expect(sizeDeclarationProblem("width", "100%", true)).toBeNull();
+    expect(sizeDeclarationProblem("--hit-room", "2rem", true)).toBeNull();
+    expect(
+      scanPartSheet(
+        join(PACKAGES, "ui/src/css/x.css"),
+        `.x { @apply h-7 shadow-lg touch:h-10 rounded-control; @variant touch { min-height: 2.5rem; } }`,
+      ).map((finding) => finding.utility),
+    ).toEqual(["h-7", "shadow-lg", "touch:h-10", "h-10", "min-height: 2.5rem"]);
+    // A Button's look is its own CSS, its classes no more in its source.
+    for (const path of [
+      "ui/src/components/button.tsx",
+      "ui/src/css/button.base.css",
+      "ui/src/css/button.css",
+    ]) {
+      const scan = path.endsWith(".css") ? scanPartSheet : scanSource;
+      expect(
+        scan(join(PACKAGES, path)).filter(
+          (finding) => finding.problem === "a literal control height",
+        ),
+        path,
+      ).toEqual([]);
+    }
   });
 });

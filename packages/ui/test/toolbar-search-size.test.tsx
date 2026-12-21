@@ -5,6 +5,7 @@ import {
   ToolbarButton,
   ToolbarSearch,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { box } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
@@ -70,12 +71,14 @@ describe("ToolbarSearch's field", () => {
     );
     await settle();
     await layout.resize(60);
+    const size = readPart(
+      screen.getByRole("button", { name: "Archive" }),
+      "button",
+    )?.size;
+    expect(size).toBeDefined();
     expect(
-      screen
-        .getByRole("button", { name: "Search issues" })
-        .getAttribute("data-size"),
-    ).toBe(
-      screen.getByRole("button", { name: "Archive" }).getAttribute("data-size"),
-    );
+      readPart(screen.getByRole("button", { name: "Search issues" }), "button")
+        ?.size,
+    ).toBe(size);
   });
 });

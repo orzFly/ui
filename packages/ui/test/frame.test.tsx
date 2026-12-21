@@ -13,6 +13,7 @@ import {
   ToolbarFocusable,
   ToolbarItem,
 } from "../src/components/toolbar.tsx";
+import { buttonCascaded } from "./button-css.ts";
 
 const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
 /** The strip a tab list stands in, which draws its band or its rule. */
@@ -206,7 +207,7 @@ function inIntent(intent: "success" | "warning" | "danger" | undefined) {
 // The rule a lid's and a foot's flat and outline commands take their
 // foreground by: the part inside `[&_…]`.
 const COMMAND =
-  ":is(button,a):is([data-variant=ghost],[data-variant=outline]):not([data-intent])";
+  ":is(button,a):is(.orz-button--variant-ghost,.orz-button--variant-outline):not(.orz-button--intent-success,.orz-button--intent-warning,.orz-button--intent-danger)";
 
 describe("Frame in an intent", () => {
   it("edges itself in the status colour and lays what it holds on a wash of it, handed down as the ground", () => {
@@ -282,7 +283,8 @@ describe("Frame in an intent", () => {
     expect(open.matches(COMMAND)).toBe(true);
     expect(retry.matches(COMMAND)).toBe(false);
     expect(lid.contains(retry)).toBe(true);
-    expect(classes(retry)).toContain("bg-primary");
+    // bg-primary, from the Button's CSS.
+    expect(buttonCascaded(retry, "background-color")).toBe("var(--primary)");
   });
 
   it("leaves a frame inside it, and that frame's lid, as they were", () => {

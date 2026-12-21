@@ -1,5 +1,6 @@
 import { Toolbar, ToolbarButton } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { FileIcon } from "lucide-react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -35,7 +36,7 @@ describe("ContentCopy", () => {
   it("is a Copy button of its own outside a bar, at the chip's size", async () => {
     render(<ContentCopy text="const a = 1;" />);
     const copy = screen.getByRole("button", { name: "Copy" });
-    expect(copy.dataset.size).toBe("icon-xs");
+    expect(readPart(copy, "button")?.size).toBe("icon-xs");
     expect(glyph(copy)).toBe("lucide-copy");
     await act(async () => {
       fireEvent.click(copy);
@@ -49,9 +50,9 @@ describe("ContentCopy", () => {
         <ContentCopy text="x" />
       </Toolbar>,
     );
-    expect(screen.getByRole("button", { name: "Copy" }).dataset.size).toBe(
-      "icon-xs",
-    );
+    expect(
+      readPart(screen.getByRole("button", { name: "Copy" }), "button")?.size,
+    ).toBe("icon-xs");
   });
 
   it("reads a function's text at the press", async () => {
@@ -151,7 +152,7 @@ describe("ContentSourceToggle", () => {
       </Toolbar>,
     );
     const toggle = screen.getByRole("button", { name: "Source" });
-    expect(toggle.dataset.variant).toBe("ghost");
+    expect(readPart(toggle, "button")?.variant).toBe("ghost");
     expect(toggle.querySelector("[data-slot=toolbar-label]")?.textContent).toBe(
       "Source",
     );

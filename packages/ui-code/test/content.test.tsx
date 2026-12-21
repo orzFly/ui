@@ -1,4 +1,5 @@
 import { Toolbar } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import {
   Content,
   type ContentRenderer,
@@ -511,7 +512,7 @@ describe("a file in an embed card", () => {
     expect(
       document.querySelector("[data-slot=content-header]")?.contains(copy),
     ).toBe(true);
-    expect(copy.dataset.size).toBe("icon-xs");
+    expect(readPart(copy, "button")?.size).toBe("icon-xs");
   });
 
   it("fills the card edge to edge once loaded", async () => {
@@ -551,7 +552,7 @@ describe("a file in an embed card", () => {
     expect(screen.getByRole("toolbar", { name: "a.py" }).contains(copy)).toBe(
       true,
     );
-    expect(copy.dataset.size).toBe("icon-sm");
+    expect(readPart(copy, "button")?.size).toBe("icon-sm");
   });
 
   it("keeps its own Copy where no bar is lent", async () => {

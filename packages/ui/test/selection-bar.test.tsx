@@ -12,6 +12,9 @@ import {
   ToolbarMenu,
   ToolbarOverflow,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
+import { buttonOf } from "./button-css.ts";
+import { box } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -181,9 +184,11 @@ describe("SelectionBar", () => {
       );
       await settle();
       // happy-dom applies no stylesheet: the type is the nearest `text-ui*`
-      // size class, which the element inherits from where it does not set one.
+      // size class, which the element inherits from where it does not set one,
+      // and a Button's is the one its CSS sets, read from the cascade.
       const type = (el: Element) => {
         for (let at: Element | null = el; at; at = at.parentElement) {
+          if (buttonOf(at) === at) return box(at).type;
           const set = [...at.classList].find((name) =>
             /^text-ui(-[0-9a-z]+)?$/.test(name),
           );
@@ -193,7 +198,7 @@ describe("SelectionBar", () => {
       const count = type(screen.getByRole("status"));
       expect(count).toBeDefined();
       for (const name of ["Set status", "Labels", "Mark read"]) {
-        expect(button(name).getAttribute("data-size")).not.toMatch(/^icon/);
+        expect(readPart(button(name), "button")?.size).not.toMatch(/^icon/);
         expect([name, type(button(name))]).toEqual([name, count]);
       }
     },

@@ -1,7 +1,9 @@
 import { ToolbarButton } from "@orz/ui/components/toolbar";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { buttonCascaded } from "../../ui/test/button-css.ts";
 import { FenceFrame, useInFenceFrame } from "../src/fence-frame.tsx";
 
 // Its own toast on a failure is @orz/ui's to test; the frame only has to
@@ -89,7 +91,7 @@ describe("FenceFrame", () => {
     // Copy takes the strip's colour, as it takes a header's.
     expect(copy.className).not.toMatch(/(^|\s)text-muted-foreground\b/);
     // The strip is no bar: Copy keeps its size.
-    expect(copy.dataset.size).toBe("icon-xs");
+    expect(readPart(copy, "button")?.size).toBe("icon-xs");
     expect(slot(container, "content-header")).toBeNull();
   });
 
@@ -320,7 +322,7 @@ describe("FenceFrame", () => {
     const copy = screen.getByRole("button", { name: "Copy" });
     expect(copy.parentElement).toBe(row);
     // At the header's size, as its other commands are.
-    expect(copy.dataset.size).toBe("icon-xs");
+    expect(readPart(copy, "button")?.size).toBe("icon-xs");
     // Its tooltip says what it does; no title doubles it.
     expect(copy.hasAttribute("title")).toBe(false);
     expect(
@@ -412,7 +414,11 @@ describe("FenceFrame", () => {
     // The header's rulers measure a text button too, out of sight.
     for (const button of container.querySelectorAll("button")) {
       if (button.closest("[data-toolbar-internal]")) continue;
-      expect(classes(button)).toContain("mx-(--hit-room)");
+      // Its margin is the room on either side, as a Button's CSS draws it.
+      for (const side of ["margin-left", "margin-right"])
+        expect(buttonCascaded(button, side, { touch: true }), side).toBe(
+          "var(--hit-room)",
+        );
     }
   });
 

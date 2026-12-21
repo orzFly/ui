@@ -1,8 +1,10 @@
 import { formatTimestamp } from "@orz/ui/components/timestamp";
 import { ToolbarButton, ToolbarLabel } from "@orz/ui/components/toolbar";
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { DownloadIcon } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
+import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
 import {
   type AttachmentItem,
@@ -14,6 +16,11 @@ import {
 } from "../../src/attachment/index.ts";
 import { ContentRenderers } from "../../src/index.ts";
 import { stubText } from "./fixtures.tsx";
+
+// A Button draws from its CSS: what a coarse pointer gets is read from its cascade
+// (button-css.ts), the ::after its hit area.
+const TOUCH = { touch: true } as const;
+const AFTER = { touch: true, after: true } as const;
 
 /**
  * The folded list: a long list shows its newest five and hides the head
@@ -173,8 +180,13 @@ describe("attachment list rows", () => {
     expect(download.getAttribute("aria-label")).toBe("download demo.html");
     // An icon button, with its hit area and its room on touch, that is still a link.
     expect(download.dataset.slot).toBe("button");
-    expect(download.dataset.size).toBe("icon-sm");
-    expect(download.className.split(/\s+/)).toContain("touch:hit-area");
+    expect(readPart(download, "button")?.size).toBe("icon-sm");
+    expect(buttonCascaded(download, "contain", TOUCH)).toBe("layout");
+    expect(buttonCascaded(download, "content", AFTER)).toBe('""');
+    for (const side of ["min-width", "min-height"])
+      expect(buttonPx(download, side, AFTER), side).toBe(
+        px("var(--spacing-touch)"),
+      );
   });
 
   it("points a row viewHref leaves out at url", () => {
@@ -785,7 +797,7 @@ describe("a closed card's header short of room", () => {
     async (pointer) => {
       const layout = await header(pointer, WORDS);
       try {
-        expect(download().dataset.size).toBe("sm");
+        expect(readPart(download(), "button")?.size).toBe("sm");
         expect(download().hasAttribute("data-overflowed")).toBe(false);
       } finally {
         layout.restore();
@@ -798,11 +810,11 @@ describe("a closed card's header short of room", () => {
     async (pointer) => {
       const layout = await header(pointer, WORDS - 1);
       try {
-        expect(download().dataset.size).toBe("icon-sm");
+        expect(readPart(download(), "button")?.size).toBe("icon-sm");
         expect(download().hasAttribute("data-overflowed")).toBe(false);
         expect(download().getAttribute("aria-label")).toBe("Download all");
         await layout.resize(ICON);
-        expect(download().dataset.size).toBe("icon-sm");
+        expect(readPart(download(), "button")?.size).toBe("icon-sm");
         expect(download().hasAttribute("data-overflowed")).toBe(false);
       } finally {
         layout.restore();

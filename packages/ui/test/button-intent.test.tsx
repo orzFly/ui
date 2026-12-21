@@ -5,6 +5,11 @@ import {
   SegmentedControl,
   SegmentedControlItem,
 } from "../src/components/segmented-control.tsx";
+import { readPart } from "../src/names/index.ts";
+import { type ButtonQuery, buttonCascaded } from "./button-css.ts";
+import { rulesOf } from "./cascade.ts";
+import { compiledParts } from "./compiled-selectors.ts";
+import { drawnBy } from "./drawn-by.ts";
 
 const classesOf = (el: Element) => el.className.split(/\s+/);
 
@@ -12,8 +17,8 @@ describe("a button's intent", () => {
   it("stands the status colour in for the primary", () => {
     render(<Button intent="success">Approve</Button>);
     const button = screen.getByRole("button", { name: "Approve" });
-    expect(button.dataset.intent).toBe("success");
-    expect(classesOf(button)).toContain("[--primary:var(--success)]");
+    expect(readPart(button, "button")?.intent).toBe("success");
+    expect(buttonCascaded(button, "--primary")).toBe("var(--success)");
   });
 
   it("names the destructive colour danger", () => {
@@ -22,49 +27,132 @@ describe("a button's intent", () => {
         Reject
       </Button>,
     );
-    expect(classesOf(screen.getByRole("button", { name: "Reject" }))).toContain(
-      "[--primary:var(--destructive)]",
-    );
+    expect(
+      buttonCascaded(
+        screen.getByRole("button", { name: "Reject" }),
+        "--primary",
+      ),
+    ).toBe("var(--destructive)");
   });
 
   it("reverses a filled button's words out of the colour, not the primary's foreground", () => {
     render(<Button intent="warning">Request changes</Button>);
-    const classes = classesOf(
+    const color = buttonCascaded(
       screen.getByRole("button", { name: "Request changes" }),
+      "color",
     );
-    expect(classes).toContain("text-reversed");
-    expect(classes).not.toContain("text-primary-foreground");
+    expect(color).toBe(drawnBy("text-reversed", "color"));
+    expect(color).not.toBe(drawnBy("text-primary-foreground", "color"));
   });
 
   it("keeps an outline key grey, its icon in the colour and its words in the colour's ink", () => {
     render(
       <Button variant="outline" intent="success">
+        <svg aria-hidden />
         Approve
       </Button>,
     );
-    const classes = classesOf(screen.getByRole("button", { name: "Approve" }));
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "bg-key",
-        "text-tint-ink",
-        "hover:text-tint-ink",
-        "[&_svg]:text-primary",
-      ]),
+    const button = screen.getByRole("button", { name: "Approve" });
+    const hover = { hover: true } as const;
+    expect(buttonCascaded(button, "background-color")).toBe(
+      drawnBy("bg-key", "background-color"),
     );
-    expect(classes).not.toContain("hover:text-foreground");
+    expect(buttonCascaded(button, "color")).toBe(
+      drawnBy("text-tint-ink", "color"),
+    );
+    expect(buttonCascaded(button, "color", hover)).toBe(
+      drawnBy("hover:text-tint-ink", "color", hover),
+    );
+    expect(buttonCascaded(button, "color", hover)).not.toBe(
+      drawnBy("hover:text-foreground", "color", hover),
+    );
+    // biome-ignore lint/style/noNonNullAssertion: the button holds an svg
+    const icon = button.querySelector("svg")!;
+    expect(buttonCascaded(icon, "color")).toBe(
+      drawnBy("[&_svg]:text-primary", "color", { inside: "svg" }),
+    );
   });
 
   it("leaves a button without one in the primary", () => {
     render(<Button variant="secondary">Save draft</Button>);
     const button = screen.getByRole("button", { name: "Save draft" });
-    expect(button.dataset.intent).toBeUndefined();
-    expect(button.className).not.toContain("[--primary:");
+    expect(readPart(button, "button")?.intent).toBeUndefined();
+    expect(buttonCascaded(button, "--primary")).toBeUndefined();
   });
 
   it("draws destructive as the secondary button in the danger intent", () => {
-    const set = (classes: string) => new Set(classes.split(/\s+/));
-    expect(set(buttonVariants({ variant: "destructive" }))).toEqual(
-      set(buttonVariants({ variant: "secondary", intent: "danger" })),
+    // Every property the Button's CSS sets, padding and margin as the sides
+    // the cascade reads them by.
+    const properties = [
+      ...new Set(
+        ["button.base.css", "button.css"].flatMap((file) =>
+          rulesOf(compiledParts().get(file) ?? "").flatMap((rule) =>
+            Object.keys(rule.declarations).flatMap((property) => {
+              const box = /^(padding|margin)(?:-|$)/.exec(property)?.[1];
+              return box
+                ? ["top", "right", "bottom", "left"].map((s) => `${box}-${s}`)
+                : [property];
+            }),
+          ),
+        ),
+      ),
+    ];
+    expect(properties).toEqual(
+      expect.arrayContaining(["--primary", "background-color", "padding-left"]),
+    );
+    const states: ButtonQuery[] = [
+      {},
+      { hover: true },
+      { active: true },
+      { hover: true, active: true },
+      { focusVisible: true },
+      { touch: true },
+      { touch: true, active: true },
+    ];
+    const attributes = [
+      {},
+      { "aria-expanded": "true" },
+      { "aria-pressed": "true" },
+      { "aria-invalid": "true" },
+      { "aria-current": "page" },
+      { "aria-haspopup": "menu", "aria-expanded": "true" },
+      { disabled: "" },
+    ];
+    /** What a button of `classes` draws, on itself, its icon and its hit area, in every state. */
+    const drawn = (classes: string) => {
+      const button = document.createElement("button");
+      button.className = classes;
+      const icon = button.appendChild(
+        document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+      );
+      document.body.append(button);
+      const out: Record<string, string | undefined> = {};
+      for (const set of attributes) {
+        for (const [name, value] of Object.entries(set))
+          button.setAttribute(name, value);
+        for (const state of states) {
+          const at = `${JSON.stringify(set)} ${JSON.stringify(state)}`;
+          for (const property of properties) {
+            out[`${at} ${property}`] = buttonCascaded(button, property, state);
+            out[`${at} svg ${property}`] = buttonCascaded(
+              icon,
+              property,
+              state,
+            );
+            out[`${at} ::after ${property}`] = buttonCascaded(
+              button,
+              property,
+              { ...state, after: true },
+            );
+          }
+        }
+        for (const name of Object.keys(set)) button.removeAttribute(name);
+      }
+      button.remove();
+      return out;
+    };
+    expect(drawn(buttonVariants({ variant: "destructive" }))).toEqual(
+      drawn(buttonVariants({ variant: "secondary", intent: "danger" })),
     );
   });
 });

@@ -22,6 +22,7 @@ import {
   ToolbarButton,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
+import { readPart } from "../src/names/index.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -221,7 +222,10 @@ describe("A part moved into the ⋯ menu keeps its intent", () => {
     // Segments: 49 + 42 = 91; the dropdown: 20 + 42 + 6 + 16 = 84.
     await layout.resize(88);
     expect(
-      screen.getByRole("button", { name: "Verdict: Reject" }).dataset.intent,
+      readPart(
+        screen.getByRole("button", { name: "Verdict: Reject" }),
+        "button",
+      )?.intent,
     ).toBe("danger");
     await layout.resize(20);
     await openMore();

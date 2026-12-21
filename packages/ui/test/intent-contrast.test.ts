@@ -8,6 +8,13 @@ import {
 } from "@orz/themes";
 import { describe, expect, it } from "vitest";
 import {
+  type ButtonIntent,
+  type ButtonVariant,
+  buttonVariants,
+} from "../src/components/button.tsx";
+import { buttonCascaded } from "./button-css.ts";
+import { type DrawnQuery, drawnBy } from "./drawn-by.ts";
+import {
   contrast,
   type Lab,
   lab,
@@ -20,7 +27,6 @@ import {
   token,
 } from "./theme-colour.ts";
 
-const BUTTON = read("../src/components/button.tsx");
 const SEGMENT = read("../src/components/segmented-control.tsx");
 const INTENT = read("../src/components/intent.ts");
 const FRAME = read("../src/components/frame.tsx");
@@ -32,6 +38,12 @@ const AA = 4.5;
 const NON_TEXT = 3;
 
 const STATUSES = ["success", "warning", "destructive"] as const;
+/** A Button's intent for each status colour: the destructive one is `danger`. */
+const INTENT_OF = {
+  success: "success",
+  warning: "warning",
+  destructive: "danger",
+} as const;
 
 // Every palette of a theme, under every variant it offers. One that paints a
 // side exactly as an earlier one does is listed once, under the earlier name.
@@ -164,21 +176,82 @@ function failures(
   return [...below, ...stale];
 }
 
+/** A Button of `variant` and `intent`, an icon inside it, on the page. */
+function buttonOf(variant: ButtonVariant, intent?: ButtonIntent): HTMLElement {
+  const button = document.createElement("button");
+  button.className = buttonVariants({ variant, intent });
+  button.append(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  document.body.append(button);
+  return button;
+}
+
+type Look = [property: string, classes: string, query?: DrawnQuery];
+
+const HOVER = { hover: true };
+const HELD = { active: true };
+const OPEN = { attributes: { "aria-expanded": "true" } };
+
+/** The tint, held and under the pointer, that the secondary button draws whatever its intent. */
+const TINT: Look[] = [
+  ["border-color", "border-tint-edge"],
+  ["background-color", "bg-tint"],
+  ["color", "text-tint-ink"],
+  ["--tw-shadow", "shadow-raised"],
+  ["background-color", "hover:bg-tint-hover", HOVER],
+  ["background-color", "active:bg-tint-held", HELD],
+];
+
+/** The ink an outline or a ghost key's words take in an intent, its icon in the colour. */
+const KEY_INK: Look[] = [
+  ["color", "text-tint-ink"],
+  ["color", "hover:text-tint-ink", HOVER],
+  ["color", "aria-expanded:text-tint-ink", OPEN],
+  ["color", "[&_svg]:text-primary", { inside: "svg" }],
+];
+
+const BUTTON_LOOKS: [ButtonVariant, ButtonIntent | undefined, Look[]][] = [
+  ["secondary", undefined, TINT],
+  [
+    "destructive",
+    undefined,
+    [["--primary", "[--primary:var(--destructive)]"], ...TINT],
+  ],
+  ...STATUSES.flatMap((status): [ButtonVariant, ButtonIntent, Look[]][] => {
+    const intent = INTENT_OF[status];
+    const primary: Look = ["--primary", `[--primary:var(--${status})]`];
+    return [
+      ["secondary", intent, [primary, ...TINT]],
+      ["default", intent, [primary, ["color", "text-reversed"]]],
+      ["outline", intent, [primary, ...KEY_INK]],
+      ["ghost", intent, [primary, ...KEY_INK]],
+    ];
+  }),
+];
+
 describe("intent and tint looks", () => {
   it("draw what this test measures", () => {
     expect(REVERSED).not.toBeNull();
     for (const status of STATUSES) {
-      expect(BUTTON).toContain(`[--primary:var(--${status})]`);
       expect(SEGMENT).toContain(`[--primary:var(--${status})]`);
     }
-    expect(BUTTON).toContain(
-      "border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover",
-    );
-    expect(BUTTON).toContain("active:bg-tint-held");
-    expect(BUTTON).toContain('className: "text-reversed"');
-    expect(BUTTON).toContain(
-      "text-tint-ink hover:text-tint-ink aria-expanded:text-tint-ink [&_svg]:text-primary",
-    );
+    // A Button's look is its own CSS: what it draws is read from there, held
+    // to the classes this measures.
+    for (const [variant, intent, checks] of BUTTON_LOOKS) {
+      const button = buttonOf(variant, intent);
+      for (const [property, classes, query = {}] of checks) {
+        const { inside, attributes, ...state } = query;
+        const target = inside ? button.querySelector(inside) : button;
+        for (const [name, value] of Object.entries(attributes ?? {}))
+          button.setAttribute(name, value);
+        expect(
+          target && buttonCascaded(target, property, state),
+          `${variant} ${intent ?? ""} ${classes}`,
+        ).toBe(drawnBy(classes, property, query));
+        for (const name of Object.keys(attributes ?? {}))
+          button.removeAttribute(name);
+      }
+      button.remove();
+    }
     expect(SEGMENT).toContain(
       "not-aria-pressed:[--segment-rest:1] [@container_style(--segment-rest:1)]:[&&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink",
     );

@@ -17,11 +17,14 @@ import {
   ThemeMenu,
   type ThemeMenuProps,
 } from "../src/components/theme-menu.tsx";
+import { readPart } from "../src/names/index.ts";
 import {
   type ThemePref,
   ThemeProvider,
   type ThemeStore,
 } from "../src/theme/index.ts";
+import { buttonPx } from "./button-css.ts";
+import { token } from "./control-box.ts";
 import { drawnIconSize } from "./icon-size.ts";
 import {
   dusk,
@@ -1014,7 +1017,7 @@ describe("ThemeMenu: trigger", () => {
     setup();
     const button = screen.getByRole("button", { name: "Theme" });
     expect(button.getAttribute("title")).toBe("Theme");
-    expect(button.dataset.variant).toBe("ghost");
+    expect(readPart(button, "button")?.variant).toBe("ghost");
   });
 
   it("draws the ghost button's icon as any button of its size does", () => {
@@ -1050,7 +1053,9 @@ describe("ThemeMenu: onCustomize", () => {
     expect(within(row("Sunrise")).queryByRole("button")).toBeNull();
     const classes = edit.className.split(/\s+/);
     // A button's look, so it takes the xs control size and a touch hit area.
-    expect(classes).toContain("size-control-xs");
+    expect(readPart(edit, "button")?.size).toBe("icon-xs");
+    for (const side of ["width", "height"])
+      expect(buttonPx(edit, side), side).toBe(token("spacing-control-xs"));
     // Hidden only where a pointer can hover onto the row to bring it up.
     expect(classes).toEqual(
       expect.arrayContaining([

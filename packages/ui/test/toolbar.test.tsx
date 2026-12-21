@@ -60,6 +60,8 @@ import {
   useToolbarItem,
 } from "../src/components/toolbar.tsx";
 import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
+import { readPart } from "../src/names/index.ts";
+import { buttonCascaded } from "./button-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -83,6 +85,10 @@ const trigger = () =>
 
 const row = () =>
   document.querySelector<HTMLElement>("[data-slot=toolbar-row]");
+
+/** A Button's size, as its classes name it. */
+const sizeOf = (el: Element | null) =>
+  el ? readPart(el, "button")?.size : undefined;
 
 /** Opens the ⋯ menu as Enter does, and returns its items' text. */
 async function openMore() {
@@ -227,7 +233,7 @@ describe("Toolbar", () => {
     expect(after).toBe(reply);
     expect(document.activeElement).toBe(reply);
     expect(after.getAttribute("aria-label")).toBe("Reply");
-    expect(after.dataset.size).toBe("icon");
+    expect(sizeOf(after)).toBe("icon");
     expect(
       after
         .querySelector("[data-slot=toolbar-label]")
@@ -262,7 +268,7 @@ describe("Toolbar", () => {
     act(() => forward.focus());
     act(() => forward.blur());
     await layout.resize(100);
-    expect(reply.dataset.size).toBe("icon");
+    expect(sizeOf(reply)).toBe("icon");
     expect(tooltips()).toEqual([]);
     fireEvent.pointerMove(reply, { pointerType: "mouse" });
     await settle();
@@ -286,7 +292,7 @@ describe("Toolbar", () => {
     );
     await settle();
     await layout.resize(110);
-    expect(screen.getByRole("button", { name: "Reply" }).dataset.size).toBe(
+    expect(sizeOf(screen.getByRole("button", { name: "Reply" }))).toBe(
       "default",
     );
     expect(overflowed("Forward")).toBe(true);
@@ -311,9 +317,9 @@ describe("Toolbar", () => {
     await layout.resize(110);
     // Named by the words it hides.
     const reply = screen.getByRole("button", { name: "Reply" });
-    expect(reply.dataset.size).toBe("icon");
+    expect(sizeOf(reply)).toBe("icon");
     expect(overflowed("Forward")).toBe(false);
-    expect(screen.getByRole("button", { name: "Forward" }).dataset.size).toBe(
+    expect(sizeOf(screen.getByRole("button", { name: "Forward" }))).toBe(
       "icon",
     );
   });
@@ -333,12 +339,10 @@ describe("Toolbar", () => {
     );
     await settle();
     await layout.resize(100);
-    expect(screen.getByRole("button", { name: "Send" }).dataset.size).toBe(
+    expect(sizeOf(screen.getByRole("button", { name: "Send" }))).toBe(
       "default",
     );
-    expect(screen.getByRole("button", { name: "Attach" }).dataset.size).toBe(
-      "icon",
-    );
+    expect(sizeOf(screen.getByRole("button", { name: "Attach" }))).toBe("icon");
   });
 
   it("moves the cluster before the spacer first, and puts the ⋯ at its end", async () => {
@@ -1444,7 +1448,7 @@ describe("FilterMenu with a ToolbarButton for its trigger", () => {
     expect(wordsHidden("Labels")).toBe(true);
     expect(wordsHidden("Reply")).toBe(true);
     expect(button("Labels").getAttribute("aria-label")).toBe("Labels");
-    expect(button("Labels").dataset.size).toBe("icon");
+    expect(sizeOf(button("Labels"))).toBe("icon");
     expect(button("Labels").closest("[data-overflowed]")).toBeNull();
     expect(trigger()).toBeNull();
     fireEvent.pointerMove(button("Labels"), { pointerType: "mouse" });
@@ -1525,7 +1529,7 @@ describe("FilterMenu with a ToolbarMenuButton for its trigger", () => {
     const assignee = named("Assignee Alice");
     const status = named("Status Open");
     expect(assignee.dataset.slot).toBe(status.dataset.slot);
-    expect(assignee.dataset.size).toBe(status.dataset.size);
+    expect(sizeOf(assignee)).toBe(sizeOf(status));
     expect(assignee.className).toBe(status.className);
     expect(assignee.lastElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(label(assignee)?.className).toBe(label(status)?.className);
@@ -1540,7 +1544,7 @@ describe("FilterMenu with a ToolbarMenuButton for its trigger", () => {
     const assignee = named("Assignee Alice");
     expect(label(assignee)?.getAttribute("aria-hidden")).toBe("true");
     expect(label(named("Reply"))?.getAttribute("aria-hidden")).toBe("true");
-    expect(assignee.dataset.size).toBe("default");
+    expect(sizeOf(assignee)).toBe("default");
     expect(assignee.lastElementChild?.tagName.toLowerCase()).toBe("svg");
     expect(assignee.closest("[data-overflowed]")).toBeNull();
     fireEvent.pointerMove(assignee, { pointerType: "mouse" });
@@ -1561,7 +1565,7 @@ describe("FilterMenu with a ToolbarMenuButton for its trigger", () => {
     const assignee = named("Assignee");
     expect(label(assignee)?.getAttribute("aria-hidden")).toBe("true");
     expect(assignee.getAttribute("aria-label")).toBe("Assignee");
-    expect(assignee.dataset.size).toBe("default");
+    expect(sizeOf(assignee)).toBe("default");
   });
 
   it("opens the filter, one stop for the arrow keys", async () => {
@@ -1597,10 +1601,10 @@ describe("SplitButton in a Toolbar", () => {
     );
     await settle();
     const action = screen.getByRole("button", { name: "Merge" });
-    expect(action.dataset.variant).toBe("ghost");
+    expect(readPart(action, "button")?.variant).toBe("ghost");
     // 20 + 16 + 6 + 35 = 77, and the arrow 28: hiding the words leaves 56.
     await layout.resize(80);
-    expect(action.dataset.size).toBe("icon");
+    expect(sizeOf(action)).toBe("icon");
     await layout.resize(20);
     expect(await openMore()).toEqual(["Merge", "Merge options"]);
     fireEvent.click(screen.getByRole("menuitem", { name: "Merge" }));
@@ -1657,7 +1661,8 @@ describe("Toolbar as it lays itself out again", () => {
     await layout.resize(90);
     const snooze = screen.getByRole("button", { name: "Snooze", hidden: true });
     expect(snooze.className).toContain("transition-none");
-    expect(snooze.className).not.toContain("transition-all");
+    // The Button's own transition, from its CSS, gives way to it.
+    expect(buttonCascaded(snooze, "transition-property")).toBe("none");
   });
 });
 
@@ -2160,12 +2165,10 @@ describe("Toolbar size xs, pane and ToolbarFocusable", () => {
       </Toolbar>,
     );
     await settle();
-    expect(
-      screen.getByRole("button", { name: "Archive" }).getAttribute("data-size"),
-    ).toBe("xs");
+    expect(sizeOf(screen.getByRole("button", { name: "Archive" }))).toBe("xs");
     await layout.resize(100);
     expect(overflowed("Snooze")).toBe(true);
-    expect(trigger()?.getAttribute("data-size")).toBe("icon-xs");
+    expect(sizeOf(trigger())).toBe("icon-xs");
   });
 
   it("caps a prerendered xs bar's row at an xs control, unless the caller sets the cap", () => {
