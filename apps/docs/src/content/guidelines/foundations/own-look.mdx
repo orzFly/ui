@@ -1,0 +1,178 @@
+export const meta = {
+  title: "Your own look",
+  description:
+    "Keep the library's look, or turn a part's off and draw your own on the classes it carries, in the layers it is drawn in.",
+  order: 18,
+  api: ["ui/Primitives/Button"],
+};
+
+**Keep the default look unless your app has a design of its own. To draw a part your way, turn
+its look off and style the classes it carries, rather than restyling it over the top.** A part's
+look is a stylesheet its component imports. Turned off, that stylesheet never loads, so your skin
+starts from a bare element instead of undoing the library's, and what keeps the part usable, its
+size and the room a finger needs, stays with it.
+
+A tweak to one place, a colour or a weight, needs none of this: a `className` is enough, as
+[Start](/start/#build-from-the-components) says.
+
+## Parts and their classes
+
+Each part a component draws carries a class of its own, then one for each of its variant, size
+and intent, then the `className` you gave it: a ghost `Button` at the small size is
+`orz-button orz-button--variant-ghost orz-button--size-sm`. A dimension with a default always
+carries a class, the default's included; one without, as `intent` is, carries one only when it
+is given. A value's class names its dimension too, as variant and size both have a value called
+`default`.
+
+`@orz/ui/contract.json` lists the parts, the values of each dimension and every class's name
+and short name, with the tokens a skin may read. A `SplitButton`'s root is `orz-button-group`,
+and how a button sits in it is the button's look, turned off with it.
+
+A state is the element's own: its pseudo-classes, and the ARIA attributes the component sets,
+`aria-expanded` on a button whose menu is open or `aria-pressed` on one that stays on.
+
+## Turning a look off
+
+```ts
+orz({ unstyled: ["button"] }); // one part's look
+orz({ unstyled: true }); // every part's
+```
+
+The plugin resolves the component's import of its look to an empty module, in the dev server and
+the build alike, so the stylesheet never reaches your bundle. Another bundler does the same with
+the condition `orz-unstyled-<part>`, or `orz-unstyled` for every part. A page that loads the
+stylesheets itself, rather than through the components' imports, takes the files it keeps from
+`@orz/ui/css/`: `all.css` holds every part's base and look.
+
+What stays is the part's base, which is how it is reached rather than how it looks: its height
+at each size, an icon size's square, and on a coarse pointer a field's height for any variant
+but `link`, the hit area round it and the room beside an icon button, so a skin writes nothing
+for touch. Everything drawn goes with the look: the fill, the edge, the corners, the padding, the
+type, how an icon sits beside the words, and every state.
+
+A height your skin sets replaces the base's on a coarse pointer too, as the skin comes later. A
+height of your own for touch goes inside `@variant touch { … }` where Tailwind compiles the skin,
+as the base's does.
+
+## Writing a skin
+
+```css
+@layer components {
+  .orz-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding-inline: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--card);
+    color: var(--foreground);
+    font-size: var(--text-ui);
+  }
+  .orz-button:hover,
+  .orz-button[aria-expanded="true"] {
+    background: var(--muted);
+  }
+  .orz-button--variant-ghost {
+    border-color: transparent;
+    background: transparent;
+  }
+  .orz-button:disabled {
+    opacity: 0.5;
+  }
+}
+```
+
+Put the skin in your `components` layer. That comes after the library's layers, so the skin wins
+over a part's base wherever both set a property, and before your utilities, so a `className`
+still places and tweaks a part as it does over the default look. Draw each value your app uses,
+and each state on the part itself, `.orz-button:hover`, as the default look does. Read the
+theme's tokens, so the skin follows the user's theme; a token not in `contract.json` may be
+missing from the page.
+
+<DoDont>
+  <Do>
+    Select a part and its values by their classes, `.orz-button--variant-ghost`, and a state by
+    the element's own, `.orz-button[aria-expanded="true"]`.
+  </Do>
+  <Dont>
+    Select a part by the text of its classes, `[class*="orz-button"]`: a production build renames
+    them, so the plugin fails the build on it rather than let it match nothing.
+  </Dont>
+</DoDont>
+
+## Layers and states
+
+The parts are drawn in layers of their own, set in your page's order between Tailwind's:
+
+```css
+@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;
+```
+
+The plugin writes this first in your page's `<head>`; its `layers` option sets another order, in
+which `orz` stands for the library's layers. Where Vite does not write your page's HTML, put
+`layerStatement()` from `@orz/ui/vite` in a `<style>` first in `<head>`, and without Vite write
+the statement first in your first stylesheet. Tailwind's reset comes before the parts, so it
+undoes nothing of their look, and your utilities after them, so a `className` wins over it.
+
+It wins in every state. A class you give a component beats its look at rest, under the pointer,
+held down and open on its menu alike, so a property you change is yours in all of them. To keep
+the component's look in a state, write the state as well:
+
+```tsx
+<Button
+  variant="ghost"
+  className="text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
+>
+  Filters
+</Button>
+```
+
+A rule of yours in the `components` layer that reaches a part wins over its look too, and CSS in
+no layer wins over every layer.
+
+## Names in production
+
+`vite build` gives each class a part carries a short name, in the components and in every
+stylesheet the build takes in, your skin's included: `orz-button` is `XXfZR`. The dev server and
+tests keep the readable names, and `orz({ hash: false })` keeps them in the build too. The build
+writes each name it gave to `.vite/orz-class-map.json` in its output. The server and the browser
+take the same names, so a page rendered on the server hydrates.
+
+Only stylesheets are renamed, never your scripts, where an `orz-button` could as well be a word
+or an address. A script that names a class takes it from `@orz/ui/names`:
+
+```ts
+import { cls, readPart, sel } from "@orz/ui/names";
+
+document.querySelectorAll(sel("orz-button-group"));
+element.classList.contains(cls("orz-button--variant-ghost"));
+readPart(element, "button"); // { variant: "ghost", size: "sm" }
+```
+
+`readPart` reads a part's variant, size and intent off its classes, as a test or a script needs
+them: a `Button` writes them in no attribute. `partClass("button", { variant: "ghost" })` gives
+an element of your own the classes a `Button` with those props carries, as `buttonVariants`
+does.
+
+A class of your own that a short name would collide with fails a hashed build, rather than
+being drawn as a part.
+
+## Checking a skin
+
+```bash
+npx orzui skin lint src/skin.css
+```
+
+`orzui skin lint` holds a skin to the contract the installed `@orz/ui` ships, and writes each
+problem as `file:line:column` and what is wrong: a class under `orz-` the contract does not hold,
+with the nearest one it does when one is close; a class read by its text, which a production
+build breaks; a class of your own a short name would collide with; and a `var()` without a
+fallback that is neither a contract token nor declared in the files it was given. It fails on
+any problem, so it can stand in CI. The plugin checks the names, though not the `var()`s, in
+every stylesheet the dev server or the build takes in, and stops on a problem.
+
+## In a CSS Module
+
+A CSS Module gives its classes names of its own, `.orz-button` among them. Write a part's class
+there as `:global(.orz-button)`.

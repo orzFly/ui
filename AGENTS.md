@@ -37,9 +37,11 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   places a component first of all (position, share of the space, gap to its neighbours). Where no
   component fits, compose one from the library's components before drawing anything. A light tweak
   on top (a muted colour from the tokens, a size, a weight) is allowed when it holds up under every
-  theme: check it in each, and leave a component's own hover, current and selected looks to it. A
-  size comes from the type scales (`text-ui*`, `text-title`, `text-prose*`, `text-heading-*`),
-  never Tailwind's own steps: each app's `text-steps` test fails on one in its sources
+  theme: check it in each, and leave a component's own hover, current and selected looks to it.
+  A component in the contract draws in a layer under the app's utilities, so a tweak there is the
+  app's in every state: one to a property the component changes on hover or when open writes
+  those states too. A size comes from the type scales (`text-ui*`, `text-title`, `text-prose*`,
+  `text-heading-*`), never Tailwind's own steps: each app's `text-steps` test fails on one in its sources
   (`scripts/text-steps.ts` finds them), as `style-tokens.test.ts` does in the packages'. A look
   that recurs belongs in the package, as a variant or a pattern with its story and its
   guideline; add it there rather than tweak it in again. A missing look never stops the work to ask the user.
@@ -57,7 +59,9 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   A package that depends on another workspace package may set it too, in its own `tsconfig.json`
   (`customConditions`) and `vitest.config.ts` (`resolve.conditions`), so its typecheck and tests
   run on source. Its `tsconfig.build.json` resets `customConditions` to `[]`: the build checks
-  against the dependency's `dist/`, which `pnpm -r build` builds first.
+  against the dependency's `dist/`, which `pnpm -r build` builds first. `@orz/ui/vite` is the
+  exception: Node loads it from an app's config, so it has no `@orz/source`, and the workspace's
+  apps import `packages/ui/src/vite/index.ts` by relative path, which Vite compiles with the config.
 - `pnpm test` is one Vitest run over every `packages/*/vitest.config.ts` and
   `apps/*/vitest.config.ts` as a project (the root `vitest.config.ts`), so the whole workspace
   shares one pool of workers sized to the machine; `pnpm --filter <pkg> test` runs one package. A
@@ -164,15 +168,56 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
   which is how TanStack Intent finds a package's skills.
 - Shipped CSS lives at the package root (`styles.css`, `vendor/`), not in `src/`. `tsc` never
   touches it, `files` lists it, and `exports` points straight at it.
+- A part's look (see **Look**) is written in `src/css/` and is not shipped as written:
+  `scripts/build-css.ts`, run by the package's `build` after `tsc`, compiles each file to plain
+  CSS in `dist/css/` and writes `properties.css`, `all.css` and `dist/contract.json` beside it. A
+  component imports its part's files as `#look/<part>.css` and `#base/<part>.css`, the `imports`
+  entries `scripts/look-imports.ts` writes from `src/contract.ts` (`pnpm fmt`; `pnpm lint` fails
+  when they are stale).
 - New shadcn primitives arrive with `shadcn add` run inside `packages/ui`. It writes `@/…` imports
   through `components.json`'s aliases. Rewrite them to relative `.ts`/`.tsx` paths, because the build
   only rewrites relative imports and biome rejects `@/`.
 
 ## Look
 
-The library has one look, drawn by `@orz/ui/styles.css` and each package's own stylesheet; a
-theme changes its colours, never its shapes.
+The library has one look, drawn by `@orz/ui/styles.css`, each part's stylesheet and each
+package's own stylesheet; a theme changes its colours, never its shapes. It is a default: an app
+turns a part's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against the
+contract, `src/contract.ts`, which names each part and the values of its variant, size and
+intent, and ships as `contract.json`. Components join the contract a family at a time; one not
+in it yet still draws with Tailwind classes through `cn`.
 
+- A component in the contract carries `partClass(part, …)` and then the caller's `className`,
+  with no tailwind-merge between them, and writes no `data-variant`, `data-size` or
+  `data-intent`. Whatever reads its values reads the modifier class: a selector elsewhere
+  (`frame.tsx`'s `INTENT_BAR`), and a test through `readPart` (`src/names/`). A new part, value
+  or dimension is added to `src/contract.ts`, never spelled first in a component or a stylesheet.
+- A part's look is `src/css/<part>.css`, `@apply` in orz's own vocabulary (`touch:`, `focus-ring`,
+  `shadow-raised`, `pressed-cue`). Its own rules sit in `@layer orz.default`. How a part looks
+  inside another is the look of the part it is about, written in that part's file in
+  `orz.context`, and wins by layer, never by weight or file order: a button in a group is the
+  button's look, in `button.css`. A look two values draw together (a variant in an intent)
+  weighs as one class, `:where()` round the pair, so the variant's own states still win over it.
+- What stays with the look off (the box, the sizes, and on touch the hit area and the room
+  beside it) is `src/css/<part>.base.css`, in `orz.base`: plain declarations under
+  `@variant touch`, not `@apply`, each token read with its `theme.css` value as the fallback, so
+  a page without `theme.css` still sizes a part for a finger. A property is set in one of the two
+  files, never both: the look's later layer would beat the base's exceptions.
+- No `!important`, which inside layers ranks backwards. A colour worked out from a token (a
+  key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
+  tokens are, so an intent that sets `--primary` there carries it.
+- A contract name is selected as a class (`.orz-button--variant-ghost`), never by its text
+  (`[class*=orz-]`), which a hashed build breaks; the Vite plugin and `orzui skin lint` reject
+  it. A state's rule has the part as its subject (`.orz-button:hover`), never `*`, and
+  `restyle-keys.test.ts` reads these files as well.
+- Every `var()` a compiled rule reads without a fallback is a contract token, a variable the same
+  file declares, or a `--tw-*` that `properties.css` registers, or `scripts/build-css.ts` fails:
+  an app's Tailwind writes a plain `@theme` variable only when the app's own sources use it, and
+  the part's classes no longer pass through it.
+- A change to a part's look, or a component moved into the contract, is compared before and
+  after with `scripts/style-probe.ts` (`--compare`) beside the screenshots: it reads each
+  button's computed style at rest, hovered, held and focused, under both pointers and both modes,
+  which a screenshot never catches. A part it does not read yet joins its selector first.
 - A component that serves several purposes takes a `variant` prop naming what the part is for
   (`List` `listbox`/`menu`, `Pane` `sidebar`/`toolbar`/`statusbar`), never `role`, which is ARIA's
   and says nothing about looks; one purpose with an API of its own is its own component (places to

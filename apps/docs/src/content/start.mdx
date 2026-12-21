@@ -30,7 +30,35 @@ app imports them too: the themes below come from `@orz/themes`, and a query box'
 `styles.css` brings the baseline tokens, the base layer, `tw-animate-css` and shadcn's Tailwind
 variants, and registers the package's own files with Tailwind, so you add no `@source` line for it.
 
-It loads no fonts. Its faces are a separate import, with their own install line
+A component brings the stylesheet of its own look, so your bundle carries the look of the
+components you use, drawn in cascade layers that come before your utilities. Add the plugin from
+`@orz/ui/vite` to your Vite config:
+
+```ts
+import { orz } from "@orz/ui/vite";
+import tailwindcss from "@tailwindcss/vite";
+import { defineConfig } from "vite";
+
+export default defineConfig({
+  plugins: [orz(), tailwindcss()],
+});
+```
+
+It writes the order of the layers first in your page's `<head>`, so Tailwind's reset comes before
+a component's look and your classes after it, and a production build gives each class a
+component carries a short name, the same in the components and in your CSS.
+[Your own look](/guidelines/foundations/own-look/) turns a component's look off and draws your
+own.
+
+Without Vite, or where Vite does not write your page's HTML, write the order yourself, first in
+your first stylesheet, or in a `<style>` first in `<head>` (`layerStatement()` from
+`@orz/ui/vite` gives it):
+
+```css
+@layer properties, theme, base, orz.tokens, orz.base, orz.default, orz.context, components, utilities;
+```
+
+`styles.css` loads no fonts. Its faces are a separate import, with their own install line
 above:
 
 ```css
@@ -99,8 +127,11 @@ sizes, the states and the user's theme with it.
 - A light tweak on top, a muted colour from the theme's tokens, a size from the
   [type scales](/guidelines/foundations/typography/) or a weight, is fine when it holds up in
   every theme: look at it in each. Tailwind's own sizes, `text-sm` or `text-lg`, are in neither
-  scale. A component's own look for hover, the current place and a selection is best left to it,
-  and yours would fight it.
+  scale. Your classes come in a layer after a component's look, so a property you change is yours
+  in each of its states, under the pointer, held down and open on its menu alike. To keep its look
+  in those states, write them too
+  (`text-muted-foreground hover:text-foreground aria-expanded:text-foreground`), or leave that
+  property to it. Its look for the current place and a selection is best left to it.
 
 [Navigation](/guidelines/patterns/navigation/) is the worked case: a hand-made nav row draws its
 own current state, and an app's places then read differently from screen to screen; `NavList`

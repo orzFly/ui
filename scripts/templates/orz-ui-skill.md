@@ -93,6 +93,26 @@ install line from the Start page (**Install**, and the **Packages** table), or f
   Tailwind's own `text-sm` or `text-lg`, which stand outside both scales. Monospace (`font-mono`)
   is for what is set in it by nature, code, a path, a hash, a command, never a column's name, a
   count or a heading for the look. Leave a component's hover/current/selected look to it.
+- Your classes come after a component's look, in every state. A property you change is yours on
+  hover, held and open too: write those states as well
+  (`text-muted-foreground hover:text-foreground aria-expanded:text-foreground`), or leave it.
+
+## CSS and your own look
+
+- In a Vite app, add `orz()` from `@orz/ui/vite` to the plugins. It writes the layer order first
+  in `<head>` and gives the components' classes short names in a production build. Without Vite,
+  write `layerStatement()`'s `@layer …;` first in the first stylesheet.
+- Keep the default look unless the app has a design of its own. Then turn a part's look off
+  (`orz({ unstyled: ["button"] })`, or `true` for every part) and style its classes in
+  `@layer components`: `.orz-button`, `.orz-button--variant-ghost`, `.orz-button:hover`. The
+  part keeps its size and its touch hit area and room. `@orz/ui/contract.json` lists the parts,
+  their values and the tokens a skin may read (Your own look).
+- Select a part only by its classes, never `[class*="orz-…"]`. Check a skin with
+  `npx orzui skin lint <file.css>…`.
+- Production builds rename the classes in CSS, never in JS. In a script, take names from
+  `@orz/ui/names`: `sel("orz-button")`, `cls(…)`, and `readPart(el, "button")` for a button's
+  variant, size and intent, which no attribute carries.
+- In a CSS Module, write `:global(.orz-button)`.
 
 ## Packages
 

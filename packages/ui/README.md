@@ -81,6 +81,41 @@ class of its own in `scrollbars.theme` (`"os-theme-orz wide"`), then sets its `-
 `.os-scrollbar.wide`, below `styles.css`. `.wide` alone loses to the theme, which is written with
 two classes so that the library's `.os-scrollbar` cannot reset it.
 
+### Parts, layers and the Vite plugin
+
+The components draw their parts against a contract, `@orz/ui/contract.json`: the parts, the
+class each carries and one for each value of its variant, size and intent, their short names,
+and the tokens a skin may read. A component there imports its own stylesheets, its look and its
+base, which stays when the look is off (its sizes, and on touch its hit area and the room beside
+it), so a bundle carries the look of the components it uses. Its element carries the part's
+class and its values' classes, `orz-button orz-button--variant-ghost orz-button--size-sm`, then
+the caller's `className`. The look is drawn in cascade layers that come before the app's
+utilities, so a class the caller gives wins over it in every state.
+
+```ts
+// vite.config.ts
+import { orz } from "@orz/ui/vite";
+
+export default defineConfig({ plugins: [orz(), tailwindcss()] });
+```
+
+`orz()` writes the page's layer order first in `<head>` (`layers` sets another, `false` none),
+turns a part's look off (`unstyled: ["button"]`, or `true` for every part) by resolving the
+component's import of it to an empty module, and in `vite build` gives every class a short name,
+the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
+in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
+script takes a name from `@orz/ui/names`. It fails on a stylesheet that names an `orz-` class the
+contract does not hold, reads one by its text (`[class*="orz-…"]`), or, in a hashed build, uses
+a short name for a class of its own. Where Vite does not write the page's HTML, or without Vite,
+`layerStatement()` gives the statement to put first: `@orz/ui/css/layers.css` holds the
+library's own layers in their order.
+
+`orzui skin lint [--contract <path>] <file.css>…`, the package's command, checks a skin the same
+way and also each `var()` it reads without a fallback, against `contract.json`; it exits non-zero
+on a problem. `@orz/ui/css/<name>` are the compiled files: each part's `<part>.css` and
+`<part>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
+every part's base and look for a page that loads them itself.
+
 ## Theme
 
 Importing anything from `@orz/ui` has no side effects. Creating a theme store does: it reads the
