@@ -9,7 +9,14 @@
     "outDir": "dist",
     // On source, @orz/query's src/ would join this program and break rootDir;
     // `pnpm -r build` builds @orz/query first, so its dist/ is there instead.
-    "customConditions": []
+    "customConditions": [],
+    // `#names` resolves by condition; with none set, its `types` is a dist/ file this build has
+    // not written yet. `paths` changes what tsc checks against, not the specifier it emits, so
+    // dist/ still imports `#names`.
+    "paths": {
+      "@/*": ["./src/*"],
+      "#names": ["./src/names/readable.ts"]
+    }
   },
   "include": ["src"]
 }

@@ -1,0 +1,122 @@
+// The parts the components draw and the values each of their dimensions takes: the one place
+// their names come from. The readable class names, Button's prop types, the short names of a
+// hashed build and dist/contract.json are all worked out from it.
+
+export const CONTRACT = {
+  button: {
+    variant: {
+      values: [
+        "default",
+        "outline",
+        "secondary",
+        "ghost",
+        "destructive",
+        "link",
+      ],
+      default: "default",
+    },
+    size: {
+      values: [
+        "default",
+        "xs",
+        "sm",
+        "lg",
+        "icon",
+        "icon-xs",
+        "icon-sm",
+        "icon-lg",
+      ],
+      default: "default",
+    },
+    intent: { values: ["success", "warning", "danger"] },
+  },
+  "button-group": {},
+} as const;
+
+/**
+ * A part whose look is written in another part's file: how a button sits in a group is the
+ * button's look, so Button's CSS draws the group's. Such a part has no `#look/<part>` or
+ * `#base/<part>` of its own.
+ */
+export const DRAWN_BY: { readonly [P in PartName]?: PartName } = {
+  "button-group": "button",
+};
+
+/** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */
+export const RESERVED_PREFIXES = ["orz-hex-"] as const;
+
+type Contract = typeof CONTRACT;
+export type PartName = keyof Contract;
+type DimensionOf<P extends PartName> = keyof Contract[P] & string;
+type ValueOf<
+  P extends PartName,
+  D extends DimensionOf<P>,
+> = Contract[P][D] extends { values: readonly (infer V extends string)[] }
+  ? V
+  : never;
+type Defaulted<
+  P extends PartName,
+  D extends DimensionOf<P>,
+> = Contract[P][D] extends {
+  default: string;
+}
+  ? D
+  : never;
+
+/** Every class the contract names, readable: `orz-button`, `orz-button--size-icon-xs`, … */
+export type OrzClass = {
+  [P in PartName]:
+    | `orz-${P}`
+    | {
+        [D in DimensionOf<P>]: `orz-${P}--${D}-${ValueOf<P, D>}`;
+      }[DimensionOf<P>];
+}[PartName];
+
+/** What a part's element carries: a dimension with a default is always there, one without may be absent. */
+export type PartState<P extends PartName> = {
+  [D in DimensionOf<P> as Defaulted<P, D>]: ValueOf<P, D>;
+} & {
+  [D in DimensionOf<P> as Exclude<D, Defaulted<P, D>>]?: ValueOf<P, D>;
+};
+
+/** What a caller passes: every dimension optional. */
+export type PartInput<P extends PartName> = {
+  [D in DimensionOf<P>]?: ValueOf<P, D> | null;
+};
+
+interface Dimension {
+  readonly values: readonly string[];
+  readonly default?: string;
+}
+
+/** A part's dimensions, in contract order. */
+export function dimensionsOf(
+  part: PartName,
+): [name: string, dimension: Dimension][] {
+  return Object.entries(CONTRACT[part] as Record<string, Dimension>);
+}
+
+/** A part's class. */
+export const partName = (part: PartName) => `orz-${part}` as OrzClass;
+
+/** The class a part's element carries for one value of one of its dimensions. */
+export const modifierName = (
+  part: PartName,
+  dimension: string,
+  value: string,
+) => `orz-${part}--${dimension}-${value}` as OrzClass;
+
+/** The parts with CSS files of their own, `css/<part>.css` and `css/<part>.base.css`. */
+export const FILED_PARTS = (Object.keys(CONTRACT) as PartName[]).filter(
+  (part) => DRAWN_BY[part] === undefined,
+);
+
+/** Every class the contract names, readable, in contract order. */
+export const NAMES: readonly OrzClass[] = (
+  Object.keys(CONTRACT) as PartName[]
+).flatMap((part) => [
+  partName(part),
+  ...dimensionsOf(part).flatMap(([dimension, { values }]) =>
+    values.map((value) => modifierName(part, dimension, value)),
+  ),
+]);

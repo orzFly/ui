@@ -6,8 +6,8 @@
   "repository": "github:orzFly/ui",
   "type": "module",
   "scripts": {
-    "fmt": "node scripts/readme.ts && node scripts/design.ts && biome check --write .",
-    "lint": "biome check . && node scripts/readme.ts --check && node scripts/design.ts --check",
+    "fmt": "node scripts/readme.ts && node scripts/design.ts && node scripts/look-imports.ts && biome check --write .",
+    "lint": "biome check . && node scripts/readme.ts --check && node scripts/design.ts --check && node scripts/look-imports.ts --check",
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
     "test": "vitest run",

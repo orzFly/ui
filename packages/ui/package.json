@@ -41,9 +41,50 @@
       "types": "./dist/theme/index.d.ts",
       "default": "./dist/theme/index.js"
     },
+    "./names": {
+      "@orz/source": "./src/names/index.ts",
+      "types": "./dist/names/index.d.ts",
+      "default": "./dist/names/index.js"
+    },
     "./styles.css": "./styles.css",
     "./fonts.css": "./fonts.css",
     "./theme.css": "./theme.css"
+  },
+  "imports": {
+    "#names": {
+      "orz-hashed": {
+        "@orz/source": "./src/names/hashed.ts",
+        "types": "./dist/names/hashed.d.ts",
+        "default": "./dist/names/hashed.js"
+      },
+      "@orz/source": "./src/names/readable.ts",
+      "types": "./dist/names/readable.d.ts",
+      "default": "./dist/names/readable.js"
+    },
+    "#look/button": {
+      "orz-unstyled-button": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/button.css",
+      "default": "./dist/css/button.css"
+    },
+    "#base/button": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/button.base.css",
+      "default": "./dist/css/button.base.css"
+    }
   },
   "files": [
     "dist",
