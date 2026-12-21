@@ -1,15 +1,15 @@
+import "#base/textarea.css";
+import "#look/textarea.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
   return (
     <textarea
       data-slot="textarea"
-      className={cn(
-        "flex field-sizing-content min-h-16 w-full rounded-control border border-input bg-field px-2.5 py-2 text-base shadow-sunken transition-colors outline-none placeholder:text-muted-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-input/10 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive md:text-ui dark:disabled:bg-input/40 touch:text-base",
-        className,
-      )}
+      className={clsx(partClass("textarea"), className)}
       {...props}
     />
   );

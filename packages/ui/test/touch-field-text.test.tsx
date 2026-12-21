@@ -156,6 +156,20 @@ const files = readdirSync(PACKAGES, { withFileTypes: true })
     }
   });
 
+// A part whose look is its own CSS writes its classes there, in `@apply`.
+const looks = readdirSync(PACKAGES, { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .flatMap((entry) => {
+    const css = join(PACKAGES, entry.name, "src/css");
+    try {
+      return readdirSync(css)
+        .filter((name) => name.endsWith(".css"))
+        .map((name) => join(css, name));
+    } catch {
+      return [];
+    }
+  });
+
 /** Whether a source draws a field that takes typing itself; what its comments name does not count. */
 function drawsField(text: string): boolean {
   const source = text
@@ -182,8 +196,14 @@ describe("the fields the packages draw", () => {
   });
 
   it("set no text under 16px for touch", () => {
+    expect(looks.map((path) => relative(PACKAGES, path))).toEqual(
+      expect.arrayContaining([
+        "ui/src/css/input.css",
+        "ui/src/css/search-input.css",
+      ]),
+    );
     const small: string[] = [];
-    for (const path of files) {
+    for (const path of [...files, ...looks]) {
       for (const [utility, step] of readFileSync(path, "utf8").matchAll(
         /\btouch:text-(ui[\w-]*|xs|sm|data|\[[\d.]+(?:px|rem)\])/g,
       )) {

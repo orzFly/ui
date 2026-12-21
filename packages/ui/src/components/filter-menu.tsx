@@ -1,3 +1,5 @@
+import "#base/filter-menu.css";
+import "#look/filter-menu.css";
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import type {
@@ -30,7 +32,8 @@ import {
   windowOf,
 } from "../lib/other-window.ts";
 import { cn } from "../lib/utils.ts";
-import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
+import { cls } from "../names/index.ts";
+import { CheckboxMark } from "./checkbox/mark.tsx";
 import {
   FilterBox,
   finePointer,
@@ -912,9 +915,7 @@ export function FilterMenu<R extends FilterMenuRow>({
   };
   /** The box a row wears before its content under multiple selection. */
   const boxOf = (pick: Pick) =>
-    multiple && pick !== null ? (
-      <CheckboxMark state={BOX_STATE[pick]} className={ROW_MARK} />
-    ) : null;
+    multiple && pick !== null ? <CheckboxMark state={BOX_STATE[pick]} /> : null;
   // Under multiple selection the state is the row's own, and aria-selected,
   // which a single one's highlight carries, would say it twice.
   const checkedOf = (pick: Pick) =>
@@ -1792,9 +1793,10 @@ export function FilterMenu<R extends FilterMenuRow>({
         data-highlighted={highlighted ? "" : undefined}
         data-selected={selected ? "" : undefined}
         data-disabled={row.disabled ? "" : undefined}
-        className={
-          split ? ROW : cn(OPTION_CLASS, inGroup && INLINE_INDENT, roomAfter)
-        }
+        className={cn(
+          cls("orz-filter-menu-row"),
+          split ? ROW : [OPTION_CLASS, inGroup && INLINE_INDENT, roomAfter],
+        )}
         onPointerMove={(event) => {
           // In a sheet a submenu takes the menu's place, which a finger
           // brushing a row on its way to a scroll must not do: there the ›,
@@ -2086,7 +2088,11 @@ export function FilterMenu<R extends FilterMenuRow>({
               data-highlighted={highlighted ? "" : undefined}
               data-selected={selected ? "" : undefined}
               data-disabled={row.disabled ? "" : undefined}
-              className={cn(OPTION_CLASS, multiple ? "pr-1.5" : "pr-8")}
+              className={cn(
+                cls("orz-filter-menu-row"),
+                OPTION_CLASS,
+                multiple ? "pr-1.5" : "pr-8",
+              )}
               onPointerMove={(event) => {
                 if (sheet && event.pointerType !== "mouse") return;
                 if (!row.disabled && !highlighted) {

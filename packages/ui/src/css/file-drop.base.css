@@ -1,0 +1,30 @@
+/* What a file drop keeps with its look turned off: where its highlight stands, which a skin's own
+   drag is drawn on. The zone is the box the highlight is placed by, and a stacking context of its
+   own, so a field's highlight, under its controls, still stands over whatever is behind the
+   zone. A field's highlight stands 6px outside the zone and under what it holds, so nothing it
+   holds is covered; the scroller around it must leave room for it. A pane's fills the zone, over
+   what it holds, as a pane's edge is all there is to draw on. Either takes no pointer, so the
+   controls under or over it stay as they are. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-file-drop {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .orz-file-drop-highlight {
+    position: absolute;
+    pointer-events: none;
+  }
+  .orz-file-drop-highlight--variant-field {
+    inset: -0.375rem;
+    z-index: -10;
+  }
+  .orz-file-drop-highlight--variant-pane {
+    inset: 0;
+    z-index: 50;
+  }
+}

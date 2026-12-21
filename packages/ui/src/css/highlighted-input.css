@@ -1,0 +1,44 @@
+/* HighlightedInput's default look. The frame draws what Input draws on itself, the well, and the
+   input's own states, focused, invalid and disabled, as the input is transparent and fading it
+   would fade nothing the mirror paints. The mirror paints the coloured text; the field over it
+   has no fill and no text colour, only its caret and its selection, whose fill covers the
+   mirror and whose text colour draws the selected text over it, as any selection on the page is
+   drawn. While an input method is composing (`data-composing` on the field) the field's own text
+   shows, as the browser draws the candidate an input method has not committed yet inside it.
+
+   The mirror and the field are set alike, in one rule: their padding and their type are what
+   decide where a glyph lands, and one pixel of drift puts the caret beside the character it
+   stands on. A skin of its own draws both the same way, and a caller's `padding` goes on both.
+
+   On a masthead the frame's edge is a step over the bar, so the well reads as cut into it; the
+   bar's colour is the masthead's own (theme.css, `masthead-band`), and the page's stands in only
+   outside one, where this never matches. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-highlighted-input {
+    @apply rounded-control border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 dark:has-[input:disabled]:bg-input/40;
+  }
+
+  .orz-highlighted-input-mirror,
+  .orz-highlighted-input-field {
+    @apply px-2.5 py-1 text-base md:text-ui touch:text-base;
+  }
+
+  .orz-highlighted-input-field {
+    @apply bg-transparent text-transparent caret-foreground outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed;
+  }
+  .orz-highlighted-input-field[data-composing] {
+    @apply text-foreground;
+  }
+}
+
+@layer orz.context {
+  .orz-masthead .orz-highlighted-input {
+    --input: oklch(
+      from var(--masthead-band, var(--background)) calc(l + 0.1) c h
+    );
+  }
+}

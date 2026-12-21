@@ -12,6 +12,8 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 import { Switch } from "../src/components/switch.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded, partPx, px } from "./part-css.ts";
 
 const described = (el: HTMLElement) =>
   (el.getAttribute("aria-describedby") ?? "")
@@ -147,9 +149,11 @@ describe("Field", () => {
       </Field>,
     );
     expect(screen.getByRole("textbox").hasAttribute("disabled")).toBe(true);
-    expect(
-      screen.getByText("Email").closest("[data-disabled=true]"),
-    ).not.toBeNull();
+    const label = screen.getByText("Email");
+    expect(label.closest("[data-disabled=true]")).not.toBeNull();
+    expect(partCascaded(label, "opacity")).toBe(
+      drawn("label", "opacity-50", "opacity"),
+    );
   });
 
   it("greys the label of a control disabled on its own", () => {
@@ -158,9 +162,11 @@ describe("Field", () => {
         <Switch disabled />
       </Field>,
     );
-    expect(
-      screen.getByText("Push to phone").closest("[data-disabled=true]"),
-    ).not.toBeNull();
+    const label = screen.getByText("Push to phone");
+    expect(label.closest("[data-disabled=true]")).not.toBeNull();
+    expect(partCascaded(label, "opacity")).toBe(
+      drawn("label", "opacity-50", "opacity"),
+    );
   });
 
   it("names its (i) after the label", () => {
@@ -190,7 +196,68 @@ describe("Field", () => {
       </Field>,
     );
     const field = container.querySelector("[data-slot=field]");
-    expect(field?.getAttribute("data-variant")).toBe("setting");
-    expect(field?.lastElementChild?.getAttribute("role")).toBe("switch");
+    if (!field) throw new Error("no field");
+    expect(readPart(field, "field")).toEqual({ variant: "setting" });
+    expect(field.hasAttribute("data-variant")).toBe(false);
+    expect(partCascaded(field, "display")).toBe(
+      drawn("field", "flex", "display"),
+    );
+    expect(field.lastElementChild?.getAttribute("role")).toBe("switch");
+    // A touch row's height on touch, whatever the height of the control in it.
+    expect(partCascaded(field, "min-height")).toBeUndefined();
+    expect(partPx(field, "min-height", { touch: true })).toBe(
+      px(drawn("field", "touch:min-h-touch", "min-height", { touch: true })),
+    );
+  });
+
+  it("stacks a form's field, and sets a setting's lines under its label", () => {
+    const { container } = render(
+      <>
+        <Field label="Email" description="Like name@example.com.">
+          <Input />
+        </Field>
+        <Field
+          variant="setting"
+          label="Font size"
+          description="Between 11 and 20."
+          error="Enter a size of at least 11."
+        >
+          <NumberInput defaultValue={9} />
+        </Field>
+      </>,
+    );
+    const [form, setting] = container.querySelectorAll("[data-slot=field]");
+    if (!form || !setting) throw new Error("no fields");
+    expect(readPart(form, "field")).toEqual({ variant: "form" });
+    expect(partCascaded(form, "display")).toBe(
+      drawn("field", "grid", "display"),
+    );
+    expect(partCascaded(form, "min-height", { touch: true })).toBeUndefined();
+    const body = setting.querySelector("[data-slot=field-body]");
+    if (!body) throw new Error("no body");
+    const head = body.firstElementChild;
+    if (!head) throw new Error("no head");
+    expect(head.getAttribute("data-slot")).toBe("field-head");
+    expect(partCascaded(head, "min-width")).toBe(
+      drawn("field-head", "min-w-0", "min-width"),
+    );
+    expect(partCascaded(body, "display")).toBe(
+      drawn("field-body", "grid", "display"),
+    );
+    expect(partCascaded(body, "min-width")).toBe(
+      drawn("field-body", "min-w-0", "min-width"),
+    );
+    const hint = screen.getByText("Between 11 and 20.");
+    const error = screen.getByText("Enter a size of at least 11.");
+    expect(partCascaded(hint, "color")).toBe(
+      drawn("field-description", "text-muted-foreground", "color"),
+    );
+    expect(partCascaded(error, "color")).toBe(
+      drawn("field-error", "text-destructive", "color"),
+    );
+    for (const line of [hint, error])
+      expect(partCascaded(line, "font-size")).toBe(
+        drawn("field-description", "text-ui", "font-size"),
+      );
   });
 });

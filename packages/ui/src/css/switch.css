@@ -1,0 +1,17 @@
+/* Switch's default look. Off, a field, as an input and a box to tick are, the knob a key standing
+   in it; on, the primary itself, edge and all, as a box ticked is. The knob is inset 2px (border
+   and gap) inside the track, so its corner is the track's less 2px and the two curves stay
+   concentric. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-switch {
+    @apply inline-flex shrink-0 cursor-pointer items-center rounded-control border border-input transition-all outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 shadow-sunken data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=unchecked]:bg-field;
+  }
+
+  .orz-switch-thumb {
+    @apply block rounded-[max(0px,calc(var(--radius-control)-2px))] border border-key-edge bg-key shadow-raised [filter:drop-shadow(var(--shadow-lift))] ring-0 transition-transform;
+  }
+}

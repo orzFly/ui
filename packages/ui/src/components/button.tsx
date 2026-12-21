@@ -4,7 +4,7 @@ import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import type { PartInput, PartState } from "../contract.ts";
-import { partClass } from "../names/index.ts";
+import { cls, partClass } from "../names/index.ts";
 
 type ButtonPart = PartState<"button">;
 export type ButtonVariant = ButtonPart["variant"];
@@ -14,11 +14,12 @@ export type ButtonIntent = NonNullable<ButtonPart["intent"]>;
 /**
  * A button inside a field's well (a search's clear button, a password's
  * eye): on touch it keeps an `xs` icon button's size and room, which the
- * field, a field's height, holds inside its border. Given in `className`
- * after a size, it replaces the size every button takes on touch.
+ * field, a field's height, holds inside its border. Given in `className`,
+ * it replaces the size every button takes on touch; a size class of the
+ * caller's own beside it replaces it in turn, on touch too. Its rule is in
+ * `css/button.base.css`, so it holds with the look turned off.
  */
-const BUTTON_IN_FIELD =
-  "touch:size-control-xs touch:[--hit-room:var(--spacing-hit-xs)]";
+const BUTTON_IN_FIELD = cls("orz-field-button");
 
 /**
  * A button's classes, for an element drawn as one that is not a `Button`

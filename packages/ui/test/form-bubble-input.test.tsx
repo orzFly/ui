@@ -3,8 +3,7 @@ import { describe, expect, it } from "vitest";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { RadioGroup, RadioGroupItem } from "../src/components/radio-group.tsx";
 import { Switch } from "../src/components/switch.tsx";
-
-const classesOf = (el: Element) => el.className.split(/\s+/);
+import { partCascaded } from "./part-css.ts";
 
 // Inside a form, Radix renders a hidden input after the control and pulls it back over the
 // control by its own width. That lands on the control only when both share a line; after a
@@ -24,8 +23,7 @@ describe("a control Radix follows with a hidden form input", () => {
     for (const role of ["checkbox", "radio", "switch"]) {
       const control = screen.getByRole(role);
       expect(control.nextElementSibling?.tagName).toBe("INPUT");
-      expect(classesOf(control)).toContain("inline-flex");
-      expect(classesOf(control)).not.toContain("flex");
+      expect(partCascaded(control, "display"), role).toBe("inline-flex");
     }
   });
 });

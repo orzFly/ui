@@ -1,0 +1,48 @@
+/* What a checkbox keeps with its look turned off: its 16px box, lined up by its middle on the line
+   it shares with its label and with the input Radix adds after it in a form, and on touch the hit
+   area around it, the touch spacing square, centred on it (theme.css, `hit-area`, in its plain
+   form), which is how a finger reaches it rather than how it looks. A CheckboxMark is drawn and
+   not operated: it takes no pointer, as the row it leads takes the press, and its hit area would
+   reach into the rows beside it. The check and the dash keep their size, and a SelectSlot its
+   16px cell, the icon's. Plain declarations, every token read with theme.css's value as its
+   fallback, so a page without theme.css still sizes a box for a finger. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  :is(.orz-checkbox, .orz-checkbox-mark) {
+    position: relative;
+    width: 1rem;
+    height: 1rem;
+    vertical-align: middle;
+    @variant touch {
+      contain: layout;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-checkbox-mark {
+    pointer-events: none;
+  }
+
+  .orz-checkbox-check-icon,
+  .orz-checkbox-indeterminate-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .orz-select-slot {
+    width: 1rem;
+    height: 1rem;
+  }
+}

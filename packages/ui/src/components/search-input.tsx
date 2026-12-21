@@ -1,8 +1,16 @@
+import "#base/search-input.css";
+import "#look/search-input.css";
+import { clsx } from "clsx";
 import { SearchIcon, XIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
+
+// The rows not in the contract yet size each svg in them whose class names no size (a list's, a
+// menu's), with a utility a look's rule loses to: the magnifier keeps its size class, which
+// leaves it out, until they join.
+const HELD_ICON_SIZE = "size-4";
 
 export interface SearchInputProps
   extends Omit<
@@ -42,17 +50,12 @@ function SearchInput({
   return (
     <div
       data-slot="search-input"
-      // Input's well, with the magnifier and the button inside it.
-      className={cn(
-        "flex h-control w-full min-w-0 items-center rounded-control border border-input bg-field ps-2.5 pe-0.5 text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 touch:h-field-touch touch:text-base",
-        className,
-      )}
+      className={clsx(partClass("search-input"), className)}
     >
-      {/* On the well, whose lit middle sits below the box's. */}
       <SearchIcon
         aria-hidden
         data-slot="search-input-icon"
-        className="pointer-events-none size-4 shrink-0 translate-y-(--sunken-centre) text-muted-foreground"
+        className={clsx(partClass("search-input-icon"), HELD_ICON_SIZE)}
       />
       <input
         ref={field}
@@ -61,10 +64,9 @@ function SearchInput({
         disabled={disabled}
         value={text}
         onChange={(event) => set(event.target.value)}
-        // The browser draws its own clear button beside this one, in its own
-        // colours and only while the field is focused; `display: none` is the
-        // recipe every engine honours (UI-483).
-        className="h-full min-w-0 flex-1 bg-transparent py-1 ps-2 pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed [&::-webkit-search-cancel-button]:hidden"
+        // Its base hides the browser's own clear button, which would stand
+        // beside this one (search-input.base.css).
+        className={partClass("search-input-field")}
         {...props}
       />
       {text !== "" && (
@@ -75,12 +77,7 @@ function SearchInput({
           data-slot="search-input-clear"
           aria-label="Clear"
           disabled={disabled}
-          // The button fills the well's inside, so only its icon moves down to
-          // the well's lit middle.
-          className={cn(
-            BUTTON_IN_FIELD,
-            "[&_svg]:translate-y-(--sunken-centre)",
-          )}
+          className={clsx(BUTTON_IN_FIELD, cls("orz-search-input-clear"))}
           onClick={() => {
             set("");
             field.current?.focus({ preventScroll: true });

@@ -1,18 +1,18 @@
+import "#base/highlighted-input.css";
+import "#look/highlighted-input.css";
+import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, RefObject } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /** Where the caret is: an offset in the string. */
 export type CaretPosition = { caret: number };
 
-/**
- * Everything that decides where a glyph lands, worn by both layers. They have
- * to measure identically — the mirror is painted under a transparent input,
- * and one pixel of drift puts the caret beside the character it is standing
- * on rather than on it. Nothing here may differ between the two, and no span
- * inside the mirror may add width of its own.
- */
-const METRICS = "px-2.5 py-1 text-base md:text-ui touch:text-base";
+// While an input method composes, the mirror keeps only its backgrounds. Each of the caller's
+// spans sets its own colour with a utility, which a look's rule loses to whatever it weighs, so
+// this reaches into them as a utility too, and stays one.
+const HELD_COMPOSING = "[&_span]:text-transparent";
 
 /**
  * A one-line input that shows its own text through a mirror layer, so the
@@ -52,7 +52,10 @@ export function HighlightedInput({
 }: Omit<ComponentProps<"input">, "value" | "onChange" | "children"> & {
   value: string;
   onValueChange: (next: string) => void;
-  /** The same characters as `value`, in spans. Never a different string. */
+  /**
+   * The same characters as `value`, in spans. Never a different string, and no span with width
+   * of its own (padding, a border, a font), or the caret stands beside its character.
+   */
   render: (value: string) => ReactNode;
   /** Where the caret is, after anything that could have moved it. */
   onCaretChange?: (position: CaretPosition) => void;
@@ -104,46 +107,24 @@ export function HighlightedInput({
   return (
     <div
       data-slot="highlighted-input"
-      className={cn(
-        // The input's own states drawn on the frame, as Input draws them on
-        // itself: the input is transparent, and fading it would fade nothing
-        // the mirror paints.
-        "relative h-control rounded-control touch:h-field-touch border border-input bg-field shadow-sunken transition-colors focus-within:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 dark:has-[input:disabled]:bg-input/40",
-        className,
-      )}
+      className={clsx(partClass("highlighted-input"), className)}
     >
       <div
         aria-hidden
         data-slot="highlighted-input-mirror"
-        className={cn(
-          // `items-center` because that is what an input does with its single
-          // line, and a block layout would sit it at the top instead.
-          "pointer-events-none absolute inset-0 flex items-center",
-          // Reaching into the spans, because each one sets its own colour and
-          // a colour on the parent would lose to it.
-          composing && "[&_span]:text-transparent",
-          METRICS,
+        className={clsx(
+          partClass("highlighted-input-mirror"),
+          composing && HELD_COMPOSING,
           padding,
         )}
       >
-        {/*
-         * The clip lives one layer in, so that its border box is the outer
-         * layer's *content* box — which is where a real `input` clips. Left
-         * on the outer layer it would clip at the padding box instead, and a
-         * scrolled query would keep painting across the padding and over an
-         * icon sitting in it (T-268).
-         *
-         * Nothing but these three classes may go here: padding, border or
-         * anything about the font would move the mirror relative to the input
-         * and stand the caret beside its character.
-         */}
         <div
           data-slot="highlighted-input-clip"
-          className="min-w-0 flex-1 overflow-hidden"
+          className={partClass("highlighted-input-clip")}
         >
           <span
             data-slot="highlighted-input-text"
-            className="block w-max whitespace-pre"
+            className={partClass("highlighted-input-text")}
             style={{ transform: `translateX(${-scroll}px)` }}
           >
             {render(value)}
@@ -153,6 +134,7 @@ export function HighlightedInput({
       <input
         data-slot="highlighted-input-field"
         {...rest}
+        data-composing={composing ? "" : undefined}
         ref={refs}
         value={value}
         onChange={(e) => {
@@ -187,12 +169,7 @@ export function HighlightedInput({
           setComposing(false);
           rest.onCompositionEnd?.(e);
         }}
-        className={cn(
-          "relative h-full w-full min-w-0 bg-transparent caret-foreground outline-none placeholder:text-muted-foreground disabled:pointer-events-none disabled:cursor-not-allowed",
-          composing ? "text-foreground" : "text-transparent",
-          METRICS,
-          padding,
-        )}
+        className={clsx(partClass("highlighted-input-field"), padding)}
       />
     </div>
   );

@@ -1,0 +1,37 @@
+/* What an input keeps with its look turned off: its box, as wide as what holds it and able to
+   shrink below its own width, a control's height and on touch a field's (theme.css,
+   `field-touch`), so it lines up with a button beside it; no pointer while disabled; a file
+   field's button a small control's height.
+
+   And no clear button of the browser's own in a search field: a browser draws one in its own
+   colours and, in Chromium, only while the field is focused, and the fields built on Input that
+   want one draw the library's in its place (ToolbarSearch, the theme editor's colour finder),
+   which stays when an app turns this look off. Hiding it is said
+   once, here, so nobody writing `<Input type="search">` is left with it; `display: none` is the
+   recipe every engine honours (UI-483, test/search-cancel-button.test.tsx). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-input {
+    width: 100%;
+    min-width: 0;
+    height: var(--spacing-control, 1.75rem);
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+    &:disabled {
+      pointer-events: none;
+    }
+    &::file-selector-button {
+      height: var(--spacing-control-xs, 1.375rem);
+    }
+    &[type="search"]::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+}

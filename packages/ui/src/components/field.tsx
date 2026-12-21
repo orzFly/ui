@@ -1,8 +1,14 @@
+import "#base/field.css";
+import "#look/field.css";
+import { clsx } from "clsx";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
 import { InfoPopover } from "./info-popover.tsx";
 import { Label } from "./label.tsx";
+
+type FieldVariant = PartState<"field">["variant"];
 
 /** What a `Field` hands its control: its id, and what names, describes and marks it. */
 interface FieldControlProps {
@@ -74,7 +80,7 @@ function Field({
   error?: React.ReactNode;
   id?: string;
   disabled?: boolean;
-  variant?: "form" | "setting";
+  variant?: FieldVariant;
   className?: string;
   children:
     | React.ReactElement
@@ -118,7 +124,8 @@ function Field({
   const head = (
     <div
       data-slot="field-head"
-      className="group flex min-w-0 items-center gap-1"
+      // `group`: Label's look greys a label in a `.group[data-disabled=true]`.
+      className={clsx(partClass("field-head"), "group")}
       data-disabled={off || undefined}
     >
       <Label id={labelId} htmlFor={controlId}>
@@ -142,14 +149,10 @@ function Field({
     return (
       <div
         data-slot="field"
-        data-variant="setting"
-        className={cn(
-          "flex items-center justify-between gap-4 touch:min-h-touch",
-          className,
-        )}
+        className={clsx(partClass("field", { variant }), className)}
       >
         {errorId || descriptionId ? (
-          <div data-slot="field-body" className="grid min-w-0 gap-1">
+          <div data-slot="field-body" className={partClass("field-body")}>
             {head}
             {notes}
           </div>
@@ -163,8 +166,7 @@ function Field({
   return (
     <div
       data-slot="field"
-      data-variant="form"
-      className={cn("grid gap-2", className)}
+      className={clsx(partClass("field", { variant }), className)}
     >
       {head}
       {rendered}
@@ -182,7 +184,7 @@ function FieldDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="field-description"
-      className={cn("text-ui text-muted-foreground", className)}
+      className={clsx(partClass("field-description"), className)}
       {...props}
     />
   );
@@ -197,10 +199,16 @@ function FieldError({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="field-error"
-      className={cn("text-ui text-destructive", className)}
+      className={clsx(partClass("field-error"), className)}
       {...props}
     />
   );
 }
 
-export { Field, type FieldControlProps, FieldDescription, FieldError };
+export {
+  Field,
+  type FieldControlProps,
+  FieldDescription,
+  FieldError,
+  type FieldVariant,
+};

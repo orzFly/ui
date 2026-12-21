@@ -2279,8 +2279,9 @@ function RenameField({
               if (event.currentTarget.ownerDocument.hasFocus()) finish("blur");
             }}
             // A field of the row's size, its ring drawn on its edge so it
-            // stays inside the row.
-            className="h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui dark:bg-background"
+            // stays inside the row; on touch a field's height and its 16px
+            // text, which a size of its own wins over under any pointer.
+            className="h-control-xs bg-background px-1 text-ui select-text [--focus-offset:0px] aria-invalid:ring-0 md:text-ui dark:bg-background touch:h-field-touch touch:text-base"
           />
         </PopoverAnchor>
         <PopoverContent

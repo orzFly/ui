@@ -1,0 +1,34 @@
+/* Input's default look: a well cut into the surface, the field's fill under a sunken shadow and
+   edged in the input colour, its text 16px below `md` and on touch, which iOS Safari needs not to
+   zoom the page into a focused field, and the UI's size with a mouse on a wide screen. Invalid,
+   its edge and a ring are the danger colour; disabled, it fades and its fill steps toward the
+   edge. A file field's button is set as words in the field, with no frame of its own.
+
+   A flush one (`data-flush`) has no frame and no inline padding, for a field whose row draws its
+   edge (a composer's To and Subject). It weighs as the field's own class, `:where()` round the
+   attribute, as the class list it was replaced the frame's: a disabled one still takes the
+   disabled fill, which weighs more.
+
+   On a masthead its edge is a step over the bar, so the well reads as cut into it; the bar's
+   colour is the masthead's own (theme.css, `masthead-band`), and the page's stands in only
+   outside one, where this never matches. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-input {
+    @apply rounded-control border border-input bg-field px-2.5 py-1 text-base shadow-sunken transition-colors outline-none file:inline-flex file:border-0 file:bg-transparent file:text-ui file:font-medium file:text-foreground placeholder:text-muted-foreground focus-visible:focus-ring disabled:cursor-not-allowed disabled:bg-input/10 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive md:text-ui dark:disabled:bg-input/40 touch:text-base;
+  }
+  .orz-input:where([data-flush]) {
+    @apply border-0 bg-transparent px-0 shadow-none dark:bg-transparent;
+  }
+}
+
+@layer orz.context {
+  .orz-masthead .orz-input {
+    --input: oklch(
+      from var(--masthead-band, var(--background)) calc(l + 0.1) c h
+    );
+  }
+}

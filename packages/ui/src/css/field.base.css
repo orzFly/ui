@@ -1,0 +1,20 @@
+/* What a field keeps with its look turned off: a setting's row at least a finger tall on touch,
+   as a phone's settings rows are, whatever the height of the control in it; and the label's line
+   and the column it heads shrinking below their words' width, so a long label wraps or truncates
+   rather than pushing the control out of the row. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-field--variant-setting {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-field-head,
+  .orz-field-body {
+    min-width: 0;
+  }
+}

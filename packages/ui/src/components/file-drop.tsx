@@ -1,9 +1,13 @@
 "use client";
 
+import "#base/file-drop.css";
+import "#look/file-drop.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   accepts,
@@ -14,25 +18,7 @@ import {
 } from "./file-drop/store.ts";
 import { useComposedRef } from "./overflow/util.ts";
 
-/**
- * The drag drawn on a span of the zone's own, which reads its own
- * `data-drag`, so an outer zone's drag never shows through an inner one.
- * Nothing it draws takes room, and it draws at once: a drag's answer cannot
- * wait for a transition.
- */
-const HIGHLIGHT = [
-  "pointer-events-none absolute hidden data-drag:block",
-  // A field is drawn around, 6px out and under its controls, so nothing it holds is covered.
-  "data-[variant=field]:-inset-1.5 data-[variant=field]:-z-10 data-[variant=field]:rounded-frame",
-  // A pane fills its box, so its edge is all there is to draw on, over what it holds, in the box's own corners.
-  "data-[variant=pane]:inset-0 data-[variant=pane]:z-50 data-[variant=pane]:rounded-[inherit]",
-  // A file anywhere in the window: a faint dashed line at each place it can go.
-  "data-[drag=ready]:border data-[drag=ready]:border-dashed data-[drag=ready]:border-input",
-  // Over a field: Tree's drop target, a primary wash and a solid line.
-  "data-[variant=field]:data-[drag=over]:border data-[variant=field]:data-[drag=over]:border-primary data-[variant=field]:data-[drag=over]:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
-  // Over a pane: a heavier edge, and a veil faint enough to read the pane through.
-  "data-[variant=pane]:data-[drag=over]:border-2 data-[variant=pane]:data-[drag=over]:border-primary data-[variant=pane]:data-[drag=over]:bg-primary/7",
-].join(" ");
+type FileDropVariant = PartState<"file-drop">["variant"];
 
 interface FileDropState {
   open: () => void;
@@ -73,7 +59,7 @@ type FileDropProps = React.ComponentProps<"div"> & {
    * fills its box (a viewer, the whole window), is drawn on its edge, over
    * what it holds.
    */
-  variant?: "field" | "pane";
+  variant?: FileDropVariant;
   /**
    * Put the zone on the single child (a `main`, a `Pane`), which keeps its
    * own role; a `pane` usually is one.
@@ -146,18 +132,18 @@ function FileDrop({
         {...props}
         ref={composedRef}
         data-slot="file-drop"
-        data-variant={variant}
         data-drag={drag}
         data-disabled={disabled ? "" : undefined}
-        className={cn("relative isolate", className)}
+        className={clsx(partClass("file-drop", { variant }), className)}
       >
         <Slot.Slottable>{children}</Slot.Slottable>
         <span
           aria-hidden
           data-slot="file-drop-highlight"
-          data-variant={variant}
+          // The drag is drawn on a span of the zone's own, which carries the drag itself, so an
+          // outer zone's drag never shows through an inner one.
           data-drag={drag}
-          className={HIGHLIGHT}
+          className={partClass("file-drop-highlight", { variant })}
         />
         <input
           ref={input}
@@ -221,4 +207,5 @@ export {
   type FileDropProps,
   FileDropTrigger,
   type FileDropTriggerProps,
+  type FileDropVariant,
 };

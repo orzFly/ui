@@ -1,0 +1,107 @@
+/* What a slider keeps with its look turned off: the bar across what holds it, or down it and at
+   least that tall when vertical, taking a touch as a drag rather than a scroll; the track along
+   the bar at its share of the room, and the run up to the value inside it, whose ends Radix sets
+   inline; the thumb's box and the strip past its edges that takes a press; and on touch the hit
+   areas, the bar's kept under the thumb's. A skin draws the well and the cap on boxes already
+   the right size and in place. How the parts are laid out in the bar (a row, or a column down
+   it) is the look's, as a part's display is. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  /* On touch the whole bar takes a tap, through a hit area kept under the thumb, in a stacking
+     context of its own: a press on the thumb grabs it rather than jumping the value to where
+     the finger landed. The hit area is the touch spacing P around the bar, a transparent
+     ::after (theme.css, `hit-area`); positioning is the bar's own, as set under touch it would
+     beat a caller's. */
+  .orz-slider {
+    position: relative;
+    touch-action: none;
+    @variant touch {
+      isolation: isolate;
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+        z-index: -10;
+      }
+    }
+  }
+  .orz-slider--orientation-horizontal {
+    width: 100%;
+  }
+  .orz-slider--orientation-vertical {
+    width: auto;
+    height: 100%;
+    min-height: 10rem;
+  }
+
+  .orz-slider-track {
+    position: relative;
+    flex-grow: 1;
+  }
+  .orz-slider--orientation-horizontal .orz-slider-track {
+    width: 100%;
+    height: 0.375rem;
+  }
+  .orz-slider--orientation-vertical .orz-slider-track {
+    width: 0.375rem;
+    height: 100%;
+  }
+
+  .orz-slider-range {
+    position: absolute;
+  }
+  .orz-slider--orientation-horizontal .orz-slider-range {
+    height: 100%;
+  }
+  .orz-slider--orientation-vertical .orz-slider-range {
+    width: 100%;
+  }
+
+  /* The thumb takes a press half a step past each edge (::after) under any pointer, and on touch
+     the hit area of P in its place. */
+  .orz-slider-thumb {
+    position: relative;
+    &::after {
+      content: "";
+      position: absolute;
+      inset: -0.5rem;
+    }
+    &:disabled {
+      pointer-events: none;
+    }
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-slider--orientation-horizontal .orz-slider-thumb {
+    width: 0.625rem;
+    height: 1.125rem;
+  }
+  .orz-slider--orientation-vertical .orz-slider-thumb {
+    width: 1.125rem;
+    height: 0.625rem;
+  }
+}

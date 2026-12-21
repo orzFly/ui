@@ -1068,21 +1068,12 @@
 }
 
 /* What stands on a masthead that a class cannot find: `*:on-masthead`
-   leaves no class on what it reaches. A field's edge is a step over the
-   bar, so the well reads as cut into it. A query box's suggestions drop
-   over the page, inline rather than in a portal, so they are drawn on the
-   page again. A key cap and a fallback avatar on a masthead are their own
-   looks' (kbd.css, avatar.css). */
+   leaves no class on what it reaches. A query box's suggestions drop over
+   the page, inline rather than in a portal, so they are drawn on the page
+   again. A field's edge, a step over the bar, is each field's own look's
+   (input.css, textarea.css, highlighted-input.css, search-input.css), as a
+   key cap's and a fallback avatar's are (kbd.css, avatar.css). */
 @layer base {
-  [data-slot="masthead"]
-    :is(
-      [data-slot="input"],
-      [data-slot="search-input"],
-      [data-slot="highlighted-input"],
-      [data-slot="textarea"]
-    ) {
-    --input: oklch(from var(--masthead-band) calc(l + 0.1) c h);
-  }
   [data-slot="masthead"] [data-slot="query-box-panel"] {
     @apply off-masthead;
   }

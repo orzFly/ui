@@ -1,6 +1,8 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { PasswordInput } from "../src/components/password-input.tsx";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
 const field = () =>
   document.querySelector<HTMLInputElement>(
@@ -73,6 +75,15 @@ describe("PasswordInput", () => {
     render(<PasswordInput aria-label="Password" disabled />);
     expect(field().disabled).toBe(true);
     expect((toggle() as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  // Inside the well, on touch an xs button with an xs one's room (Button's
+  // field button), its icon moved down to the well's lit middle.
+  it("draws its button as a button inside a field's well", () => {
+    render(<PasswordInput aria-label="Password" />);
+    expect(readPart(toggle(), "field-button")).not.toBeNull();
+    const icon = toggle().querySelector("svg") as Element;
+    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
   });
 
   it("places its box by className and gives the field everything else", () => {

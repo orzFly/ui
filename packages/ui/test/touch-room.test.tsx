@@ -51,12 +51,13 @@ import { Toggle } from "../src/components/toggle.tsx";
 import { WindowTitleBar } from "../src/components/window.tsx";
 import { cls } from "../src/names/index.ts";
 import { buttonCascaded, buttonPx } from "./button-css.ts";
+import { partCascaded, partPx } from "./part-css.ts";
 import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 
 // What a box that clips its controls leaves them on touch, so a hit area
 // stays whole inside it. The geometry itself needs a browser; this holds the
-// classes that make it, and for a Button, which draws from its CSS, the
-// cascade there (button-css.ts).
+// classes that make it, and for a part that draws from its CSS, the cascade
+// there (button-css.ts for a Button, part-css.ts for the rest).
 
 const TOUCH = { touch: true } as const;
 const SIDES = ["margin-left", "margin-right"];
@@ -238,8 +239,22 @@ describe("an icon button's room on touch", () => {
 describe("parts that space themselves on touch", () => {
   it("a Toggle chip keeps its room above and below and is at least the touch spacing wide", () => {
     render(<Toggle>#ui</Toggle>);
-    expect(classesOf(screen.getByRole("button"))).toEqual(
-      expect.arrayContaining(["touch:my-hit-xs", "touch:min-w-touch"]),
+    const toggle = screen.getByRole("button");
+    // What an xs control leaves of the touch spacing, on touch only, and none beside it.
+    for (const side of ["margin-top", "margin-bottom"]) {
+      expect(partCascaded(toggle, side), side).toBeUndefined();
+      expect(partCascaded(toggle, side, TOUCH), side).toContain(
+        "--spacing-control-xs",
+      );
+      expect(partPx(toggle, side, TOUCH), side).toBe(
+        tokenPx("spacing-hit-xs")[0],
+      );
+    }
+    for (const side of SIDES)
+      expect(partCascaded(toggle, side, TOUCH), side).toBeUndefined();
+    expect(partCascaded(toggle, "min-width")).toBeUndefined();
+    expect(partPx(toggle, "min-width", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
     );
   });
 

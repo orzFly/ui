@@ -1,0 +1,63 @@
+/* What a highlighted input keeps with its look turned off: the two layers standing one on the
+   other, which is how it works rather than how it looks. The frame is a control's height and on
+   touch a field's (theme.css, `field-touch`); the mirror lies over all of it and takes no
+   pointer, so the field under the pointer is the input; the field fills the frame, above the
+   mirror, and takes no pointer while disabled.
+
+   The mirror centres its line in its height, as an input centres its own one line whatever a
+   skin's padding and type: in a block the line would sit at the top while the field's sits in
+   the middle, and the caret would stand off its character. So the mirror is a flex row and the
+   clip the one item in it, taking the row's width and able to shrink below its text's.
+
+   The mirror's line is laid out as an input lays out its one line: it never wraps and keeps
+   every space (`white-space: pre`), as wide as its text, a block so the component can scroll it
+   with the input by translating it. It is clipped one layer in, where a real input clips: the
+   clip's border box is the mirror's content box, so a scrolled query never paints across the
+   padding and over an icon sitting in it (T-268). Nothing in these two may add padding, a border
+   or anything about the font, or the mirror stops measuring as the field does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-highlighted-input {
+    position: relative;
+    height: var(--spacing-control, 1.75rem);
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-highlighted-input-mirror {
+    pointer-events: none;
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .orz-highlighted-input-clip {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .orz-highlighted-input-text {
+    display: block;
+    width: max-content;
+    white-space: pre;
+  }
+
+  .orz-highlighted-input-field {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    &:disabled {
+      pointer-events: none;
+    }
+  }
+}

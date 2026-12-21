@@ -848,9 +848,11 @@ export function CompareLabel({
         pressed={soloed}
         onPressedChange={onSoloChange}
         // In the foreground at rest too: a toggle sets its ink only while
-        // held, and the grey of the row it stands in reads as disabled.
+        // held, and the grey of the row it stands in reads as disabled. Free
+        // to shrink for a long name, but on touch no narrower than the touch
+        // spacing the toggle keeps there, which min-w-0 would take from it.
         className={cn(
-          "min-w-0 max-w-full gap-1.5 whitespace-nowrap text-foreground leading-none",
+          "min-w-0 max-w-full gap-1.5 whitespace-nowrap text-foreground leading-none touch:min-w-touch",
           className,
         )}
       >

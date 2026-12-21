@@ -170,16 +170,16 @@ export function demoApis(pages = storyPages()): Record<string, string[]> {
  * old number.
  */
 const INTERNAL = {
-  input: ["input.tsx", "slot:input"],
-  switch: ["switch.tsx", "slot:switch"],
-  checkbox: ["checkbox/mark.tsx", "CHECKBOX_BOX"],
-  radioGroup: ["radio-group.tsx", "slot:radio-group"],
-  radioGroupItem: ["radio-group.tsx", "slot:radio-group-item"],
+  input: ["css", "input", ["orz-input"]],
+  switch: ["css", "switch", ["orz-switch"]],
+  checkbox: ["css", "checkbox", ["orz-checkbox"]],
+  radioGroup: ["css", "radio-group", ["orz-radio-group"]],
+  radioGroupItem: ["css", "radio-group", ["orz-radio-group-item"]],
   selectTrigger: ["select.tsx", "SELECT_TRIGGER"],
   selectItem: ["select.tsx", "slot:select-item"],
   tabsTrigger: ["tabs.tsx", "TAB"],
   dropdownMenuItem: ["dropdown-menu.tsx", "slot:dropdown-menu-item"],
-  highlightedInput: ["highlighted-input.tsx", "touch:h-field-touch border"],
+  highlightedInput: ["css", "highlighted-input", ["orz-highlighted-input"]],
   filterBox: [
     "dropdown-menu/filter-box.tsx",
     "touch:h-field-touch touch:text-base",
@@ -389,15 +389,27 @@ const listMatches = (
     );
   });
 
-/** A length declaration of a base file as the utility that writes it: `h-control-lg`. */
+/**
+ * A length declaration of a base file as the step of the utility that writes it: `control-lg`
+ * for `h-control-lg`, `4` for `size-4`, `full` for `w-full`, `0` for `min-w-0`.
+ */
 function lengthUtility(look: string, value: string): string {
   // The token read, its fallback (theme.css's value or its definition) aside.
   const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
   if (token) return token;
+  // No length of its own: what holds the part decides (`w-full`, `min-w-0`).
+  if (value === "100%") return "full";
+  if (value === "0") return "0";
+  // A length on Tailwind's spacing scale, a step a quarter of a rem: `1rem` is `4`.
+  const rem = /^(\d*\.?\d+)rem$/.exec(value)?.[1];
+  if (rem) return String(Number(rem) * 4);
   throw new Error(
     `packages/ui/src/css/${look}.base.css: a length of no known shape, ${value}`,
   );
 }
+
+/** A width a part takes from what it holds rather than as a length. */
+const CONTENT_WIDTH = /^(?:auto|fit-content|min-content|max-content)$/;
 
 /**
  * The Tailwind classes that draw an element carrying exactly `classes`, read from the look's CSS
@@ -449,9 +461,17 @@ export function partClasses(
         const found: string[] = [];
         const height = props.get("height");
         const width = props.get("width");
-        if (height !== undefined) {
-          const token = lengthUtility(look, height);
-          found.push(width === undefined ? `h-${token}` : `size-${token}`);
+        // A square only where the width is the height. A width that follows what the part
+        // holds (a badge's `fit-content`) is no step, and no class.
+        const tall = height === undefined ? null : lengthUtility(look, height);
+        const wide =
+          width === undefined || CONTENT_WIDTH.test(width)
+            ? null
+            : lengthUtility(look, width);
+        if (tall !== null && tall === wide) found.push(`size-${tall}`);
+        else {
+          if (tall !== null) found.push(`h-${tall}`);
+          if (wide !== null) found.push(`w-${wide}`);
         }
         const least = props.get("min-width");
         if (least !== undefined)

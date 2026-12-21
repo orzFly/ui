@@ -1,0 +1,14 @@
+/* What a textarea keeps with its look turned off: as wide as what holds it, at least four lines'
+   room tall, and as tall as what is written in it past that (`field-sizing`), so a skin draws a
+   box that grows with its text as the default one does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-textarea {
+    field-sizing: content;
+    width: 100%;
+    min-height: 4rem;
+  }
+}

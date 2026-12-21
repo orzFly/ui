@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NumberInput } from "../src/components/number-input.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 function Controlled(props: Partial<React.ComponentProps<typeof NumberInput>>) {
   const [value, setValue] = useState(props.value ?? 5);
@@ -208,9 +209,9 @@ describe("NumberInput", () => {
   // each, three times the column they make under a mouse, and they take the
   // room out of a width the caller measured for a mouse: UI-480, where a
   // `w-20` font-size field was left 20px of typing room. So the field asks
-  // for room enough to read its own range in, and `min-w-min` adds the
-  // buttons and the border round it. happy-dom lays nothing out, so what is
-  // held here is the asking.
+  // for room enough to read its own range in, and the box, `min-content`,
+  // adds the buttons and the border round it. happy-dom lays nothing out, so
+  // what is held here is the asking, read from the CSS (part-css.ts).
   const room = () =>
     (
       document.querySelector("[data-slot=number-input]") as HTMLElement
@@ -251,10 +252,22 @@ describe("NumberInput", () => {
     const box = container.querySelector(
       "[data-slot=number-input]",
     ) as HTMLElement;
-    expect(box.className).toContain("touch:min-w-min");
-    expect(box.className).toContain("w-32");
-    expect(field().className).toContain(
-      "touch:min-w-[calc(var(--value-room)+2*var(--value-pad))]",
+    expect(partCascaded(box, "min-width", { touch: true })).toBe("min-content");
+    expect(partCascaded(box, "min-width")).toBe("0");
+    expect(partCascaded(box, "width")).toBe(
+      drawn("number-input", "w-32", "width"),
+    );
+    // The room and the field's padding either side of it, the padding the
+    // look gives the field, written once as `--value-pad`.
+    const asked = partCascaded(field(), "min-width", { touch: true }) ?? "";
+    expect(asked).toMatch(
+      /^calc\(var\(--value-room\b.*\+ 2 \* var\(--value-pad\b/,
+    );
+    expect(partCascaded(field(), "min-width")).toBe("0");
+    for (const side of ["padding-left", "padding-right"])
+      expect(partCascaded(field(), side)).toBe("var(--value-pad)");
+    expect(partCascaded(box, "--value-pad")).toBe(
+      drawn("number-input", "[--value-pad:--spacing(2.5)]", "--value-pad"),
     );
   });
 });

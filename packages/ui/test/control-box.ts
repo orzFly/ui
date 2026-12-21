@@ -1,13 +1,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { buttonCascaded, buttonOf, buttonPx } from "./button-css.ts";
+import type { PartName } from "../src/contract.ts";
+import { readPart } from "../src/names/index.ts";
+import { buttonOf } from "./button-css.ts";
+import { partCascaded, partLength } from "./part-css.ts";
 
 // happy-dom draws nothing, so a height here is worked out from the classes
 // that draw it and the tokens theme.css gives them: the control's own height,
 // its padding, and what its words need inside it (its type's line and its own
 // padding), which, past the room the control leaves, would make it taller
-// than its height. A Button draws from its CSS, not its classes: its box is
-// read from the cascade there, the caller's classes on it included.
+// than its height. A Button, and each part in `DRAWN`, draws from its CSS,
+// not its classes: its box is read from the cascade there, the caller's
+// classes on it included.
+
+/** The parts besides Button whose box their look draws: each joins as its look does. */
+const DRAWN: readonly PartName[] = ["input", "highlighted-input", "textarea"];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
@@ -64,15 +71,15 @@ function utilities(el: Element, coarse: boolean): string[] {
 
 const SPACING: Record<string, number> = { "0": 0, "0.5": 2, "1": 4 };
 
-/** A Button's box, from its CSS and the caller's classes on it. */
-function buttonBox(el: Element, touch: boolean) {
+/** A part's box, from its CSS and the caller's classes on it. */
+function cssBox(el: Element, touch: boolean) {
   const looks = { touch };
-  const size = buttonCascaded(el, "font-size", looks) ?? "";
+  const size = partCascaded(el, "font-size", looks) ?? "";
   const type = /var\(--(text-[\w-]+?)[,)]/.exec(size)?.[1];
   return {
-    height: buttonPx(el, "height", looks),
-    padding: buttonPx(el, "padding-top", looks) ?? 0,
-    line: buttonPx(el, "line-height", looks),
+    height: partLength(el, "height", looks),
+    padding: partLength(el, "padding-top", looks) ?? 0,
+    line: partLength(el, "line-height", looks),
     type,
   };
 }
@@ -81,7 +88,8 @@ export function box(
   el: Element,
   { pointer = "fine" }: { pointer?: "fine" | "coarse" } = {},
 ) {
-  if (buttonOf(el) === el) return buttonBox(el, pointer === "coarse");
+  if (buttonOf(el) === el || DRAWN.some((part) => readPart(el, part)))
+    return cssBox(el, pointer === "coarse");
   let height: number | undefined;
   let padding = 0;
   let line: number | undefined;

@@ -1,3 +1,6 @@
+import "#base/number-input.css";
+import "#look/number-input.css";
+import { clsx } from "clsx";
 import {
   ChevronDownIcon,
   ChevronUpIcon,
@@ -6,7 +9,13 @@ import {
 } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
+
+// The rows not in the contract yet size each svg in them whose class names no size (a list's, a
+// menu's), with a utility a look's rule loses to: the step icons keep their size classes, which
+// leave them out, until they join.
+const HELD_CHEVRON_SIZE = "size-3";
+const HELD_SIGN_SIZE = "size-4";
 
 /** Before a held step button starts repeating, and then between repeats. */
 const REPEAT_DELAY = 400;
@@ -180,30 +189,34 @@ function NumberInput({
         onClick={(event) => {
           if (event.detail === 0) stepBy(direction * step);
         }}
-        // Bare until the pointer is over one; then it rises as a key and
-        // sinks while held, as a bare button does.
-        className="relative flex w-6 flex-1 items-center justify-center text-muted-foreground outline-none transition-colors enabled:hover:bg-key enabled:hover:text-foreground enabled:hover:shadow-raised enabled:active:bg-key-held enabled:active:shadow-pressed disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 touch:w-touch"
+        className={partClass("number-input-step")}
       >
         {direction > 0 ? (
           <ChevronUpIcon
             data-slot="number-input-chevron"
-            className="size-3 touch:hidden"
+            className={clsx(
+              partClass("number-input-chevron"),
+              HELD_CHEVRON_SIZE,
+            )}
           />
         ) : (
           <ChevronDownIcon
             data-slot="number-input-chevron"
-            className="size-3 touch:hidden"
+            className={clsx(
+              partClass("number-input-chevron"),
+              HELD_CHEVRON_SIZE,
+            )}
           />
         )}
         {direction > 0 ? (
           <PlusIcon
             data-slot="number-input-sign"
-            className="hidden size-4 touch:block"
+            className={clsx(partClass("number-input-sign"), HELD_SIGN_SIZE)}
           />
         ) : (
           <MinusIcon
             data-slot="number-input-sign"
-            className="hidden size-4 touch:block"
+            className={clsx(partClass("number-input-sign"), HELD_SIGN_SIZE)}
           />
         )}
       </button>
@@ -213,19 +226,14 @@ function NumberInput({
   return (
     <div
       data-slot="number-input"
-      // The field asks for this much text; `min-w-min` under a finger then
-      // adds the buttons, the border and the margins round it, so only the
-      // field's own padding is written twice, as `--value-pad`.
+      // The field asks for this much text under a finger, and the box grows
+      // round it to hold the buttons and the border (number-input.base.css).
       style={
         {
           "--value-room": `${widestValue(min, max, step).length}ch`,
         } as React.CSSProperties
       }
-      className={cn(
-        "flex h-control w-full min-w-0 overflow-hidden rounded-control border border-input bg-field text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-3 has-aria-invalid:ring-destructive/20 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 dark:has-aria-invalid:border-destructive/50 dark:has-aria-invalid:ring-destructive/40 touch:h-field-touch touch:text-base",
-        "[--value-pad:--spacing(2.5)] touch:min-w-min",
-        className,
-      )}
+      className={clsx(partClass("number-input"), className)}
     >
       <input
         ref={field}
@@ -271,12 +279,12 @@ function NumberInput({
           if (text !== null) set(current());
           onBlur?.(event);
         }}
-        className="w-0 min-w-0 flex-1 bg-transparent px-(--value-pad) py-1 tabular-nums outline-none touch:min-w-[calc(var(--value-room)+2*var(--value-pad))] placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        className={partClass("number-input-field")}
         {...props}
       />
       <div
         data-slot="number-input-steps"
-        className="flex flex-col border-input border-l touch:flex-row-reverse"
+        className={partClass("number-input-steps")}
       >
         {stepButton(1)}
         {stepButton(-1)}

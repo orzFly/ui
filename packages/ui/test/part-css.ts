@@ -31,7 +31,11 @@ const LAYERS = [
 ];
 const UTILITIES = LAYERS.indexOf("utilities");
 
-type Pseudo = "::before" | "::after" | "::placeholder";
+type Pseudo =
+  | "::before"
+  | "::after"
+  | "::placeholder"
+  | "::-webkit-search-cancel-button";
 
 interface Declaration {
   value: string;
@@ -99,7 +103,8 @@ function longhands(property: string, value: string): [string, string][] {
   return sides.map((side, k) => [`${box}-${side}`, given[pick[k]]]);
 }
 
-const PSEUDO_RE = /::?(before|after)$|::placeholder$/;
+const PSEUDO_RE =
+  /::?(before|after)$|::(placeholder|-webkit-search-cancel-button)$/;
 
 function parse(css: string, layer: number, from: number): Rule[] {
   const rules: Rule[] = [];
@@ -124,9 +129,7 @@ function parse(css: string, layer: number, from: number): Rule[] {
     for (const listed of argumentsOf(rule.selector)) {
       const trimmed = listed.trim();
       const found = PSEUDO_RE.exec(trimmed);
-      const pseudo = found
-        ? ((found[1] ? `::${found[1]}` : "::placeholder") as Pseudo)
-        : null;
+      const pseudo = found ? (`::${found[1] ?? found[2]}` as Pseudo) : null;
       const selector = trimmed.replace(PSEUDO_RE, "");
       rules.push({
         layer: at,
@@ -207,6 +210,8 @@ export interface PartLooks {
   active?: boolean;
   /** The part focused from the keyboard. */
   focusVisible?: boolean;
+  /** A viewport at least `md` wide, where `md:` rules hold. */
+  wide?: boolean;
 }
 
 export interface PartQuery extends PartLooks {
@@ -218,11 +223,14 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light and no motion is reduced.
+ * light, no motion is reduced, and the viewport is narrower than `md` unless `wide`.
  */
 function holds(condition: string, looks: PartLooks): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
   if (c === "@media (pointer: coarse)") return looks.touch === true;
+  // `md:`, as the optimizer writes it and as Tailwind does.
+  if (c === "@media (min-width: 48rem)" || c === "@media (width >= 48rem)")
+    return looks.wide === true;
   if (c === "@media (hover: hover)") return looks.touch !== true;
   if (c === "@media (hover: none)") return looks.touch === true;
   if (/^@container not style\(--orz-pointer: (fine|coarse)\)$/.test(c))
