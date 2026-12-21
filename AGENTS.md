@@ -180,29 +180,70 @@ when they are not UI). Much of the code was extracted from todou; todou consumes
 
 ## Look
 
-The library has one look, drawn by `@orz/ui/styles.css`, each part's stylesheet and each
+The library has one look, drawn by `@orz/ui/styles.css`, each component's look and each
 package's own stylesheet; a theme changes its colours, never its shapes. It is a default: an app
-turns a part's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against the
-contract, `src/contract.ts`, which names each part and the values of its variant, size and
-intent, and ships as `contract.json`. Components join the contract a family at a time; one not
-in it yet still draws with Tailwind classes through `cn`.
+turns a component's look off (`orz({ unstyled })` from `@orz/ui/vite`) and draws its own against
+the contract, `src/contract.ts`, which names each part, the values of its dimensions and the
+look that draws it, and ships as `contract.json`. Components join the contract a family at a
+time; one not in it yet still draws with Tailwind classes through `cn`.
 
+- A component module (`src/components/<module>.tsx` and its `<module>/` directory) has one look,
+  named after the module, which `LOOKS` lists and `orz({ unstyled: ["<module>"] })` turns off; a
+  directory of pieces with no module of its own (`menu-sheet/`) is a look of its own. Each
+  element the module gives a class list of its own is a part, named after its `data-slot`
+  (`orz-<data-slot>`); one without a slot gets `<module>-<role>` first, in a commit that changes
+  nothing else. `LOOK_OF` maps a part to its look where the names differ (`dialog-content` is
+  `dialog`'s). Each file that renders a part imports its look's two files, `#base/<look>.css`
+  and `#look/<look>.css`, not only the module's entry.
 - A component in the contract carries `partClass(part, …)` and then the caller's `className`,
-  with no tailwind-merge between them, and writes no `data-variant`, `data-size` or
-  `data-intent`. Whatever reads its values reads the modifier class: a selector elsewhere
-  (`frame.tsx`'s `INTENT_BAR`), and a test through `readPart` (`src/names/`). A new part, value
-  or dimension is added to `src/contract.ts`, never spelled first in a component or a stylesheet.
-- A part's look is `src/css/<part>.css`, `@apply` in orz's own vocabulary (`touch:`, `focus-ring`,
+  with no `cn` and no tailwind-merge between them, and writes no attribute for a value of its
+  contract: a dimension is any value a prop picks and the CSS draws (`variant`, `size`,
+  `intent`, and `tone`, `side`, …), named after the prop. Whatever reads its values reads the
+  modifier class: a selector elsewhere (`frame.tsx`'s `INTENT_BAR`), a descendant's rule
+  (`.orz-card--size-sm .orz-card-title`), and a test through `readPart` (`src/names/`). A state
+  worked out as it runs (open, overflowing, dragged), a boolean prop's attribute (`data-inset`)
+  and one the CSS never reads stay attributes. A part drops the `group/<name>` and
+  `peer/<name>` classes its family used. A new part, value or dimension is added to
+  `src/contract.ts`, never spelled first in a component or a stylesheet.
+- A look is `src/css/<look>.css`, `@apply` in orz's own vocabulary (`touch:`, `focus-ring`,
   `shadow-raised`, `pressed-cue`). Its own rules sit in `@layer orz.default`. How a part looks
   inside another is the look of the part it is about, written in that part's file in
   `orz.context`, and wins by layer, never by weight or file order: a button in a group is the
   button's look, in `button.css`. A look two values draw together (a variant in an intent)
   weighs as one class, `:where()` round the pair, so the variant's own states still win over it.
+- A rule about part P, wherever it was written (another component's `in-data-[slot=c]:` or
+  `[&_[data-slot=p]]:`, a `[data-slot=p]` rule in `theme.css` or `styles.css`), moves into P's
+  file in `orz.context` when P joins, its selector starting from the container's part class; a
+  container not in the contract yet takes its part class first and the rest of its look in its
+  own batch. A rule a joined component writes about a part not yet joined, or that reads such a
+  part's slot or attribute, stays a Tailwind class after `partClass` until that part joins. A
+  container's rule for any child (`[&>*]:`, `[&_svg]:`) is the container's, in its file in
+  `orz.context`; two `orz.context` rules from two files on one element settle by a `:where()`
+  round the weaker, never by file order.
+- An attached part, a family's class on another family's element (`orz-toolbar-button` on a
+  Button), is written in its own family's file in `orz.context`, which beats the host's look in
+  every state as a caller's class does: a property it sets that the host changes in a state is
+  written for that state too. While its host is not in the contract, its classes still go to the
+  host through `className` as Tailwind, and the part class with them, until the host joins.
+- A class list several looks share (`MENU_SHEET`, a row's icons, a group label) is an `@utility`
+  in `src/css/shared/`, which each part's file `@reference`s and `@apply`s; it has no part class
+  or file of its own, and `build-css.ts` compiles only `src/css/` itself. While a module not in
+  the contract still reads the constant, the two stay equal (`test/shared-looks.test.ts`).
 - What stays with the look off (the box, the sizes, and on touch the hit area and the room
-  beside it) is `src/css/<part>.base.css`, in `orz.base`: plain declarations under
+  beside it) is `src/css/<look>.base.css`, in `orz.base`: plain declarations under
   `@variant touch`, not `@apply`, each token read with its `theme.css` value as the fallback, so
-  a page without `theme.css` still sizes a part for a finger. A property is set in one of the two
-  files, never both: the look's later layer would beat the base's exceptions.
+  a page without `theme.css` still sizes a part for a finger. The base holds the sizes, the
+  positioning (`position`, `inset`, `z-index`, a placing `translate`), the hit area and its room,
+  the `overflow` a scroller needs and what makes a part usable (`pointer-events`); colour,
+  borders, corners, shadows, type, padding, gap, `display`, alignment, transitions and the cursor
+  are the look's. A property either way goes where an app's own skin needs it to be usable, the
+  file's opening comment saying why. A property is set in one of the two files, never both: the
+  look's later layer would beat the base's exceptions.
+- A token one look reads and nothing else does (no other look, no app or sibling package, not
+  `theme.css`) is the look's own: its default is declared in the base file, in
+  `@layer orz.tokens` on `:root, [data-orz-theme-root]:where([data-theme])`, and leaves
+  `theme.css`'s `@theme` and theme-root lists; `contract.json` lists it under the look, and
+  `orzui skin lint` takes it as a contract token. Every other token stays in `theme.css`.
 - No `!important`, which inside layers ranks backwards. A colour worked out from a token (a
   key's step, a tint, a held face) is worked out on the element itself, as `theme.css`'s inline
   tokens are, so an intent that sets `--primary` there carries it.
@@ -211,13 +252,24 @@ in it yet still draws with Tailwind classes through `cn`.
   it. A state's rule has the part as its subject (`.orz-button:hover`), never `*`, and
   `restyle-keys.test.ts` reads these files as well.
 - Every `var()` a compiled rule reads without a fallback is a contract token, a variable the same
-  file declares, or a `--tw-*` that `properties.css` registers, or `scripts/build-css.ts` fails:
-  an app's Tailwind writes a plain `@theme` variable only when the app's own sources use it, and
-  the part's classes no longer pass through it.
-- A change to a part's look, or a component moved into the contract, is compared before and
-  after with `scripts/style-probe.ts` (`--compare`) beside the screenshots: it reads each
-  button's computed style at rest, hovered, held and focused, under both pointers and both modes,
-  which a screenshot never catches. A part it does not read yet joins its selector first.
+  file declares, one of its look's own tokens, or a `--tw-*` that `properties.css` registers, or
+  `scripts/build-css.ts` fails: an app's Tailwind writes a plain `@theme` variable only when the
+  app's own sources use it, and the part's classes no longer pass through it.
+- A change to a look, or a component moved into the contract, is compared before and after with
+  `scripts/style-probe.ts` (`--compare`) beside the screenshots, on the stories that render it:
+  `scripts/story-census.ts` records the slots each story draws, and `--select … --module <m>`
+  lists the stories for `--stories` (an overlay shows only in a story that opens it, an edge
+  `Matrix` story drawn in an iframe). The probe reads every computed property of the elements
+  `--module`, `--slot` or `--selector` picks and their descendants down to the next slot, at
+  rest, hovered, held and focused, under both pointers and both modes, which a screenshot never
+  catches; `--module button` reads every button the recipe draws.
+- A caller's class beats a part's look in every state, so one that sets a property the part
+  changes in a state takes that state's look away. `scripts/state-shadow.ts` lists each such
+  pair in the workspace's sources and stylesheets; each is written back at the caller (the
+  state's variant setting the property again) or listed with why in
+  `scripts/state-shadow-accepted.txt`, and the script exits 1 on one that is neither, or on an
+  entry nothing matches any more. It is no test: it compiles every look and parses the
+  workspace, so it is run by hand after a look changes.
 - A component that serves several purposes takes a `variant` prop naming what the part is for
   (`List` `listbox`/`menu`, `Pane` `sidebar`/`toolbar`/`statusbar`), never `role`, which is ARIA's
   and says nothing about looks; one purpose with an API of its own is its own component (places to
