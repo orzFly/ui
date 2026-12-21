@@ -156,7 +156,9 @@ export function ImportPanel({
         aria-invalid={problem ? true : undefined}
         spellCheck={false}
         placeholder='{ "format": "orz-themes", … }'
-        className="field-sizing-fixed h-40 resize-y font-mono text-ui-sm md:text-ui-sm"
+        // 16px text on touch, which a size of its own wins over under any
+        // pointer.
+        className="field-sizing-fixed h-40 resize-y font-mono text-ui-sm md:text-ui-sm touch:text-base"
         value={text}
         onChange={(event) => edit(event.target.value)}
       />

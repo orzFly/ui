@@ -7,6 +7,7 @@ import {
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
 import { box } from "./control-box.ts";
+import { drawn, partCascaded, partLength } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -54,10 +55,18 @@ describe("ToolbarSearch's field", () => {
       </Toolbar>,
     );
     await settle();
-    const classes = screen.getByRole("searchbox").className.split(/\s+/);
-    expect(classes).toContain("text-ui");
-    expect(classes).not.toContain("text-base");
-    expect(classes).toContain("touch:text-base");
+    const field = screen.getByRole("searchbox");
+    expect(readPart(field, "input")).not.toBeNull();
+    const ui = drawn("input", "text-ui", "font-size");
+    for (const wide of [false, true]) {
+      expect(partCascaded(field, "font-size", { wide }), `wide ${wide}`).toBe(
+        ui,
+      );
+      expect(
+        partLength(field, "font-size", { touch: true, wide }),
+        `wide ${wide}`,
+      ).toBe(16);
+    }
   });
 
   it("on an xs bar gives way to an icon of the bar's commands' size", async () => {

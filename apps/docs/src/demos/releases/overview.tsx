@@ -281,7 +281,7 @@ export function Overview({
             onValueChange={(strategy) =>
               onChange({ strategy: strategy as Plan["strategy"] })
             }
-            className="flex flex-wrap gap-x-4 gap-y-2"
+            className="flex flex-wrap gap-x-4 gap-y-2 touch:gap-y-[calc(var(--spacing-touch)-1rem)]"
           >
             {STRATEGIES.map(({ value, label }) => (
               <div key={value} className="flex items-center gap-2">

@@ -1,25 +1,46 @@
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { HighlightedInput } from "../src/components/highlighted-input.tsx";
+import { readPart } from "../src/names/index.ts";
+import { compiledParts } from "./compiled-selectors.ts";
+import { drawn, type PartLooks, partCascaded } from "./part-css.ts";
 
 /** The mirror renders whatever it is handed; these tests only need spans. */
 const render1 = (value: string) => (
   <span className="text-primary">{value}</span>
 );
 
-function mount(value = "harness:codex") {
+function mount(value = "harness:codex", padding?: string) {
   const utils = render(
     <HighlightedInput
       value={value}
       onValueChange={() => {}}
       render={render1}
       aria-label="Search"
+      padding={padding}
     />,
   );
   const input = utils.getByLabelText("Search") as HTMLInputElement;
   const mirror = utils.container.querySelector("[aria-hidden]") as HTMLElement;
   return { ...utils, input, mirror };
 }
+
+/** What decides where a glyph lands, under each pointer and at each width. */
+const METRICS = "px-2.5 py-1 text-base md:text-ui touch:text-base";
+const METRIC_PROPERTIES = [
+  "padding-left",
+  "padding-right",
+  "padding-top",
+  "padding-bottom",
+  "font-size",
+  "line-height",
+];
+const LOOKS: PartLooks[] = [
+  {},
+  { wide: true },
+  { touch: true },
+  { touch: true, wide: true },
+];
 
 describe("HighlightedInput", () => {
   it("still calls the caller's own caret-moving handlers", () => {
@@ -51,18 +72,37 @@ describe("HighlightedInput", () => {
   it("paints the string through the mirror and keeps the input transparent", () => {
     const { input, mirror } = mount();
     expect(mirror.textContent).toBe("harness:codex");
-    expect(input.className).toContain("text-transparent");
-    expect(input.className).toContain("caret-foreground");
+    expect(readPart(mirror, "highlighted-input-mirror")).not.toBeNull();
+    expect(readPart(input, "highlighted-input-field")).not.toBeNull();
+    expect(partCascaded(input, "color")).toBe(
+      drawn("highlighted-input-field", "text-transparent", "color"),
+    );
+    expect(partCascaded(input, "caret-color")).toBe(
+      drawn("highlighted-input-field", "caret-foreground", "caret-color"),
+    );
     expect(mirror.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("hands the two layers the same metrics", () => {
+  it.each([
+    ["its own padding", undefined],
+    ["a caller's padding", "pl-7"],
+  ])("hands the two layers the same metrics, with %s", (_name, padding) => {
     // Anything that differs here moves one layer relative to the other, and
     // the caret then stands beside its character instead of on it.
-    const { input, mirror } = mount();
-    for (const cls of ["px-2.5", "py-1", "text-base", "md:text-ui"]) {
-      expect(input.className).toContain(cls);
-      expect(mirror.className).toContain(cls);
+    const { input, mirror } = mount(undefined, padding);
+    const classes = padding ? `${METRICS} ${padding}` : METRICS;
+    for (const looks of LOOKS) {
+      for (const property of METRIC_PROPERTIES) {
+        const want = drawn(
+          "highlighted-input-mirror",
+          classes,
+          property,
+          looks,
+        );
+        const at = `${property} ${JSON.stringify(looks)}`;
+        expect(partCascaded(mirror, property, looks), at).toBe(want);
+        expect(partCascaded(input, property, looks), at).toBe(want);
+      }
     }
   });
 
@@ -71,14 +111,28 @@ describe("HighlightedInput", () => {
     // query keeps painting across the padding and over an icon in it
     // (T-268). A layer inside it cuts at the content box instead.
     const { mirror } = mount();
-    const clip = mirror.querySelector(".overflow-hidden") as HTMLElement;
-    expect(clip).not.toBeNull();
-    expect(clip.parentElement).toBe(mirror);
-    expect(mirror.className).not.toContain("overflow-hidden");
-    // And it stays metric-free, or the two layers stop agreeing on where a
-    // glyph lands and the caret ends up beside its character.
-    for (const cls of ["px-", "py-", "p-", "text-", "border"]) {
-      expect(clip.className).not.toContain(cls);
+    const clip = mirror.firstElementChild as HTMLElement;
+    expect(readPart(clip, "highlighted-input-clip")).not.toBeNull();
+    expect(partCascaded(clip, "overflow")).toBe("hidden");
+    expect(partCascaded(mirror, "overflow")).toBeUndefined();
+    // And it stays metric-free, as does the line inside it, or the two layers
+    // stop agreeing on where a glyph lands and the caret ends up beside its
+    // character.
+    const line = clip.firstElementChild as HTMLElement;
+    expect(readPart(line, "highlighted-input-text")).not.toBeNull();
+    for (const el of [clip, line]) {
+      for (const looks of LOOKS) {
+        for (const property of [
+          ...METRIC_PROPERTIES,
+          "border-width",
+          "letter-spacing",
+        ]) {
+          expect(
+            partCascaded(el, property, looks),
+            `${property} ${JSON.stringify(looks)}`,
+          ).toBeUndefined();
+        }
+      }
     }
   });
 
@@ -86,14 +140,22 @@ describe("HighlightedInput", () => {
     // Pre-commit text is drawn by the browser inside the input; a transparent
     // input would swallow it.
     const { input, mirror } = mount();
+    const color = (classes: string) =>
+      drawn("highlighted-input-field", classes, "color");
     fireEvent.compositionStart(input);
-    expect(input.className).toContain("text-foreground");
-    expect(input.className).not.toContain(" text-transparent");
-    expect(mirror.className).toContain("[&_span]:text-transparent");
+    expect(input.hasAttribute("data-composing")).toBe(true);
+    expect(partCascaded(input, "color")).toBe(color("text-foreground"));
+    // A utility, as each of the caller's spans sets its colour with one.
+    expect(mirror.className.split(/\s+/)).toContain(
+      "[&_span]:text-transparent",
+    );
 
     fireEvent.compositionEnd(input);
-    expect(input.className).toContain("text-transparent");
-    expect(mirror.className).not.toContain("[&_span]:text-transparent");
+    expect(input.hasAttribute("data-composing")).toBe(false);
+    expect(partCascaded(input, "color")).toBe(color("text-transparent"));
+    expect(mirror.className.split(/\s+/)).not.toContain(
+      "[&_span]:text-transparent",
+    );
   });
 
   it("marks an invalid or disabled input on the frame, where it shows", () => {
@@ -115,21 +177,43 @@ describe("HighlightedInput", () => {
     const input = utils.getByLabelText("Search") as HTMLInputElement;
     expect(frame.querySelector("[aria-invalid=true]")).toBe(input);
     expect(input.disabled).toBe(true);
-    for (const cls of [
-      "has-aria-invalid:border-destructive",
-      "has-aria-invalid:ring-1",
-      "has-aria-invalid:ring-destructive",
-      "has-[input:disabled]:cursor-not-allowed",
-      "has-[input:disabled]:opacity-50",
-    ]) {
-      expect(frame.className.split(" ")).toContain(cls);
-    }
+    const part = "highlighted-input";
+    expect(partCascaded(frame, "border-color")).toBe(
+      drawn(part, "border-destructive", "border-color"),
+    );
+    expect(partCascaded(frame, "--tw-ring-shadow")).toBe(
+      drawn(part, "ring-1", "--tw-ring-shadow"),
+    );
+    expect(partCascaded(frame, "--tw-ring-color")).toBe(
+      drawn(part, "ring-destructive", "--tw-ring-color"),
+    );
+    expect(partCascaded(frame, "cursor")).toBe("not-allowed");
+    expect(partCascaded(frame, "opacity")).toBe(
+      drawn(part, "opacity-50", "opacity"),
+    );
     // Faded once, by the frame.
-    expect(input.className).not.toContain("disabled:opacity-50");
+    expect(partCascaded(input, "opacity")).toBeUndefined();
+  });
+
+  it("draws a valid, enabled input's frame in the field's edge, unfaded", () => {
+    const { container } = mount();
+    const frame = container.querySelector(
+      "[data-slot=highlighted-input]",
+    ) as HTMLElement;
+    expect(partCascaded(frame, "border-color")).toBe(
+      drawn("highlighted-input", "border-input", "border-color"),
+    );
+    expect(partCascaded(frame, "--tw-ring-shadow")).toBeUndefined();
+    expect(partCascaded(frame, "opacity")).toBeUndefined();
   });
 
   it("leaves the selection to the page's own, which colours the text it covers", () => {
-    expect(mount().input.className).not.toContain("selection:");
+    const { input, mirror } = mount();
+    for (const el of [input, mirror])
+      expect(el.className).not.toContain("selection:");
+    expect(compiledParts().get("highlighted-input.css")).not.toContain(
+      "::selection",
+    );
   });
 
   it("reports where the caret is", () => {

@@ -47,8 +47,26 @@ describe("Masthead (UI-522)", () => {
 
   it("finds the fields, key caps, fallback avatars and suggestions on any masthead", () => {
     const BAR = '[data-slot="masthead"]';
-    expect(theme).toContain(
-      `${BAR} :is([data-slot="input"], [data-slot="search-input"], [data-slot="highlighted-input"], [data-slot="textarea"]) { --input:`,
+    // A field's edge is its own look's, inside the bar's part, and steps as far over the bar in
+    // each.
+    const edges = [
+      "input",
+      "textarea",
+      "highlighted-input",
+      "search-input",
+    ].map(
+      (look) =>
+        new RegExp(
+          `\\.orz-masthead \\.orz-${look} \\{ --input: ([^;]+); \\}`,
+        ).exec(flat(`../src/css/${look}.css`))?.[1],
+    );
+    expect(edges[0]).toBe(
+      "oklch(from var(--masthead-band, var(--background)) calc(l + 0.1) c h)",
+    );
+    expect(new Set(edges).size).toBe(1);
+    // Moved, not copied: a slot rule left in theme.css would still draw these fields.
+    expect(theme).not.toMatch(
+      /\[data-slot="(?:input|textarea|highlighted-input|search-input)"\]/,
     );
     // A key cap's and a fallback avatar's are their own looks', inside the bar's part.
     expect(flat("../src/css/kbd.css")).toContain(

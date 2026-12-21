@@ -1,0 +1,27 @@
+/* Toggle's default look: a key at rest, as an outline button is, raised, in the chip's corner and
+   the small text, a step lighter under the pointer and sunk while held. While on (`aria-pressed`)
+   it stays down as a held button does, its edge darkened, and grey: the primary's tint would
+   read as the view's primary action. Tailwind writes aria-* after hover: and active:, so one
+   that is on stays held under the pointer.
+
+   Its icons are as large as its small text and take no pointer. They are any svg in it, so the
+   rules about them are the context's, and weigh one class (`:where()`): a part inside the toggle
+   that sizes its own icon, a badge's, still does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-toggle {
+    @apply inline-flex items-center justify-center gap-1 rounded-chip border border-key-edge bg-key px-2 text-ui-sm shadow-raised outline-none transition-colors hover:bg-key-hover focus-visible:focus-ring active:bg-key-held active:shadow-pressed disabled:opacity-50 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:text-foreground aria-pressed:shadow-pressed;
+  }
+}
+
+@layer orz.context {
+  .orz-toggle :where(svg) {
+    @apply pointer-events-none shrink-0;
+  }
+  .orz-toggle :where(svg:not([class*="size-"])) {
+    @apply size-3.5;
+  }
+}

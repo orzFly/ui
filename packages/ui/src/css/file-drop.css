@@ -1,0 +1,39 @@
+/* FileDrop's default look: the drag, drawn on the zone's highlight, a span of its own that reads
+   its own `data-drag`, so an outer zone's drag never shows through an inner one. The zone itself
+   draws nothing. Nothing the highlight draws takes room, and it draws at once: a drag's answer
+   cannot wait for a transition.
+
+   A file anywhere in the window draws a faint dashed line at each place it can go (`ready`).
+   Over a field (`over`), Tree's drop target: a primary wash and a solid line, in the frame's
+   corners. Over a pane, a heavier edge, and a veil faint enough to read the pane through, in the
+   box's own corners. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-file-drop-highlight {
+    @apply hidden;
+  }
+  .orz-file-drop-highlight[data-drag] {
+    @apply block;
+  }
+
+  .orz-file-drop-highlight--variant-field {
+    @apply rounded-frame;
+  }
+  .orz-file-drop-highlight--variant-pane {
+    @apply rounded-[inherit];
+  }
+
+  .orz-file-drop-highlight[data-drag="ready"] {
+    @apply border border-dashed border-input;
+  }
+
+  .orz-file-drop-highlight--variant-field[data-drag="over"] {
+    @apply border border-primary bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))];
+  }
+  .orz-file-drop-highlight--variant-pane[data-drag="over"] {
+    @apply border-2 border-primary bg-primary/7;
+  }
+}

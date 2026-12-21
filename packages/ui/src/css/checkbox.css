@@ -1,0 +1,89 @@
+/* Checkbox's default look: a box in the field's fill, edged in the input colour and sunk into the
+   page as a field is, at most a 4px corner where the theme's control corner is rounder. Checked
+   or partly checked, it is the primary itself, edge and all, its mark in the primary's
+   foreground: the check, or the dash while partly checked. Invalid, its edge and a ring are the
+   destructive colour. A CheckboxMark is the same box, drawn and not operated, in the state it is
+   given.
+
+   Inline-level, as Radix expects: inside a form it adds a hidden input after the box and pulls it
+   back by its own width, which lands on the box only when the two share a line. After a
+   block-level box the input drops to the line below, out of a table cell and into the table's
+   scroll.
+
+   A SelectSlot stacks a row's icon and its box in the icon's cell. The icon gives way to the box
+   while the slot is revealed (`data-revealed`), holds the keyboard's focus, or its box is checked
+   or partly checked, and on touch once an ancestor marked `data-selecting` holds a selection.
+   The box fades rather than hides, so it still takes the focus and a press, and fades on a span
+   of its own, outside the box: a disabled box sets its own opacity under a pseudo-class, and the
+   two opacities multiply, so a disabled box hides with the rest and once shown keeps a disabled
+   Checkbox's. Its parts read its states as `:where(.orz-select-slot)…`, never Tailwind's
+   `group-…/select-slot:`, which writes `.part:is(… *)`, from which Chromium cannot tell which
+   elements a state styles. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  :is(.orz-checkbox, .orz-checkbox-mark) {
+    @apply inline-flex shrink-0 cursor-pointer items-center justify-center rounded-[min(var(--radius-control),4px)] border border-input bg-field shadow-sunken transition-colors outline-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 data-[state=checked]:border-primary data-[state=checked]:bg-primary data-[state=checked]:text-primary-foreground data-[state=indeterminate]:border-primary data-[state=indeterminate]:bg-primary data-[state=indeterminate]:text-primary-foreground;
+  }
+
+  .orz-checkbox-indicator {
+    @apply grid place-content-center text-current;
+  }
+  .orz-checkbox-indeterminate-icon {
+    @apply hidden;
+  }
+  :where(.orz-checkbox-indicator)[data-state="indeterminate"]
+    .orz-checkbox-check-icon {
+    @apply hidden;
+  }
+  :where(.orz-checkbox-indicator)[data-state="indeterminate"]
+    .orz-checkbox-indeterminate-icon {
+    @apply block;
+  }
+
+  .orz-select-slot {
+    @apply inline-grid shrink-0 place-items-center;
+  }
+  .orz-select-slot-icon {
+    @apply inline-grid place-items-center touch:in-data-selecting:opacity-0;
+  }
+  :where(.orz-select-slot)[data-revealed] .orz-select-slot-icon,
+  :where(.orz-select-slot):has(:focus-visible) .orz-select-slot-icon,
+  :where(.orz-select-slot):has([data-state="checked"]) .orz-select-slot-icon,
+  :where(.orz-select-slot):has([data-state="indeterminate"])
+    .orz-select-slot-icon {
+    @apply opacity-0;
+  }
+  .orz-select-slot-box {
+    @apply inline-grid place-items-center opacity-0 touch:in-data-selecting:opacity-100;
+  }
+  :where(.orz-select-slot)[data-revealed] .orz-select-slot-box,
+  :where(.orz-select-slot):has(:focus-visible) .orz-select-slot-box,
+  :where(.orz-select-slot):has([data-state="checked"]) .orz-select-slot-box,
+  :where(.orz-select-slot):has([data-state="indeterminate"])
+    .orz-select-slot-box {
+    @apply opacity-100;
+  }
+}
+
+@layer orz.context {
+  /* The icon and the box share the slot's one cell. `[&>*]:`, not `*:`, which Tailwind writes
+     `:is(.orz-select-slot > *)`: the same weight, but happy-dom, which the tests read the cascade
+     with, matches no combinator inside `:is()`. */
+  .orz-select-slot {
+    @apply [&>*]:[grid-area:1/1];
+  }
+
+  /* On the highlight's fill of a FilterMenu row or a DropdownMenuCheckboxItem the empty box's
+     input-coloured edge falls under 3:1 in most palettes; the row's text colour holds it. The
+     row's text colour reaches all but the box, which keeps its own colours on the fill
+     (dropdown-menu.tsx). Read from the row's class, never `group-…/option:`. */
+  :where(
+    .orz-filter-menu-row,
+    .orz-dropdown-menu-checkbox-item
+  )[data-highlighted] .orz-checkbox-mark[data-state="unchecked"] {
+    @apply border-accent-foreground;
+  }
+}

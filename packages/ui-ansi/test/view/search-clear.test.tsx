@@ -1,3 +1,4 @@
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { stubToolbarLayout } from "../../../ui/test/stub-toolbar-layout.ts";
@@ -72,7 +73,9 @@ describe("the log search's clear button", () => {
     await settle();
     type("error");
     for (const name of ["Clear", "Previous match", "Next match"]) {
-      const classes = classesOf(screen.getByRole("button", { name }));
+      const button = screen.getByRole("button", { name });
+      expect(readPart(button, "field-button")).not.toBeNull();
+      const classes = classesOf(button);
       expect(classes).toContain("size-[calc(var(--spacing-control-xs)-2px)]");
       expect(classes).toContain("touch:size-control-xs");
     }

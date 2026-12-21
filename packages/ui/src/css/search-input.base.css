@@ -1,0 +1,38 @@
+/* What a search input keeps with its look turned off: its box, at the control height and on touch
+   a field's, as wide as it is given; the field as tall as the box and free to shrink beside the
+   magnifier and the button; and the magnifier's size, and that it takes no pointer, as Button's
+   icons take none. The browser's own clear button stays hidden too: the component
+   draws its own whatever skin it wears, and the browser's would stand beside it, in its own
+   colours and only while the field is focused. `display: none` is the recipe every engine honours
+   (UI-483, test/search-cancel-button.test.tsx). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-search-input {
+    width: 100%;
+    min-width: 0;
+    height: var(--spacing-control, 1.75rem);
+    @variant touch {
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-search-input-icon {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+
+  .orz-search-input-field {
+    height: 100%;
+    min-width: 0;
+    &::-webkit-search-cancel-button {
+      display: none;
+    }
+  }
+}

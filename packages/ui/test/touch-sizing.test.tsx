@@ -85,6 +85,13 @@ import {
 import { readPart } from "../src/names/index.ts";
 import { ThemeProvider } from "../src/theme/index.ts";
 import { buttonCascaded, buttonOf } from "./button-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+  partLength,
+  partPx,
+} from "./part-css.ts";
 import { store, sunrise } from "./theme-helpers.ts";
 import { buttonLengths, tokenPx } from "./touch-lengths.ts";
 
@@ -95,7 +102,8 @@ const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 const classesOf = (el: Element) => el.className.split(/\s+/);
 
 // A Button draws from its CSS, not its classes: what it draws is read from the cascade there,
-// the caller's classes on it included (button-css.ts).
+// the caller's classes on it included (button-css.ts); any other part in the contract the same
+// way (part-css.ts).
 const TOUCH = { touch: true } as const;
 
 /** A Button's hit area: on touch only, a centred ::after of at least the touch spacing. */
@@ -156,12 +164,55 @@ function expectIconRoom(button: Element, size: string) {
   );
 }
 
+/**
+ * A field's text on touch: 16px, which iOS does not zoom into, at every width, a tablet's
+ * included, over md's UI size; read from its look and the caller's classes on it.
+ */
+function expectFieldText(el: Element) {
+  for (const wide of [false, true])
+    expect(partPx(el, "font-size", { touch: true, wide }), `wide ${wide}`).toBe(
+      16,
+    );
+}
+
+/** A field's height on touch, the touch token's, read from its base. */
+function expectFieldTouchHeight(el: Element) {
+  expect(partCascaded(el, "height", TOUCH)).toMatch(
+    /^var\(--spacing-field-touch\b/,
+  );
+  expect(partPx(el, "height", TOUCH)).toBe(tokenPx("spacing-field-touch")[0]);
+}
+
 /** The drawn box keeps its size; touch only adds the ::after of the touch spacing. */
 function expectHitAreaOnly(el: Element) {
   const classes = classesOf(el);
   expect(classes).toContain("relative");
   expect(classes).toContain("touch:hit-area");
   expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
+}
+
+/**
+ * `expectHitAreaOnly` for a part drawn from its CSS (part-css.ts): positioned under any pointer,
+ * on touch a centred ::after of at least the touch spacing, which its contained layout keeps out
+ * of a scroller's overflow, and no size of its own there. Without touch it draws no ::after,
+ * unless it has a `strip`: one drawn under any pointer, past its edges, that takes a press (a
+ * slider's thumb), which touch only replaces.
+ */
+function expectPartHitAreaOnly(el: Element, { strip = false } = {}) {
+  const after = { touch: true, pseudo: "::after" } as const;
+  for (const touch of [false, true])
+    expect(partCascaded(el, "position", { touch })).toBe("relative");
+  expect(partCascaded(el, "content", after)).toBe('""');
+  expect(partCascaded(el, "position", after)).toBe("absolute");
+  expect(partCascaded(el, "translate", after)).toBe("-50% -50%");
+  for (const side of ["min-width", "min-height"])
+    expect(partPx(el, side, after), side).toBe(tokenPx("spacing-touch")[0]);
+  expect(partCascaded(el, "contain", TOUCH)).toBe("layout");
+  expect(partCascaded(el, "vertical-align", TOUCH)).toBe("middle");
+  if (!strip)
+    expect(partCascaded(el, "content", { pseudo: "::after" })).toBeUndefined();
+  for (const side of ["width", "height", "min-width", "min-height"])
+    expect(partCascaded(el, side, TOUCH), side).toBe(partCascaded(el, side));
 }
 
 // How touch:, can-hover: and no-hover: read the pointer and the nearest
@@ -239,9 +290,9 @@ describe("touch sizes", () => {
         </RadioGroup>
       </>,
     );
-    expectHitAreaOnly(screen.getByRole("switch"));
-    expectHitAreaOnly(screen.getByRole("checkbox"));
-    expectHitAreaOnly(screen.getByRole("radio"));
+    expectPartHitAreaOnly(screen.getByRole("switch"));
+    expectPartHitAreaOnly(screen.getByRole("checkbox"));
+    expectPartHitAreaOnly(screen.getByRole("radio"));
   });
 
   it("RadioGroup spaces its rows the touch spacing apart, so hit areas do not overlap", () => {
@@ -251,9 +302,19 @@ describe("touch sizes", () => {
       </RadioGroup>,
     );
     // What a 16px radio leaves of the spacing.
-    expect(classesOf(screen.getByRole("radiogroup"))).toContain(
-      "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
+    const group = screen.getByRole("radiogroup");
+    expect(partCascaded(group, "row-gap", TOUCH)).toBe(
+      drawn(
+        "radio-group",
+        "touch:gap-y-[calc(var(--spacing-touch)-1rem)]",
+        "row-gap",
+        TOUCH,
+      ),
     );
+    expect(
+      (partLength(group, "row-gap", TOUCH) ?? 0) +
+        (partLength(screen.getByRole("radio"), "height") ?? 0),
+    ).toBe(tokenPx("spacing-touch")[0]);
   });
 
   // A pointer's gap outranks a caller's plain one, so on both axes it would
@@ -264,42 +325,55 @@ describe("touch sizes", () => {
         <RadioGroupItem value="a" aria-label="A" />
       </RadioGroup>,
     );
-    const classes = classesOf(screen.getByRole("radiogroup"));
-    expect(classes).toContain("gap-x-4");
-    expect(classes.filter((c) => /:gap-(?!y-)/.test(c))).toEqual([]);
+    const group = screen.getByRole("radiogroup");
+    for (const touch of [false, true])
+      expect(partCascaded(group, "column-gap", { touch })).toBe(
+        drawn("radio-group", "gap-x-4", "column-gap"),
+      );
+    // On touch the group's own CSS spaces its rows alone: across, it is as with a mouse.
+    for (const property of ["gap", "column-gap"])
+      expect(
+        partDeclaration(group, property, { touch: true, utilities: false })
+          ?.selector,
+        property,
+      ).toBe(partDeclaration(group, property, { utilities: false })?.selector);
   });
 
   it("Input draws its 16px text, which iOS does not zoom, in a field tall enough for it", () => {
     render(<Input aria-label="I" />);
-    expect(classesOf(screen.getByRole("textbox"))).toEqual(
-      expect.arrayContaining(["touch:h-field-touch", "touch:text-base"]),
-    );
+    const field = screen.getByRole("textbox");
+    expectFieldText(field);
+    expectFieldTouchHeight(field);
   });
 
   it("NumberInput draws a field's height with 16px text, its step buttons side by side and the touch spacing wide", () => {
     const { container } = render(<NumberInput aria-label="N" />);
-    expect(
-      classesOf(
-        container.querySelector('[data-slot="number-input"]') as Element,
-      ),
-    ).toEqual(
-      expect.arrayContaining(["touch:h-field-touch", "touch:text-base"]),
-    );
-    expect(
-      classesOf(
-        container.querySelector('[data-slot="number-input-steps"]') as Element,
-      ),
-    ).toContain("touch:flex-row-reverse");
-    for (const name of ["Increase", "Decrease"]) {
-      expect(classesOf(screen.getByRole("button", { name }))).toContain(
-        "touch:w-touch",
+    const box = container.querySelector(
+      '[data-slot="number-input"]',
+    ) as Element;
+    expectFieldTouchHeight(box);
+    // 16px on touch at every width, over md's UI size.
+    for (const wide of [false, true])
+      expect(partCascaded(box, "font-size", { touch: true, wide })).toBe(
+        drawn("number-input", "text-base", "font-size"),
       );
+    const steps = container.querySelector(
+      '[data-slot="number-input-steps"]',
+    ) as Element;
+    expect(partCascaded(steps, "flex-direction", TOUCH)).toBe("row-reverse");
+    expect(partCascaded(steps, "flex-direction")).toBe("column");
+    for (const name of ["Increase", "Decrease"]) {
+      const step = screen.getByRole("button", { name });
+      expect(partCascaded(step, "width", TOUCH)).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(step, "width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     }
   });
 
   it("Textarea keeps 16px text at every width", () => {
     render(<Textarea aria-label="T" />);
-    expect(classesOf(screen.getByRole("textbox"))).toContain("touch:text-base");
+    expectFieldText(screen.getByRole("textbox"));
   });
 
   it("HighlightedInput draws a field's height, with 16px text in both layers", () => {
@@ -312,10 +386,11 @@ describe("touch sizes", () => {
       />,
     );
     const box = container.firstElementChild as Element;
-    expect(classesOf(box)).toContain("touch:h-field-touch");
+    expect(readPart(box, "highlighted-input")).not.toBeNull();
+    expectFieldTouchHeight(box);
     const mirror = box.querySelector("[aria-hidden]") as Element;
     for (const layer of [mirror, screen.getByRole("textbox")]) {
-      expect(classesOf(layer)).toContain("touch:text-base");
+      expectFieldText(layer);
     }
   });
 
@@ -595,14 +670,21 @@ describe("touch sizes", () => {
         <Slider aria-label="V" orientation="vertical" defaultValue={[50]} />
       </>,
     );
-    for (const root of container.querySelectorAll('[data-slot="slider"]')) {
-      expectHitAreaOnly(root);
+    const roots = container.querySelectorAll('[data-slot="slider"]');
+    expect(roots).toHaveLength(2);
+    for (const root of roots) {
+      expectPartHitAreaOnly(root);
       // Under the thumb, so a press on it grabs it instead of jumping.
-      expect(classesOf(root)).toEqual(
-        expect.arrayContaining(["touch:isolate", "touch:after:-z-10"]),
-      );
+      expect(partCascaded(root, "isolation", TOUCH)).toBe("isolate");
+      expect(partCascaded(root, "isolation")).toBeUndefined();
+      expect(
+        Number(
+          partCascaded(root, "z-index", { touch: true, pseudo: "::after" }),
+        ),
+      ).toBeLessThan(0);
     }
-    for (const thumb of screen.getAllByRole("slider")) expectHitAreaOnly(thumb);
+    for (const thumb of screen.getAllByRole("slider"))
+      expectPartHitAreaOnly(thumb, { strip: true });
   });
 
   it("ColorPicker swatches widen to six a row, with a hit area, and its tracks are bars the touch spacing tall", () => {
@@ -681,8 +763,11 @@ describe("touch sizes", () => {
     // box keeps the rest of it below a 16px box, and the strip keeps the ⋯'s
     // hit area whole above it.
     const box = screen.getByRole("checkbox");
-    expectHitAreaOnly(box);
-    expect(classesOf(box)).toContain("size-4");
+    expectPartHitAreaOnly(box);
+    for (const side of ["width", "height"])
+      expect(partCascaded(box, side), side).toBe(
+        drawn("checkbox", "size-4", side),
+      );
     expect(classesOf(slot("board-card-select"))).toContain(
       "touch:mb-[calc((var(--spacing-touch)-1rem)/2)]",
     );
@@ -710,7 +795,7 @@ describe("touch sizes", () => {
     // It leads a line of the card's content, centred in it: the line is the touch spacing tall
     // on touch, so nothing on the lines above and below stands in its hit area.
     const box = screen.getByRole("checkbox");
-    expectHitAreaOnly(box);
+    expectPartHitAreaOnly(box);
     const cell = container.querySelector(
       "[data-slot=board-card-select]",
     ) as Element;

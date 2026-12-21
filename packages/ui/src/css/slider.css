@@ -1,0 +1,39 @@
+/* Slider's default look: a fader. Its slot is a well, edged as a key is, as Meter's track is; the
+   run up to the thumb is the primary itself, as a switch that is on is. The thumb is a fader's
+   cap, a key as a button is: across the slot, grooved where a finger takes it (a line of the
+   input's colour, turned with the slider). It stands on the slot rather than in a row, so it
+   casts a drop where the rest keep their depth inside their box. A disabled slider is drawn
+   faint as a whole.
+
+   Its orientation is the root's (`orz-slider--orientation-vertical`), which the parts read from
+   it: they are always inside the root that sets it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-slider {
+    @apply flex items-center select-none data-disabled:opacity-50;
+  }
+  .orz-slider--orientation-vertical {
+    @apply flex-col;
+  }
+
+  .orz-slider-track {
+    @apply overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken;
+  }
+
+  .orz-slider-range {
+    @apply bg-primary select-none;
+  }
+
+  .orz-slider-thumb {
+    @apply block shrink-0 rounded-control border border-key-edge bg-key bg-[linear-gradient(var(--input),var(--input))] bg-center bg-no-repeat shadow-raised [filter:drop-shadow(var(--shadow-lift))] transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring;
+  }
+  .orz-slider--orientation-horizontal .orz-slider-thumb {
+    @apply bg-size-[1px_8px];
+  }
+  .orz-slider--orientation-vertical .orz-slider-thumb {
+    @apply bg-size-[8px_1px];
+  }
+}

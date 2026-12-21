@@ -1,0 +1,53 @@
+/* What a number input keeps with its look turned off: its box, at the control height and on touch
+   a field's, as wide as it is given; under a finger room to read its range in and step buttons a
+   touch target wide, which the box then grows to hold (`min-content`) rather than take out of a
+   width measured for a mouse. The room is the longest value the range reaches, in the field's own
+   text (`--value-room`, which the component sets inline), and the field's padding either side of
+   it (`--value-pad`, which the look sets beside its padding; a skin of its own sets it to its
+   own). The field takes no width of its own and is given the rest of the row, so a skin lays the
+   row out; the icons take no pointer, so a press on one is the button's. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-number-input {
+    width: 100%;
+    min-width: 0;
+    height: var(--spacing-control, 1.75rem);
+    @variant touch {
+      min-width: min-content;
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+    }
+  }
+
+  .orz-number-input-field {
+    width: 0;
+    min-width: 0;
+    @variant touch {
+      min-width: calc(var(--value-room, 0px) + 2 * var(--value-pad, 0.625rem));
+    }
+  }
+
+  .orz-number-input-step {
+    position: relative;
+    width: 1.5rem;
+    @variant touch {
+      width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-number-input-chevron {
+    width: 0.75rem;
+    height: 0.75rem;
+    pointer-events: none;
+  }
+  .orz-number-input-sign {
+    width: 1rem;
+    height: 1rem;
+    pointer-events: none;
+  }
+}

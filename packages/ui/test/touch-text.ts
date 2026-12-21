@@ -1,11 +1,14 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { partCascaded, partOf, px } from "./part-css.ts";
 
 // happy-dom draws nothing, so the size a field's text takes on touch is worked
 // out from the classes: the field's own, else the nearest ancestor's that
 // sets one, as the text inherits it. Under touch `touch:` wins over `md:`,
 // which wins over a plain size, as Tailwind writes the custom variant's rules
-// after the breakpoint's; `wide` is a tablet's width, where `md:` applies.
+// after the breakpoint's; `wide` is a tablet's width, where `md:` applies. A
+// part that draws from its own CSS is read from the cascade there, its
+// caller's classes on it included (part-css.ts).
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
 
@@ -68,10 +71,18 @@ function own(el: Element, wide: boolean): number | "inherit" | undefined {
   return touch ?? (wide ? md : undefined) ?? plain;
 }
 
+/** What a part's own CSS and classes set its text to on touch, if anything. */
+function drawn(el: Element, wide: boolean): number | "inherit" | undefined {
+  const size = partCascaded(el, "font-size", { touch: true, wide });
+  if (size === undefined) return undefined;
+  if (size === "inherit") return "inherit";
+  return px(size);
+}
+
 /** The size in px a field's text is drawn at on touch, at a tablet's width or a phone's. */
 export function touchTextPx(field: Element, { wide = true } = {}): number {
   for (let el: Element | null = field; el; el = el.parentElement) {
-    const size = own(el, wide);
+    const size = partOf(el) === el ? drawn(el, wide) : own(el, wide);
     if (typeof size === "number") return size;
   }
   return 16;

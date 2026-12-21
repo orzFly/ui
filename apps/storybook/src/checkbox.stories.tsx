@@ -2,6 +2,7 @@ import {
   Checkbox,
   SelectSlot as SelectSlotView,
 } from "@orz/ui/components/checkbox";
+import { CheckboxMark } from "@orz/ui/components/checkbox/mark";
 import { Label } from "@orz/ui/components/label";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileTextIcon } from "lucide-react";
@@ -162,6 +163,81 @@ export const SelectSlotDisabled: Story = {
         defaultChecked="indeterminate"
         icon={<FileTextIcon className="size-4 text-muted-foreground" />}
       />
+    </div>
+  ),
+};
+
+/**
+ * Every state of a box, a drawn mark and a select slot, each under a name of its own, for the
+ * computed-style probe. A mark is hidden from a screen reader and pairs by its place.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      {(["plain", "disabled", "invalid"] as const).map((kind) => (
+        <div key={kind} className="flex flex-wrap items-center gap-4">
+          {(
+            [
+              ["unchecked", false],
+              ["checked", true],
+              ["indeterminate", "indeterminate"],
+            ] as const
+          ).map(([state, checked]) => (
+            <Checkbox
+              {...args}
+              key={state}
+              aria-label={`${kind} ${state}`}
+              defaultChecked={checked}
+              disabled={kind === "disabled"}
+              aria-invalid={kind === "invalid" || undefined}
+            />
+          ))}
+        </div>
+      ))}
+      <div className="flex items-center gap-4">
+        <CheckboxMark state="unchecked" />
+        <CheckboxMark state="checked" />
+        <CheckboxMark state="indeterminate" />
+      </div>
+      <div className="flex items-center gap-6">
+        <SelectSlotView
+          {...args}
+          aria-label="Select idle"
+          icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+        />
+        <SelectSlotView
+          {...args}
+          aria-label="Select revealed"
+          revealed
+          icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+        />
+        <SelectSlotView
+          {...args}
+          aria-label="Select checked"
+          defaultChecked
+          icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+        />
+        <SelectSlotView
+          {...args}
+          aria-label="Select partly checked"
+          defaultChecked="indeterminate"
+          icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+        />
+        <SelectSlotView {...args} aria-label="Select, no icon" />
+        <SelectSlotView
+          {...args}
+          aria-label="Select, no icon, checked"
+          defaultChecked
+        />
+      </div>
+      <div data-selecting="" className="flex items-center gap-6">
+        <SelectSlotView
+          {...args}
+          aria-label="Select while selecting"
+          icon={<FileTextIcon className="size-4 text-muted-foreground" />}
+        />
+      </div>
     </div>
   ),
 };

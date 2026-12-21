@@ -458,6 +458,7 @@ describe("search", () => {
     const inside = row?.querySelectorAll("button") ?? [];
     expect(inside.length).toBe(5);
     for (const button of inside) {
+      expect(readPart(button, "field-button")).not.toBeNull();
       expect(button.className.split(/\s+/)).toEqual(
         expect.arrayContaining([
           "size-[calc(var(--spacing-control-xs)-2px)]",
@@ -485,6 +486,7 @@ describe("search", () => {
     expect(row?.className.split(/\s+/)).toContain("h-control-sm");
     for (const button of row?.querySelectorAll("button") ?? []) {
       expect(readPart(button, "button")?.size).toBe("icon-xs");
+      expect(readPart(button, "field-button")).not.toBeNull();
       expect(button.className).not.toContain("--spacing-control-xs)-2px");
     }
   });

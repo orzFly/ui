@@ -45,8 +45,11 @@ const BOX_HEIGHT = {
 
 // In an `xs` box the buttons are as tall as its inside, which `icon-xs`
 // buttons, as tall as the box, would overflow. On touch the box is a field's
-// own height, and they are `xs` ones inside it, as in any field.
-const IN_XS_BOX = "size-[calc(var(--spacing-control-xs)-2px)]";
+// own height, and they are `xs` ones inside it, as in any field
+// (`BUTTON_IN_FIELD`): written again under touch here, where this size, in
+// the buttons' classes, would win over it.
+const IN_XS_BOX =
+  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
 
 /**
  * The filter after a click on the chip of `key`: a click toggles it, a

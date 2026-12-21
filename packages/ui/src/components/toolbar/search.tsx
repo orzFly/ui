@@ -23,9 +23,11 @@ const FIELD = 'input, textarea, [contenteditable="true"]';
  * The clear button in an `xs` field: as tall as the field's inside, which an
  * `icon-xs` button, as tall as the field, would overflow. On touch the field
  * is a field's own height, and the button an `xs` one inside it, as in any
- * field (`BUTTON_IN_FIELD`).
+ * field (`BUTTON_IN_FIELD`): written again under touch here, where this
+ * size, in the button's classes, would win over it.
  */
-const IN_XS_FIELD = "size-[calc(var(--spacing-control-xs)-2px)]";
+const IN_XS_FIELD =
+  "size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs";
 
 /**
  * What the field's own buttons take beside them under a finger: Button's
@@ -294,11 +296,14 @@ export function ToolbarSearch({
         // clear button, which would sit beside this one, Input hides.
         className={cn(
           "ps-8 text-foreground",
-          // The bar's size, as its commands are; touch keeps a field's own.
-          size === "sm" && "h-control-sm",
+          // The bar's size, as its commands are; touch keeps a field's own,
+          // written here as a size of the caller's wins over Input's under
+          // any pointer.
+          size === "sm" && "h-control-sm touch:h-field-touch",
           // A field's 16px below `md` would overfill an `xs` box, and only a
           // finger needs it: with a mouse, the field's text at every width.
-          size === "xs" && "h-control-xs ps-6 text-ui touch:ps-8",
+          size === "xs" &&
+            "h-control-xs ps-6 text-ui touch:h-field-touch touch:ps-8 touch:text-base",
           clearable && !empty && (size === "xs" ? "pe-6 touch:pe-8" : "pe-8"),
         )}
       />

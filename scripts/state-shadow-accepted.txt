@@ -124,3 +124,19 @@ packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-badge:has([data-icon="
 packages/ui/src/components/toolbar/overflow.tsx	px-1	.orz-badge:has([data-icon="inline-start"])	padding-left	# no [data-icon] child: it holds a count or a label, never an icon marked inline-start or inline-end
 packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip:not([data-wrap]) .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join
 packages/ui/src/components/link-chip.tsx	size-[1em]	.orz-link-chip[data-wrap] .orz-link-chip-icon	width, height	# same value: 1em, the look's own, held as a class until the rows that size unsized icons join
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	bg-transparent	.orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by its own opacity-50
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	opacity-50	.orz-textarea:disabled	opacity	# never enters: the editor passes no disabled, a read-only one fades by its own opacity-50
+packages/ui-codemirror/src/components/plain-markdown-editor.tsx	border-transparent	.orz-textarea[aria-invalid="true"]	border-color	# never enters: the editor sets no aria-invalid
+packages/ui-content/src/compare/media-compare.tsx	text-foreground	.orz-toggle[aria-pressed="true"]	color	# same value: a pressed toggle's own ink is text-foreground
+packages/ui/src/components/color-picker.tsx	px-1.5	.orz-input:where([data-flush])	padding-inline	# never enters: the hex field is not flush
+packages/ui/src/components/color-picker.tsx	px-1	.orz-input:where([data-flush])	padding-inline	# never enters: a channel's field is not flush
+packages/ui/src/components/theme-editor/token-list.tsx	pe-8	.orz-input:where([data-flush])	padding-inline	# never enters: the colour finder is not flush
+packages/ui/src/components/toolbar/search.tsx	pe-6	.orz-input:where([data-flush])	padding-inline	# never enters: a toolbar's search field is not flush
+packages/ui/src/components/toolbar/search.tsx	pe-8	.orz-input:where([data-flush])	padding-inline	# never enters: a toolbar's search field is not flush
+packages/ui/src/components/toolbar/search.tsx	ps-6	.orz-input:where([data-flush])	padding-inline	# never enters: a toolbar's search field is not flush
+packages/ui/src/components/toolbar/search.tsx	ps-8	.orz-input:where([data-flush])	padding-inline	# never enters: a toolbar's search field is not flush
+packages/ui/src/components/tree.tsx	bg-background	.orz-input:disabled	background-color	# never enters: the rename field is never disabled
+packages/ui/src/components/tree.tsx	bg-background	.orz-input:where([data-flush])	background-color	# never enters: the rename field is not flush
+packages/ui/src/components/tree.tsx	px-1	.orz-input:where([data-flush])	padding-inline	# never enters: the rename field is not flush
+packages/ui/src/components/color-picker.tsx	text-base	@media (min-width: 48rem) .orz-input	line-height	# as before: the caller's md:text-ui-2xs, which carries no line height, replaced the field's md:text-ui, so text-base's line height holds at every width
+packages/ui/src/components/toolbar/search.tsx	text-ui	@media (min-width: 48rem) .orz-input	font-size, line-height	# same value: an xs field's text-ui is the field's own md:text-ui

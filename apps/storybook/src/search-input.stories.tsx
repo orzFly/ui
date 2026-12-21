@@ -35,3 +35,19 @@ export const Controlled: Story = {
 
 /** Nothing to search yet: the field, its text and its button all rest. */
 export const Disabled: Story = { args: { disabled: true } };
+
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-3">
+      <SearchInput {...args} aria-label="Search with a query" />
+      <SearchInput
+        {...args}
+        aria-label="Search with nothing typed"
+        defaultValue=""
+      />
+      <SearchInput {...args} aria-label="Invalid search" aria-invalid />
+      <SearchInput {...args} aria-label="Disabled search" disabled />
+    </div>
+  ),
+};

@@ -155,3 +155,77 @@ export const Nested: Story = {
     ),
   },
 };
+
+// A file held over `target` until the story is left: a drag that goes quiet for a second ends,
+// as one cancelled with Esc does, so dragover comes again before it can.
+function holdFile(target: Element | null) {
+  if (!target) throw new Error("nothing to hold the file over");
+  const data = new DataTransfer();
+  data.items.add(new File(["png"], "avatar.png", { type: "image/png" }));
+  const fire = (type: "dragenter" | "dragover") =>
+    target.dispatchEvent(
+      new DragEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        dataTransfer: data,
+      }),
+    );
+  fire("dragenter");
+  fire("dragover");
+  const alive = setInterval(() => {
+    if (target.isConnected) fire("dragover");
+    else clearInterval(alive);
+  }, 300);
+}
+
+const MATRIX: Story["args"] = {
+  variant: "pane",
+  asChild: true,
+  children: (
+    <PaneView aria-label="Pane" className="grid h-96 content-center gap-6 p-6">
+      <FileDropTrigger className="justify-self-start">
+        <FolderOpenIcon />
+        Open file…
+      </FileDropTrigger>
+      <FileDrop
+        aria-label="Avatar"
+        onFile={fn()}
+        className="flex items-center gap-3"
+      >
+        {AVATAR_ROW.children}
+      </FileDrop>
+      <FileDrop
+        aria-label="Avatar, disabled"
+        disabled
+        onFile={fn()}
+        className="flex items-center gap-3"
+      >
+        <Avatar size="lg">
+          <AvatarFallback>BO</AvatarFallback>
+        </Avatar>
+        <FileDropTrigger>
+          <UploadIcon />
+          Choose a picture…
+        </FileDropTrigger>
+      </FileDrop>
+    </PaneView>
+  ),
+};
+
+/** A file held over the field: the field over, the pane around it ready, the disabled zone at rest. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: MATRIX,
+  play: ({ canvasElement }) => {
+    holdFile(canvasElement.querySelector('[aria-label="Avatar"]'));
+  },
+};
+
+/** A file held over the pane outside the field: the pane over, the field ready. */
+export const MatrixOverPane: Story = {
+  tags: ["edge", "!autodocs"],
+  args: MATRIX,
+  play: ({ canvasElement }) => {
+    holdFile(canvasElement.querySelector('[aria-label="Pane"]'));
+  },
+};

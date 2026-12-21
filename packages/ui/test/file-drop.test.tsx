@@ -6,6 +6,7 @@ import {
   type FileDropProps,
   FileDropTrigger,
 } from "../src/components/file-drop.tsx";
+import { readPart } from "../src/names/index.ts";
 import { FakeDataTransfer, fireDrag, firePaste } from "./fake-data-transfer.ts";
 import {
   closeWindows,
@@ -14,6 +15,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 const png = (name = "a.png") => new File(["png"], name, { type: "image/png" });
 const text = (name = "notes.txt") =>
@@ -43,6 +45,11 @@ const zone = (label = "Avatar") => screen.getByRole("group", { name: label });
 const inputOf = (el: Element) =>
   el.querySelector<HTMLInputElement>(':scope > [data-slot="file-drop-input"]');
 const input = () => inputOf(zone()) as HTMLInputElement;
+const highlightOf = (el: Element) => {
+  const found = el.querySelector(':scope > [data-slot="file-drop-highlight"]');
+  if (!found) throw new Error("no highlight");
+  return found;
+};
 
 /** Chooses `file` in the zone's hidden input; reads what its value was left at. */
 function choose(el: HTMLInputElement, file: File) {
@@ -168,16 +175,116 @@ describe("FileDrop: dragging", () => {
 
   it("is ready once a file enters the window, and over under the pointer", () => {
     render(<Zone />);
+    const highlight = highlightOf(zone());
     const data = carrying(png());
+    expect(partCascaded(highlight, "display")).toBe(
+      drawn("file-drop-highlight", "hidden", "display"),
+    );
     fireDrag("dragEnter", document.body, data);
     expect(zone().getAttribute("data-drag")).toBe("ready");
+    expect(highlight.getAttribute("data-drag")).toBe("ready");
+    expect(partCascaded(highlight, "display")).toBe(
+      drawn("file-drop-highlight", "block", "display"),
+    );
+    expect(partCascaded(highlight, "border-style")).toBe(
+      drawn("file-drop-highlight", "border-dashed", "border-style"),
+    );
+    expect(partCascaded(highlight, "border-color")).toBe(
+      drawn("file-drop-highlight", "border-input", "border-color"),
+    );
+    expect(partCascaded(highlight, "background-color")).toBeUndefined();
     fireDrag("dragEnter", zone(), data);
     fireDrag("dragLeave", document.body, data);
     expect(fireDrag("dragOver", zone(), data)).toBe(false);
     expect(data.dropEffect).toBe("copy");
     expect(zone().getAttribute("data-drag")).toBe("over");
-    const highlight = zone().querySelector('[data-slot="file-drop-highlight"]');
-    expect(highlight?.getAttribute("data-drag")).toBe("over");
+    expect(highlight.getAttribute("data-drag")).toBe("over");
+    // A field's: Tree's drop target, a primary wash and a solid line. `border` writes its style
+    // as `var(--tw-border-style)`, solid unless a rule sets the variable, as `ready`'s does.
+    expect(partCascaded(highlight, "border-style")).toBe(
+      drawn("file-drop-highlight", "border", "border-style"),
+    );
+    expect(partCascaded(highlight, "--tw-border-style")).toBeUndefined();
+    expect(partCascaded(highlight, "border-width")).toBe(
+      drawn("file-drop-highlight", "border", "border-width"),
+    );
+    expect(partCascaded(highlight, "border-color")).toBe(
+      drawn("file-drop-highlight", "border-primary", "border-color"),
+    );
+    expect(partCascaded(highlight, "background-color")).toBe(
+      drawn(
+        "file-drop-highlight",
+        "bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))]",
+        "background-color",
+      ),
+    );
+  });
+
+  it("draws a field's drag 6px out and under what it holds, a pane's on its edge and over it", () => {
+    render(
+      <>
+        <Zone label="Field" />
+        <FileDrop asChild variant="pane" onFile={() => {}}>
+          <main>
+            <FileDropTrigger>Open file…</FileDropTrigger>
+          </main>
+        </FileDrop>
+      </>,
+    );
+    const field = highlightOf(zone("Field"));
+    const pane = highlightOf(screen.getByRole("main"));
+    expect(readPart(field, "file-drop-highlight")).toEqual({
+      variant: "field",
+    });
+    expect(readPart(pane, "file-drop-highlight")).toEqual({ variant: "pane" });
+    for (const highlight of [field, pane]) {
+      expect(highlight.hasAttribute("data-variant")).toBe(false);
+      expect(partCascaded(highlight, "position")).toBe(
+        drawn("file-drop-highlight", "absolute", "position"),
+      );
+      expect(partCascaded(highlight, "pointer-events")).toBe(
+        drawn("file-drop-highlight", "pointer-events-none", "pointer-events"),
+      );
+    }
+    expect(partCascaded(field, "inset")).toBe(
+      drawn("file-drop-highlight", "-inset-1.5", "inset"),
+    );
+    // `-z-10`, which Tailwind writes as `calc(10 * -1)`.
+    expect(partCascaded(field, "z-index")).toBe("-10");
+    expect(partCascaded(field, "border-radius")).toBe(
+      drawn("file-drop-highlight", "rounded-frame", "border-radius"),
+    );
+    expect(partCascaded(pane, "inset")).toBe(
+      drawn("file-drop-highlight", "inset-0", "inset"),
+    );
+    expect(partCascaded(pane, "z-index")).toBe(
+      drawn("file-drop-highlight", "z-50", "z-index"),
+    );
+    expect(partCascaded(pane, "border-radius")).toBe(
+      drawn("file-drop-highlight", "rounded-[inherit]", "border-radius"),
+    );
+    const data = carrying(png());
+    fireDrag("dragEnter", screen.getByRole("main"), data);
+    fireDrag("dragOver", screen.getByRole("main"), data);
+    expect(pane.getAttribute("data-drag")).toBe("over");
+    expect(field.getAttribute("data-drag")).toBe("ready");
+    // A pane's: a heavier edge, and a veil faint enough to read the pane through.
+    expect(partCascaded(pane, "border-style")).toBe(
+      drawn("file-drop-highlight", "border-2", "border-style"),
+    );
+    expect(partCascaded(pane, "--tw-border-style")).toBeUndefined();
+    expect(partCascaded(pane, "border-width")).toBe(
+      drawn("file-drop-highlight", "border-2", "border-width"),
+    );
+    expect(partCascaded(pane, "border-color")).toBe(
+      drawn("file-drop-highlight", "border-primary", "border-color"),
+    );
+    expect(partCascaded(pane, "background-color")).toBe(
+      drawn("file-drop-highlight", "bg-primary/7", "background-color"),
+    );
+    expect(partCascaded(field, "border-style")).toBe(
+      drawn("file-drop-highlight", "border-dashed", "border-style"),
+    );
   });
 
   it("stays over when the pointer moves onto a child", () => {
@@ -507,15 +614,20 @@ describe("FileDrop: asChild", () => {
     );
     const main = screen.getByRole("main");
     expect(main.getAttribute("data-slot")).toBe("file-drop");
-    expect(main.getAttribute("data-variant")).toBe("pane");
+    expect(readPart(main, "file-drop")).toEqual({ variant: "pane" });
+    expect(main.hasAttribute("data-variant")).toBe(false);
     expect(main.hasAttribute("role")).toBe(false);
-    expect(main.className).toContain("relative isolate");
-    expect(main.className).toContain("h-full");
-    expect(main.className).toContain("flex");
+    // The box its highlight stands in, and a stacking context of its own.
+    expect(partCascaded(main, "position")).toBe(
+      drawn("file-drop", "relative", "position"),
+    );
+    expect(partCascaded(main, "isolation")).toBe(
+      drawn("file-drop", "isolate", "isolation"),
+    );
+    expect(main.classList).toContain("h-full");
+    expect(main.classList).toContain("flex");
     expect(inputOf(main)).not.toBeNull();
-    expect(
-      main.querySelector(':scope > [data-slot="file-drop-highlight"]'),
-    ).not.toBeNull();
+    expect(highlightOf(main)).not.toBeNull();
   });
 });
 

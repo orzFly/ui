@@ -21,7 +21,7 @@ import {
   ToolbarButton,
   ToolbarSearch,
 } from "../src/components/toolbar.tsx";
-import { box, FIELD_TOUCH as field } from "./control-box.ts";
+import { box, FIELD_TOUCH as field, token } from "./control-box.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 // On touch a field is a field's height, for its 16px text, and every control
@@ -138,6 +138,9 @@ describe("on touch", () => {
       }
       const clear = box(screen.getByRole("button", { name: "Clear" }), coarse);
       expect(clear.height).toBeLessThanOrEqual(field - 2);
+      // An xs button, as in any field, an xs bar's included, whose own
+      // smaller size is for a mouse.
+      expect(clear.height).toBe(token("spacing-control-xs"));
     },
   );
 

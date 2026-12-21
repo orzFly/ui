@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { SearchInput } from "../src/components/search-input.tsx";
+import { cls, readPart } from "../src/names/index.ts";
+import { partCascaded, partDeclaration } from "./part-css.ts";
 
 const field = () =>
   document.querySelector<HTMLInputElement>(
@@ -56,9 +58,44 @@ describe("SearchInput", () => {
     render(<SearchInput aria-label="Search" defaultValue="readme" />);
     expect(field().type).toBe("search");
     expect(screen.getByRole("searchbox")).toBe(field());
-    expect(field().className).toContain(
-      "[&::-webkit-search-cancel-button]:hidden",
+    const hidden = partDeclaration(field(), "display", {
+      pseudo: "::-webkit-search-cancel-button",
+    });
+    expect(hidden?.value).toBe("none");
+    // In the base, so with the look turned off too, as the clear button stays.
+    expect(hidden?.layer).toBe("orz.base");
+  });
+
+  // Inside the well, on touch an xs button with an xs one's room (Button's
+  // field button), its icon moved down to the well's lit middle.
+  it("draws its clear button as a button inside a field's well", () => {
+    render(<SearchInput aria-label="Search" defaultValue="readme" />);
+    const button = clear() as HTMLElement;
+    expect(readPart(button, "field-button")).not.toBeNull();
+    const icon = button.querySelector("svg") as Element;
+    expect(partCascaded(icon, "--tw-translate-y")).toBe("var(--sunken-centre)");
+  });
+
+  // On a masthead the well's edge is a step over the bar; off one it keeps the
+  // page's.
+  it("steps its edge over a masthead's bar", () => {
+    const { container, unmount } = render(
+      <div className={cls("orz-masthead")}>
+        <SearchInput aria-label="Search" />
+      </div>,
     );
+    const box = container.querySelector("[data-slot=search-input]") as Element;
+    expect(partCascaded(box, "--input")).toMatch(
+      /^oklch\(from var\(--masthead-band\b/,
+    );
+    unmount();
+    const off = render(<SearchInput aria-label="Search" />).container;
+    expect(
+      partCascaded(
+        off.querySelector("[data-slot=search-input]") as Element,
+        "--input",
+      ),
+    ).toBeUndefined();
   });
 
   it("rests its button with the field", () => {

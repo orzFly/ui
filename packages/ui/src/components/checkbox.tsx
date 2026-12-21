@@ -1,9 +1,11 @@
-import { CheckIcon, MinusIcon } from "lucide-react";
+import "#base/checkbox.css";
+import "#look/checkbox.css";
+import { clsx } from "clsx";
 import { Checkbox as CheckboxPrimitive } from "radix-ui";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
-import { CHECKBOX_BOX, CHECKBOX_INDICATOR } from "./checkbox/mark.tsx";
+import { partClass } from "../names/index.ts";
+import { CHECKBOX_INDICATOR, CheckboxIcons } from "./checkbox/mark.tsx";
 
 /**
  * Picks an item, or agrees to something, for an action that runs later.
@@ -16,15 +18,15 @@ function Checkbox({
   return (
     <CheckboxPrimitive.Root
       data-slot="checkbox"
-      className={cn(CHECKBOX_BOX, className)}
+      // `peer`: a Label after it reads a disabled box by it.
+      className={clsx(partClass("checkbox"), "peer", className)}
       {...props}
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
         className={CHECKBOX_INDICATOR}
       >
-        <CheckIcon className="[:where(.group)[data-state=indeterminate]_&]:hidden" />
-        <MinusIcon className="hidden [:where(.group)[data-state=indeterminate]_&]:block" />
+        <CheckboxIcons />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );
@@ -46,33 +48,26 @@ function SelectSlot({
   icon?: React.ReactNode;
   revealed?: boolean;
 }) {
-  // Its parts read its states as `[:where([data-slot=select-slot])…_&]:`, never
-  // `group-…/select-slot:`: Tailwind writes that `.part:is(… *)`, from which Chromium cannot
-  // tell which elements a state styles, so the same state toggled anywhere on a page restyled
-  // everything under it.
   return (
     <span
       data-slot="select-slot"
       data-revealed={revealed ? "" : undefined}
-      className="group/select-slot inline-grid size-4 shrink-0 place-items-center *:[grid-area:1/1]"
+      className={partClass("select-slot")}
     >
       {icon !== undefined && (
         <span
           aria-hidden
           data-slot="select-slot-icon"
-          className="inline-grid place-items-center [:where([data-slot=select-slot])[data-revealed]_&]:opacity-0 [:where([data-slot=select-slot]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=select-slot]):has([data-state=checked])_&]:opacity-0 [:where([data-slot=select-slot]):has([data-state=indeterminate])_&]:opacity-0 touch:in-data-selecting:opacity-0"
+          className={partClass("select-slot-icon")}
         >
           {icon}
         </span>
       )}
-      {/* Faded rather than hidden: a hidden box would take neither the focus nor a press.
-          Faded on a span of its own rather than on the box: a disabled box sets its own
-          opacity under a pseudo-class, which outranks a bare opacity-0 and would draw the box
-          over the icon. Out here the two opacities multiply, so the box hides, and once shown
-          keeps a disabled Checkbox's. */}
+      {/* The box fades on a span of its own rather than on itself, where a disabled box's own
+          opacity would win and draw it over the icon (css/checkbox.css). */}
       <span
         data-slot="select-slot-box"
-        className="inline-grid place-items-center opacity-0 [:where([data-slot=select-slot])[data-revealed]_&]:opacity-100 [:where([data-slot=select-slot]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=checked])_&]:opacity-100 [:where([data-slot=select-slot]):has([data-state=indeterminate])_&]:opacity-100 touch:in-data-selecting:opacity-100"
+        className={partClass("select-slot-box")}
       >
         <Checkbox className={className} {...props} />
       </span>

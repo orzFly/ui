@@ -1,7 +1,10 @@
+import "#base/password-input.css";
+import "#look/password-input.css";
+import { clsx } from "clsx";
 import { EyeIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { BUTTON_IN_FIELD, Button } from "./button.tsx";
 
 /**
@@ -51,11 +54,7 @@ function PasswordInput({
   return (
     <div
       data-slot="password-input"
-      // Input's well, with the button inside it on the trailing edge.
-      className={cn(
-        "flex h-control w-full min-w-0 items-center rounded-control border border-input bg-field pe-0.5 text-base shadow-sunken transition-colors has-[input:focus-visible]:focus-ring has-aria-invalid:border-destructive has-aria-invalid:ring-1 has-aria-invalid:ring-destructive has-[input:disabled]:cursor-not-allowed has-[input:disabled]:bg-input/10 has-[input:disabled]:opacity-50 md:text-ui dark:has-[input:disabled]:bg-input/40 touch:h-field-touch touch:text-base",
-        className,
-      )}
+      className={clsx(partClass("password-input"), className)}
     >
       <input
         ref={field}
@@ -63,7 +62,7 @@ function PasswordInput({
         type={shown ? "text" : "password"}
         data-slot="password-input-field"
         disabled={disabled}
-        className="h-full min-w-0 flex-1 bg-transparent py-1 ps-2.5 pe-1 outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed"
+        className={partClass("password-input-field")}
         {...props}
       />
       <Button
@@ -95,9 +94,7 @@ function PasswordInput({
               : null;
           setShown((was) => !was);
         }}
-        // The button fills the well's inside, so only its icon moves down to
-        // the well's lit middle.
-        className={cn(BUTTON_IN_FIELD, "[&_svg]:translate-y-(--sunken-centre)")}
+        className={clsx(BUTTON_IN_FIELD, cls("orz-password-input-toggle"))}
       >
         <EyeIcon />
       </Button>

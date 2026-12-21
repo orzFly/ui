@@ -187,6 +187,24 @@
     }
   }
 
+  /* A button inside a field's well (`BUTTON_IN_FIELD`), a search's clear button, a password's
+     eye: on touch it keeps an xs icon button's size and room, which the field, a field's height,
+     holds inside its border. After the sizes and as heavy as they are, so it replaces the size
+     every key takes on touch; a size in a caller's classes still replaces it. */
+  .orz-field-button {
+    @variant touch {
+      width: var(--spacing-control-xs, 1.375rem);
+      height: var(--spacing-control-xs, 1.375rem);
+      --hit-room: var(
+        --spacing-hit-xs,
+        calc(
+          (var(--spacing-touch, 36px) - var(--spacing-control-xs, 1.375rem)) /
+          2
+        )
+      );
+    }
+  }
+
   /* In a button group the faces join, and margin would part them: there an icon button is
      drawn P wide instead. */
   .orz-button-group

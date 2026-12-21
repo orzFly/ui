@@ -29,7 +29,7 @@ describe("contract.json's looks", () => {
   it("list each look's parts, files and own tokens", () => {
     const looks = contractData(new Map([["button", { "--x": "3px" }]])).looks;
     expect(looks.button).toEqual({
-      parts: ["button", "button-group"],
+      parts: ["button", "button-group", "field-button"],
       files: { base: "css/button.base.css", look: "css/button.css" },
       tokens: { "--x": "3px" },
     });

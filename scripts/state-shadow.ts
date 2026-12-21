@@ -407,6 +407,13 @@ function conditionOf(at: Node): { state: string; shown: string | null } | null {
     if (params === "(hover: hover)") return { state: "can-hover", shown: null };
     if (params === "(hover: none)")
       return { state: "no-hover", shown: "@media (hover: none)" };
+    // A breakpoint, however the build spelt it, so `md:` at a caller writes it back.
+    const width = params.match(/^\((?:min-width: |width >= )([\d.]+rem)\)$/);
+    if (width)
+      return {
+        state: `min-width ${width[1]}`,
+        shown: `@media (min-width: ${width[1]})`,
+      };
   }
   if (at.name === "container") {
     if (
@@ -673,6 +680,15 @@ function variantStates(variant: string): string[] | null {
     dark: ["dark"],
   };
   if (pseudo[variant]) return pseudo[variant];
+  // Tailwind's own breakpoints, which theme.css keeps.
+  const breakpoints: Record<string, string> = {
+    sm: "40rem",
+    md: "48rem",
+    lg: "64rem",
+    xl: "80rem",
+    "2xl": "96rem",
+  };
+  if (breakpoints[variant]) return [`min-width ${breakpoints[variant]}`];
   let m = variant.match(/^aria-(?:\[)?([\w-]+?)(?:=[^\]]*)?(?:\])?$/);
   if (m) return [`aria-${m[1]}`];
   m = variant.match(/^data-\[([\w-]+)(?:=([^\]]*))?\]$/);

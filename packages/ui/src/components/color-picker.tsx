@@ -1234,7 +1234,9 @@ export function ColorPicker({
             endText();
             commitPending();
           }}
-          className="h-control-sm flex-1 px-1.5 font-mono text-base md:text-ui-sm"
+          // On touch a field's height and its 16px text, which a size of the
+          // caller's own wins over under any pointer.
+          className="h-control-sm flex-1 px-1.5 font-mono text-base md:text-ui-sm touch:h-field-touch touch:text-base"
         />
         {showEyeDropper && (
           <Button
@@ -1614,7 +1616,9 @@ function ChannelField({
           else if (event.key === "Escape") setDraft(null);
         }}
         onBlur={settle}
-        className="h-control-xs px-1 text-center font-mono text-base md:text-ui-2xs"
+        // On touch a field's height and its 16px text, which a size of the
+        // caller's own wins over under any pointer.
+        className="h-control-xs px-1 text-center font-mono text-base md:text-ui-2xs touch:h-field-touch touch:text-base"
       />
     </div>
   );

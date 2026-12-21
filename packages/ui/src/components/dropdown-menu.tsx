@@ -1,3 +1,5 @@
+import "#base/dropdown-menu.css";
+import "#look/dropdown-menu.css";
 import { ChevronRightIcon } from "lucide-react";
 import { DropdownMenu as DropdownMenuPrimitive, Slot } from "radix-ui";
 import type * as React from "react";
@@ -25,7 +27,8 @@ import {
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
-import { CheckboxMark, ROW_MARK } from "./checkbox/mark.tsx";
+import { cls } from "../names/index.ts";
+import { CheckboxMark } from "./checkbox/mark.tsx";
 import { focusFirstItem, keysElsewhere } from "./dropdown-menu/elsewhere.ts";
 import {
   FilterBox,
@@ -801,6 +804,7 @@ function DropdownMenuCheckboxItem({
       data-slot="dropdown-menu-checkbox-item"
       data-intent={intent}
       className={cn(
+        cls("orz-dropdown-menu-checkbox-item"),
         // The highlight's text colour reaches all but the box, which keeps a
         // Checkbox's own colours on the fill.
         "group/option relative flex cursor-default items-center gap-1.5 rounded-item px-1.5 py-1 text-ui min-h-row touch:min-h-touch outline-hidden select-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-highlighted:state-cue not-data-intent:data-highlighted:[--menu-item-lit:1] [@container_style(--menu-item-lit:1)]:[:is(&&&_*)]:not-data-[slot=checkbox-mark]:not-in-data-[slot=checkbox-mark]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50",
@@ -813,7 +817,7 @@ function DropdownMenuCheckboxItem({
       {...row}
       disabled={disabled}
     >
-      <CheckboxMark state={markOf(checked)} className={ROW_MARK} />
+      <CheckboxMark state={markOf(checked)} />
       {children}
     </DropdownMenuPrimitive.CheckboxItem>
   );

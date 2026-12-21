@@ -61,10 +61,23 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a state that fills its place is a picture, not a control",
   },
   {
-    file: "ui/src/components/number-input.tsx",
-    utility: "touch:min-w-[calc(var(--value-room)+2*var(--value-pad))]",
+    file: "ui/src/css/switch.base.css",
+    utility: "width: 2.25rem",
+    reason:
+      "a switch's track is as long as two knobs, not a control's height; its height is under any control's",
+  },
+  {
+    file: "ui/src/css/number-input.base.css",
+    utility:
+      "min-width: calc(var(--value-room, 0px) + 2 * var(--value-pad, 0.625rem))",
     reason:
       "room to read the value in, measured in its own text; it stands under touch only because the step buttons take a touch target each there",
+  },
+  {
+    file: "ui/src/css/number-input.base.css",
+    utility: "width: 1.5rem",
+    reason:
+      "the step buttons' column beside the field under a mouse, not a control's height; on touch each is the touch spacing wide",
   },
   {
     file: "ui/src/components/color-picker.tsx",
@@ -128,10 +141,28 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   },
   // On touch every button is a field's height; these keep their own size.
   {
-    file: "ui/src/components/button.tsx",
-    utility: "touch:size-control-xs",
+    file: "ui/src/css/button.base.css",
+    utility: "width: var(--spacing-control-xs, 1.375rem)",
     reason:
       "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
+  },
+  {
+    file: "ui/src/css/button.base.css",
+    utility: "height: var(--spacing-control-xs, 1.375rem)",
+    reason:
+      "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
+  },
+  {
+    file: "ui/src/components/toolbar/search.tsx",
+    utility: "touch:size-control-xs",
+    reason:
+      "an xs search field's clear button, given BUTTON_IN_FIELD's touch size again over its own smaller one",
+  },
+  {
+    file: "ui-ansi/src/view/toolbar.tsx",
+    utility: "touch:size-control-xs",
+    reason:
+      "an xs log search's buttons, given BUTTON_IN_FIELD's touch size again over their own smaller one",
   },
   {
     file: "ui-ansi/src/view/toolbar.tsx",

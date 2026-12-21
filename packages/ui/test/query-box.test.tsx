@@ -759,10 +759,12 @@ describe("QueryBox · IME", () => {
   it("shows the input's own text while composing", () => {
     const box = mount();
     box.type("部");
+    const color = (classes: string) =>
+      drawn("highlighted-input-field", classes, "color");
     fireEvent.compositionStart(box.input);
-    expect(box.input.className).toContain("text-foreground");
+    expect(partCascaded(box.input, "color")).toBe(color("text-foreground"));
     fireEvent.compositionEnd(box.input);
-    expect(box.input.className).toContain("text-transparent");
+    expect(partCascaded(box.input, "color")).toBe(color("text-transparent"));
   });
 });
 
