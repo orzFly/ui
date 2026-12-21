@@ -7,6 +7,12 @@ import {
   CardTitle,
   ModuleMarker,
 } from "../src/components/card.tsx";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "../src/components/tabs.tsx";
 import { readPart } from "../src/names/index.ts";
 import { drawn, partCascaded, partDeclaration, px } from "./part-css.ts";
 
@@ -103,6 +109,39 @@ describe("Card", () => {
     expect(partCascaded(small, "--card-spacing")).toBe(
       drawn("card", "[--card-spacing:--spacing(2)]", "--card-spacing"),
     );
+  });
+
+  // A pane tab set as the card's whole content is its head and body: the strip its top row, the
+  // panel running to its foot. Any other set stands in the card's padding.
+  it("gives its padding at the top and the foot to a pane tab set it holds, and keeps it round any other set", () => {
+    const { container } = render(
+      <>
+        <Card>
+          <Tabs variant="pane" defaultValue="people">
+            <TabsList aria-label="Members">
+              <TabsTrigger value="people">People</TabsTrigger>
+            </TabsList>
+            <TabsContent value="people">Alice, Bob and Carol.</TabsContent>
+          </Tabs>
+        </Card>
+        <Card>
+          <Tabs defaultValue="daily">
+            <TabsList aria-label="Report period">
+              <TabsTrigger value="daily">Daily</TabsTrigger>
+            </TabsList>
+            <TabsContent value="daily">The daily report.</TabsContent>
+          </Tabs>
+        </Card>
+      </>,
+    );
+    const [pane, plain] = container.querySelectorAll("[data-slot=card]");
+    if (!pane || !plain) throw new Error("no cards");
+    for (const side of ["padding-top", "padding-bottom"]) {
+      expect(partCascaded(pane, side), side).toBe(drawn("card", "py-0", side));
+      expect(partCascaded(plain, side), side).toBe(
+        drawn("card", "py-(--card-spacing)", side),
+      );
+    }
   });
 });
 

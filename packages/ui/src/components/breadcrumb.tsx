@@ -498,7 +498,10 @@ function BreadcrumbMenu({
               data-slot="breadcrumb-menu-trigger"
               className={MENU_TRIGGER(level.size)}
             >
-              <ChevronRightIcon className={TURN_ICON} />
+              <ChevronRightIcon
+                data-slot="breadcrumb-menu-icon"
+                className={TURN_ICON}
+              />
             </Button>
           </CommandTooltip>
         </DropdownMenuTrigger>

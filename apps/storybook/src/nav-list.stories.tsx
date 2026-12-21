@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import {
   NavList,
   NavListCount,
@@ -13,6 +14,8 @@ import { isPlainClick } from "@orz/ui/lib/link";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
   ArchiveIcon,
+  ArrowUpRightIcon,
+  BookOpenIcon,
   FileTextIcon,
   FolderIcon,
   InboxIcon,
@@ -386,4 +389,234 @@ export const Rail: Story = {
       </NavList>
     );
   },
+};
+
+const GROUP_STATES = [
+  { state: "auto", defaultOpen: undefined, current: false },
+  { state: "auto, current", defaultOpen: undefined, current: true },
+  { state: "open", defaultOpen: true, current: false },
+  { state: "closed", defaultOpen: false, current: false },
+  { state: "closed, current", defaultOpen: false, current: true },
+] as const;
+
+const MATRIX = [
+  {
+    variant: "rows",
+    count: 3,
+    place: "Archive",
+    Icon: ArchiveIcon,
+    heading: "Labels",
+    other: "rail",
+  },
+  {
+    variant: "rail",
+    count: 12,
+    place: "Chapter",
+    Icon: BookOpenIcon,
+    heading: "Appendix",
+    other: "rows",
+  },
+] as const;
+
+const anchor = (name: string) =>
+  `#${name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
+
+/**
+ * Each variant, one under the other, every name its own: places plain and current, with an icon,
+ * a count, a tag, a trailing icon or a title cut off, at depth 1 and 2, and through `asChild` as a
+ * link and as a button; a heading, and one holding a link. Then groups headed by a row and by a
+ * heading, each untouched without and with the current place, opened, closed, and closed over
+ * the current place; and a group holding a list of the other variant.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-6">
+      {MATRIX.map(({ variant, count, place, Icon, heading, other }) => (
+        <NavList
+          {...args}
+          key={variant}
+          variant={variant}
+          aria-label={`Matrix (${variant})`}
+        >
+          <NavListItem>
+            <NavListHeading>{`Places (${variant})`}</NavListHeading>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`plain ${variant}`)}>
+              <InboxIcon />
+              {`Plain (${variant})`}
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`current ${variant}`)} current>
+              <StarIcon />
+              {`Current (${variant})`}
+              <NavListCount>{count}</NavListCount>
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink
+              href={anchor(`location ${variant}`)}
+              current="location"
+            >
+              {`Location (${variant})`}
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`marker ${variant}`)}>
+              <TagIcon />
+              <Badge variant="marker" color="blue">
+                {`marker (${variant})`}
+              </Badge>
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`dot ${variant}`)}>
+              <Badge variant="dot" color="green">
+                {`dot (${variant})`}
+              </Badge>
+              <NavListCount>{count + 1}</NavListCount>
+            </NavListLink>
+          </NavListItem>
+          {[1, 2].map((depth) => (
+            <NavListItem key={depth}>
+              <NavListLink
+                href={anchor(`depth ${depth} ${variant}`)}
+                depth={depth}
+              >
+                <FolderIcon />
+                {`Depth ${depth} (${variant})`}
+              </NavListLink>
+            </NavListItem>
+          ))}
+          <NavListItem>
+            <NavListLink asChild>
+              <a href={anchor(`child link ${variant}`)}>
+                {`Child link (${variant})`}
+              </a>
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink asChild current>
+              <button type="button">
+                <SendIcon />
+                {`Child button (${variant})`}
+              </button>
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`external ${variant}`)}>
+              {`External (${variant})`}
+              <ArrowUpRightIcon />
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListLink href={anchor(`long ${variant}`)}>
+              <FileTextIcon />
+              <span className="truncate">
+                {`A title too long for its row (${variant})`}
+              </span>
+            </NavListLink>
+          </NavListItem>
+          <NavListItem>
+            <NavListHeading asChild>
+              <h3>
+                <a href={anchor(`groups ${variant}`)}>
+                  {`Groups (${variant})`}
+                </a>
+              </h3>
+            </NavListHeading>
+          </NavListItem>
+          {GROUP_STATES.map(({ state, defaultOpen, current }) => (
+            <NavListItem key={`${place} ${state}`}>
+              <NavListGroup defaultOpen={defaultOpen}>
+                <NavListGroupRow>
+                  <NavListLink href={anchor(`${place} ${state}`)}>
+                    <Icon />
+                    {`${place} (${state})`}
+                  </NavListLink>
+                  <NavListGroupToggle />
+                </NavListGroupRow>
+                <NavListGroupContent>
+                  <NavList variant={variant}>
+                    <NavListItem>
+                      <NavListLink
+                        href={anchor(`in ${place} ${state}`)}
+                        depth={1}
+                        current={current}
+                      >
+                        {`In ${place.toLowerCase()} (${state})`}
+                      </NavListLink>
+                    </NavListItem>
+                  </NavList>
+                </NavListGroupContent>
+              </NavListGroup>
+            </NavListItem>
+          ))}
+          {GROUP_STATES.map(({ state, defaultOpen, current }) => (
+            <NavListItem key={`${heading} ${state}`}>
+              <NavListGroup defaultOpen={defaultOpen}>
+                <NavListHeading asChild>
+                  <h3>
+                    <NavListGroupToggle>
+                      {`${heading} (${state})`}
+                    </NavListGroupToggle>
+                  </h3>
+                </NavListHeading>
+                <NavListGroupContent>
+                  <NavList variant={variant}>
+                    <NavListItem>
+                      <NavListLink
+                        href={anchor(`in ${heading} ${state}`)}
+                        current={current}
+                      >
+                        <TagIcon />
+                        {`In ${heading.toLowerCase()} (${state})`}
+                      </NavListLink>
+                    </NavListItem>
+                  </NavList>
+                </NavListGroupContent>
+              </NavListGroup>
+            </NavListItem>
+          ))}
+          <NavListItem>
+            <NavListGroup>
+              <NavListGroupRow>
+                <NavListLink href={anchor(`${place} holding ${other}`)}>
+                  <Icon />
+                  {`${place} holding ${other}`}
+                </NavListLink>
+                <NavListGroupToggle />
+              </NavListGroupRow>
+              <NavListGroupContent>
+                <NavList variant={other}>
+                  <NavListItem>
+                    <NavListLink
+                      href={anchor(`current ${other} in ${variant}`)}
+                      depth={1}
+                      current
+                    >
+                      {`Current ${other} in ${variant}`}
+                    </NavListLink>
+                  </NavListItem>
+                  <NavListItem>
+                    <NavListLink
+                      href={anchor(`plain ${other} in ${variant}`)}
+                      depth={1}
+                    >
+                      {`Plain ${other} in ${variant}`}
+                    </NavListLink>
+                  </NavListItem>
+                </NavList>
+              </NavListGroupContent>
+            </NavListGroup>
+          </NavListItem>
+        </NavList>
+      ))}
+    </div>
+  ),
 };

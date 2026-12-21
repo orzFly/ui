@@ -304,6 +304,7 @@ function NavListGroupToggle({
   const marker = (
     <ChevronDownIcon
       aria-hidden
+      data-slot="nav-list-group-chevron"
       className="size-3.5 shrink-0 text-muted-foreground transition-transform [@media(hover:hover)]:[:where([data-slot=nav-list-group-toggle]):hover_&]:text-foreground [:where([data-slot=nav-list-group])[data-state=open]_&]:rotate-180 [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:rotate-180 motion-reduce:transition-none"
     />
   );
@@ -332,13 +333,23 @@ function NavListGroupToggle({
         className,
       )}
     >
-      {!icon && <span className="min-w-0 truncate">{children}</span>}
+      {!icon && (
+        <span
+          data-slot="nav-list-group-toggle-text"
+          className="min-w-0 truncate"
+        >
+          {children}
+        </span>
+      )}
       {icon ? (
         marker
       ) : (
         // The square an icon-only toggle is, so the markers of both kinds
         // of head line up down the list.
-        <span className="ml-auto flex w-row shrink-0 items-center justify-center touch:w-touch">
+        <span
+          data-slot="nav-list-group-toggle-box"
+          className="ml-auto flex w-row shrink-0 items-center justify-center touch:w-touch"
+        >
           {marker}
         </span>
       )}
