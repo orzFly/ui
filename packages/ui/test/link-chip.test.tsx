@@ -7,12 +7,21 @@ import {
   RICH_CHIP_ICON,
   RICH_CHIP_SKIN,
   RICH_CHIP_STRUCTURE,
-  RICH_CHIP_WRAP,
-  RICH_CHIP_WRAP_ICON,
-  RICH_CHIP_WRAP_LABEL,
 } from "../src/components/link-chip.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
-const SKIN = RICH_CHIP_SKIN.split(" ")[0] as string;
+/** Whether each class sets on `el`'s part what the cascade gives it, property by property. */
+function drawsAs(
+  el: Element,
+  classes: string,
+  properties: string[],
+  query: Parameters<typeof partCascaded>[2] = {},
+) {
+  for (const property of properties)
+    expect(partCascaded(el, property, query), `${classes} ${property}`).toBe(
+      drawn("link-chip", classes, property, query),
+    );
+}
 
 describe("LinkChip", () => {
   it("is an anchor that truncates its own label", () => {
@@ -20,31 +29,79 @@ describe("LinkChip", () => {
     const link = screen.getByRole("link");
     expect(link.getAttribute("href")).toBe("https://app.example/a");
     expect(link.getAttribute("data-slot")).toBe("link-chip");
-    expect(link.classList.contains("text-ellipsis")).toBe(true);
+    expect(partCascaded(link, "text-overflow")).toBe("ellipsis");
     expect((link.lastElementChild as HTMLElement).textContent).toBe("notes");
   });
 
   // UI-292: a flex or grid chip makes each of its children a block, which
   // Chromium copies on a line of its own.
   it("lays out nothing inside it as a block", () => {
+    render(<LinkChip href="#">notes</LinkChip>);
+    expect(partCascaded(screen.getByRole("link"), "display")).toBe(
+      "inline-block",
+    );
     const display = RICH_CHIP_STRUCTURE.split(" ").filter((c) =>
       /^(inline-)?(block|flex|grid)$/.test(c),
     );
     expect(display).toEqual(["inline-block"]);
   });
 
+  // ui-codemirror draws its staged tokens out of these classes, as the chip looks.
+  it("hands out its look as Tailwind classes that draw as it does", () => {
+    render(
+      <LinkChip href="#" boxed icon={FileTextIcon}>
+        notes
+      </LinkChip>,
+    );
+    const link = screen.getByRole("link");
+    drawsAs(link, RICH_CHIP_STRUCTURE, [
+      "display",
+      "max-width",
+      "text-overflow",
+      "white-space",
+      "line-height",
+      "margin-top",
+      "vertical-align",
+    ]);
+    drawsAs(link, RICH_CHIP_SKIN, [
+      "border-radius",
+      "background-color",
+      "padding-left",
+      "padding-top",
+      "text-decoration-line",
+    ]);
+    drawsAs(link, RICH_CHIP_SKIN, ["background-color"], { hover: true });
+    const icon = link.querySelector("svg");
+    if (!icon) throw new Error("no icon");
+    for (const property of [
+      "display",
+      "width",
+      "vertical-align",
+      "margin-right",
+    ])
+      expect(partCascaded(icon, property), property).toBe(
+        drawn("link-chip-icon", RICH_CHIP_ICON, property),
+      );
+  });
+
   it("underlines on hover unless boxed", () => {
     const { rerender } = render(<LinkChip href="#">plain</LinkChip>);
     const link = screen.getByRole("link");
-    expect(link.classList.contains("hover:underline")).toBe(true);
-    expect(link.classList.contains(SKIN)).toBe(false);
+    expect(partCascaded(link, "text-decoration-line")).toBeUndefined();
+    expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
+      "underline",
+    );
+    expect(partCascaded(link, "border-width")).toBeUndefined();
     rerender(
       <LinkChip href="#" boxed>
         plain
       </LinkChip>,
     );
-    expect(link.classList.contains(SKIN)).toBe(true);
-    expect(link.classList.contains("hover:underline")).toBe(false);
+    expect(link.hasAttribute("data-boxed")).toBe(true);
+    expect(partCascaded(link, "border-width")).toBe("1px");
+    expect(partCascaded(link, "text-decoration-line", { hover: true })).toBe(
+      "none",
+    );
   });
 
   it("draws the icon before the label", () => {
@@ -55,7 +112,7 @@ describe("LinkChip", () => {
     );
     const icon = screen.getByRole("link").firstElementChild as Element;
     expect(icon.tagName.toLowerCase()).toBe("svg");
-    expect(icon.getAttribute("class")).toContain(RICH_CHIP_ICON);
+    expect(partCascaded(icon, "vertical-align")).toBe("top");
   });
 
   it("with asChild, renders the child element as the chip", () => {
@@ -73,7 +130,7 @@ describe("LinkChip", () => {
     const link = screen.getByRole("link");
     expect(link.hasAttribute("data-router")).toBe(true);
     expect(link.getAttribute("href")).toBe("/app/issues/7");
-    expect(link.classList.contains(SKIN)).toBe(true);
+    expect(link.hasAttribute("data-boxed")).toBe(true);
     expect(link.classList.contains("font-medium")).toBe(true);
     expect(link.querySelector("svg")).not.toBeNull();
     expect((link.lastElementChild as HTMLElement).textContent).toBe("Issue 7");
@@ -81,9 +138,6 @@ describe("LinkChip", () => {
 });
 
 describe("LinkChip wrap", () => {
-  const classes = (el: Element) =>
-    (el.getAttribute("class") ?? "").split(/\s+/).filter(Boolean);
-
   it("is an inline box whose label breaks with the text around it", () => {
     render(
       <LinkChip href="#" icon={FileTextIcon} wrap>
@@ -91,15 +145,18 @@ describe("LinkChip wrap", () => {
       </LinkChip>,
     );
     const link = screen.getByRole("link");
-    for (const name of RICH_CHIP_WRAP.split(" "))
-      expect(classes(link)).toContain(name);
-    expect(classes(link)).not.toContain("inline-block");
-    expect(classes(link)).not.toContain("text-ellipsis");
+    expect(link.hasAttribute("data-wrap")).toBe(true);
+    drawsAs(link, "inline whitespace-nowrap box-decoration-clone", [
+      "display",
+      "white-space",
+      "box-decoration-break",
+    ]);
+    expect(partCascaded(link, "text-overflow")).toBeUndefined();
     const label = link.lastElementChild as HTMLElement;
-    expect(label.className).toBe(RICH_CHIP_WRAP_LABEL);
-    expect(link.querySelector("svg")?.getAttribute("class")).toContain(
-      RICH_CHIP_WRAP_ICON,
-    );
+    expect(partCascaded(label, "white-space")).toBe("normal");
+    const icon = link.querySelector("svg");
+    if (!icon) throw new Error("no icon");
+    expect(partCascaded(icon, "vertical-align")).toBe("-.125em");
   });
 
   it("drops the skin's block padding when boxed", () => {
@@ -109,9 +166,9 @@ describe("LinkChip wrap", () => {
       </LinkChip>,
     );
     const link = screen.getByRole("link");
-    expect(classes(link)).toContain(SKIN);
-    expect(classes(link)).toContain("py-0");
-    expect(classes(link)).not.toContain("py-px");
+    expect(link.hasAttribute("data-boxed")).toBe(true);
+    expect(partCascaded(link, "border-width")).toBe("1px");
+    expect(partCascaded(link, "padding-top")).toBe("0");
   });
 
   it("keeps the caller's parts of the label as they are", () => {
@@ -140,8 +197,8 @@ describe("LinkChip wrap", () => {
     );
     const link = screen.getByRole("link");
     expect(link.hasAttribute("data-router")).toBe(true);
-    for (const name of RICH_CHIP_WRAP.split(" "))
-      expect(classes(link)).toContain(name);
+    expect(link.hasAttribute("data-wrap")).toBe(true);
+    expect(partCascaded(link, "display")).toBe("inline");
     expect(ref.current).toBe(link);
   });
 
@@ -164,10 +221,8 @@ describe("LinkChip wrap", () => {
     );
     const link = screen.getByRole("link");
     for (const el of [link, ...link.querySelectorAll("*")])
-      expect(
-        classes(el).filter((name) =>
-          /^(inline-)?(block|flex|grid)$/.test(name),
-        ),
-      ).toEqual([]);
+      expect(partCascaded(el, "display") ?? "inline").not.toMatch(
+        /^(inline-)?(block|flex|grid)$/,
+      );
   });
 });

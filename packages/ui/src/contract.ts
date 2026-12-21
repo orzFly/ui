@@ -75,6 +75,9 @@ export const CONTRACT = {
   "separator-line": {},
   skeleton: {},
   "delayed-skeleton": {},
+  "link-chip": {},
+  "link-chip-icon": {},
+  "link-chip-label": {},
   // Containers whose own look joins later, named now for the looks of the parts set in them.
   "tooltip-content": {},
   masthead: {},
@@ -96,6 +99,7 @@ export const LOOKS = [
   "inline-code",
   "kbd",
   "label",
+  "link-chip",
   "masthead",
   "query-box",
   "select",
@@ -128,6 +132,8 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "tooltip-content": "tooltip",
   "separator-line": "separator",
   "delayed-skeleton": "skeleton",
+  "link-chip-icon": "link-chip",
+  "link-chip-label": "link-chip",
 };
 
 /** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */

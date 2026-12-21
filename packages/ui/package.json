@@ -235,6 +235,30 @@
       "@orz/source": "./src/css/label.base.css",
       "default": "./dist/css/label.base.css"
     },
+    "#look/link-chip.css": {
+      "orz-unstyled-link-chip": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/link-chip.css",
+      "default": "./dist/css/link-chip.css"
+    },
+    "#base/link-chip.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/link-chip.base.css",
+      "default": "./dist/css/link-chip.base.css"
+    },
     "#look/masthead.css": {
       "orz-unstyled-masthead": {
         "@orz/source": "./src/look/off.ts",

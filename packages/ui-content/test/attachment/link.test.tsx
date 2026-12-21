@@ -1,4 +1,3 @@
-import { RICH_CHIP_SKIN } from "@orz/ui/components/link-chip";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import {
@@ -150,15 +149,18 @@ describe("AttachmentLink", () => {
     });
   });
 
+  // The chip's look draws a boxed chip's skin, and a plain one's underline on hover
+  // (@orz/ui's css/link-chip.css), by these.
   it("wears the skin only when boxed", () => {
-    const skin = RICH_CHIP_SKIN.split(" ")[0] as string;
-    expect(renderLink(NOTES, true).classList.contains(skin)).toBe(true);
+    const link = renderLink(NOTES, true);
+    expect(link.classList.contains("orz-link-chip")).toBe(true);
+    expect(link.hasAttribute("data-boxed")).toBe(true);
   });
 
   it("underlines on hover when not boxed", () => {
     const link = renderLink(NOTES, false);
-    expect(link.classList.contains("hover:underline")).toBe(true);
-    expect(link.classList.contains("border")).toBe(false);
+    expect(link.classList.contains("orz-link-chip")).toBe(true);
+    expect(link.hasAttribute("data-boxed")).toBe(false);
   });
 
   it("wears the file's type icon", () => {
