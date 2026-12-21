@@ -129,16 +129,13 @@ describe("typography", () => {
   });
 
   it("sets a figure in the prose scale's third heading, bold and in tabular figures", () => {
-    const value = classOf(
-      "description-list.tsx",
-      "group-data-[variant=figures]/dl:text-heading-3",
+    const value = partClasses(
+      "description-list",
+      ["orz-description-list-value"],
+      ["orz-description-list", "orz-description-list--variant-figures"],
     ).split(" ");
     expect(value).toEqual(
-      expect.arrayContaining(
-        ["text-heading-3", "font-bold", "tabular-nums"].map(
-          (utility) => `group-data-[variant=figures]/dl:${utility}`,
-        ),
-      ),
+      expect.arrayContaining(["text-heading-3", "font-bold", "tabular-nums"]),
     );
     expect(
       read(

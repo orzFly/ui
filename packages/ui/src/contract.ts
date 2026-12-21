@@ -78,6 +78,15 @@ export const CONTRACT = {
   "link-chip": {},
   "link-chip-icon": {},
   "link-chip-label": {},
+  "description-list": {
+    variant: { values: ["facts", "keys", "figures"], default: "facts" },
+  },
+  "description-item": {},
+  "description-list-term": {},
+  "description-list-value": {},
+  meter: { intent: { values: ["warning", "danger"] } },
+  "meter-fill": {},
+  "meter-cells": {},
   // Containers whose own look joins later, named now for the looks of the parts set in them.
   "tooltip-content": {},
   masthead: {},
@@ -95,12 +104,14 @@ export const LOOKS = [
   "avatar",
   "badge",
   "button",
+  "description-list",
   "group-heading",
   "inline-code",
   "kbd",
   "label",
   "link-chip",
   "masthead",
+  "meter",
   "query-box",
   "select",
   "separator",
@@ -134,6 +145,11 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "delayed-skeleton": "skeleton",
   "link-chip-icon": "link-chip",
   "link-chip-label": "link-chip",
+  "description-item": "description-list",
+  "description-list-term": "description-list",
+  "description-list-value": "description-list",
+  "meter-fill": "meter",
+  "meter-cells": "meter",
 };
 
 /** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */

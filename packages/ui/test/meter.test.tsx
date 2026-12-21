@@ -1,6 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Meter } from "../src/components/meter.tsx";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
 const meter = (name = "Seats") => screen.getByRole("meter", { name });
 const fill = () =>
@@ -42,11 +44,14 @@ describe("Meter", () => {
     const { rerender } = render(
       <Meter aria-label="Seats" value={19} max={20} />,
     );
-    expect(meter().dataset.intent).toBeUndefined();
+    expect(readPart(meter(), "meter")).toEqual({});
+    expect(meter().hasAttribute("data-intent")).toBe(false);
     rerender(<Meter aria-label="Seats" value={19} max={20} intent="warning" />);
-    expect(meter().dataset.intent).toBe("warning");
+    expect(readPart(meter(), "meter")).toEqual({ intent: "warning" });
+    expect(partCascaded(meter(), "--primary")).toBe("var(--warning)");
     rerender(<Meter aria-label="Seats" value={20} max={20} intent="danger" />);
-    expect(meter().dataset.intent).toBe("danger");
+    expect(readPart(meter(), "meter")).toEqual({ intent: "danger" });
+    expect(partCascaded(meter(), "--primary")).toBe("var(--destructive)");
   });
 
   it("puts its name, its spoken value and its class on the root", () => {

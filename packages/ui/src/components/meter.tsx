@@ -1,22 +1,16 @@
+import "#base/meter.css";
+import "#look/meter.css";
+import { clsx } from "clsx";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import type { PartState } from "../contract.ts";
+import { partClass } from "../names/index.ts";
 
 /** A status colour for the filled part: a quantity near its capacity, or at it. */
-type MeterIntent = "warning" | "danger";
-
-// An intent stands a status colour in for the primary, as a button's does,
-// so the filled part draws in it.
-const INTENT: Record<MeterIntent, string> = {
-  warning: "[--primary:var(--warning)]",
-  danger: "[--primary:var(--destructive)]",
-};
+type MeterIntent = NonNullable<PartState<"meter">["intent"]>;
 
 // The track is cut into cells: one a unit where the capacity counts few
-// enough to see them (20 seats are 20 cells), else tenths. The cuts are the
-// ground the meter stands on, laid over the track and the filled part alike,
-// so what is filled reads in cells too; the image is a pixel wider than the
-// track, which puts the cut after the last cell past its edge.
+// enough to see them (20 seats are 20 cells), else tenths.
 const MOST_CELLS = 24;
 const TENTHS = 10;
 
@@ -53,28 +47,22 @@ function Meter({
     <div
       role="meter"
       data-slot="meter"
-      data-intent={intent}
       aria-valuenow={held}
       aria-valuemin={min}
       aria-valuemax={max}
-      // The slider's track, filled up to the value and cut into cells.
-      className={cn(
-        "relative h-1.5 w-full overflow-hidden rounded-control border border-key-edge bg-well shadow-sunken",
-        intent && INTENT[intent],
-        className,
-      )}
+      className={clsx(partClass("meter", { intent }), className)}
       style={{ "--meter-cells": cells, ...style } as React.CSSProperties}
       {...props}
     >
       <div
         data-slot="meter-fill"
-        className="h-full w-(--meter-fill) bg-primary"
+        className={partClass("meter-fill")}
         style={{ "--meter-fill": `${share}%` } as React.CSSProperties}
       />
       <span
         data-slot="meter-cells"
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(90deg,transparent_0_calc(100%/var(--meter-cells)-1px),var(--background)_calc(100%/var(--meter-cells)-1px)_calc(100%/var(--meter-cells)))] bg-size-[calc(100%+1px)_100%] bg-no-repeat"
+        className={partClass("meter-cells")}
       />
     </div>
   );

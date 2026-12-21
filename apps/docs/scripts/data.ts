@@ -368,9 +368,26 @@ function matchesClasses(
   return all;
 }
 
-/** Whether any selector of a list matches as `matchesClasses` reads it; false for another shape. */
-const listMatches = (prelude: string, classes: ReadonlySet<string>) =>
-  splitTop(prelude, ",").some((one) => matchesClasses(one, classes) === true);
+/**
+ * Whether any selector of a list matches as `matchesClasses` reads it: alone, on an element that
+ * carries `classes`, or, given `within`, as the descendant of an element that carries those, two
+ * compounds apart by a space. False for another shape.
+ */
+const listMatches = (
+  prelude: string,
+  classes: ReadonlySet<string>,
+  within?: ReadonlySet<string>,
+) =>
+  splitTop(prelude, ",").some((one) => {
+    const compounds = splitTop(one, " ");
+    if (within === undefined)
+      return compounds.length === 1 && matchesClasses(one, classes) === true;
+    return (
+      compounds.length === 2 &&
+      matchesClasses(compounds[0] ?? "", within) === true &&
+      matchesClasses(compounds[1] ?? "", classes) === true
+    );
+  });
 
 /** A length declaration of a base file as the utility that writes it: `h-control-lg`. */
 function lengthUtility(look: string, value: string): string {
@@ -383,14 +400,20 @@ function lengthUtility(look: string, value: string): string {
 }
 
 /**
- * The Tailwind classes that draw an element carrying exactly `classes`, read from the look's CSS,
+ * The Tailwind classes that draw an element carrying exactly `classes`, read from the look's CSS
+ * (with `within`, only the rules for it inside an element carrying those, `.orz-a .orz-b`),
  * for the readers in sizes.ts, which read Tailwind classes. Of the rules in `css/<look>.css` and
  * `css/<look>.base.css` whose selector is only part and modifier classes, and which match such an
  * element: the look's `@apply` lists, then the base's declarations as the utility each one is
  * (`height: var(--spacing-control-lg, …)` is `h-control-lg`, the touch ones under `touch:`).
  */
-export function partClasses(look: string, classes: readonly string[]): string {
+export function partClasses(
+  look: string,
+  classes: readonly string[],
+  within?: readonly string[],
+): string {
   const carried = new Set(classes);
+  const around = within === undefined ? undefined : new Set(within);
   const out: string[] = [];
   const css = readFileSync(join(LOOK_CSS, `${look}.css`), "utf8").replace(
     /\/\*[\s\S]*?\*\//g,
@@ -399,7 +422,8 @@ export function partClasses(look: string, classes: readonly string[]): string {
   for (const [, selector = "", list = ""] of css.matchAll(
     /^\s*([^{}@/][^{}]*?)\s*\{\s*@apply ([^;]+);/gm,
   )) {
-    if (listMatches(selector.replace(/\s+/g, " "), carried)) out.push(list);
+    if (listMatches(selector.replace(/\s+/g, " "), carried, around))
+      out.push(list);
   }
   const base = blocksOf(
     readFileSync(join(LOOK_CSS, `${look}.base.css`), "utf8"),
@@ -419,7 +443,7 @@ export function partClasses(look: string, classes: readonly string[]): string {
         throw new Error(
           `packages/ui/src/css/${look}.base.css: an at-rule partClasses cannot read, ${block.prelude}`,
         );
-      else here = listMatches(block.prelude, carried);
+      else here = listMatches(block.prelude, carried, around);
       if (here) {
         const props = new Map(block.declarations);
         const found: string[] = [];
