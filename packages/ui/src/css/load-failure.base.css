@@ -1,0 +1,14 @@
+/* What a failure line keeps with its look turned off: on touch it is a hit area tall, as a list
+   row that holds a control is, since the Retry button's hit area leaves it no baseline to share. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-load-failure,
+  .orz-refresh-failure {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+}

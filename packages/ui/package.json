@@ -163,6 +163,30 @@
       "@orz/source": "./src/css/description-list.base.css",
       "default": "./dist/css/description-list.base.css"
     },
+    "#look/empty-state.css": {
+      "orz-unstyled-empty-state": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/empty-state.css",
+      "default": "./dist/css/empty-state.css"
+    },
+    "#base/empty-state.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/empty-state.base.css",
+      "default": "./dist/css/empty-state.base.css"
+    },
     "#look/group-heading.css": {
       "orz-unstyled-group-heading": {
         "@orz/source": "./src/look/off.ts",
@@ -282,6 +306,54 @@
       },
       "@orz/source": "./src/css/link-chip.base.css",
       "default": "./dist/css/link-chip.base.css"
+    },
+    "#look/load-failure.css": {
+      "orz-unstyled-load-failure": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/load-failure.css",
+      "default": "./dist/css/load-failure.css"
+    },
+    "#base/load-failure.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/load-failure.base.css",
+      "default": "./dist/css/load-failure.base.css"
+    },
+    "#look/load-more.css": {
+      "orz-unstyled-load-more": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/load-more.css",
+      "default": "./dist/css/load-more.css"
+    },
+    "#base/load-more.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/load-more.base.css",
+      "default": "./dist/css/load-more.base.css"
     },
     "#look/masthead.css": {
       "orz-unstyled-masthead": {

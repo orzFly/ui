@@ -49,8 +49,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "an avatar's sizes are its picture's, not a control's",
   },
   {
-    file: "ui/src/components/empty-state.tsx",
-    utility: "size-8",
+    file: "ui/src/css/empty-state.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a state that fills its place is a picture, not a control",
+  },
+  {
+    file: "ui/src/css/empty-state.base.css",
+    utility: "height: 2rem",
     reason:
       "the icon over a state that fills its place is a picture, not a control",
   },

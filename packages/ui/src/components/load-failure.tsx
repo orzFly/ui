@@ -1,5 +1,8 @@
+import "#base/load-failure.css";
+import "#look/load-failure.css";
+import { clsx } from "clsx";
 import type { ComponentProps, ReactNode, Ref } from "react";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { EmptyState } from "./empty-state.tsx";
 
@@ -12,7 +15,6 @@ function FailureRow({
   retryRef,
   size,
   className,
-  textClassName,
 }: {
   slot: "load-failure" | "refresh-failure";
   message: ReactNode;
@@ -22,20 +24,12 @@ function FailureRow({
   retryRef?: Ref<HTMLButtonElement>;
   size: "sm" | "xs";
   className?: string;
-  textClassName: string;
 }) {
   return (
     <div
       data-slot={slot}
       role="status"
-      // On touch the button's hit area leaves it no baseline to share, and
-      // the line is a hit area tall, as a list row that holds a control is.
-      className={cn(
-        textClassName,
-        "flex flex-wrap items-baseline gap-x-2 gap-y-1 touch:min-h-touch touch:items-center",
-        size === "xs" ? "text-ui-sm" : null,
-        className,
-      )}
+      className={clsx(partClass(slot, { size }), className)}
     >
       <span title={detail}>{message}</span>
       <Button
@@ -117,9 +111,7 @@ export function LoadFailure({
             Retry
           </Button>
         }
-        // The raw error can be one long word, an address: it breaks
-        // anywhere rather than run out of the pane and take Retry with it.
-        className={cn("wrap-anywhere", className)}
+        className={clsx(cls("orz-load-failure-state"), className)}
       >
         {detail}
       </EmptyState>
@@ -135,7 +127,6 @@ export function LoadFailure({
       retryRef={retryRef}
       size={size}
       className={className}
-      textClassName="text-destructive"
     />
   );
 }
@@ -169,7 +160,6 @@ export function RefreshFailure({
       retrying={retrying}
       size={size}
       className={className}
-      textClassName="text-warning"
     />
   );
 }

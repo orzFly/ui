@@ -5,7 +5,9 @@ import {
   LoadFailure,
   RefreshFailure,
 } from "../src/components/load-failure.tsx";
+import { readPart } from "../src/names/index.ts";
 import { buttonCascaded, buttonPx, px } from "./button-css.ts";
+import { partCascaded } from "./part-css.ts";
 
 describe("LoadFailure", () => {
   it("retries exactly once per click", () => {
@@ -61,9 +63,9 @@ describe("LoadFailure", () => {
         retrying={false}
       />,
     );
-    expect(screen.getByRole("status").className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["items-baseline", "touch:items-center"]),
-    );
+    const status = screen.getByRole("status");
+    expect(partCascaded(status, "align-items")).toBe("baseline");
+    expect(partCascaded(status, "align-items", { touch: true })).toBe("center");
     // Its hit area: on touch a ::after of at least the touch spacing each way, and its layout
     // contained, which leaves it no baseline.
     const retry = screen.getByRole("button", { name: "Retry" });
@@ -88,8 +90,10 @@ describe("LoadFailure with an orientation", () => {
     );
     const state = screen.getByRole("status");
     expect(state.dataset.slot).toBe("empty-state");
-    expect(state.dataset.tone).toBe("destructive");
-    expect(state.dataset.orientation).toBe("vertical");
+    expect(readPart(state, "empty-state")).toEqual({
+      tone: "destructive",
+      orientation: "vertical",
+    });
     expect(screen.getByText("Couldn't load your notes.").dataset.slot).toBe(
       "empty-state-title",
     );
@@ -109,8 +113,8 @@ describe("LoadFailure with an orientation", () => {
         retrying={false}
       />,
     );
-    expect(screen.getByRole("status").className.split(/\s+/)).toContain(
-      "wrap-anywhere",
+    expect(partCascaded(screen.getByRole("status"), "overflow-wrap")).toBe(
+      "anywhere",
     );
   });
 

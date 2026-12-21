@@ -1,4 +1,7 @@
+import "#base/load-more.css";
+import "#look/load-more.css";
 import { type RefObject, useEffect, useRef } from "react";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { LoadFailure } from "./load-failure.tsx";
 
@@ -26,7 +29,11 @@ export function LoadMoreFailure({
   });
 
   return (
-    <div ref={failure} data-slot="load-more-failure" className="contents">
+    <div
+      ref={failure}
+      data-slot="load-more-failure"
+      className={partClass("load-more-failure")}
+    >
       <LoadFailure
         message="Couldn't load more."
         detail={error.message}
@@ -80,13 +87,12 @@ export function LoadMoreFooter({
         onRetry={onLoadMore}
         retrying={pending}
         focusRequested={focusRequested}
-        className="justify-center"
       />
     );
   }
 
   return (
-    <div data-slot="load-more" className="text-center">
+    <div data-slot="load-more" className={partClass("load-more")}>
       <Button ref={loadMore} variant="outline" size="sm" onClick={onLoadMore}>
         {pending ? "Loading…" : "Load more"}
       </Button>
