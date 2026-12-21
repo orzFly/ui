@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { BUILT_CSS } from "../packages/ui/scripts/css-outputs.ts";
 import { block, install, type Workspace, workspaces } from "./install.ts";
 import { siteUrl } from "./site.ts";
 import { themeMarkdown, themeTable } from "./themes.ts";
@@ -130,6 +131,11 @@ function syncBlocks(
   return next;
 }
 
+/** What a package's build writes into a dist/ directory beyond its src/ files, by package and directory. */
+const BUILT: Record<string, readonly string[]> = {
+  "@orz/ui:css/": BUILT_CSS,
+};
+
 const ENTRY_POINTS = /^## Entry points\n[\s\S]*?(?=^## |(?![\s\S]))/m;
 const ROW = /^\| `([^`]+)` \|(.*)\|$/;
 
@@ -171,7 +177,20 @@ function syncEntryPoints(
     const target = exportsMap[key];
     const source =
       typeof target === "string" ? target : target?.["@orz/source"];
-    return source ? stems(dir, source) : [];
+    if (!source) return [];
+    // A target in dist/ with no source of its own (@orz/ui's compiled CSS) is read from the
+    // src/ files the build compiles into it, and what the build writes beside them, so a
+    // checkout with nothing built lists the same names.
+    const built = /^\.\/dist\/(.*)\*(.*)$/.exec(source);
+    if (!built) return stems(dir, source);
+    const extra = BUILT[`${manifest.name}:${built[1]}`] ?? [];
+    const [, from = "", after = ""] = built;
+    return [
+      ...new Set([
+        ...stems(dir, `./src/${from}*${after}`),
+        ...extra.map((file) => file.slice(0, -after.length || undefined)),
+      ]),
+    ].sort();
   };
   // A wildcard export takes one row listing what it reaches, or a row for each of them.
   const expected = new Map(keys.map((key) => [entryOf(key), key]));

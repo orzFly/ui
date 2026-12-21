@@ -35,8 +35,8 @@ export const CONTRACT = {
 
 /**
  * A part whose look is written in another part's file: how a button sits in a group is the
- * button's look, so Button's CSS draws the group's. Such a part has no `#look/<part>` or
- * `#base/<part>` of its own.
+ * button's look, so Button's CSS draws the group's. Such a part has no `#look/<part>.css` or
+ * `#base/<part>.css` of its own.
  */
 export const DRAWN_BY: { readonly [P in PartName]?: PartName } = {
   "button-group": "button",

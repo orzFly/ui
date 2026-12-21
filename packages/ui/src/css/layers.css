@@ -1,0 +1,3 @@
+/* The order of orz's own layers, for an app that writes its page's layer order itself rather than
+   through the Vite plugin: this statement, with `orz` in the app's order where these four go. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
