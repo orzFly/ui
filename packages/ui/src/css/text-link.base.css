@@ -1,0 +1,4 @@
+/* A text link keeps nothing with its look turned off: it is words in a sentence. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

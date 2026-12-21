@@ -20,6 +20,18 @@ const REDUCED = (() => {
   );
 })();
 
+// The classes a DelayedSkeleton draws with are the @apply list of its part's look.
+const LOOK = read("src/css/skeleton.css");
+
+/** The classes `el` draws with: its own, and its part's from the look. */
+function drawnClasses(el: HTMLElement): string[] {
+  const classes = [...el.classList];
+  if (!classes.includes("orz-delayed-skeleton")) return classes;
+  const list = /\.orz-delayed-skeleton\s*\{\s*@apply ([^;]+);/.exec(LOOK)?.[1];
+  if (list === undefined) throw new Error("skeleton.css: no delayed skeleton");
+  return [...list.split(/\s+/), ...classes];
+}
+
 function found(pattern: RegExp, text = ANIMATE): string {
   const match = pattern.exec(text)?.[1];
   if (match === undefined) throw new Error(`tw-animate-css: no ${pattern}`);
@@ -43,7 +55,7 @@ const reducedResets = (variable: string) =>
  * Under reduced motion whatever @orz/ui's styles.css puts back to nothing is left out.
  */
 function opacityAt(el: HTMLElement, t: number, reduced = false): number {
-  const classes = [...el.classList];
+  const classes = drawnClasses(el);
   if (!classes.includes("animate-in")) return 1;
   expect(found(/@keyframes enter\s*\{\s*from\s*\{\s*opacity:\s*([^;]+);/)).toBe(
     "var(--tw-enter-opacity,1)",
@@ -116,7 +128,7 @@ describe("DelayedSkeleton", () => {
       expect(opacityAt(wait, t, true)).toBe(opacityAt(wait, t));
     }
     expect(
-      [...wait.classList].filter((name) =>
+      drawnClasses(wait).filter((name) =>
         /^(slide-in|zoom-in|spin-in|blur-in)/.test(name),
       ),
     ).toEqual([]);
@@ -135,7 +147,7 @@ describe("DelayedSkeleton", () => {
     const rows = drawn(container, "rows");
     expect(rows.tagName).toBe("TBODY");
     expect(rows.classList).toContain("marked");
-    expect(rows.classList).toContain("animate-in");
+    expect(drawnClasses(rows)).toContain("animate-in");
     expect(ref.current).toBe(rows);
   });
 
@@ -145,12 +157,20 @@ describe("DelayedSkeleton", () => {
     ["in one DelayedSkeletonProvider", Fragment],
     ["in one DelayedSkeletonProvider, under StrictMode", StrictMode],
   ])("%s", (_, wrapper) => {
-    // The class's delay, which one that takes over reads from its element, as Tailwind compiles it.
+    // The look's delay, which one that takes over reads from its element: skeleton.css's
+    // `delay-500`, as Tailwind compiles it.
     let sheet: HTMLStyleElement;
     let now = 0;
     beforeEach(() => {
+      expect(
+        drawnClasses(
+          Object.assign(document.createElement("div"), {
+            className: "orz-delayed-skeleton",
+          }),
+        ),
+      ).toContain("delay-500");
       sheet = document.createElement("style");
-      sheet.textContent = `.delay-500 { animation-delay: ${found(/--animation-delay-500:\s*([^;]+);/)}; }`;
+      sheet.textContent = `.orz-delayed-skeleton { animation-delay: ${found(/--animation-delay-500:\s*([^;]+);/)}; }`;
       document.head.append(sheet);
       now = 1000;
       vi.spyOn(performance, "now").mockImplementation(() => now);

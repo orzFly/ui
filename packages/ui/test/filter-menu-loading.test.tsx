@@ -87,7 +87,8 @@ describe("FilterMenu while its rows are on their way", () => {
     // Waiting as a DelayedSkeleton does, hidden from assistive technology.
     const wait = placeholder()?.querySelector("[data-slot=delayed-skeleton]");
     expect(wait?.getAttribute("aria-hidden")).toBe("true");
-    expect(wait?.classList).toContain("delay-500");
+    // The delay is the look's (skeleton.css).
+    expect(wait?.classList).toContain("orz-delayed-skeleton");
     // In the list, where a screen reader walking it finds the rows, the words say why there are none.
     expect(placeholder()?.textContent).toBe("Loading…");
     expect(placeholder()?.getAttribute("role")).toBe("presentation");

@@ -198,7 +198,7 @@ const INTERNAL = {
   selectContent: ["select.tsx", "FLOATING_SELECT"],
   dropdownMenuContent: ["dropdown-menu.tsx", "FLOATING_MENU"],
   menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
-  delayedSkeleton: ["skeleton.tsx", "slot:delayed-skeleton"],
+  delayedSkeleton: ["css", "skeleton", ["orz-delayed-skeleton"]],
 } as const;
 
 export type InternalClasses = Record<keyof typeof INTERNAL, string>;

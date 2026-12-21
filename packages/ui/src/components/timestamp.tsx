@@ -1,7 +1,10 @@
 "use client";
 
+import "#base/timestamp.css";
+import "#look/timestamp.css";
+import { clsx } from "clsx";
 import * as React from "react";
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * How a `Timestamp` writes its instant. `datetime`: the date and the time to the minute.
@@ -634,8 +637,7 @@ function TimestampRange({
   const from = toTime(start);
   const to = toTime(end);
   const last = lastOf(kind, from, to);
-  // A <time> draws its digits tabular in the base layer; the shared parts sit outside one.
-  const classes = cn("tabular-nums", className);
+  const classes = clsx(partClass("timestamp-range"), className);
   if (Number.isNaN(from) || Number.isNaN(last)) {
     return (
       <span data-slot="timestamp-range" {...props} className={classes}>

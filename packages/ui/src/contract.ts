@@ -59,7 +59,24 @@ export const CONTRACT = {
     },
     intent: { values: ["success", "warning", "danger"] },
   },
+  "group-heading": {},
+  "group-description": {},
+  "inline-code": {},
+  kbd: {},
+  label: {},
+  "text-link": {},
+  "timestamp-range": {},
+  separator: {
+    orientation: {
+      values: ["horizontal", "vertical"],
+      default: "horizontal",
+    },
+  },
+  "separator-line": {},
+  skeleton: {},
+  "delayed-skeleton": {},
   // Containers whose own look joins later, named now for the looks of the parts set in them.
+  "tooltip-content": {},
   masthead: {},
   "query-value-leading": {},
   "select-trigger": {},
@@ -75,9 +92,18 @@ export const LOOKS = [
   "avatar",
   "badge",
   "button",
+  "group-heading",
+  "inline-code",
+  "kbd",
+  "label",
   "masthead",
   "query-box",
   "select",
+  "separator",
+  "skeleton",
+  "text-link",
+  "timestamp",
+  "tooltip",
 ] as const;
 export type LookName = (typeof LOOKS)[number];
 
@@ -97,6 +123,11 @@ export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "query-value-leading": "query-box",
   "select-trigger": "select",
   "select-button": "select",
+  "group-description": "group-heading",
+  "timestamp-range": "timestamp",
+  "tooltip-content": "tooltip",
+  "separator-line": "separator",
+  "delayed-skeleton": "skeleton",
 };
 
 /** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */

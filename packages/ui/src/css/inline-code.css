@@ -1,0 +1,12 @@
+/* InlineCode's default look. The chip is the ink laid thin over the ground, so it steps a card, a
+   tint and a selected row alike and keeps their hue; the words are the line's own colour with a
+   little ink, so what the theme holds to 4.5:1 on the ground still holds on the chip. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-inline-code {
+    @apply rounded-[min(var(--radius-chip),4px)] bg-code px-1 py-0.5 font-mono text-[0.875em] text-code-ink;
+  }
+}

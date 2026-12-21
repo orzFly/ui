@@ -139,6 +139,102 @@
       "@orz/source": "./src/css/button.base.css",
       "default": "./dist/css/button.base.css"
     },
+    "#look/group-heading.css": {
+      "orz-unstyled-group-heading": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/group-heading.css",
+      "default": "./dist/css/group-heading.css"
+    },
+    "#base/group-heading.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/group-heading.base.css",
+      "default": "./dist/css/group-heading.base.css"
+    },
+    "#look/inline-code.css": {
+      "orz-unstyled-inline-code": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/inline-code.css",
+      "default": "./dist/css/inline-code.css"
+    },
+    "#base/inline-code.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/inline-code.base.css",
+      "default": "./dist/css/inline-code.base.css"
+    },
+    "#look/kbd.css": {
+      "orz-unstyled-kbd": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/kbd.css",
+      "default": "./dist/css/kbd.css"
+    },
+    "#base/kbd.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/kbd.base.css",
+      "default": "./dist/css/kbd.base.css"
+    },
+    "#look/label.css": {
+      "orz-unstyled-label": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/label.css",
+      "default": "./dist/css/label.css"
+    },
+    "#base/label.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/label.base.css",
+      "default": "./dist/css/label.base.css"
+    },
     "#look/masthead.css": {
       "orz-unstyled-masthead": {
         "@orz/source": "./src/look/off.ts",
@@ -210,6 +306,126 @@
       },
       "@orz/source": "./src/css/select.base.css",
       "default": "./dist/css/select.base.css"
+    },
+    "#look/separator.css": {
+      "orz-unstyled-separator": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/separator.css",
+      "default": "./dist/css/separator.css"
+    },
+    "#base/separator.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/separator.base.css",
+      "default": "./dist/css/separator.base.css"
+    },
+    "#look/skeleton.css": {
+      "orz-unstyled-skeleton": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/skeleton.css",
+      "default": "./dist/css/skeleton.css"
+    },
+    "#base/skeleton.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/skeleton.base.css",
+      "default": "./dist/css/skeleton.base.css"
+    },
+    "#look/text-link.css": {
+      "orz-unstyled-text-link": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/text-link.css",
+      "default": "./dist/css/text-link.css"
+    },
+    "#base/text-link.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/text-link.base.css",
+      "default": "./dist/css/text-link.base.css"
+    },
+    "#look/timestamp.css": {
+      "orz-unstyled-timestamp": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/timestamp.css",
+      "default": "./dist/css/timestamp.css"
+    },
+    "#base/timestamp.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/timestamp.base.css",
+      "default": "./dist/css/timestamp.base.css"
+    },
+    "#look/tooltip.css": {
+      "orz-unstyled-tooltip": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tooltip.css",
+      "default": "./dist/css/tooltip.css"
+    },
+    "#base/tooltip.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/tooltip.base.css",
+      "default": "./dist/css/tooltip.base.css"
     }
   },
   "bin": {

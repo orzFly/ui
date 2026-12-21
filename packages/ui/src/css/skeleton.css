@@ -1,0 +1,14 @@
+/* Skeleton's default look: a muted block that pulses. A DelayedSkeleton waits half a second
+   before it fades in, as an animation delay (skeleton.tsx reads the delay from here). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-skeleton {
+    @apply animate-pulse rounded-item bg-muted;
+  }
+  .orz-delayed-skeleton {
+    @apply animate-in fill-mode-backwards delay-500 fade-in;
+  }
+}

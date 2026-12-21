@@ -1,7 +1,10 @@
+import "#base/group-heading.css";
+import "#look/group-heading.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * The title of a group of controls on a form or a settings screen, above the rows it names.
@@ -17,7 +20,7 @@ function GroupHeading({
   return (
     <Comp
       data-slot="group-heading"
-      className={cn("text-ui-sm font-medium text-muted-foreground", className)}
+      className={clsx(partClass("group-heading"), className)}
       {...props}
     />
   );
@@ -28,7 +31,7 @@ function GroupDescription({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       data-slot="group-description"
-      className={cn("text-ui text-muted-foreground", className)}
+      className={clsx(partClass("group-description"), className)}
       {...props}
     />
   );

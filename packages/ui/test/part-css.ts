@@ -108,6 +108,8 @@ function parse(css: string, layer: number, from: number): Rule[] {
     const named = rule.conditions.find((c) => c.startsWith("@layer "));
     // Tailwind's fallback for a browser without @property, which every browser here has.
     if (named === "@layer properties") continue;
+    // A keyframe is no rule an element matches.
+    if (rule.conditions.some((c) => c.startsWith("@keyframes"))) continue;
     const at = named ? LAYERS.indexOf(named.slice(7).trim()) : layer;
     if (at < 0) throw new Error(`unread layer: ${named ?? "none"}`);
     const declarations = new Map<string, Declaration>();

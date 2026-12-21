@@ -1,0 +1,12 @@
+/* Label's default look. The group's and the peer's states are read as `:where(.group)…` and
+   `:where(.peer):disabled ~`, never as Tailwind's `group-…:` and `peer-…:`, which write
+   `.label:is(… *)`, from which Chromium cannot tell which elements a state styles. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-label {
+    @apply flex items-center gap-2 text-ui leading-none font-medium select-none [:where(.group)[data-disabled=true]_&]:opacity-50 [:where(.peer):disabled~&]:cursor-not-allowed [:where(.peer):disabled~&]:opacity-50;
+  }
+}

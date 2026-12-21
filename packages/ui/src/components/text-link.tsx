@@ -1,7 +1,10 @@
+import "#base/text-link.css";
+import "#look/text-link.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * A link inside a sentence, underlined and in the link colour. `asChild` renders a router's link.
@@ -17,10 +20,7 @@ function TextLink({
   return (
     <Comp
       data-slot="text-link"
-      className={cn(
-        "font-medium text-link underline underline-offset-4 outline-none focus-visible:focus-ring",
-        className,
-      )}
+      className={clsx(partClass("text-link"), className)}
       {...props}
     />
   );

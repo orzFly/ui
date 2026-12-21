@@ -300,12 +300,13 @@ describe("names a stylesheet may not use", () => {
   });
 
   it("suggests the nearest name up to three edits away, and none further", () => {
-    // `.orz-but` is three edits from `.orz-button`, `.orz-bu` four.
+    // `.orz-but` is three edits from `.orz-button`; `.orz-zzzzzz` is more than three from every
+    // name.
     expect(() => transformCss(".orz-but { color: red }", "build")).toThrow(
       /^orz: \.orz-but is not in the @orz\/ui contract \(did you mean \.orz-button\?\)$/,
     );
-    expect(() => transformCss(".orz-bu { color: red }", "build")).toThrow(
-      /^orz: \.orz-bu is not in the @orz\/ui contract$/,
+    expect(() => transformCss(".orz-zzzzzz { color: red }", "build")).toThrow(
+      /^orz: \.orz-zzzzzz is not in the @orz\/ui contract$/,
     );
     expect(() =>
       transformCss(".orz-button--variant-gost { color: red }", "build"),
