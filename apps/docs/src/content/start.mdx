@@ -36,11 +36,11 @@ components you use, drawn in cascade layers that come before your utilities. Add
 
 ```ts
 import { orz } from "@orz/ui/vite";
-import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 
 export default defineConfig({
-  plugins: [orz(), tailwindcss()],
+  // Beside your other plugins, Tailwind's among them, in any order.
+  plugins: [orz()],
 });
 ```
 
