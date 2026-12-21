@@ -250,7 +250,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
         // spells it, quieter than the rows it heads. A checkbox or radio
         // alone in the cell sits on a line no taller than itself, which the
         // row centres as it would the box. On touch, see TableCell.
-        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        "h-row-head bg-muted px-2 text-left align-middle font-semibold whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[>[role=checkbox],>[role=radio]]:h-touch touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not(.orz-button--size-icon,.orz-button--size-icon-xs,.orz-button--size-icon-sm,.orz-button--size-icon-lg)]:pr-hit-xs",
         "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:bg-transparent group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:font-medium group-data-[variant=prose]/table:whitespace-normal group-data-[variant=prose]/table:text-muted-foreground",
         className,
       )}
@@ -276,7 +276,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
         // the touch spacing, since the table's scroller clips: picking rows is
         // what such a table is for. An icon button's own margin leaves that
         // room.
-        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:py-0 touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not([data-size^=icon])]:pr-hit-xs",
+        "h-row px-2 py-1 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0 [&:has(>[role=checkbox],>[role=radio])]:leading-none touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:py-0 touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)] touch:last:has-[button:not(.orz-button--size-icon,.orz-button--size-icon-xs,.orz-button--size-icon-sm,.orz-button--size-icon-lg)]:pr-hit-xs",
         "group-data-[variant=prose]/table:h-auto group-data-[variant=prose]/table:px-3 group-data-[variant=prose]/table:py-2 group-data-[variant=prose]/table:align-top group-data-[variant=prose]/table:whitespace-normal",
         className,
       )}

@@ -8,6 +8,7 @@ import { themeTable } from "../../../scripts/themes.ts";
 import { MOVED, movedPage } from "../src/redirect.ts";
 import { hrefOf, routeFromPathname } from "../src/routes.ts";
 import {
+  buttonClasses,
   cssLengths,
   DEMOS,
   demoApis,
@@ -294,11 +295,13 @@ export function dataPlugin(): Plugin {
     "virtual:orz-ui-source": () => ({
       data: {
         classes: internalClasses(),
+        button: buttonClasses(),
         css: cssLengths(),
         tokens: styleTokens(),
       },
       watch: [
         ...filesUnder(join(UI, "src/components")),
+        ...filesUnder(join(UI, "src/css")),
         join(UI, "styles.css"),
         join(UI, "theme.css"),
       ],

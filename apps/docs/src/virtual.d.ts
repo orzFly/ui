@@ -28,6 +28,8 @@ declare module "virtual:orz-demo-api" {
 declare module "virtual:orz-ui-source" {
   const source: {
     classes: import("../scripts/data.ts").InternalClasses;
+    /** The classes that draw a default `Button`, by its size. */
+    button: Record<string, string>;
     css: import("../scripts/data.ts").CssLengths;
     tokens: import("../scripts/data.ts").StyleTokens;
   };
