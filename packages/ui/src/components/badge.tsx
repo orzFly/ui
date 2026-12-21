@@ -1,47 +1,20 @@
+import "#base/badge.css";
+import "#look/badge.css";
 import { TAG_COLORS, type TagColor } from "@orz/themes";
-import { cva, type VariantProps } from "class-variance-authority";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import type * as React from "react";
+import type { PartInput, PartState } from "../contract.ts";
 import { autoTagColor, tagInkOf } from "../lib/tag-color.ts";
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 
-// A marker in a tag's colour, `--tag-ink`, which Badge sets: the name and the
-// edge in it, on it mixed into the page at TAG_FILL's share (16% light, 24%
-// dark). Important, so a menu row that recolours every descendant on
-// highlight leaves the tag its colour.
-const TAG_MARKER =
-  "border-(color:--tag-ink)/35 bg-[color-mix(in_oklab,var(--tag-ink)_16%,var(--background))] text-(color:--tag-ink)! dark:bg-[color-mix(in_oklab,var(--tag-ink)_24%,var(--background))] [a]:hover:border-(color:--tag-ink)";
-
-// A tag as a dot of its colour before its name, with no edge or fill, for tags set among an
-// item's own words, a card's on a board say, where a chip would outweigh the item's title. The
-// name is one of those words and is set as they are, a highlighted or current row's included,
-// so the colour is the dot's alone: it sets no colour, and its inherited size and weight stand
-// in for the badge's own `text-ui-xs font-medium`, which cn drops for them. The dot holds a
-// kept space on a line as tall as its inside, which gives it the name's baseline: empty, its
-// baseline would be its bottom edge, and as the badge's first item it sets the badge's, so a
-// tag set in running text would sit off the line.
-const DOT =
-  "rounded-none border-0 bg-transparent px-0 gap-1.5 text-[length:inherit] font-[weight:inherit] before:size-1.5 before:shrink-0 before:rounded-full before:whitespace-pre before:leading-1.5 before:content-['_']";
-const TAG_DOT = [DOT, "before:bg-(color:--tag-ink)"];
-
+type BadgePart = PartState<"badge">;
+export type BadgeVariant = BadgePart["variant"];
 /**
  * A status a badge says: `success` finished as it should, `warning` wants the
  * reader before it can go on, `danger` failed.
  */
-type BadgeIntent = "success" | "warning" | "danger";
-
-// A status as a tint of its colour, edged in it, its words the colour mixed
-// with 65% foreground, the same mix as Button's destructive variant, for the
-// same reason. Never the colour filled: a verdict button is the one solid
-// fill of a status colour.
-const STATUS: Record<BadgeIntent, string> = {
-  success:
-    "border-success/35 bg-success/10 text-[color-mix(in_oklab,var(--success),var(--foreground)_65%)] focus-visible:outline-success dark:bg-success/20 [a]:hover:bg-success/20",
-  warning:
-    "border-warning/35 bg-warning/10 text-[color-mix(in_oklab,var(--warning),var(--foreground)_65%)] focus-visible:outline-warning dark:bg-warning/20 [a]:hover:bg-warning/20",
-  danger:
-    "border-destructive/35 bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] focus-visible:outline-destructive dark:bg-destructive/20 [a]:hover:bg-destructive/20",
-};
+type BadgeIntent = NonNullable<BadgePart["intent"]>;
 
 // The status variants, by the intent each is the old name of.
 const ALIAS: Partial<Record<string, BadgeIntent>> = {
@@ -50,32 +23,30 @@ const ALIAS: Partial<Record<string, BadgeIntent>> = {
   destructive: "danger",
 };
 
-const badgeVariants = cva(
-  "group/badge inline-flex h-chip w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-chip border border-transparent px-2 py-0.5 text-ui-xs font-medium whitespace-nowrap transition-all focus-visible:focus-ring has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3!",
-  {
-    variants: {
-      variant: {
-        default: "bg-primary text-primary-foreground [a]:hover:bg-primary/80",
-        secondary:
-          "border-border bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
-        destructive: STATUS.danger,
-        success: STATUS.success,
-        warning: STATUS.warning,
-        outline:
-          "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
-        marker:
-          "border-primary/35 bg-marker text-primary [a]:hover:border-primary",
-        dot: [DOT, "before:bg-primary"],
-        ghost:
-          "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "text-primary underline-offset-4 hover:underline",
-      },
-    },
-    defaultVariants: {
-      variant: "default",
-    },
-  },
-);
+// The menu rows not in the contract yet (dropdown-menu.tsx, select.tsx) recolour every
+// descendant on highlight, and the rows of other parts size every icon in them, with utilities,
+// which a look's rule loses to. Until they join, a tag's ink and a badge's icon size stay here
+// as the important utilities they were.
+const HELD_INK = "text-(color:--tag-ink)!";
+const HELD_ICON = "[&>svg]:size-3!";
+
+/**
+ * A badge's classes, for an element drawn as one that is not a `Badge`: the
+ * part's class and one per look and intent, then `className`. An old status
+ * look (`destructive`, `success`, `warning`) brings the intent it names. Its
+ * look is in `css/badge.css`.
+ */
+function badgeVariants({
+  className,
+  variant,
+  intent,
+}: PartInput<"badge"> & { className?: string } = {}): string {
+  const classes = partClass("badge", {
+    variant,
+    intent: intent ?? (variant == null ? undefined : ALIAS[variant]),
+  });
+  return className ? `${classes} ${className}` : classes;
+}
 
 type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
   asChild?: boolean;
@@ -115,10 +86,7 @@ type BadgeProps = Omit<React.ComponentProps<"span">, "color"> & {
          * `success`, `warning` and `destructive` are the old names of
          * `intent` `success`, `warning` and `danger`, drawn alike.
          */
-        variant: Exclude<
-          NonNullable<VariantProps<typeof badgeVariants>["variant"]>,
-          "marker" | "dot" | "default"
-        >;
+        variant: Exclude<BadgeVariant, "marker" | "dot" | "default">;
         color?: never;
         exact?: never;
         intent?: never;
@@ -148,24 +116,15 @@ function Badge({
       ? tagInkOf(color, exact)
       : undefined;
   const named = (TAG_COLORS as readonly (string | undefined)[]).includes(color);
-  const status =
-    variant === "default" || variant == null ? intent : ALIAS[variant];
 
   return (
     <Comp
       data-slot="badge"
-      data-variant={variant}
-      data-intent={status}
       data-color={ink === undefined ? undefined : named ? color : "value"}
-      className={cn(
-        ink !== undefined
-          ? [
-              badgeVariants({ variant: null }),
-              variant === "dot" ? TAG_DOT : TAG_MARKER,
-            ]
-          : status !== undefined
-            ? [badgeVariants({ variant: null }), STATUS[status]]
-            : badgeVariants({ variant }),
+      className={clsx(
+        badgeVariants({ variant, intent }),
+        variant === "marker" && ink !== undefined && HELD_INK,
+        HELD_ICON,
         className,
       )}
       style={

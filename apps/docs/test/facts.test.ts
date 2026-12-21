@@ -30,7 +30,7 @@ import {
 import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { layerStatement } from "../../../packages/ui/src/vite/index.ts";
 import { workspaces } from "../../../scripts/install.ts";
-import { classOf } from "../scripts/data.ts";
+import { classOf, partClasses } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
 import { ms } from "../src/sizes.ts";
 
@@ -150,13 +150,23 @@ describe("typography", () => {
   });
 
   it("sets a Badge in text-ui-xs, a dot at the size of the words around it", () => {
-    expect(classOf("badge.tsx", "group/badge").split(" ")).toContain(
-      "text-ui-xs",
+    expect(
+      partClasses("badge", ["orz-badge", "orz-badge--variant-default"]).split(
+        " ",
+      ),
+    ).toContain("text-ui-xs");
+    // A dot's own size comes after the badge's, which it stands in for.
+    const dot = partClasses("badge", [
+      "orz-badge",
+      "orz-badge--variant-dot",
+    ]).split(" ");
+    expect(dot.lastIndexOf("text-[length:inherit]")).toBeGreaterThan(
+      dot.lastIndexOf("text-ui-xs"),
     );
     const html = renderToString(createElement(Badge, { variant: "dot" }, "a"));
-    const classes = /class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
-    expect(classes).toContain("text-[length:inherit]");
-    expect(classes).not.toContain("text-ui-xs");
+    expect(/class="([^"]*)"/.exec(html)?.[1]?.split(" ")).toContain(
+      "orz-badge--variant-dot",
+    );
   });
 });
 

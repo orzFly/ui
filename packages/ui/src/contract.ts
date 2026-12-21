@@ -41,6 +41,24 @@ export const CONTRACT = {
   "avatar-badge": {},
   "avatar-group": {},
   "avatar-group-count": {},
+  badge: {
+    variant: {
+      values: [
+        "default",
+        "secondary",
+        "destructive",
+        "success",
+        "warning",
+        "outline",
+        "marker",
+        "dot",
+        "ghost",
+        "link",
+      ],
+      default: "default",
+    },
+    intent: { values: ["success", "warning", "danger"] },
+  },
   // Containers whose own look joins later, named now for the looks of the parts set in them.
   masthead: {},
   "query-value-leading": {},
@@ -55,6 +73,7 @@ export const CONTRACT = {
  */
 export const LOOKS = [
   "avatar",
+  "badge",
   "button",
   "masthead",
   "query-box",

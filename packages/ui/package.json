@@ -91,6 +91,30 @@
       "@orz/source": "./src/css/avatar.base.css",
       "default": "./dist/css/avatar.base.css"
     },
+    "#look/badge.css": {
+      "orz-unstyled-badge": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/badge.css",
+      "default": "./dist/css/badge.css"
+    },
+    "#base/badge.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/badge.base.css",
+      "default": "./dist/css/badge.base.css"
+    },
     "#look/button.css": {
       "orz-unstyled-button": {
         "@orz/source": "./src/look/off.ts",

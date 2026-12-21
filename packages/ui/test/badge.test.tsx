@@ -1,26 +1,46 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { TAG_FILL } from "@orz/themes";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { Badge } from "../src/components/badge.tsx";
+import { readPart } from "../src/names/index.ts";
+import {
+  type DrawnQuery,
+  drawn,
+  type PartQuery,
+  partCascaded,
+} from "./part-css.ts";
+
+const BADGE_CSS = readFileSync(
+  join(import.meta.dirname, "../src/css/badge.css"),
+  "utf8",
+);
 
 const plainMarker = () => {
   render(<Badge variant="marker">plain</Badge>);
   return screen.getByText("plain").className;
 };
 
+/** What `classes` give `property` on a bare badge, in the look's vocabulary. */
+const value = (classes: string, property: string, looks: DrawnQuery = {}) =>
+  drawn("badge", classes, property, looks);
+
+/** What the cascade gives `property` of the badge that reads `text`. */
+const drawsOf = (text: string, property: string, looks: PartQuery = {}) =>
+  partCascaded(screen.getByText(text), property, looks);
+
 describe("Badge", () => {
   it("draws marker in the module marker's colours", () => {
     render(<Badge variant="marker">3</Badge>);
     const badge = screen.getByText("3");
-    expect(badge.dataset.variant).toBe("marker");
-    const classes = badge.className.split(/\s+/);
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "bg-marker",
-        "text-primary",
-        "border-primary/35",
-      ]),
-    );
+    expect(readPart(badge, "badge")?.variant).toBe("marker");
+    for (const [classes, property] of [
+      ["bg-marker", "background-color"],
+      ["text-primary", "color"],
+      ["border-primary/35", "border-color"],
+    ])
+      expect(drawsOf("3", property), classes).toBe(value(classes, property));
   });
 
   it("draws a named tag colour from the theme's token", () => {
@@ -30,18 +50,23 @@ describe("Badge", () => {
       </Badge>,
     );
     const badge = screen.getByText("bug");
-    expect(badge.dataset.variant).toBe("marker");
+    expect(readPart(badge, "badge")?.variant).toBe("marker");
     expect(badge.dataset.color).toBe("red");
     expect(badge.style.getPropertyValue("--tag-ink")).toBe("var(--tag-red)");
-    const classes = badge.className.split(/\s+/);
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "text-(color:--tag-ink)!",
-        "border-(color:--tag-ink)/35",
-      ]),
+    // Its ink, important while the menu rows that recolour what is in them are utilities.
+    expect(badge.classList).toContain("text-(color:--tag-ink)!");
+    const ink = partCascaded(badge, "color", { utilities: false });
+    expect(ink).toBe(
+      value("text-(color:--tag-ink,var(--primary))", "color", {
+        attributes: { "data-color": "red" },
+      }),
     );
-    expect(classes).not.toContain("bg-marker");
-    expect(classes).not.toContain("text-primary");
+    expect(drawsOf("bug", "border-color")).toBe(
+      value("border-(color:--tag-ink,var(--primary))/35", "border-color"),
+    );
+    expect(drawsOf("bug", "background-color")).not.toBe(
+      value("bg-marker", "background-color"),
+    );
   });
 
   it("mixes its fill into the page by the theme's tag fill share", () => {
@@ -50,12 +75,18 @@ describe("Badge", () => {
         docs
       </Badge>,
     );
-    const classes = screen.getByText("docs").className;
-    expect(classes).toContain(
-      `bg-[color-mix(in_oklab,var(--tag-ink)_${TAG_FILL.light * 100}%,var(--background))]`,
+    const fill = drawsOf("docs", "background-color");
+    expect(fill).toBe(
+      value(
+        `bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_${TAG_FILL.light * 100}%,var(--background))]`,
+        "background-color",
+      ),
     );
-    expect(classes).toContain(
-      `dark:bg-[color-mix(in_oklab,var(--tag-ink)_${TAG_FILL.dark * 100}%,var(--background))]`,
+    expect(fill).toContain(`${TAG_FILL.light * 100}%`);
+    // The dark fill sits under the dark scheme's container query, which the cascade here never
+    // holds: it is read from the look as written.
+    expect(BADGE_CSS).toContain(
+      `dark:bg-[color-mix(in_oklab,var(--tag-ink,var(--primary))_${TAG_FILL.dark * 100}%,var(--background))]`,
     );
   });
 
@@ -106,17 +137,17 @@ describe("Badge", () => {
         <Badge variant="dot">plain dot</Badge>
       </>,
     );
-    const classes = (text: string) =>
-      screen.getByText(text).className.split(/\s+/);
     for (const dot of ["dot", "plain dot"])
-      expect(classes(dot)).toEqual(
-        expect.arrayContaining([
-          "before:size-1.5",
-          "before:whitespace-pre",
-          "before:leading-1.5",
-          "before:content-['_']",
-        ]),
-      );
+      for (const [classes, property] of [
+        ["before:size-1.5", "width"],
+        ["before:whitespace-pre", "white-space"],
+        ["before:leading-1.5", "line-height"],
+        ["before:content-['_']", "content"],
+      ])
+        expect(
+          drawsOf(dot, property, { pseudo: "::before" }),
+          `${dot} ${classes}`,
+        ).toBe(value(classes, property, { pseudo: "::before" }));
   });
 
   // A dot's name is among an item's own words and is set as they are, in their colour: the
@@ -136,26 +167,26 @@ describe("Badge", () => {
         <Badge variant="dot">plain</Badge>
       </>,
     );
-    const classes = (text: string) =>
-      screen.getByText(text).className.split(/\s+/);
-    const textColours = (text: string) =>
-      classes(text).filter(
-        (c) => /(^|:)text-/.test(c) && !/(^|:)text-\[length:/.test(c),
-      );
     for (const text of ["named", "value", "exact", "plain"]) {
-      expect(textColours(text)).toEqual([]);
-      expect(classes(text)).toEqual(
-        expect.arrayContaining([
-          "text-[length:inherit]",
-          "font-[weight:inherit]",
-        ]),
-      );
-      expect(classes(text)).not.toContain("text-ui-xs");
-      expect(classes(text)).not.toContain("font-medium");
+      expect(drawsOf(text, "color"), text).toBeUndefined();
+      expect(drawsOf(text, "font-size"), text).toBe("inherit");
+      expect(drawsOf(text, "font-weight"), text).toBe("inherit");
     }
+    const dot = { pseudo: "::before" } as const;
     for (const text of ["named", "value", "exact"])
-      expect(classes(text)).toContain("before:bg-(color:--tag-ink)");
-    expect(classes("plain")).toContain("before:bg-primary");
+      expect(drawsOf(text, "background-color", dot), text).toBe(
+        value(
+          "before:bg-(color:--tag-ink,var(--primary))",
+          "background-color",
+          {
+            ...dot,
+            attributes: { "data-color": "value" },
+          },
+        ),
+      );
+    expect(drawsOf("plain", "background-color", dot)).toBe(
+      value("before:bg-primary", "background-color", dot),
+    );
   });
 
   it("draws an exact colour value as it is", () => {
@@ -227,18 +258,32 @@ describe("Badge intent", () => {
       );
       const now = screen.getByText("new");
       const before = screen.getByText("old");
-      expect(now.className).toBe(before.className);
-      expect(now.dataset.intent).toBe(intent);
-      expect(before.dataset.intent).toBe(intent);
-      expect(now.dataset.variant).toBe("default");
-      expect(before.dataset.variant).toBe(variant);
-      expect(now.className.split(/\s+/)).not.toContain("bg-primary");
+      for (const property of [
+        "background-color",
+        "color",
+        "border-color",
+        "outline-color",
+      ]) {
+        for (const looks of [{}, { hover: true }, { focusVisible: true }])
+          expect(
+            partCascaded(now, property, looks),
+            `${property} ${JSON.stringify(looks)}`,
+          ).toBe(partCascaded(before, property, looks));
+      }
+      expect(readPart(now, "badge")).toEqual({ variant: "default", intent });
+      expect(readPart(before, "badge")).toEqual({ variant, intent });
+      expect(partCascaded(now, "background-color")).not.toBe(
+        value("bg-primary", "background-color"),
+      );
     });
   }
 
   it("marks no intent on a badge without one", () => {
     render(<Badge variant="outline">plain</Badge>);
-    expect(screen.getByText("plain").hasAttribute("data-intent")).toBe(false);
+    const plain = screen.getByText("plain");
+    expect(readPart(plain, "badge")).toEqual({ variant: "outline" });
+    expect(plain.hasAttribute("data-intent")).toBe(false);
+    expect(plain.hasAttribute("data-variant")).toBe(false);
   });
 
   it("takes an intent with the default variant alone", () => {
