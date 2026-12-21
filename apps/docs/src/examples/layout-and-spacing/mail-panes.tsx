@@ -177,7 +177,7 @@ export function MailPanes() {
             </article>
           </Pane>
           <Sheet open={folders} onOpenChange={setFolders}>
-            <SheetContent side="left" className="w-64 p-2 pt-12">
+            <SheetContent side="left" className="p-2 pt-12">
               <SheetTitle className="sr-only">Folders</SheetTitle>
               <SheetDescription className="sr-only">
                 Mail's folders

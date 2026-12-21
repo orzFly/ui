@@ -1,0 +1,36 @@
+/* What a popover keeps with its look turned off: it stacks over the page, as Radix copies its
+   computed z-index onto the wrapper it places it in, and, floating, it is 18rem wide, capped to
+   the room beside its trigger, and scrolls what does not fit. As a sheet it clips to the sheet's
+   box, whose sizes PopoverContent writes inline (`sheetStyle`); the same two declarations sit
+   under DropdownMenu's and Select's sheets, held equal by a test. The floating sizes are scoped
+   as the floating look is (popover.css), so neither form sets a property the other does.
+
+   The viewport term alone let a surface taller than the room on its chosen side run off the
+   screen past that side's edge. The Radix variable bounds it to that room; min() keeps both
+   terms for the reason DropdownMenuContent gives. The width is capped the same way: shift pins a
+   surface wider than the viewport to the left padding, and the rest ran off the right
+   (ThemeMenu's w-80 at 320px, UI-54). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-popover-content:not([data-form="sheet"]) {
+    z-index: 50;
+    width: 18rem;
+    max-width: min(
+      calc(100dvw - 1rem),
+      var(--radix-popover-content-available-width, 100dvw)
+    );
+    max-height: min(
+      calc(100dvh - 1rem),
+      var(--radix-popover-content-available-height, 100dvh)
+    );
+    overflow-y: auto;
+  }
+
+  .orz-popover-content[data-form="sheet"] {
+    z-index: 50;
+    overflow: hidden;
+  }
+}

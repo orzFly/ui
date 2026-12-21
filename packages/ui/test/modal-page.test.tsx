@@ -11,6 +11,7 @@ import {
 } from "../src/components/modal-page.tsx";
 import { useScrollInsets } from "../src/hooks/scroll-insets.ts";
 import { addToastRegion } from "../src/lib/toast-region.ts";
+import { partCascaded, partDeclaration } from "./part-css.ts";
 
 // The page under test, as measured on a 1152×800 window: a 56px header, the
 // collection behind 2000px tall under it, the window scrolled to 1249 in it,
@@ -530,10 +531,16 @@ describe("ModalPage scrim", () => {
     const onOpenChange = vi.fn();
     render(<App onOpenChange={onOpenChange} />);
     openFromRow();
+    expect(
+      partCascaded(scrim() as HTMLElement, "pointer-events"),
+    ).toBeUndefined();
     pressEscape();
     expect(onOpenChange).toHaveBeenCalledTimes(1);
     expect(scrim()?.dataset.state).toBe("closed");
-    expect(scrim()?.className).toContain("data-closed:pointer-events-none");
+    // Kept with the look off: what lets the page behind take the click.
+    const pointer = partDeclaration(scrim() as HTMLElement, "pointer-events");
+    expect(pointer?.value).toBe("none");
+    expect(pointer?.layer).toBe("orz.base");
     fireEvent.click(scrim() as HTMLElement);
     expect(onOpenChange).toHaveBeenCalledTimes(1);
   });

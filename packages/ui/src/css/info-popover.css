@@ -1,0 +1,43 @@
+/* InfoPopover's default look: an (i) that stands after the label it explains in the label's muted
+   colour, the foreground under the pointer and while its explanation is open, and the
+   explanation in a popover with room round a line or two of text.
+
+   Both are attached parts, written here in orz.context so they win over their hosts' looks as a
+   caller's class does: the trigger is a ghost icon-xs Button (button.css), and the colour it sets
+   is set again for each state in which a ghost button changes it; the explanation is a
+   PopoverContent (popover.css), never a sheet, as a popover inside a FilterMenu's sheet is a
+   popover again.
+
+   With a pointer the negative margin keeps the button from making a label's line taller than the
+   label beside it in the next field. On touch it keeps the rest of its hit area above and below
+   it instead, so the line it stands on is the touch spacing tall and the control under it shares
+   no tap. Unlike other icon buttons it reserves no room beside it (button.base.css,
+   `--hit-room`): it stands after the text it explains, which takes no tap, and the room would
+   only push the label's words apart. The touch margin is written out rather than applied
+   (`my-hit-field`), as the token it reads is no contract token: read with its theme.css value as
+   the fallback, as button.base.css reads it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.context {
+  .orz-info-popover-trigger {
+    @apply -my-1 mx-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground;
+    @variant touch {
+      margin-block: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+    }
+  }
+
+  .orz-info-popover-content {
+    @apply p-3 text-ui;
+  }
+}

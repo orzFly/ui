@@ -23,6 +23,7 @@ import {
 } from "../src/components/filter-menu.tsx";
 import { roundedEdgePadding } from "../src/lib/collision-padding.ts";
 import { closeWindows, openWindow, renderThere } from "./other-window.tsx";
+import { partCascaded } from "./part-css.ts";
 
 /** What a pick under single selection carries. */
 const PICKED = expect.objectContaining({ selected: true });
@@ -738,13 +739,20 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
   });
 });
 
-/** The classes that draw a surface's edge and depth; a border taken off is no edge. */
-const frame = (el: Element | null) =>
-  (el?.className ?? "")
-    .split(/\s+/)
-    .filter((c) => /^(shadow|ring|border)(-|$)/.test(c))
-    .filter((c) => c !== "border-0")
-    .sort();
+/**
+ * What draws a surface's edge and depth, from its look and the caller's classes on it: its
+ * shadow, its ring and its border; a border taken off is no edge.
+ */
+const frame = (el: Element | null) => {
+  if (el === null) throw new Error("no surface");
+  const border = partCascaded(el, "border-width");
+  return {
+    shadow: partCascaded(el, "--tw-shadow"),
+    ring: partCascaded(el, "--tw-ring-shadow"),
+    ringColor: partCascaded(el, "--tw-ring-color"),
+    border: border === undefined || /^0(px)?$/.test(border) ? "none" : border,
+  };
+};
 
 describe("FilterMenu's frame", () => {
   it("is a menu's, as DropdownMenu draws its menu and its submenu", async () => {
@@ -770,7 +778,8 @@ describe("FilterMenu's frame", () => {
         document.querySelector('[data-slot="dropdown-menu-sub-content"]'),
       ),
     };
-    expect(expected.menu).toContain("shadow-menu");
+    expect(expected.menu.shadow).toBe("var(--shadow-menu)");
+    expect(expected.sub.shadow).toBe("var(--shadow-overlay)");
     menus.unmount();
     render(<Harness />);
     const box = open();

@@ -1,0 +1,26 @@
+/* The bar over a phone's sheet of a menu, a select's list or a FilterMenu: which one it is, and
+   the way out, under a hairline a step lighter than an edge. Its title is a title's type, cut
+   short to one line. A submenu's leads with a ‹ back, which keeps its touch room before it, so
+   the bar sets in nothing there (`data-back`); a ‹ points back in a right-to-left page too.
+
+   `orz({ unstyled: ["menu-sheet"] })` turns off this bar alone. The sheet itself is drawn by the
+   shared `menu-sheet` look (shared/menu-sheet.css), which DropdownMenu's, Select's and Popover's
+   looks apply to their surface, and goes off with those. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-menu-sheet-title-bar {
+    @apply flex shrink-0 items-center gap-2 border-b border-border/60 pl-2.5 text-foreground;
+  }
+  .orz-menu-sheet-title-bar[data-back] {
+    @apply pl-0;
+  }
+  .orz-menu-sheet-title {
+    @apply truncate font-heading text-title font-medium;
+  }
+  .orz-menu-sheet-back-icon {
+    @apply rtl:rotate-180;
+  }
+}

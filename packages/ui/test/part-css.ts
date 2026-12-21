@@ -210,7 +210,7 @@ export interface PartLooks {
   active?: boolean;
   /** The part focused from the keyboard. */
   focusVisible?: boolean;
-  /** A viewport at least `md` wide, where `md:` rules hold. */
+  /** A viewport at least `md` wide, where `md:` and `sm:` rules hold. */
   wide?: boolean;
 }
 
@@ -223,13 +223,19 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light, no motion is reduced, and the viewport is narrower than `md` unless `wide`.
+ * light, no motion is reduced, and the viewport is narrower than `md` unless `wide`. A style
+ * query on another custom property, one a part sets for what is inside it (a lit menu row's
+ * `--menu-item-lit`), holds where `el`'s parent has that value: it reads the parent, and the
+ * property inherits.
  */
-function holds(condition: string, looks: PartLooks): boolean {
+function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
   if (c === "@media (pointer: coarse)") return looks.touch === true;
   // `md:`, as the optimizer writes it and as Tailwind does.
   if (c === "@media (min-width: 48rem)" || c === "@media (width >= 48rem)")
+    return looks.wide === true;
+  // `sm:`, narrower than `md`: it holds wherever `md:` does.
+  if (c === "@media (min-width: 40rem)" || c === "@media (width >= 40rem)")
     return looks.wide === true;
   if (c === "@media (hover: hover)") return looks.touch !== true;
   if (c === "@media (hover: none)") return looks.touch === true;
@@ -238,13 +244,39 @@ function holds(condition: string, looks: PartLooks): boolean {
   if (/^@container style\(--orz-pointer: (fine|coarse)\)$/.test(c))
     return false;
   if (c === "@container style(--orz-scheme: dark)") return false;
+  const [, name = "", value = ""] =
+    /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
+  if (name !== "" && !name.startsWith("--orz-"))
+    return inherited(el.parentElement, name, looks) === value;
   if (c === "@media (prefers-reduced-motion: reduce)") return false;
   if (c === "@media (prefers-reduced-motion: no-preference)") return true;
   if (c === "@starting-style") return false;
   if (c === "@supports (color: color-mix(in lab, red, red))") return true;
+  // `supports-backdrop-filter:`, which every browser here has.
+  if (
+    c ===
+    "@supports ((-webkit-backdrop-filter: var(--tw)) or (backdrop-filter: var(--tw)))"
+  )
+    return true;
   // Tailwind's fallback for a browser without @property, which every browser here has.
   if (c.startsWith("@supports ((-webkit-hyphens: none)")) return false;
   throw new Error(`unread condition: ${condition}`);
+}
+
+/**
+ * The value a custom property takes on `el`: the cascade's on it, else on the nearest element up
+ * to the outermost part around it that sets one.
+ */
+function inherited(
+  el: Element | null,
+  name: string,
+  looks: PartLooks,
+): string | undefined {
+  for (let at = el; at && partOf(at); at = at.parentElement) {
+    const set = partDeclaration(at, name, { ...looks, pseudo: undefined });
+    if (set !== undefined) return set.value;
+  }
+  return undefined;
 }
 
 /** Which of two declarations the cascade keeps: important, then layer, then weight, then order. */
@@ -325,7 +357,7 @@ export function partDeclaration(
       if (declared === undefined) continue;
       if (rule.pseudo !== pseudo) continue;
       if (!matches(el, rule.selector)) continue;
-      if (!rule.conditions.every((c) => holds(c, query))) continue;
+      if (!rule.conditions.every((c) => holds(c, query, el))) continue;
       const next = { rule, ...declared };
       if (best === undefined || beats(next, best)) best = next;
     }

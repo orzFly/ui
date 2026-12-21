@@ -175,29 +175,57 @@ const INTERNAL = {
   checkbox: ["css", "checkbox", ["orz-checkbox"]],
   radioGroup: ["css", "radio-group", ["orz-radio-group"]],
   radioGroupItem: ["css", "radio-group", ["orz-radio-group-item"]],
-  selectTrigger: ["select.tsx", "SELECT_TRIGGER"],
-  selectItem: ["select.tsx", "slot:select-item"],
-  tabsTrigger: ["tabs.tsx", "TAB"],
-  dropdownMenuItem: ["dropdown-menu.tsx", "slot:dropdown-menu-item"],
-  highlightedInput: ["css", "highlighted-input", ["orz-highlighted-input"]],
-  filterBox: [
-    "dropdown-menu/filter-box.tsx",
-    "touch:h-field-touch touch:text-base",
+  selectTrigger: [
+    "css",
+    "select",
+    ["orz-select-trigger", "orz-select-trigger--size-default"],
   ],
+  selectTriggerSm: [
+    "css",
+    "select",
+    ["orz-select-trigger", "orz-select-trigger--size-sm"],
+  ],
+  selectItem: ["css", "select", ["orz-select-item"]],
+  tabsTrigger: ["tabs.tsx", "TAB"],
+  dropdownMenuItem: [
+    "css",
+    "dropdown-menu",
+    ["orz-dropdown-menu-item", "orz-dropdown-menu-item--variant-default"],
+  ],
+  highlightedInput: ["css", "highlighted-input", ["orz-highlighted-input"]],
+  filterBox: ["css", "dropdown-menu", ["orz-dropdown-menu-filter-input"]],
   filterRow: ["filter-menu.tsx", "ROW_CLASS"],
   filterCell: ["filter-menu.tsx", "CELL_CLASS"],
   queryOption: ["query-box.tsx", "OPTION"],
-  dialogContent: ["dialog.tsx", "slot:dialog-content"],
-  dialogOverlay: ["dialog.tsx", "overlayClasses"],
-  sheetContent: ["sheet.tsx", "slot:sheet-content"],
-  modalPage: ["modal-page.tsx", "slot:modal-page"],
-  modalPageScrim: ["modal-page.tsx", "slot:modal-page-scrim"],
-  popoverContent: ["popover.tsx", "FLOATING_POPOVER"],
-  tooltipContent: ["tooltip.tsx", "slot:tooltip-content"],
-  hoverCardContent: ["hover-card.tsx", "slot:hover-card-content"],
-  selectContent: ["select.tsx", "FLOATING_SELECT"],
-  dropdownMenuContent: ["dropdown-menu.tsx", "FLOATING_MENU"],
-  menuSheet: ["menu-sheet/classes.ts", "MENU_SHEET"],
+  dialogContent: ["css", "dialog", ["orz-dialog-content"]],
+  dialogOverlay: ["css", "dialog", ["orz-dialog-overlay"]],
+  // Every side at once: each comes in from its own edge, and they have to come the one
+  // distance (sizes.ts, `slide`).
+  sheetContent: [
+    "css",
+    "sheet",
+    [
+      "orz-sheet-content",
+      "orz-sheet-content--side-top",
+      "orz-sheet-content--side-right",
+      "orz-sheet-content--side-bottom",
+      "orz-sheet-content--side-left",
+    ],
+  ],
+  modalPage: ["css", "modal-page", ["orz-modal-page"]],
+  modalPageScrim: ["css", "modal-page", ["orz-modal-page-scrim"]],
+  popoverContent: ["css", "popover", ["orz-popover-content"]],
+  tooltipContent: ["css", "tooltip", ["orz-tooltip-content"]],
+  hoverCardContent: ["css", "hover-card", ["orz-hover-card-content"]],
+  // Placed by the popper, as a list on a phone always is: aligned to the item, the list opens
+  // over the field and plays no motion.
+  selectContent: [
+    "css",
+    "select",
+    ["orz-select-content", "orz-select-content--position-popper"],
+  ],
+  dropdownMenuContent: ["css", "dropdown-menu", ["orz-dropdown-menu-content"]],
+  menuSheet: ["utility", "menu-sheet"],
   delayedSkeleton: ["css", "skeleton", ["orz-delayed-skeleton"]],
 } as const;
 
@@ -261,10 +289,11 @@ export function internalClasses(): InternalClasses {
   return out as InternalClasses;
 }
 
-/** A CSS block: its prelude, its own declarations, and the blocks nested in it. */
+/** A CSS block: its prelude, its own declarations and `@apply` lists, and the blocks nested in it. */
 interface Block {
   prelude: string;
   declarations: [property: string, value: string][];
+  applies: string[];
   children: Block[];
 }
 
@@ -274,19 +303,19 @@ function blocksOf(css: string): Block[] {
   let i = 0;
   const level = (): Omit<Block, "prelude"> => {
     const declarations: [string, string][] = [];
+    const applies: string[] = [];
     const children: Block[] = [];
     let head = "";
     const declare = () => {
-      const statement = head.trim();
+      const statement = head.trim().replace(/\s+/g, " ");
       head = "";
       const colon = statement.indexOf(":");
-      if (!statement.startsWith("@") && colon > 0) {
+      if (statement.startsWith("@apply "))
+        applies.push(statement.slice("@apply ".length));
+      else if (!statement.startsWith("@") && colon > 0) {
         declarations.push([
           statement.slice(0, colon).trim(),
-          statement
-            .slice(colon + 1)
-            .trim()
-            .replace(/\s+/g, " "),
+          statement.slice(colon + 1).trim(),
         ]);
       }
     };
@@ -307,10 +336,10 @@ function blocksOf(css: string): Block[] {
         children.push({ prelude, ...level() });
       } else if (c === "}") {
         declare();
-        return { declarations, children };
+        return { declarations, applies, children };
       } else head += c;
     }
-    return { declarations, children };
+    return { declarations, applies, children };
   };
   return level().children;
 }
@@ -336,9 +365,17 @@ function splitTop(text: string, separator: string): string[] {
 }
 
 /**
- * Whether one selector, made only of part and modifier classes and `:where()` or `:is()` lists
- * of them, matches an element that carries exactly `classes`. Null for a selector of any other
- * shape (a pseudo-class, an attribute, a combinator), which no class list alone decides.
+ * The scope of what an overlay draws only floating, not as a phone's sheet: the one surface is
+ * both (`data-form="sheet"`), and the sizes and motion the pages quote are the floating form's.
+ */
+const FLOATING =
+  /^:not\(\s*\[\s*data-form\s*=\s*(?:"sheet"|'sheet'|sheet)\s*\]\s*\)/;
+
+/**
+ * Whether one selector, made only of part and modifier classes, `:where()` or `:is()` lists of
+ * them and the floating form's scope, matches an element that carries exactly `classes` and is
+ * no sheet. Null for a selector of any other shape (a pseudo-class, an attribute, a combinator),
+ * which no class list alone decides.
  */
 function matchesClasses(
   selector: string,
@@ -353,6 +390,11 @@ function matchesClasses(
       rest = rest.slice(one[0].length);
       continue;
     }
+    const floating = FLOATING.exec(rest);
+    if (floating) {
+      rest = rest.slice(floating[0].length);
+      continue;
+    }
     const list = /^:(?:where|is)\(/.exec(rest);
     if (!list) return null;
     let end = list[0].length;
@@ -361,8 +403,11 @@ function matchesClasses(
       else if (rest[end] === ")") depth--;
     }
     const names = splitTop(rest.slice(list[0].length, end - 1), ",");
-    if (!names.every((name) => /^\.[\w-]+$/.test(name))) return null;
-    if (!names.some((name) => classes.has(name.slice(1)))) all = false;
+    const scope = (name: string) => FLOATING.exec(name)?.[0] === name;
+    if (!names.every((name) => /^\.[\w-]+$/.test(name) || scope(name)))
+      return null;
+    if (!names.some((name) => scope(name) || classes.has(name.slice(1))))
+      all = false;
     rest = rest.slice(end).trim();
   }
   return all;
@@ -389,11 +434,21 @@ const listMatches = (
     );
   });
 
+/** A length a part takes from what it holds rather than as a length: no step, and no class. */
+const CONTENT_LENGTH = /^(?:auto|fit-content|min-content|max-content)$/;
+
+/** A length a variable, a sum or a unit off the spacing scale gives: an arbitrary value. */
+const ARBITRARY_LENGTH =
+  /^(?:var|calc|min|max|clamp)\(.*\)$|^\d*\.?\d+(?:%|px|d?v[hw])$/s;
+
 /**
  * A length declaration of a base file as the step of the utility that writes it: `control-lg`
- * for `h-control-lg`, `4` for `size-4`, `full` for `w-full`, `0` for `min-w-0`.
+ * for `h-control-lg`, `4` for `size-4`, `full` for `w-full`, `0` for `min-w-0`; a length no step
+ * names (`var(--dropdown-menu-width)`, `75%`) as an arbitrary value, which sizes.ts reads only
+ * as whole pixels and otherwise refuses for a height. Null for a length the content decides.
  */
-function lengthUtility(look: string, value: string): string {
+function lengthUtility(look: string, value: string): string | null {
+  if (CONTENT_LENGTH.test(value)) return null;
   // The token read, its fallback (theme.css's value or its definition) aside.
   const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
   if (token) return token;
@@ -403,21 +458,47 @@ function lengthUtility(look: string, value: string): string {
   // A length on Tailwind's spacing scale, a step a quarter of a rem: `1rem` is `4`.
   const rem = /^(\d*\.?\d+)rem$/.exec(value)?.[1];
   if (rem) return String(Number(rem) * 4);
+  if (ARBITRARY_LENGTH.test(value)) return `[${value.replace(/\s+/g, "_")}]`;
   throw new Error(
     `packages/ui/src/css/${look}.base.css: a length of no known shape, ${value}`,
   );
 }
 
-/** A width a part takes from what it holds rather than as a length. */
-const CONTENT_WIDTH = /^(?:auto|fit-content|min-content|max-content)$/;
+/** What a matched base rule's declarations draw, as the utilities that write them. */
+function baseUtilities(look: string, block: Block): string[] {
+  const props = new Map(block.declarations);
+  const found: string[] = [];
+  const length = (property: string) => {
+    const value = props.get(property);
+    return value === undefined ? null : lengthUtility(look, value);
+  };
+  const tall = length("height");
+  const wide = length("width");
+  // A square only where the width is the height.
+  if (tall !== null && tall === wide) found.push(`size-${tall}`);
+  else {
+    if (tall !== null) found.push(`h-${tall}`);
+    if (wide !== null) found.push(`w-${wide}`);
+  }
+  const leastWide = length("min-width");
+  if (leastWide !== null) found.push(`min-w-${leastWide}`);
+  const leastTall = length("min-height");
+  if (leastTall !== null) found.push(`min-h-${leastTall}`);
+  if (props.get("contain") === "layout") found.push("hit-area");
+  return found;
+}
 
 /**
  * The Tailwind classes that draw an element carrying exactly `classes`, read from the look's CSS
  * (with `within`, only the rules for it inside an element carrying those, `.orz-a .orz-b`),
  * for the readers in sizes.ts, which read Tailwind classes. Of the rules in `css/<look>.css` and
  * `css/<look>.base.css` whose selector is only part and modifier classes, and which match such an
- * element: the look's `@apply` lists, then the base's declarations as the utility each one is
- * (`height: var(--spacing-control-lg, …)` is `h-control-lg`, the touch ones under `touch:`).
+ * element as it floats (not as a phone's sheet, `:not([data-form="sheet"])`): the look's `@apply`
+ * lists, then the base's declarations as the utility each one is (`height: var(--spacing-control-lg,
+ * …)` is `h-control-lg`). A rule nested as `&…` matches where its parent does and its own classes
+ * hold; one under `@variant <name>` gives its classes as `<name>:…`, so `touch:` for the touch
+ * sizes. A rule that matches under any other at-rule, which no variant names, throws: the reader
+ * could not say when it holds.
  */
 export function partClasses(
   look: string,
@@ -426,83 +507,79 @@ export function partClasses(
 ): string {
   const carried = new Set(classes);
   const around = within === undefined ? undefined : new Set(within);
-  const out: string[] = [];
-  const css = readFileSync(join(LOOK_CSS, `${look}.css`), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
-  for (const [, selector = "", list = ""] of css.matchAll(
-    /^\s*([^{}@/][^{}]*?)\s*\{\s*@apply ([^;]+);/gm,
-  )) {
-    if (listMatches(selector.replace(/\s+/g, " "), carried, around))
-      out.push(list);
-  }
-  const base = blocksOf(
-    readFileSync(join(LOOK_CSS, `${look}.base.css`), "utf8"),
-  );
-  const visit = (blocks: Block[], matched: boolean, touch: boolean) => {
-    for (const block of blocks) {
-      if (block.prelude.startsWith("@layer")) {
-        visit(block.children, matched, touch);
-        continue;
+  const read = (file: string, drawn: (block: Block) => string[]): string[] => {
+    const out: string[] = [];
+    const visit = (
+      blocks: Block[],
+      matched: boolean,
+      variants: string,
+      unread: string | null,
+    ) => {
+      for (const block of blocks) {
+        const { prelude } = block;
+        let here = matched;
+        let under = variants;
+        let condition = unread;
+        if (prelude.startsWith("@layer")) {
+          // A layer holds rules, whatever it is named.
+        } else if (prelude.startsWith("@variant "))
+          under = `${variants}${prelude.slice("@variant ".length).trim()}:`;
+        else if (prelude.startsWith("@")) condition = prelude;
+        // What a pseudo-element draws is not the element's.
+        else if (/^&::?[\w-]+$/.test(prelude)) continue;
+        else if (prelude.startsWith("&"))
+          here =
+            matched &&
+            splitTop(prelude, ",").some(
+              (one) =>
+                one.startsWith("&") &&
+                matchesClasses(one.slice(1), carried) === true,
+            );
+        else here = listMatches(prelude, carried, around);
+        const found = here ? drawn(block) : [];
+        if (found.length > 0 && condition !== null)
+          throw new Error(
+            `packages/ui/src/css/${file}: a rule partClasses cannot read under ${condition}`,
+          );
+        out.push(...found.map((utility) => `${under}${utility}`));
+        visit(block.children, here, under, condition);
       }
-      // What a pseudo-element draws is not the element's.
-      if (/^&::?[\w-]+$/.test(block.prelude)) continue;
-      let inTouch = touch;
-      let here = matched;
-      if (block.prelude === "@variant touch") inTouch = true;
-      else if (block.prelude.startsWith("@"))
-        throw new Error(
-          `packages/ui/src/css/${look}.base.css: an at-rule partClasses cannot read, ${block.prelude}`,
-        );
-      else here = listMatches(block.prelude, carried, around);
-      if (here) {
-        const props = new Map(block.declarations);
-        const found: string[] = [];
-        const height = props.get("height");
-        const width = props.get("width");
-        // A square only where the width is the height. A width that follows what the part
-        // holds (a badge's `fit-content`) is no step, and no class.
-        const tall = height === undefined ? null : lengthUtility(look, height);
-        const wide =
-          width === undefined || CONTENT_WIDTH.test(width)
-            ? null
-            : lengthUtility(look, width);
-        if (tall !== null && tall === wide) found.push(`size-${tall}`);
-        else {
-          if (tall !== null) found.push(`h-${tall}`);
-          if (wide !== null) found.push(`w-${wide}`);
-        }
-        const least = props.get("min-width");
-        if (least !== undefined)
-          found.push(`min-w-${lengthUtility(look, least)}`);
-        if (props.get("contain") === "layout") found.push("hit-area");
-        out.push(...found.map((c) => (inTouch ? `touch:${c}` : c)));
-      }
-      visit(block.children, here, inTouch);
-    }
+    };
+    visit(
+      blocksOf(readFileSync(join(LOOK_CSS, file), "utf8")),
+      false,
+      "",
+      null,
+    );
+    return out;
   };
-  visit(base, false, false);
-  return out.join(" ");
+  return [
+    ...read(`${look}.css`, (block) =>
+      block.applies.flatMap((list) => list.split(" ")),
+    ),
+    ...read(`${look}.base.css`, (block) => baseUtilities(look, block)),
+  ].join(" ");
 }
 
-/** The `@apply` list of `@utility <name>` in `packages/ui/src/css/shared/*.css`. */
+/**
+ * The `@apply` lists of `@utility <name>` in `packages/ui/src/css/shared/*.css`, a look several
+ * parts share (`menu-sheet`), in their order.
+ */
 export function utilityClasses(name: string): string {
   const dir = join(LOOK_CSS, "shared");
   const found = (existsSync(dir) ? readdirSync(dir) : [])
     .filter((file) => file.endsWith(".css"))
-    .flatMap((file) => {
-      const css = readFileSync(join(dir, file), "utf8");
-      const at = new RegExp(`@utility ${name}\\s*\\{\\s*@apply ([^;]+);`).exec(
-        css,
-      );
-      return at ? [at[1] ?? ""] : [];
-    });
+    .flatMap((file) =>
+      blocksOf(readFileSync(join(dir, file), "utf8")).filter(
+        (block) =>
+          block.prelude === `@utility ${name}` && block.applies.length > 0,
+      ),
+    );
   if (found.length !== 1)
     throw new Error(
       `packages/ui/src/css/shared: expected one @utility ${name} with an @apply, found ${found.length}`,
     );
-  return found[0] ?? "";
+  return found[0]?.applies.join(" ") ?? "";
 }
 
 /**

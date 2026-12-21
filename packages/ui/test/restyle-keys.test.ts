@@ -70,6 +70,10 @@ function sources(dir: string): string[] {
   });
 }
 
+// Compiled as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
+// with each look that joins, and inside a test it runs into the test's timeout.
+const COMPILED = compiledParts();
+
 /** The states a rule reads through a subject Chromium cannot key, but those set once. */
 const toggled = (rule: CompiledRule) =>
   unkeyedStates(rule.selector).filter((state) => !(state in SET_ONCE));
@@ -143,7 +147,7 @@ describe("restyle on a state's toggle (UI-508)", () => {
   // show, so its compiled rules are read as the build ships them: a state rule's subject is the
   // part itself, `.orz-button:hover`, never a `*` or a type under it.
   it("nor does a part's own CSS", () => {
-    const own = [...compiledParts()].flatMap(([file, css]) =>
+    const own = [...COMPILED].flatMap(([file, css]) =>
       utilityRules(css, { layers: true }).map((rule) => ({ file, rule })),
     );
     expect(own.map(({ file }) => file)).toContain("button.css");

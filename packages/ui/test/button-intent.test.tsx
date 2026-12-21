@@ -13,6 +13,24 @@ import { drawnBy } from "./drawn-by.ts";
 
 const classesOf = (el: Element) => el.className.split(/\s+/);
 
+// Every property the Button's CSS sets, padding and margin as the sides the cascade reads them
+// by. Read as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
+// with each look that joins, and inside a test it ran into the test's timeout.
+const BUTTON_PROPERTIES = [
+  ...new Set(
+    ["button.base.css", "button.css"].flatMap((file) =>
+      rulesOf(compiledParts().get(file) ?? "").flatMap((rule) =>
+        Object.keys(rule.declarations).flatMap((property) => {
+          const box = /^(padding|margin)(?:-|$)/.exec(property)?.[1];
+          return box
+            ? ["top", "right", "bottom", "left"].map((s) => `${box}-${s}`)
+            : [property];
+        }),
+      ),
+    ),
+  ),
+];
+
 describe("a button's intent", () => {
   it("stands the status colour in for the primary", () => {
     render(<Button intent="success">Approve</Button>);
@@ -81,22 +99,7 @@ describe("a button's intent", () => {
   });
 
   it("draws destructive as the secondary button in the danger intent", () => {
-    // Every property the Button's CSS sets, padding and margin as the sides
-    // the cascade reads them by.
-    const properties = [
-      ...new Set(
-        ["button.base.css", "button.css"].flatMap((file) =>
-          rulesOf(compiledParts().get(file) ?? "").flatMap((rule) =>
-            Object.keys(rule.declarations).flatMap((property) => {
-              const box = /^(padding|margin)(?:-|$)/.exec(property)?.[1];
-              return box
-                ? ["top", "right", "bottom", "left"].map((s) => `${box}-${s}`)
-                : [property];
-            }),
-          ),
-        ),
-      ),
-    ];
+    const properties = BUTTON_PROPERTIES;
     expect(properties).toEqual(
       expect.arrayContaining(["--primary", "background-color", "padding-left"]),
     );

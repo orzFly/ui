@@ -1,0 +1,8 @@
+/* InfoPopover keeps nothing of its own with its look turned off: its trigger is a Button, which
+   keeps its box, hit area and room (button.base.css), and its explanation a PopoverContent, which
+   keeps its own (popover.base.css). The trigger's margins, which give up the room beside it and
+   keep the label's line no taller, are its look's (info-popover.css): written here, in the base
+   layer, they would tie with the Button's room and win only by file order. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";

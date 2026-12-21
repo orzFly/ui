@@ -23,6 +23,7 @@ import {
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
 import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -51,19 +52,41 @@ async function openMore() {
   await act(async () => {});
 }
 
-/** The item's intent, and whether its classes draw that intent in its colour. */
+const ROWS = [
+  "dropdown-menu-item",
+  "dropdown-menu-checkbox-item",
+  "dropdown-menu-radio-item",
+] as const;
+
+/** The intent a menu row carries, whichever kind of row it is. */
+function intentOf(item: HTMLElement) {
+  for (const row of ROWS) {
+    const state = readPart(item, row);
+    if (state) return state.intent;
+  }
+  throw new Error("no menu row");
+}
+
+/**
+ * The item's intent, and whether its look draws that intent in its colour: the colour it sets,
+ * and an icon of its own in it.
+ */
 function drawn(item: HTMLElement) {
-  const intent = item.dataset.intent as (typeof INTENTS)[number] | undefined;
-  const classes = item.className.split(/\s+/);
-  return {
-    intent,
-    coloured:
-      intent !== undefined &&
-      classes.includes(
-        `data-[intent=${intent}]:[--item-intent:var(--${COLOUR[intent]})]`,
-      ) &&
-      classes.includes("data-intent:*:[svg]:text-(--item-intent)"),
-  };
+  const intent = intentOf(item);
+  const icon = item.appendChild(
+    document.createElementNS("http://www.w3.org/2000/svg", "svg"),
+  );
+  try {
+    return {
+      intent,
+      coloured:
+        intent !== undefined &&
+        partCascaded(item, "--item-intent") === `var(--${COLOUR[intent]})` &&
+        partCascaded(icon, "color") === "var(--item-intent)",
+    };
+  } finally {
+    icon.remove();
+  }
 }
 
 function Verdict({ disabled = false }: { disabled?: boolean }) {
@@ -127,9 +150,9 @@ describe("DropdownMenuItem's intent", () => {
       intent: "danger",
       coloured: true,
     });
-    expect(
-      screen.getByRole("menuitem", { name: "Open" }).dataset.intent,
-    ).toBeUndefined();
+    expect(intentOf(screen.getByRole("menuitem", { name: "Open" }))).toBe(
+      undefined,
+    );
   });
 });
 

@@ -2,13 +2,13 @@
 
 import "#base/tooltip.css";
 import "#look/tooltip.css";
+import { clsx } from "clsx";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import * as React from "react";
 
 import { otherDocument } from "../lib/other-window.ts";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
+import { partClass } from "../names/index.ts";
 
 /** How long the pointer rests on a trigger before its tooltip opens, in ms. */
 const TOOLTIP_DELAY_MS = 200;
@@ -117,6 +117,7 @@ function TooltipTrigger({
 
 function TooltipContent({
   className,
+  style,
   sideOffset = 2,
   children,
   container,
@@ -136,19 +137,16 @@ function TooltipContent({
         data-slot="tooltip-content"
         data-hoverable={hoverable || undefined}
         sideOffset={sideOffset}
-        className={cn(
-          // One that takes no pointer outweighs the `pointer-events: auto`
-          // Radix writes inline on it while a modal dialog holds the pointer
-          // off the page; styles.css takes the pointer from the wrapper
-          // Radix places it in.
-          cls("orz-tooltip-content"),
-          "not-data-hoverable:pointer-events-none! z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-[min(var(--radius-overlay),8px)] bg-foreground px-3 py-1.5 text-ui-sm text-background duration-(--duration-overlay) transition-none has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-(--overlay-zoom) data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)",
-          className,
-        )}
+        className={clsx(partClass("tooltip-content"), className)}
+        // One that takes no pointer takes it inline, which outweighs the
+        // `pointer-events: auto` Radix writes inline on it while a modal
+        // dialog holds the pointer off the page: Radix lays this style over
+        // its own, and no look may be !important. styles.css takes the
+        // pointer from the wrapper Radix places it in.
+        style={hoverable ? style : { pointerEvents: "none", ...style }}
         {...props}
       >
         {children}
-        {/* 2px overlap into the content box prevents subpixel hairline gaps at fractional DPRs (1.25x, 1.5x, 1.75x) on all four sides. */}
         <TooltipPrimitive.Arrow asChild width={10} height={7}>
           <svg
             data-slot="tooltip-arrow"
@@ -156,7 +154,7 @@ function TooltipContent({
             width={10}
             height={7}
             viewBox="0 0 10 7"
-            className="block -translate-y-0.5 fill-foreground"
+            className={partClass("tooltip-arrow")}
           >
             <path d="M0 0 H10 V2 L5 7 L0 2 Z" />
           </svg>

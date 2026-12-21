@@ -102,7 +102,7 @@
   pointer-events: none;
 }
 
-/* A menu opened as a sheet on a phone (menu-sheet/classes.ts): the wrapper
+/* A menu opened as a sheet on a phone (src/css/shared/menu-sheet.css): the wrapper
    Radix places a menu, a popover or a select in, pinned to the bottom edge
    over the inline position floating-ui writes on it, above the on-screen
    keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while

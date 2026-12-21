@@ -19,6 +19,11 @@ import {
   renderThere,
 } from "../../../ui/test/other-window.tsx";
 import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+} from "../../../ui/test/part-css.ts";
+import {
   AttachmentViewer,
   AttachmentViewerProvider,
   type AttachmentViewerProviderProps,
@@ -201,12 +206,20 @@ describe("AttachmentViewer body", () => {
     const pane = body(file("notes.txt", { size: 10 })).querySelector(
       "[data-slot=dialog-body]",
     );
-    expect(pane).not.toBeNull();
-    // Unprefixed margins and paddings: a flush view's own sit behind `has-`.
-    const block = [...(pane?.classList ?? [])].filter((name) =>
-      /^-?[mp][tby]?-/.test(name),
-    );
-    expect(block).toEqual(["m-0", "p-0"]);
+    if (pane === null) throw new Error("no pane");
+    // The pane's own `m-0 p-0` over the body's room on every side; a flush
+    // view's own sit behind `has-`, which this one is not.
+    for (const side of ["top", "right", "bottom", "left"]) {
+      expect(partDeclaration(pane, `margin-${side}`)?.layer, side).toBe(
+        "utilities",
+      );
+      expect(partCascaded(pane, `margin-${side}`), side).toBe(
+        drawn("dialog-body", "m-0", `margin-${side}`),
+      );
+      expect(partCascaded(pane, `padding-${side}`), side).toBe(
+        drawn("dialog-body", "p-0", `padding-${side}`),
+      );
+    }
   });
 
   it("asks before drawing an over-cap text file, then draws it", () => {

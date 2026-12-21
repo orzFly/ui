@@ -36,7 +36,7 @@ import {
 import { Sheet, SheetContent, SheetTitle } from "../src/components/sheet.tsx";
 import { Toaster } from "../src/components/sonner.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
-import { partedGround } from "./ground.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import { dismissToasts } from "./toasts.ts";
 
 /**
@@ -106,6 +106,19 @@ const POPOVER = (
   </Popover>
 );
 
+/**
+ * The tokens a surface's fill and the ground it hands down as `--background` read, from the
+ * cascade of its look and the caller's classes.
+ */
+function grounds(el: Element): { fill: string | null; ground: string | null } {
+  const token = (value: string | undefined) =>
+    /^var\(--([\w-]+)\)$/.exec(value ?? "")?.[1] ?? null;
+  return {
+    fill: token(partCascaded(el, "background-color")),
+    ground: token(partCascaded(el, "--background")),
+  };
+}
+
 type Overlay = [name: string, ui: ReactNode, slots: string[]];
 const MENUS: Overlay[] = [
   [
@@ -130,11 +143,14 @@ describe.each([
     device.wide = wide;
     render(ui);
     for (const slot of slots) {
-      // The sheet's own class: drawn as the form named.
-      expect(surface(slot).className.includes("max-w-none")).toBe(!wide);
-      expect([slot, partedGround(surface(slot).className)]).toEqual([
+      const el = surface(slot);
+      // Drawn as the form named: a sheet carries its form, and its own sizes inline.
+      expect(el.getAttribute("data-form")).toBe(wide ? null : "sheet");
+      expect(el.style.maxWidth).toBe(wide ? "" : "none");
+      // An explicit pair, not "the two agree": two missing values would agree too.
+      expect([slot, grounds(el)]).toEqual([
         slot,
-        null,
+        { fill: "popover", ground: "popover" },
       ]);
     }
   });
@@ -148,7 +164,10 @@ describe("the other overlays", () => {
         <HoverCardContent>Alice</HoverCardContent>
       </HoverCard>,
     );
-    expect(partedGround(surface("hover-card-content").className)).toBeNull();
+    expect(grounds(surface("hover-card-content"))).toEqual({
+      fill: "popover",
+      ground: "popover",
+    });
   });
 
   it("a dialog and a sheet hand their own colours down", () => {
@@ -166,8 +185,22 @@ describe("the other overlays", () => {
         </Sheet>
       </>,
     );
-    expect(partedGround(surface("dialog-content").className)).toBeNull();
-    expect(partedGround(surface("sheet-content").className)).toBeNull();
+    // Drawn from their looks: the fill they paint and the ground they hand down, both the
+    // popover's.
+    for (const slot of ["dialog-content", "sheet-content"]) {
+      expect([slot, partCascaded(surface(slot), "--background")]).toEqual([
+        slot,
+        drawn(
+          "dialog-content",
+          "[--background:var(--popover)]",
+          "--background",
+        ),
+      ]);
+      expect([slot, partCascaded(surface(slot), "background-color")]).toEqual([
+        slot,
+        drawn("dialog-content", "bg-popover", "background-color"),
+      ]);
+    }
   });
 
   it("a toast hands its own colour down", async () => {
@@ -185,9 +218,7 @@ describe("the other overlays", () => {
         item.closest("[data-sonner-toaster]") as HTMLElement
       ).style.getPropertyValue("--normal-bg"),
     ).toBe("var(--popover)");
-    expect(partedGround(item.className)).toEqual({
-      fill: null,
-      ground: "popover",
-    });
+    // The toast hands the same colour down as the ground (sonner.css).
+    expect(partCascaded(item, "--background")).toBe("var(--popover)");
   });
 });

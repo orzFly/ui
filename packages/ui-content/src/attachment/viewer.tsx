@@ -1024,8 +1024,9 @@ export function AttachmentViewer({
         className={cn(
           "flex flex-col",
           // Maximized: fill the viewport (clearing the centering translate)
-          // but stay a modal — Esc still closes it. sm:max-w-none is needed
-          // to beat the dialog's built-in sm:max-w-sm cap.
+          // but stay a modal — Esc still closes it. sm:max-w-none restates
+          // the width at the breakpoint where the dialog's look caps it, as
+          // scripts/state-shadow.ts asks of a caller's class.
           maximized
             ? "top-0 left-0 h-full max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none sm:max-w-none"
             : "sm:max-w-5xl",

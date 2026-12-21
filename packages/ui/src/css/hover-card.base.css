@@ -1,0 +1,16 @@
+/* What a hover card keeps with its look turned off: it stacks over the page, as Radix copies its
+   computed z-index onto the wrapper it places it in, and is 28rem wide, capped to the room
+   beside its trigger. `collisionPadding` moves a card, it cannot shrink one, so the fixed width
+   needs the cap beside it to survive a 390px viewport; Radix has already deducted the padding
+   from that variable, which it always writes on the card. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-hover-card-content {
+    z-index: 50;
+    width: 28rem;
+    max-width: var(--radix-hover-card-content-available-width, none);
+  }
+}

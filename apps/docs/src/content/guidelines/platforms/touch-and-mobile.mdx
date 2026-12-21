@@ -86,7 +86,7 @@ what keeps a finger on the right target, drawing nothing larger than a field's t
 |---|---|---|
 | `Input`, `HighlightedInput` (so `QueryBox`'s field) | {same(px(classes.input), px(classes.highlightedInput))} | {same(touch(classes.input), touch(classes.highlightedInput))}, at {font(classes.input, coarse)}px text |
 | The search field of `FilterMenu` and of a filtering `DropdownMenu` submenu | {px(classes.filterBox)} | {touch(classes.filterBox)}, at {font(classes.filterBox, coarse)}px text |
-| `Select` trigger and `SelectButton`, default / `sm` | {px(classes.selectTrigger)} / {px(classes.selectTrigger, { size: "sm" })} | {px(classes.selectTrigger, coarse)} / {px(classes.selectTrigger, { ...coarse, size: "sm" })} |
+| `Select` trigger and `SelectButton`, default / `sm` | {px(classes.selectTrigger)} / {px(classes.selectTriggerSm)} | {px(classes.selectTrigger, coarse)} / {px(classes.selectTriggerSm, coarse)} |
 | `DropdownMenu` items, `Select` items, `FilterMenu` rows | {same(px(classes.dropdownMenuItem), px(classes.selectItem), px(classes.filterOption))} | {same(touch(classes.dropdownMenuItem), touch(classes.selectItem), touch(classes.filterOption))} |
 | `QueryBox` suggestions | {px(classes.queryOption)} | {touch(classes.queryOption)} |
 | `RadioGroup` rows | {gap(classes.radioGroup)} apart | {gap(classes.radioGroup, coarse)} apart, centres {gap(classes.radioGroup, coarse) + px(classes.radioGroupItem)} apart |

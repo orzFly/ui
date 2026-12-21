@@ -6,16 +6,15 @@ import {
   schemesOf,
   variantsOf,
 } from "@orz/themes";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { partClass } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
-const source = (file: string) =>
-  readFileSync(join(import.meta.dirname, "../src/components", file), "utf8");
-const MENU = source("dropdown-menu.tsx");
-// Badge's look is its own CSS, written in the same classes.
-const BADGE = readFileSync(
-  join(import.meta.dirname, "../src/css/badge.css"),
-  "utf8",
-);
+// Badge's look and a menu row's are their own CSS, written in the same classes.
+const look = (name: string) =>
+  readFileSync(join(import.meta.dirname, `../src/css/${name}.css`), "utf8");
+const BADGE = look("badge");
+const MENU = look("dropdown-menu");
 
 /** WCAG AA for normal-size text, which every badge and menu label is. */
 const AA = 4.5;
@@ -115,10 +114,10 @@ function contrast(x: Rgb, y: Rgb): number {
   return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 }
 
-// Read off the class rather than transcribed, so retuning it without
+// Read off the look rather than transcribed, so retuning it without
 // re-measuring fails here instead of passing on a stale number.
-const MIX_CLASS =
-  /text-\[color-mix\(in_oklab,var\(--item-intent\),var\(--foreground\)_(\d+)%\)\]/;
+const MIX =
+  /^color-mix\(in oklab,\s*var\(--item-intent\),\s*var\(--foreground\) (\d+)%\)$/;
 
 /**
  * Rows kept below a floor on purpose, by test and row name, each holding the
@@ -183,6 +182,22 @@ function failures(
   return [...below, ...stale];
 }
 
+const made: Element[] = [];
+afterEach(() => {
+  for (const el of made.splice(0)) el.remove();
+});
+
+/** A bare menu row in `intent`, highlighted or not, holding an icon; read from its look. */
+function row(intent: "danger" | "success" | "warning", highlighted: boolean) {
+  const el = document.createElement("div");
+  el.className = partClass("dropdown-menu-item", { intent });
+  if (highlighted) el.setAttribute("data-highlighted", "");
+  el.append(document.createElementNS("http://www.w3.org/2000/svg", "svg"));
+  document.body.append(el);
+  made.push(el);
+  return el;
+}
+
 // A menu item in an intent draws its status colour, destructive for danger,
 // by one recipe, so each colour is measured on its own.
 describe.each([
@@ -190,12 +205,10 @@ describe.each([
   ["success", "success"],
   ["warning", "warning"],
 ] as const)("menu item contrast in the %s intent", (intent, colour) => {
-  const share = (state: string) => {
-    const m = new RegExp(`data-intent:${state}${MIX_CLASS.source}`).exec(MENU);
+  const share = (highlighted: boolean) => {
+    const m = MIX.exec(partCascaded(row(intent, highlighted), "color") ?? "");
     return m ? Number(m[1]) / 100 : null;
   };
-  const rest = share("");
-  const focus = share("data-highlighted:");
 
   // Resting on the popover, and focused on the colour at /10 (dark: /20).
   const surfaces = (scheme: string, tokens: Record<string, string>) => {
@@ -208,22 +221,23 @@ describe.each([
   };
 
   it("draws in its colour, the label mixed with --foreground at rest and on focus", () => {
-    expect(MENU).toContain(
-      `data-[intent=${intent}]:[--item-intent:var(--${colour})]`,
+    expect(partCascaded(row(intent, false), "--item-intent")).toBe(
+      `var(--${colour})`,
     );
-    expect(MENU).toContain(
-      "data-intent:data-highlighted:bg-(--item-intent)/10",
+    expect(partCascaded(row(intent, true), "background-color")).toBe(
+      "color-mix(in oklab, var(--item-intent) 10%, transparent)",
     );
-    expect(MENU).toContain(
-      "dark:data-intent:data-highlighted:bg-(--item-intent)/20",
-    );
-    expect({ rest, focus }).toEqual({
+    // The dark scheme's tint, which part-css never holds, as the look writes it.
+    expect(MENU).toContain("dark:data-highlighted:bg-(--item-intent)/20");
+    expect({ rest: share(false), focus: share(true) }).toEqual({
       rest: expect.any(Number),
       focus: expect.any(Number),
     });
   });
 
   it("clears AA in every palette and variant, at rest and on focus", () => {
+    const rest = share(false);
+    const focus = share(true);
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) => {
       const own = oklab(tokens[colour]);
       const foreground = oklab(tokens.foreground);
@@ -239,7 +253,8 @@ describe.each([
   });
 
   it("keeps the icon in the bare colour above 3:1", () => {
-    expect(MENU).toContain("data-intent:*:[svg]:text-(--item-intent)");
+    const icon = row(intent, true).querySelector("svg") as Element;
+    expect(partCascaded(icon, "color")).toBe("var(--item-intent)");
     const rows = PALETTES.flatMap(({ name, scheme, tokens }) =>
       surfaces(scheme, tokens).map(({ state, bg }) => ({
         name: `${name} ${state}`,

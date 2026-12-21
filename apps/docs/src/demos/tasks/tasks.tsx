@@ -555,7 +555,7 @@ export function Tasks() {
           if (!open) closeTask();
         }}
       >
-        <SheetContent side="right" className="w-full gap-0 sm:max-w-md">
+        <SheetContent side="right" className="gap-0">
           {task && detailActions && (
             <>
               <SheetHeader>

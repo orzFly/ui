@@ -4,6 +4,11 @@ import { act, fireEvent, render } from "@testing-library/react";
 import type * as React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "../src/components/dialog.tsx";
+import {
   TOOLTIP_DELAY_MS,
   TOOLTIP_SKIP_DELAY_MS,
   Tooltip,
@@ -187,12 +192,27 @@ describe("a tooltip's content and the pointer (UI-518)", () => {
     );
     expect(wrapper?.matches(WRAPPER)).toBe(true);
     expect(STYLES).toContain(`${WRAPPER} { pointer-events: none; }`);
-    // Over the `pointer-events: auto` Radix writes inline while a modal
-    // dialog holds the pointer off the page. The class is Tailwind's, which
-    // nothing compiles here.
-    expect(content()?.className.split(" ")).toContain(
-      "not-data-hoverable:pointer-events-none!",
+    // Inline, not in its look: no look may be !important, and only an inline
+    // value outweighs the one Radix writes inline (below).
+    expect(content()?.style.pointerEvents).toBe("none");
+  });
+
+  it("takes no pointer while a modal dialog holds the pointer off the page", () => {
+    render(
+      <Dialog open>
+        <DialogContent showCloseButton={false} aria-describedby={undefined}>
+          <DialogTitle>Labels</DialogTitle>
+          <Row />
+        </DialogContent>
+      </Dialog>,
     );
+    hover("Archive");
+    wait(TOOLTIP_DELAY_MS);
+    // Radix gives every layer above the modal one `pointer-events: auto`,
+    // inline; the tooltip's own is laid over it.
+    expect(document.body.style.pointerEvents).toBe("none");
+    expect(shown()).toEqual(["Archive it"]);
+    expect(content()?.style.pointerEvents).toBe("none");
   });
 
   it.each([
@@ -210,6 +230,7 @@ describe("a tooltip's content and the pointer (UI-518)", () => {
       wait(TOOLTIP_DELAY_MS);
       expect(content()?.hasAttribute("data-hoverable")).toBe(true);
       expect(content()?.parentElement?.matches(WRAPPER)).toBe(false);
+      expect(content()?.style.pointerEvents).toBe("");
       leave("Archive");
       // The grace area holds it open until the pointer moves outside it.
       expect(shown()).toEqual(["Archive it"]);

@@ -5,6 +5,10 @@ import { readPart } from "../src/names/index.ts";
 import { compiledParts } from "./compiled-selectors.ts";
 import { drawn, type PartLooks, partCascaded } from "./part-css.ts";
 
+// Compiled as the file loads: `compiledParts` compiles every look in src/css/, which takes longer
+// with each look that joins, and inside a test it runs into the test's timeout.
+const COMPILED = compiledParts();
+
 /** The mirror renders whatever it is handed; these tests only need spans. */
 const render1 = (value: string) => (
   <span className="text-primary">{value}</span>
@@ -211,9 +215,7 @@ describe("HighlightedInput", () => {
     const { input, mirror } = mount();
     for (const el of [input, mirror])
       expect(el.className).not.toContain("selection:");
-    expect(compiledParts().get("highlighted-input.css")).not.toContain(
-      "::selection",
-    );
+    expect(COMPILED.get("highlighted-input.css")).not.toContain("::selection");
   });
 
   it("reports where the caret is", () => {

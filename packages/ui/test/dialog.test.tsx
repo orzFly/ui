@@ -52,6 +52,7 @@ import {
   SheetTrigger,
 } from "../src/components/sheet.tsx";
 import { ToolbarButton } from "../src/components/toolbar.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 /**
@@ -987,6 +988,14 @@ describe("a dialog portalled into another window (UI-232)", () => {
   });
 });
 
+/** The part drawn with `data-slot={slot}`, once it is there. */
+const shownPart = (slot: string) =>
+  waitFor(() => {
+    const el = document.querySelector(`[data-slot="${slot}"]`);
+    if (el === null) throw new Error(`no ${slot} yet`);
+    return el;
+  });
+
 // An overlay's duration is meant for its open/close keyframes; with the
 // initial `transition-property: all` it would also ease every size change
 // made while the overlay is open.
@@ -1020,10 +1029,10 @@ describe("overlay contents ease nothing while open", () => {
   for (const [slot, element] of overlays) {
     it(`${slot} sets transition-none beside the keyframe duration`, async () => {
       render(element);
-      await waitFor(() =>
-        expect(
-          document.querySelector(`[data-slot="${slot}"]`)?.className,
-        ).toContain("transition-none"),
+      const el = await shownPart(slot);
+      expect(partCascaded(el, "transition-duration")).toBeDefined();
+      expect(partCascaded(el, "transition-property")).toBe(
+        drawn("dialog-content", "transition-none", "transition-property"),
       );
     });
   }
@@ -1067,10 +1076,13 @@ describe("overlay contents hand their fill down as the ground", () => {
   for (const [slot, element] of overlays) {
     it(`${slot} sets --background to the popover colour`, async () => {
       render(element);
-      await waitFor(() =>
-        expect(
-          document.querySelector(`[data-slot="${slot}"]`)?.className,
-        ).toContain("[--background:var(--popover)]"),
+      const el = await shownPart(slot);
+      expect(partCascaded(el, "--background")).toBe(
+        drawn(
+          "dialog-content",
+          "[--background:var(--popover)]",
+          "--background",
+        ),
       );
     });
   }
@@ -1078,12 +1090,12 @@ describe("overlay contents hand their fill down as the ground", () => {
 
 // A field's focus ring is drawn outside it, which a scroller clips: a body
 // leaves it room at its first and last lines. happy-dom lays nothing out, so
-// the classes that make the room are what is read.
+// the cascade that makes the room is what is read.
 describe("overlay bodies leave a focus ring room above and below", () => {
   const body = (slot: string) => {
     const el = document.querySelector(`[data-slot="${slot}"]`);
     if (el === null) throw new Error(`no ${slot}`);
-    return el.classList;
+    return el;
   };
 
   it("pads a dialog's body into the dialog's gaps, so its content stays put", async () => {
@@ -1099,8 +1111,14 @@ describe("overlay bodies leave a focus ring room above and below", () => {
     );
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
 
-    expect(body("dialog-body").contains("py-1")).toBe(true);
-    expect(body("dialog-body").contains("-my-1")).toBe(true);
+    for (const side of ["top", "bottom"]) {
+      expect(partCascaded(body("dialog-body"), `padding-${side}`), side).toBe(
+        drawn("dialog-body", "py-1", `padding-${side}`),
+      );
+      expect(partCascaded(body("dialog-body"), `margin-${side}`), side).toBe(
+        drawn("dialog-body", "-my-1", `margin-${side}`),
+      );
+    }
   });
 
   // A sheet has no padding for a margin to reach into, and a caller that
@@ -1118,10 +1136,15 @@ describe("overlay bodies leave a focus ring room above and below", () => {
     );
     await waitFor(() => expect(screen.getByRole("dialog")).toBeTruthy());
 
-    expect(body("sheet-body").contains("py-1")).toBe(true);
-    expect(
-      [...body("sheet-body")].some((name) => /^-?m[tby]?-/.test(name)),
-    ).toBe(false);
+    for (const side of ["top", "bottom"]) {
+      expect(partCascaded(body("sheet-body"), `padding-${side}`), side).toBe(
+        drawn("sheet-body", "py-1", `padding-${side}`),
+      );
+      expect(
+        partCascaded(body("sheet-body"), `margin-${side}`),
+        side,
+      ).toBeUndefined();
+    }
   });
 });
 
@@ -1164,7 +1187,11 @@ describe("a DialogTitleBar short of room", () => {
       ]),
     );
     const title = document.querySelector("[data-slot=dialog-title]");
-    expect(title?.className.split(" ")).toContain("text-foreground");
+    if (title === null) throw new Error("no title");
+    expect(title.hasAttribute("data-in-bar")).toBe(true);
+    expect(partCascaded(title, "color")).toBe(
+      drawn("dialog-title", "text-foreground", "color"),
+    );
   });
 
   it("moves its commands into a ⋯ before the X, which stays", async () => {

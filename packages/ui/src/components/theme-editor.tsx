@@ -120,7 +120,7 @@ export function ThemeEditor(props: ThemeEditorProps) {
       <SheetContent
         side="right"
         overlay="clear"
-        className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-[460px]"
+        className="w-full gap-0 sm:max-w-[460px]"
         onEscapeKeyDown={(event) => {
           // An Esc that clears the colour filter or ends an IME composition is not a close.
           const { target } = event;

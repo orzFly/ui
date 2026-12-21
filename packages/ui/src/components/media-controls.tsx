@@ -300,7 +300,9 @@ export function MediaControls({
             size="sm"
             aria-label="Speed"
             className={cn(
-              "h-control-sm px-2 text-ui-sm tabular-nums",
+              // On touch a field's height and 16px text, as every trigger's: said again here,
+              // as these classes would otherwise hold over the trigger's touch look.
+              "h-control-sm px-2 text-ui-sm tabular-nums touch:h-field-touch touch:text-base",
               folds.inline,
             )}
           >

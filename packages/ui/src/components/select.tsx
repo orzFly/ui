@@ -2,6 +2,7 @@
 
 import "#base/select.css";
 import "#look/select.css";
+import { clsx } from "clsx";
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import type * as React from "react";
@@ -14,16 +15,13 @@ import {
   useState,
 } from "react";
 import { usePortalContainer } from "../lib/portal-container.ts";
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
-import { MENU_GROUP_LABEL } from "./group-label.ts";
-import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
+import { type PartState, partClass } from "../names/index.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
 import { useMenuSheetRoom } from "./menu-sheet/room.ts";
+import { sheetStyle } from "./menu-sheet/sheet-style.ts";
 import { useTapOutside } from "./menu-sheet/tap-outside.ts";
 import { MenuSheetTitleBar } from "./menu-sheet/title-bar.tsx";
 import { useComposedRef } from "./overflow/util.ts";
-import { ROW_ICONS } from "./row-icons.ts";
 
 /** From `Select` to its trigger, which decides the form, and its content. */
 const SelectFormContext = createContext<
@@ -101,7 +99,7 @@ function SelectGroup({
   return (
     <SelectPrimitive.Group
       data-slot="select-group"
-      className={cn("scroll-my-1", className)}
+      className={clsx(partClass("select-group"), className)}
       {...props}
     />
   );
@@ -113,19 +111,16 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
-/**
- * A field's trigger, `SelectTrigger`'s and `SelectButton`'s alike. Raised, as
- * a button is: it is pressed to choose, where a field is typed into. The
- * value is one line. A small avatar is as tall as a small trigger, and fills
- * even a default one's room inside its border and bevel, so an avatar the
- * chosen item shows is drawn at the line's height, as QueryBox's lead draws
- * one, whatever size the item gave it.
- */
-const SELECT_TRIGGER =
-  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm touch:h-field-touch data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area touch:text-base";
+/** A field trigger's size, `SelectTrigger`'s and `SelectButton`'s alike. */
+type SelectSize = PartState<"select-trigger">["size"];
+
+// The ▾ keeps its size class: a trigger sits in containers not in the contract yet (a toolbar,
+// a bar of media controls) that size each svg in them whose class names no size, with a utility
+// a look's rule loses to, and the class leaves it out of theirs, as of the trigger's own.
+const HELD_ICON_SIZE = "size-4";
 
 /** The ▾ at a field trigger's end. */
-const SELECT_ICON = "pointer-events-none size-4 text-muted-foreground";
+const SELECT_ICON = clsx(partClass("select-icon"), HELD_ICON_SIZE);
 
 function SelectTrigger({
   ref,
@@ -134,7 +129,8 @@ function SelectTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
-  size?: "sm" | "default";
+  /** A control's height, `sm` or the default; on touch a field's, whichever it is. */
+  size?: SelectSize;
 }) {
   const form = useContext(SelectFormContext);
   const triggerRef = useComposedRef(ref, form?.triggerRef);
@@ -145,8 +141,7 @@ function SelectTrigger({
       aria-haspopup={form?.sheet ? "dialog" : undefined}
       {...form?.control}
       data-slot="select-trigger"
-      data-size={size}
-      className={cn(cls("orz-select-trigger"), SELECT_TRIGGER, className)}
+      className={clsx(partClass("select-trigger", { size }), className)}
       {...props}
     >
       {children}
@@ -170,7 +165,7 @@ function SelectButton({
   children,
   ...props
 }: Omit<React.ComponentProps<"button">, "placeholder"> & {
-  size?: "sm" | "default";
+  size?: SelectSize;
   placeholder?: React.ReactNode;
 }) {
   const empty =
@@ -184,9 +179,8 @@ function SelectButton({
       {...props}
       // Its own, over the slot a trigger it is given to names it by.
       data-slot="select-button"
-      data-size={size}
       data-placeholder={empty ? "" : undefined}
-      className={cn(cls("orz-select-button"), SELECT_TRIGGER, className)}
+      className={clsx(partClass("select-button", { size }), className)}
     >
       <span data-slot="select-value">{empty ? placeholder : children}</span>
       <ChevronDownIcon
@@ -198,19 +192,10 @@ function SelectButton({
   );
 }
 
-/**
- * The list, floating or a sheet, hands its own colour down as the ground, as a popover does:
- * portalled to the page's root, it would otherwise hand down the page's, and what mixes its
- * fill with the ground, a tag, came out a step darker.
- */
-const SELECT_GROUND = "[--background:var(--popover)]";
-
-const FLOATING_SELECT =
-  "relative z-50 max-h-(--radix-select-content-available-height) min-w-36 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom)";
-
 function SelectContent({
   ref,
   className,
+  style,
   children,
   position: positionProp = "item-aligned",
   align = "center",
@@ -258,19 +243,9 @@ function SelectContent({
     <SelectPrimitive.Portal container={container ?? fallback}>
       <SelectPrimitive.Content
         data-slot="select-content"
-        data-align-trigger={position === "item-aligned"}
         ref={surfaceRef}
-        className={
-          sheet
-            ? cn(className, MENU_SHEET, SELECT_GROUND)
-            : cn(
-                FLOATING_SELECT,
-                SELECT_GROUND,
-                position === "popper" &&
-                  "data-[side=bottom]:translate-y-1 data-[side=left]:-translate-x-1 data-[side=right]:translate-x-1 data-[side=top]:-translate-y-1",
-                className,
-              )
-        }
+        className={clsx(partClass("select-content", { position }), className)}
+        style={sheet ? sheetStyle(style) : style}
         position={position}
         align={align}
         avoidCollisions={sheet ? false : avoidCollisions}
@@ -296,13 +271,7 @@ function SelectContent({
         )}
         <SelectPrimitive.Viewport
           data-slot="select-viewport"
-          data-position={position}
-          className={
-            sheet
-              ? MENU_SHEET_LIST
-              : // Padded as a menu is.
-                "p-1 data-[position=popper]:h-(--radix-select-trigger-height) data-[position=popper]:w-full data-[position=popper]:min-w-(--radix-select-trigger-width)"
-          }
+          className={partClass("select-viewport", { position })}
           {...(sheet && {
             role: "listbox",
             "aria-labelledby": labelledBy,
@@ -324,12 +293,20 @@ function SelectLabel({
   return (
     <SelectPrimitive.Label
       data-slot="select-label"
-      // Set in as far as the items' words.
-      className={cn(MENU_GROUP_LABEL, className)}
+      className={clsx(partClass("select-label"), className)}
       {...props}
     />
   );
 }
+
+// The focus's text colour reaches what is inside an item, the caller's words and icons included,
+// through --select-item-lit, as a DropdownMenuItem's highlight does through --menu-item-lit
+// (dropdown-menu.tsx): the look sets it on the focused item, and this rule under a container
+// query on it colours what is inside. It stays a class rather than a rule of the look's, which
+// would lose to the caller's own colours inside the item that the focus's colour is there to
+// replace.
+const HELD_LIT =
+  "[@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground";
 
 function SelectItem({
   className,
@@ -339,22 +316,15 @@ function SelectItem({
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
-      className={cn(
-        // The focus's text colour reaches what is inside through
-        // --select-item-lit, as a DropdownMenuItem's highlight does through
-        // --menu-item-lit.
-        "relative flex w-full cursor-default items-center gap-1.5 rounded-item py-1 pr-8 min-h-row touch:min-h-touch pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue not-data-[variant=destructive]:focus:[--select-item-lit:1] [@container_style(--select-item-lit:1)]:[:is(&&&_*)]:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-50 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
-        ROW_ICONS,
-        className,
-      )}
+      className={clsx(partClass("select-item"), HELD_LIT, className)}
       {...props}
     >
       <span
         data-slot="select-item-indicator"
-        className="pointer-events-none absolute right-2 flex size-4 items-center justify-center"
+        className={partClass("select-item-indicator")}
       >
         <SelectPrimitive.ItemIndicator>
-          <CheckIcon className="pointer-events-none" />
+          <CheckIcon />
         </SelectPrimitive.ItemIndicator>
       </span>
       <SelectPrimitive.ItemText data-slot="select-item-text">
@@ -371,7 +341,7 @@ function SelectSeparator({
   return (
     <SelectPrimitive.Separator
       data-slot="select-separator"
-      className={cn("pointer-events-none -mx-1 my-1 h-px bg-border", className)}
+      className={clsx(partClass("select-separator"), className)}
       {...props}
     />
   );
@@ -384,10 +354,7 @@ function SelectScrollUpButton({
   return (
     <SelectPrimitive.ScrollUpButton
       data-slot="select-scroll-up-button"
-      className={cn(
-        "z-10 flex cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={clsx(partClass("select-scroll-up-button"), className)}
       {...props}
     >
       <ChevronUpIcon />
@@ -402,10 +369,7 @@ function SelectScrollDownButton({
   return (
     <SelectPrimitive.ScrollDownButton
       data-slot="select-scroll-down-button"
-      className={cn(
-        "z-10 flex cursor-default items-center justify-center bg-popover py-1 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={clsx(partClass("select-scroll-down-button"), className)}
       {...props}
     >
       <ChevronDownIcon />

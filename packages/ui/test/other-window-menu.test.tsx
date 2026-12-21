@@ -37,6 +37,7 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import { partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 afterEach(closeWindows);
@@ -627,7 +628,8 @@ describe.each([
       const menu = other.querySelector(
         "[data-slot=dropdown-menu-content]",
       ) as HTMLElement;
-      expect(menu.className.split(/\s+/)).toContain("pointer-events-auto");
+      expect(menu.hasAttribute("data-holds-window")).toBe(true);
+      expect(partCascaded(menu, "pointer-events")).toBe("auto");
 
       fireEvent.keyDown(other.activeElement as HTMLElement, { key: "Escape" });
 

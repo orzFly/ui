@@ -1,0 +1,106 @@
+/* What a sheet keeps with its look turned off: an overlay over the whole window and above the
+   page, and the content fixed against the edge its side names. A side sheet runs the window's
+   height and three quarters of its width, up to 24rem from `sm` up; a top or bottom one runs its
+   width and stops short of the far edge, at 85% of the window's height, so a strip of overlay
+   is still there to tap.
+
+   The content is a flex column, laid out as Dialog's is (dialog.base.css): a SheetBody shrinks
+   and scrolls while the title, the X and the footer stay put, and a sheet without one, or too
+   short even for those, scrolls whole. It is clipped across, as the X's touch hit area reaches
+   past the padding box. The footer's auto margin places it at the column's foot, and a body
+   stops shrinking a few lines short of nothing, as a dialog's does.
+
+   The safe-area insets are transparent borders on the edges the sheet touches, and they are
+   here rather than in the look, as what keeps the content clear of a notch under any skin.
+   Borders, not padding: a caller's padding then adds to them instead of replacing them, the
+   background still runs under the notch, and the close button, placed against the padding box,
+   moves clear of it with the content. The look's own edge is the one side they leave. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-sheet-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+  }
+
+  .orz-sheet-content {
+    position: fixed;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+  .orz-sheet-content--side-top {
+    inset-inline: 0;
+    top: 0;
+    max-height: 85dvh;
+    border-inline-color: transparent;
+    border-top-color: transparent;
+    border-top-style: var(--tw-border-style);
+    border-top-width: env(safe-area-inset-top);
+    border-right-style: var(--tw-border-style);
+    border-right-width: env(safe-area-inset-right);
+    border-left-style: var(--tw-border-style);
+    border-left-width: env(safe-area-inset-left);
+  }
+  .orz-sheet-content--side-right {
+    inset-block: 0;
+    right: 0;
+    width: 75%;
+    height: 100%;
+    border-block-color: transparent;
+    border-right-color: transparent;
+    border-top-style: var(--tw-border-style);
+    border-top-width: env(safe-area-inset-top);
+    border-right-style: var(--tw-border-style);
+    border-right-width: env(safe-area-inset-right);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: env(safe-area-inset-bottom);
+    @variant sm {
+      max-width: 24rem;
+    }
+  }
+  .orz-sheet-content--side-bottom {
+    inset-inline: 0;
+    bottom: 0;
+    max-height: 85dvh;
+    border-inline-color: transparent;
+    border-bottom-color: transparent;
+    border-right-style: var(--tw-border-style);
+    border-right-width: env(safe-area-inset-right);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: env(safe-area-inset-bottom);
+    border-left-style: var(--tw-border-style);
+    border-left-width: env(safe-area-inset-left);
+  }
+  .orz-sheet-content--side-left {
+    inset-block: 0;
+    left: 0;
+    width: 75%;
+    height: 100%;
+    border-block-color: transparent;
+    border-left-color: transparent;
+    border-top-style: var(--tw-border-style);
+    border-top-width: env(safe-area-inset-top);
+    border-bottom-style: var(--tw-border-style);
+    border-bottom-width: env(safe-area-inset-bottom);
+    border-left-style: var(--tw-border-style);
+    border-left-width: env(safe-area-inset-left);
+    @variant sm {
+      max-width: 24rem;
+    }
+  }
+
+  .orz-sheet-body {
+    min-height: calc-size(max-content, min(size, 4rem));
+    overflow-y: auto;
+  }
+
+  .orz-sheet-footer {
+    margin-top: auto;
+  }
+}

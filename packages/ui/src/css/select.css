@@ -1,5 +1,112 @@
-/* The select look joins the contract in UI-534 batch 3. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* Select's default look: a field's trigger, raised as a button is, as it is pressed to choose
+   where a field is typed into; and the list it opens, floating over the field or under it, or
+   on a phone a sheet on the bottom edge. SelectButton is drawn as SelectTrigger is, for a field
+   whose list is another component's.
+
+   The trigger is a key: edged and filled as one, a step lighter under the pointer, its words the
+   UI's size and on touch 16px, which a field takes there, and its value on one line. A small
+   one caps the control's corner at 8px. Placeholder words are muted. Invalid, its edge and a
+   ring are the destructive colour. The ▾ is muted; every icon in it is 16px where it sets no
+   size of its own, and takes no pointer.
+
+   One element, two forms, as DropdownMenu's: what the floating list draws, its corner, shadow
+   and ring, the origin it grows from and its motion out of the side it opens on, is scoped
+   `:not([data-form="sheet"])`, and so is its viewport's padding; the sheet is the shared
+   `menu-sheet` look (shared/menu-sheet.css), its viewport the sheet's list. Aligned to the item
+   (`--position-item-aligned`), the list opens over the field and plays no motion. Either form
+   hands its own colour down as the ground, as a popover does: portalled to the page's root, it
+   would otherwise hand down the page's.
+
+   An item is a menu's row: highlighted by the focus, it takes the accent's fill and words and
+   the state cue, and the focus's text colour reaches what is inside it through
+   `--select-item-lit`, as a DropdownMenuItem's highlight does through `--menu-item-lit`; the rule
+   that colours it is held as a class on the item (select.tsx). Its icons are a row's
+   (shared/rows.css, `row-icons`). Its words and what they hold sit on one line beside the
+   check, which stands in the room at the item's end. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/menu-sheet.css";
+@reference "./shared/rows.css";
+
+@layer orz.default {
+  :is(.orz-select-trigger, .orz-select-button) {
+    @apply flex items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui whitespace-nowrap shadow-raised transition-colors outline-none select-none hover:bg-key-hover focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground touch:text-base;
+  }
+  :is(.orz-select-trigger--size-sm, .orz-select-button--size-sm) {
+    @apply rounded-[min(var(--radius-control),8px)];
+  }
+  .orz-select-icon {
+    @apply text-muted-foreground;
+  }
+
+  .orz-select-content {
+    @apply [--background:var(--popover)];
+  }
+  .orz-select-content:not([data-form="sheet"]) {
+    @apply origin-[var(--radix-select-content-transform-origin,center)] rounded-overlay bg-popover text-popover-foreground shadow-menu ring-1 ring-border duration-(--duration-overlay) transition-none data-[side=bottom]:slide-in-from-top-overlay data-[side=left]:slide-in-from-right-overlay data-[side=right]:slide-in-from-left-overlay data-[side=top]:slide-in-from-bottom-overlay data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom);
+  }
+  /* As heavy as the motion's rules, after them. */
+  .orz-select-content--position-item-aligned:not([data-form="sheet"]) {
+    @apply animate-none;
+  }
+  .orz-select-content[data-form="sheet"] {
+    @apply menu-sheet;
+  }
+
+  /* Padded as a menu is. */
+  .orz-select-content:not([data-form="sheet"]) > .orz-select-viewport {
+    @apply p-1;
+  }
+  .orz-select-content[data-form="sheet"] > .orz-select-viewport {
+    @apply menu-sheet-list;
+  }
+
+  .orz-select-group {
+    @apply scroll-my-1;
+  }
+  /* Set in as far as the items' words. */
+  .orz-select-label {
+    @apply menu-group-label;
+  }
+
+  .orz-select-item {
+    @apply flex cursor-default items-center gap-1.5 rounded-item py-1 pr-8 pl-1.5 text-ui outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:state-cue focus:[--select-item-lit:1] data-disabled:opacity-50;
+  }
+  .orz-select-item-indicator {
+    @apply flex items-center justify-center;
+  }
+
+  .orz-select-separator {
+    @apply -mx-1 my-1 bg-border;
+  }
+
+  :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
+    @apply flex cursor-default items-center justify-center bg-popover py-1;
+  }
+}
+
+@layer orz.context {
+  /* A trigger's value, its one span (Radix renders SelectValue with no class of its own): one
+     line, and what it shows, an item's words and their icon or avatar, on it. `flex` comes
+     after the clamp and wins, as it did. */
+  :is(.orz-select-trigger, .orz-select-button) > span {
+    @apply line-clamp-1 flex items-center gap-1.5;
+  }
+  /* An item's words, its last span (Radix renders ItemText with no class of its own), and what
+     they hold, on one line. */
+  .orz-select-item > span:last-child {
+    @apply flex items-center gap-2;
+  }
+  /* Any icon in a trigger. */
+  :is(.orz-select-trigger, .orz-select-button) {
+    @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+  }
+  /* Any icon in an item, as in any row. */
+  .orz-select-item {
+    @apply row-icons;
+  }
+  :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
+    @apply [&_svg:not([class*='size-'])]:size-4;
+  }
+}

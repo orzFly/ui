@@ -1,3 +1,6 @@
+import "#base/dialog.css";
+import "#look/dialog.css";
+import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import * as React from "react";
@@ -14,6 +17,7 @@ import {
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { ToastRegionBranches } from "../lib/toast-region.ts";
 import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ModuleMarker } from "./card.tsx";
 import {
@@ -177,9 +181,6 @@ function DialogClose({
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-const overlayClasses =
-  "fixed inset-0 isolate z-50 bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0";
-
 function DialogOverlay({
   className,
   ...props
@@ -187,7 +188,7 @@ function DialogOverlay({
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
-      className={cn(overlayClasses, className)}
+      className={clsx(partClass("dialog-overlay"), className)}
       {...props}
     />
   );
@@ -228,7 +229,7 @@ function OtherWindowOverlay({
       {...props}
       data-slot="dialog-overlay"
       data-state={open ? "open" : "closed"}
-      className={overlayClasses}
+      className={partClass("dialog-overlay")}
       // The page beneath takes no pointer while a modal is open, and the
       // scrim would inherit that; Radix's turns it back on the same way.
       style={{ pointerEvents: "auto" }}
@@ -312,26 +313,7 @@ function DialogContent({
       )}
       <DialogPrimitive.Content
         data-slot="dialog-content"
-        className={cn(
-          // A flex column, not a grid: an auto grid row never shrinks below
-          // its content, so a capped grid has no room to give back. Here a
-          // DialogBody shrinks and scrolls while the title bar and footer stay
-          // put; a dialog without one, or too short even for those, scrolls
-          // whole, so its footer is still reached. Every other child keeps its
-          // height, or a part drawn at a fixed one (a Skeleton, an image's
-          // box) would be the one to give. Clipped across: the corner X's
-          // touch hit area reaches past the frame, and as a scroller the
-          // content would otherwise scroll sideways by that much.
-          // The duration is for the open/close keyframes, but it is also a
-          // transition-duration over the initial `transition-property: all`,
-          // so without transition-none anything that resizes the dialog while
-          // open (a viewer growing with its zoom) eased, reduced motion or
-          // not. Popover, menu, select and hover card carry it for the same
-          // reason. A part inside that paints the ground it sits on (bg-background, a
-          // code block) paints the dialog's, as it does a card's.
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-surface bg-popover p-4 text-ui [--background:var(--popover)] text-popover-foreground shadow-overlay ring-1 ring-border duration-(--duration-overlay) transition-none outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-(--overlay-zoom) data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-(--overlay-zoom) [&>:not([data-slot=dialog-body])]:shrink-0",
-          className,
-        )}
+        className={clsx(partClass("dialog-content"), className)}
         onWheel={(event) => {
           onWheel?.(event);
           if (!event.isPropagationStopped()) releaseShadowWheel(event);
@@ -386,10 +368,7 @@ function DialogContent({
         {children}
         <ToastRegionBranches />
         {showCloseButton && (
-          // On touch the corner X sits far enough in for its hit area to end
-          // at the frame, which clips it: down by the rest of the hit area,
-          // and in by its own margin, the room an icon button keeps beside it.
-          <DialogCloseButton className="absolute top-1.5 right-2 touch:top-hit-field touch:right-0" />
+          <DialogCloseButton className={partClass("dialog-close")} />
         )}
       </DialogPrimitive.Content>
     </DialogPortal>
@@ -427,9 +406,14 @@ function CloseButton({
 }: React.ComponentProps<typeof Button>) {
   return (
     <DialogPrimitive.Close data-slot="dialog-close" asChild>
-      <Button variant="ghost" size="icon-sm" className={className} {...props}>
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label="Close"
+        className={className}
+        {...props}
+      >
         <XIcon />
-        <span className="sr-only">Close</span>
       </Button>
     </DialogPrimitive.Close>
   );
@@ -439,7 +423,7 @@ function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-header"
-      className={cn("flex flex-col gap-3", className)}
+      className={clsx(partClass("dialog-header"), className)}
       {...props}
     />
   );
@@ -450,17 +434,7 @@ function DialogBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-body"
-      className={cn(
-        // Out to the dialog's edges, so the scrollbar sits on the frame, and
-        // into its gaps above and below, so a focus ring drawn round a field
-        // at the body's first or last line is not clipped on any side; the
-        // padding puts the content back where it was. A sliver of body
-        // scrolls nothing usefully, so below a few lines the dialog scrolls
-        // whole instead; calc-size() keeps a shorter body at its own height,
-        // and a browser without it lets the body shrink as far as it must.
-        "-mx-4 -my-1 min-h-[calc-size(max-content,min(size,4rem))] overflow-y-auto px-4 py-1",
-        className,
-      )}
+      className={clsx(partClass("dialog-body"), className)}
       {...props}
     />
   );
@@ -477,16 +451,7 @@ function DialogFooter({
   return (
     <div
       data-slot="dialog-footer"
-      className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-surface border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
-        // Straight after a header with nothing to show under its title (no
-        // description, or one only a screen reader reads), the dialog's gap
-        // would hold nothing, a blank band between the title's rule and the
-        // footer's. The footer closes it, and the title's rule is the one
-        // between them.
-        "[[data-slot=dialog-header]:not(:has(>:not([data-slot=dialog-title],.sr-only)))+&]:-mt-4 [[data-slot=dialog-header]:not(:has(>:not([data-slot=dialog-title],.sr-only)))+&]:border-t-0",
-        className,
-      )}
+      className={clsx(partClass("dialog-footer"), className)}
       {...props}
     >
       {children}
@@ -526,7 +491,9 @@ function DialogTitleBar({
         data-slot="dialog-title-bar"
         // Its commands rest in quiet ink beside a title in ink, as a card
         // header's do, and step their keys from the dialog they stand on
-        // rather than from the card colour.
+        // rather than from the card colour. Held as Tailwind classes through
+        // the Toolbar's own until the toolbar look joins (UI-534 batch 5): a
+        // rule in dialog.css would lose to the Toolbar's utilities.
         className={cn(
           "-mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)]",
           className,
@@ -551,19 +518,15 @@ function DialogTitle({
   const title = (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn(
-        "font-heading text-title leading-none font-medium flex items-center gap-2",
-        inBar && "min-w-0 text-foreground",
-        !inBar && "-mx-4 -mt-4 border-b border-border/60 px-4 py-2.5 pr-10",
-        className,
-      )}
+      data-in-bar={inBar ? "" : undefined}
+      className={clsx(partClass("dialog-title"), className)}
       {...props}
     >
       <ModuleMarker icon={icon} />
       {inBar ? (
         // Cut short on a line one font size tall, which would clip its
         // descenders: the padding widens the clip, the margin gives the
-        // height back.
+        // height back. Held as Tailwind classes until the toolbar look joins.
         <ToolbarItemText className="-my-1 py-1">{children}</ToolbarItemText>
       ) : (
         children
@@ -585,10 +548,7 @@ function DialogDescription({
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"
-      className={cn(
-        "text-ui text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
-        className,
-      )}
+      className={clsx(partClass("dialog-description"), className)}
       {...props}
     />
   );

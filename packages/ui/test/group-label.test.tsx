@@ -18,13 +18,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../src/components/select.tsx";
+import { drawn, partCascaded, partOf } from "./part-css.ts";
 
-// The type of each, without where it sits (padding).
+const TYPE = ["font-size", "line-height", "font-weight", "color"] as const;
+
+/**
+ * The type of each, without where it sits (padding): from its look where it is a part's or
+ * inside one, the caller's classes on it included, and from its classes where it is in none,
+ * as a list not in the contract yet still draws its own.
+ */
 const type = (el: HTMLElement) =>
-  el.className
-    .split(/\s+/)
-    .filter((each) => /^(text-|font-)/.test(each))
-    .sort();
+  Object.fromEntries(
+    TYPE.map((property) => [
+      property,
+      partOf(el) === null
+        ? drawn("dropdown-menu-label", el.className, property)
+        : partCascaded(el, property),
+    ]),
+  );
 
 describe("the heading over a group of rows", () => {
   it("is set alike in a menu, a FilterMenu, a select and a list", async () => {
@@ -74,7 +85,9 @@ describe("the heading over a group of rows", () => {
       "Select group",
       "List group",
     ].map((text) => type(screen.getByText(text)));
-    expect(menu).toContain("font-medium");
+    expect(menu["font-weight"]).toBe(
+      drawn("dropdown-menu-label", "font-medium", "font-weight"),
+    );
     for (const each of rest) expect(each).toEqual(menu);
   });
 });

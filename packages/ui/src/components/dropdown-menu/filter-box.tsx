@@ -1,21 +1,31 @@
+import "#base/dropdown-menu.css";
+import "#look/dropdown-menu.css";
+import { clsx } from "clsx";
 import { SearchIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { POINTER_FINE } from "../../hooks/use-media-query.ts";
+import { partClass } from "../../names/index.ts";
+
+// An inline FilterMenu sits in containers not in the contract yet that size each svg in them
+// whose class names no size, with a utility a look's rule loses to: the magnifier keeps its size
+// class, which leaves it out, until they join.
+const HELD_ICON_SIZE = "size-4";
 
 /** The search row both filter surfaces draw: FilterMenu's and a filtering submenu's. */
 export function FilterBox({
   expanded,
+  className,
   ...props
 }: ComponentProps<"input"> & { expanded: boolean }) {
   return (
     <div
       data-slot="dropdown-menu-filter-box"
-      className="flex items-center gap-2 border-b px-2.5"
+      className={partClass("dropdown-menu-filter-box")}
     >
       <SearchIcon
         data-slot="dropdown-menu-filter-icon"
         aria-hidden
-        className="size-4 shrink-0 text-muted-foreground"
+        className={clsx(partClass("dropdown-menu-filter-icon"), HELD_ICON_SIZE)}
       />
       <input
         data-slot="dropdown-menu-filter-input"
@@ -26,7 +36,7 @@ export function FilterBox({
         autoComplete="off"
         autoCorrect="off"
         spellCheck={false}
-        className="h-control-lg min-w-0 flex-1 bg-transparent text-base outline-none placeholder:text-muted-foreground md:text-ui touch:h-field-touch touch:text-base"
+        className={clsx(partClass("dropdown-menu-filter-input"), className)}
         {...props}
       />
     </div>

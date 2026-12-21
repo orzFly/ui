@@ -78,7 +78,7 @@ export function OverlayMotion() {
               </TooltipTrigger>
               <TooltipContent>Folders</TooltipContent>
             </Tooltip>
-            <SheetContent side="left" className="w-64">
+            <SheetContent side="left">
               <SheetHeader>
                 <SheetTitle>Folders</SheetTitle>
                 <SheetDescription className="sr-only">

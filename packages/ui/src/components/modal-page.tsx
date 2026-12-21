@@ -1,3 +1,6 @@
+import "#base/modal-page.css";
+import "#look/modal-page.css";
+import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -6,7 +9,8 @@ import { VIEWPORT_CHROME_EVENT } from "../hooks/viewport-chrome.ts";
 import { noteOpener, returnFocusFrom } from "../lib/focus-return.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { inToastRegion } from "../lib/toast-region.ts";
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 
@@ -310,7 +314,7 @@ function ModalPageBehind({ ref, ...props }: React.ComponentProps<"div">) {
       data-state={covered ? "covered" : undefined}
       data-hold={covered && page.pending ? "pending" : undefined}
       inert={covered}
-      className="contents data-[hold=pending]:fixed data-[hold=pending]:inset-x-0 data-[hold=pending]:top-auto data-[hold=pending]:z-0 data-[hold=pending]:block"
+      className={partClass("modal-page-behind")}
     >
       <div ref={page.behind.before} hidden />
       <div ref={box} {...props} />
@@ -549,7 +553,7 @@ function ModalPageContent({
       <div
         data-slot="modal-page-scrim"
         data-state={state}
-        className="fixed inset-0 z-38 bg-scrim duration-(--duration-overlay) supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:pointer-events-none data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards"
+        className={partClass("modal-page-scrim")}
         onClick={(event) => {
           // A right click, or a control-click, which opens the context menu
           // on macOS, leaves it open, as a dialog's scrim does.
@@ -558,7 +562,11 @@ function ModalPageContent({
           if (!event.defaultPrevented) setOpen(false);
         }}
       />
-      <div ref={own.frame} data-slot="modal-page-frame" className="contents">
+      <div
+        ref={own.frame}
+        data-slot="modal-page-frame"
+        className={partClass("modal-page-frame")}
+      >
         <div ref={own.before} hidden />
         {phase === "open" && (
           <Opener page={page} spacer={own.before} handlers={handlers} />
@@ -572,7 +580,7 @@ function ModalPageContent({
           data-slot="modal-page"
           data-state={state}
           inert={phase === "closing"}
-          className="pointer-events-none relative z-38 flex min-h-[var(--modal-page-min-height,100dvh)] flex-col transition-none duration-(--duration-overlay) data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards md:px-8 md:pt-6 md:touch:px-touch"
+          className={partClass("modal-page")}
           onAnimationEnd={(event) => {
             // Unmounted still held: let go of first, it would stand in the
             // flow, faded out, for the frame before React removes it.
@@ -588,17 +596,11 @@ function ModalPageContent({
             aria-labelledby={titleId}
             tabIndex={-1}
             data-slot="modal-page-content"
-            className={cn(
-              "pointer-events-auto relative mx-auto w-full max-w-5xl flex-1 bg-background text-foreground outline-none focus-visible:focus-ring-inset md:rounded-t-surface md:shadow-overlay md:ring-1 md:ring-border",
-              className,
-            )}
+            className={clsx(partClass("modal-page-content"), className)}
             {...props}
           >
             {showCloseButton && (
-              // In the page's first row, the title's, at its right end, and
-              // scrolling away with it; on touch far enough in for its hit
-              // area to end at the page's edge, as a dialog's X.
-              <ModalPageCloseButton className="absolute top-1.5 right-2 z-31 touch:top-hit-field touch:right-0" />
+              <ModalPageCloseButton className={partClass("modal-page-close")} />
             )}
             {children}
           </div>

@@ -16,6 +16,8 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 import { MD_UP, POINTER_FINE } from "../src/hooks/use-media-query.ts";
+import { readPart } from "../src/names/index.ts";
+import { partCascaded } from "./part-css.ts";
 
 // A floating list, as a fine pointer on a wide window opens it.
 beforeEach(() => {
@@ -32,11 +34,13 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const classes = (el: Element | null) =>
-  el?.getAttribute("class")?.split(/\s+/) ?? [];
-/** The padding classes of an element: `p-1`. */
-const padding = (el: Element | null) =>
-  classes(el).filter((c) => c.startsWith("p-"));
+const SIDES = ["top", "right", "bottom", "left"] as const;
+
+/** An element's padding on each side, as its look and its caller's classes draw it. */
+const padding = (el: Element | null) => {
+  if (el === null) throw new Error("no element");
+  return SIDES.map((side) => partCascaded(el, `padding-${side}`));
+};
 
 function Fruit({ position }: { position?: "popper" | "item-aligned" }) {
   return (
@@ -69,15 +73,21 @@ describe("Select's list", () => {
       const menuPadding = padding(
         document.querySelector("[data-slot=dropdown-menu-content]"),
       );
-      expect(menuPadding).toEqual(["p-1"]);
+      expect(menuPadding).toEqual(Array(4).fill(".25rem"));
       menu.unmount();
       render(<Fruit position={position} />);
       const viewport = document.querySelector("[data-radix-select-viewport]");
-      expect(viewport?.getAttribute("data-position")).toBe(position);
+      expect(viewport && readPart(viewport, "select-viewport")?.position).toBe(
+        position,
+      );
       expect(padding(viewport)).toEqual(menuPadding);
+      // The list's own padding is its viewport's.
+      expect(
+        padding(document.querySelector("[data-slot=select-content]")),
+      ).toEqual(Array(4).fill(undefined));
       expect(
         padding(document.querySelector("[data-slot=select-group]")),
-      ).toEqual([]);
+      ).toEqual(Array(4).fill(undefined));
     });
   }
 });

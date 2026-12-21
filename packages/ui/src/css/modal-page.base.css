@@ -1,0 +1,65 @@
+/* What a modal page keeps with its look turned off, which is how it works: what is behind it,
+   the scrim, and the page in its column.
+
+   What is behind (`modal-page-behind`) is a frame of no box of its own, `display: contents`,
+   which modal-page.tsx holds still as a fixed box while the page is open, by its inline style.
+   On the server, and in the first frame of a page loaded open (`data-hold="pending"`), nothing
+   has been measured: the frame stands fixed where it is, out of the flow, its sides at the
+   window's, under the page, and the page follows the header. That is a mechanism rather than a
+   look, so its `display` is here; with it in the look, an app's own skin would have to draw the
+   hold to have the page work at all. The page's own frame (`modal-page-frame`) is held the same
+   way as it fades out, and is no box until then either.
+
+   The scrim covers the window under the page, over everything but the header and what stays
+   usable, and takes no click while it fades out. The page stands in a column that reaches the
+   window's foot (modal-page.tsx works the height out and sets `--modal-page-min-height`), a flex
+   column so that the page fills it and a short page ends there rather than halfway down; the
+   column passes the pointer through to the scrim beside and above the page, and the page takes
+   it back. The page is as wide as the column, up to 64rem, centred in it. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-modal-page-behind {
+    display: contents;
+  }
+  .orz-modal-page-behind[data-hold="pending"] {
+    position: fixed;
+    inset-inline: 0;
+    top: auto;
+    z-index: 0;
+    display: block;
+  }
+
+  .orz-modal-page-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 38;
+  }
+  .orz-modal-page-scrim[data-state="closed"] {
+    pointer-events: none;
+  }
+
+  .orz-modal-page-frame {
+    display: contents;
+  }
+
+  .orz-modal-page {
+    position: relative;
+    z-index: 38;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--modal-page-min-height, 100dvh);
+    pointer-events: none;
+  }
+
+  .orz-modal-page-content {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    max-width: 64rem;
+    margin-inline: auto;
+    pointer-events: auto;
+  }
+}
