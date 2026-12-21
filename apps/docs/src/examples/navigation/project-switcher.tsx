@@ -68,7 +68,11 @@ export function ProjectSwitcher() {
             listLabel="Projects"
             className="w-64"
           >
-            <Button variant="ghost" size="sm" className="min-w-0">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="min-w-0 touch:min-w-touch"
+            >
               <span className="truncate">{project.label}</span>
               <ChevronsUpDownIcon className="text-muted-foreground" />
             </Button>
