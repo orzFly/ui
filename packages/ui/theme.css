@@ -296,9 +296,6 @@
   /* A sheet coming in from its edge. */
   --duration-sheet: 100ms;
   --translate-sheet: 0.75rem;
-  /* How far a button held down moves: none, as it sinks into its own box
-     and keeps its place in the row. */
-  --translate-press: 0px;
 }
 
 /* What the dark variant asks (see dark, above): the scheme of the nearest
@@ -422,7 +419,6 @@
     --translate-overlay: --theme(--translate-overlay inline);
     --duration-sheet: --theme(--duration-sheet inline);
     --translate-sheet: --theme(--translate-sheet inline);
-    --translate-press: --theme(--translate-press inline);
     --font-sans: --theme(--font-sans inline);
     --color-link: --theme(--color-link inline);
     --color-key: --theme(--color-key inline);

@@ -27,10 +27,10 @@
      draws rings inside the control, and there this key's face is the bar's words, which the
      ring, taken from them, barely parts from. */
   .orz-button--variant-default {
-    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-press active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
+    @apply bg-primary text-primary-foreground shadow-raised-solid hover:bg-primary-hover focus-visible:outline-offset-2 active:not-aria-[haspopup]:translate-y-(--translate-press) active:bg-primary-held active:shadow-pressed aria-expanded:bg-primary-held aria-expanded:shadow-pressed;
   }
   .orz-button--variant-outline {
-    @apply border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
+    @apply border-key-edge bg-key shadow-raised hover:bg-key-hover hover:text-foreground active:not-aria-[haspopup]:translate-y-(--translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
   /* The secondary button ranks between the primary, solid, and an outline key, grey: the
      primary's tint, edged in it, its words the primary's ink (theme.css, --color-tint-edge). It
@@ -42,7 +42,7 @@
      tint's do (test/intent-contrast.test.ts). */
   .orz-button--variant-secondary,
   .orz-button--variant-destructive {
-    @apply border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-press active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed;
+    @apply border-tint-edge bg-tint text-tint-ink shadow-raised hover:bg-tint-hover active:not-aria-[haspopup]:translate-y-(--translate-press) active:bg-tint-held active:shadow-pressed aria-expanded:border-tint-held-edge aria-expanded:bg-tint-held aria-expanded:shadow-pressed;
   }
   .orz-button--variant-destructive {
     --primary: var(--destructive);
@@ -52,7 +52,7 @@
      menu stays held under the pointer. Staying on and being the current page come after
      aria-invalid, below, as Tailwind writes them. */
   .orz-button--variant-ghost {
-    @apply hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-press active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
+    @apply hover:border-key-edge hover:bg-key hover:text-foreground hover:shadow-raised active:not-aria-[haspopup]:translate-y-(--translate-press) active:bg-key-held active:shadow-pressed aria-expanded:border-key-held-edge aria-expanded:bg-key-held aria-expanded:text-foreground aria-expanded:shadow-pressed;
   }
   .orz-button--variant-link {
     @apply text-primary underline-offset-4 hover:underline;
