@@ -61,9 +61,14 @@ const BUTTON =
 
 /**
  * Properties left out of a reading, by name, each with why: one whose value two readings of the
- * same build do not agree on, which says nothing about a look. None yet.
+ * same build do not agree on, which says nothing about a look.
  */
-const EXCLUDED = new Map<string, string>([]);
+const EXCLUDED = new Map<string, string>([
+  [
+    "animation-delay",
+    "DelayedSkeletonProvider writes how long a wait has already run inline, which no two readings share",
+  ],
+]);
 
 /** How picked elements are found and what their keys start with. */
 interface Picker {
@@ -212,7 +217,7 @@ type Tab = Awaited<ReturnType<typeof openTab>>;
 const READY = `(() => {
   const phase = window.__STORYBOOK_PREVIEW__?.currentRender?.phase;
   return ["completed", "finished", "errored", "aborted"].includes(phase) ||
-    document.body.classList.contains("sb-show-errordisplay");
+    document.body?.classList.contains("sb-show-errordisplay") === true;
 })()`;
 
 // Every running animation jumps to its end, a transition a forced state started included, so
