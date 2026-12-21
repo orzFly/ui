@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Avatar, AvatarFallback } from "../src/components/avatar.tsx";
+import { partCascaded } from "./part-css.ts";
 
 /** Reports the widths a test names, as the first callback of a real one would. */
 class ReportingResizeObserver {
@@ -146,8 +147,8 @@ describe("AvatarFallback", () => {
 
   it("keeps the letters out of flow, so a selection across them copies no line break", () => {
     const { box, glyph } = renderFallback("AL");
-    expect(box.className).toMatch(/(^| )absolute( |$)/);
-    expect(glyph.className).toMatch(/(^| )absolute( |$)/);
+    expect(partCascaded(box, "position")).toBe("absolute");
+    expect(partCascaded(glyph, "position")).toBe("absolute");
     expect(glyph.textContent).toBe("AL");
   });
 });

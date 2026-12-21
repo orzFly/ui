@@ -10,10 +10,16 @@ import {
   SelectValue,
 } from "../src/components/select.tsx";
 
-/** What a field's trigger is drawn from: its classes, its size and its ▾'s classes. */
+/**
+ * What a field's trigger is drawn from: its classes, its size and its ▾'s classes. The part's
+ * own class names which it is, a trigger or a button, and is left out.
+ */
 function look(trigger: Element | null) {
   return {
-    className: trigger?.className,
+    className: trigger?.className
+      .split(/\s+/)
+      .filter((name) => !/^orz-select-(trigger|button)$/.test(name))
+      .join(" "),
     size: trigger?.getAttribute("data-size"),
     icon: trigger
       ?.querySelector("[data-slot=select-icon]")

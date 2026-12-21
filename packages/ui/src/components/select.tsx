@@ -1,4 +1,7 @@
-"use client";
+import "#base/select.css";
+import "#look/select.css";
+
+("use client");
 
 import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
@@ -13,6 +16,7 @@ import {
 } from "react";
 import { usePortalContainer } from "../lib/portal-container.ts";
 import { cn } from "../lib/utils.ts";
+import { cls } from "../names/index.ts";
 import { MENU_GROUP_LABEL } from "./group-label.ts";
 import { MENU_SHEET, MENU_SHEET_LIST } from "./menu-sheet/classes.ts";
 import { type SheetForm, useSheetForm } from "./menu-sheet/form.ts";
@@ -119,7 +123,7 @@ function SelectValue({
  * one, whatever size the item gave it.
  */
 const SELECT_TRIGGER =
-  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm touch:h-field-touch data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 **:data-[slot=avatar]:size-4.5 touch:hit-area touch:text-base";
+  "relative flex w-fit items-center justify-between gap-1.5 rounded-control border border-key-edge bg-key py-2 pr-2 pl-2.5 text-ui shadow-raised hover:bg-key-hover whitespace-nowrap transition-colors outline-none select-none focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-1 aria-invalid:ring-destructive data-placeholder:text-muted-foreground data-[size=default]:h-control data-[size=sm]:h-control-sm touch:h-field-touch data-[size=sm]:rounded-[min(var(--radius-control),8px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 touch:hit-area touch:text-base";
 
 /** The ▾ at a field trigger's end. */
 const SELECT_ICON = "pointer-events-none size-4 text-muted-foreground";
@@ -143,7 +147,7 @@ function SelectTrigger({
       {...form?.control}
       data-slot="select-trigger"
       data-size={size}
-      className={cn(SELECT_TRIGGER, className)}
+      className={cn(cls("orz-select-trigger"), SELECT_TRIGGER, className)}
       {...props}
     >
       {children}
@@ -183,7 +187,7 @@ function SelectButton({
       data-slot="select-button"
       data-size={size}
       data-placeholder={empty ? "" : undefined}
-      className={cn(SELECT_TRIGGER, className)}
+      className={cn(cls("orz-select-button"), SELECT_TRIGGER, className)}
     >
       <span data-slot="select-value">{empty ? placeholder : children}</span>
       <ChevronDownIcon

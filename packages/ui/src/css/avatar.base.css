@@ -1,0 +1,103 @@
+/* What an avatar keeps with its look turned off: its box at each size and how its parts are
+   placed in it, the image filling it, the fallback and its letters laid over it out of flow,
+   the badge at its corner, and what sizes it where a part that holds it says so. A skin draws
+   the picture's frame and fill on a box that is already the right size. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-avatar {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+    &::after {
+      position: absolute;
+      inset: 0;
+    }
+  }
+  .orz-avatar--size-lg {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .orz-avatar--size-sm {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  .orz-avatar-image {
+    aspect-ratio: 1;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* Out of flow, as the glyph inside it is: a block in flow here puts a line break into what a
+     selection across the avatar copies, as from a mention inline in a sentence. Its container
+     size is what the glyph's letters are measured against. */
+  .orz-avatar-fallback {
+    position: absolute;
+    inset: 0;
+    container-type: size;
+  }
+  /* Centred by translation rather than by flex or text-align, which would start a glyph wider
+     than the box at an edge. Its 50% is of the padding box, so it takes off half of what a group
+     covers to centre in what shows. */
+  .orz-avatar-fallback-glyph {
+    position: absolute;
+    top: 50%;
+    left: calc(50% - var(--avatar-covered, 0px) / 2);
+    translate: -50% -50%;
+  }
+
+  .orz-avatar-badge {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 10;
+  }
+  .orz-avatar--size-sm .orz-avatar-badge {
+    width: 0.5rem;
+    height: 0.5rem;
+  }
+  .orz-avatar--size-default .orz-avatar-badge {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+  .orz-avatar--size-lg .orz-avatar-badge {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .orz-avatar-group-count {
+    position: relative;
+    width: 2rem;
+    height: 2rem;
+  }
+  .orz-avatar-group:has(.orz-avatar--size-lg) .orz-avatar-group-count {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+  .orz-avatar-group:has(.orz-avatar--size-sm) .orz-avatar-group-count {
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+
+  /* A select's value and a query box's value mark size an avatar to the line of the text beside
+     it, however deep the app wrapped it, so a person's row stands as tall as any other value's.
+     One wearing an AvatarBadge (an agent's) stands a step larger in a query box, let past the
+     line by a pixel each way so its row is no taller, its badge at the size that holds an icon,
+     as in a completion row. */
+  :is(.orz-select-trigger, .orz-select-button, .orz-query-value-leading)
+  .orz-avatar {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  .orz-query-value-leading .orz-avatar:has(.orz-avatar-badge) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  .orz-query-value-leading .orz-avatar-badge {
+    width: 0.625rem;
+    height: 0.625rem;
+  }
+}

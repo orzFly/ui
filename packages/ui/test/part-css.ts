@@ -471,3 +471,47 @@ export function partPx(
     throw new Error(`nothing gives ${property} a length here`);
   return length;
 }
+
+export interface DrawnQuery extends PartLooks {
+  /** Attributes the element carries for the read (`aria-pressed`, `aria-expanded`). */
+  attributes?: Record<string, string>;
+  /** Read an element of this tag inside the part rather than the part. */
+  inside?: string;
+  /** The part's own tag; `div` unless given. */
+  tag?: string;
+  pseudo?: PartQuery["pseudo"];
+}
+
+/**
+ * What `classes`, given a bare element of `part` as a caller's utilities, give its `property`: a
+ * look's value as orz's Tailwind compiles that class, so a part's CSS is held to the classes it
+ * was written in rather than to a copy of their values. Throws when the classes set no
+ * `property`.
+ */
+export function drawn(
+  part: PartName,
+  classes: string,
+  property: string,
+  { attributes = {}, inside, tag = "div", ...query }: DrawnQuery = {},
+): string {
+  const el = document.createElement(tag);
+  el.className = `${partName(part)} ${classes}`;
+  for (const [name, value] of Object.entries(attributes))
+    el.setAttribute(name, value);
+  const target = inside
+    ? el.appendChild(
+        inside === "svg"
+          ? document.createElementNS("http://www.w3.org/2000/svg", "svg")
+          : document.createElement(inside),
+      )
+    : el;
+  document.body.append(el);
+  try {
+    const won = partDeclaration(target, property, query);
+    if (won?.layer !== "utilities")
+      throw new Error(`${classes} sets no ${property}`);
+    return won.value;
+  } finally {
+    el.remove();
+  }
+}

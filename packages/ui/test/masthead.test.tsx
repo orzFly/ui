@@ -18,6 +18,7 @@ describe("Masthead (UI-522)", () => {
     expect(bar.hasAttribute("data-variant")).toBe(false);
     const got = bar.className.split(/\s+/);
     expect(got).toEqual([
+      "orz-masthead",
       "bg-masthead",
       "text-masthead-foreground",
       "transition-colors",

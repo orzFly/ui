@@ -780,7 +780,7 @@ import { MediaControls } from "@orz/ui/components/media-controls";
 | `@orz/ui/styles.css` | baseline tokens (the `default` theme), base layer |
 | `@orz/ui/fonts.css` | Atkinson Hyperlegible Next, Noto Sans and OpenMono, the faces `--font-ui` and `--font-mono` name first |
 | `@orz/ui/theme.css` | baseline tokens and custom variants, without the base layer or @source |
-| `@orz/ui/css/<name>` | `all.css`, `button.base.css`, `button.css`, `layers.css`, `properties.css` |
+| `@orz/ui/css/<name>` | `all.css`, `avatar.base.css`, `avatar.css`, `button.base.css`, `button.css`, `layers.css`, `masthead.base.css`, `masthead.css`, `properties.css`, `query-box.base.css`, `query-box.css`, `select.base.css`, `select.css` |
 | `@orz/ui/contract.json` | the parts, their classes and short names, and the tokens a skin may read |
 
 `UnsavedChangesDialog` only renders the prompt, and the blocker belongs to your router. Its JSDoc

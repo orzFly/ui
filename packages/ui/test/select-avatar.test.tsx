@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "../src/components/select.tsx";
+import { drawn, partCascaded } from "./part-css.ts";
 
 // A small avatar is as tall as a small trigger and fills a default one inside
 // its border and bevel, so the trigger draws the avatar its chosen item shows
@@ -35,10 +36,12 @@ describe("SelectTrigger", () => {
       );
       const trigger = screen.getByRole("combobox", { name: "Assignee" });
       expect(trigger.querySelector("[data-slot=avatar]")).not.toBeNull();
-      const sizes = [...trigger.classList].filter((name) =>
-        name.includes("data-[slot=avatar]"),
-      );
-      expect(sizes).toEqual(["**:data-[slot=avatar]:size-4.5"]);
+      const avatar = trigger.querySelector("[data-slot=avatar]");
+      if (!avatar) throw new Error("no avatar");
+      for (const property of ["width", "height"])
+        expect(partCascaded(avatar, property)).toBe(
+          drawn("avatar", "size-4.5", property),
+        );
     });
   }
 });

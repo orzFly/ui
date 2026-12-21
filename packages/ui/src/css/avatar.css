@@ -1,0 +1,96 @@
+/* Avatar's default look: a picture of a person, or of a mark that is not one, square rather than
+   round, edged by a hairline laid over it (::after) that the picture darkens into on a light
+   page and lightens on a dark one. The fallback is the person's letters on the muted fill, at
+   the fallback's text size at most and brought down to 9/16 of a box too short for it; in a
+   group the part the next avatar covers is end padding, so the fill still runs under it, but
+   fitWidth measures only what shows. A group overlaps its avatars by a step and rings each in
+   the page, so one stands off the next. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-avatar {
+    @apply flex shrink-0 select-none after:border after:border-border after:mix-blend-darken dark:after:mix-blend-lighten;
+  }
+  .orz-avatar--shape-circle {
+    @apply rounded-full after:rounded-full;
+  }
+  .orz-avatar--shape-square {
+    @apply rounded-item after:rounded-item;
+  }
+
+  .orz-avatar-image {
+    @apply rounded-[inherit] object-cover;
+  }
+
+  .orz-avatar-fallback {
+    @apply rounded-[inherit] bg-muted pr-(--avatar-covered,0px) text-ui text-muted-foreground;
+  }
+  .orz-avatar--size-sm .orz-avatar-fallback {
+    @apply text-ui-sm;
+  }
+  .orz-avatar-fallback-glyph {
+    @apply text-[length:min(1em,56.25cqh)] whitespace-nowrap;
+  }
+
+  .orz-avatar-badge {
+    @apply inline-flex items-center justify-center rounded-full bg-primary text-primary-foreground bg-blend-color ring-2 ring-background select-none;
+  }
+
+  /* An avatar loses the overlap and the next one's 2px ring; its fallback keeps its letters out
+     of that part. */
+  .orz-avatar-group {
+    @apply flex [--avatar-group-overlap:--spacing(1)];
+  }
+
+  .orz-avatar-group-count {
+    @apply flex shrink-0 items-center justify-center rounded-full bg-muted text-ui text-muted-foreground ring-2 ring-background;
+  }
+}
+
+@layer orz.context {
+  .orz-avatar-group {
+    @apply -space-x-(--avatar-group-overlap);
+  }
+  .orz-avatar-group > .orz-avatar {
+    @apply ring-2 ring-background not-last:[--avatar-covered:calc(var(--avatar-group-overlap)+2px)];
+  }
+
+  .orz-avatar--size-sm .orz-avatar-badge {
+    @apply [&>svg]:hidden;
+  }
+  .orz-avatar--size-default .orz-avatar-badge,
+  .orz-avatar--size-lg .orz-avatar-badge {
+    @apply [&>svg]:size-2;
+  }
+
+  .orz-avatar-group-count {
+    @apply [&>svg]:size-4;
+  }
+  .orz-avatar-group:has(.orz-avatar--size-lg) .orz-avatar-group-count {
+    @apply [&>svg]:size-5;
+  }
+  .orz-avatar-group:has(.orz-avatar--size-sm) .orz-avatar-group-count {
+    @apply [&>svg]:size-3;
+  }
+
+  /* A query box's value mark shows a badge's icon at any size, at the size that holds one. */
+  .orz-query-value-leading .orz-avatar:has(.orz-avatar-badge) {
+    @apply -my-px;
+  }
+  .orz-query-value-leading .orz-avatar-badge {
+    @apply [&>svg]:block [&>svg]:size-2;
+  }
+
+  /* On a masthead a fallback avatar is a picture, not a line of quiet words, so its fill stands
+     further over the bar than the muted shade, with most of the chroma taken out, under the
+     bar's own words. The bar's colours are the masthead's own (theme.css, `masthead-band`); the
+     page's stand in only outside one, where this never matches. */
+  .orz-masthead :is(.orz-avatar-fallback, .orz-avatar-group-count) {
+    --muted: oklch(
+      from var(--masthead-band, var(--background)) calc(l + 0.1) calc(c * 0.4) h
+    );
+    --muted-foreground: var(--masthead-band-foreground, var(--foreground));
+  }
+}

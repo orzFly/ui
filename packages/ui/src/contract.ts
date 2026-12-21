@@ -31,6 +31,21 @@ export const CONTRACT = {
     intent: { values: ["success", "warning", "danger"] },
   },
   "button-group": {},
+  avatar: {
+    size: { values: ["default", "sm", "lg"], default: "default" },
+    shape: { values: ["circle", "square"], default: "circle" },
+  },
+  "avatar-image": {},
+  "avatar-fallback": {},
+  "avatar-fallback-glyph": {},
+  "avatar-badge": {},
+  "avatar-group": {},
+  "avatar-group-count": {},
+  // Containers whose own look joins later, named now for the looks of the parts set in them.
+  masthead: {},
+  "query-value-leading": {},
+  "select-trigger": {},
+  "select-button": {},
 } as const;
 
 /**
@@ -38,7 +53,13 @@ export const CONTRACT = {
  * has no module of its own (`menu-sheet`). Each is two files, `css/<look>.css` and
  * `css/<look>.base.css`, and `orz({ unstyled })` turns a look off by this name.
  */
-export const LOOKS = ["button"] as const;
+export const LOOKS = [
+  "avatar",
+  "button",
+  "masthead",
+  "query-box",
+  "select",
+] as const;
 export type LookName = (typeof LOOKS)[number];
 
 /**
@@ -48,6 +69,15 @@ export type LookName = (typeof LOOKS)[number];
  */
 export const LOOK_OF: { readonly [P in PartName]?: LookName } = {
   "button-group": "button",
+  "avatar-image": "avatar",
+  "avatar-fallback": "avatar",
+  "avatar-fallback-glyph": "avatar",
+  "avatar-badge": "avatar",
+  "avatar-group": "avatar",
+  "avatar-group-count": "avatar",
+  "query-value-leading": "query-box",
+  "select-trigger": "select",
+  "select-button": "select",
 };
 
 /** Names under these prefixes belong to a sibling package's plain CSS: never renamed, never rejected. */

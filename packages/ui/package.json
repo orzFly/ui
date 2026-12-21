@@ -67,6 +67,30 @@
       "types": "./dist/names/readable.d.ts",
       "default": "./dist/names/readable.js"
     },
+    "#look/avatar.css": {
+      "orz-unstyled-avatar": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/avatar.css",
+      "default": "./dist/css/avatar.css"
+    },
+    "#base/avatar.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/avatar.base.css",
+      "default": "./dist/css/avatar.base.css"
+    },
     "#look/button.css": {
       "orz-unstyled-button": {
         "@orz/source": "./src/look/off.ts",
@@ -90,6 +114,78 @@
       },
       "@orz/source": "./src/css/button.base.css",
       "default": "./dist/css/button.base.css"
+    },
+    "#look/masthead.css": {
+      "orz-unstyled-masthead": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/masthead.css",
+      "default": "./dist/css/masthead.css"
+    },
+    "#base/masthead.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/masthead.base.css",
+      "default": "./dist/css/masthead.base.css"
+    },
+    "#look/query-box.css": {
+      "orz-unstyled-query-box": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/query-box.css",
+      "default": "./dist/css/query-box.css"
+    },
+    "#base/query-box.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/query-box.base.css",
+      "default": "./dist/css/query-box.base.css"
+    },
+    "#look/select.css": {
+      "orz-unstyled-select": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/select.css",
+      "default": "./dist/css/select.css"
+    },
+    "#base/select.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/select.base.css",
+      "default": "./dist/css/select.base.css"
     }
   },
   "bin": {

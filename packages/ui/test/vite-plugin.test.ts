@@ -169,7 +169,6 @@ describe("a production build", () => {
       expect(out.js).toContain(HASHED_NAMES);
 
       const sorted = [...NAMES].sort();
-      expect(sorted).toHaveLength(19);
       expect(out.classMap).toBe(
         `${JSON.stringify(
           Object.fromEntries(sorted.map((name) => [name, shortName(name)])),

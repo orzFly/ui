@@ -1,7 +1,10 @@
+import "#base/masthead.css";
+import "#look/masthead.css";
 import { Slot } from "radix-ui";
 import type * as React from "react";
 
 import { cn } from "../lib/utils.ts";
+import { cls } from "../names/index.ts";
 
 /**
  * The deep bar across the top of a window: the app's or the site's name, its sections, search,
@@ -25,6 +28,7 @@ function Masthead({
         // (theme.css, `on-masthead`). Its children take that colour rather
         // than the bar itself, which keeps the page's tokens for
         // `off-masthead` to restore.
+        cls("orz-masthead"),
         "bg-masthead text-masthead-foreground transition-colors duration-200 ease-out motion-reduce:transition-none masthead-band *:on-masthead",
         className,
       )}
