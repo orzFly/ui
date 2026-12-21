@@ -1,27 +1,43 @@
-// Reads the computed style of every button a Storybook story draws, at rest and in each state a
-// pointer or a key puts it in, and compares two such readings property by property, so a change
-// to how a button is styled that should draw nothing new can be shown to compute nothing new,
-// down to a state a screenshot never catches (a hover, a press, a focus ring).
+// Reads the computed style of the parts a Storybook story draws, at rest and in each state a
+// pointer or a key puts them in, and compares two such readings property by property, so a change
+// to how a part is styled that should draw nothing new can be shown to compute nothing new, down
+// to a state a screenshot never catches (a hover, a press, a focus ring).
 //
-//   node scripts/style-probe.ts <label> [--url <storybook>] --filter <text>… [--jobs <n>]
+//   node scripts/style-probe.ts <label> [--url <storybook>] [--jobs <n>]
+//        [--filter <text>]… [--stories <file>]
+//        [--module <m>]… [--slot <s>]… [--selector <css>]…
 //   node scripts/style-probe.ts --compare <a> <b>
 //
-// A reading opens each story whose id contains any --filter in a browser launched as a fine and
-// as a coarse pointer (visual-pointer.ts), light and dark, and writes
+// A reading opens each story whose id contains any --filter, or that a --stories file lists (one
+// id a line, as story-census.ts --select writes), in a browser launched as a fine and as a coarse
+// pointer (visual-pointer.ts), light and dark, and writes
 // .tmp/style-probe/<label>/<story>@<pointer>-<mode>.json. It builds nothing: --url names a
-// running Storybook (default http://localhost:6006). A comparison writes
-// .tmp/style-probe/compare-<a>-<b>/report.md, one row per difference, and exits 1 when there is
-// any.
+// running Storybook (default http://localhost:6006).
+//
+// It reads the elements --module (every data-slot a component module writes, story-lists.ts),
+// --slot and --selector pick, and each one's descendants down to the next element with a
+// data-slot, which is a part of its own, leaving out what is inside an svg. `--module button`
+// picks by the classes the button recipe hands out instead, and is what none of the three gives.
+// A state is forced on the picked element and its descendants are read in it, so a rule a parent's
+// state draws on a child (`group-hover:`, `[&_svg]:`) is read. Every property getComputedStyle
+// lists is read but those EXCLUDED names, and a ::before or ::after whose content draws something,
+// and an input's ::placeholder, under `::before <property>`. Rest keeps every value; each other
+// state only what differs from rest.
+//
+// A comparison writes .tmp/style-probe/compare-<a>-<b>/report.md, one row per difference, and
+// exits 1 when there is any.
 import {
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { type Cdp, findChromium, launchChromium } from "./chromium.ts";
+import { moduleSlots, readStoryList } from "./story-lists.ts";
 import type { Pointer } from "./visual-pointer.ts";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
@@ -40,8 +56,21 @@ type Variant = (typeof VARIANTS)[number];
 // recipe hands out mark it (`group/button` before UI-533, `orz-button` after), which reaches the
 // buttons a part renders under a slot of its own (`toolbar-button`, `split-button-action`) and
 // the links a caller styles with `buttonVariants`, as `[data-slot=button]` alone would not.
-const SELECTOR =
+const BUTTON =
   '[class~="group/button"], .orz-button, [data-slot=button], [data-slot=button-group]';
+
+/**
+ * Properties left out of a reading, by name, each with why: one whose value two readings of the
+ * same build do not agree on, which says nothing about a look. None yet.
+ */
+const EXCLUDED = new Map<string, string>([]);
+
+/** How picked elements are found and what their keys start with. */
+interface Picker {
+  selector: string;
+  /** `slot`: the element's data-slot, its tag without one; otherwise this text. */
+  label: "slot" | string;
+}
 
 const STATES = {
   rest: [],
@@ -51,97 +80,78 @@ const STATES = {
 } as const;
 type State = keyof typeof STATES;
 
-const PROPERTIES = [
-  "display",
-  "position",
-  "box-sizing",
-  "width",
-  "height",
-  "min-width",
-  "min-height",
-  ...["top", "right", "bottom", "left"].flatMap((side) => [
-    `margin-${side}`,
-    `padding-${side}`,
-    `border-${side}-width`,
-    `border-${side}-color`,
-    `border-${side}-style`,
-  ]),
-  "border-top-left-radius",
-  "border-top-right-radius",
-  "border-bottom-right-radius",
-  "border-bottom-left-radius",
-  "background-color",
-  "background-image",
-  "color",
-  "opacity",
-  "box-shadow",
-  "outline-color",
-  "outline-style",
-  "outline-width",
-  "outline-offset",
-  "translate",
-  "transform",
-  "font-size",
-  "font-weight",
-  "line-height",
-  "letter-spacing",
-  "text-decoration-line",
-  "gap",
-  "cursor",
-  "pointer-events",
-  "visibility",
-  "contain",
-  "vertical-align",
-  "transition-property",
-  "transition-duration",
-];
-const AFTER_PROPERTIES = [
-  "content",
-  "position",
-  "width",
-  "height",
-  "min-width",
-  "min-height",
-  "translate",
-];
-
-/** One button's reading: per state, each property, its ::after's under `::after <property>`. */
+/**
+ * One element's reading: rest has every property, its pseudo-elements' under
+ * `::before <property>`; each other state only those whose value differs from rest, `""` for one
+ * rest has and the state does not.
+ */
 type Reading = Record<State, Record<string, string>>;
 interface StoryReading {
   story: string;
   pointer: Pointer;
   mode: string;
-  /** Keyed by slot and accessible name, a repeated one by its place among its namesakes. */
-  buttons: Record<string, Reading>;
+  /** Keyed by slot (or selector) and accessible name, `#n` for a repeated one, then `> tag:nth-of-type(k)` for a descendant. */
+  elements: Record<string, Reading>;
 }
 
 interface Options {
   label: string;
   url: string;
   filters: string[];
+  stories: Set<string>;
+  pickers: Picker[];
   jobs: number;
 }
 
+const USAGE =
+  "usage: style-probe.ts <label> [--url u] [--jobs n] (--filter t | --stories file)… [--module m]… [--slot s]… [--selector css]… | --compare <a> <b>";
+
 function parseArgs(argv: string[]): { compare: [string, string] } | Options {
   const filters: string[] = [];
+  const stories = new Set<string>();
+  const modules: string[] = [];
+  const slots = new Set<string>();
+  const selectors: string[] = [];
   const flags = new Map<string, string>();
   const rest: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--compare") return { compare: [argv[i + 1], argv[i + 2]] };
+    if (arg.startsWith("--") && argv[i + 1] === undefined)
+      throw new Error(USAGE);
     if (arg === "--filter") filters.push(argv[++i]);
+    else if (arg === "--stories")
+      for (const id of readStoryList(argv[++i])) stories.add(id);
+    else if (arg === "--module") modules.push(argv[++i]);
+    else if (arg === "--slot") slots.add(argv[++i]);
+    else if (arg === "--selector") selectors.push(argv[++i]);
     else if (arg.startsWith("--")) flags.set(arg.slice(2), argv[++i]);
     else rest.push(arg);
   }
-  if (rest.length !== 1 || filters.length === 0) {
-    throw new Error(
-      "usage: style-probe.ts <label> [--url u] --filter t… [--jobs n] | --compare <a> <b>",
-    );
+  if (rest.length !== 1 || (filters.length === 0 && stories.size === 0))
+    throw new Error(USAGE);
+  const pickers: Picker[] = [];
+  if (
+    modules.includes("button") ||
+    (modules.length === 0 && slots.size === 0 && selectors.length === 0)
+  ) {
+    pickers.push({ selector: BUTTON, label: "slot" });
   }
+  for (const module of modules)
+    if (module !== "button")
+      for (const slot of moduleSlots(module)) slots.add(slot);
+  for (const slot of [...slots].sort())
+    pickers.push({
+      selector: `[data-slot=${JSON.stringify(slot)}]`,
+      label: "slot",
+    });
+  for (const selector of selectors) pickers.push({ selector, label: selector });
   return {
     label: rest[0],
     url: (flags.get("url") ?? "http://localhost:6006").replace(/\/$/, ""),
     filters,
+    stories,
+    pickers,
     jobs: Number(flags.get("jobs") ?? 3),
   };
 }
@@ -216,8 +226,14 @@ const SETTLE = `(() => {
   return true;
 })()`;
 
-const KEYS = `(() => {
-  const seen = new Map();
+/**
+ * An expression that marks the picked elements and their descendants and gives each its key, in
+ * document order: the picker's label (the data-slot) and the element's accessible name, `#n` for
+ * a repeated one, then for a descendant its path below, `> span:nth-of-type(1)`.
+ */
+const mark = (pickers: Picker[]) => `(() => {
+  const pickers = ${JSON.stringify(pickers)};
+  const all = pickers.map((p) => p.selector).join(", ");
   const nameOf = (el) => {
     const label = el.getAttribute("aria-label");
     if (label) return label;
@@ -227,23 +243,58 @@ const KEYS = `(() => {
       if (text.trim()) return text.trim().replace(/\\s+/g, " ");
     }
     const text = (el.textContent ?? "").trim().replace(/\\s+/g, " ");
-    return text || el.getAttribute("title") || "";
+    return (text || el.getAttribute("title") || "").slice(0, 80);
   };
-  return [...document.querySelectorAll(${JSON.stringify(SELECTOR)})].map((el) => {
-    const key = (el.getAttribute("data-slot") ?? el.localName) + " " + JSON.stringify(nameOf(el));
+  const seen = new Map();
+  const picked = [...document.querySelectorAll(all)];
+  window.__probe = picked.map((el) => {
+    const picker = pickers.find((p) => el.matches(p.selector));
+    const label = picker.label === "slot" ? (el.getAttribute("data-slot") ?? el.localName) : picker.label;
+    let key = label + " " + JSON.stringify(nameOf(el));
     const n = (seen.get(key) ?? 0) + 1;
     seen.set(key, n);
-    return n === 1 ? key : key + " #" + n;
+    if (n > 1) key += " #" + n;
+    const elements = [[key, el]];
+    const walk = (parent, path) => {
+      const counts = new Map();
+      for (const child of parent.children) {
+        const k = (counts.get(child.localName) ?? 0) + 1;
+        counts.set(child.localName, k);
+        if (child.hasAttribute("data-slot")) continue;
+        const at = path + " > " + child.localName + ":nth-of-type(" + k + ")";
+        elements.push([at, child]);
+        if (child.namespaceURI !== "http://www.w3.org/2000/svg") walk(child, at);
+      }
+    };
+    if (el.namespaceURI !== "http://www.w3.org/2000/svg") walk(el, key);
+    return elements;
   });
+  return picked.length;
 })()`;
 
+/** An expression reading every element `mark` found under picked element `index`. */
 const read = (index: number) => `(() => {
-  const el = document.querySelectorAll(${JSON.stringify(SELECTOR)})[${index}];
-  const own = getComputedStyle(el);
-  const after = getComputedStyle(el, "::after");
+  const excluded = new Set(${JSON.stringify([...EXCLUDED.keys()])});
+  const take = (style, prefix, out) => {
+    for (let i = 0; i < style.length; i++) {
+      const p = style[i];
+      if (p.startsWith("--") || excluded.has(p)) continue;
+      out[prefix + p] = style.getPropertyValue(p);
+    }
+  };
   const out = {};
-  for (const p of ${JSON.stringify(PROPERTIES)}) out[p] = own.getPropertyValue(p);
-  for (const p of ${JSON.stringify(AFTER_PROPERTIES)}) out["::after " + p] = after.getPropertyValue(p);
+  for (const [key, el] of window.__probe[${index}]) {
+    const own = {};
+    take(getComputedStyle(el), "", own);
+    for (const pseudo of ["::before", "::after"]) {
+      const style = getComputedStyle(el, pseudo);
+      const content = style.getPropertyValue("content");
+      if (content !== "none" && content !== "normal") take(style, pseudo + " ", own);
+    }
+    if (el.localName === "input" || el.localName === "textarea")
+      take(getComputedStyle(el, "::placeholder"), "::placeholder ", own);
+    out[key] = own;
+  }
   return out;
 })()`;
 
@@ -257,7 +308,7 @@ async function waitFor(tab: Tab, expression: string, timeout: string) {
 
 async function probeStory(
   tab: Tab,
-  base: string,
+  options: Options,
   story: string,
   variant: Variant,
 ): Promise<StoryReading> {
@@ -266,7 +317,7 @@ async function probeStory(
     `pointer:${variant.pointer}`,
   ];
   await tab.send("Page.navigate", {
-    url: `${base}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals.join(";")}`,
+    url: `${options.url}/iframe.html?id=${encodeURIComponent(story)}&viewMode=story&globals=${globals.join(";")}`,
   });
   await waitFor(tab, READY, `${story}: not rendered after 30s`);
   await tab.evaluate("document.fonts.ready.then(() => true)");
@@ -281,17 +332,20 @@ async function probeStory(
   );
   const { nodeIds } = await tab.send<{ nodeIds: number[] }>(
     "DOM.querySelectorAll",
-    { nodeId: root.nodeId, selector: SELECTOR },
+    {
+      nodeId: root.nodeId,
+      selector: options.pickers.map((p) => p.selector).join(", "),
+    },
   );
-  const keys = await tab.evaluate<string[]>(KEYS);
-  if (keys.length !== nodeIds.length) {
+  const count = await tab.evaluate<number>(mark(options.pickers));
+  if (count !== nodeIds.length) {
     throw new Error(
-      `${story}: ${nodeIds.length} nodes but ${keys.length} keys; the page changed while read`,
+      `${story}: ${nodeIds.length} nodes but ${count} picked; the page changed while read`,
     );
   }
-  const buttons: Record<string, Reading> = {};
+  const elements: Record<string, Reading> = {};
   for (const [index, nodeId] of nodeIds.entries()) {
-    const reading = {} as Reading;
+    const states = {} as Record<State, Record<string, Record<string, string>>>;
     for (const [state, forced] of Object.entries(STATES) as [
       State,
       readonly string[],
@@ -301,17 +355,34 @@ async function probeStory(
         forcedPseudoClasses: [...forced],
       });
       await tab.evaluate(SETTLE);
-      reading[state] = await tab.evaluate(read(index));
+      states[state] = await tab.evaluate(read(index));
       await tab.send("CSS.forcePseudoState", {
         nodeId,
         forcedPseudoClasses: [],
       });
     }
-    buttons[keys[index]] = reading;
+    for (const key of Object.keys(states.rest)) {
+      const rest = states.rest[key];
+      const reading = { rest } as Reading;
+      for (const state of Object.keys(STATES) as State[]) {
+        if (state === "rest") continue;
+        const values = states[state][key] ?? {};
+        const diff: Record<string, string> = {};
+        for (const prop of new Set([
+          ...Object.keys(rest),
+          ...Object.keys(values),
+        ])) {
+          const value = values[prop] ?? "";
+          if (value !== (rest[prop] ?? "")) diff[prop] = value;
+        }
+        reading[state] = diff;
+      }
+      elements[key] = reading;
+    }
   }
   await tab.send("CSS.disable");
   await tab.send("DOM.disable");
-  return { story, pointer: variant.pointer, mode: variant.mode, buttons };
+  return { story, pointer: variant.pointer, mode: variant.mode, elements };
 }
 
 const fileOf = (story: string, variant: Variant) =>
@@ -325,10 +396,12 @@ async function runProbe(options: Options) {
     .filter(
       (entry) =>
         entry.type === "story" &&
-        options.filters.some((filter) => entry.id.includes(filter)),
+        (options.stories.has(entry.id) ||
+          options.filters.some((filter) => entry.id.includes(filter))),
     )
     .map((entry) => entry.id)
     .sort();
+  const started = Date.now();
   const dir = join(OUT, options.label);
   rmSync(dir, { recursive: true, force: true });
   mkdirSync(dir, { recursive: true });
@@ -346,11 +419,8 @@ async function runProbe(options: Options) {
   // `hover:` asks the media query whether the pointer can hover, which only a browser's launch
   // sets: each pointer's readings run in a browser launched as it.
   for (const pointer of ["fine", "coarse"] as const) {
-    const browser = await launchChromium({
-      path,
-      pointer,
-      profileDir: join(OUT, `.profile-${process.pid}-${pointer}`),
-    });
+    const profileDir = join(OUT, `.profile-${process.pid}-${pointer}`);
+    const browser = await launchChromium({ path, pointer, profileDir });
     try {
       const queue = stories.flatMap((story) =>
         VARIANTS.filter((variant) => variant.pointer === pointer).map(
@@ -366,7 +436,7 @@ async function runProbe(options: Options) {
             try {
               const reading = await probeStory(
                 tab,
-                options.url,
+                options,
                 job.story,
                 job.variant,
               );
@@ -391,9 +461,16 @@ async function runProbe(options: Options) {
       await Promise.all(Array.from({ length: options.jobs }, worker));
     } finally {
       await browser.close();
+      rmSync(profileDir, { recursive: true, force: true });
     }
   }
-  console.log(`${done} read, ${failures.length} failed`);
+  const bytes = readdirSync(dir).reduce(
+    (sum, file) => sum + statSync(join(dir, file)).size,
+    0,
+  );
+  console.log(
+    `${done} read, ${failures.length} failed, in ${((Date.now() - started) / 1000).toFixed(0)}s, ${(bytes / 1e6).toFixed(1)} MB`,
+  );
   if (failures.length > 0) {
     console.error(failures.join("\n"));
     process.exitCode = 1;
@@ -401,6 +478,17 @@ async function runProbe(options: Options) {
 }
 
 const cell = (value: string) => `\`${value.replaceAll("|", "\\|")}\``;
+
+/** A state's values as read: rest's, with the state's differences over them. */
+function stateOf(reading: Reading, state: State): Record<string, string> {
+  if (state === "rest") return reading.rest;
+  const values = { ...reading.rest };
+  for (const [prop, value] of Object.entries(reading[state] ?? {})) {
+    if (value === "") delete values[prop];
+    else values[prop] = value;
+  }
+  return values;
+}
 
 function runCompare(a: string, b: string) {
   const dirA = join(OUT, a);
@@ -411,7 +499,7 @@ function runCompare(a: string, b: string) {
   const filesA = new Set(readdirSync(dirA).filter((f) => f.endsWith(".json")));
   const filesB = new Set(readdirSync(dirB).filter((f) => f.endsWith(".json")));
   const rows: string[] = [];
-  let buttons = 0;
+  let elements = 0;
   for (const file of [...new Set([...filesA, ...filesB])].sort()) {
     const [story, combo] = file.replace(/\.json$/, "").split("@");
     if (!filesA.has(file) || !filesB.has(file)) {
@@ -428,14 +516,14 @@ function runCompare(a: string, b: string) {
     ) as StoryReading;
     const keys = [
       ...new Set([
-        ...Object.keys(readA.buttons),
-        ...Object.keys(readB.buttons),
+        ...Object.keys(readA.elements),
+        ...Object.keys(readB.elements),
       ]),
     ];
     for (const key of keys.sort()) {
-      buttons++;
-      const before = readA.buttons[key];
-      const after = readB.buttons[key];
+      elements++;
+      const before = readA.elements[key];
+      const after = readB.elements[key];
       if (!before || !after) {
         rows.push(
           `| ${story} | ${combo} | ${cell(key)} | | | only in ${before ? a : b} | |`,
@@ -443,16 +531,13 @@ function runCompare(a: string, b: string) {
         continue;
       }
       for (const state of Object.keys(STATES) as State[]) {
-        const props = new Set([
-          ...Object.keys(before[state] ?? {}),
-          ...Object.keys(after[state] ?? {}),
-        ]);
-        for (const prop of props) {
-          const x = before[state]?.[prop] ?? "";
-          const y = after[state]?.[prop] ?? "";
-          if (x !== y) {
+        const x = stateOf(before, state);
+        const y = stateOf(after, state);
+        for (const prop of new Set([...Object.keys(x), ...Object.keys(y)])) {
+          if (EXCLUDED.has(prop.replace(/^::[\w-]+ /, ""))) continue;
+          if ((x[prop] ?? "") !== (y[prop] ?? "")) {
             rows.push(
-              `| ${story} | ${combo} | ${cell(key)} | ${state} | ${prop} | ${cell(x)} | ${cell(y)} |`,
+              `| ${story} | ${combo} | ${cell(key)} | ${state} | ${prop} | ${cell(x[prop] ?? "")} | ${cell(y[prop] ?? "")} |`,
             );
           }
         }
@@ -463,11 +548,11 @@ function runCompare(a: string, b: string) {
   const report = [
     `# ${a} → ${b}`,
     "",
-    `${total} readings, ${buttons} buttons, ${rows.length} differences.`,
+    `${total} readings, ${elements} elements, ${rows.length} differences.`,
     ...(rows.length > 0
       ? [
           "",
-          "| Story | Pointer-mode | Button | State | Property | Before | After |",
+          "| Story | Pointer-mode | Element | State | Property | Before | After |",
           "|---|---|---|---|---|---|---|",
           ...rows,
         ]

@@ -1,6 +1,6 @@
 // What the site's pages restate from the code, worked out from it at build time and handed to
 // the pages as virtual modules (plugins.ts), so no page writes it by hand.
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadCsf } from "storybook/internal/csf-tools";
@@ -203,6 +203,17 @@ const INTERNAL = {
 
 export type InternalClasses = Record<keyof typeof INTERNAL, string>;
 
+/**
+ * Where an `INTERNAL` part's classes are read: a component file and a needle in it, as above;
+ * `["css", look, classes]`, the classes that draw an element carrying those of a part that has
+ * joined the contract (`partClasses`); or `["utility", name]`, a look shared by several parts
+ * (`utilityClasses`).
+ */
+type InternalSource =
+  | readonly [file: string, needle: string]
+  | readonly ["css", look: string, classes: readonly string[]]
+  | readonly ["utility", name: string];
+
 /** A string literal of several words: a class list, not an id or a prop value. */
 const CLASS_LIST = /"([^"\n]* [^"\n]*)"/;
 
@@ -236,8 +247,16 @@ export function classOf(file: string, needle: string): string {
 
 export function internalClasses(): InternalClasses {
   const out: Partial<InternalClasses> = {};
-  for (const [key, [file, needle]] of Object.entries(INTERNAL)) {
-    out[key as keyof InternalClasses] = classOf(file, needle);
+  for (const [key, source] of Object.entries(INTERNAL) as [
+    keyof InternalClasses,
+    InternalSource,
+  ][]) {
+    out[key] =
+      source[0] === "css"
+        ? partClasses(source[1], source[2] as readonly string[])
+        : source[0] === "utility"
+          ? utilityClasses(source[1])
+          : classOf(source[0], source[1] as string);
   }
   return out as InternalClasses;
 }
@@ -296,96 +315,175 @@ function blocksOf(css: string): Block[] {
   return level().children;
 }
 
-const BUTTON_CSS = join(UI, "../css");
-const SIZE = /orz-button--size-([\w-]+)/g;
-const VARIANT = /orz-button--variant-([\w-]+)/g;
+const LOOK_CSS = join(UI, "../css");
 
-/**
- * The sizes a Button rule applies to: every one for `.orz-button` alone, else those its
- * selector names; none for one in a group, or one that names looks and leaves out `default`.
- */
-function sizesOf(selector: string, sizes: readonly string[]): string[] {
-  if (selector.includes("orz-button-group")) return [];
-  const variants = [...selector.matchAll(VARIANT)].map((m) => m[1]);
-  if (variants.length > 0 && !variants.includes("default")) return [];
-  const named = [...selector.matchAll(SIZE)].map((m) => m[1] ?? "");
-  return named.length > 0 ? named : [...sizes];
+/** A selector's top-level parts split at `separator`, outside parentheses and brackets. */
+function splitTop(text: string, separator: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (c === separator && depth === 0) {
+      parts.push(text.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(text.slice(start));
+  return parts.map((part) => part.trim()).filter((part) => part !== "");
 }
 
-/** A length declaration of button.base.css as the utility that writes it: `h-control-lg`. */
-function lengthUtility(value: string): string {
+/**
+ * Whether one selector, made only of part and modifier classes and `:where()` or `:is()` lists
+ * of them, matches an element that carries exactly `classes`. Null for a selector of any other
+ * shape (a pseudo-class, an attribute, a combinator), which no class list alone decides.
+ */
+function matchesClasses(
+  selector: string,
+  classes: ReadonlySet<string>,
+): boolean | null {
+  let rest = selector.trim();
+  let all = true;
+  while (rest !== "") {
+    const one = /^\.([\w-]+)/.exec(rest);
+    if (one) {
+      if (!classes.has(one[1] ?? "")) all = false;
+      rest = rest.slice(one[0].length);
+      continue;
+    }
+    const list = /^:(?:where|is)\(/.exec(rest);
+    if (!list) return null;
+    let end = list[0].length;
+    for (let depth = 1; depth > 0 && end < rest.length; end++) {
+      if (rest[end] === "(") depth++;
+      else if (rest[end] === ")") depth--;
+    }
+    const names = splitTop(rest.slice(list[0].length, end - 1), ",");
+    if (!names.every((name) => /^\.[\w-]+$/.test(name))) return null;
+    if (!names.some((name) => classes.has(name.slice(1)))) all = false;
+    rest = rest.slice(end).trim();
+  }
+  return all;
+}
+
+/** Whether any selector of a list matches as `matchesClasses` reads it; false for another shape. */
+const listMatches = (prelude: string, classes: ReadonlySet<string>) =>
+  splitTop(prelude, ",").some((one) => matchesClasses(one, classes) === true);
+
+/** A length declaration of a base file as the utility that writes it: `h-control-lg`. */
+function lengthUtility(look: string, value: string): string {
   // The token read, its fallback (theme.css's value or its definition) aside.
   const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
   if (token) return token;
   throw new Error(
-    `packages/ui/src/css/button.base.css: a length of no known shape, ${value}`,
+    `packages/ui/src/css/${look}.base.css: a length of no known shape, ${value}`,
   );
 }
 
 /**
- * The classes that draw a default `Button` at each size, for the readers in sizes.ts, which read
- * Tailwind classes: the `@apply` lists of css/button.css's rules for the button, its `default`
- * look and the size, then css/button.base.css's declarations as the utility each one is
+ * The Tailwind classes that draw an element carrying exactly `classes`, read from the look's CSS,
+ * for the readers in sizes.ts, which read Tailwind classes. Of the rules in `css/<look>.css` and
+ * `css/<look>.base.css` whose selector is only part and modifier classes, and which match such an
+ * element: the look's `@apply` lists, then the base's declarations as the utility each one is
  * (`height: var(--spacing-control-lg, …)` is `h-control-lg`, the touch ones under `touch:`).
+ */
+export function partClasses(look: string, classes: readonly string[]): string {
+  const carried = new Set(classes);
+  const out: string[] = [];
+  const css = readFileSync(join(LOOK_CSS, `${look}.css`), "utf8").replace(
+    /\/\*[\s\S]*?\*\//g,
+    "",
+  );
+  for (const [, selector = "", list = ""] of css.matchAll(
+    /^\s*([^{}@/][^{}]*?)\s*\{\s*@apply ([^;]+);/gm,
+  )) {
+    if (listMatches(selector.replace(/\s+/g, " "), carried)) out.push(list);
+  }
+  const base = blocksOf(
+    readFileSync(join(LOOK_CSS, `${look}.base.css`), "utf8"),
+  );
+  const visit = (blocks: Block[], matched: boolean, touch: boolean) => {
+    for (const block of blocks) {
+      if (block.prelude.startsWith("@layer")) {
+        visit(block.children, matched, touch);
+        continue;
+      }
+      // What a pseudo-element draws is not the element's.
+      if (/^&::?[\w-]+$/.test(block.prelude)) continue;
+      let inTouch = touch;
+      let here = matched;
+      if (block.prelude === "@variant touch") inTouch = true;
+      else if (block.prelude.startsWith("@"))
+        throw new Error(
+          `packages/ui/src/css/${look}.base.css: an at-rule partClasses cannot read, ${block.prelude}`,
+        );
+      else here = listMatches(block.prelude, carried);
+      if (here) {
+        const props = new Map(block.declarations);
+        const found: string[] = [];
+        const height = props.get("height");
+        const width = props.get("width");
+        if (height !== undefined) {
+          const token = lengthUtility(look, height);
+          found.push(width === undefined ? `h-${token}` : `size-${token}`);
+        }
+        const least = props.get("min-width");
+        if (least !== undefined)
+          found.push(`min-w-${lengthUtility(look, least)}`);
+        if (props.get("contain") === "layout") found.push("hit-area");
+        out.push(...found.map((c) => (inTouch ? `touch:${c}` : c)));
+      }
+      visit(block.children, here, inTouch);
+    }
+  };
+  visit(base, false, false);
+  return out.join(" ");
+}
+
+/** The `@apply` list of `@utility <name>` in `packages/ui/src/css/shared/*.css`. */
+export function utilityClasses(name: string): string {
+  const dir = join(LOOK_CSS, "shared");
+  const found = (existsSync(dir) ? readdirSync(dir) : [])
+    .filter((file) => file.endsWith(".css"))
+    .flatMap((file) => {
+      const css = readFileSync(join(dir, file), "utf8");
+      const at = new RegExp(`@utility ${name}\\s*\\{\\s*@apply ([^;]+);`).exec(
+        css,
+      );
+      return at ? [at[1] ?? ""] : [];
+    });
+  if (found.length !== 1)
+    throw new Error(
+      `packages/ui/src/css/shared: expected one @utility ${name} with an @apply, found ${found.length}`,
+    );
+  return found[0] ?? "";
+}
+
+/**
+ * The classes that draw a default `Button` at each size: `partClasses` for the button's class,
+ * its `default` look and the size, each size its base file names.
  */
 export function buttonClasses(): Record<string, string> {
   const sizes = [
     ...new Set(
       [
-        ...readFileSync(join(BUTTON_CSS, "button.base.css"), "utf8").matchAll(
-          SIZE,
+        ...readFileSync(join(LOOK_CSS, "button.base.css"), "utf8").matchAll(
+          /orz-button--size-([\w-]+)/g,
         ),
       ].map((m) => m[1] ?? ""),
     ),
   ];
-  const out: Record<string, string[]> = Object.fromEntries(
-    sizes.map((s) => [s, []]),
-  );
-  const look = readFileSync(join(BUTTON_CSS, "button.css"), "utf8").replace(
-    /\/\*[\s\S]*?\*\//g,
-    "",
-  );
-  for (const [, selector = "", list = ""] of look.matchAll(
-    /^\s*([^{}@/][^{}]*?)\s*\{\s*@apply ([^;]+);/gm,
-  )) {
-    // The button's own rule, its `default` look's and a size's: not another look's, an intent's,
-    // or one drawn in a group.
-    if (!/^\.orz-button(--variant-default|--size-[\w-]+)?$/.test(selector))
-      continue;
-    for (const size of sizesOf(selector, sizes)) out[size]?.push(list);
-  }
-  const base = blocksOf(
-    readFileSync(join(BUTTON_CSS, "button.base.css"), "utf8"),
-  );
-  const visit = (blocks: Block[], selector: string, touch: boolean) => {
-    for (const block of blocks) {
-      if (block.prelude.startsWith("@layer")) {
-        visit(block.children, selector, touch);
-        continue;
-      }
-      if (block.prelude === "&::after") continue;
-      const inTouch = touch || block.prelude === "@variant touch";
-      const at = block.prelude.startsWith("@") ? selector : block.prelude;
-      const props = new Map(block.declarations);
-      const classes: string[] = [];
-      const height = props.get("height");
-      const width = props.get("width");
-      if (height !== undefined) {
-        const token = lengthUtility(height);
-        classes.push(width === undefined ? `h-${token}` : `size-${token}`);
-      }
-      const least = props.get("min-width");
-      if (least !== undefined) classes.push(`min-w-${lengthUtility(least)}`);
-      if (props.get("contain") === "layout") classes.push("hit-area");
-      for (const size of sizesOf(at, sizes)) {
-        out[size]?.push(...classes.map((c) => (inTouch ? `touch:${c}` : c)));
-      }
-      visit(block.children, at, inTouch);
-    }
-  };
-  visit(base, "", false);
   return Object.fromEntries(
-    Object.entries(out).map(([size, list]) => [size, list.join(" ")]),
+    sizes.map((size) => [
+      size,
+      partClasses("button", [
+        "orz-button",
+        "orz-button--variant-default",
+        `orz-button--size-${size}`,
+      ]),
+    ]),
   );
 }
 

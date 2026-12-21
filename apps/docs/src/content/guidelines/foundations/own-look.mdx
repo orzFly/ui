@@ -25,8 +25,10 @@ is given. A value's class names its dimension too, as variant and size both have
 `default`.
 
 `@orz/ui/contract.json` lists the parts, the values of each dimension and every class's name
-and short name, with the tokens a skin may read. A `SplitButton`'s root is `orz-button-group`,
-and how a button sits in it is the button's look, turned off with it.
+and short name, with the tokens a skin may read, and the look that draws each part. A
+component's look draws every part it renders and is named after the component's module:
+`dialog` draws a dialog's overlay, content and title alike. A `SplitButton`'s root is
+`orz-button-group`, and how a button sits in it is the button's look, turned off with it.
 
 A state is the element's own: its pseudo-classes, and the ARIA attributes the component sets,
 `aria-expanded` on a button whose menu is open or `aria-pressed` on one that stays on.
@@ -34,15 +36,17 @@ A state is the element's own: its pseudo-classes, and the ARIA attributes the co
 ## Turning a look off
 
 ```ts
-orz({ unstyled: ["button"] }); // one part's look
-orz({ unstyled: true }); // every part's
+orz({ unstyled: ["button"] }); // one component's look
+orz({ unstyled: true }); // every component's
 ```
 
-The plugin resolves the component's import of its look to an empty module, in the dev server and
-the build alike, so the stylesheet never reaches your bundle. Another bundler does the same with
-the condition `orz-unstyled-<part>`, or `orz-unstyled` for every part. A page that loads the
-stylesheets itself, rather than through the components' imports, takes the files it keeps from
-`@orz/ui/css/`: `all.css` holds every part's base and look.
+A look is turned off by its component's module name, `button` or `dialog`, never by a part's,
+as one stylesheet draws all of a component's parts. The plugin resolves the component's import of
+its look to an empty module, in the dev server and the build alike, so the stylesheet never
+reaches your bundle. Another bundler does the same with the condition `orz-unstyled-<look>`, or
+`orz-unstyled` for every look. A page that loads the stylesheets itself, rather than through the
+components' imports, takes the files it keeps from `@orz/ui/css/`: `all.css` holds every look's
+base and look.
 
 What stays is the part's base, which is how it is reached rather than how it looks: its height
 at each size, an icon size's square, and on a coarse pointer a field's height for any variant

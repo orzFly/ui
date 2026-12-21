@@ -19,7 +19,7 @@ import {
   resolveConfig,
 } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
-import { NAMES, type PartName } from "../src/contract.ts";
+import { LOOKS, type LookName, NAMES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
 import { layerStatement, type OrzOptions, orz } from "../src/vite/index.ts";
 
@@ -383,18 +383,21 @@ describe("names a stylesheet may not use", () => {
     ).toBe(css);
   });
 
-  it("refuses an unstyled part the contract does not have, as the config resolves", async () => {
+  it.each([
+    ["a misspelt look", "buton"],
+    ["a part, which a look of another name draws", "button-group"],
+  ])("refuses %s in unstyled, as the config resolves", async (_, look) => {
     await expect(
       resolveConfig(
         {
           configFile: false,
           logLevel: "silent",
-          plugins: [orz({ unstyled: ["buton"] as unknown as PartName[] })],
+          plugins: [orz({ unstyled: [look] as unknown as LookName[] })],
         },
         "build",
       ),
     ).rejects.toThrow(
-      'orz: unknown part "buton" in unstyled (parts: button, button-group)',
+      `orz: unknown look "${look}" in unstyled (looks: ${[...LOOKS].sort().join(", ")})`,
     );
   });
 });

@@ -1,0 +1,8 @@
+/* A look whose base declares no token of its own. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+
+@layer orz.base {
+  .orz-stray {
+    position: relative;
+  }
+}

@@ -34,6 +34,7 @@ const processIo: Io = {
   err: (text) => process.stderr.write(text),
 };
 
+// A look's own token (contract.json's `looks.<look>.tokens`) counts as a contract token.
 const varProblem = (name: string) =>
   `var(${name}) has no fallback and is neither a contract token nor declared in these files`;
 
@@ -45,20 +46,44 @@ interface Contract {
 const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((each) => typeof each === "string");
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+/** The tokens each look declares as its own, which a skin may read as it reads theme.css's. */
+function lookTokens(looks: unknown): string[] | null {
+  if (looks === undefined) return [];
+  if (!isRecord(looks)) return null;
+  const found: string[] = [];
+  for (const look of Object.values(looks)) {
+    if (!isRecord(look)) return null;
+    if (look.tokens === undefined) continue;
+    if (!isRecord(look.tokens)) return null;
+    found.push(...Object.keys(look.tokens));
+  }
+  return found;
+}
+
 function readContract(file: string): Contract | string {
-  let data: { names?: unknown; tokens?: unknown; reserved?: unknown };
+  let data: {
+    names?: unknown;
+    tokens?: unknown;
+    reserved?: unknown;
+    looks?: unknown;
+  };
   try {
     data = JSON.parse(readFileSync(file, "utf8"));
   } catch (error) {
     return `orzui: cannot read the contract ${file}: ${(error as Error).message}`;
   }
   const { names, tokens, reserved } = data;
+  const own = lookTokens(data.looks);
   if (
     names === null ||
     typeof names !== "object" ||
     !Object.values(names).every((short) => typeof short === "string") ||
     !isStrings(tokens) ||
-    !isStrings(reserved)
+    !isStrings(reserved) ||
+    own === null
   ) {
     return `orzui: ${file} is not an @orz/ui contract.json`;
   }
@@ -67,7 +92,7 @@ function readContract(file: string): Contract | string {
       Object.entries(names as Record<string, string>),
       reserved,
     ),
-    tokens: new Set(tokens),
+    tokens: new Set([...tokens, ...own]),
   };
 }
 

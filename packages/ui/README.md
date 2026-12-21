@@ -100,8 +100,8 @@ export default defineConfig({ plugins: [orz(), tailwindcss()] });
 ```
 
 `orz()` writes the page's layer order first in `<head>` (`layers` sets another, `false` none),
-turns a part's look off (`unstyled: ["button"]`, or `true` for every part) by resolving the
-component's import of it to an empty module, and in `vite build` gives every class a short name,
+turns a component's look off by its module name (`unstyled: ["button"]`, or `true` for every
+look) by resolving the component's import of it to an empty module, and in `vite build` gives every class a short name,
 the same in the components and in the app's CSS, writing the map to `.vite/orz-class-map.json`
 in the build (`hash: false` keeps the readable names). It renames nothing in JavaScript, so a
 script takes a name from `@orz/ui/names`. It fails on a stylesheet that names an `orz-` class the
@@ -112,9 +112,9 @@ library's own layers in their order.
 
 `orzui skin lint [--contract <path>] <file.css>…`, the package's command, checks a skin the same
 way and also each `var()` it reads without a fallback, against `contract.json`; it exits non-zero
-on a problem. `@orz/ui/css/<name>` are the compiled files: each part's `<part>.css` and
-`<part>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
-every part's base and look for a page that loads them itself.
+on a problem. `@orz/ui/css/<name>` are the compiled files: each component's look, `<look>.css`, and
+`<look>.base.css`, `properties.css` with the `@property` rules they read, and `all.css` with
+every look and its base for a page that loads them itself.
 
 ## Theme
 

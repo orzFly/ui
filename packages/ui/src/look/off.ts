@@ -1,3 +1,3 @@
-// What `#look/<part>.css` and `#base/<part>.css` resolve to where the part's CSS is not to load: a look
-// turned off (`orz-unstyled`, `orz-unstyled-<part>`), or Node, which cannot load CSS.
+// What `#look/<look>.css` and `#base/<look>.css` resolve to where a look's CSS is not to load: a
+// look turned off (`orz-unstyled`, `orz-unstyled-<look>`), or Node, which cannot load CSS.
 export {};

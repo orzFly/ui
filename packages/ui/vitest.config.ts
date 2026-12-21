@@ -1,4 +1,4 @@
-import { defaultClientConditions } from "vite";
+import { defaultClientConditions, defaultServerConditions } from "vite";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
@@ -6,6 +6,11 @@ export default defineConfig({
     // Tests run on @orz/query's source, so a fresh clone needs no build first.
     conditions: ["@orz/source", ...defaultClientConditions],
   },
+  // The server-render tests run in the `node` environment, which resolves through Vite's `ssr`
+  // environment: it takes its conditions from here and never reads the ones above. Without
+  // `@orz/source` there, a component's `#look/…` import resolves to dist/, which a fresh clone
+  // has not built.
+  ssr: { resolve: { conditions: ["@orz/source", ...defaultServerConditions] } },
   test: {
     // Its own module cache: the default one is shared at the workspace root, and
     // when the lockfile changes every parallel `pnpm -r test` run clears it at

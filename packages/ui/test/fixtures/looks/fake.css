@@ -1,0 +1,8 @@
+/* Reads its base file's token without a fallback, which the build accepts. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+
+@layer orz.default {
+  .orz-fake {
+    padding: var(--x);
+  }
+}

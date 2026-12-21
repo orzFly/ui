@@ -1,0 +1,15 @@
+/* A look that declares a token of its own, as a look's base file does. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+
+@layer orz.tokens {
+  :root,
+  [data-orz-theme-root]:where([data-theme]) {
+    --x: 3px;
+  }
+}
+
+@layer orz.base {
+  .orz-fake {
+    height: calc(var(--x) * 4);
+  }
+}
