@@ -314,10 +314,9 @@ function sizesOf(selector: string, sizes: readonly string[]): string[] {
 
 /** A length declaration of button.base.css as the utility that writes it: `h-control-lg`. */
 function lengthUtility(value: string): string {
-  const token = /^var\(--spacing-([\w-]+),[^)]*\)$/.exec(value)?.[1];
+  // The token read, its fallback (theme.css's value or its definition) aside.
+  const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
   if (token) return token;
-  if (/^max\(var\(--spacing-control,[^)]*\),\s*2rem\)$/.test(value))
-    return "field-touch";
   throw new Error(
     `packages/ui/src/css/button.base.css: a length of no known shape, ${value}`,
   );
