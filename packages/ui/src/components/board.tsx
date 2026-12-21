@@ -2046,13 +2046,13 @@ function BoardColumnFold() {
 // pointer on the header or with the focus, which are written under can-hover: as the class that
 // hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way.
 const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none";
+  "-mr-1.5 ml-auto text-muted-foreground duration-100 hover:text-foreground can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none";
 // Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
 // not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
 // translate would shrink the ::before to the button under the pointer and send the click that
 // ends the press to the header.
 const FOLD_SHUT =
-  "static order-first text-muted-foreground translate-none! before:absolute before:inset-0 touch:contain-none [:where([data-slot=board])[data-dragging]_&]:pointer-events-none";
+  "static order-first text-muted-foreground translate-none! hover:text-foreground before:absolute before:inset-0 touch:contain-none [:where([data-slot=board])[data-dragging]_&]:pointer-events-none";
 
 // A band across the lane's head, ruled off from its cards. Its text starts where a card's does:
 // the lane's padding, the card's edge and its own. A lane's band takes its 3px out of the

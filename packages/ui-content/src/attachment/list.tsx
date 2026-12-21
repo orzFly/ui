@@ -238,7 +238,7 @@ function AttachmentRow({
           asChild
           variant="ghost"
           size="icon-sm"
-          className="mr-2 ml-1 text-muted-foreground"
+          className="mr-2 ml-1 text-muted-foreground hover:text-foreground"
         >
           <a
             href={download}

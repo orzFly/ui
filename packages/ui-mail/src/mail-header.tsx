@@ -120,7 +120,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
             <Button
               variant="ghost"
               size="xs"
-              className="-ml-1 shrink-0 text-muted-foreground"
+              className="-ml-1 shrink-0 text-muted-foreground hover:text-foreground aria-expanded:text-foreground"
               aria-expanded={open}
               aria-controls={detailsId}
               onClick={() => setOpen((v) => !v)}

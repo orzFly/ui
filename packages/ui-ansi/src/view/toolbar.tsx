@@ -102,7 +102,7 @@ export function LevelChips({
           // On touch a chip keeps its size, as a Toggle does, where a button
           // is a field's height, and the rest of the touch spacing above and
           // below it, so the lines of chips that wrap share no tap.
-          className="rounded-chip font-mono text-muted-foreground line-through opacity-60 touch:my-hit-xs touch:h-control-xs aria-pressed:no-underline aria-pressed:opacity-100"
+          className="rounded-chip font-mono text-muted-foreground line-through opacity-60 hover:text-foreground touch:my-hit-xs touch:h-control-xs aria-pressed:text-foreground aria-pressed:no-underline aria-pressed:opacity-100"
           onClick={onClick(key)}
         >
           <span

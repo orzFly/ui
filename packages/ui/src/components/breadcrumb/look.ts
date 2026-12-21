@@ -49,7 +49,7 @@ const HIT_ROOM = {
 
 /** A separator that opens its level's menu: a narrow ghost icon button. */
 export const MENU_TRIGGER = (size: BreadcrumbSize) =>
-  `${NARROW[size]} ${HIT_ROOM[size]} text-muted-foreground ${TURN}`;
+  `${NARROW[size]} ${HIT_ROOM[size]} text-muted-foreground hover:text-foreground aria-expanded:text-foreground ${TURN}`;
 
 /** The icon a separator draws at each size, as a button of that size draws its own. */
 const ICON = {

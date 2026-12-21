@@ -917,7 +917,7 @@ export function CodeBlock({
       <CopyButton
         text={contents}
         size="sm"
-        className="m-1 shrink-0 text-muted-foreground touch:m-hit-field touch:hit-area"
+        className="m-1 shrink-0 text-muted-foreground hover:text-foreground touch:m-hit-field touch:hit-area"
       />
     </div>
   );

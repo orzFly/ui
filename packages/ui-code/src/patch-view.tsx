@@ -164,7 +164,7 @@ function FileHeader({
             // Ghost draws an expanded button pressed, as for an open menu;
             // this one is expanded whenever its file's diff shows, so only
             // hover and a press draw it.
-            className="text-muted-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none"
+            className="text-muted-foreground hover:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none"
             aria-expanded={!folded}
             aria-label={name}
             onClick={onToggle}
