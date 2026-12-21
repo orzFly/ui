@@ -1,4 +1,4 @@
-import { FRAME_BAR } from "@orz/ui/components/frame";
+import { frameBarClass } from "@orz/ui/components/frame";
 import { cn } from "@orz/ui/lib/utils";
 import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
@@ -261,7 +261,7 @@ export function ContentCollapseBody({
           // across the block: lighter under the pointer, sunk while held. Its
           // glyph is the header's commands' size.
           className={cn(
-            FRAME_BAR.bottom,
+            frameBarClass("bottom"),
             "flex w-full cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-pressed focus-visible:focus-ring-inset print:hidden [&_svg]:size-3 [&_svg]:shrink-0",
           )}
         >

@@ -1,13 +1,22 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
+import { buttonVariants } from "../src/components/button.tsx";
 import { DropdownMenuItem } from "../src/components/dropdown-menu.tsx";
 import {
   SplitButton,
   SplitButtonAction,
   SplitButtonMenu,
 } from "../src/components/split-button.tsx";
-import { readPart } from "../src/names/index.ts";
-import { buttonCascaded, buttonPx, px } from "./button-css.ts";
+import { partClass, readPart } from "../src/names/index.ts";
+import {
+  buttonCascaded,
+  buttonDeclaration,
+  buttonPx,
+  px,
+} from "./button-css.ts";
+import { drawnBy } from "./drawn-by.ts";
+import { drawn, partCascaded } from "./part-css.ts";
+import { compareWeights } from "./specificity.ts";
 
 // The touch spacing, P.
 const P = px("var(--spacing-touch)");
@@ -16,16 +25,20 @@ const TOUCH = { touch: true } as const;
 function Merge({
   disabled,
   menuDisabled,
+  size,
+  variant,
   onMerge = () => {},
   onSquash = () => {},
 }: {
   disabled?: boolean;
   menuDisabled?: boolean;
+  size?: "xs" | "sm" | "default" | "lg";
+  variant?: "outline" | "ghost";
   onMerge?: () => void;
   onSquash?: () => void;
 }) {
   return (
-    <SplitButton disabled={disabled}>
+    <SplitButton disabled={disabled} size={size} variant={variant}>
       <SplitButtonAction onClick={onMerge}>Merge</SplitButtonAction>
       <SplitButtonMenu triggerLabel="Merge options" disabled={menuDisabled}>
         <DropdownMenuItem onSelect={onSquash}>
@@ -41,7 +54,7 @@ describe("SplitButton", () => {
     render(<Merge />);
     const group = screen.getByRole("group");
     expect(group.dataset.slot).toBe("button-group");
-    expect(group.hasAttribute("data-split-button")).toBe(true);
+    expect(readPart(group, "button-group")?.variant).toBe("outline");
     const buttons = screen.getAllByRole("button");
     expect(
       buttons.map((b) => b.getAttribute("aria-label") ?? b.textContent),
@@ -66,13 +79,95 @@ describe("SplitButton", () => {
     expect(onSquash).toHaveBeenCalled();
   });
 
-  it("is an outline button outside a toolbar, its halves joined", () => {
+  // A small button's corners are capped, and joined at the control radius in a group, which the
+  // side where the halves meet must still square at every size.
+  it.each(["xs", "default"] as const)(
+    "is an outline button outside a toolbar, its halves joined, at %s",
+    (size) => {
+      render(<Merge size={size} />);
+      const action = screen.getByRole("button", { name: "Merge" });
+      const arrow = screen.getByRole("button", { name: "Merge options" });
+      expect(readPart(action, "button")?.variant).toBe("outline");
+      const square = drawnBy("rounded-none", "border-top-left-radius");
+      const round = drawnBy("rounded-control", "border-top-left-radius");
+      for (const corner of ["top-right", "bottom-right"])
+        expect(buttonCascaded(action, `border-${corner}-radius`), corner).toBe(
+          square,
+        );
+      for (const corner of ["top-left", "bottom-left"]) {
+        expect(buttonCascaded(arrow, `border-${corner}-radius`), corner).toBe(
+          square,
+        );
+        expect(buttonCascaded(action, `border-${corner}-radius`), corner).toBe(
+          round,
+        );
+      }
+      // The one focused stands over the other, its ring drawn whole.
+      for (const half of [action, arrow]) {
+        expect(buttonCascaded(half, "z-index")).toBeUndefined();
+        expect(buttonCascaded(half, "z-index", { focusVisible: true })).toBe(
+          drawnBy("focus-visible:z-10", "z-index", { focusVisible: true }),
+        );
+      }
+    },
+  );
+
+  it("squares the side where its halves meet over a group's joined corners by weight, not by which look loads later", () => {
+    render(<Merge size="xs" />);
+    for (const [name, corner] of [
+      ["Merge", "top-right"],
+      ["Merge options", "top-left"],
+    ] as const) {
+      const half = screen.getByRole("button", { name });
+      const property = `border-${corner}-radius`;
+      // The same button in a bare group, as any button there is drawn.
+      const group = document.createElement("div");
+      group.className = partClass("button-group");
+      const joined = group.appendChild(document.createElement("button"));
+      joined.className = buttonVariants({
+        variant: "outline",
+        size: readPart(half, "button")?.size,
+      });
+      document.body.append(group);
+      const round = buttonDeclaration(joined, property);
+      group.remove();
+      const square = buttonDeclaration(half, property);
+      if (!round || !square) throw new Error(`nothing sets ${property}`);
+      expect([round.layer, square.layer], name).toEqual([
+        "orz.context",
+        "orz.context",
+      ]);
+      expect(compareWeights(square.weight, round.weight), name).toBeGreaterThan(
+        0,
+      );
+    }
+  });
+
+  it("parts a flat pair's halves by a line in their own colour, and lays an outline's edges as one", () => {
+    const line = { pseudo: "::before" } as const;
+    const { unmount } = render(<Merge variant="ghost" />);
+    const flat = screen.getByRole("button", { name: "Merge options" });
+    expect(
+      readPart(flat.parentElement as Element, "button-group")?.variant,
+    ).toBe("ghost");
+    for (const [property, classes] of [
+      ["width", "before:w-px"],
+      ["background-color", "before:bg-current"],
+      ["opacity", "before:opacity-20"],
+      ["position", "before:absolute"],
+      ["inset-block", "before:inset-y-1.5"],
+      ["inset-inline-start", "before:start-0"],
+    ] as const)
+      expect(partCascaded(flat, property, line), property).toBe(
+        drawn("button", classes, property, { tag: "button", ...line }),
+      );
+    expect(buttonPx(flat, "margin-left")).toBe(0);
+    unmount();
+    // A fresh tree: happy-dom keeps a match it read under the group's old class.
     render(<Merge />);
-    const action = screen.getByRole("button", { name: "Merge" });
-    const arrow = screen.getByRole("button", { name: "Merge options" });
-    expect(readPart(action, "button")?.variant).toBe("outline");
-    expect(action.className).toContain("rounded-e-none");
-    expect(arrow.className).toContain("rounded-s-none");
+    const outlined = screen.getByRole("button", { name: "Merge options" });
+    expect(partCascaded(outlined, "width", line)).toBeUndefined();
+    expect(buttonPx(outlined, "margin-left")).toBe(-1);
   });
 
   it("renders its command through asChild as a link", () => {

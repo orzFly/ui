@@ -4,6 +4,7 @@ import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded } from "../../ui/test/button-css.ts";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { FenceFrame, useInFenceFrame } from "../src/fence-frame.tsx";
 
 // Its own toast on a failure is @orz/ui's to test; the frame only has to
@@ -227,7 +228,10 @@ describe("FenceFrame", () => {
       </FenceFrame>,
     );
     const head = slot(container, "content-header");
-    expect(head?.className).toContain("select-none");
+    if (head === null) throw new Error("no header");
+    expect(partCascaded(head, "user-select")).toBe(
+      drawn("frame-bar", "select-none", "user-select"),
+    );
     expect(slot(container, "fence-tools")).toBeNull();
     // The name names; it never downloads.
     const name = [...(head?.querySelectorAll("[title]") ?? [])].find(
@@ -408,9 +412,14 @@ describe("FenceFrame", () => {
     expect(classes(slot(container, "fence-tools"))).toContain(
       "no-hover:touch:min-h-touch",
     );
-    const head = classes(slot(container, "content-header"));
-    expect(head).toContain("touch:min-h-touch");
-    expect(head).not.toContain("touch:pr-hit-xs");
+    const head = slot(container, "content-header");
+    if (head === null) throw new Error("no header");
+    expect(partCascaded(head, "min-height", { touch: true })).toBe(
+      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
+    );
+    expect(partCascaded(head, "padding-right", { touch: true })).toBe(
+      partCascaded(head, "padding-right"),
+    );
     // The header's rulers measure a text button too, out of sight.
     for (const button of container.querySelectorAll("button")) {
       if (button.closest("[data-toolbar-internal]")) continue;

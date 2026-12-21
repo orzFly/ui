@@ -1,0 +1,17 @@
+/* What a split button's root keeps with its look turned off: it is the containing block its
+   halves' parts are placed in (the line parting a flat pair), and it keeps its width in a row,
+   as a toolbar's parts do: the bar's solver measures it at the width it is drawn, and a root that
+   shrank would be measured as fitting where it does not. Plain declarations, not @apply.
+
+   A root that has gone into a toolbar's ⋯ menu is taken out of the flow by its held classes
+   (overflow/util.ts's OUT_OF_FLOW, a later layer), whose `absolute` wins over the position here. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-button-group {
+    position: relative;
+    flex-shrink: 0;
+  }
+}

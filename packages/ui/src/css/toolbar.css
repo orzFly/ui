@@ -1,0 +1,189 @@
+/* Toolbar's default look: a row of commands, 2px apart inside 4px of room, its parts lined up
+   across its middle; a group's commands as far apart as the bar's. Its box and what its layout
+   measures are toolbar.base.css's.
+
+   A Toolbar's root is a toolbar Pane too (unless `pane={false}`), whose look draws its least
+   height on touch and its ruled edges; this look sets none of the properties that one does
+   (min-height, borders, fill, shadow, colour), so neither depends on the other's file or layer
+   (test/toolbar-look.test.tsx holds them apart). A strip that is a part of another family's
+   (a frame's lid, a dialog's title bar, a selection bar) draws itself in that family's file, in
+   orz.context, which wins over this one.
+
+   An item's text that is cut short ends in an ellipsis, as a menu button's value does, whose
+   padding, taken back by its margin, keeps a glyph's overhang at either end out of the clip. In
+   the ⋯ menu a part set away from its default is marked with a dot in its row's colour: after
+   its name, or before its value, quiet until then. A search's field and its magnifier are a
+   field's well and its ink; what is typed is in ink on a bar that rests its commands in quiet
+   ink (a dialog's title bar, a block's header). A count after a command's words is the shared
+   count (shared/toolbar.css).
+
+   Context, in orz.context: what the bar does to the parts in its row, and what this family draws
+   on another family's part (an attached part), which wins over that part's look in every state,
+   as a caller's class did:
+   - nothing in the row transitions in the frame a new layout is drawn in (`data-relayout`,
+     ToolbarStore's `markRelayout`), so a part is measured at the width it ends at; a search
+     holding the bar (`data-search-takeover`) leaves only itself and the rulers in the row;
+   - a command that is a toggle of a group with a selection, which Radix marks `data-state=on`,
+     is held down as a key that stays down is, under the pointer and held too;
+   - a menu button that holds a value names it in quiet words, and its ▾ is quiet unless it is
+     in an intent, whose colour the Button's look gives its icons;
+   - a rule between groups stands upright, 20px tall, 4px either side, and in the middle of the
+     row: a Separator stretches to its row, and one given a height of its own would stand at the
+     row's top;
+   - the ⋯ beside a count is as wide as it holds, the count 3px off its ellipsis, and, wider than
+     the touch spacing already, keeps no room beside it, as an icon button in a group keeps none;
+     its count is a marker 16px tall, its digits in the middle of a line no taller (the Badge's
+     own border leaves 14px), and lined up;
+   - the ⋯ menu is the shared overflow menu (shared/overflow.css), and a group's heading in it is
+     followed by its mark while the group is set away from its default;
+   - a count in a menu's row stands at the row's end, as a shortcut does;
+   - a search's field leaves room for the magnifier, and for the clear button while it shows one;
+     at the bar's size, as its commands are, which on touch keeps a field's own height, room and
+     16px text. A field's 16px below `md` would overfill an `xs` box, and only a finger needs it:
+     with a mouse an xs field's text is the UI's at every width;
+   - the clear button fills the well's inside at the field's end, so only its icon moves down to
+     the well's lit middle (moved whole, it would sit on the foot), and held it stays put; in an
+     `xs` field it is as tall as the field's inside, which an `icon-xs` button, as tall as the
+     field, would overflow, and on touch an xs one again, as in any field (`BUTTON_IN_FIELD`);
+   - on a frame's lid or foot in an intent, a name written in the foreground takes the item's
+     text colour, the colour's ink (inside the item's text the foreground is the words' own). */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/toolbar.css";
+@reference "./shared/overflow.css";
+
+@layer orz.default {
+  .orz-toolbar {
+    @apply flex items-center gap-0.5 p-1;
+  }
+  .orz-toolbar-row {
+    @apply items-center gap-[inherit];
+  }
+  .orz-toolbar-shell {
+    @apply flex;
+  }
+  .orz-toolbar-group {
+    @apply flex items-center gap-[inherit];
+  }
+  .orz-toolbar-item {
+    @apply flex items-center;
+  }
+  .orz-toolbar-item-text {
+    @apply text-ellipsis;
+  }
+  .orz-toolbar-count {
+    @apply toolbar-count;
+  }
+  .orz-toolbar-menu-value {
+    @apply -mx-0.5 px-0.5 text-ellipsis;
+  }
+
+  .orz-toolbar-overflow-name[data-marked] {
+    @apply flex items-center gap-1.5;
+  }
+  .orz-toolbar-overflow-value:not([data-active]) {
+    @apply text-muted-foreground;
+  }
+  .orz-toolbar-overflow-value[data-active] {
+    @apply inline-flex items-center gap-1.5;
+  }
+  .orz-toolbar-active-mark {
+    @apply rounded-full bg-current;
+  }
+
+  .orz-toolbar-search {
+    @apply flex items-center gap-1;
+  }
+  .orz-toolbar-search-field {
+    @apply flex items-center;
+  }
+  .orz-toolbar-search-glass {
+    @apply text-muted-foreground;
+  }
+}
+
+@layer orz.context {
+  .orz-toolbar-row[data-relayout] * {
+    @apply transition-none;
+  }
+  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
+  .orz-toolbar[data-search-takeover]
+    > .orz-toolbar-row
+    > :not(.orz-toolbar-search):not(.orz-toolbar-rulers) {
+    @apply hidden;
+  }
+
+  .orz-toolbar-button[data-state="on"] {
+    @apply pressed-cue;
+  }
+
+  .orz-toolbar-menu[data-valued] > .orz-toolbar-label {
+    @apply text-muted-foreground;
+  }
+  .orz-toolbar-menu:not(.orz-button--intent-success):not(
+      .orz-button--intent-warning
+    ):not(.orz-button--intent-danger)
+    > .orz-toolbar-menu-chevron {
+    @apply text-muted-foreground;
+  }
+
+  .orz-toolbar-separator {
+    @apply mx-1 h-5;
+  }
+  .orz-toolbar-separator.orz-separator--orientation-vertical {
+    @apply self-center;
+  }
+
+  .orz-toolbar-overflow-trigger[data-counted] {
+    @apply mx-0 w-auto gap-[3px] px-1 touch:w-auto;
+  }
+  .orz-toolbar-overflow-count {
+    @apply h-4 min-w-4 px-1 py-0 leading-none tabular-nums;
+  }
+  .orz-toolbar-overflow-content {
+    @apply overflow-menu;
+  }
+  .orz-toolbar-overflow-label[data-active] {
+    @apply flex items-center gap-1.5;
+  }
+
+  .orz-toolbar-count {
+    @apply in-[.orz-dropdown-menu-item,.orz-dropdown-menu-checkbox-item,.orz-dropdown-menu-radio-item]:ml-auto;
+  }
+
+  /* Each size's rule weighs a class more than the one before it, so it replaces it. */
+  .orz-toolbar-search-input {
+    @apply ps-8 text-foreground;
+  }
+  .orz-toolbar--size-sm .orz-toolbar-search-input {
+    @apply h-control-sm touch:h-field-touch;
+  }
+  .orz-toolbar--size-xs .orz-toolbar-search-input {
+    @apply h-control-xs ps-6 text-ui touch:h-field-touch touch:ps-8 touch:text-base;
+  }
+  .orz-toolbar-search[data-filled] .orz-toolbar-search-input {
+    @apply pe-8;
+  }
+  .orz-toolbar--size-xs
+    .orz-toolbar-search[data-filled]
+    .orz-toolbar-search-input {
+    @apply pe-6 touch:pe-8;
+  }
+
+  .orz-toolbar-search-clear {
+    @apply absolute end-1 top-1/2 -translate-y-1/2 [&_svg]:translate-y-(--sunken-centre);
+  }
+  .orz-toolbar--size-xs .orz-toolbar-search-clear {
+    @apply size-[calc(var(--spacing-control-xs)-2px)] touch:size-control-xs;
+  }
+
+  :is(
+      .orz-frame-bar--intent-success,
+      .orz-frame-bar--intent-warning,
+      .orz-frame-bar--intent-danger
+    )
+    .orz-toolbar-item-text {
+    --foreground: currentColor;
+  }
+}

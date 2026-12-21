@@ -1,10 +1,13 @@
 "use client";
 
+import "#base/copy-button.css";
+import "#look/copy-button.css";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
 import { copyToClipboard, writeClipboard } from "../lib/clipboard.ts";
+import { cls } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { CommandTooltip } from "./toolbar/command.tsx";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
@@ -182,7 +185,7 @@ function CopyButton({
       {/* Beside the button rather than in it, where its words would join the button's name. */}
       <span
         data-slot="copy-button-status"
-        className="sr-only"
+        className={cls("orz-copy-button-status")}
         aria-live="polite"
       >
         {copied ? copiedLabel : ""}

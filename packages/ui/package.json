@@ -211,6 +211,30 @@
       "@orz/source": "./src/css/checkbox.base.css",
       "default": "./dist/css/checkbox.base.css"
     },
+    "#look/copy-button.css": {
+      "orz-unstyled-copy-button": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/copy-button.css",
+      "default": "./dist/css/copy-button.css"
+    },
+    "#base/copy-button.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/copy-button.base.css",
+      "default": "./dist/css/copy-button.base.css"
+    },
     "#look/description-list.css": {
       "orz-unstyled-description-list": {
         "@orz/source": "./src/look/off.ts",
@@ -739,6 +763,30 @@
       "@orz/source": "./src/css/masthead.base.css",
       "default": "./dist/css/masthead.base.css"
     },
+    "#look/media-controls.css": {
+      "orz-unstyled-media-controls": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-controls.css",
+      "default": "./dist/css/media-controls.css"
+    },
+    "#base/media-controls.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/media-controls.base.css",
+      "default": "./dist/css/media-controls.base.css"
+    },
     "#look/menu-sheet.css": {
       "orz-unstyled-menu-sheet": {
         "@orz/source": "./src/look/off.ts",
@@ -1051,6 +1099,30 @@
       "@orz/source": "./src/css/search-input.base.css",
       "default": "./dist/css/search-input.base.css"
     },
+    "#look/segmented-control.css": {
+      "orz-unstyled-segmented-control": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/segmented-control.css",
+      "default": "./dist/css/segmented-control.css"
+    },
+    "#base/segmented-control.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/segmented-control.base.css",
+      "default": "./dist/css/segmented-control.base.css"
+    },
     "#look/select.css": {
       "orz-unstyled-select": {
         "@orz/source": "./src/look/off.ts",
@@ -1098,6 +1170,30 @@
       },
       "@orz/source": "./src/css/selection-action.base.css",
       "default": "./dist/css/selection-action.base.css"
+    },
+    "#look/selection-bar.css": {
+      "orz-unstyled-selection-bar": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/selection-bar.css",
+      "default": "./dist/css/selection-bar.css"
+    },
+    "#base/selection-bar.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/selection-bar.base.css",
+      "default": "./dist/css/selection-bar.base.css"
     },
     "#look/separator.css": {
       "orz-unstyled-separator": {
@@ -1218,6 +1314,30 @@
       },
       "@orz/source": "./src/css/sonner.base.css",
       "default": "./dist/css/sonner.base.css"
+    },
+    "#look/split-button.css": {
+      "orz-unstyled-split-button": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/split-button.css",
+      "default": "./dist/css/split-button.css"
+    },
+    "#base/split-button.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/split-button.base.css",
+      "default": "./dist/css/split-button.base.css"
     },
     "#look/sticky-title.css": {
       "orz-unstyled-sticky-title": {
@@ -1362,6 +1482,30 @@
       },
       "@orz/source": "./src/css/toggle.base.css",
       "default": "./dist/css/toggle.base.css"
+    },
+    "#look/toolbar.css": {
+      "orz-unstyled-toolbar": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/toolbar.css",
+      "default": "./dist/css/toolbar.css"
+    },
+    "#base/toolbar.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/toolbar.base.css",
+      "default": "./dist/css/toolbar.base.css"
     },
     "#look/tooltip.css": {
       "orz-unstyled-tooltip": {

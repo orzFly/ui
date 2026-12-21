@@ -409,7 +409,9 @@ describe("its own header", () => {
     expect(container.querySelector("[data-slot=ansi-lid]")).toBeNull();
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(within(header).getByText("26 lines")).toBeTruthy();
-    expect(header.className).toContain("bg-key");
+    expect(partCascaded(header, "background-color")).toBe(
+      drawn("frame-bar", "bg-key", "background-color"),
+    );
   });
 
   it("holds the search and its commands, with no row below them", () => {

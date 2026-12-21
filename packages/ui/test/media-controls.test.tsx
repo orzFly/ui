@@ -5,6 +5,8 @@ import {
   MediaControls,
   type MediaControlsProps,
 } from "../src/components/media-controls.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded, partPx, px } from "./part-css.ts";
 
 /** The element whose whole text is `text`, though its parts are spans of their own. */
 const wholeText = (text: string) => (_: string, el: Element | null) =>
@@ -31,25 +33,54 @@ function renderBar(props: Partial<MediaControlsProps> = {}) {
 
 const seekThumb = () => screen.getByRole("slider", { name: "Seek" });
 
+/** `el`'s display with the bar's own width `rem` wide inside its padding. */
+const displayAt = (el: Element, rem: number, touch = false) =>
+  partCascaded(el, "display", { touch, container: { "media-controls": rem } });
+
+/** Wider than any bar folds at. */
+const WIDE = 64;
+
 /**
- * The bar's widths, `touch:` marking the touch one, below which `el`'s
- * classes set `display`. The geometry itself needs a browser; this holds the
- * classes that make it.
+ * The bar's width, in rem to a sixteenth, below which `el` takes the display
+ * it has in a bar narrower than any fold, on a fine pointer and on touch;
+ * `undefined` where it never folds. The geometry itself needs a browser; this
+ * reads the container queries that make it.
  */
-function foldsBelow(el: Element, display: string): string[] {
-  const end = `/media-controls:${display}`;
-  return el.className
-    .split(/\s+/)
-    .filter((name) => name.endsWith(end))
-    .map((name) => name.slice(0, -end.length).replace("@max-", ""))
-    .sort();
+function foldsBelow(el: Element) {
+  const at = (touch: boolean) => {
+    const wide = displayAt(el, WIDE, touch);
+    if (displayAt(el, 0, touch) === wide) return undefined;
+    // A sixteenth at a time: the widest at which it is folded, and the next.
+    let folded = 0;
+    let open = WIDE * 16;
+    while (open - folded > 1) {
+      const mid = (folded + open) >> 1;
+      if (displayAt(el, mid / 16, touch) === wide) open = mid;
+      else folded = mid;
+    }
+    return open / 16;
+  };
+  return { fine: at(false), touch: at(true) };
 }
 
-/** The widths, in rem, below which `el` hides on a fine pointer and on touch. */
+/** The widths, in rem, below which `el`, shown in a wide bar, hides. */
 function hiddenBelow(el: Element) {
-  const [fine, touch] = foldsBelow(el, "hidden").map((width) =>
-    Number(/\[([\d.]+)rem\]/.exec(width)?.[1]),
+  expect(displayAt(el, 0), "folded").toBe("none");
+  expect(displayAt(el, 0, true), "folded on touch").toBe("none");
+  const { fine, touch } = foldsBelow(el);
+  if (fine === undefined || touch === undefined) throw new Error("no fold");
+  return { fine, touch };
+}
+
+/** The widths, in rem, below which `el`, hidden in a wide bar, shows. */
+function shownBelow(el: Element) {
+  expect(displayAt(el, WIDE), "wide").toBe("none");
+  expect(displayAt(el, WIDE, true), "wide on touch").toBe("none");
+  expect(displayAt(el, 0), "folded").toBe(
+    drawn("media-controls", "inline-flex", "display"),
   );
+  const { fine, touch } = foldsBelow(el);
+  if (fine === undefined || touch === undefined) throw new Error("no fold");
   return { fine, touch };
 }
 
@@ -113,6 +144,10 @@ describe("MediaControls", () => {
     expect(
       screen.queryByRole("button", { name: "Picture in picture" }),
     ).toBeNull();
+    // What stands on the band steps its keys from it.
+    expect(
+      partCascaded(screen.getByRole("button", { name: "Play" }), "--card"),
+    ).toBe("var(--media-band)");
   });
 
   it("toggles play through its button, labelled for the state", () => {
@@ -263,17 +298,27 @@ describe("MediaControls", () => {
 
   it("gives a marker 24px to hit, and the touch spacing under a touch pointer", () => {
     renderBar({ markers: [{ time: 15, label: "Intro" }] });
-    const classes = screen
-      .getByRole("button", { name: "Intro at 0:15" })
-      .className.split(/\s+/);
+    const marker = screen.getByRole("button", { name: "Intro at 0:15" });
+    expect(readPart(marker, "media-marker")).toEqual({});
+    const after = { pseudo: "::after" } as const;
     // Drawn 2×12; the ::after reaches 2+2×11 by 12+2×6.
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "after:-inset-x-2.75",
-        "after:-inset-y-1.5",
-        "touch:hit-area",
-      ]),
-    );
+    expect(partPx(marker, "width")).toBe(2);
+    expect(partPx(marker, "height")).toBe(12);
+    expect(partPx(marker, "inset-inline", after)).toBe(-11);
+    expect(partPx(marker, "inset-block", after)).toBe(-6);
+    for (const [property, from] of [
+      ["inset-inline", "after:-inset-x-2.75"],
+      ["inset-block", "after:-inset-y-1.5"],
+    ] as const)
+      expect(partPx(marker, property, after), property).toBe(
+        px(drawn("media-marker", from, property, after)),
+      );
+    expect(partCascaded(marker, "min-width", after)).toBeUndefined();
+    const touch = { ...after, touch: true } as const;
+    for (const property of ["min-width", "min-height"])
+      expect(partPx(marker, property, touch), property).toBe(
+        px(drawn("media-marker", "touch:hit-area", property, touch)),
+      );
   });
 
   it("adds a speed outside the presets to the list", () => {
@@ -290,26 +335,26 @@ describe("MediaControls", () => {
     });
 
     it("folds the speed and picture in picture into the ⋯ at the widths it shows at, and never full screen", () => {
-      renderBar(ends());
-      const more = screen.getByRole("button", { name: "More controls" });
-      expect(more.className.split(/\s+/)).toContain("hidden");
-      const shown = foldsBelow(more, "inline-flex");
-      expect(shown).toHaveLength(2);
-      expect(shown.filter((width) => width.startsWith("touch:"))).toHaveLength(
-        1,
+      const { container } = renderBar(ends());
+      // The bar is the container its folds read.
+      const bar = container.querySelector(
+        "[data-slot=media-controls]",
+      ) as Element;
+      expect(partCascaded(bar, "container")).toBe(
+        drawn("media-controls", "@container/media-controls", "container"),
       );
+      const more = screen.getByRole("button", { name: "More controls" });
+      const shown = shownBelow(more);
+      expect(shown.touch).not.toBe(shown.fine);
       for (const inline of [
         screen.getByRole("combobox", { name: "Speed" }),
         screen.getByRole("button", { name: "Picture in picture" }),
       ]) {
-        expect(foldsBelow(inline, "hidden")).toEqual(shown);
+        expect(hiddenBelow(inline)).toEqual(shown);
       }
       expect(
-        foldsBelow(
-          screen.getByRole("button", { name: "Full screen" }),
-          "hidden",
-        ),
-      ).toEqual([]);
+        foldsBelow(screen.getByRole("button", { name: "Full screen" })),
+      ).toEqual({ fine: undefined, touch: undefined });
     });
 
     it("folds the volume first, then the speed, and drops the length last, each wider on touch", () => {
@@ -342,10 +387,14 @@ describe("MediaControls", () => {
         onLevel: vi.fn(),
         onMute: vi.fn(),
       };
+      const bar = () =>
+        document.querySelector("[data-slot=media-controls]") as Element;
       const audioBar = renderBar({ volume });
+      expect(readPart(bar(), "media-controls")).toEqual({ keys: "one" });
       const audio = speed();
       audioBar.unmount();
       renderBar({ ...ends(), volume });
+      expect(readPart(bar(), "media-controls")).toEqual({ keys: "three" });
       const video = speed();
       for (const pointer of ["fine", "touch"] as const) {
         expect(video[pointer]).toBeGreaterThan(audio[pointer]);
@@ -415,10 +464,9 @@ describe("MediaControls", () => {
         inline.querySelector('[role="slider"][aria-label="Volume"]'),
       ).not.toBeNull();
       const trigger = screen.getByRole("button", { name: "Volume" });
-      expect(trigger.className.split(/\s+/)).toContain("hidden");
-      const folded = foldsBelow(trigger, "inline-flex");
-      expect(folded).toHaveLength(2);
-      expect(foldsBelow(inline, "hidden")).toEqual(folded);
+      const folded = shownBelow(trigger);
+      expect(folded.touch).not.toBe(folded.fine);
+      expect(hiddenBelow(inline)).toEqual(folded);
     });
 
     it("reports a new level and a mute from the inline group", () => {

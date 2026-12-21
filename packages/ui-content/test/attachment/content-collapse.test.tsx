@@ -1,5 +1,7 @@
+import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   ContentCollapse,
   ContentCollapseBody,
@@ -294,23 +296,34 @@ describe("ContentCollapse", () => {
 
   it("draws the bar a row tall, a hit area tall on touch", () => {
     draw({ collapse: true });
-    expect(classes(bar())).toEqual(
-      expect.arrayContaining([
-        "min-h-row",
-        "touch:min-h-touch",
-        "focus-visible:focus-ring-inset",
-      ]),
+    const foot = bar() as Element;
+    expect(readPart(foot, "frame-bar")).toEqual({ side: "bottom" });
+    expect(partCascaded(foot, "min-height")).toBe(
+      drawn("frame-bar", "min-h-row", "min-height"),
     );
+    expect(partCascaded(foot, "min-height", { touch: true })).toBe(
+      drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
+    );
+    expect(classes(foot)).toContain("focus-visible:focus-ring-inset");
   });
 
   it("draws the bar as a lit band at the block's foot, a key under the pointer", () => {
     draw({ collapse: true });
-    expect(classes(bar())).toEqual(
+    const foot = bar() as Element;
+    for (const [property, from] of [
+      ["border-top-width", "border-t"],
+      ["border-top-color", "border-border"],
+      ["background-color", "bg-key"],
+      ["--tw-shadow", "shadow-lid"],
+    ] as const)
+      expect(partCascaded(foot, property), property).toBe(
+        drawn("frame-bar", from, property),
+      );
+    expect(partCascaded(foot, "background-color")).not.toBe(
+      drawn("frame-bar", "bg-muted", "background-color"),
+    );
+    expect(classes(foot)).toEqual(
       expect.arrayContaining([
-        "border-t",
-        "border-border",
-        "bg-key",
-        "shadow-lid",
         "hover:bg-key-hover",
         "active:bg-key-held",
         "active:shadow-pressed",
@@ -318,7 +331,8 @@ describe("ContentCollapse", () => {
         "[&_svg]:size-3",
       ]),
     );
-    expect(classes(bar())).not.toContain("bg-muted");
+    // A FrameBar's room above and below is its toolbar's: the bar sets its own.
+    expect(partCascaded(foot, "padding-top")).toBeUndefined();
   });
 
   it("keeps what is past the cut in the document", () => {

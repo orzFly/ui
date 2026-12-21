@@ -35,7 +35,16 @@
    On touch it sits far enough in for its hit area to end at the frame, which clips it: down by
    the rest of the hit area, and in by its own margin, the room an icon button keeps beside it.
    An attached part, it is placed in orz.context, which wins over the Button's own position in
-   every state; with this look off, it stands in the column after the content. */
+   every state; with this look off, it stands in the column after the content.
+
+   A DialogTitleBar (`dialog-title-bar`, on a Toolbar's root) is the title row drawn as a bar: it
+   reaches out to the frame's edges as the title's rule does, ruled off at 60% under it, its
+   commands resting in quiet ink beside the title in ink, as a card header's do, and stepping
+   their keys from the dialog they stand on rather than from the card colour. The title's words
+   in it (`dialog-title-text`, on the bar's item text) are cut short on a line one font size tall,
+   which would clip their descenders: the padding widens the clip, the margin gives the height
+   back. Both are attached parts, in orz.context, so they win over the toolbar's look as the
+   classes they were drawn in did; with this look off, the bar is a toolbar's plain row. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -108,5 +117,12 @@
         )
       );
     }
+  }
+
+  .orz-dialog-title-bar {
+    @apply -mx-4 -mt-4 flex items-center gap-1 border-b border-border/60 px-4 py-1.5 text-muted-foreground [--card:var(--background)];
+  }
+  .orz-dialog-title-text {
+    @apply -my-1 py-1;
   }
 }

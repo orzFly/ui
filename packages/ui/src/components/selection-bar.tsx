@@ -1,10 +1,12 @@
+import "#base/selection-bar.css";
+import "#look/selection-bar.css";
+import { clsx } from "clsx";
 import { XIcon } from "lucide-react";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { partClass } from "../names/index.ts";
 import { Checkbox, SelectSlot } from "./checkbox.tsx";
 import { Roving } from "./toolbar/command.tsx";
-import { textType } from "./toolbar/look.ts";
 import { ToolbarInternalContext } from "./toolbar/store.ts";
 import {
   Toolbar,
@@ -87,15 +89,7 @@ function SelectionBar({
       data-slot="selection-bar"
       data-selecting={selecting || undefined}
       size={size}
-      className={cn(
-        // Its row is the box's height before it is measured too (a
-        // prerendered page), as it is once the bar holds it.
-        "shrink-0 px-1.5 py-1.5 [--toolbar-row-cap:2rem] touch:[--toolbar-row-cap:max(2rem,var(--spacing-field-touch))]",
-        // The count, and any words of the caller's that set no size, in
-        // the type of the commands beside them, which their size sets.
-        textType(size),
-        className,
-      )}
+      className={clsx(partClass("selection-bar"), className)}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (event.defaultPrevented || event.key !== "Escape" || !selecting) {
@@ -114,11 +108,9 @@ function SelectionBar({
       }}
       {...props}
     >
-      {/* As wide as the box's hit area on touch, so it ends where the
-          first command's room begins. */}
       <span
         data-slot="selection-bar-box"
-        className="flex size-8 shrink-0 items-center justify-center touch:w-touch"
+        className={partClass("selection-bar-box")}
       >
         <Roving disabled={total === 0}>
           {icon === undefined ? (
@@ -132,9 +124,7 @@ function SelectionBar({
       <span
         data-slot="selection-bar-count"
         role="status"
-        className={
-          selecting ? "shrink-0 px-1 font-medium tabular-nums" : "sr-only"
-        }
+        className={partClass("selection-bar-count")}
       >
         {selecting ? countLabel(count) : ""}
       </span>

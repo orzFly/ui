@@ -1,0 +1,38 @@
+/* SplitButton's default look: its root (`button-group`) sets its two halves side by side, each
+   as tall as the other. How a button sits in a group, its faces joined at the control radius and
+   an icon button's room taken off, is the button's look (button.css, button.base.css) and goes
+   off with it.
+
+   The halves are Buttons that carry a part of this look besides their own
+   (`split-button-action`, `split-button-trigger`), so their rules are the context's, and win
+   over the Button's look in every state. The side where the two meet is square, and the one
+   focused stands over the other, so its ring is drawn whole. An outline's two borders overlap
+   into one; any other variant parts its halves by a line in their own text colour at a fifth of
+   it, 6px short of the top and the foot. Each weighs the group's class besides its own: more than
+   button.css's corner rule for a group, which weighs one class (`:where()` round the group), so
+   the square side wins at every size. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-button-group {
+    @apply inline-flex items-stretch;
+  }
+}
+
+@layer orz.context {
+  .orz-button-group .orz-split-button-action {
+    @apply rounded-e-none focus-visible:z-10;
+  }
+  .orz-button-group .orz-split-button-trigger {
+    @apply rounded-s-none focus-visible:z-10;
+  }
+  .orz-button-group--variant-outline .orz-split-button-trigger {
+    @apply -ms-px;
+  }
+  .orz-button-group:not(.orz-button-group--variant-outline)
+    .orz-split-button-trigger {
+    @apply before:pointer-events-none before:absolute before:inset-y-1.5 before:start-0 before:w-px before:bg-current before:opacity-20;
+  }
+}

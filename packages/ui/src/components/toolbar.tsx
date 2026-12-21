@@ -1,5 +1,8 @@
 "use client";
 
+import "#base/toolbar.css";
+import "#look/toolbar.css";
+import { clsx } from "clsx";
 import { ChevronDownIcon } from "lucide-react";
 import {
   type Separator as SeparatorPrimitive,
@@ -8,7 +11,7 @@ import {
 } from "radix-ui";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import {
   DropdownMenu,
@@ -46,7 +49,6 @@ import {
 import {
   iconSize,
   menuIntent,
-  TOGGLE,
   type ToolbarSize,
   textSize,
   textType,
@@ -59,7 +61,6 @@ import {
   OverflowName,
   OverflowTrigger,
   OverflowValue,
-  overflowClass,
   ToolbarOverflow,
 } from "./toolbar/overflow.tsx";
 import { ToolbarSearch, type ToolbarSearchHandle } from "./toolbar/search.tsx";
@@ -133,10 +134,10 @@ function Toolbar({
    */
   size?: ToolbarSize;
   /**
-   * `false` draws no toolbar of its own: no `Pane variant="toolbar"` (no
-   * touch height), its look all the caller's `className`, and `edge` unused.
-   * For a strip that draws itself, such as a frame's bar or a dialog's title
-   * bar.
+   * `false` draws no toolbar pane under it: no `Pane variant="toolbar"` (no
+   * touch height, no ruled edge), and `edge` unused. For a strip that draws
+   * itself, such as a frame's bar or a dialog's title bar, whose own classes
+   * draw over the bar's.
    */
   pane?: boolean;
   /**
@@ -265,21 +266,12 @@ function Toolbar({
       // stop themselves (`ToolbarStore.stop`).
       tabIndex={-1}
       data-slot="toolbar"
-      data-size={size}
       data-search-takeover={result.takeover ? "" : undefined}
-      className={cn(
-        "flex min-w-0 items-center gap-0.5 p-1",
-        // The parts held in place for the ⋯ menu are out of sight and out
-        // of the flow, and may still reach past the bar.
-        result.scrollable ? "overflow-x-auto" : "overflow-x-clip",
-        fit && "w-fit max-w-full",
-        // Before the bar is measured, a second line starts one gap past an
-        // `xs` control; on touch, where every control is a field's height,
-        // one gap past that.
-        size === "xs" &&
-          "[--toolbar-row-cap:var(--spacing-control-xs)] touch:[--toolbar-row-cap:var(--spacing-field-touch)]",
-        className,
-      )}
+      // What is pinned to it does not fit even alone: it scrolls rather than
+      // clip (css/toolbar.base.css).
+      data-scrollable={result.scrollable ? "" : undefined}
+      data-fit={fit ? "" : undefined}
+      className={clsx(partClass("toolbar", { size }), className)}
       onFocus={(event) => {
         onFocus?.(event);
         store.focusIn(event);
@@ -293,20 +285,11 @@ function Toolbar({
       <div
         ref={rowRef}
         data-slot="toolbar-row"
-        className={cn(
-          // Nothing transitions in the frame a new layout is drawn in
-          // (`ToolbarStore`'s `markRelayout`).
-          "relative flex min-w-0 flex-1 items-center gap-[inherit] data-relayout:**:transition-none",
-          // Before the bar is measured (a prerendered page), what does not
-          // fit wraps onto a line of its own, cut off, rather than show
-          // half a button. A bar that holds something taller than its
-          // controls (SelectionBar's box) sets `--toolbar-row-cap` to it.
-          hydrated
-            ? "flex-nowrap"
-            : "max-h-[var(--toolbar-row-cap,var(--spacing-control))] flex-wrap overflow-hidden touch:max-h-[var(--toolbar-row-cap,var(--spacing-field-touch))]",
-          result.takeover &&
-            "[&>*:not([data-slot=toolbar-search],[data-toolbar-internal])]:hidden",
-        )}
+        // Set once the bar is measured: on a prerendered page, before, what
+        // does not fit wraps onto a line of its own, cut off, rather than
+        // show half a button (css/toolbar.base.css).
+        data-measured={hydrated ? "" : undefined}
+        className={partClass("toolbar-row")}
       >
         {children}
         {result.trigger?.at === "end" && <OverflowTrigger />}
@@ -335,7 +318,7 @@ function Toolbar({
                 <div
                   ref={shellRef}
                   data-slot="toolbar-shell"
-                  className="flex w-full min-w-0"
+                  className={partClass("toolbar-shell")}
                 >
                   {bar}
                 </div>
@@ -388,7 +371,9 @@ function Rulers() {
       variant="ghost"
       size={iconSize(internal.size)}
       tabIndex={-1}
-      className={overflowClass(n)}
+      // The ⋯'s own part, not its slot: the bar finds the ⋯ by its slot.
+      data-counted=""
+      className={cls("orz-toolbar-overflow-trigger")}
     >
       <OverflowFace count={n} />
     </Button>
@@ -399,7 +384,7 @@ function Rulers() {
       data-toolbar-internal=""
       aria-hidden
       inert
-      className={cn(OUT_OF_FLOW, "flex")}
+      className={clsx(partClass("toolbar-rulers"), OUT_OF_FLOW)}
     >
       <Button
         ref={refs.icon}
@@ -567,8 +552,8 @@ function GroupBar(props: ToolbarGroupProps) {
     ref: composed,
     "aria-label": rest["aria-label"] ?? label,
     "data-slot": "toolbar-group",
-    className: cn(
-      "flex shrink-0 items-center gap-[inherit]",
+    className: clsx(
+      partClass("toolbar-group"),
       overflowed && OUT_OF_FLOW,
       className,
     ),
@@ -752,10 +737,7 @@ function LoneToolbarButton({
       variant={variant}
       size={size}
       data-slot="toolbar-button"
-      className={cn(
-        group && group.selection !== "none" && value !== undefined && TOGGLE,
-        className,
-      )}
+      className={clsx(cls("orz-toolbar-button"), className)}
       value={group ? undefined : value}
       {...props}
     />
@@ -867,7 +849,11 @@ function BarToolbarButton(props: ToolbarButtonProps) {
         asChild={asChild}
         data-slot="toolbar-button"
         aria-label={name}
-        className={cn(toggle && TOGGLE, overflowed && OUT_OF_FLOW, className)}
+        className={clsx(
+          cls("orz-toolbar-button"),
+          overflowed && OUT_OF_FLOW,
+          className,
+        )}
       >
         {children}
       </Button>
@@ -1044,7 +1030,7 @@ function BarToolbarMenu(props: ToolbarMenuProps) {
             variant={variant}
             labelCollapse={labelCollapse}
             disabled={disabled}
-            className={cn(overflowed && OUT_OF_FLOW)}
+            className={overflowed ? OUT_OF_FLOW : undefined}
           />
         </DropdownMenuTrigger>
       </Roving>
@@ -1105,6 +1091,7 @@ function ToolbarMenuButton({
   value,
   variant = "ghost",
   labelCollapse,
+  className,
   ref,
   ...props
 }: ToolbarMenuButtonProps) {
@@ -1133,6 +1120,9 @@ function ToolbarMenuButton({
           variant={variant}
           size={iconOnly ? iconSize(size) : textSize(size)}
           data-slot="toolbar-menu"
+          // Its words quiet beside the value (css/toolbar.css).
+          data-valued={value !== undefined ? "" : undefined}
+          className={clsx(cls("orz-toolbar-menu"), className)}
           aria-label={
             props["aria-label"] ??
             (iconOnly || (hidden && !named) ? label : undefined)
@@ -1145,31 +1135,23 @@ function ToolbarMenuButton({
         >
           {icon}
           {!iconOnly && (
-            <ToolbarLabel
-              className={
-                value !== undefined ? "text-muted-foreground" : undefined
-              }
-            >
+            <ToolbarLabel>
               <span id={`${id}-label`}>{label}</span>
             </ToolbarLabel>
           )}
           {named && (
-            // Clipped across only; the padding, which the margin takes back,
-            // keeps a glyph's overhang at either end out of the clip.
             <span
               id={`${id}-value`}
               data-slot="toolbar-menu-value"
-              className="-mx-0.5 min-w-0 overflow-x-clip px-0.5 text-ellipsis"
+              className={partClass("toolbar-menu-value")}
             >
               {value}
             </span>
           )}
           {!iconOnly && (
-            // In an intent its icons take the colour (Button's CSS), the arrow among them; a
-            // class here would come after that, so it is given only where there is none.
             <ChevronDownIcon
               data-slot="toolbar-menu-chevron"
-              className={props.intent ? undefined : "text-muted-foreground"}
+              className={partClass("toolbar-menu-chevron")}
             />
           )}
         </Button>
@@ -1235,7 +1217,7 @@ function ToolbarSpacer({
         ref={unit.ref}
         aria-hidden
         data-slot="toolbar-spacer"
-        className={cn("min-w-0 flex-1", className)}
+        className={clsx(partClass("toolbar-spacer"), className)}
         {...props}
       />
     </>
@@ -1268,10 +1250,8 @@ function BarSeparator({ className, ref, ...props }: ToolbarSeparatorProps) {
     <Separator
       orientation="vertical"
       data-slot="toolbar-separator"
-      // A Separator stretches to its row; given a height of its own, as this
-      // one is, a stretched item stands at the row's top instead.
-      className={cn(
-        "mx-1 h-5 data-vertical:self-center",
+      className={clsx(
+        cls("orz-toolbar-separator"),
         unit.view === "hidden" && OUT_OF_FLOW,
         className,
       )}
@@ -1489,9 +1469,9 @@ function BarItem({
         {...slotProps(overflowed)}
         ref={composed}
         data-slot="toolbar-item"
-        className={cn(
-          "flex shrink-0 items-center",
-          flex && "min-w-0 flex-1",
+        data-flex={flex ? "" : undefined}
+        className={clsx(
+          partClass("toolbar-item"),
           overflowed && OUT_OF_FLOW,
           className,
         )}
@@ -1535,7 +1515,7 @@ function ToolbarItemText({
       {...props}
       ref={composed}
       data-slot="toolbar-item-text"
-      className={cn("min-w-0 truncate", className)}
+      className={clsx(partClass("toolbar-item-text"), className)}
     />
   );
 }

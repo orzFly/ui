@@ -1,0 +1,14 @@
+/* A look two families share, an @utility a part's file @references and @applies, so a count
+   reads the same after a command's words on a toolbar and after a segment's in a segmented
+   control. It has no part class and no file of its own: build-css.ts compiles only src/css/
+   itself, and each look that applies it carries it expanded.
+
+   A count after a label: smaller than the words and muted, as `NavListCount` is, its figures
+   lined up. On a pressed key or one a group holds on, or in a highlighted or disabled row, it
+   takes the words' own colour: muted there it would fall below the contrast the words keep.
+   Where a menu's row carries it (the ⋯, the collapsed run's menu) it stands at the row's end,
+   which is a rule about the count inside another part: each count's own file writes it, in
+   orz.context. */
+@utility toolbar-count {
+  @apply text-ui-sm font-normal tabular-nums text-muted-foreground in-aria-pressed:text-[inherit] in-data-[state=on]:text-[inherit] in-data-highlighted:text-[inherit] in-disabled:text-[inherit];
+}

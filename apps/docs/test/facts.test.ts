@@ -30,7 +30,7 @@ import {
 import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { layerStatement } from "../../../packages/ui/src/vite/index.ts";
 import { workspaces } from "../../../scripts/install.ts";
-import { classOf, partClasses } from "../scripts/data.ts";
+import { classOf, partClasses, utilityClasses } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
 import { ms } from "../src/sizes.ts";
 
@@ -119,11 +119,20 @@ describe("typography", () => {
         expect.arrayContaining(row),
       );
     }
-    for (const Count of [SegmentedControlCount, ToolbarCount]) {
+    // Both draw the shared count (css/shared/toolbar.css).
+    expect(utilityClasses("toolbar-count").split(" ")).toEqual(
+      expect.arrayContaining([...row, "in-aria-pressed:text-[inherit]"]),
+    );
+    for (const [look, part, Count] of [
+      ["segmented-control", "segmented-control-count", SegmentedControlCount],
+      ["toolbar", "toolbar-count", ToolbarCount],
+    ] as const) {
+      expect(partClasses(look, [`orz-${part}`]).split(" "), part).toContain(
+        "toolbar-count",
+      );
       const html = renderToString(createElement(Count, null, 3));
-      const classes = /class="([^"]*)"/.exec(html)?.[1]?.split(" ") ?? [];
-      expect(classes, Count.name).toEqual(
-        expect.arrayContaining([...row, "in-aria-pressed:text-[inherit]"]),
+      expect(/class="([^"]*)"/.exec(html)?.[1]?.split(" "), part).toContain(
+        `orz-${part}`,
       );
     }
   });

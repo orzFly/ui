@@ -1180,18 +1180,35 @@ describe("a DialogTitleBar short of room", () => {
     render(<Viewer />);
     await settle();
     const bar = screen.getByRole("toolbar", { name: "report.pdf" });
-    expect(bar.className.split(" ")).toEqual(
-      expect.arrayContaining([
-        "text-muted-foreground",
-        "[--card:var(--background)]",
-      ]),
-    );
+    for (const [property, from] of [
+      ["color", "text-muted-foreground"],
+      ["--card", "[--card:var(--background)]"],
+      ["border-bottom-width", "border-b"],
+      ["margin-top", "-mt-4"],
+      ["padding-left", "px-4"],
+    ] as const)
+      expect(partCascaded(bar, property), property).toBe(
+        drawn("dialog-title-bar", from, property),
+      );
     const title = document.querySelector("[data-slot=dialog-title]");
     if (title === null) throw new Error("no title");
     expect(title.hasAttribute("data-in-bar")).toBe(true);
     expect(partCascaded(title, "color")).toBe(
       drawn("dialog-title", "text-foreground", "color"),
     );
+    // Its words are cut on a line one font size tall: the padding widens the
+    // clip to their descenders, the margin gives the height back.
+    const words = title.querySelector("[data-slot=toolbar-item-text]");
+    if (words === null) throw new Error("no title text");
+    for (const [property, from] of [
+      ["padding-top", "py-1"],
+      ["padding-bottom", "py-1"],
+      ["margin-top", "-my-1"],
+      ["margin-bottom", "-my-1"],
+    ] as const)
+      expect(partCascaded(words, property), property).toBe(
+        drawn("dialog-title-text", from, property),
+      );
   });
 
   it("moves its commands into a ⋯ before the X, which stays", async () => {

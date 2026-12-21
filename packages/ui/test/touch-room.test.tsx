@@ -271,8 +271,10 @@ describe("parts that space themselves on touch", () => {
         </Tabs>
       </>,
     );
-    expect(classesOf(screen.getByRole("button", { name: "A" }))).toContain(
-      "touch:min-w-touch",
+    const segment = screen.getByRole("button", { name: "A" });
+    expect(partCascaded(segment, "min-width")).toBeUndefined();
+    expect(partPx(segment, "min-width", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
     );
     expect(classesOf(screen.getByRole("tab", { name: "B" }))).toContain(
       "touch:min-w-touch",
@@ -521,16 +523,18 @@ describe("room on touch", () => {
       </Tabs>,
     );
     const bar = screen.getByRole("toolbar", { name: "Views" });
-    expect(classesOf(bar)).toContain("touch:min-h-touch");
+    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     // Only on a bar, which the nested set's strip does not stand on.
     expect(classesOf(screen.getByRole("tab", { name: "Framed" }))).toEqual(
       expect.arrayContaining([
-        "in-data-frame-bar:min-h-row",
-        "in-data-frame-bar:touch:min-h-touch",
+        "in-[.orz-frame-bar]:min-h-row",
+        "in-[.orz-frame-bar]:touch:min-h-touch",
       ]),
     );
     expect(
-      screen.getByRole("tab", { name: "Nested" }).closest("[data-frame-bar]"),
+      screen
+        .getByRole("tab", { name: "Nested" })
+        .closest(`.${cls("orz-frame-bar")}`),
     ).toBeNull();
     expect(
       classesOf(screen.getByRole("tab", { name: "Nested" })),
@@ -570,11 +574,17 @@ describe("room on touch", () => {
         onSpeed={() => {}}
       />,
     );
-    const bar = classesOf(
-      container.querySelector("[data-slot=media-controls]") as Element,
-    );
-    expect(bar).toContain("touch:min-h-touch");
-    expect(bar).not.toContain("touch:px-hit-sm");
+    const bar = container.querySelector(
+      "[data-slot=media-controls]",
+    ) as Element;
+    expect(partCascaded(bar, "min-height")).toBeUndefined();
+    expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    // Its sides keep their padding on touch: the end buttons' own margins
+    // leave the room there.
+    for (const side of ["padding-left", "padding-right"])
+      expect(partCascaded(bar, side, TOUCH), side).toBe(
+        partCascaded(bar, side),
+      );
   });
 
   it("makes SelectionBar's box slot as wide as the box's hit area, and pads no room before Clear", () => {
@@ -586,12 +596,15 @@ describe("room on touch", () => {
         onClear={() => {}}
       />,
     );
-    const bar = container.querySelector("[data-slot=selection-bar]");
-    expect(classesOf(bar as Element)).not.toContain("touch:pr-hit");
-    const slot = screen.getByRole("checkbox").parentElement as Element;
-    expect(classesOf(slot)).toEqual(
-      expect.arrayContaining(["size-8", "touch:w-touch"]),
+    const bar = container.querySelector("[data-slot=selection-bar]") as Element;
+    expect(partCascaded(bar, "padding-right", TOUCH)).toBe(
+      partCascaded(bar, "padding-right"),
     );
+    const slot = screen.getByRole("checkbox").parentElement as Element;
+    expect(slot.getAttribute("data-slot")).toBe("selection-bar-box");
+    expect(partPx(slot, "width")).toBe(32);
+    expect(partPx(slot, "height")).toBe(32);
+    expect(partPx(slot, "width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
     // At the bar's end, past a ToolbarSpacer, rather than pushed there itself.
     const clear = screen.getByRole("button", { name: "Clear selection" });
     for (const side of SIDES)

@@ -29,9 +29,15 @@ describe("contract.json's looks", () => {
   it("list each look's parts, files and own tokens", () => {
     const looks = contractData(new Map([["button", { "--x": "3px" }]])).looks;
     expect(looks.button).toEqual({
-      parts: ["button", "button-group", "field-button"],
+      parts: ["button", "field-button"],
       files: { base: "css/button.base.css", look: "css/button.css" },
       tokens: { "--x": "3px" },
     });
+    // A split button's root is its own look's, though a button in it is drawn by Button's.
+    expect(looks["split-button"]?.parts).toEqual([
+      "button-group",
+      "split-button-action",
+      "split-button-trigger",
+    ]);
   });
 });

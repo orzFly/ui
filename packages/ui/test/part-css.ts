@@ -100,9 +100,9 @@ const LOGICAL_CORNER: Record<string, string> = {
  * set: Tailwind writes `px-2.5` as `padding-inline` and `pr-2` as `padding-right`, which a browser
  * cascades as one property. A border's width, style and colour and its corners are read the
  * same way (`border-e` is `border-inline-end-width`, `border-0` is `border-width`, and
- * lightningcss writes a rule's four corners as one `border-radius`); the property as written is
- * kept beside its longhands for these, as a test may read `border-width` or `border-radius`
- * whole.
+ * lightningcss writes a rule's four corners as one `border-radius`), and `flex` as its grow,
+ * shrink and basis; the property as written is kept beside its longhands for these, as a test
+ * may read `border-width`, `border-radius` or `flex` whole.
  */
 function longhands(property: string, value: string): [string, string][] {
   const found = /^(padding|margin)(?:-(inline|block))?(?:-(start|end))?$/.exec(
@@ -148,6 +148,9 @@ function longhands(property: string, value: string): [string, string][] {
       [property, value],
       [`border-${LOGICAL_CORNER[`${corner[1]}-${corner[2]}`]}-radius`, value],
     ];
+  // Tailwind writes `flex-1` as `flex: 1`, which a browser cascades as its three longhands
+  // against a `shrink-0`; kept whole beside them too.
+  if (property === "flex") return [[property, value], ...flexLonghands(value)];
   if (property === "border-radius") {
     const [across, down] = value.split("/").map((part) => part.trim());
     const vertical = down === undefined ? undefined : spread(CORNERS, down);
@@ -160,6 +163,32 @@ function longhands(property: string, value: string): [string, string][] {
     ];
   }
   return [[property, value]];
+}
+
+/** `flex` as the three longhands it sets: one number grows from nothing, `none` and `auto` as CSS reads them. */
+function flexLonghands(value: string): [string, string][] {
+  const named: Record<string, string[]> = {
+    none: ["0", "0", "auto"],
+    auto: ["1", "1", "auto"],
+    initial: ["0", "1", "auto"],
+  };
+  const given = words(value);
+  const number = (each: string | undefined) =>
+    each !== undefined && /^-?(\d+\.?\d*|\.\d+)$/.test(each);
+  const [grow, shrink, basis] =
+    named[value] ??
+    (number(given[0])
+      ? [
+          given[0],
+          number(given[1]) ? given[1] : "1",
+          given.find((each, i) => i > 0 && !number(each)) ?? "0%",
+        ]
+      : ["1", "1", given[0]]);
+  return [
+    ["flex-grow", grow as string],
+    ["flex-shrink", shrink as string],
+    ["flex-basis", basis as string],
+  ];
 }
 
 const PSEUDO_RE =
@@ -294,6 +323,12 @@ export interface PartLooks {
   width?: Breakpoint;
   /** A viewport `md` wide, `width: "md"`. */
   wide?: boolean;
+  /**
+   * How wide, in rem, the content box of each named size container round the part is
+   * (`{ "media-controls": 20 }`): a `@container <name> (width < W)` rule holds where it is
+   * narrower than W. A container not named here is wider than any rule asks.
+   */
+  container?: Readonly<Record<string, number>>;
 }
 
 type Breakpoint = keyof typeof BREAKPOINTS;
@@ -320,10 +355,11 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light, no motion is reduced, and the viewport is narrower than `sm` unless `width` or `wide`
- * says how wide it is. A style query on another custom property, one a part sets for what is
- * inside it (a lit menu row's `--menu-item-lit`), holds where `el`'s parent has that value: it
- * reads the parent, and the property inherits.
+ * light, no motion is reduced, the viewport is narrower than `sm` unless `width` or `wide` says
+ * how wide it is, and a named size container is as wide as `container` says. A style query on
+ * another custom property, one a part sets for what is inside it (a lit menu row's
+ * `--menu-item-lit`), holds where `el`'s parent has that value: it reads the parent, and the
+ * property inherits.
  */
 function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
@@ -340,6 +376,24 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   if (/^@container style\(--orz-pointer: (fine|coarse)\)$/.test(c))
     return false;
   if (c === "@container style(--orz-scheme: dark)") return false;
+  // A size query on a named container (`@max-[24rem]/name:`), as the optimizer writes it,
+  // `not (min-width: 24rem)`, or as Tailwind does, `(width < 24rem)`.
+  const size =
+    /^@container ([\w-]+) (not )?\((?:(min|max)-width: |width (<|>=) )([\d.]+)rem\)$/.exec(
+      c,
+    );
+  if (size) {
+    const [, box = "", not, bound, sign, rem = ""] = size;
+    const at = looks.container?.[box] ?? Number.POSITIVE_INFINITY;
+    const w = Number(rem);
+    const held =
+      bound === "min" || sign === ">="
+        ? at >= w
+        : bound === "max"
+          ? at <= w
+          : at < w;
+    return not ? !held : held;
+  }
   const [, name = "", value = ""] =
     /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
   if (name !== "" && !name.startsWith("--orz-"))

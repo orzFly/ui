@@ -1,21 +1,7 @@
-/**
- * A toggle of a `ToolbarGroup` with a `selection`, which Radix marks with
- * `data-state=on` (and a single choice with `aria-checked` rather than
- * `aria-pressed`): held down as a key that stays down is.
- */
-export const TOGGLE = "data-[state=on]:pressed-cue";
+import type { PartState } from "../../contract.ts";
 
-/**
- * A count after a segment's or a command's words, smaller and muted as
- * `NavListCount` is. On a pressed key, or a highlighted or disabled row, it
- * takes the words' own colour: muted there it would fall below the contrast
- * the words keep. In a menu's row, where the collapsed run and the ⋯ carry it,
- * it goes to the end, as a shortcut does.
- */
-export const COUNT =
-  "text-ui-sm font-normal tabular-nums text-muted-foreground in-aria-pressed:text-[inherit] in-data-[state=on]:text-[inherit] in-data-highlighted:text-[inherit] in-disabled:text-[inherit] in-data-[slot=dropdown-menu-item]:ml-auto in-data-[slot=dropdown-menu-radio-item]:ml-auto in-data-[slot=dropdown-menu-checkbox-item]:ml-auto";
-
-export type ToolbarSize = "xs" | "sm" | "default";
+/** A toolbar's `size`: the size of the controls in it that are given none. */
+export type ToolbarSize = PartState<"toolbar">["size"];
 
 /**
  * The status colour a button's look carries into a menu item, where it stands

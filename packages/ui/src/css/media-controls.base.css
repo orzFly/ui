@@ -1,0 +1,73 @@
+/* What a player's bar keeps with its look turned off: on touch it is as tall as a hit area, since
+   the player around it clips, and its end buttons' own margins leave the room at its sides. The
+   time keeps its width, the seek track takes the room left, never under 64px, and is the
+   containing block of its markers, and the volume group keeps its width. A loaded range fills
+   the track's height at the place the component writes inline; a marker is a 2×12 tick centred
+   on its time and across the track, that takes a press 24px square round it (::after) under any
+   pointer and the touch spacing on touch (theme.css, `hit-area`), and none while disabled.
+
+   The folds are the look's, as is the container they read (media-controls.css): a fold hides or
+   shows a Button or a select key, whose display their looks set in a later layer than this, so
+   no rule here could. With this look off, both forms of each pair show. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-media-controls {
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-media-controls-time {
+    flex-shrink: 0;
+  }
+
+  .orz-media-controls-seek {
+    position: relative;
+    flex: 1;
+    min-width: 4rem;
+  }
+  .orz-media-buffered {
+    position: absolute;
+    inset-block: 0;
+  }
+  .orz-media-marker {
+    position: absolute;
+    top: 50%;
+    width: 0.125rem;
+    height: 0.75rem;
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    --tw-translate-y: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+    &::after {
+      content: "";
+      position: absolute;
+      inset-inline: -0.6875rem;
+      inset-block: -0.375rem;
+    }
+    &:disabled {
+      pointer-events: none;
+    }
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+
+  .orz-media-volume {
+    flex-shrink: 0;
+  }
+}

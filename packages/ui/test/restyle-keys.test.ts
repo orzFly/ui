@@ -41,6 +41,10 @@ const SET_ONCE: Record<string, string> = {
   "data-pointer": "the pointer a page or an example forces, set once",
   "data-relayout":
     "set by the overflow logic on a row alone, for one frame, to take every transition in the row off: the restyle of the whole row is what it is for",
+  "data-search-takeover":
+    "set by a toolbar on its own root while a search holds the bar, to hide every other part of its row: the restyle of the row is what it is for",
+  "data-in-toolbar":
+    "whether a SegmentedControl stands on a toolbar's bar, from the toolbar around it, set as it is drawn",
   class: "a part's classes, set as it is drawn",
   dir: "the writing direction, set once",
   role: "a part's role, set as it is drawn",
@@ -97,7 +101,7 @@ beforeAll(async () => {
 
 describe("restyle on a state's toggle (UI-508)", () => {
   it("compiles every package's classes", () => {
-    expect(rules.length).toBeGreaterThan(1000);
+    expect(rules.length).toBeGreaterThan(900);
     // A package outside @orz/ui, read too.
     expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
   });

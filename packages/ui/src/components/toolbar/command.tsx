@@ -1,7 +1,10 @@
+import "#base/toolbar.css";
+import "#look/toolbar.css";
+import { clsx } from "clsx";
 import { Slot, Toolbar as ToolbarPrimitive } from "radix-ui";
 import * as React from "react";
 import { otherDocument } from "../../lib/other-window.ts";
-import { cn } from "../../lib/utils.ts";
+import { partClass } from "../../names/index.ts";
 import { Kbd } from "../kbd.tsx";
 import {
   Tooltip,
@@ -9,7 +12,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "../tooltip.tsx";
-import { COUNT } from "./look.ts";
 import {
   type LabelHost,
   LabelHostContext,
@@ -56,8 +58,8 @@ export function ToolbarLabel({
       ref={ref}
       data-slot="toolbar-label"
       aria-hidden={hidden || undefined}
-      className={cn(
-        "whitespace-nowrap",
+      className={clsx(
+        partClass("toolbar-label"),
         hidden && [OUT_OF_FLOW, font],
         className,
       )}
@@ -89,7 +91,7 @@ export function ToolbarCount({
     <span
       ref={ref}
       data-slot="toolbar-count"
-      className={cn(COUNT, className)}
+      className={clsx(partClass("toolbar-count"), className)}
       {...props}
     >
       {" "}

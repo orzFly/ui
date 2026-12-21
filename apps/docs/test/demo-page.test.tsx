@@ -21,15 +21,17 @@ const CONTROLS = "button:not([role=tab]), input, [data-slot=segmented-control]";
 
 /**
  * The control size a part is drawn at, `control-sm` from `h-control-sm` or `size-control-sm`. A
- * Button draws its size's from its CSS (`sm` and `icon-sm` are `control-sm`), unless a class of
- * the caller's, which comes after, sets one.
+ * Button and a SegmentedControl draw their size's from their CSS (`sm` and `icon-sm` are
+ * `control-sm`), unless a class of the caller's, which comes after, sets one.
  */
 function heightOf(el: Element): string {
   const found = el.className
     .split(/\s+/)
     .map((name) => /^(?:h|size)-(control(?:-\w+)?)$/.exec(name)?.[1])
     .filter((size) => size !== undefined);
-  const size = readPart(el, "button")?.size.replace(/^icon-?/, "");
+  const size =
+    readPart(el, "button")?.size.replace(/^icon-?/, "") ??
+    readPart(el, "segmented-control")?.size;
   if (found.length === 0 && size !== undefined) {
     return size === "default" || size === "" ? "control" : `control-${size}`;
   }

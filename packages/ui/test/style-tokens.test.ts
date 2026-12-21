@@ -86,8 +86,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a row's grip, a column beside its words under a mouse, not a control's height; on touch it is the touch spacing wide",
   },
   {
-    file: "ui/src/components/selection-bar.tsx",
-    utility: "size-8",
+    file: "ui/src/css/selection-bar.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the select-all box's cell, as tall as the bar's row, so the box and a title after it stand in one place; the box inside is the control",
+  },
+  {
+    file: "ui/src/css/selection-bar.base.css",
+    utility: "height: 2rem",
     reason:
       "the select-all box's cell, as tall as the bar's row, so the box and a title after it stand in one place; the box inside is the control",
   },
@@ -165,10 +171,19 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "a button inside a field's well (BUTTON_IN_FIELD), which a field's height holds only at an xs one's",
   },
   {
-    file: "ui/src/components/toolbar/search.tsx",
+    file: "ui/src/css/toolbar.css",
     utility: "touch:size-control-xs",
     reason:
       "an xs search field's clear button, given BUTTON_IN_FIELD's touch size again over its own smaller one",
+  },
+  // A row cut off before it is measured: at a field's height on touch, or at the cap a bar
+  // that holds something taller sets itself.
+  {
+    file: "ui/src/css/toolbar.base.css",
+    utility:
+      "max-height: var( --toolbar-row-cap, var(--spacing-field-touch, max(var(--spacing-control, 1.75rem), 2rem)) )",
+    reason:
+      "a toolbar's row before it is measured, cut off at a field's height on touch unless the bar sets its own cap",
   },
   {
     file: "ui-ansi/src/view/toolbar.tsx",

@@ -19,6 +19,7 @@ import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ThemeEditor } from "../src/components/theme-editor.tsx";
 import { hasUnsavedWork } from "../src/lib/unsaved-guard.ts";
+import { sel } from "../src/names/index.ts";
 import {
   type ThemePref,
   ThemeProvider,
@@ -226,7 +227,7 @@ describe("ThemeEditor: opening", () => {
       expect(
         strip.closest("[data-slot=tabs]")?.getAttribute("data-variant"),
       ).toBe("framed");
-      expect(strip.closest("[data-frame-bar]")).not.toBeNull();
+      expect(strip.closest(sel("orz-frame-bar"))).not.toBeNull();
       expect(strip.dataset.variant).toBe("default");
     },
   );

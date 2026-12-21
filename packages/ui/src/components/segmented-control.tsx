@@ -1,8 +1,12 @@
+import "#base/segmented-control.css";
+import "#look/segmented-control.css";
+import { clsx } from "clsx";
 import { ChevronDownIcon } from "lucide-react";
 import * as React from "react";
 
+import type { PartState } from "../contract.ts";
 import { documentOf } from "../lib/other-window.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { ItemsOffContext } from "./dropdown-menu/off.ts";
 import {
@@ -14,7 +18,7 @@ import {
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
 import { CommandTooltip, RovingItem } from "./toolbar/command.tsx";
-import { COUNT, type ToolbarSize, textSize, textType } from "./toolbar/look.ts";
+import { type ToolbarSize, textSize } from "./toolbar/look.ts";
 import { OverflowLabel } from "./toolbar/overflow.tsx";
 import {
   OUT_OF_FLOW,
@@ -27,70 +31,16 @@ import {
   useToolbarUnit,
 } from "./toolbar/store.ts";
 
-// The keys are as tall as a button of the same size, and on touch a field's
-// height, as every button is there, so a run of them lines up with the
-// buttons and fields beside it; on a toolbar
-// they also take the commands' type and their icons' size, so the box drawn
-// at rest is no taller than the box a hover draws beside it. A column short
-// of room (a menu's header over its list) would otherwise squeeze the keys to
-// their words' height, which no button beside them is.
-const TRACK: Record<ToolbarSize, string> = {
-  xs: "h-control-xs min-h-control-xs touch:h-field-touch touch:min-h-field-touch",
-  sm: "h-control-sm min-h-control-sm touch:h-field-touch touch:min-h-field-touch",
-  default:
-    "h-control min-h-control touch:h-field-touch touch:min-h-field-touch",
-};
-const ICON: Record<ToolbarSize, string> = {
-  xs: "[&_svg]:size-3",
-  sm: "[&_svg]:size-3.5",
-  default: "[&_svg]:size-4",
-};
-const OFF_BAR_TYPE: Record<ToolbarSize, string> = {
-  xs: "text-ui-sm [&_svg]:size-3",
-  sm: "text-ui-sm [&_svg]:size-3.5",
-  default: "text-ui-sm [&_svg]:size-3.5",
-};
+/** A status colour a segment carries: `success`, `warning`, or `danger`. */
+type SegmentIntent = NonNullable<PartState<"segmented-control-item">["intent"]>;
 
-// A segment's intent stands a status colour in for the primary, as a
-// Button's does. At rest the segment stays a grey key, its icon in the
-// colour; chosen, it is held in the colour's tint, edged further into the
-// colour than a secondary button is, as a held key's edge steps toward the
-// words, its words the colour's ink.
-const INTENT = {
-  success: "[--primary:var(--success)]",
-  warning: "[--primary:var(--warning)]",
-  danger: "[--primary:var(--destructive)]",
-} as const;
-// The icon is the caller's, with nothing a rule over the segment's state could name but its
-// type, which reached every svg under any element whose `aria-pressed` changed: the state sets
-// --segment-rest, and one rule under a container query on it colours the icon.
-const INTENT_LOOK =
-  "not-aria-pressed:[--segment-rest:1] [@container_style(--segment-rest:1)]:[&&_svg]:text-primary aria-pressed:border-tint-held-edge aria-pressed:bg-tint-chosen aria-pressed:text-tint-ink";
-
-// Each mode is a key, as a button is, the keys joined edge over edge so one
-// line parts two; the chosen one is held down, as a toggle that is on is, its
-// edge drawn over its neighbours'. Grey: the primary's tint would read as the
-// secondary button, an action. On touch at least the touch spacing wide: the
-// segments join, so room beside one would part them, and one holding only an
-// icon would share a tap. Its words stay on one line, as a button's do:
-// wrapped, they would overflow the key's one height, and a toolbar squeezing
-// the run would measure it as fitting rather than fold it into a dropdown.
-const KEY =
-  "relative inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-none border border-key-edge bg-key px-2.5 text-foreground shadow-raised outline-none transition-colors not-first:-ms-px first:rounded-s-control last:rounded-e-control focus-visible:z-2 focus-visible:focus-ring disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:shrink-0 touch:hit-area touch:min-w-touch";
-/** A segment, held while it is the value, and sunk while a press on it lasts. */
-const PRESSED_KEY =
-  "enabled:not-aria-pressed:hover:bg-key-hover enabled:not-aria-pressed:active:bg-key-held enabled:not-aria-pressed:active:shadow-pressed aria-pressed:z-1 aria-pressed:border-key-held-edge aria-pressed:bg-key-held aria-pressed:shadow-pressed";
-/** The menu's key, held while its menu is open. */
-const OPEN_KEY =
-  "enabled:not-data-[state=open]:hover:bg-key-hover data-[state=open]:z-1 data-[state=open]:border-key-held-edge data-[state=open]:bg-key-held data-[state=open]:shadow-pressed";
-
-// A run with a menu: the segments share the room as ever, and the menu's key
-// stays as narrow as its chevron.
-const WITH_MENU = "grid-cols-[repeat(var(--segments),auto)_min-content]";
-
-/** Off a toolbar, small type; on one, the bar's type. */
-const keyType = (inToolbar: boolean, size: ToolbarSize) =>
-  inToolbar ? [textType(size), ICON[size]] : OFF_BAR_TYPE[size];
+// An intent segment's icon takes the colour at rest. The icon is the caller's, with nothing a rule
+// over the segment's state could name but its type, which reached every svg under any element
+// whose `aria-pressed` changed: the look sets --segment-rest on a segment at rest, and this rule
+// under a container query on it colours the icon, at the weight the old rule had (`&&`). It stays
+// a class rather than a rule of the look's, which would lose to a colour class on the icon itself.
+const HELD_REST_ICON =
+  "[@container_style(--segment-rest:1)]:[&&_svg]:text-primary";
 
 /** A run's menu as a toolbar draws it: its items, and whether they are disabled. */
 interface RunMenu {
@@ -101,7 +51,7 @@ interface RunMenu {
 interface Segment {
   label: React.ReactNode;
   disabled: boolean;
-  intent: keyof typeof INTENT | undefined;
+  intent: SegmentIntent | undefined;
   el: HTMLElement | null;
   /** Its words as last drawn, which the dropdown's button names it by. */
   text: string;
@@ -112,9 +62,8 @@ const SegmentedControlContext = React.createContext<{
   onPress: (value: string) => void;
   /** On a toolbar's bar: each segment is one of its arrow-key stops. */
   roving: boolean;
-  /** On a toolbar: a segment takes the bar's type. */
+  /** On a toolbar: its menu hands its items over to the dropdown and the ⋯. */
   inToolbar: boolean;
-  size: ToolbarSize;
   /** The whole run is disabled. */
   disabled: boolean;
   /** Writes a segment in, or its latest label and state. */
@@ -131,7 +80,6 @@ const SegmentedControlContext = React.createContext<{
   onPress: () => {},
   roving: false,
   inToolbar: false,
-  size: "default",
   disabled: false,
   register: () => {},
   unregister: () => {},
@@ -307,23 +255,12 @@ function SegmentedControl({
       onPress,
       roving: inToolbar && !dropdown,
       inToolbar,
-      size,
       disabled: off,
       register,
       unregister,
       setMenu,
     }),
-    [
-      value,
-      onPress,
-      inToolbar,
-      dropdown,
-      size,
-      off,
-      register,
-      unregister,
-      setMenu,
-    ],
+    [value, onPress, inToolbar, dropdown, off, register, unregister, setMenu],
   );
   const current = value === undefined ? undefined : segments.current.get(value);
   const currentText = current?.text ?? "";
@@ -384,6 +321,8 @@ function SegmentedControl({
           ref={composed}
           data-slot="segmented-control"
           data-collapsed={dropdown ? "" : undefined}
+          data-in-toolbar={inToolbar ? "" : undefined}
+          data-with-menu={menu === null ? undefined : ""}
           style={
             menu === null
               ? props.style
@@ -392,12 +331,9 @@ function SegmentedControl({
                   ...props.style,
                 } as React.CSSProperties)
           }
-          className={cn(
-            "grid grid-flow-col",
-            menu !== null && WITH_MENU,
-            !dropdown && TRACK[size],
-            // As a dropdown, the button alone, on no track.
-            dropdown && "relative",
+          className={clsx(
+            partClass("segmented-control", { size }),
+            // Held: the overflow machinery's, shared with parts not in the contract yet.
             overflowed && OUT_OF_FLOW,
             className,
           )}
@@ -409,11 +345,10 @@ function SegmentedControl({
               ref={items}
               inert={dropdown || undefined}
               data-slot="segmented-control-items"
-              className={
-                dropdown
-                  ? cn(OUT_OF_FLOW, "grid grid-flow-col", TRACK[size])
-                  : "contents"
-              }
+              className={clsx(
+                cls("orz-segmented-control-items"),
+                dropdown && OUT_OF_FLOW,
+              )}
             >
               {children}
             </div>
@@ -435,13 +370,9 @@ function SegmentedControl({
                       aria-label={name ? `${name}: ${currentText}` : undefined}
                     >
                       {current?.label}
-                      {/* In an intent its icons take the colour (Button's CSS), the arrow among
-                          them; a class here would come after that. */}
                       <ChevronDownIcon
                         data-slot="segmented-control-chevron"
-                        className={
-                          current?.intent ? undefined : "text-muted-foreground"
-                        }
+                        className={cls("orz-segmented-control-chevron")}
                       />
                     </Button>
                   </CommandTooltip>
@@ -469,7 +400,7 @@ function SegmentedControl({
               aria-hidden
               inert
               data-slot="segmented-control-probe"
-              className={OUT_OF_FLOW}
+              className={clsx(cls("orz-segmented-control-probe"), OUT_OF_FLOW)}
             >
               <Button
                 ref={probe}
@@ -506,7 +437,7 @@ function SegmentedControlItem({
    * destructive). Its icon takes the colour; chosen, the segment is held in
    * the colour's tint rather than grey.
    */
-  intent?: keyof typeof INTENT;
+  intent?: SegmentIntent;
 }) {
   const context = React.useContext(SegmentedControlContext);
   const own = React.useRef<HTMLButtonElement>(null);
@@ -529,18 +460,15 @@ function SegmentedControlItem({
       type="button"
       disabled={disabled}
       data-slot="segmented-control-item"
-      data-intent={intent}
       aria-pressed={context.value === value}
       onClick={(event) => {
         onClick?.(event);
         if (!event.defaultPrevented) context.onPress(value);
       }}
       // A segment with an intent is a verdict, and held in its colour's tint.
-      className={cn(
-        KEY,
-        PRESSED_KEY,
-        keyType(context.inToolbar, context.size),
-        intent && [INTENT[intent], INTENT_LOOK],
+      className={clsx(
+        partClass("segmented-control-item", { intent }),
+        intent && HELD_REST_ICON,
         className,
       )}
     >
@@ -566,7 +494,7 @@ function SegmentedControlCount({
   return (
     <span
       data-slot="segmented-control-count"
-      className={cn(COUNT, className)}
+      className={clsx(cls("orz-segmented-control-count"), className)}
       {...props}
     >
       {" "}
@@ -611,13 +539,7 @@ function SegmentedControlMenu({
           ref={ref}
           type="button"
           data-slot="segmented-control-menu"
-          className={cn(
-            KEY,
-            OPEN_KEY,
-            keyType(inToolbar, context.size),
-            "px-1.5",
-            className,
-          )}
+          className={clsx(cls("orz-segmented-control-menu"), className)}
         >
           <ChevronDownIcon aria-hidden />
         </button>

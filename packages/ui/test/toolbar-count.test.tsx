@@ -11,7 +11,8 @@ import {
   ToolbarCount,
   ToolbarLabel,
 } from "../src/components/toolbar.tsx";
-import { readPart } from "../src/names/index.ts";
+import { type PartName, partClass, readPart } from "../src/names/index.ts";
+import { drawn, partCascaded } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -22,7 +23,6 @@ afterEach(() => layout.restore());
 
 const settle = () => act(async () => {});
 const Icon = () => <svg aria-hidden />;
-const classesOf = (el: Element) => el.className.split(/\s+/);
 
 /** Opens a menu as Enter does, and returns its rows' text. */
 async function open(trigger: HTMLElement) {
@@ -41,17 +41,94 @@ const more = () => {
   return trigger;
 };
 
-// One look for both parts: the trailing counts' type, muted until its key is
-// pressed or its row highlighted, at the end of a menu's row.
-const LOOK = [
-  "text-ui-sm",
-  "tabular-nums",
-  "text-muted-foreground",
-  "in-aria-pressed:text-[inherit]",
-  "in-data-highlighted:text-[inherit]",
-  "in-data-[slot=dropdown-menu-radio-item]:ml-auto",
-  "in-data-[slot=dropdown-menu-item]:ml-auto",
-];
+// One look for both parts, the shared count (css/shared/toolbar.css): the
+// trailing counts' type, muted until its key is pressed or held on or its row
+// highlighted or disabled, at the end of a menu's row.
+const TYPE = [
+  ["font-size", "text-ui-sm"],
+  ["font-weight", "font-normal"],
+  ["font-variant-numeric", "tabular-nums"],
+] as const;
+
+/** `count`, a part of `part`, drawn as the shared count where it stands. */
+function expectCount(count: Element | null, part: PartName) {
+  if (!count) throw new Error(`no ${part}`);
+  expect(readPart(count, part)).not.toBeNull();
+  for (const [property, from] of TYPE)
+    expect(partCascaded(count, property), property).toBe(
+      drawn(part, from, property),
+    );
+  const pressed = count.closest("[aria-pressed=true], [data-state=on]");
+  expect(partCascaded(count, "color")).toBe(
+    pressed ? "inherit" : drawn(part, "text-muted-foreground", "color"),
+  );
+}
+
+/**
+ * A bare count of `part` inside an element with `attributes`, a row's or a
+ * key's state: what the count draws there, read from a tree of its own.
+ */
+function within(
+  part: PartName,
+  tag: string,
+  attributes: Record<string, string>,
+  className = "",
+) {
+  const holder = document.createElement(tag);
+  holder.className = className;
+  for (const [name, value] of Object.entries(attributes))
+    holder.setAttribute(name, value);
+  const count = holder.appendChild(document.createElement("span"));
+  count.className = partClass(part);
+  document.body.append(holder);
+  try {
+    return {
+      color: partCascaded(count, "color"),
+      "margin-left": partCascaded(count, "margin-left"),
+    };
+  } finally {
+    holder.remove();
+  }
+}
+
+describe.each(["segmented-control-count", "toolbar-count"] as const)(
+  "%s, a count after a label",
+  (part) => {
+    it("takes the words' colour on a key pressed or held on, in a highlighted row and a disabled one", () => {
+      for (const [tag, attributes] of [
+        ["button", { "aria-pressed": "true" }],
+        ["button", { "data-state": "on" }],
+        ["div", { "data-highlighted": "" }],
+        ["button", { disabled: "" }],
+      ] as const)
+        expect(
+          within(part, tag, attributes).color,
+          JSON.stringify(attributes),
+        ).toBe("inherit");
+      expect(within(part, "button", { "aria-pressed": "false" }).color).toBe(
+        drawn(part, "text-muted-foreground", "color"),
+      );
+    });
+
+    it("stands at the end of a menu's row, and only there", () => {
+      for (const row of [
+        "dropdown-menu-item",
+        "dropdown-menu-checkbox-item",
+        "dropdown-menu-radio-item",
+      ] as const)
+        expect(
+          within(part, "div", {}, partClass(row))["margin-left"],
+          row,
+        ).toBe("auto");
+      expect(within(part, "div", {})["margin-left"]).toBeUndefined();
+      expect(
+        within(part, "div", {}, partClass("dropdown-menu-sub-trigger"))[
+          "margin-left"
+        ],
+      ).toBeUndefined();
+    });
+  },
+);
 
 describe("SegmentedControlCount", () => {
   function State() {
@@ -71,9 +148,17 @@ describe("SegmentedControlCount", () => {
     render(<State />);
     const open = screen.getByRole("button", { name: "Open 12" });
     expect(open.getAttribute("aria-pressed")).toBe("true");
-    const count = open.querySelector("[data-slot=segmented-control-count]");
-    expect(count && classesOf(count)).toEqual(expect.arrayContaining(LOOK));
-    expect(screen.getByRole("button", { name: "Closed 340" })).toBeTruthy();
+    expectCount(
+      open.querySelector("[data-slot=segmented-control-count]"),
+      "segmented-control-count",
+    );
+    // Not pressed, muted.
+    const closed = screen.getByRole("button", { name: "Closed 340" });
+    expect(closed.getAttribute("aria-pressed")).toBe("false");
+    expectCount(
+      closed.querySelector("[data-slot=segmented-control-count]"),
+      "segmented-control-count",
+    );
   });
 
   it("follows its segment into the dropdown the run collapses to, the button and the menu", async () => {
@@ -90,6 +175,13 @@ describe("SegmentedControlCount", () => {
       button.querySelector("[data-slot=segmented-control-count]"),
     ).not.toBeNull();
     expect(await open(button)).toEqual(["Open 12", "Closed 340"]);
+    // At the end of its row, as a shortcut is.
+    const counts = document.querySelectorAll(
+      "[role=menu] [data-slot=segmented-control-count]",
+    );
+    expect(counts).toHaveLength(2);
+    for (const count of counts)
+      expect(partCascaded(count, "margin-left")).toBe("auto");
   });
 
   it("follows its segment into the ⋯", async () => {
@@ -136,8 +228,10 @@ describe("ToolbarCount", () => {
     render(<Bar />);
     await settle();
     const muted = screen.getByRole("button", { name: "Muted 3" });
-    const count = muted.querySelector("[data-slot=toolbar-count]");
-    expect(count && classesOf(count)).toEqual(expect.arrayContaining(LOOK));
+    expectCount(
+      muted.querySelector("[data-slot=toolbar-count]"),
+      "toolbar-count",
+    );
   });
 
   it("stays beside the icon while the words hide, the name and the tooltip saying both", async () => {
@@ -181,6 +275,8 @@ describe("ToolbarCount", () => {
     const rows = await open(more());
     expect(rows).toContain("Muted 3");
     const item = screen.getByRole("menuitem", { name: "Muted 3" });
-    expect(item.querySelector("[data-slot=toolbar-count]")).not.toBeNull();
+    const count = item.querySelector("[data-slot=toolbar-count]");
+    expect(count).not.toBeNull();
+    expect(partCascaded(count as Element, "margin-left")).toBe("auto");
   });
 });
