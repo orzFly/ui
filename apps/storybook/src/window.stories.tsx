@@ -1,6 +1,10 @@
 import { Button } from "@orz/ui/components/button";
-import { Pane } from "@orz/ui/components/pane";
-import { Window, WindowTitleBar } from "@orz/ui/components/window";
+import { Pane, type PaneResponsive } from "@orz/ui/components/pane";
+import {
+  Window,
+  type WindowDocked,
+  WindowTitleBar,
+} from "@orz/ui/components/window";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { MinusIcon, SendIcon, XIcon } from "lucide-react";
 
@@ -13,6 +17,20 @@ const withDock: Decorator = (Story) => (
     <Story />
   </div>
 );
+
+/** Each side a window docks against, then sides that move as the width grows. */
+const DOCKED: readonly (readonly [string, PaneResponsive<WindowDocked>])[] = [
+  ["Docked none", "none"],
+  ["Docked fill", "fill"],
+  ["Docked top", "top"],
+  ["Docked bottom", "bottom"],
+  ["Docked start", "start"],
+  ["Docked end", "end"],
+  ["Docked fill, bottom from md", { initial: "fill", md: "bottom" }],
+  ["Docked none from md", { md: "none" }],
+  ["Docked start, end from lg", { initial: "start", lg: "end" }],
+  ["Docked top, fill from xl", { initial: "top", xl: "fill" }],
+];
 
 const meta = {
   title: "ui/Primitives/Window",
@@ -66,4 +84,48 @@ export const Playground: Story = {};
 export const Docked: Story = {
   args: { docked: { initial: "fill", md: "bottom" } },
   decorators: [withDock],
+};
+
+/** Every side it docks against, each with its title bar, and sides that move with the width. */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="flex flex-wrap items-start gap-4">
+      {DOCKED.map(([name, docked]) => (
+        <Window {...args} key={name} docked={docked} asChild>
+          <section aria-label={name}>
+            <WindowTitleBar asChild>
+              <header className="flex shrink-0 items-center gap-1 py-1 pr-1 pl-3">
+                <h2 className="min-w-0 flex-1 truncate">{name}</h2>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={`Close ${name}`}
+                >
+                  <XIcon />
+                </Button>
+              </header>
+            </WindowTitleBar>
+            <p className="p-3 text-ui">
+              Thanks for the review. I have pushed the fixes.
+            </p>
+          </section>
+        </Window>
+      ))}
+    </div>
+  ),
+};
+
+/** The matrix on a phone, below every breakpoint: each side's first value. */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: { viewport: { value: "mobile2", isRotated: false } },
+  render: Matrix.render,
+};
+
+/** The matrix on a tablet, from `md` up to `lg`: `lg`'s and `xl`'s sides wait. */
+export const MatrixOnATablet: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: { viewport: { value: "tablet", isRotated: false } },
+  render: Matrix.render,
 };

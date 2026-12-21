@@ -1,3 +1,4 @@
+import { Badge } from "@orz/ui/components/badge";
 import { Banner } from "@orz/ui/components/banner";
 import { Button } from "@orz/ui/components/button";
 import { Frame, FrameBar } from "@orz/ui/components/frame";
@@ -10,10 +11,11 @@ import {
 import { Textarea } from "@orz/ui/components/textarea";
 import { ToolbarItem, ToolbarItemText } from "@orz/ui/components/toolbar";
 import { useScrollInsets } from "@orz/ui/hooks/scroll-insets";
+import { mergeRefs } from "@orz/ui/lib/utils";
 import { CodeBlock } from "@orz/ui-code";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MessageSquarePlusIcon, TextQuoteIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { withWidth } from "./decorators.tsx";
 
 const USAGE = `import {
@@ -443,6 +445,70 @@ export const InScrollBox: Story = {
           )}
         </SelectionAction>
       </div>
+    );
+  },
+};
+
+const MATRIX = `function Comment({ comment }: { comment: Comment }) {
+  const region = useSelectionRegion(comment);
+  return <p ref={region}>{comment.body}</p>;
+}
+
+<SelectionAction<Comment>>
+  {({ text, dismiss }) => (
+    <>
+      <Button variant="outline" size="sm" onClick={dismiss}>
+        <TextQuoteIcon />
+        Quote reply
+      </Button>
+      <Button variant="ghost" size="sm" onClick={dismiss}>
+        <MessageSquarePlusIcon />
+        Comment
+      </Button>
+      <Badge variant="secondary">{text.trim().split(/\\s+/).length} words</Badge>
+    </>
+  )}
+</SelectionAction>`;
+
+/**
+ * The comment's words selected from the start, so the action is up on load: an outline and a
+ * ghost button, and a badge that is no button. Under a fine pointer it floats under the
+ * selection, under a coarse one it is the bar along the window's foot.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { source: { code: MATRIX, language: "tsx" } } },
+  render: function Render() {
+    const region = useSelectionRegion("alice");
+    const body = useRef<HTMLParagraphElement>(null);
+    const ref = useMemo(() => mergeRefs(region, body), [region]);
+    useEffect(() => {
+      const el = body.current;
+      if (el) el.ownerDocument.getSelection()?.selectAllChildren(el);
+    }, []);
+    return (
+      <>
+        <p ref={ref} className="text-ui">
+          {BODY}
+        </p>
+        <SelectionAction<string>>
+          {({ text, dismiss }) => (
+            <>
+              <Button variant="outline" size="sm" onClick={dismiss}>
+                <TextQuoteIcon />
+                Quote reply
+              </Button>
+              <Button variant="ghost" size="sm" onClick={dismiss}>
+                <MessageSquarePlusIcon />
+                Comment
+              </Button>
+              <Badge variant="secondary">
+                {text.trim().split(/\s+/).length} words
+              </Badge>
+            </>
+          )}
+        </SelectionAction>
+      </>
     );
   },
 };

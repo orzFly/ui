@@ -151,8 +151,13 @@ function StickyTitleSection({
       )}
       {...props}
     >
-      <ChevronRightIcon className="size-3.5 shrink-0" />
-      <span className="truncate">{children}</span>
+      <ChevronRightIcon
+        data-slot="sticky-title-section-icon"
+        className="size-3.5 shrink-0"
+      />
+      <span data-slot="sticky-title-section-text" className="truncate">
+        {children}
+      </span>
     </span>
   );
 }

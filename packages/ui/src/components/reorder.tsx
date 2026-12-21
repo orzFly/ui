@@ -995,6 +995,7 @@ function Reorder({
     const region = root.ownerDocument.createElement("span");
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
+    region.setAttribute("data-slot", "reorder-status");
     region.className = "sr-only";
     host.append(region);
     engine.region = region;

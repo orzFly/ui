@@ -1,5 +1,6 @@
 import { Button } from "@orz/ui/components/button";
 import { Checkbox } from "@orz/ui/components/checkbox";
+import { Input } from "@orz/ui/components/input";
 import {
   List,
   ListItem,
@@ -214,4 +215,185 @@ export const Highlighted: Story = {
       </ul>
     </List>
   ),
+};
+
+/** Each variant across and down, plain and framed, as the matrix draws them. */
+const MATRIX = (["vertical", "horizontal"] as const).flatMap((orientation) =>
+  (["listbox", "menu", "collection"] as const).flatMap((variant) =>
+    [false, true].map((framed) => ({
+      variant,
+      orientation,
+      framed,
+      name: `${variant}, ${orientation}${framed ? ", framed" : ""}`,
+    })),
+  ),
+);
+const MATRIX_KEYS = MATRIX.map(({ name }) => name);
+
+/** A row's states, each alone and the pairs a listbox draws as one of them. */
+const MATRIX_STATES = [
+  ["rest", {}],
+  ["current", { current: true }],
+  ["highlighted", { highlighted: true }],
+  ["selected", { selected: true }],
+  ["current and selected", { current: true, selected: true }],
+  ["highlighted and selected", { highlighted: true, selected: true }],
+] as const;
+
+/** An `li` that is the row itself, where `row` is the button or link inside one. */
+const cell = "flex min-h-row items-center gap-2 px-2.5";
+
+/**
+ * Every variant across and down, plain and framed: a row in each state, a row that is a button,
+ * one that is a link, one holding its box and one holding a field; then lists inside a list's row.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render(args) {
+    const selection = useSelection(MATRIX_KEYS);
+    return (
+      <div className="grid gap-6">
+        {(["vertical", "horizontal"] as const).map((orientation) => (
+          <div
+            key={orientation}
+            className={
+              orientation === "vertical"
+                ? "flex flex-wrap items-start gap-4"
+                : "grid gap-4"
+            }
+          >
+            {MATRIX.filter((list) => list.orientation === orientation).map(
+              ({ variant, framed, name }) => (
+                <List
+                  {...args}
+                  key={name}
+                  variant={variant}
+                  orientation={orientation}
+                  framed={framed}
+                  selection={selection}
+                  className={orientation === "vertical" ? "w-56" : undefined}
+                >
+                  <ListLabel className="px-2.5 py-1">{name}</ListLabel>
+                  <ul
+                    className={
+                      orientation === "horizontal"
+                        ? "flex flex-wrap"
+                        : undefined
+                    }
+                  >
+                    {MATRIX_STATES.map(([state, flags]) => (
+                      <ListItem key={state} asChild {...flags}>
+                        <li aria-label={`${name}: ${state}`} className={cell}>
+                          {state}
+                        </li>
+                      </ListItem>
+                    ))}
+                    <li>
+                      <ListItem asChild>
+                        <button
+                          type="button"
+                          aria-label={`${name}: inbox button`}
+                          className={row}
+                        >
+                          <InboxIcon className="size-4" />
+                          Inbox
+                        </button>
+                      </ListItem>
+                    </li>
+                    <li>
+                      <ListItem asChild>
+                        <a
+                          href="#matrix-sent"
+                          aria-label={`${name}: sent link`}
+                          className={row}
+                        >
+                          <SendIcon className="size-4" />
+                          Sent
+                        </a>
+                      </ListItem>
+                    </li>
+                    <ListItem asChild value={name}>
+                      <li aria-label={`${name}: box`} className={cell}>
+                        <ListItemSelect aria-label={`Select ${name}`} />
+                        Box
+                      </li>
+                    </ListItem>
+                    <ListItem asChild>
+                      <li aria-label={`${name}: field`} className={cell}>
+                        <Input
+                          aria-label={`${name}, field`}
+                          placeholder="Field"
+                        />
+                      </li>
+                    </ListItem>
+                  </ul>
+                </List>
+              ),
+            )}
+          </div>
+        ))}
+        <List {...args} variant="collection" framed className="w-80">
+          <ListLabel className="px-2.5 py-1">Lists in a collection</ListLabel>
+          <ul>
+            <ListItem asChild>
+              <li aria-label="Nesting: collection row" className={cell}>
+                Collection row
+              </li>
+            </ListItem>
+            <ListItem asChild>
+              <li aria-label="Nesting: row holding a listbox" className="py-1">
+                <List variant="listbox">
+                  <ul>
+                    <li>
+                      <ListItem asChild current>
+                        <button
+                          type="button"
+                          aria-label="Nested listbox: current"
+                          className={row}
+                        >
+                          Current
+                        </button>
+                      </ListItem>
+                    </li>
+                    <li>
+                      <ListItem asChild>
+                        <button
+                          type="button"
+                          aria-label="Nested listbox: rest"
+                          className={row}
+                        >
+                          Rest
+                        </button>
+                      </ListItem>
+                    </li>
+                  </ul>
+                </List>
+              </li>
+            </ListItem>
+            <ListItem asChild>
+              <li
+                aria-label="Nesting: row holding a collection across"
+                className="py-1"
+              >
+                <List variant="collection" orientation="horizontal">
+                  <ul className="flex">
+                    {["first", "second", "third"].map((place) => (
+                      <ListItem key={place} asChild>
+                        <li
+                          aria-label={`Nested collection: ${place}`}
+                          className={cell}
+                        >
+                          {place}
+                        </li>
+                      </ListItem>
+                    ))}
+                  </ul>
+                </List>
+              </li>
+            </ListItem>
+          </ul>
+        </List>
+      </div>
+    );
+  },
 };

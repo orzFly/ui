@@ -25,7 +25,7 @@ import {
 } from "@orz/ui/components/table";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { EllipsisIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { type Ref, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { withScroller } from "./decorators.tsx";
 
 /** Where a notification goes, tried in the order the reader set. */
@@ -428,6 +428,207 @@ export const ManyRules: Story = {
           ))}
         </ul>
       </Reorder>
+    );
+  },
+};
+
+/** A row of the matrix's lists: its grip, its name and its pair. */
+const matrixRow = (
+  name: string,
+  {
+    ref,
+    ...state
+  }: { current?: boolean; selected?: boolean; ref?: Ref<HTMLLIElement> } = {},
+) => (
+  <ListItem key={name} asChild {...state}>
+    <ReorderItem id={name} name={name} asChild>
+      <li ref={ref} className="flex min-h-row items-center gap-2 pr-1">
+        <ReorderHandle />
+        <span className="min-w-0 flex-1 truncate">{name}</span>
+        <ReorderButtons />
+      </li>
+    </ReorderItem>
+  </ListItem>
+);
+
+/** A table's row of the matrix, the grip in its first cell and the pair in its last. */
+const matrixTableRow = (
+  name: string,
+  { ref, current }: { current?: boolean; ref?: Ref<HTMLTableRowElement> } = {},
+) => (
+  <ReorderItem key={name} id={name} name={name} asChild>
+    <TableRow ref={ref} aria-current={current ? "true" : undefined}>
+      <TableCell className="w-0 p-0">
+        <ReorderHandle />
+      </TableCell>
+      <TableCell>{name}</TableCell>
+      <TableCell className="w-0">
+        <ReorderButtons />
+      </TableCell>
+    </TableRow>
+  </ReorderItem>
+);
+
+/** A plain row of the matrix's groups, no list's row around it. */
+const matrixGroupRow = (name: string, ref?: Ref<HTMLDivElement>) => (
+  <ReorderItem
+    key={name}
+    id={name}
+    name={name}
+    ref={ref}
+    className="flex min-h-row items-center gap-2 pr-1"
+  >
+    <ReorderHandle />
+    <span className="min-w-0 flex-1 truncate">{name}</span>
+    <ReorderButtons />
+  </ReorderItem>
+);
+
+const MATRIX_COLLECTION = [
+  "Collection, rest",
+  "Collection, lifted",
+  "Collection, shifting",
+  "Collection, handle disabled",
+];
+const MATRIX_LISTBOX = [
+  "Listbox, current",
+  "Listbox, current and lifted",
+  "Listbox, selected and shifting",
+];
+const MATRIX_TABLE = [
+  "Table, rest",
+  "Table, lifted",
+  "Table, shifting",
+  "Table, current and lifted",
+  "Table, handle disabled",
+];
+const MATRIX_GROUPS = [
+  {
+    id: "holding",
+    items: ["Group row, rest", "Group row, lifted"],
+  },
+  { id: "sliding", items: ["Sliding group's row"] },
+];
+const FIXED = new Set([
+  "Collection, handle disabled",
+  "Table, handle disabled",
+]);
+
+/**
+ * Rows in a drag's states, held there from the start: lifted, sliding into place, and the group
+ * a lifted row is in, in a collection, a listbox, a table and groups of plain rows; and a row
+ * whose handle `canMove` turns off.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render(args) {
+    const lifted = useRef<HTMLLIElement>(null);
+    const shifting = useRef<HTMLLIElement>(null);
+    const currentLifted = useRef<HTMLLIElement>(null);
+    const selectedShifting = useRef<HTMLLIElement>(null);
+    const tableLifted = useRef<HTMLTableRowElement>(null);
+    const tableShifting = useRef<HTMLTableRowElement>(null);
+    const tableCurrentLifted = useRef<HTMLTableRowElement>(null);
+    const holding = useRef<HTMLElement>(null);
+    const groupLifted = useRef<HTMLDivElement>(null);
+    const sliding = useRef<HTMLElement>(null);
+    // The engine sets these only while a row is dragged or slides, and
+    // touches them again only on its own events; React leaves them be.
+    useLayoutEffect(() => {
+      for (const row of [
+        lifted,
+        currentLifted,
+        tableLifted,
+        tableCurrentLifted,
+        groupLifted,
+      ])
+        row.current?.setAttribute("data-lifted", "");
+      for (const row of [shifting, selectedShifting, tableShifting, sliding])
+        row.current?.setAttribute("data-shifting", "");
+      holding.current?.setAttribute("data-has-lifted", "");
+    }, []);
+    const canMove = (id: string) => !FIXED.has(id);
+    return (
+      <div className="grid gap-4">
+        <Reorder
+          items={MATRIX_COLLECTION}
+          onMove={args.onMove}
+          canMove={canMove}
+          disabled={args.disabled}
+          asChild
+        >
+          <ul>
+            {matrixRow("Collection, rest")}
+            {matrixRow("Collection, lifted", { ref: lifted })}
+            {matrixRow("Collection, shifting", { ref: shifting })}
+            {matrixRow("Collection, handle disabled")}
+          </ul>
+        </Reorder>
+        <List variant="listbox">
+          <ListLabel className="px-2.5 py-1">Listbox</ListLabel>
+          <Reorder
+            items={MATRIX_LISTBOX}
+            onMove={args.onMove}
+            disabled={args.disabled}
+            asChild
+          >
+            <ul>
+              {matrixRow("Listbox, current", { current: true })}
+              {matrixRow("Listbox, current and lifted", {
+                current: true,
+                ref: currentLifted,
+              })}
+              {matrixRow("Listbox, selected and shifting", {
+                selected: true,
+                ref: selectedShifting,
+              })}
+            </ul>
+          </Reorder>
+        </List>
+        <DataTable aria-label="Table">
+          <Reorder
+            items={MATRIX_TABLE}
+            onMove={args.onMove}
+            canMove={canMove}
+            disabled={args.disabled}
+            asChild
+          >
+            <TableBody>
+              {matrixTableRow("Table, rest")}
+              {matrixTableRow("Table, lifted", { ref: tableLifted })}
+              {matrixTableRow("Table, shifting", { ref: tableShifting })}
+              {matrixTableRow("Table, current and lifted", {
+                current: true,
+                ref: tableCurrentLifted,
+              })}
+              {matrixTableRow("Table, handle disabled")}
+            </TableBody>
+          </Reorder>
+        </DataTable>
+        <Reorder
+          groups={MATRIX_GROUPS}
+          onMove={args.onMove}
+          disabled={args.disabled}
+        >
+          <ReorderGroup id="holding" name="Group holding a lifted row" asChild>
+            <section ref={holding} aria-label="Group holding a lifted row">
+              <ListLabel asChild>
+                <h3 className="px-2.5 pt-2 pb-1">Group holding a lifted row</h3>
+              </ListLabel>
+              {matrixGroupRow("Group row, rest")}
+              {matrixGroupRow("Group row, lifted", groupLifted)}
+            </section>
+          </ReorderGroup>
+          <ReorderGroup id="sliding" name="Sliding group" asChild>
+            <section ref={sliding} aria-label="Sliding group">
+              <ListLabel asChild>
+                <h3 className="px-2.5 pt-2 pb-1">Sliding group</h3>
+              </ListLabel>
+              {matrixGroupRow("Sliding group's row")}
+            </section>
+          </ReorderGroup>
+        </Reorder>
+      </div>
     );
   },
 };
