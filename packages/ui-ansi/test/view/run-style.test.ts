@@ -13,31 +13,43 @@ describe("styleToCss", () => {
 
   it("maps palette 0–15 to the theme's ANSI variables", () => {
     expect(styleToCss({ fg: { kind: "palette", index: 1 } }, false)).toEqual({
-      color: "var(--ansi-red)",
+      "--ansi-run-fg": "var(--ansi-red)",
     });
     expect(styleToCss({ bg: { kind: "palette", index: 8 } }, false)).toEqual({
-      backgroundColor: "var(--ansi-bright-black)",
+      "--ansi-run-bg": "var(--ansi-bright-black)",
     });
     expect(
-      styleToCss({ fg: { kind: "palette", index: 15 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 15 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("var(--ansi-bright-white)");
   });
 
   it("maps palette 16–255 to xterm's cube and greys", () => {
     expect(
-      styleToCss({ fg: { kind: "palette", index: 16 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 16 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("rgb(0 0 0)");
     expect(
-      styleToCss({ fg: { kind: "palette", index: 196 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 196 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("rgb(255 0 0)");
     expect(
-      styleToCss({ fg: { kind: "palette", index: 67 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 67 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("rgb(95 135 175)");
     expect(
-      styleToCss({ fg: { kind: "palette", index: 232 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 232 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("rgb(8 8 8)");
     expect(
-      styleToCss({ fg: { kind: "palette", index: 255 } }, false).color,
+      styleToCss({ fg: { kind: "palette", index: 255 } }, false)[
+        "--ansi-run-fg"
+      ],
     ).toBe("rgb(238 238 238)");
   });
 
@@ -45,7 +57,7 @@ describe("styleToCss", () => {
     expect(
       styleToCss({ bg: { kind: "rgb", r: 1, g: 2, b: 3 } }, false),
     ).toEqual({
-      backgroundColor: "rgb(1 2 3)",
+      "--ansi-run-bg": "rgb(1 2 3)",
     });
   });
 
@@ -58,7 +70,7 @@ describe("styleToCss", () => {
 
   describe("boldIsBright", () => {
     const bold = (fg: AnsiStyle["fg"]) =>
-      styleToCss({ bold: true, fg }, true).color;
+      styleToCss({ bold: true, fg }, true)["--ansi-run-fg"];
 
     it("brightens palette 0–7", () => {
       expect(bold({ kind: "palette", index: 1 })).toBe(
@@ -82,18 +94,22 @@ describe("styleToCss", () => {
 
     it("needs bold, and is off unless asked for", () => {
       expect(
-        styleToCss({ fg: { kind: "palette", index: 1 } }, true).color,
+        styleToCss({ fg: { kind: "palette", index: 1 } }, true)[
+          "--ansi-run-fg"
+        ],
       ).toBe("var(--ansi-red)");
       expect(
-        styleToCss({ bold: true, fg: { kind: "palette", index: 1 } }, false)
-          .color,
+        styleToCss({ bold: true, fg: { kind: "palette", index: 1 } }, false)[
+          "--ansi-run-fg"
+        ],
       ).toBe("var(--ansi-red)");
     });
 
     it("leaves the background alone", () => {
       expect(
-        styleToCss({ bold: true, bg: { kind: "palette", index: 1 } }, true)
-          .backgroundColor,
+        styleToCss({ bold: true, bg: { kind: "palette", index: 1 } }, true)[
+          "--ansi-run-bg"
+        ],
       ).toBe("var(--ansi-red)");
     });
 
@@ -104,8 +120,8 @@ describe("styleToCss", () => {
           true,
         ),
       ).toMatchObject({
-        color: BG,
-        backgroundColor: "var(--ansi-bright-green)",
+        "--ansi-run-fg": BG,
+        "--ansi-run-bg": "var(--ansi-bright-green)",
       });
     });
   });
@@ -116,29 +132,29 @@ describe("styleToCss", () => {
 
     it("swaps both colours", () => {
       expect(styleToCss({ inverse: true, fg: red, bg: blue }, false)).toEqual({
-        color: "var(--ansi-blue)",
-        backgroundColor: "var(--ansi-red)",
+        "--ansi-run-fg": "var(--ansi-blue)",
+        "--ansi-run-bg": "var(--ansi-red)",
       });
     });
 
     it("fills in the default background for an unset background", () => {
       expect(styleToCss({ inverse: true, fg: red }, false)).toEqual({
-        color: BG,
-        backgroundColor: "var(--ansi-red)",
+        "--ansi-run-fg": BG,
+        "--ansi-run-bg": "var(--ansi-red)",
       });
     });
 
     it("fills in the default foreground for an unset foreground", () => {
       expect(styleToCss({ inverse: true, bg: blue }, false)).toEqual({
-        color: "var(--ansi-blue)",
-        backgroundColor: FG,
+        "--ansi-run-fg": "var(--ansi-blue)",
+        "--ansi-run-bg": FG,
       });
     });
 
     it("swaps the two defaults when both are unset", () => {
       expect(styleToCss({ inverse: true }, false)).toEqual({
-        color: BG,
-        backgroundColor: FG,
+        "--ansi-run-fg": BG,
+        "--ansi-run-bg": FG,
       });
     });
   });
@@ -146,7 +162,7 @@ describe("styleToCss", () => {
   describe("dim", () => {
     it("mixes the default foreground toward the background", () => {
       expect(styleToCss({ dim: true }, false)).toEqual({
-        color: `color-mix(in oklab, ${FG} 60%, ${BG})`,
+        "--ansi-run-fg": `color-mix(in oklab, ${FG} 60%, ${BG})`,
       });
     });
 
@@ -161,8 +177,8 @@ describe("styleToCss", () => {
           false,
         ),
       ).toEqual({
-        color: `color-mix(in oklab, var(--ansi-red) 60%, ${BG})`,
-        backgroundColor: "var(--ansi-blue)",
+        "--ansi-run-fg": `color-mix(in oklab, var(--ansi-red) 60%, ${BG})`,
+        "--ansi-run-bg": "var(--ansi-blue)",
       });
     });
 
@@ -171,7 +187,7 @@ describe("styleToCss", () => {
         styleToCss(
           { dim: true, inverse: true, bg: { kind: "palette", index: 4 } },
           false,
-        ).color,
+        )["--ansi-run-fg"],
       ).toBe(`color-mix(in oklab, var(--ansi-blue) 60%, ${BG})`);
     });
   });
@@ -181,7 +197,7 @@ describe("styleToCss", () => {
       expect(
         styleToCss({ hidden: true, fg: { kind: "palette", index: 1 } }, false),
       ).toEqual({
-        color: "transparent",
+        "--ansi-run-fg": "transparent",
       });
     });
 
@@ -189,8 +205,8 @@ describe("styleToCss", () => {
       expect(
         styleToCss({ hidden: true, dim: true, inverse: true }, false),
       ).toEqual({
-        color: "transparent",
-        backgroundColor: FG,
+        "--ansi-run-fg": "transparent",
+        "--ansi-run-bg": FG,
       });
     });
   });
@@ -289,8 +305,8 @@ describe("createStyleCache", () => {
     const css = createStyleCache(styles);
     expect(css(1, false)).toBe(css(1, false));
     expect(css(1, true)).toBe(css(1, true));
-    expect(css(1, false).color).toBe("var(--ansi-red)");
-    expect(css(1, true).color).toBe("var(--ansi-bright-red)");
+    expect(css(1, false)["--ansi-run-fg"]).toBe("var(--ansi-red)");
+    expect(css(1, true)["--ansi-run-fg"]).toBe("var(--ansi-bright-red)");
     expect(css(0, false)).toEqual({});
   });
 

@@ -1,7 +1,8 @@
 import { render } from "@testing-library/react";
 import type { CSSProperties } from "react";
 import { describe, expect, it } from "vitest";
-
+import { drawnInDocument } from "../../../ui/test/in-document.ts";
+import { partCascaded } from "../../../ui/test/part-css.ts";
 import {
   detectLevel,
   LEVEL_INHERITED,
@@ -41,8 +42,11 @@ function renderLine(
   const text = row.querySelector<HTMLElement>("[data-text]");
   if (!text) throw new Error("no text");
   const fragments = [...text.children] as HTMLElement[];
-  return { row, text, fragments, line };
+  return { container, row, text, fragments, line };
 }
+
+/** A run's own ink, as it is handed to the look. */
+const inkOf = (run: HTMLElement) => run.style.getPropertyValue("--ansi-run-fg");
 
 const parts = (fragments: HTMLElement[]) => fragments.map((f) => f.textContent);
 
@@ -108,7 +112,7 @@ describe("AnsiRow levels", () => {
     expect(row.hasAttribute("data-coloured")).toBe(true);
     expect(row.querySelector("[data-level-word]")).toBeNull();
     expect(parts(fragments)).toEqual(["ERROR", " connect to host-one"]);
-    expect(fragments[0].style.color).toBe("var(--ansi-red)");
+    expect(inkOf(fragments[0])).toBe("var(--ansi-red)");
   });
 
   it("counts inverse as coloured, and bold as not", () => {
@@ -168,8 +172,8 @@ describe("AnsiRow marks", () => {
       undefined,
       undefined,
     ]);
-    expect(fragments[2].style.color).toBe("var(--ansi-green)");
-    expect(fragments[1].style.color).toBe("");
+    expect(inkOf(fragments[2])).toBe("var(--ansi-green)");
+    expect(inkOf(fragments[1])).toBe("");
     expect(text.textContent).toBe(line.text);
   });
 
@@ -258,5 +262,80 @@ describe("AnsiRow gaps", () => {
       ),
     ).toBe(false);
     expect(renderLine("abc").row.hasAttribute("data-gap")).toBe(false);
+  });
+});
+
+describe("a run's colours", () => {
+  /** What the look draws a run in, the properties it reads as they stand on the run. */
+  const drawnIn = (run: HTMLElement) =>
+    ["color", "background-color"].map((property) =>
+      partCascaded(run, property)?.replace(
+        /var\((--ansi-run-[fb]g), (.*)\)$/,
+        (_, name, otherwise) => run.style.getPropertyValue(name) || otherwise,
+      ),
+    );
+
+  it("are its own, or the row's ink on no ground", () => {
+    const { fragments } = renderLine("plain \x1b[31;44mboth");
+    expect(fragments.map(drawnIn)).toEqual([
+      ["inherit", "transparent"],
+      ["var(--ansi-red)", "var(--ansi-blue)"],
+    ]);
+  });
+
+  it("are the level's on its word, inverted on a fatal line, under a colour the word brings", () => {
+    const word = (source: string) =>
+      drawnIn(renderLine(source, { detect: true }).fragments[0] as HTMLElement);
+    expect(word("ERROR down")).toEqual(["var(--log-level)", "transparent"]);
+    expect(word("FATAL down")).toEqual([
+      "var(--terminal-background)",
+      "var(--log-level)",
+    ]);
+    // Dim is no colour of the line's (`data-coloured`), yet the word is drawn in it.
+    expect(word("\x1b[2mERROR\x1b[0m down")[0]).toMatch(/^color-mix\(in oklab/);
+    expect(word("\x1b[2mFATAL\x1b[0m down")).toEqual([
+      expect.stringMatching(/^color-mix\(in oklab/),
+      "var(--log-level)",
+    ]);
+  });
+
+  it("give way to a match's: its wash under the run's ink, the current one over both", () => {
+    const wash = "color-mix(in srgb, var(--ansi-yellow) 40%, transparent)";
+    const current = ["var(--terminal-background)", "var(--ansi-yellow)"];
+    const at = (source: string, now: boolean) =>
+      drawnIn(
+        renderLine(source, { detect: true, marks: [[0, 3, now]] })
+          .fragments[0] as HTMLElement,
+      );
+    expect(at("\x1b[31;44mred on blue", false)).toEqual([
+      "var(--ansi-red)",
+      wash,
+    ]);
+    expect(at("\x1b[31;44mred on blue", true)).toEqual(current);
+    // In a level's word the match takes the row's ink, not the level's.
+    expect(at("ERROR down", false)).toEqual(["inherit", wash]);
+    expect(at("FATAL down", false)).toEqual(["inherit", wash]);
+    expect(at("FATAL down", true)).toEqual(current);
+  });
+
+  it("are dimmed on the row for debug and trace, but not on a line with its own", () => {
+    const ink = (source: string) =>
+      partCascaded(renderLine(source, { detect: true }).row, "color");
+    expect(ink("DEBUG x")).toMatch(/^color-mix\(in oklab/);
+    expect(ink("TRACE x")).toMatch(/^color-mix\(in oklab/);
+    expect(ink("INFO x")).toBeUndefined();
+    expect(ink("DEBUG \x1b[32mx")).toBeUndefined();
+  });
+});
+
+describe("a line in a document", () => {
+  it("draws its links as it does anywhere, with no arrow to push the line along", () => {
+    const { container } = renderLine(
+      "see \x1b]8;;https://example.com\x1b\\docs\x1b]8;;\x1b\\ first",
+    );
+    const { outside, inside } = drawnInDocument(container);
+    const link = Object.keys(inside).find((key) => key.includes(" a."));
+    expect(inside[link ?? ""]?.["::after content"]).toBe("none");
+    expect(inside).toEqual(outside);
   });
 });

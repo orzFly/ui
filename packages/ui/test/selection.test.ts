@@ -15,10 +15,18 @@ const read = (file: string) =>
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/\s+/g, " ");
 
-/** Every stylesheet the packages ship: each one's styles.css, and @orz/ui's theme. */
+/** Every stylesheet the packages ship: each one's styles.css and its looks, and @orz/ui's theme. */
 const SHEETS = [
   ...readdirSync(PACKAGES)
-    .map((dir) => join(PACKAGES, dir, "styles.css"))
+    .flatMap((dir) => {
+      const looks = join(PACKAGES, dir, "src/css");
+      return [
+        join(PACKAGES, dir, "styles.css"),
+        ...(existsSync(looks) ? readdirSync(looks) : [])
+          .filter((file) => file.endsWith(".css"))
+          .map((file) => join(looks, file)),
+      ];
+    })
     .filter((file) => existsSync(file)),
   join(PACKAGES, "ui/theme.css"),
 ];
@@ -93,7 +101,7 @@ describe("selected text", () => {
         .every(Boolean),
     ).toBe(true);
     expect(
-      [".ansi-view ::selection", "body > ::selection"].map(reachesRoot),
+      [".orz-ansi-view ::selection", "body > ::selection"].map(reachesRoot),
     ).toEqual([false, false]);
   });
 });

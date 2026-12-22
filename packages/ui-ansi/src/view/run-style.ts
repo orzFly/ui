@@ -24,12 +24,18 @@ function colorCss(color: AnsiColor): string {
   return `rgb(${r} ${g} ${b})`;
 }
 
-/** The inline style for a run. Unset colours inherit the block's terminal defaults. */
-export function styleToCss(
-  style: AnsiStyle,
-  boldIsBright: boolean,
-): CSSProperties {
-  const css: CSSProperties = {};
+/**
+ * A run's inline style. Its colours are handed to the look (css/ansi-view.css) rather than set, so
+ * a level's word and a search's match can be drawn over them with no `!important`.
+ */
+export type RunStyle = CSSProperties & {
+  "--ansi-run-fg"?: string;
+  "--ansi-run-bg"?: string;
+};
+
+/** The inline style for a run. Without a colour of its own it takes the row's. */
+export function styleToCss(style: AnsiStyle, boldIsBright: boolean): RunStyle {
+  const css: RunStyle = {};
   let fg = style.fg;
   if (boldIsBright && style.bold && fg?.kind === "palette" && fg.index < 8) {
     fg = { kind: "palette", index: fg.index + 8 };
@@ -45,8 +51,8 @@ export function styleToCss(
     // Mixing the colour, unlike opacity, leaves the run's background undimmed.
     color = `color-mix(in oklab, ${color ?? FOREGROUND} 60%, ${BACKGROUND})`;
   }
-  if (color) css.color = color;
-  if (background) css.backgroundColor = background;
+  if (color) css["--ansi-run-fg"] = color;
+  if (background) css["--ansi-run-bg"] = background;
   if (style.bold) css.fontWeight = 700;
   if (style.italic) css.fontStyle = "italic";
 
@@ -74,8 +80,8 @@ export function styleToCss(
  */
 export function createStyleCache(
   styles: readonly AnsiStyle[],
-): (id: number, boldIsBright: boolean) => CSSProperties {
-  const cache = new Map<number, CSSProperties>();
+): (id: number, boldIsBright: boolean) => RunStyle {
+  const cache = new Map<number, RunStyle>();
   return (id, boldIsBright) => {
     const key = id * 2 + (boldIsBright ? 1 : 0);
     let css = cache.get(key);

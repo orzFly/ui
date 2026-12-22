@@ -17,7 +17,7 @@ import {
 } from "@testing-library/react";
 import { StrictMode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
+import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { touchTextPx } from "../../../ui/test/touch-text.ts";
 
 import { stripAnsi } from "../../src/parse/parser.ts";
@@ -45,6 +45,7 @@ beforeEach(() => {
 const LOG = LOG_SAMPLE.map(([line]) => line).join("\n");
 const PLAIN = LOG_SAMPLE.map(([line]) => stripAnsi(line));
 const PADDING = 8;
+const KEY = drawn("ansi-lid", "bg-key", "background-color");
 
 function rows(container: HTMLElement) {
   return [...container.querySelectorAll<HTMLElement>("[data-line]")];
@@ -293,9 +294,9 @@ describe("in a bar of the caller's", () => {
   it("draws no file row and no Download, its search and commands in that bar", async () => {
     const { container } = render(<Lent />);
     await act(async () => {});
-    expect(container.querySelector(".ansi-view")?.textContent).not.toContain(
-      "server.log",
-    );
+    expect(
+      container.querySelector(".orz-ansi-view")?.textContent,
+    ).not.toContain("server.log");
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
     expect(
       within(bar()).getByRole("searchbox", { name: "Search log" }),
@@ -315,16 +316,22 @@ describe("in a bar of the caller's", () => {
     await act(async () => {});
     // The chips' own row, in the strip.
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
-    expect(strip.className).toContain("px-[var(--content-inset,0.5rem)]");
-    expect(strip.className).not.toContain("border-dashed");
+    expect(partCascaded(strip, "padding-left")).toBe(
+      "var(--content-inset, .5rem)",
+    );
     // The band carried on under the bar, its chips' keys stepped from it: the
     // bar above draws the band's light, so the strip draws none of its own.
-    expect(strip.className).toContain("bg-key");
-    expect(strip.className).not.toContain("shadow-raised");
-    expect(strip.className).toContain("*:[--card:var(--content-band)]");
+    expect(partCascaded(strip, "background-color")).toBe(KEY);
+    expect(partCascaded(strip, "border-bottom-width")).toBe("1px");
+    expect(partCascaded(strip, "box-shadow")).toBeUndefined();
+    expect(partCascaded(strip.firstElementChild as Element, "--card")).toBe(
+      "var(--frame-band)",
+    );
     // Spaced as CSS needs: calc(l+var(…)) is invalid, and leaves every key
     // on the band without a fill.
-    expect(strip.className).toContain("calc(l_+_var(--step-key))");
+    expect(partCascaded(strip, "--frame-band")).toContain(
+      "calc(l + var(--step-key))",
+    );
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(bar()).queryByText(/lines$/)).toBeNull();
     fireEvent.click(chip("ERROR"));
@@ -336,10 +343,10 @@ describe("in a bar of the caller's", () => {
     await act(async () => {});
     expect(within(bar()).getByText("26 lines")).toBeTruthy();
     // Nothing above the log: the strip is empty and draws no edge.
-    const strip = container.querySelector(".ansi-view")
+    const strip = container.querySelector(".orz-ansi-view")
       ?.firstElementChild as HTMLElement;
     expect(strip.childElementCount).toBe(0);
-    expect(strip.className).not.toContain("border-b");
+    expect(partCascaded(strip, "border-bottom-width")).toBeUndefined();
   });
 
   it("focuses that bar's search with Ctrl+F in the view", async () => {
@@ -356,11 +363,11 @@ describe("in a bar of the caller's", () => {
 
   it("draws no edge of its own with frame={false}", () => {
     const { container } = render(<Lent />);
-    const root = container.querySelector<HTMLElement>(".ansi-view");
+    const root = container.querySelector<HTMLElement>(".orz-ansi-view");
     if (root === null) throw new Error("no view");
     expect(readPart(root, "frame")).toBeNull();
-    expect(root.classList).not.toContain("ring-1");
-    expect(root.classList).not.toContain("rounded-frame");
+    expect(partCascaded(root, "--tw-ring-shadow")).toBeUndefined();
+    expect(partCascaded(root, "border-radius")).toBeUndefined();
   });
 
   it("keeps its row, edge and Download without either prop", () => {
@@ -373,7 +380,7 @@ describe("in a bar of the caller's", () => {
         text={LOG}
       />,
     );
-    const root = container.querySelector<HTMLElement>(".ansi-view");
+    const root = container.querySelector<HTMLElement>(".orz-ansi-view");
     if (root === null) throw new Error("no view");
     expect(readPart(root, "frame")).toEqual({});
     expect(partCascaded(root, "--tw-ring-shadow")).toBe(
@@ -388,16 +395,18 @@ describe("its own header", () => {
   it("with chips, is a lid of two rows: the header, a hairline, then the chips and the line count", () => {
     const { container } = renderLog();
     const lid = container.querySelector<HTMLElement>("[data-slot=ansi-lid]");
-    expect(lid?.className).toContain("bg-key");
-    expect(lid?.className).toContain("border-border");
+    expect(partCascaded(lid as Element, "background-color")).toBe(KEY);
+    expect(partCascaded(lid as Element, "border-bottom-width")).toBe("1px");
     const header = screen.getByRole("toolbar", { name: "server.log" });
     expect(header.parentElement).toBe(lid);
     // The lid draws the band once; the header's own rule is the hairline.
-    expect(header.className).toContain("bg-transparent");
-    expect(header.className).toContain("border-key-edge/40");
+    expect(partCascaded(header, "background-color")).toBe("#0000");
+    expect(partCascaded(header, "border-color")).toBe(
+      drawn("ansi-view-header", "border-key-edge/40", "border-color"),
+    );
     const strip = chip("ERROR").parentElement?.parentElement as HTMLElement;
     expect(strip.parentElement).toBe(lid);
-    expect(strip.className).not.toContain("bg-key");
+    expect(partCascaded(strip, "background-color")).toBeUndefined();
     expect(within(strip).getByText("26 lines")).toBeTruthy();
     expect(within(header).queryByText(/lines$/)).toBeNull();
   });
@@ -456,24 +465,21 @@ describe("search", () => {
   // the box, are as tall as its inside; on touch the box is a field's height.
   it("is as tall as its header's commands, its buttons inside it", () => {
     const { container } = renderLog();
-    const row = container.querySelector("[data-slot=ansi-search]");
-    const classes = row?.className.split(/\s+/) ?? [];
-    expect(classes).toContain("h-control-xs");
-    expect(classes).toContain("touch:h-field-touch");
+    const row = container.querySelector("[data-slot=ansi-search]") as Element;
+    expect(partPx(row, "height")).toBe(22);
+    expect(partPx(row, "height", { touch: true })).toBe(32);
     expect(
       readPart(screen.getByRole("button", { name: "Wrap lines" }), "button")
         ?.size,
     ).toBe("icon-xs");
-    const inside = row?.querySelectorAll("button") ?? [];
+    const inside = row.querySelectorAll("button");
     expect(inside.length).toBe(5);
     for (const button of inside) {
       expect(readPart(button, "field-button")).not.toBeNull();
-      expect(button.className.split(/\s+/)).toEqual(
-        expect.arrayContaining([
-          "size-[calc(var(--spacing-control-xs)-2px)]",
-          "touch:size-control-xs",
-        ]),
-      );
+      for (const side of ["width", "height"]) {
+        expect(partPx(button, side)).toBe(20);
+        expect(partPx(button, side, { touch: true })).toBe(22);
+      }
     }
   });
 
@@ -491,12 +497,13 @@ describe("search", () => {
         )}
       />,
     );
-    const row = container.querySelector("[data-slot=ansi-search]");
-    expect(row?.className.split(/\s+/)).toContain("h-control-sm");
-    for (const button of row?.querySelectorAll("button") ?? []) {
+    const row = container.querySelector("[data-slot=ansi-search]") as Element;
+    expect(partPx(row, "height")).toBe(24);
+    expect(partPx(row, "height", { touch: true })).toBe(32);
+    for (const button of row.querySelectorAll("button")) {
       expect(readPart(button, "button")?.size).toBe("icon-xs");
       expect(readPart(button, "field-button")).not.toBeNull();
-      expect(button.className).not.toContain("--spacing-control-xs)-2px");
+      expect(partPx(button, "height")).toBe(22);
     }
   });
 
@@ -507,18 +514,17 @@ describe("search", () => {
     const input = searchBox();
     expect(touchTextPx(input, { wide: true })).toBeGreaterThanOrEqual(16);
     expect(touchTextPx(input, { wide: false })).toBeGreaterThanOrEqual(16);
-    const own = input.className
-      .split(/\s+/)
-      .filter((name) => /^(?:md:)?text-(?:base|ui|data|\[)/.test(name));
-    expect(own).toEqual([]);
+    expect(partCascaded(input, "font-size")).toBeUndefined();
   });
 
   it("draws its icons on the well's lit middle, below the box's", () => {
     const { container } = renderLog();
-    const row = container.querySelector("[data-slot=ansi-search]");
-    expect(row?.className.split(/\s+/)).toContain(
-      "[&_svg]:translate-y-(--sunken-centre)",
-    );
+    const icons = container.querySelectorAll("[data-slot=ansi-search] svg");
+    expect(icons.length).toBe(6);
+    for (const icon of icons)
+      expect(partCascaded(icon, "--tw-translate-y")).toBe(
+        "var(--sunken-centre)",
+      );
   });
 
   it("Ctrl+F in a pane is left to the browser", () => {

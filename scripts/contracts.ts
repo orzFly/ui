@@ -4,6 +4,7 @@
 // fails on one that is missing.
 import * as ui from "../packages/ui/src/contract.ts";
 import type { ContractInput } from "../packages/ui/src/vite/contracts.ts";
+import * as uiAnsi from "../packages/ui-ansi/src/contract.ts";
 import * as uiChart from "../packages/ui-chart/src/contract.ts";
 import * as uiCodemirror from "../packages/ui-codemirror/src/contract.ts";
 import * as uiContent from "../packages/ui-content/src/contract.ts";
@@ -24,6 +25,7 @@ const contract = (
 /** Every package with a contract, `@orz/ui` first. */
 export const CONTRACTS: readonly WorkspaceContract[] = [
   contract("@orz/ui", "packages/ui", ui),
+  contract("@orz/ui-ansi", "packages/ui-ansi", uiAnsi),
   contract("@orz/ui-chart", "packages/ui-chart", uiChart),
   contract("@orz/ui-codemirror", "packages/ui-codemirror", uiCodemirror),
   contract("@orz/ui-content", "packages/ui-content", uiContent),

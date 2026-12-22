@@ -19,7 +19,7 @@ pnpm add @orz/ui-ansi @orz/query @orz/themes @orz/ui @orz/ui-content lucide-reac
 ```
 <!-- /generated -->
 
-There are no runtime dependencies. `@orz/ui-content` is a peer dependency so that the app and every
+`@orz/ui-content` is a peer dependency so that the app and every
 content package share one registry.
 
 ## CSS
@@ -30,9 +30,15 @@ content package share one registry.
 @import "@orz/ui-ansi/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. It holds the selection colour (`--terminal-selection`), the level and
-search-match colours, and
-like `@orz/ui`'s stylesheet it registers `@source "./dist"` on its own.
+The view brings its own look, as `@orz/ui`'s components do; the stylesheet only has the app's Tailwind
+read the package's shipped JS. The look, `ansi-view`, is drawn in cascade layers that come before the
+app's own classes, so a class passed through `className`, and any rule of the app's for a part
+(`.orz-ansi-view-row`), wins over it in every state. `orz({ unstyled: ["ansi-view"] })` from
+`@orz/ui/vite` turns it off and leaves the grid: the rows, the gutter and the scroller.
+
+A run's own colours are handed to the look as `--ansi-run-fg` and `--ansi-run-bg` on its
+`.orz-ansi-view-run`, not set, so a level's word and a search's match are drawn over them. A rule of
+the app's own that reads either gives it a fallback: `var(--ansi-run-fg, inherit)`.
 
 ## `ansiContent`
 
@@ -252,4 +258,7 @@ rest. A virtualised view needs a bounded height: without `maxHeight` it takes 32
 |---|---|
 | `@orz/ui-ansi` | `ansiContent`, `logContent`, `ANSI_PREVIEW_MAX_BYTES`, `AnsiView`, `AnsiViewProps`, `LogLevel`, `LevelMatch`, `LevelDetector` |
 | `@orz/ui-ansi/parse` | `parseAnsi`, `stripAnsi`, `createAnsiParser`, `detectLevel`, `createLevelTracker`, `LEVELS`, `LEVEL_INHERITED`, `levelCode`, `levelOfCode`, `xterm256`, `PALETTE_NAMES`, and the types |
-| `@orz/ui-ansi/styles.css` | the selection, level and match colours |
+| `@orz/ui-ansi/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
+| `@orz/ui-ansi/css/<name>` | `all.css`, `ansi-view.base.css`, `ansi-view.css`, `properties.css` |
+| `@orz/ui-ansi/contract.json` | its parts, their classes and short names, and the look that draws each |
+| `@orz/ui-ansi/styles.css` | has the app's Tailwind read the package's shipped JS |

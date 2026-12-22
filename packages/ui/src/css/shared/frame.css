@@ -1,0 +1,18 @@
+/* The band a block is headed and footed by: a Frame's lid and foot (frame.css), and the header a
+   code block's strip is where nothing hovers (ui-code's fence-frame.css). An @utility each part's
+   file @references and @applies; no part class and no file of its own: build-css.ts compiles only
+   src/css/ itself, and each look that applies one carries it expanded. The side its rule is on, its
+   height and its padding are each part's own.
+
+   `frame-band-step` is the band's colour alone, for a strip that takes its ground from somewhere
+   else and has its keys step from the band all the same: `--frame-band`, a key's colour stepped
+   from the card around, which what stands on the band takes as its `--card`. The spaces in its
+   calc() are written as underscores: a calc() whose + has no space round it is invalid, and the
+   band would draw no colour at all. */
+@utility frame-band-step {
+  @apply [--frame-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))];
+}
+
+@utility frame-band {
+  @apply border-border bg-key text-ui-sm text-muted-foreground shadow-lid select-none frame-band-step;
+}

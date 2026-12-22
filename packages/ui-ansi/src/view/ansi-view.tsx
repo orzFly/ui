@@ -1,3 +1,5 @@
+import "#base/ansi-view.css";
+import "#look/ansi-view.css";
 import {
   ToolbarButton,
   ToolbarSearch,
@@ -6,7 +8,6 @@ import {
 import { cellWidth as codePointCells } from "@orz/ui/lib/cell-width";
 import { documentOf, isElement } from "@orz/ui/lib/other-window";
 import { rowsInViewport } from "@orz/ui/lib/scroll-map";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCopy,
   ContentDownload,
@@ -16,6 +17,7 @@ import {
   ContentOpen,
   useContentCollapse,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import { FileTerminalIcon, WrapTextIcon } from "lucide-react";
 import {
   type ClipboardEvent,
@@ -29,6 +31,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { partClass } from "../names.ts";
 import {
   detectLevel,
   LEVEL_INHERITED,
@@ -133,38 +136,12 @@ const SHOWN_HEIGHT = "70vh";
 
 const CONTENT_PADDING = 8;
 
-// A block's header band, a key's colour stepped from its card, raised.
-const BAND = "border-b border-border bg-key shadow-lid";
-// What stands on a band steps its keys from the band rather than the card, so
-// a chip under the pointer still rises out of it, and one held sinks into it.
-// The spaces around the `+` are CSS's: calc() without them is invalid, and
-// every key on the band would lose its fill.
-const ON_BAND =
-  "[--content-band:oklch(from_var(--card)_calc(l_+_var(--step-key))_var(--ground-c,c)_var(--ground-h,h))] *:[--card:var(--content-band)]";
-// The band's second row: the chips under a header of the caller's, which
-// draws the band's light and the rule above them, so this row only carries
-// the band on to its foot.
-const BAND_ROW = "border-b border-border bg-key";
-
-// The hex grid's and the JSON tree's data size, set here rather than taken
-// from the page: a page's body or prose size drew the log larger than the
-// controls around it.
-const TERMINAL_TEXT = "font-mono text-data leading-4.5";
-
-/**
- * The line between the gutter and the text, as a background of the rows'
- * container: it spans the padding too, and adds no node a selection could
- * land in.
- */
-function gutterRule(gutterCells: number): CSSProperties | undefined {
-  if (gutterCells === 0) return undefined;
+/** Where the look draws the rule between the gutter and the text, on the rows' box. */
+function ruleAt(cells: number): CSSProperties | undefined {
+  if (cells === 0) return undefined;
   return {
-    backgroundImage:
-      "linear-gradient(var(--color-border), var(--color-border))",
-    backgroundRepeat: "no-repeat",
-    backgroundSize: "1px 100%",
-    backgroundPosition: `calc(${gutterCells - GUTTER_TEXT_GAP}ch - 1px) 0`,
-  };
+    "--ansi-view-rule": `${cells - GUTTER_TEXT_GAP}ch`,
+  } as CSSProperties;
 }
 
 type RowRange = readonly [from: number, to: number, fromCell: number];
@@ -710,7 +687,8 @@ export function AnsiView({
         layout={layout}
         carryRow={carryRow}
         padding={CONTENT_PADDING}
-        style={gutterRule(gutterCells(gutterDigits))}
+        ruled={gutterDigits > 0}
+        style={ruleAt(gutterCells(gutterDigits))}
         handle={virtualRef}
       />
     );
@@ -724,9 +702,10 @@ export function AnsiView({
     body = (
       <div
         data-slot="ansi-view-rows"
-        className="min-w-full"
+        data-ruled={gutterDigits > 0 ? "" : undefined}
+        className={partClass("ansi-view-rows")}
         style={{
-          ...gutterRule(gutterCells(gutterDigits)),
+          ...ruleAt(gutterCells(gutterDigits)),
           width: contentWidth,
           paddingBlock: CONTENT_PADDING,
         }}
@@ -950,14 +929,12 @@ export function AnsiView({
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus so the keyboard can scroll it
       tabIndex={0}
       onCopy={onCopy}
-      className={cn(
-        "relative min-h-0 flex-auto px-3 outline-none focus-visible:focus-ring-inset",
-        // Cut by a block around it, it scrolls only sideways: down is the
-        // block's bar to show.
+      data-cut={
         virtual && maxHeight === undefined && collapse && !collapse.expanded
-          ? "overflow-x-auto overflow-y-hidden"
-          : "overflow-auto",
-      )}
+          ? ""
+          : undefined
+      }
+      className={partClass("ansi-view-scroller")}
       style={
         virtual
           ? {
@@ -990,9 +967,6 @@ export function AnsiView({
   // A pane has no filter: its levels only colour the rows.
   const chips = searchable && parse.levelCounts && text !== "" && (
     <LevelChips
-      // They wrap in one flow with the line count, which ends the last line
-      // of chips rather than taking one.
-      className="contents"
       counts={parse.levelCounts}
       hidden={hidden}
       onChange={(next) => {
@@ -1001,22 +975,12 @@ export function AnsiView({
       }}
     />
   );
-  // On touch the strip is as tall as a hit area, since the frame clips, and
-  // the chips' own margins keep the room between lines of them. It starts as
-  // far in as the words of the bar above it.
   const strip = chips && (
-    <div
-      data-slot="ansi-view-strip"
-      className={cn(
-        "flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 font-ui text-muted-foreground text-ui-sm touch:min-h-touch touch:py-0",
-        ON_BAND,
-        handed && cn("shrink-0", BAND_ROW),
-      )}
-    >
+    <div data-slot="ansi-view-strip" className={partClass("ansi-view-strip")}>
       {chips}
       <span
         data-slot="ansi-view-count"
-        className="ml-auto shrink-0 ps-1 tabular-nums"
+        className={partClass("ansi-view-count")}
       >
         {countText}
       </span>
@@ -1086,15 +1050,7 @@ export function AnsiView({
         }
         lang={detector ? "log" : "ansi"}
         meta={chips ? undefined : countText}
-        // The view's data size is not the bar's. Atop the chips' strip it is
-        // the lid's first row, the band drawn once around both and parted
-        // from the second by a hairline: the key's edge thinned, since the
-        // border colour all but vanishes on the band, and on dark is as
-        // light as the band itself.
-        className={cn(
-          "font-ui",
-          chips && "border-key-edge/40 bg-transparent shadow-none",
-        )}
+        className={partClass("ansi-view-header")}
       >
         {parts}
         {downloadUrl !== undefined && (
@@ -1108,16 +1064,12 @@ export function AnsiView({
     // under the header's band.
     return (
       <ContentFrame
-        className={cn(
-          "ansi-view flex flex-col bg-terminal-background text-terminal-foreground",
-          TERMINAL_TEXT,
-          className,
-        )}
+        className={clsx(partClass("ansi-view"), className)}
         style={rootStyle}
         onKeyDown={onRootKeyDown}
       >
         {chips ? (
-          <div data-slot="ansi-lid" className={cn("shrink-0", BAND)}>
+          <div data-slot="ansi-lid" className={partClass("ansi-lid")}>
             {header}
             {strip}
           </div>
@@ -1133,19 +1085,15 @@ export function AnsiView({
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+F from anywhere inside the view goes to its search box
     <div
       data-slot="ansi-view"
-      className={cn(
-        "ansi-view flex flex-col overflow-hidden bg-terminal-background text-terminal-foreground",
-        frame && "rounded-frame ring-1 ring-border",
-        TERMINAL_TEXT,
-        className,
-      )}
+      data-framed={frame ? "" : undefined}
+      className={clsx(partClass("ansi-view"), className)}
       style={rootStyle}
       onKeyDown={onRootKeyDown}
     >
       {/* Its parts are drawn in the caller's bar, and what the call returns
           stands here, which is often nothing; the chips stay with the view. */}
       {handed && (
-        <div data-slot="ansi-view-head" className="shrink-0">
+        <div data-slot="ansi-view-head" className={partClass("ansi-view-head")}>
           {toolbar(parts, {
             copy: copyText,
             count: searchable && !chips ? countText : undefined,

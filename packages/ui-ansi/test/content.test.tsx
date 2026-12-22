@@ -10,7 +10,9 @@ import { attachmentCard } from "@orz/ui-content/attachment";
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { ANSI_PREVIEW_MAX_BYTES, ansiContent } from "../src/content.tsx";
+import { readPart } from "../src/names.ts";
 import type { AnsiViewLent } from "../src/view/ansi-view.tsx";
 
 beforeAll(() => preloadRenderers([ansiContent]));
@@ -228,7 +230,10 @@ describe("file", () => {
     draw(file("x.ansi", { load: async () => "a" }), "viewer", "my-class");
     const view = await screen.findByTestId("ansi-view");
     expect(view.dataset.maxHeight).toBeUndefined();
-    expect(view.className).toContain("h-(--attachment-pane-height)");
+    expect(readPart(view, "ansi-view-pane")).not.toBeNull();
+    expect(partCascaded(view, "height")).toBe(
+      "var(--attachment-pane-height, auto)",
+    );
     expect(view.className).toContain("my-class");
   });
 
