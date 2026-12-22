@@ -39,7 +39,7 @@ describe("prepareHtml", () => {
 
   it("opens every link in a new tab without an opener or a referrer", () => {
     const { srcdoc } = prepareHtml(
-      '<a href="https://example.com/a">a</a><a href="#b" target="_self">b</a>',
+      '<a href="https://example.com/a">a</a><a href="/b" target="_self">b</a>',
       CIDS,
     );
     for (const a of read(srcdoc).querySelectorAll("a")) {
@@ -61,6 +61,52 @@ describe("prepareHtml", () => {
     expect(links).toHaveLength(1);
     expect(links[0]?.getAttribute("target")).toBe("_blank");
     expect(links[0]?.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  // Without the frame's own address, each of these opened the app's page in a new tab.
+  it.each([
+    ['<a href="#here">x</a>', "#here"],
+    ['<a href=" \n#目录" target="_top">x</a>', "#目录"],
+    ['<a href="#">x</a>', "#"],
+    ['<base href="https://example.com/"><a href="#here">x</a>', "#here"],
+    ['<a href="about:srcdoc#here" target="_blank">x</a>', "#here"],
+    ['<map name="m"><area shape="default" href="#here"></map>', "#here"],
+    ['<svg><a href="#here"><rect /></a></svg>', "#here"],
+    ['<svg><a xlink:href="#here"><rect /></a></svg>', "#here"],
+    // Whichever a browser would follow, this is the one it is left with.
+    [
+      '<svg><a xlink:href="https://example.com/" href="#here"><rect /></a></svg>',
+      "#here",
+    ],
+  ])(
+    "keeps a link to a place in the message in the frame: %s",
+    (html, place) => {
+      const { srcdoc } = prepareHtml(html, CIDS);
+      const link = read(srcdoc).querySelector("a, area");
+      expect(link?.getAttribute("href")).toBe(`about:srcdoc${place}`);
+      expect(link?.getAttribute("target")).toBe("_self");
+      expect(link?.hasAttribute("xlink:href")).toBe(false);
+      expect(prepareHtml(srcdoc, CIDS).srcdoc).toContain(link?.outerHTML);
+    },
+  );
+
+  it.each(["about:srcdoc", "about:srcdoc?q#here", "other.html#here", ""])(
+    "opens a new tab for what only looks like one: '%s'",
+    (href) => {
+      const { srcdoc } = prepareHtml(`<a href="${href}">x</a>`, CIDS);
+      const link = read(srcdoc).querySelector("a");
+      expect(link?.getAttribute("href")).toBe(href);
+      expect(link?.getAttribute("target")).toBe("_blank");
+    },
+  );
+
+  // The link stays in the frame, so an address given it later would take the frame there.
+  it.each([
+    '<svg><a href="#here"><rect /><set attributeName="href" to="https://example.com/" /></a></svg>',
+    '<svg><a xlink:href="#here"><rect /><animate attributeName="xlink:href" values="https://example.com/" dur="9s" /></a></svg>',
+    '<svg><a id="l" href="#here"><rect /></a><set href="#l" attributeName="href" to="https://example.com/" /></svg>',
+  ])("lets no animation send a link elsewhere in %s", (html) => {
+    expect(prepareHtml(html, CIDS).srcdoc).not.toContain("example.com");
   });
 
   it.each([
@@ -215,6 +261,24 @@ describe("prepareHtml", () => {
       expect(areas.map((area) => area.getAttribute("target"))).toEqual([
         "_blank",
         "_blank",
+      ]);
+    });
+
+    it("has the ones to a place in the message kept there", () => {
+      reveal();
+      const { srcdoc } = prepareHtml(
+        hide(2, '⟦area href="#here" target="_top"⟧'),
+        CIDS,
+      );
+      vi.unstubAllGlobals();
+      const areas = [...read(srcdoc).querySelectorAll("area")];
+      expect(areas.map((area) => area.getAttribute("href"))).toEqual([
+        "about:srcdoc#here",
+        "about:srcdoc#here",
+      ]);
+      expect(areas.map((area) => area.getAttribute("target"))).toEqual([
+        "_self",
+        "_self",
       ]);
     });
 
