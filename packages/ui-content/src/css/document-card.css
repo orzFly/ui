@@ -1,0 +1,15 @@
+/* A document's card: a frame, a header and a cut body as they are, with room round what the body
+   holds. A renderer whose root carries `data-content-flush` fills the frame edge to edge instead.
+   Only the body's own child says so: the card holds documents that hold cards. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-document-card-body {
+    @apply p-3;
+  }
+  .orz-document-card-body:has(> [data-content-flush]) {
+    @apply p-0;
+  }
+}

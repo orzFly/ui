@@ -1,0 +1,45 @@
+/* What a block's header keeps with its look turned off: the note after the name keeps its width
+   while the name gives way, and a linked name is cut short on its own line and is, on touch, as
+   tall to press as a hit area.
+
+   The hit area reaches past the words above and below, so on touch neither the link nor the
+   toolbar text it stands in may cut there: each clips along the line alone. The text's own cut
+   is the toolbar's, in this same layer, so the rule for the name names both classes and wins by
+   weight, whichever file loads first. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-toolbar-item-text.orz-content-frame-name {
+    @variant touch {
+      overflow-x: clip;
+      overflow-y: visible;
+    }
+  }
+
+  .orz-content-frame-meta {
+    flex-shrink: 0;
+  }
+
+  .orz-content-frame-link {
+    position: relative;
+    overflow: hidden;
+    white-space: nowrap;
+    @variant touch {
+      overflow-x: clip;
+      overflow-y: visible;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+}

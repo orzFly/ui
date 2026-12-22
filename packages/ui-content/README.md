@@ -860,6 +860,6 @@ comparison below it together.
 | `@orz/ui-content/attachment` | the attachment renderers, viewer, `AttachmentViewerScope`, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
-| `@orz/ui-content/css/<name>` | `all.css`, `content.base.css`, `content.css`, `image-place.base.css`, `image-place.css`, `properties.css` |
+| `@orz/ui-content/css/<name>` | `all.css`, `content-collapse.base.css`, `content-collapse.css`, `content-frame.base.css`, `content-frame.css`, `content.base.css`, `content.css`, `document-card.base.css`, `document-card.css`, `image-place.base.css`, `image-place.css`, `properties.css` |
 | `@orz/ui-content/contract.json` | its parts, their classes and short names, and the look that draws each |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

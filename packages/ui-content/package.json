@@ -62,6 +62,78 @@
       "@orz/source": "./src/css/content.base.css",
       "default": "./dist/css/content.base.css"
     },
+    "#look/content-frame.css": {
+      "orz-unstyled-content-frame": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-frame.css",
+      "default": "./dist/css/content-frame.css"
+    },
+    "#base/content-frame.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-frame.base.css",
+      "default": "./dist/css/content-frame.base.css"
+    },
+    "#look/content-collapse.css": {
+      "orz-unstyled-content-collapse": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-collapse.css",
+      "default": "./dist/css/content-collapse.css"
+    },
+    "#base/content-collapse.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/content-collapse.base.css",
+      "default": "./dist/css/content-collapse.base.css"
+    },
+    "#look/document-card.css": {
+      "orz-unstyled-document-card": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/document-card.css",
+      "default": "./dist/css/document-card.css"
+    },
+    "#base/document-card.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/document-card.base.css",
+      "default": "./dist/css/document-card.base.css"
+    },
     "#look/image-place.css": {
       "orz-unstyled-image-place": {
         "@orz/source": "./src/look/off.ts",

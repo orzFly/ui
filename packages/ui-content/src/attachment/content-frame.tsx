@@ -1,3 +1,5 @@
+import "#base/content-frame.css";
+import "#look/content-frame.css";
 import { ModuleMarker } from "@orz/ui/components/card";
 import { Frame, FrameBar } from "@orz/ui/components/frame";
 import {
@@ -6,8 +8,13 @@ import {
   ToolbarItemText,
   ToolbarSpacer,
 } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import * as React from "react";
+import { partClass } from "../names.ts";
+
+const HEADING = partClass("content-frame-heading");
+const NAME = partClass("content-frame-name");
+const TAG = partClass("content-frame-tag");
+const META = partClass("content-frame-meta");
 
 /**
  * The edge around a block in a document: a `Frame`, whose lid is its `ContentHeader` and whose
@@ -82,41 +89,27 @@ export function ContentHeader({
       <ToolbarItem
         flex={named}
         keepChars={named ? TITLE_KEEP_CHARS : undefined}
-        className="gap-2 pe-1.5"
+        className={HEADING}
       >
         <ModuleMarker icon={icon} />
         {name !== undefined ? (
           <ToolbarItemText
             id={nameId}
             title={typeof name === "string" ? name : undefined}
-            // Cut at its height, it would cut off a link's or a button's hit
-            // area there; the header is as tall as one. Its padding is room
-            // inside the cut for a focused link's or button's ring, and the
-            // margin gives that room back to the row.
-            className={cn(
-              "-m-(--ring-room) p-(--ring-room) font-semibold text-foreground [--ring-room:calc(var(--focus-offset)+var(--focus-width))] touch:overflow-x-clip touch:overflow-y-visible",
-              mono && "font-mono",
-            )}
+            data-mono={mono ? "" : undefined}
+            className={NAME}
           >
             {name}
           </ToolbarItemText>
         ) : (
           named && (
-            // A tag stands in for a name the block does not have, so it
-            // reads quieter than one.
-            <ToolbarItemText
-              id={nameId}
-              className="font-mono font-normal text-muted-foreground"
-            >
+            <ToolbarItemText id={nameId} className={TAG}>
               {lang}
             </ToolbarItemText>
           )
         )}
         {meta !== undefined && (
-          <span
-            data-slot="content-frame-meta"
-            className="shrink-0 text-muted-foreground tabular-nums"
-          >
+          <span data-slot="content-frame-meta" className={META}>
             {meta}
           </span>
         )}

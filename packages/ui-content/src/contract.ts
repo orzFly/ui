@@ -11,12 +11,33 @@ export const CONTRACT = {
     placement: { values: ["document", "viewer"] },
   },
 
+  // The heading, the name and the tag are on ToolbarItem's and ToolbarItemText's looks.
+  "content-frame-heading": {},
+  "content-frame-name": {},
+  "content-frame-tag": {},
+  "content-frame-meta": {},
+  "content-frame-link": {},
+
+  "content-collapse": {},
+  "content-collapse-box": {},
+  "content-collapse-fade": {},
+  // On the band Frame draws along its foot.
+  "content-collapse-bar": {},
+
+  "document-card-body": {},
+
   "image-place": {},
   "image-place-spacer": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
-export const LOOKS = ["content", "image-place"] as const;
+export const LOOKS = [
+  "content",
+  "content-frame",
+  "content-collapse",
+  "document-card",
+  "image-place",
+] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
 export const LOOK_OF: {
@@ -27,5 +48,14 @@ export const LOOK_OF: {
   "content-image-skeleton": "content",
   "content-image-skeleton-fill": "content",
   "content-failure": "content",
+  "content-frame-heading": "content-frame",
+  "content-frame-name": "content-frame",
+  "content-frame-tag": "content-frame",
+  "content-frame-meta": "content-frame",
+  "content-frame-link": "content-frame",
+  "content-collapse-box": "content-collapse",
+  "content-collapse-fade": "content-collapse",
+  "content-collapse-bar": "content-collapse",
+  "document-card-body": "document-card",
   "image-place-spacer": "image-place",
 };

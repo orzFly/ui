@@ -1,0 +1,29 @@
+/* A long block's cut: the content fades out over its last lines, into the ground its frame hands
+   down (`--background`), or the one a caller sets on the root for a content with a ground of its
+   own.
+
+   The bar under it is its frame's foot, an attached part on the band Frame draws there
+   (`frame-bar`), and a key across the block: lighter under the pointer, sunk while held. The band
+   sets its fill, ink and shadow at rest alone, so the states here only have to weigh more than it.
+   The press names its shadow by the token: the `shadow-pressed` utility reads variables it does not
+   register, and no other rule of this package would. Its glyph is the size of the header's
+   commands'. Neither the fade nor the bar is printed, all of the content being there. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-content-collapse-fade {
+    @apply bg-linear-to-b from-transparent to-background print:hidden;
+  }
+}
+
+@layer orz.context {
+  .orz-content-collapse-bar {
+    @apply flex cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-(--shadow-pressed) focus-visible:focus-ring-inset print:hidden;
+  }
+  /* One class, so an icon with a part of its own still sets its own size. */
+  .orz-content-collapse-bar :where(svg:not([class*="size-"])) {
+    @apply size-3 shrink-0;
+  }
+}

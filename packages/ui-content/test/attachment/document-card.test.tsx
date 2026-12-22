@@ -3,6 +3,7 @@ import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../../ui/test/button-css.ts";
+import { drawn, partCascaded, partPx } from "../../../ui/test/part-css.ts";
 import { DocumentCard } from "../../src/attachment/index.ts";
 import {
   type ContentSource,
@@ -178,14 +179,16 @@ describe("DocumentCard", () => {
       </DocumentCard>,
     );
     const name = screen.getByRole("link", { name: "spec.md" });
-    expect(name.className.split(/\s+/)).toEqual(
-      expect.arrayContaining([
-        "relative",
-        "touch:hit-area-inline",
-        "touch:overflow-x-clip",
-        "touch:overflow-y-visible",
-      ]),
-    );
+    expect(partCascaded(name, "position")).toBe("relative");
+    expect(partCascaded(name, "overflow")).toBe("hidden");
+    // Across, then down.
+    expect(partCascaded(name, "overflow", TOUCH)).toBe("clip visible");
+    const area = { pseudo: "::after", touch: true } as const;
+    expect(partPx(name, "min-width", area)).toBe(px("var(--spacing-touch)"));
+    expect(partPx(name, "min-height", area)).toBe(px("var(--spacing-touch)"));
+    expect(
+      partCascaded(name, "min-height", { pseudo: "::after" }),
+    ).toBeUndefined();
   });
 
   it("names its header by the file and puts the name link in the arrow-key order", async () => {
@@ -303,10 +306,22 @@ describe("DocumentCard", () => {
         <div data-content-flush="" data-testid="flush" />
       </DocumentCard>,
     );
+    render(
+      <DocumentCard name="notes.md">
+        <div data-testid="padded" />
+      </DocumentCard>,
+    );
     // Drawn by CSS: the padding gives way to a flush child.
-    const body = screen.getByTestId("flush").parentElement as HTMLElement;
-    expect(body.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["p-3", "has-[>[data-content-flush]]:p-0"]),
+    const padding = (child: string) =>
+      partCascaded(
+        screen.getByTestId(child).parentElement as HTMLElement,
+        "padding-top",
+      );
+    expect(padding("padded")).toBe(
+      drawn("document-card-body", "p-3", "padding-top"),
+    );
+    expect(padding("flush")).toBe(
+      drawn("document-card-body", "p-0", "padding-top"),
     );
   });
 

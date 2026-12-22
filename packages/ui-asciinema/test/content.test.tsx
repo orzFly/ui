@@ -11,6 +11,7 @@ import { AttachmentViewerProvider } from "@orz/ui-content/attachment";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../ui/test/part-css.ts";
 import { asciinemaContent, CAST_MAX_BYTES } from "../src/content.tsx";
 
 beforeAll(() => preloadRenderers([asciinemaContent]));
@@ -152,8 +153,11 @@ describe("asciinemaContent", () => {
     const title = within(header).getByText("Build and test");
     expect(title.getAttribute("title")).toBe("Build and test");
     expect(
-      title.closest("[data-slot=toolbar-item-text]")?.classList,
-    ).not.toContain("font-mono");
+      partCascaded(
+        title.closest("[data-slot=toolbar-item-text]") as Element,
+        "font-family",
+      ),
+    ).toBeUndefined();
     expect(within(header).getByText("2.0 KB")).toBeTruthy();
     const download = within(header).getByRole("link", { name: "Download" });
     expect(download.getAttribute("href")).toBe("/files/session.cast");
@@ -199,9 +203,12 @@ describe("asciinemaContent", () => {
     mount(file({ load }));
     await screen.findByTestId("player");
     const name = screen.getByText("session.cast");
-    expect(name.closest("[data-slot=toolbar-item-text]")?.classList).toContain(
-      "font-mono",
-    );
+    expect(
+      partCascaded(
+        name.closest("[data-slot=toolbar-item-text]") as Element,
+        "font-family",
+      ),
+    ).toBe(drawn("toolbar-item-text", "font-mono", "font-family"));
     expect(screen.queryByRole("link", { name: "Download" })).toBeNull();
   });
 
