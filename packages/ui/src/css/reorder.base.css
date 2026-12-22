@@ -2,12 +2,15 @@
    finger works its grip, and the status a screen reader hears a move in. Plain declarations,
    not @apply, every token read with its theme.css value as a fallback.
 
-   A group holding the lifted row stacks over the groups round it, so the row passes over them.
-   On touch a row is at least the touch spacing tall, and a table's row, which takes a height as
-   its least, that tall. The grip is a 24px column, the touch spacing wide on touch, positioned
-   for what it holds; it takes no touch gesture of the browser's (`touch-action`), and on iOS
-   brings up no callout on a long press, either of which would take the drag from it. The
-   status region is drawn nowhere and read out: a screen reader's only, which is what it is for.
+   A group holding the lifted row stacks over the groups round it, so the row passes over them,
+   and the lifted row over the rows round it. A host's current row stacks over its neighbours too
+   (list.base.css, table.base.css), weighing a class less, so the lifted row wins over it
+   whichever file loads first. On touch a row is at least the touch spacing tall, and a table's
+   row, which takes a height as its least, that tall. The grip is a 24px column, the touch
+   spacing wide on touch, positioned for what it holds; it takes no touch gesture of the
+   browser's (`touch-action`), and on iOS brings up no callout on a long press, either of which
+   would take the drag from it. The status region is drawn nowhere and read out: a screen
+   reader's only, which is what it is for.
 
    A row's own least height in an app's classes (`min-h-row`) comes in a later layer and replaces
    the touch height too: such a row writes `touch:min-h-touch` beside it. */
@@ -30,6 +33,10 @@
     @variant touch {
       height: var(--spacing-touch, 36px);
     }
+  }
+  .orz-reorder-item[data-lifted] {
+    position: relative;
+    z-index: 10;
   }
 
   .orz-reorder-handle {

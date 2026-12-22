@@ -35,7 +35,8 @@ const SET_ONCE: Record<string, string> = {
   "data-variant": "a prop, set as the part is drawn",
   "data-intent": "a prop, set as the part is drawn",
   "data-color": "a column's colour, set as it is drawn",
-  "data-tint": "a board's prop, set as it is drawn",
+  "data-folded":
+    "a column folded or opened by a click, which draws the column afresh: its cards leave or come",
   "data-fill": "a table's prop, set as it is drawn",
   "data-toolbar-internal": "the toolbar's own parts, set as they are drawn",
   "data-pointer": "the pointer a page or an example forces, set once",
@@ -103,7 +104,9 @@ beforeAll(async () => {
 
 describe("restyle on a state's toggle (UI-508)", () => {
   it("compiles every package's classes", () => {
-    expect(rules.length).toBeGreaterThan(800);
+    // Each module that joins the contract takes its classes out of the sources: 533 rules are
+    // left after UI-534 batch 8.
+    expect(rules.length).toBeGreaterThan(500);
     // A package outside @orz/ui, read too.
     expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
   });

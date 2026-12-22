@@ -163,11 +163,8 @@ export function demoApis(pages = storyPages()): Record<string, string[]> {
 /**
  * The class strings of `@orz/ui`'s components, for the pages that quote the sizes and
  * durations they draw. They are read from the source rather than from a render: most of
- * the parts sit inside a portal, behind a hook, or in no export at all.
- * Each is found in its file by one of: the `const` of that name; `slot:` and a `data-slot`,
- * whose element's first class list follows it; or a needle that exactly one string literal
- * holds. A refactor that moves one fails the build here rather than leaving a page with an
- * old number.
+ * the parts sit inside a portal, behind a hook, or in no export at all. A refactor that
+ * moves one fails the build here rather than leaving a page with an old number.
  */
 const INTERNAL = {
   input: ["css", "input", ["orz-input"]],
@@ -195,7 +192,7 @@ const INTERNAL = {
   highlightedInput: ["css", "highlighted-input", ["orz-highlighted-input"]],
   filterBox: ["css", "dropdown-menu", ["orz-dropdown-menu-filter-input"]],
   filterOption: ["css", "filter-menu", ["orz-filter-menu-row"]],
-  queryOption: ["query-box.tsx", "OPTION"],
+  queryOption: ["css", "query-box", ["orz-query-box-option"]],
   dialogContent: ["css", "dialog", ["orz-dialog-content"]],
   dialogOverlay: ["css", "dialog", ["orz-dialog-overlay"]],
   // Every side at once: each comes in from its own edge, and they have to come the one
@@ -231,46 +228,13 @@ const INTERNAL = {
 export type InternalClasses = Record<keyof typeof INTERNAL, string>;
 
 /**
- * Where an `INTERNAL` part's classes are read: a component file and a needle in it, as above;
- * `["css", look, classes]`, the classes that draw an element carrying those of a part that has
- * joined the contract (`partClasses`); or `["utility", name]`, a look shared by several parts
- * (`utilityClasses`).
+ * Where an `INTERNAL` part's classes are read: `["css", look, classes]`, the classes that draw an
+ * element carrying those of a part that has joined the contract (`partClasses`); or
+ * `["utility", name]`, a look shared by several parts (`utilityClasses`).
  */
 type InternalSource =
-  | readonly [file: string, needle: string]
   | readonly ["css", look: string, classes: readonly string[]]
   | readonly ["utility", name: string];
-
-/** A string literal of several words: a class list, not an id or a prop value. */
-const CLASS_LIST = /"([^"\n]* [^"\n]*)"/;
-
-function find(source: string, needle: string): string[] {
-  const named = new RegExp(
-    `^(?:export )?const ${needle} =\\s*"([^"]*)"`,
-    "m",
-  ).exec(source);
-  if (named) return [named[1] ?? ""];
-  if (needle.startsWith("slot:")) {
-    const at = source.split(`data-slot="${needle.slice(5)}"`);
-    if (at.length !== 2) return [];
-    const list = CLASS_LIST.exec(at[1] ?? "");
-    return list ? [list[1] ?? ""] : [];
-  }
-  return [...source.matchAll(/"([^"\n]*)"/g)]
-    .map(([, text = ""]) => text)
-    .filter((text) => text.includes(needle));
-}
-
-/** One class string of a component file in `packages/ui/src/components`, found as `INTERNAL`'s are. */
-export function classOf(file: string, needle: string): string {
-  const found = find(readFileSync(join(UI, file), "utf8"), needle);
-  if (found.length !== 1) {
-    throw new Error(
-      `packages/ui/src/components/${file}: expected one class string for "${needle}", found ${found.length}`,
-    );
-  }
-  return found[0] ?? "";
-}
 
 export function internalClasses(): InternalClasses {
   const out: Partial<InternalClasses> = {};
@@ -280,10 +244,8 @@ export function internalClasses(): InternalClasses {
   ][]) {
     out[key] =
       source[0] === "css"
-        ? partClasses(source[1], source[2] as readonly string[])
-        : source[0] === "utility"
-          ? utilityClasses(source[1])
-          : classOf(source[0], source[1] as string);
+        ? partClasses(source[1], source[2])
+        : utilityClasses(source[1]);
   }
   return out as InternalClasses;
 }
@@ -448,8 +410,9 @@ const ARBITRARY_LENGTH =
  */
 function lengthUtility(look: string, value: string): string | null {
   if (CONTENT_LENGTH.test(value)) return null;
-  // The token read, its fallback (theme.css's value or its definition) aside.
-  const token = /^var\(\s*--spacing-([\w-]+)\s*,.*\)$/s.exec(value)?.[1];
+  // The token read, its fallback (theme.css's value or its definition) aside; a look's own token
+  // (`--spacing-row-head`, table.base.css) is read with none.
+  const token = /^var\(\s*--spacing-([\w-]+)\s*(?:,.*)?\)$/s.exec(value)?.[1];
   if (token) return token;
   // No length of its own: what holds the part decides (`w-full`, `min-w-0`).
   if (value === "100%") return "full";
@@ -642,7 +605,9 @@ export function cssLengths(): CssLengths {
  * `duration.overlay` `duration-(--duration-overlay)`'s 100 (ms), the values every number a page
  * quotes is. `spacing.touch` is P, the touch
  * spacing; the touch tokens theme.css works out from it in `@theme inline` (`hit-xs`,
- * `field-touch`) are worked out here the same way.
+ * `field-touch`) are worked out here the same way. A look's own token, declared in its base file
+ * rather than theme.css as nothing but that look reads it (`spacing.row-head`, a table's header
+ * row), is read with them, as a part's classes name it as they name theme.css's (`h-row-head`).
  */
 export interface StyleTokens {
   spacing: Record<string, number>;
@@ -678,6 +643,33 @@ function measure(value: string, size?: number): number | null {
   }
 }
 
+/**
+ * The looks' own tokens, each with the file it is declared in: the custom properties of the rule
+ * on `:root` and each theme root (packages/ui/scripts/build-css.ts, `OWN_TOKENS`) in a base
+ * file's `@layer orz.tokens`.
+ */
+function lookTokens(): [file: string, name: string, value: string][] {
+  const found: [string, string, string][] = [];
+  const files = readdirSync(LOOK_CSS)
+    .filter((file) => file.endsWith(".base.css"))
+    .sort();
+  for (const file of files)
+    for (const layer of blocksOf(readFileSync(join(LOOK_CSS, file), "utf8")))
+      if (layer.prelude === "@layer orz.tokens")
+        for (const rule of layer.children)
+          if (
+            rule.prelude === ":root, [data-orz-theme-root]:where([data-theme])"
+          )
+            for (const [property, value] of rule.declarations)
+              if (property.startsWith("--"))
+                found.push([
+                  `packages/ui/src/css/${file}`,
+                  property.slice(2),
+                  value,
+                ]);
+  return found;
+}
+
 export function styleTokens(): StyleTokens {
   const theme = readFileSync(join(UI, "../../theme.css"), "utf8");
   const start = theme.indexOf("@theme static {");
@@ -692,13 +684,22 @@ export function styleTokens(): StyleTokens {
     translate: {},
     zoom: {},
   };
-  const declarations = [...block.matchAll(/--([\w-]+):\s*([^;]+);/g)];
-  for (const [, name = "", value = ""] of declarations) {
+  const declarations: [file: string, name: string, value: string][] = [
+    ...[...block.matchAll(/--([\w-]+):\s*([^;]+);/g)].map(
+      ([, name = "", value = ""]): [string, string, string] => [
+        "packages/ui/theme.css",
+        name,
+        value,
+      ],
+    ),
+    ...lookTokens(),
+  ];
+  for (const [file, name, value] of declarations) {
     const zoom = /^([\w-]+)-zoom$/.exec(name)?.[1];
     if (zoom !== undefined) {
       const scale = Number(value.trim());
       if (Number.isNaN(scale)) {
-        throw new Error(`packages/ui/theme.css: --${name} is not a number`);
+        throw new Error(`${file}: --${name} is not a number`);
       }
       out.zoom[zoom] = scale;
       continue;
@@ -708,17 +709,17 @@ export function styleTokens(): StyleTokens {
     if (!namespace || key.endsWith("--line-height")) continue;
     const length = measure(value);
     if (length === null) {
-      throw new Error(`packages/ui/theme.css: --${name} is not a length`);
+      throw new Error(`${file}: --${name} is not a length`);
     }
     out[namespace as "spacing" | "text" | "duration" | "translate"][key] =
       length;
   }
-  for (const [, name = "", value = ""] of declarations) {
+  for (const [file, name, value] of declarations) {
     const key = /^text-(.+)--line-height$/.exec(name)?.[1];
     if (key === undefined) continue;
     const line = measure(value, out.text[key]);
     if (line === null) {
-      throw new Error(`packages/ui/theme.css: --${name} is not a length`);
+      throw new Error(`${file}: --${name} is not a length`);
     }
     out.leading[key] = line;
   }

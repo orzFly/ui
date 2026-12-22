@@ -123,6 +123,42 @@ describe("cn() and theme.css", () => {
     expect(declared.filter((name) => !namespaceOf(name))).toEqual([]);
   });
 
+  // The other way round: a name cn() knows that theme.css no longer declares merges a class no
+  // build writes, as a token that leaves theme.css for a look's base file (`--spacing-row-head`,
+  // table.base.css) makes no utility. Read from the list's source, which tailwind-merge does not
+  // hand back.
+  test("knows no token utility theme.css does not declare", () => {
+    const source = readFileSync(
+      join(import.meta.dirname, "../src/lib/utils.ts"),
+      "utf8",
+    );
+    const theme = /\btheme:\s*\{([\s\S]*?)\n\s*\},\n\s*\},/.exec(source)?.[1];
+    expect(theme).toBeDefined();
+    const listed = [
+      ...(theme ?? "").matchAll(/([\w-]+):\s*\[([^\]]*)\]/g),
+    ].flatMap(([, namespace = "", names = ""]) =>
+      [...names.matchAll(/"([\w-]+)"/g)].map(([, name = ""]) => ({
+        namespace,
+        name,
+      })),
+    );
+    expect(listed.length).toBeGreaterThan(40);
+    // A shadow is a utility of theme.css's rather than a token (`@utility shadow-raised`).
+    const shadows = new Set(
+      [...THEME.matchAll(/@utility shadow-([\w-]+)\s*\{/g)].map(
+        ([, name]) => name,
+      ),
+    );
+    const unknown = listed
+      .filter(({ namespace, name }) =>
+        namespace === "shadow"
+          ? !shadows.has(name)
+          : !declared.includes(`${namespace}-${name}`),
+      )
+      .map(({ namespace, name }) => `${namespace}: ${name}`);
+    expect(unknown).toEqual([]);
+  });
+
   test.each(
     declared.flatMap((name) => {
       const ns = namespaceOf(name);

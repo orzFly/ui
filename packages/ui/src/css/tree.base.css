@@ -1,0 +1,183 @@
+/* What a Tree keeps with its look turned off (`orz({ unstyled })`): its indent, its rows'
+   heights and where its marks stand, which is how a skin of an app's own stays usable rather than
+   how it looks. Plain declarations, not @apply, every token read with its theme.css value as a
+   fallback.
+
+   The root holds the indent's measures in variables: the inset before the first level, the step
+   of each level, the toggle's column, the guide's place in it, and a row's height; a coarse
+   pointer makes the row and the toggle's column the touch spacing and widens the step with them.
+   Everything placed across or down a tree computes from them: a row's indent (its level is
+   written on it inline, `--tree-level`), the guides and the gaps a virtual tree leaves (inline,
+   tree.tsx), the drop line (tree.css), and the rename field and the checkbox, measured off the
+   row as it is drawn. A virtual tree works out which rows are on screen from a row's height, so
+   its rows and headings are exactly a row tall, as its gaps are; elsewhere a row is at least
+   that tall. So the variables and what they size stay with the look off, or the gaps would come
+   apart from the rows and the indent from the guides.
+
+   The pinned rows are stuck to the scroller's top over the rows, taking no room; each pin is a
+   row tall across the tree, placed down by its inline top. A guide stands in its row from top to
+   foot at its inline place and takes no press. The toggle's column keeps its width and its 14px
+   chevron; the item takes the rest of the row and narrows, and a label or a heading's text keeps
+   to one line, clipped. In a selectable tree a label that leads its item keeps an icon's room
+   and its gap before it, where the checkbox is placed (tree.tsx, `iconPlace`): padding, which is
+   otherwise a look's, but with the look off the checkbox would cover the toggle's column. The
+   rename field and the checkbox stand over the row at the places measured for them, the field
+   over the row's other marks, the checkbox taking no press, which falls through to the item. The
+   loading row's words are spoken, never shown: the whole visually hidden box is here, as a
+   FilterMenu's is, and stays absolute, which the rename field's measure skips.
+
+   The ⋯'s column keeps its width; a pinned copy's is left empty, a room an icon-xs button's
+   size on every pointer, on touch a field's height with the rest of the touch spacing beside it
+   (button.base.css), so the column lines up with the rows'. The room is a block, as with the look
+   off nothing else would give an empty span a size. A dragged row's image is drawn off screen,
+   fixed, taking no press, and its count keeps its width. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-tree {
+    --tree-inset: calc(var(--spacing, 0.25rem) * 2);
+    --tree-step: calc(var(--spacing, 0.25rem) * 4);
+    --tree-toggle: calc(var(--spacing, 0.25rem) * 5);
+    --tree-line: calc(var(--tree-toggle) / 2);
+    --tree-row: var(--spacing-row, 1.75rem);
+  }
+  /* A rule of its own: nested under touch in the rule above, biome reads the same variables
+     as declared twice in one block (noDuplicateCustomProperties). */
+  .orz-tree {
+    @variant touch {
+      --tree-row: var(--spacing-touch, 36px);
+      --tree-step: calc(var(--spacing, 0.25rem) * 6);
+      --tree-toggle: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-tree-pins {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 0;
+  }
+  .orz-tree-pin {
+    position: absolute;
+    inset-inline: 0;
+    height: var(--tree-row);
+  }
+
+  .orz-tree-gap {
+    flex-shrink: 0;
+  }
+
+  .orz-tree-row {
+    position: relative;
+    min-height: var(--tree-row);
+    padding-left: calc(
+      var(--tree-inset) +
+      (var(--tree-level, 1) - 1) *
+      var(--tree-step)
+    );
+  }
+  .orz-tree-heading {
+    min-height: var(--tree-row);
+    padding-left: calc(var(--tree-inset) + var(--tree-toggle));
+  }
+  .orz-tree[data-virtual] .orz-tree-row,
+  .orz-tree[data-virtual] .orz-tree-heading {
+    height: var(--tree-row);
+  }
+
+  .orz-tree-guide {
+    position: absolute;
+    inset-block: 0;
+    pointer-events: none;
+  }
+
+  .orz-tree-toggle {
+    position: relative;
+    width: var(--tree-toggle);
+    flex-shrink: 0;
+  }
+  .orz-tree-chevron {
+    width: 0.875rem;
+    height: 0.875rem;
+  }
+
+  .orz-tree-item,
+  .orz-tree-loading {
+    min-width: 0;
+    flex: 1;
+  }
+  .orz-tree-item[data-selectable]:has(> .orz-tree-label:first-child) {
+    padding-left: calc(1rem + var(--spacing, 0.25rem) * 2);
+  }
+
+  .orz-tree-label,
+  .orz-tree-heading-text {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-tree-loading-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .orz-tree-rename-box {
+    position: absolute;
+    inset-block: 0;
+    z-index: 10;
+  }
+
+  .orz-tree-select {
+    position: absolute;
+    inset-block: 0;
+    pointer-events: none;
+  }
+
+  .orz-tree-row-menu-cell {
+    flex-shrink: 0;
+  }
+  .orz-tree-row-menu-room {
+    display: block;
+    width: var(--spacing-control-xs, 1.375rem);
+    height: var(--spacing-control-xs, 1.375rem);
+    @variant touch {
+      width: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+      height: var(
+        --spacing-field-touch,
+        max(var(--spacing-control, 1.75rem), 2rem)
+      );
+      margin-inline: var(
+        --spacing-hit-field,
+        calc(
+          (
+            var(--spacing-touch, 36px) -
+            max(var(--spacing-control, 1.75rem), 2rem)
+          ) /
+          2
+        )
+      );
+    }
+  }
+
+  .orz-tree-drag-image {
+    position: fixed;
+    top: -1000px;
+    left: 0;
+    pointer-events: none;
+  }
+  .orz-tree-drag-count {
+    flex-shrink: 0;
+  }
+}

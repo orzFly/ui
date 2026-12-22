@@ -253,6 +253,13 @@ export const SelectionInScroller: Story = {
   },
 };
 
+// A struck and a cut-short name with the classes that keep their look, as a caller's classes come
+// after the link's: the underline keeps the strike under the pointer and the focus, and on touch
+// the cut clips only along the line, so the hit area stays whole.
+const STRUCK =
+  "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]";
+const CUT = "truncate touch:overflow-x-clip touch:overflow-y-visible";
+
 /**
  * Each row's name a `TableRowLink` to its item, in the row's colour, the current row's too; a
  * retired one's is muted and struck through, and keeps its strike under the underline.
@@ -276,11 +283,7 @@ export const RowLinks: Story = {
               <TableCell>
                 <TableRowLink
                   href={`#${row.name}`}
-                  className={
-                    row.status === "Retired"
-                      ? "text-muted-foreground line-through"
-                      : undefined
-                  }
+                  className={row.status === "Retired" ? STRUCK : undefined}
                 >
                   {row.name}
                 </TableRowLink>
@@ -328,13 +331,13 @@ export const RowLinksCutShort: Story = {
             <TableCell className="w-full max-w-0">
               {row.tag ? (
                 <span className="flex min-w-0 items-center gap-1.5">
-                  <TableRowLink href={`#${row.name}`} className="truncate">
+                  <TableRowLink href={`#${row.name}`} className={CUT}>
                     {row.name}
                   </TableRowLink>
                   <Badge variant="outline">{row.tag}</Badge>
                 </span>
               ) : (
-                <TableRowLink href={`#${row.name}`} className="block truncate">
+                <TableRowLink href={`#${row.name}`} className={`block ${CUT}`}>
                   {row.name}
                 </TableRowLink>
               )}
@@ -541,14 +544,6 @@ const MATRIX_SITUATIONS = [
     selected: true,
   },
 ];
-
-// A struck and a cut-short name with the classes that keep their look once the link's own rules
-// sit under a caller's: the underline keeps the strike under the pointer and the focus, and on
-// touch the cut clips only along the line, so the hit area stays whole. Today the link draws
-// both itself, so they change nothing yet.
-const STRUCK =
-  "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]";
-const CUT = "truncate touch:overflow-x-clip touch:overflow-y-visible";
 
 const MATRIX_LINKS = [
   { name: "Plain release link", channel: "Stable" },

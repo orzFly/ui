@@ -1,0 +1,47 @@
+/* The query's colours, as highlightQuery and highlightCommand draw a query or a command line in
+   spans: behind a QueryBox's input, in its history's rows, and wherever an app paints a query (the
+   docs site's search box). A filter's key, or a command's name, is in the primary. The
+   punctuation, a negating `-`, the `:` and each `,`, whatever trails the last value, and in shell
+   mode the quotes and backslashes inside a value's span, is muted.
+
+   A value is drawn by its verdict (`data-verdict`, worked out from the schema and the app's
+   providers as the query is read, so an attribute): valid, special or unknown in the foreground
+   on a 12% tint of the primary, cornered as an item is, 3px at most; invalid in the warning
+   colour, underlined with a wave, untinted. Unknown, a value whose provider has not answered yet,
+   paints as valid: flashing every value amber and back as the list arrives is worse than being
+   briefly quiet. A special value (`@me`, `none`) is a valid one that stands for something the
+   app resolves, so it keeps the valid tint and adds an abbreviation's dotted underline, 1.5px
+   thick and 3px under the text. A tint of its own could not tell it apart: a theme has no second
+   accent, a primary-based tint reads as valid where the primary is grey, and a fixed hue reads as
+   valid where the primary is that hue.
+
+   Every span draws colour and nothing that takes room: no padding, margin or border, and no text
+   size, weight, family or spacing. The spans are painted behind a transparent input and must
+   measure as its own text does; anything that adds width slides the caret off the character it
+   stands on. That is also why a key cannot be a rounded chip here, and why GitHub's own measure
+   at `padding: 0`. A tint, its corners and an underline take no room. While an IME composes, the
+   field's mirror blanks the spans' words with a class of its own (highlighted-input.tsx), which
+   wins over these, and leaves their tints. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.default {
+  .orz-query-highlight-key {
+    @apply text-primary;
+  }
+
+  .orz-query-highlight-punct {
+    @apply text-muted-foreground;
+  }
+
+  .orz-query-highlight-value:not([data-verdict="invalid"]) {
+    @apply rounded-[min(var(--radius-item),3px)] bg-primary/12 text-foreground;
+  }
+  .orz-query-highlight-value[data-verdict="special"] {
+    @apply underline decoration-dotted decoration-[1.5px] underline-offset-3;
+  }
+  .orz-query-highlight-value[data-verdict="invalid"] {
+    @apply text-warning underline decoration-wavy;
+  }
+}

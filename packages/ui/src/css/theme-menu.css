@@ -22,17 +22,13 @@
 
    What it draws on other families' parts sits in orz.context, as an attached part's does, and
    so wins over their looks in every state:
-   - A custom row's ✎ (`theme-menu-edit`) is a span drawn as a ghost icon button, `icon-xs`. It
-     rests muted, and reaches 4px into its row above and below, so the row keeps a pointer row's
-     height, as tall as the rows without one. Under the pointer its words go to the foreground as
-     a ghost button's do, written again here, as this rule's colour beats the button's own
-     hover. Only its colour, fill and shadow ease, not `transition-all`: a faded visibility would
-     keep it on a row the highlight has left for the length of the fade. Where the pointer can
-     hover, it is hidden until its row is highlighted, which moving onto the row does; with
-     nothing to hover (touch, some styluses) it stays on every custom row, or it could never be
-     reached. The ✎ is the rule's subject, so a highlight moving restyles the ✎s alone, and the
-     row is named plainly, not in `:where()`, so the state-shadow inventory reads it as the row
-     a caller's `in-[.orz-filter-menu-row]:` would write back.
+   - A custom row's ✎ (`theme-menu-edit`) is a span drawn as a ghost icon button, `icon-xs`: a
+     row's action (shared/rows.css, `row-action`), as a QueryBox's past query's × is. Where the
+     pointer can hover, it is hidden until its row is highlighted, which moving onto the row
+     does; with nothing to hover it stays on every custom row. The ✎ is the rule's subject, so a
+     highlight moving restyles the ✎s alone, and the row is named plainly, not in `:where()`, so
+     the state-shadow inventory reads it as the row a caller's `in-[.orz-filter-menu-row]:`
+     would write back.
    - The modes in the menu's header (`theme-menu-modes`, on a SegmentedControl) stand 8px in from
      the menu's sides, 8px under the filter box and 4px over the list, the three modes sharing
      the room equally and the AMOLED menu's key as narrow as its chevron, in place of the run's
@@ -44,6 +40,7 @@
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/rows.css";
 
 @layer orz.default {
   .orz-theme-menu-swatch {
@@ -90,7 +87,7 @@
   }
 
   .orz-theme-menu-edit {
-    @apply -my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible;
+    @apply row-action;
   }
   .orz-filter-menu-row[data-highlighted] .orz-theme-menu-edit {
     @apply can-hover:visible;

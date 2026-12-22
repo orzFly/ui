@@ -1,5 +1,113 @@
-/* The query-box look joins the contract in UI-534 batch 8. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* What a QueryBox keeps with its look turned off (`orz({ unstyled })`): where its parts stand
+   and how large they are, which is how a skin of an app's own stays usable rather than how it
+   looks. Plain declarations, not @apply, every token read with its theme.css value as a
+   fallback.
+
+   The box and its field are each the containing block of what stands on them: the panel under
+   the box, the mark before the field (`leading`). The mark stands on the field's leading edge
+   at the well's lit middle, which sits below the box's (`--sunken-centre`), over the field, and
+   takes no pointer, which is the field's.
+
+   Floating (`orz-query-box--panel-float`), the panel drops over the page from the box's foot,
+   above what follows it, never wider than the window short of a margin, and scrolls; its
+   height is measured and written inline (query-box.tsx). Where it grows from is the box's
+   (`orz-query-box--list-align-*`), and only a floating panel's: one set in the flow is as wide
+   as the box.
+   - `start`: from the box's left edge, as wide as the box, for a box that starts at the edge of
+     the screen. Never narrower than 20rem, which a row needs where the narrowest phone squeezes
+     the box to ~250px, nor than the window short of the margin: a least width beats a greatest,
+     and a flat 20rem would push a 320px page 16px wider.
+   - `centered`: 28rem wide, centred on the box rather than on the caret, which a reader chased
+     across the line (T-268). The centring translate is Tailwind's pair of variables, so a
+     caller's `translate-y-*` moves one axis and keeps the other.
+   - `end`: 28rem wide, back from the box's right edge, for a box that ends at the edge of its
+     bar.
+
+   A row is as wide as the panel, as a `<button>` row resolves `width: auto` to fit-content and
+   would shrink to a pill beside its full-width neighbours, and at least a row's height, on touch
+   the touch spacing. Its icon is 14px square and keeps its size; its words, a value's text and
+   a hint narrow to the room left, down to nothing, on one line, clipped. A row of an app's own
+   skin needs these to keep its marks whole and its words on their line, so they are here,
+   though a shrink lays out rather than sizes; growing to fill the row, which only places what
+   follows at its end, and the ellipsis are the look's. A value row's own mark stands in the
+   icon's column, as wide and keeping its size, so the words after it start where every row's
+   do: an avatar wider than it reaches past it evenly (avatar.base.css sizes it). What ends a
+   value row keeps its size. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+
+@layer orz.base {
+  .orz-query-box,
+  .orz-query-box-field {
+    position: relative;
+  }
+
+  .orz-query-box-leading {
+    position: absolute;
+    top: calc(50% + var(--sunken-centre, 1px));
+    left: 0.5rem;
+    z-index: 10;
+    translate: 0 -50%;
+    pointer-events: none;
+  }
+
+  .orz-query-box--panel-float > .orz-query-box-panel {
+    position: absolute;
+    top: 100%;
+    z-index: 50;
+    max-width: calc(100vw - 2rem);
+    overflow-y: auto;
+  }
+  .orz-query-box--panel-float.orz-query-box--list-align-start
+    > .orz-query-box-panel {
+    left: 0;
+    width: 100%;
+    min-width: min(20rem, 100vw - 2rem);
+  }
+  .orz-query-box--panel-float.orz-query-box--list-align-centered
+    > .orz-query-box-panel {
+    left: 50%;
+    width: 28rem;
+    --tw-translate-x: calc(calc(1 / 2 * 100%) * -1);
+    translate: var(--tw-translate-x) var(--tw-translate-y);
+  }
+  .orz-query-box--panel-float.orz-query-box--list-align-end
+    > .orz-query-box-panel {
+    right: 0;
+    width: 28rem;
+  }
+
+  .orz-query-box-option {
+    width: 100%;
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-query-box-option-icon {
+    width: 0.875rem;
+    height: 0.875rem;
+    flex-shrink: 0;
+  }
+
+  .orz-query-box-option-text {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .orz-query-box-option-value,
+  .orz-query-box-option-hint {
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-query-value-leading {
+    width: 0.875rem;
+    flex-shrink: 0;
+  }
+  .orz-query-value-trailing {
+    flex-shrink: 0;
+  }
+}

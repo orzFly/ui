@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { builtinThemes, type CustomTheme, type Tokens } from "@orz/themes";
 import { render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
 import { ColorPicker } from "../src/components/color-picker.tsx";
@@ -18,6 +18,12 @@ import { ExportPanel } from "../src/components/theme-editor/export-panel.tsx";
 import { ImportPanel } from "../src/components/theme-editor/import-panel.tsx";
 import { TokenList } from "../src/components/theme-editor/token-list.tsx";
 import { Toolbar, ToolbarSearch } from "../src/components/toolbar.tsx";
+import {
+  Tree,
+  type TreeHandle,
+  TreeItem,
+  TreeLabel,
+} from "../src/components/tree.tsx";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 import { TYPED, touchTextPx } from "./touch-text.ts";
 
@@ -39,6 +45,28 @@ const based: CustomTheme = {
   label: "Sample",
   light: { base: { theme: "solarized" } },
 };
+
+/** A tree with its one row's rename field open. */
+function RenamingTree() {
+  const handle = useRef<TreeHandle>(null);
+  useEffect(() => {
+    handle.current?.rename("readme");
+  }, []);
+  return (
+    <Tree
+      aria-label="Files"
+      items={[{ id: "readme" }]}
+      handle={handle}
+      onRename={() => {}}
+    >
+      {() => (
+        <TreeItem href="#readme">
+          <TreeLabel>readme</TreeLabel>
+        </TreeItem>
+      )}
+    </Tree>
+  );
+}
 
 const FIELDS: [string, () => ReactNode][] = [
   ["Input", () => <Input aria-label="Name" />],
@@ -75,6 +103,8 @@ const FIELDS: [string, () => ReactNode][] = [
     "ColorPicker",
     () => <ColorPicker value="#3366cc" onValueChange={() => {}} />,
   ],
+  // The rename field, drawn at the UI's size over a row's name.
+  ["Tree's rename field", () => <RenamingTree />],
   // The theme editor's file fields and its colour finder.
   [
     "ImportPanel",

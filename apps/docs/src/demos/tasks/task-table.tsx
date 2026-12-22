@@ -222,8 +222,9 @@ export function TaskTable({
                     actions.onOpen(task.id);
                   }}
                   className={cn(
-                    "block truncate",
-                    !isOpen(task) && "text-muted-foreground line-through",
+                    "block truncate touch:overflow-x-clip touch:overflow-y-visible",
+                    !isOpen(task) &&
+                      "text-muted-foreground line-through hover:[text-decoration-line:underline_line-through] focus-visible:[text-decoration-line:underline_line-through]",
                   )}
                 >
                   {task.title}

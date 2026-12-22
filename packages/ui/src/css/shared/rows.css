@@ -1,10 +1,8 @@
 /* Looks several families' rows share, each an @utility a part's file @references and @applies,
-   so a heading or a row's icons read the same in a menu, a select, a FilterMenu, a list, a nav
-   list and a tree. They have no part class and no file of their own: build-css.ts compiles only
-   src/css/ itself, and each look that applies one carries it expanded.
-
-   While a module not in the contract still draws with the constant each replaces (`ROW_ICONS`,
-   `GROUP_LABEL`), the two stay equal: test/shared-looks.test.ts compiles both and compares them. */
+   so a heading, a row's icons, a count at a row's end or a row's action read the same in a menu,
+   a select, a FilterMenu, a list, a nav list, a tree and a QueryBox. They have no part class and
+   no file of their own: build-css.ts compiles only src/css/ itself, and each look that applies
+   one carries it expanded. */
 
 /* How a row (a menu's item, a select's, a FilterMenu's, a NavList's link, a tree's item) sizes
    the icons it holds: one that sets no size of its own is drawn at 16px, and none takes the
@@ -25,4 +23,29 @@
 /* The same inside a floating menu, set in as far as its rows' text. */
 @utility menu-group-label {
   @apply px-1.5 py-1 group-label;
+}
+
+/* A count after a row's words (a NavList's link, a tree's item), the type scale's count row:
+   smaller than the words and muted, its figures lined up, at the regular weight inside a
+   current row's medium one. Where it stands in its row is each count's own rule. A toolbar's
+   count is another look (shared/toolbar.css): it changes colour on a pressed key, which a row
+   never is. */
+@utility row-count {
+  @apply text-ui-sm font-normal tabular-nums text-muted-foreground;
+}
+
+/* A second action inside a row that is itself an option (a custom theme's ✎ in a ThemeMenu, a
+   past query's × in a QueryBox), drawn on a ghost icon button's look but no button: an option's
+   children are presentational, so a real button there would be read as nothing and nest one
+   control in another. It rests muted, and reaches 4px into its row above and below, so the row
+   keeps a pointer row's height, as tall as the rows without one. Under the pointer its words
+   go to the foreground as a ghost button's do, written again here, as this colour beats the
+   button's own hover. Only its colour, fill and shadow ease, not `transition-all`: a faded
+   visibility would keep it on a row the highlight has left for the length of the fade. Where
+   the pointer can hover it is hidden; each row's own look brings it up on the highlighted row,
+   which moving onto a row makes it, and with nothing to hover (touch, some styluses) it stays
+   on every row, or it could never be reached. Applied in `orz.context`, as an attached part on
+   the button's look. */
+@utility row-action {
+  @apply -my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible;
 }

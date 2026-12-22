@@ -1,3 +1,6 @@
+import "#base/file-tree.css";
+import "#look/file-tree.css";
+import { clsx } from "clsx";
 import { FolderIcon, FolderOpenIcon, type LucideIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -16,7 +19,7 @@ import {
   resolveFileRow,
 } from "../lib/file-tree.ts";
 import { ancestorsOf, type TreeMoveTarget } from "../lib/tree-rows.ts";
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { MatchedText } from "./filter-menu.tsx";
 import type {
   TreeHandle,
@@ -323,13 +326,6 @@ function FileTree({
 
 const textValue = (file: FileNode) => file.segments.join(" / ");
 
-/**
- * The status lane's mark: a letter, a dot for a folder holding changes, nothing for ignored.
- * Each status's colour rides on `data-status`.
- */
-const MARK =
-  "flex w-3 shrink-0 items-center justify-center text-ui-xs font-semibold tabular-nums data-[status=added]:text-success data-[status=deleted]:text-destructive data-[status=modified]:text-warning data-[status=renamed]:text-success data-[status=untracked]:text-success";
-
 const LETTERS: Partial<Record<FileRowStatus, string>> = {
   added: "A",
   modified: "M",
@@ -340,7 +336,8 @@ const LETTERS: Partial<Record<FileRowStatus, string>> = {
 
 /**
  * A file's status as a file tree's status lane draws it, for a row outside the tree (a folder's
- * listing). Hidden from a screen reader: say the status in the row's text.
+ * listing): a letter, a dot for a folder holding changes, nothing for ignored. Hidden from a
+ * screen reader: say the status in the row's text.
  */
 function FileStatusMark({
   status,
@@ -353,14 +350,13 @@ function FileStatusMark({
       aria-hidden
       title={label}
       data-slot="file-status-mark"
-      data-status={status}
-      className={cn(MARK, className)}
+      className={clsx(partClass("file-status-mark", { status }), className)}
       {...props}
     >
       {status === "changes" ? (
         <span
           data-slot="file-tree-status-dot"
-          className="size-1.5 rounded-full bg-muted-foreground"
+          className={partClass("file-tree-status-dot")}
         />
       ) : (
         LETTERS[status]
@@ -368,16 +364,6 @@ function FileStatusMark({
     </span>
   );
 }
-
-const NAME: Partial<Record<FileRowStatus, string>> = {
-  added: "text-success",
-  modified: "text-warning",
-  deleted: "text-destructive",
-  renamed: "text-success",
-  untracked: "text-success",
-  // Every row is drawn muted, so an ignored one fades further.
-  ignored: "text-muted-foreground opacity-60",
-};
 
 /**
  * A file tree row's place: as `TreeItem`, drawn with the file's icon, name and status. `icon`
@@ -411,44 +397,34 @@ function FileTreeItem({
     <TreeItem
       asChild={asChild}
       data-status={status}
-      className={className}
+      // Said on the item as well as its row: a pinned copy of the row and
+      // the drag image's copy of the item alone must draw the current row's
+      // name as the row does.
+      data-current={row.current ? "" : undefined}
+      className={clsx(cls("orz-file-tree-item"), className)}
       {...props}
     >
       {Icon && (
         <Icon
           data-slot="file-tree-icon"
-          className={cn(
-            status === "ignored" &&
-              !row.current &&
-              "text-muted-foreground opacity-60",
-          )}
+          className={partClass("file-tree-icon")}
         />
       )}
-      {/* The current row's name goes back to the tree's own colour, the
-          place outranking the status; its mark keeps the status's. */}
-      <TreeLabel
-        className={cn(
-          status && !row.current && NAME[status],
-          status === "deleted" && "line-through",
-        )}
-      >
+      <TreeLabel className={cls("orz-file-tree-label")}>
         {/* A rename changes the deepest folder alone: the field covers it
-            and the folders before it stay in sight. They read the row's
-            state by its slot, as Tree's parts do, never through
-            `group-…/tree-row:`, which restyled everything under any element
-            toggling the state. */}
+            and the folders before it stay in sight. */}
         {file.segments.map((segment, index) =>
           index < file.segments.length - 1 ? (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: one per merged folder, never reordered; two may share a name
               key={index}
               data-slot="file-tree-folder"
-              className="[:where([data-slot=tree-row])[data-renaming]_&]:visible"
+              className={partClass("file-tree-folder")}
             >
               <MatchedText text={segment} query={tree.query} />
               <span
                 data-slot="file-tree-separator"
-                className="text-muted-foreground/70"
+                className={partClass("file-tree-separator")}
               >
                 {" / "}
               </span>
@@ -467,14 +443,13 @@ function FileTreeItem({
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : children}
       {status && (
         <>
-          <span data-slot="file-tree-status-text" className="sr-only">
+          <span
+            data-slot="file-tree-status-text"
+            className={partClass("file-tree-status-text")}
+          >
             , {tree.labels[status]}
           </span>
-          <FileStatusMark
-            status={status}
-            label={tree.labels[status]}
-            className="ml-auto"
-          />
+          <FileStatusMark status={status} label={tree.labels[status]} />
         </>
       )}
     </TreeItem>

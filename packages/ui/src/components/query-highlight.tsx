@@ -1,3 +1,5 @@
+import "#base/query-highlight.css";
+import "#look/query-highlight.css";
 import {
   type CommandRegistry,
   type CompiledQuerySchema,
@@ -13,46 +15,33 @@ import {
   worstVerdict,
 } from "@orz/query";
 import type { ReactNode } from "react";
-
-/**
- * Every span carries colour and nothing else — no `padding`, no `margin`, no
- * `border`. This markup is painted behind a transparent input and has to
- * measure identically to the input's own text; anything that adds width slides
- * the caret off the character it is standing on. It is also why a qualifier
- * cannot be a rounded chip here, and why GitHub's own measures at `padding: 0`.
- */
-const KEY_CLASS = "text-primary";
-const PUNCT_CLASS = "text-muted-foreground";
-/**
- * A special value (`@me`, `none`) is a valid one that stands for something
- * the app resolves, so it keeps the valid tint and adds an abbreviation's
- * dotted underline. A tint of its own cannot tell it apart: a theme has no
- * second accent, a primary-based tint reads as valid where primary is grey,
- * and a fixed hue reads as valid where primary is that hue.
- */
-const VALUE_CLASS: Record<ValueVerdict, string> = {
-  valid: "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)]",
-  special:
-    "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)] underline decoration-dotted decoration-[1.5px] underline-offset-3",
-  invalid: "text-warning underline decoration-wavy",
-  unknown:
-    "text-foreground bg-primary/12 rounded-[min(var(--radius-item),3px)]",
-};
+import { partClass } from "../names/index.ts";
 
 // Each piece's slot travels with its class, spelled out here, where the probe's
-// tools read a module's slots (scripts/story-lists.ts).
-type SpanProps = { "data-slot": string; className: string };
+// tools read a module's slots (scripts/story-lists.ts). What each draws, and
+// why none may take room, is query-highlight.css's.
+type SpanProps = {
+  "data-slot": string;
+  className: string;
+  "data-verdict"?: ValueVerdict;
+};
 const KEY: SpanProps = {
   "data-slot": "query-highlight-key",
-  className: KEY_CLASS,
+  className: partClass("query-highlight-key"),
 };
 const PUNCT: SpanProps = {
   "data-slot": "query-highlight-punct",
-  className: PUNCT_CLASS,
+  className: partClass("query-highlight-punct"),
 };
-const valueProps = (verdict: ValueVerdict): SpanProps => ({
+const VALUE: SpanProps = {
   "data-slot": "query-highlight-value",
-  className: VALUE_CLASS[verdict],
+  className: partClass("query-highlight-value"),
+};
+// A verdict is worked out as the query is read, not picked by a prop: an
+// attribute, as a part's states are.
+const valueProps = (verdict: ValueVerdict): SpanProps => ({
+  ...VALUE,
+  "data-verdict": verdict,
 });
 
 type Filter = Extract<QueryPart, { kind: "filter" }>;

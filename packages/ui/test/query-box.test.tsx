@@ -11,6 +11,7 @@ import { type ComponentProps, type FormEvent, useState } from "react";
 import { createPortal } from "react-dom";
 import { describe, expect, it, vi } from "vitest";
 import { todouSchema } from "../../query/test/fixtures/todou-schema.ts";
+import { Masthead } from "../src/components/masthead.tsx";
 import {
   type OptionProps,
   QueryBox,
@@ -19,10 +20,9 @@ import {
   type ValueRowContent,
 } from "../src/components/query-box.tsx";
 import type { QueryHistoryEntry } from "../src/hooks/use-query-history.ts";
-import { partClass } from "../src/names/index.ts";
+import { partClass, readPart } from "../src/names/index.ts";
 import { LOOK, LOOK_PROVIDERS, type LookCommand } from "./command-fixture.ts";
-import { partedGround } from "./ground.ts";
-import { drawn, partCascaded } from "./part-css.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 
 const PROVIDERS: ValueProviders = {
   label: { options: [{ value: "area:web" }, { value: "kind:bug" }] },
@@ -172,7 +172,116 @@ describe("QueryBox · its panel", () => {
     box.type("har");
     const panel = box.listbox();
     if (!(panel instanceof HTMLElement)) throw new Error("no panel");
-    expect(partedGround(panel.className)).toBeNull();
+    expect(partCascaded(panel, "background-color")).toBe(
+      drawn("query-box-panel", "bg-popover", "background-color"),
+    );
+    expect(partCascaded(panel, "--background")).toBe(
+      drawn("query-box-panel", "[--background:var(--popover)]", "--background"),
+    );
+    // Off a masthead the page's tokens are its own already.
+    expect(partCascaded(panel, "--card")).toBeUndefined();
+  });
+
+  it("drops from a masthead over the page in the page's colours, its own colour still the ground", () => {
+    const utils = render(
+      <Masthead>
+        <div>
+          <Harness />
+        </div>
+      </Masthead>,
+    );
+    const input = utils.getByLabelText("Search") as HTMLInputElement;
+    act(() => input.focus());
+    fireEvent.change(input, { target: { value: "har" } });
+    const panel = utils.container.querySelector('[role="listbox"]');
+    if (!(panel instanceof HTMLElement)) throw new Error("no panel");
+    // The bar draws what it holds on its colour, and gives the panel back the page's tokens it
+    // kept, its words' colour with them.
+    for (const token of ["--card", "--foreground", "--accent", "--border"])
+      expect(partCascaded(panel, token), token).toBe(
+        `var(--masthead-page-${token.slice(2)})`,
+      );
+    expect(partCascaded(panel, "color")).toBe("var(--foreground)");
+    // The page's background among them, which the panel's own colour, a class heavier, beats as
+    // the ground it hands down to a chip in a row.
+    const ground = partDeclaration(panel, "--background");
+    expect(ground?.value).toBe(
+      drawn("query-box-panel", "[--background:var(--popover)]", "--background"),
+    );
+    expect(ground?.layer).toBe("orz.context");
+    expect(partCascaded(panel, "background-color")).toBe(
+      drawn("query-box-panel", "bg-popover", "background-color"),
+    );
+  });
+});
+
+describe("QueryBox · its rows", () => {
+  it("draws the highlighted row, and only it, as a menu's highlighted item", () => {
+    const box = mount();
+    box.type("har");
+    box.key("ArrowDown");
+    const [lit, other] = box.options() as HTMLElement[];
+    if (!lit || !other) throw new Error("two rows wanted");
+    expect(lit.getAttribute("aria-selected")).toBe("true");
+    expect(other.getAttribute("aria-selected")).toBe("false");
+    for (const [property, classes] of [
+      ["background-color", "bg-accent"],
+      ["color", "text-accent-foreground"],
+      ["background-image", "state-cue"],
+    ]) {
+      expect(partCascaded(lit, property), property).toBe(
+        drawn("query-box-option", classes, property),
+      );
+      expect(partCascaded(other, property), property).toBeUndefined();
+    }
+  });
+
+  it("is as wide as the panel, a row tall at least, its icon 14px and kept whole", () => {
+    const box = mount();
+    box.type("har");
+    const row = box.options()[0] as HTMLElement;
+    expect(row.dataset.slot).toBe("query-box-option");
+    expect(partCascaded(row, "width")).toBe("100%");
+    expect(partCascaded(row, "min-height")).toMatch(/^var\(--spacing-row\b/);
+    const icon = row.querySelector(
+      "[data-slot=query-box-option-icon]",
+    ) as Element;
+    for (const [property, classes] of [
+      ["width", "size-3.5"],
+      ["height", "size-3.5"],
+      ["flex-shrink", "shrink-0"],
+      ["color", "text-muted-foreground"],
+    ])
+      expect(partCascaded(icon, property), property).toBe(
+        drawn("query-box-option-icon", classes, property),
+      );
+  });
+
+  it("keeps an app's own class on its row over the row's look", () => {
+    const box = mount({
+      noSubmitRow: true,
+      sources: [
+        {
+          ...pastRows(["one", "two"]),
+          matched: true,
+          render: (row, option) => (
+            <div
+              {...option}
+              className={`${option.className} items-start`}
+              data-row="past"
+            >
+              {row.q}
+            </div>
+          ),
+        },
+      ],
+    });
+    box.type("o");
+    const row = box.options()[0] as HTMLElement;
+    expect(partCascaded(row, "align-items")).toBe("flex-start");
+    expect(partCascaded(row, "display")).toBe(
+      drawn("query-box-option", "flex", "display"),
+    );
   });
 });
 
@@ -689,7 +798,9 @@ describe("QueryBox · the panel", () => {
     box.type("label:nope");
     const mirror = box.container.querySelector("[aria-hidden]") as HTMLElement;
     expect(mirror.textContent).toBe("label:nope");
-    expect(mirror.querySelector(".decoration-wavy")?.textContent).toBe("nope");
+    const value = mirror.querySelector("[data-slot=query-highlight-value]");
+    expect(value?.textContent).toBe("nope");
+    expect(value?.getAttribute("data-verdict")).toBe("invalid");
   });
 });
 
@@ -801,6 +912,43 @@ describe("QueryBox · history", () => {
     document.getElementById(
       box.input.getAttribute("aria-activedescendant") ?? "",
     )?.textContent;
+
+  it("shows a past query's × on the highlighted row and the row under the pointer, on every row on touch", () => {
+    const box = mount({ past: PAST });
+    act(() => box.input.focus());
+    box.key("ArrowDown");
+    const [lit, pointed, rest] = box.options() as HTMLElement[];
+    if (!lit || !pointed || !rest) throw new Error("three rows wanted");
+    expect(lit.getAttribute("aria-selected")).toBe("true");
+    // Under the pointer, as a test marks it: set before anything is read, as happy-dom keeps
+    // what a selector matched when an ancestor changes.
+    pointed.setAttribute("data-hover", "");
+    expect(rest.getAttribute("aria-selected")).toBe("false");
+    expect(partCascaded(removeOf(lit), "visibility")).toBe("visible");
+    expect(partCascaded(removeOf(pointed), "visibility")).toBe("visible");
+    expect(partCascaded(removeOf(rest), "visibility")).toBe("hidden");
+    for (const row of [lit, pointed, rest])
+      expect(
+        partCascaded(removeOf(row), "visibility", { touch: true }),
+      ).toBeUndefined();
+    // Muted, and kept to the row's height, as a ghost button's look would not.
+    const remove = removeOf(rest);
+    expect(readPart(remove, "button")).toEqual({
+      variant: "ghost",
+      size: "icon-xs",
+    });
+    expect(partCascaded(remove, "color")).toBe(
+      drawn("query-history-remove", "text-muted-foreground", "color"),
+    );
+    expect(partCascaded(remove, "margin-top")).toBe(
+      drawn("query-history-remove", "-my-1", "margin-top"),
+    );
+    expect(partCascaded(remove, "color", { hover: true })).toBe(
+      drawn("query-history-remove", "hover:text-foreground", "color", {
+        hover: true,
+      }),
+    );
+  });
 
   it("puts past queries the value begins above the submit row, those it is only part of below", () => {
     const box = mount({ past: PAST });
@@ -1047,7 +1195,9 @@ describe("QueryBox · value rows the app draws", () => {
     const chip = box.options()[0]?.querySelector("[data-chip]");
     expect(chip?.textContent).toBe("area:web");
     // The words take the monospace text's place; nothing else is drawn.
-    expect(box.options()[0]?.querySelector(".font-mono")).toBeNull();
+    expect(
+      box.options()[0]?.querySelector("[data-slot=query-box-option-value]"),
+    ).toBeNull();
     expect(box.options()[0]?.querySelector("svg")).not.toBeNull();
 
     box.type("assignee:");
@@ -1113,7 +1263,13 @@ describe("QueryBox · value rows the app draws", () => {
     box.type("state:");
     expect(renderValue).toHaveBeenCalled();
     const row = box.options()[0] as HTMLElement;
-    expect(row.querySelector(".font-mono")?.textContent).toBe("open");
+    const text = row.querySelector(
+      "[data-slot=query-box-option-value]",
+    ) as HTMLElement;
+    expect(text.textContent).toBe("open");
+    expect(partCascaded(text, "font-family")).toBe(
+      drawn("query-box-option-value", "font-mono", "font-family"),
+    );
     expect(row.querySelector("[data-slot=query-value-leading]")).toBeNull();
   });
 
@@ -1130,7 +1286,16 @@ describe("QueryBox · value rows the app draws", () => {
     const trailing = closed?.querySelector("[data-slot=query-value-trailing]");
     expect(trailing?.previousElementSibling?.textContent).not.toBe("");
     expect(closed?.lastElementChild).toBe(trailing);
-    expect(trailing?.querySelector("[aria-label=current]")).not.toBeNull();
+    const mark = trailing?.querySelector("[aria-label=current]") as Element;
+    expect(mark).not.toBeNull();
+    // At the row's end, its icon as large as the row's own.
+    expect(partCascaded(trailing as Element, "margin-left")).toBe(
+      drawn("query-value-trailing", "ml-auto", "margin-left"),
+    );
+    for (const property of ["width", "height"])
+      expect(partCascaded(mark, property), property).toBe(
+        drawn("query-value-trailing", "size-3.5", property),
+      );
   });
 });
 
@@ -1402,10 +1567,21 @@ describe("QueryBox · leading", () => {
         leading={<svg data-glass="" />}
       />,
     );
-    const place = utils.container.querySelector("[data-glass]")?.parentElement;
-    const classes = place?.className.split(/\s+/) ?? [];
-    expect(classes).toContain("top-sunken-centre");
-    expect(classes).not.toContain("top-1/2");
+    const glass = utils.container.querySelector("[data-glass]") as Element;
+    const place = glass.parentElement as HTMLElement;
+    expect(place.dataset.slot).toBe("query-box-leading");
+    expect(partCascaded(place, "position")).toBe("absolute");
+    expect(partCascaded(place, "top")).toMatch(
+      /^calc\(50% \+ var\(--sunken-centre\b/,
+    );
+    expect(partCascaded(place, "translate")).toBe("0 -50%");
+    expect(partCascaded(place, "pointer-events")).toBe("none");
+    for (const property of ["width", "height"])
+      expect(partCascaded(glass, property), property).toBe(
+        drawn("query-box-leading", "size-3.5", property),
+      );
+    // Faded only with a disabled field.
+    expect(partCascaded(place, "opacity")).toBeUndefined();
   });
 
   it("fades what leads the field with a disabled field, which it sits outside", () => {
@@ -1425,9 +1601,40 @@ describe("QueryBox · leading", () => {
     const root = place.closest("search") as HTMLElement;
     expect(root.contains(utils.getByLabelText("Search"))).toBe(true);
     expect(root.dataset.slot).toBe("query-box");
-    expect(place.className.split(/\s+/)).toContain(
-      "[:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50",
+    expect(partCascaded(place, "opacity")).toBe(
+      drawn("query-box-leading", "opacity-50", "opacity"),
     );
+  });
+
+  it("starts the field's text past what leads it, on both of its layers", () => {
+    const layers = (leading: boolean) => {
+      const utils = render(
+        <QueryBox<Past>
+          schema={todouSchema}
+          providers={PROVIDERS}
+          value=""
+          onValueChange={() => {}}
+          onSubmit={() => {}}
+          inputProps={{ "aria-label": "Search" }}
+          {...(leading ? { leading: <svg data-glass="" /> } : {})}
+        />,
+      );
+      const found = [
+        utils.container.querySelector("[data-slot=highlighted-input-mirror]"),
+        utils.getByLabelText("Search"),
+      ] as Element[];
+      return { utils, found };
+    };
+    const led = layers(true);
+    for (const layer of led.found)
+      expect(partCascaded(layer, "padding-left")).toBe(
+        drawn("highlighted-input-field", "pl-7", "padding-left"),
+      );
+    led.utils.unmount();
+    for (const layer of layers(false).found)
+      expect(partCascaded(layer, "padding-left")).toBe(
+        drawn("highlighted-input-field", "px-2.5", "padding-left"),
+      );
   });
 });
 
@@ -1488,6 +1695,31 @@ describe("QueryBox · groups", () => {
       "presentation",
       "presentation",
     ]);
+  });
+
+  it("sets a heading as a list's group heading, in as far as the rows' words", () => {
+    const box = mount({
+      noSubmitRow: true,
+      sources: both(pages("pages", "Pages", ["Theming"])),
+    });
+    box.type("them");
+    const heading = box.container.querySelector(
+      "[data-slot=query-group-heading]",
+    ) as HTMLElement;
+    for (const [property, classes] of [
+      ["font-size", "text-ui-sm"],
+      ["font-weight", "font-medium"],
+      ["color", "text-muted-foreground"],
+      ["padding-left", "px-2"],
+      ["padding-top", "pt-1.5"],
+      ["padding-bottom", "pb-1"],
+    ])
+      expect(partCascaded(heading, property), property).toBe(
+        drawn("query-group-heading", classes, property),
+      );
+    expect(partCascaded(heading, "padding-left")).toBe(
+      partCascaded(box.options()[0] as Element, "padding-left"),
+    );
   });
 
   it("draws a heading even for the only group, and none for a group with no rows", () => {
@@ -1588,6 +1820,38 @@ describe("QueryBox · status", () => {
       ?.lastElementChild as HTMLElement;
     expect(last.getAttribute("data-slot")).toBe("query-status");
     expect(last.previousElementSibling?.getAttribute("role")).toBe("group");
+  });
+
+  it("draws its words alone as the panel's whole answer, and after rows as one more line", () => {
+    const alone = mount({
+      noSubmitRow: true,
+      extra: { status: "Searching…" },
+    });
+    alone.type("xyzzy");
+    const only = alone.container.querySelector(
+      "[data-slot=query-status]",
+    ) as HTMLElement;
+    expect(alone.options()).toEqual([]);
+    expect(partCascaded(only, "padding-top")).toBe(
+      drawn("query-status", "py-4", "padding-top"),
+    );
+    expect(partCascaded(only, "text-align")).toBe("center");
+    alone.unmount();
+
+    const after = mount({ extra: { status: "Searching…" } });
+    after.type("har");
+    const last = after.container.querySelector(
+      "[data-slot=query-status]",
+    ) as HTMLElement;
+    expect(after.options().length).toBeGreaterThan(0);
+    expect(partCascaded(last, "padding-top")).toBe(
+      drawn("query-status", "py-1.5", "padding-top"),
+    );
+    expect(partCascaded(last, "text-align")).toBeUndefined();
+    for (const el of [only, last])
+      expect(partCascaded(el, "color")).toBe(
+        drawn("query-status", "text-muted-foreground", "color"),
+      );
   });
 
   it("speaks the count and its words from a region kept outside the panel", () => {
@@ -1721,12 +1985,69 @@ describe("QueryBox · opening again", () => {
 });
 
 describe("QueryBox · where the panel goes", () => {
+  const placed = (box: ReturnType<typeof mount>) => {
+    const panel = box.listbox() as HTMLElement;
+    return Object.fromEntries(
+      ["position", "top", "left", "right", "width", "min-width", "translate"]
+        .map((property) => [property, partCascaded(panel, property)])
+        .filter(([, value]) => value !== undefined),
+    );
+  };
+
+  it("drops over the page centred on the box, by default", () => {
+    const box = mount();
+    box.type("label:");
+    const root = box.container.querySelector("search") as HTMLElement;
+    expect(readPart(root, "query-box")).toEqual({
+      panel: "float",
+      "list-align": "centered",
+    });
+    expect(placed(box)).toEqual({
+      position: "absolute",
+      top: "100%",
+      left: "50%",
+      width: "28rem",
+      translate: "var(--tw-translate-x) var(--tw-translate-y)",
+    });
+    expect(partCascaded(box.listbox() as Element, "--tw-translate-x")).toBe(
+      "calc(calc(1 / 2 * 100%) * -1)",
+    );
+  });
+
   it("grows back from the box's right edge with listAlign end", () => {
     const box = mount({ extra: { listAlign: "end" } });
     box.type("label:");
-    const classes = box.listbox()?.className.split(/\s+/) ?? [];
-    expect(classes).toContain("right-0");
-    expect(classes).not.toContain("left-1/2");
+    const root = box.container.querySelector("search") as HTMLElement;
+    expect(readPart(root, "query-box")).toEqual({
+      panel: "float",
+      "list-align": "end",
+    });
+    expect(placed(box)).toEqual({
+      position: "absolute",
+      top: "100%",
+      right: "0",
+      width: "28rem",
+    });
+  });
+
+  it("grows from the box's left edge as wide as the box with listAlign start, never too narrow for a row", () => {
+    const box = mount({ extra: { listAlign: "start" } });
+    box.type("label:");
+    expect(placed(box)).toEqual({
+      position: "absolute",
+      top: "100%",
+      left: "0",
+      width: "100%",
+      "min-width": "min(20rem, 100vw - 2rem)",
+    });
+  });
+
+  it("takes the caller's width over its own", () => {
+    const box = mount({
+      extra: { listAlign: "end", panelClassName: "w-[30rem]" },
+    });
+    box.type("label:");
+    expect(partCascaded(box.listbox() as Element, "width")).toBe("30rem");
   });
 
   it("sits in the flow with no measured height when inline", () => {
@@ -1734,7 +2055,14 @@ describe("QueryBox · where the panel goes", () => {
     box.type("label:");
     const panel = box.listbox() as HTMLElement;
     expect(panel.style.maxHeight).toBe("");
-    expect(panel.className.split(/\s+/)).not.toContain("absolute");
+    const root = box.container.querySelector("search") as HTMLElement;
+    expect(readPart(root, "query-box")?.panel).toBe("inline");
+    // As wide as the box, wherever a floating one would grow from, and framed by what holds it.
+    expect(placed(box)).toEqual({});
+    expect(partCascaded(panel, "background-color")).toBeUndefined();
+    expect(partCascaded(panel, "margin-top")).toBe(
+      drawn("query-box-panel", "mt-2", "margin-top"),
+    );
   });
 
   it("stands the leading icon against the input, not the whole box", () => {
@@ -1747,7 +2075,8 @@ describe("QueryBox · where the panel goes", () => {
     const field = place.parentElement as HTMLElement;
     expect(field.contains(box.input)).toBe(true);
     expect(field.contains(box.listbox())).toBe(false);
-    expect(field.className.split(/\s+/)).toContain("relative");
+    expect(field.dataset.slot).toBe("query-box-field");
+    expect(partCascaded(field, "position")).toBe("relative");
   });
 
   it("hands the app its input through inputProps' ref", () => {
@@ -1936,7 +2265,7 @@ describe("QueryBox · commands", () => {
     const name = [...row.querySelectorAll("span")].find(
       (s) => s.textContent === "/theme",
     );
-    expect(name?.className).toBe("text-primary");
+    expect(name?.className).toBe(partClass("query-highlight-key"));
     fireEvent.click(row);
     expect(onCommand).toHaveBeenCalledWith(
       { kind: "theme", theme: "nord" },
@@ -2141,7 +2470,7 @@ describe("QueryBox · commands", () => {
     ) as HTMLElement;
     const spans = [...mirror.querySelectorAll("span span")];
     expect(spans.map((s) => s.textContent)).toEqual(["/theme", " ", "drakula"]);
-    expect(spans[2]?.className).toContain("text-warning");
+    expect(spans[2]?.getAttribute("data-verdict")).toBe("invalid");
   });
 
   it("reads a slash as a query without commands", () => {

@@ -34,11 +34,13 @@ import {
   type BoardMove,
   BoardPlaceholder,
   type BoardRow,
+  type BoardTint,
   moveCards,
   useBoardRows,
 } from "../src/components/board.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { tagInk } from "../src/lib/tag-color.ts";
+import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
 import {
   closeWindows,
@@ -46,6 +48,12 @@ import {
   ownRealm,
   renderThere,
 } from "./other-window.tsx";
+import {
+  drawn as classDraws,
+  partCascaded,
+  partLength,
+  px,
+} from "./part-css.ts";
 
 const START: BoardColumnPlaces[] = [
   { id: "todo", items: ["a", "b", "c"] },
@@ -238,10 +246,13 @@ describe("Board", () => {
 
   it("sets a card's title in medium, not bold (UI-461)", () => {
     render(<Example />);
-    const weights = link("a")
-      .className.split(/\s+/)
-      .filter((name) => name.startsWith("font-"));
-    expect(weights).toEqual(["font-medium"]);
+    const weight = partCascaded(link("a"), "font-weight");
+    expect(weight).toBe(
+      classDraws("board-card-link", "font-medium", "font-weight"),
+    );
+    expect(weight).not.toBe(
+      classDraws("board-card-link", "font-semibold", "font-weight"),
+    );
   });
 
   it("labels a card's box with the card's name from the first render, on the server too", () => {
@@ -3265,19 +3276,24 @@ describe("Board folded columns (UI-486)", () => {
     const button = foldButton("Unfold Done");
     // The strip places the button's ::before, not the button, nor its hit area on touch, nor
     // a press's nudge, which would shrink the ::before and send the click to the header.
-    expect(strip.className.split(/\s+/)).toContain("data-folded:relative");
-    expect(button.className.split(/\s+/)).toEqual(
-      expect.arrayContaining([
-        "static",
-        "translate-none!",
-        "before:absolute",
-        "before:inset-0",
-        "touch:contain-none",
-      ]),
-    );
-    // A Button is relative from its own CSS, which the caller's static wins over.
-    for (const touch of [false, true])
+    expect(partCascaded(strip, "position")).toBe("relative");
+    const before = { pseudo: "::before" } as const;
+    expect(partCascaded(button, "position", before)).toBe("absolute");
+    expect(partCascaded(button, "inset", before)).toBe("0");
+    expect(partCascaded(button, "content", before)).toBeDefined();
+    // A Button is relative from its own CSS, which the board's static wins over; it nudges
+    // when held, and on touch contains its layout, both of which the strip's key takes off.
+    for (const touch of [false, true]) {
       expect(buttonCascaded(button, "position", { touch })).toBe("static");
+      expect(buttonCascaded(button, "translate", { touch, active: true })).toBe(
+        "none",
+      );
+    }
+    expect(buttonCascaded(button, "contain", { touch: true })).toBe("none");
+    // The open key keeps the Button's own.
+    const open = foldButton("Fold To do");
+    expect(buttonCascaded(open, "position")).toBe("relative");
+    expect(partCascaded(open, "content", before)).toBeUndefined();
   });
 
   it("draws none of a folded column's cards, nor what it shows empty or at its foot", () => {
@@ -3308,24 +3324,39 @@ describe("Board folded columns (UI-486)", () => {
   });
 
   it("shows the button where the pointer can hover once the header has it or the focus does", () => {
-    render(<Example foldable />);
-    const classes = foldButton("Fold To do").className.split(/\s+/);
-    // happy-dom reads no container style query, so the classes are what is checked: the ones
-    // that show the button are written under can-hover:, as the one that hides it is, so they
-    // outweigh it on one more pseudo-class.
-    expect(classes).toEqual(
-      expect.arrayContaining([
-        "can-hover:opacity-0",
-        "can-hover:focus-visible:opacity-100",
-        "can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100",
-      ]),
-    );
+    // Each state is read on a board drawn afresh: happy-dom keeps what a selector matched, and
+    // a mark set on an ancestor after a read does not change it.
+    const fresh = (mark?: (key: HTMLElement) => void) => {
+      cleanup();
+      render(<Example foldable initialFolded={["done"]} />);
+      const key = foldButton("Fold To do");
+      mark?.(key);
+      return key;
+    };
+    const opacity = (key: HTMLElement, touch = false) =>
+      partCascaded(key, "opacity", { touch }) ?? "1";
+    // Where the pointer can hover, it waits for the pointer on its header, or the focus.
+    expect(opacity(fresh())).toBe("0");
+    const header = (key: HTMLElement) =>
+      key
+        .closest("[data-slot=board-column-header]")
+        ?.setAttribute("data-hover", "");
+    expect(opacity(fresh(header))).toBe("1");
     expect(
-      classes.filter((c) => /(^|:)(opacity-0|invisible)$/.test(c)),
-    ).toEqual([
-      "can-hover:opacity-0",
-      "[:where([data-slot=board])[data-dragging]_&]:invisible",
-    ]);
+      partCascaded(fresh(), "opacity", { focusVisible: true }) ?? "1",
+    ).toBe("1");
+    // Where it cannot, it shows throughout; the strip's key shows either way.
+    expect(opacity(fresh(), true)).toBe("1");
+    const strip = foldButton("Unfold Done");
+    for (const touch of [false, true]) expect(opacity(strip, touch)).toBe("1");
+    // Nothing else hides it but a drag.
+    for (const touch of [false, true])
+      expect(partCascaded(fresh(), "visibility", { touch })).toBeUndefined();
+    const dragging = fresh((key) =>
+      key.closest("[data-slot=board]")?.setAttribute("data-dragging", ""),
+    );
+    expect(partCascaded(dragging, "visibility")).toBe("hidden");
+    expect(partCascaded(dragging, "pointer-events")).toBe("none");
     expect(
       foldButton("Fold To do").closest("[data-slot=board-column-header]"),
     ).not.toBeNull();
@@ -3610,23 +3641,40 @@ describe("Board folded columns under a drag (UI-486)", () => {
 });
 
 describe("Board column colours (UI-485)", () => {
+  /** A background the column's colour is mixed into at the lane's share. */
+  const MIXED =
+    /^color-mix\(in oklab,\s*var\(--board-column-color,\s*var\(--sidebar\)\)\s+var\(--board-tint\),\s*var\(--sidebar\)\)$/;
+
   const column = (
     props: { color?: string; exact?: boolean },
-    tint?: "column" | "header",
+    tint?: BoardTint,
   ) => {
     render(
       <Board
+        aria-label="Board"
         columns={[{ id: "done", items: [] }]}
         onMove={() => {}}
         tint={tint}
       >
-        <BoardColumn id="done" data-testid="done" {...props} />
+        <BoardColumn id="done" data-testid="done" {...props}>
+          <BoardColumnHeader data-testid="done-header">Done</BoardColumnHeader>
+        </BoardColumn>
       </Board>,
     );
     const el = screen.getByTestId("done");
+    // The board says where a colour goes, once for all its columns; a column writes none.
+    expect(
+      readPart(screen.getByRole("group", { name: "Board" }), "board")?.tint,
+    ).toBe(tint ?? "column");
+    expect(el.hasAttribute("data-tint")).toBe(false);
+    const lane = MIXED.test(partCascaded(el, "background-color") ?? "");
+    const head = MIXED.test(
+      partCascaded(screen.getByTestId("done-header"), "background-color") ?? "",
+    );
     const look = {
       color: el.getAttribute("data-color"),
-      tint: el.getAttribute("data-tint"),
+      // Which of the two the colour is mixed into.
+      tint: lane ? (head ? "both" : "column") : head ? "header" : null,
       ink: el.style.getPropertyValue("--board-column-color"),
       ring: el.style.getPropertyValue("--board-column-ring"),
     };
@@ -3672,9 +3720,42 @@ describe("Board column colours (UI-485)", () => {
     expect(column({ color: "nope" }, "header")).toEqual(none);
   });
 
+  // A coloured lane's band takes its 3px out of the header's height under every pointer, a
+  // strip's too, so the cards stay where they were: the band's rule outweighs the strip's, as
+  // tailwind-merge kept the band's class beside the strip's.
+  it("takes the band's 3px out of a coloured header's height, folded or not", () => {
+    const heights = (color?: string, folded = false) => {
+      render(
+        <Board
+          columns={[{ id: "done", items: [] }]}
+          onMove={() => {}}
+          folded={folded ? ["done"] : []}
+        >
+          <BoardColumn id="done" color={color}>
+            <BoardColumnHeader data-testid="done-header">
+              Done
+            </BoardColumnHeader>
+          </BoardColumn>
+        </Board>,
+      );
+      const header = screen.getByTestId("done-header");
+      const read = [false, true].map(
+        (touch) => partLength(header, "min-height", { touch }) ?? 0,
+      );
+      cleanup();
+      return read;
+    };
+    const lane = [px("var(--spacing-control-lg)"), px("var(--spacing-touch)")];
+    const banded = lane.map((each) => each - 3);
+    expect(heights()).toEqual(lane);
+    expect(heights("green")).toEqual(banded);
+    expect(heights(undefined, true)).toEqual([0, 0]);
+    expect(heights("green", true)).toEqual(banded);
+  });
+
   it("mixes the lane at the shares @orz/themes holds", () => {
     const source = readFileSync(
-      join(import.meta.dirname, "../src/components/board.tsx"),
+      join(import.meta.dirname, "../src/css/board.css"),
       "utf8",
     );
     const share = (name: string, dark: boolean) => {
@@ -3693,7 +3774,7 @@ describe("Board column colours (UI-485)", () => {
     // Every mix of a column's colour takes one of the two shares, never a number of its own.
     const mixes = [
       ...source.matchAll(
-        /color-mix\(in_oklab,var\(--board-column-color\)_([^,]+),/g,
+        /color-mix\(in_oklab,var\(--board-column-color(?:,var\(--sidebar\))?\)_([^,]+),/g,
       ),
     ].map((match) => match[1]);
     expect(mixes.length).toBeGreaterThan(0);

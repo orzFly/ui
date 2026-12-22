@@ -2,15 +2,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
 import { describe, expect, it } from "vitest";
-import { GROUP_LABEL } from "../src/components/group-label.ts";
 import { sheetStyle } from "../src/components/menu-sheet/sheet-style.ts";
-import { ROW_ICONS } from "../src/components/row-icons.ts";
 import { rulesOf } from "./cascade.ts";
 
 // A look several families share is an @utility in src/css/shared/, which each part's file
-// @references and @applies (api.md 7). While a module not in the contract still draws with the
-// constant the utility replaces, the two stay equal: each is applied to one selector, compiled
-// as a look is, and the two compared. A phone's sheet is the shared `menu-sheet` look, and its
+// @references and @applies (api.md 7). A phone's sheet is the shared `menu-sheet` look, and its
 // list `menu-sheet-list`; what keeps either usable with a look turned off, the sheet's stacking
 // and clip and its list's scrolling, is each base file's under its sheet's selector, and stays
 // the same in every look that draws one. Its sizes are no rule's: the component writes them
@@ -66,17 +62,6 @@ async function base(look: string, selector: string) {
   }
   return declared;
 }
-
-describe.each([
-  ["row-icons", ROW_ICONS],
-  ["group-label", GROUP_LABEL],
-])("@utility %s", (name, constant) => {
-  it("draws what the constant the modules not in the contract read draws", async () => {
-    const css = await applied(name);
-    expect(css).toContain(".probe");
-    expect(css).toBe(await applied(constant));
-  });
-});
 
 /** The properties a sheet's base or the component holds: none is the shared looks'. */
 const KEPT = [

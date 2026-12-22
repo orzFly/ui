@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { defaultTheme } from "@orz/themes";
@@ -8,9 +8,10 @@ import { formatColor, parseColor } from "../src/lib/color.ts";
 
 // DESIGN.md is the library's look as a design tool reads it: impeccable, and the agents it briefs,
 // build new screens from its frontmatter and its prose. Its numbers are this package's style
-// tokens and the default palette's, so they are held here: a token changed in theme.css fails
-// until DESIGN.md says the same, and a text token added to theme.css fails until DESIGN.md gives
-// it an entry. Nothing else would tell the next screen built from DESIGN.md that it is stale.
+// tokens, a look's own among them, and the default palette's, so they are held here: a token
+// changed in theme.css, or in the base file of the look it belongs to, fails until DESIGN.md says
+// the same, and a text token added to theme.css fails until DESIGN.md gives it an entry. Nothing
+// else would tell the next screen built from DESIGN.md that it is stale.
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which node:fs
 // refuses as a file URL.
@@ -69,6 +70,19 @@ function declared(css: string, head: string): Record<string, string> {
 const THEME = read(join(PACKAGE, "theme.css"));
 // The style tokens.
 const STYLE = declared(THEME, "@theme static {");
+// The looks' own tokens, each declared in its look's base file rather than theme.css, as nothing
+// but that look reads it (`--spacing-row-head`, the table's), on the rule build-css.ts names
+// `OWN_TOKENS`.
+const OWN_TOKENS = "[data-orz-theme-root]:where([data-theme]) {";
+const CSS = join(PACKAGE, "src/css");
+const LOOK_TOKENS: Record<string, string> = Object.assign(
+  {},
+  ...readdirSync(CSS)
+    .filter((file) => file.endsWith(".base.css"))
+    .map((file) => read(join(CSS, file)))
+    .filter((css) => css.includes(OWN_TOKENS))
+    .map((css) => declared(css, OWN_TOKENS)),
+);
 const RADIUS = declared(THEME, "\n:root {").radius;
 const TRACKING_TIGHT = declared(
   read(
@@ -218,8 +232,18 @@ describe("DESIGN.md shape and spacing", () => {
       "card-sm": padding(".orz-card--size-sm"),
     };
     for (const [key, value] of Object.entries(FRONT.spacing)) {
-      expect(value, key).toBe(own[key] ?? STYLE[`spacing-${key}`]);
+      expect(value, key).toBe(
+        own[key] ?? STYLE[`spacing-${key}`] ?? LOOK_TOKENS[`spacing-${key}`],
+      );
     }
+  });
+
+  it("reads a look's own token from the look's base file, not theme.css", () => {
+    // A table's header row: the frontmatter's `row-head`, which `table-head` refers to.
+    expect(STYLE["spacing-row-head"]).toBeUndefined();
+    expect(LOOK_TOKENS["spacing-row-head"]).toBeDefined();
+    expect(FRONT.spacing["row-head"]).toBe(LOOK_TOKENS["spacing-row-head"]);
+    expect(FRONT.components["table-head"]?.height).toBe("{spacing.row-head}");
   });
 });
 

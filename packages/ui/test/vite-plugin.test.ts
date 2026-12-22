@@ -340,7 +340,8 @@ describe("names a stylesheet may not use", () => {
   });
 
   it("renames a Tailwind utility's selector where it names a class, never its escaped name", async () => {
-    // As frame.tsx and table.tsx write them: the class the DOM carries spells the modifiers out.
+    // As an app's class names a part's modifiers (frame.tsx's and table.tsx's did before their
+    // looks joined): the class the DOM carries spells them out.
     const candidates = [
       "[&_:is(button,a):is(.orz-button--variant-ghost,.orz-button--variant-outline):not(.orz-button--intent-danger)]:text-foreground",
       "touch:last:has-[button:not(.orz-button--size-icon,.orz-button--size-icon-xs)]:pr-hit-xs",

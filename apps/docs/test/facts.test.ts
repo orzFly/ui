@@ -30,7 +30,7 @@ import {
 import { shortName } from "../../../packages/ui/src/names/hash.ts";
 import { layerStatement } from "../../../packages/ui/src/vite/index.ts";
 import { workspaces } from "../../../scripts/install.ts";
-import { classOf, partClasses, utilityClasses } from "../scripts/data.ts";
+import { partClasses, utilityClasses } from "../scripts/data.ts";
 import { SKILL_PATH } from "../scripts/llms.ts";
 import { ms } from "../src/sizes.ts";
 
@@ -111,15 +111,18 @@ describe("typography", () => {
 
   it("draws every count after a label as the scale's count row, the pressed ones in the label's colour", () => {
     const row = ["text-ui-sm", "text-muted-foreground", "tabular-nums"];
-    // NavListCount's own look, not the shared count: a nav row has no pressed state.
-    expect(
-      partClasses("nav-list", ["orz-nav-list-count"]).split(" "),
-      "nav-list-count",
-    ).toEqual(expect.arrayContaining(row));
-    expect(
-      classOf("tree.tsx", "slot:tree-count").split(" "),
-      "tree-count",
-    ).toEqual(expect.arrayContaining(row));
+    // NavListCount and TreeCount draw a row's count (css/shared/rows.css), not the toolbar's:
+    // a row has no pressed state.
+    expect(utilityClasses("row-count").split(" ")).toEqual(
+      expect.arrayContaining(row),
+    );
+    for (const [look, part] of [
+      ["nav-list", "nav-list-count"],
+      ["tree", "tree-count"],
+    ] as const)
+      expect(partClasses(look, [`orz-${part}`]).split(" "), part).toContain(
+        "row-count",
+      );
     // Both draw the shared count (css/shared/toolbar.css).
     expect(utilityClasses("toolbar-count").split(" ")).toEqual(
       expect.arrayContaining([...row, "in-aria-pressed:text-[inherit]"]),

@@ -10,9 +10,13 @@
    List's or the Table's; it slides over its neighbours in 150ms while a row crosses it
    (`data-shifting`), and jumps where motion is reduced.
 
-   A row's own look, lifted and sliding, is held as classes on it (reorder.tsx): a row may be a
-   table's, whose classes would win over the look in every state until the table's row joins the
-   contract. */
+   A lifted row (`data-lifted`) floats as a menu does, on the popover's ground in its words, with
+   its ring and hard shadow. A row that slides (`data-shifting`) does so over 150ms, the
+   transition on the translate the engine sets, as its own transform would be overridden while it
+   moves; it jumps where motion is reduced. A row is the list's or the table's row it is set on,
+   so these are rules over its host's look, as an attached part's are: they win over the host's
+   fills, words and transition in every state, the pointer over it and its being current
+   included. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -35,5 +39,15 @@
 @layer orz.context {
   .orz-reorder-handle svg {
     @apply size-3.5;
+  }
+}
+
+/* A row's lifted and sliding looks, over its host's. */
+@layer orz.context {
+  .orz-reorder-item[data-lifted] {
+    @apply bg-popover text-popover-foreground shadow-menu ring-1 ring-border;
+  }
+  .orz-reorder-item[data-shifting] {
+    @apply transition-transform duration-150 ease-out motion-reduce:transition-none;
   }
 }

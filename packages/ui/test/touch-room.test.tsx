@@ -74,7 +74,6 @@ const TOUCH = { touch: true } as const;
 const SIDES = ["margin-left", "margin-right"];
 
 const THEME = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8");
-const classesOf = (el: Element) => el.className.split(/\s+/);
 
 /** The `@theme inline` block of the touch tokens, on one line as the formatter would not keep it. */
 function touchTokens(): string {
@@ -86,9 +85,6 @@ function touchTokens(): string {
     .replace(/ \)/g, ")");
 }
 
-// What makes a table row holding a control, of any kind, a hit area tall on touch.
-const CONTROL_ROW =
-  "touch:has-[button,input:not([type=hidden]),select,textarea,a[data-slot=button],[data-slot=table-row-link]]:h-touch";
 describe("touch tokens", () => {
   it("make P, the touch spacing, 36px, in px", () => {
     const start = THEME.indexOf("@theme static {");
@@ -504,16 +500,15 @@ describe("room on touch", () => {
         </TableBody>
       </Table>,
     );
-    for (const [name, tall] of [
-      ["Select all", "touch:has-[>[role=checkbox],>[role=radio]]:h-touch"],
-      ["Select one", CONTROL_ROW],
-    ]) {
-      const cell = screen.getByRole("checkbox", { name }).parentElement;
-      expect(classesOf(cell as Element), name).toEqual(
-        expect.arrayContaining([
-          tall,
-          "touch:first:has-[>[role=checkbox],>[role=radio]]:pl-[calc((var(--spacing-touch)-1rem)/2)]",
-        ]),
+    const touch = tokenPx("spacing-touch")[0];
+    for (const name of ["Select all", "Select one"]) {
+      const cell = screen.getByRole("checkbox", { name })
+        .parentElement as Element;
+      expect(partPx(cell, "height", TOUCH), name).toBe(touch);
+      // In by the rest of its hit area, what the 16px box leaves of P.
+      expect(partPx(cell, "padding-left", TOUCH), name).toBe((touch - 16) / 2);
+      expect(partCascaded(cell, "padding-left"), name).not.toBe(
+        partCascaded(cell, "padding-left", TOUCH),
       );
     }
   });
@@ -548,16 +543,25 @@ describe("room on touch", () => {
         </TableBody>
       </Table>,
     );
-    const has = /^touch:has-\[(.*)\]:h-touch$/.exec(CONTROL_ROW)?.[1];
+    const row = tokenPx("spacing-row")[0];
     for (const id of ["text", "select", "button", "link-button"]) {
       const cell = screen.getByTestId(id);
-      expect(classesOf(cell), id).toContain(CONTROL_ROW);
+      expect(partPx(cell, "height"), id).toBe(row);
+      if (id === "text") {
+        expect(partPx(cell, "height", TOUCH), id).toBe(row);
+        for (const side of ["padding-top", "padding-bottom"])
+          expect(partCascaded(cell, side, TOUCH), id).toBe(
+            partCascaded(cell, side),
+          );
+        continue;
+      }
+      expect(partPx(cell, "height", TOUCH), id).toBe(
+        tokenPx("spacing-touch")[0],
+      );
       // On touch a control stands a field's height, which the row's own
       // height holds only with no padding above and below it.
-      expect(classesOf(cell), id).toContain(
-        CONTROL_ROW.replace(":h-touch", ":py-0"),
-      );
-      expect(cell.matches(`:has(${has})`), id).toBe(id !== "text");
+      for (const side of ["padding-top", "padding-bottom"])
+        expect(partPx(cell, side, TOUCH), `${id} ${side}`).toBe(0);
     }
   });
 

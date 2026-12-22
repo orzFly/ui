@@ -437,7 +437,7 @@ function ReleaseRow({
           <TableRowLink
             asChild
             className={cn(
-              "truncate",
+              "truncate touch:overflow-x-clip touch:overflow-y-visible",
               release.status === "superseded" && "text-muted-foreground",
             )}
           >

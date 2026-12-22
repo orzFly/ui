@@ -1,0 +1,49 @@
+/* What a file tree keeps with its look turned off: the status mark's lane, 12px wide, which never
+   narrows in a row that does, and the mark's place in a row, at its end, after the name and
+   whatever follows it; a folder's dot, 6px across; a row's status said to a screen reader and
+   never shown, the whole of the visually hidden box, its margin, padding and border with it, as
+   FilterMenu's loading words are; and a merged row's folders left in sight while a rename covers
+   the deepest one. Plain declarations, not @apply; none reads a token.
+
+   A margin and a visibility are no sizes. They are here because an app's own skin needs them to
+   stay usable: the rename field (tree.tsx) runs from the deepest folder's name to the first
+   thing after the label that takes room, passing over what is absolutely placed. The spoken
+   status stays `position: absolute`, or the field would end where the status's words start, and
+   the mark keeps the row's end, or the field would end at the old name. The label hides under
+   the field (the tree's look); the folders before the deepest one set their own visibility over
+   the one they inherit, so they show whichever file the hide is written in, and with this look
+   off but the tree's on they would otherwise leave a gap beside the field. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-file-status-mark {
+    width: 0.75rem;
+    flex-shrink: 0;
+  }
+  .orz-file-tree-item > .orz-file-status-mark {
+    margin-left: auto;
+  }
+
+  .orz-file-tree-status-dot {
+    width: 0.375rem;
+    height: 0.375rem;
+  }
+
+  .orz-file-tree-status-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border-width: 0;
+  }
+
+  .orz-tree-row[data-renaming] .orz-file-tree-folder {
+    visibility: visible;
+  }
+}

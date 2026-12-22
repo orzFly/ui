@@ -137,10 +137,16 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
     reason: "the caret is an edge of the cell, drawn as an inset shadow",
   },
   {
-    file: "ui/src/components/board.tsx",
+    file: "ui/src/css/board.css",
     utility: "shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
     reason:
       "a folded column's ring under a drag is an edge of the strip, drawn as an inset shadow so the strip keeps its size",
+  },
+  {
+    file: "ui/src/css/board.base.css",
+    utility: "width: 2.5rem",
+    reason:
+      "a folded column's strip, 40px at every width, its button's hit area stretched over it: a lane, not a control",
   },
   {
     file: "ui-content/src/attachment/media-player.tsx",

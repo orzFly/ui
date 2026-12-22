@@ -14,6 +14,7 @@ import {
   type SourceResult,
   type ValueProviders,
 } from "@orz/query";
+import { clsx } from "clsx";
 import {
   ClockIcon,
   FilterIcon,
@@ -42,18 +43,17 @@ import type {
 } from "../hooks/use-query-history.ts";
 import { isPlainClick } from "../lib/link.ts";
 import { documentOf, windowOf } from "../lib/other-window.ts";
-import { cn } from "../lib/utils.ts";
-import { cls } from "../names/index.ts";
+import { cls, partClass } from "../names/index.ts";
 import { buttonVariants } from "./button.tsx";
 import { FilterStatus } from "./dropdown-menu/filter-status.tsx";
-import { GROUP_LABEL } from "./group-label.ts";
 import { type CaretPosition, HighlightedInput } from "./highlighted-input.tsx";
 import { highlightCommand, highlightQuery } from "./query-highlight.tsx";
 
 /**
- * What a row element wears, spread onto it whole. `onClick` takes the row the
- * way Enter would; an app that handles the click itself (a link, say)
- * replaces it.
+ * What a row element wears, spread onto it whole. `className` is the row's
+ * part class, which draws it highlighted while `aria-selected` is true; an
+ * app's own classes go after it. `onClick` takes the row the way Enter
+ * would; an app that handles the click itself (a link, say) replaces it.
  */
 export type OptionProps = {
   id: string;
@@ -142,40 +142,14 @@ type BoxRow<R, C = never> =
   /** A command a word names, compiled: picking it runs it. */
   | { kind: "command"; line: RecognizedLine<C>; text: string; compiled: C };
 
-/**
- * `w-full` because a `<button>` row resolves `width: auto` to fit-content and
- * would otherwise shrink to a pill beside its full-width neighbours; on the
- * `<a>` and `<div>` rows, which are block already, it changes nothing.
- */
-const OPTION =
-  "flex w-full items-center gap-2 rounded-item px-2 py-1.5 text-ui min-h-row touch:min-h-touch";
-
 /** Nothing highlighted. Enter then submits what was typed, not an offer. */
 const NONE = -1;
 
-/**
- * Over a group of rows in the panel: a listbox's group label, as a `List`
- * for picking draws one, set in as far as the rows' text.
- */
-const GROUP_HEADING = `block px-2 pt-1.5 pb-1 ${GROUP_LABEL}`;
+/** Where the panel goes: `QueryBox`'s `panel`. */
+export type QueryBoxPanel = "float" | "inline";
 
-/**
- * Where the panel grows from, floating below the box. Ten rows keep it
- * short in an ordinary window; a short one gets the measured height.
- */
-const PANEL_ALIGN = {
-  // The box starts at the edge of the screen, so the panel takes its width
-  // and stops. A floor still applies, because the narrowest phone squeezes
-  // the box down to ~250px and a row has to survive — but the floor stops
-  // at the viewport, since a `min-width` beats a `max-width` and a flat
-  // 20rem would push the page 16px wider at 320.
-  start: "left-0 w-full min-w-[min(20rem,calc(100vw-2rem))]",
-  // Centred on the box, not on the caret: the panel following the caret
-  // across the line made the reader chase it (T-268).
-  centered: "left-1/2 w-[28rem] -translate-x-1/2",
-  // The box ends at the edge of its bar, so the panel grows back from it.
-  end: "right-0 w-[28rem]",
-};
+/** Where a floating panel grows from: `QueryBox`'s `listAlign`. */
+export type QueryBoxListAlign = "centered" | "start" | "end";
 
 /** A row taken that submits, or none: the box's own Enter. */
 function submissionOf<R, C>(
@@ -294,36 +268,17 @@ const COMPLETION_ICON = {
 } satisfies Record<CompletionRow["icon"], typeof FilterIcon>;
 
 /**
- * The icon column, which a value row's own `leading` stands in: as wide as
- * the icon, so the text after it starts where every row's does. Anything
- * wider, an avatar, is centred on it and reaches past it evenly into the
- * padding and the gap, rather than pushing this one row's text along. An
- * avatar in it is sized to the line of the value's text (avatar.css).
- */
-const VALUE_LEADING = "flex w-3.5 shrink-0 justify-center";
-
-/**
  * A ghost icon button's look, but no button: a second action inside the
  * option, as a FilterMenu row's submenu half is. An option's children are
  * presentational, so a real button there would be read as nothing and nest
- * one control in another; the keyboard's way is Shift+Delete. `-my-1` keeps
- * the row its pointer height, as InfoPopover's button keeps a label's line.
- * A pointer that can hover brings it up on the highlighted row, which moving
- * onto a row makes it; with nothing to hover (touch, some styluses) it stays
- * on every row, or it could never be reached. Not `transition-all`, which
- * would keep it on a row the highlight has left for the length of a fade.
- * It reads its row by the row's slot, never
- * `group-…/option:`, whose `.part:is(… *)` restyled everything under any
- * element whose hover or `aria-selected` changed.
+ * one control in another; the keyboard's way is Shift+Delete. How it sits in
+ * its row and when it shows are its attached part's (css/query-box.css).
  */
-const REMOVE = cn(
-  buttonVariants({
-    variant: "ghost",
-    size: "icon-xs",
-    className:
-      "-my-1 text-muted-foreground transition-[color,background-color,box-shadow] hover:text-foreground can-hover:invisible can-hover:[@media(hover:hover)]:[:where([data-slot=query-history-row]):hover_&]:visible can-hover:[:where([data-slot=query-history-row])[aria-selected=true]_&]:visible",
-  }),
-);
+const REMOVE = buttonVariants({
+  variant: "ghost",
+  size: "icon-xs",
+  className: cls("orz-query-history-remove"),
+});
 
 /**
  * A line in the box's colours: a command line as its command reads it, any
@@ -366,7 +321,8 @@ function HistoryRow<C>({
   const props = {
     ...option,
     "data-slot": "query-history-row",
-    className: cn(option.className, "group/option"),
+    // Its own part's class beside the row's: what its × reads its row by.
+    className: clsx(option.className, partClass("query-history-row")),
     onClick: (event: MouseEvent<HTMLElement>) => {
       if (href !== undefined) {
         // A modified or middle click is the browser's: a new tab, a window.
@@ -380,12 +336,12 @@ function HistoryRow<C>({
     <>
       <ClockIcon
         data-slot="query-box-option-icon"
-        className="size-3.5 shrink-0 text-muted-foreground"
+        className={partClass("query-box-option-icon")}
         aria-hidden
       />
       <span
         data-slot="query-box-option-text"
-        className="min-w-0 flex-1 truncate"
+        className={partClass("query-box-option-text")}
       >
         {highlightLine(entry.q, schema, providers, commands)}
       </span>
@@ -535,14 +491,14 @@ export function QueryBox<R, C = never>({
    * that starts at the edge of the screen; `end` from its right edge, for one
    * that ends at the edge of its bar.
    */
-  listAlign?: "centered" | "start" | "end";
+  listAlign?: QueryBoxListAlign;
   /**
    * `float` drops the panel over the page. `inline` sets it in the flow
    * below the box, as wide as the box, with no frame or shadow of its own
    * and no height of its own measured: for a box in a sheet or a pane, which
    * scrolls it, and where a floating panel would reach past the edge.
    */
-  panel?: "float" | "inline";
+  panel?: QueryBoxPanel;
   /** Drawn at the input's left edge, inside its border: a search icon. */
   leading?: ReactNode;
   /**
@@ -1040,10 +996,7 @@ export function QueryBox<R, C = never>({
     tabIndex: -1,
     "aria-selected": idx === hl,
     "data-slot": "query-box-option",
-    className: cn(
-      OPTION,
-      idx === hl && "bg-accent text-accent-foreground state-cue",
-    ),
+    className: partClass("query-box-option"),
     onMouseMove: () => setHighlight(idx),
     onClick: () => choose(rows[idx]),
   });
@@ -1093,18 +1046,18 @@ export function QueryBox<R, C = never>({
         <div key={rowKey(row)} {...option}>
           <SquareSlashIcon
             data-slot="query-box-option-icon"
-            className="size-3.5 shrink-0 text-muted-foreground"
+            className={partClass("query-box-option-icon")}
             aria-hidden
           />
           <span
             data-slot="query-box-option-text"
-            className="min-w-0 flex-1 truncate"
+            className={partClass("query-box-option-text")}
           >
             {highlightLine(row.text, schema, providers, commands)}
           </span>
           <span
             data-slot="query-box-option-hint"
-            className="truncate text-muted-foreground text-ui-sm"
+            className={partClass("query-box-option-hint")}
           >
             {row.line.command.summarize(row.line.args)}
           </span>
@@ -1143,7 +1096,7 @@ export function QueryBox<R, C = never>({
         {drawn?.leading == null ? (
           <Icon
             data-slot="query-box-option-icon"
-            className="size-3.5 shrink-0 text-muted-foreground"
+            className={partClass("query-box-option-icon")}
             aria-hidden
           />
         ) : (
@@ -1151,7 +1104,7 @@ export function QueryBox<R, C = never>({
           <span
             aria-hidden
             data-slot="query-value-leading"
-            className={cn(cls("orz-query-value-leading"), VALUE_LEADING)}
+            className={partClass("query-value-leading")}
           >
             {drawn.leading}
           </span>
@@ -1159,7 +1112,7 @@ export function QueryBox<R, C = never>({
         {drawn?.body ?? (
           <span
             data-slot="query-box-option-value"
-            className="truncate font-mono text-ui-sm"
+            className={partClass("query-box-option-value")}
           >
             {row.row.text}
           </span>
@@ -1167,7 +1120,7 @@ export function QueryBox<R, C = never>({
         {(blocked ?? row.row.hint) !== undefined && (
           <span
             data-slot="query-box-option-hint"
-            className="truncate text-muted-foreground text-ui-sm"
+            className={partClass("query-box-option-hint")}
           >
             {blocked ?? row.row.hint}
           </span>
@@ -1175,7 +1128,7 @@ export function QueryBox<R, C = never>({
         {drawn?.trailing != null && (
           <span
             data-slot="query-value-trailing"
-            className="ml-auto flex shrink-0 text-muted-foreground [&_svg]:size-3.5"
+            className={partClass("query-value-trailing")}
           >
             {drawn.trailing}
           </span>
@@ -1217,18 +1170,19 @@ export function QueryBox<R, C = never>({
   return (
     <search
       data-slot="query-box"
-      className={cn("group/query-box relative", className)}
+      className={clsx(
+        partClass("query-box", { panel, "list-align": listAlign }),
+        className,
+      )}
     >
       {/* The input's own box, which the leading icon stands against however
           the panel below is set. */}
-      <div data-slot="query-box-field" className="relative">
+      <div data-slot="query-box-field" className={partClass("query-box-field")}>
         {leading !== undefined && (
-          // On the field's well, whose lit middle sits below the box's, and
-          // faded with it when the field is disabled, as it is not inside it.
           <span
             aria-hidden
             data-slot="query-box-leading"
-            className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50 [&_svg]:size-3.5"
+            className={partClass("query-box-leading")}
           >
             {leading}
           </span>
@@ -1292,7 +1246,11 @@ export function QueryBox<R, C = never>({
             if (list.current?.contains(e.relatedTarget)) return;
             setFocused(false);
           }}
-          {...(leading === undefined ? {} : { padding: "pl-7" })}
+          // The room the mark takes, on both of the field's layers, so they
+          // keep measuring alike.
+          {...(leading === undefined
+            ? {}
+            : { padding: cls("orz-query-box-input") })}
         />
       </div>
       {open && (
@@ -1306,18 +1264,7 @@ export function QueryBox<R, C = never>({
           // listbox is gone before the click arrives.
           onMouseDown={(e) => e.preventDefault()}
           style={panel === "inline" ? undefined : { maxHeight }}
-          className={cn(
-            panel === "inline"
-              ? // In the flow, as wide as the box: whatever holds it frames
-                // and scrolls it.
-                "mt-2"
-              : [
-                  // Its colour is the ground it hands down, as a popover's is.
-                  "absolute top-full z-50 mt-1 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)]",
-                  PANEL_ALIGN[listAlign],
-                ],
-            panelClassName,
-          )}
+          className={clsx(partClass("query-box-panel"), panelClassName)}
         >
           {segments.map((segment, i) => {
             const nth = seenKeys.get(segment.key) ?? 0;
@@ -1340,7 +1287,7 @@ export function QueryBox<R, C = never>({
                   id={headingId}
                   role="presentation"
                   data-slot="query-group-heading"
-                  className={GROUP_HEADING}
+                  className={partClass("query-group-heading")}
                 >
                   {segment.heading}
                 </div>
@@ -1353,12 +1300,7 @@ export function QueryBox<R, C = never>({
               ref={statusLine}
               role="presentation"
               data-slot="query-status"
-              className={cn(
-                "px-2 text-muted-foreground text-ui",
-                // Alone it is the panel's whole answer, as a menu's empty
-                // state is; after rows it is one more line under them.
-                rows.length === 0 ? "py-4 text-center" : "py-1.5",
-              )}
+              className={partClass("query-status")}
             >
               {shownStatus}
             </div>

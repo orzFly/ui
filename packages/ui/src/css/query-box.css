@@ -1,5 +1,126 @@
-/* The query-box look joins the contract in UI-534 batch 8. Until then its parts draw with Tailwind
-   classes, and carry their part class only so the looks of parts set in them can name it. */
+/* QueryBox's default look: a field in the query's colours (HighlightedInput's look), a mark before
+   it, and a panel of suggestions under it. Where they stand, their sizes and what scrolls are
+   query-box.base.css's.
+
+   The mark before the field (`leading`) is muted, and fades with the field when the field is
+   disabled, as it stands outside it.
+
+   Floating (`orz-query-box--panel-float`), the panel is an overlay's surface, 4px under the box:
+   the popover's fill, edged, its corner and its shadow, its rows 4px in. Its colour is the ground
+   it hands down (`--background`), as a popover's is, so a chip in a row that mixes its fill with
+   the ground is drawn on it. Set in the flow (`--panel-inline`) it draws nothing of its own but
+   the 8px above it: what holds it frames and scrolls it.
+
+   A row (`orz-query-box-option`, which an app's own rows wear too, through the option they
+   spread) is a line of the UI's text, its icon, words and what follows them 8px apart. The
+   highlighted row (`aria-selected`) takes the accent's fill and words and the state cue, as a
+   menu's does. A row's icon is muted; a value is set in monospace, a step smaller; a hint is
+   muted, a step smaller; its words, the value and the hint end in an ellipsis when cut short,
+   the words taking the room the row leaves. A value row's own mark is centred on the icon's
+   column; what ends the row is muted, at the row's end. The heading over a group of rows is a
+   list's group heading (shared/rows.css, `group-label`), set in as far as the rows' words. The
+   status line is a muted line under the rows; alone, it is the panel's whole answer, drawn as a
+   filtering menu's empty state is (shared/filter.css, `filter-empty`).
+
+   Context, in orz.context: any icon in the mark before the field or in what ends a value row,
+   14px, by a rule that weighs one class, so an icon part sized by a heavier rule of its own (a
+   Badge's) keeps its size; and what this family draws on another's part (an attached part),
+   which wins over that part's look in every state, as a caller's class did:
+   - the field's room for the mark (`orz-query-box-input`, on both of HighlightedInput's layers,
+     through its `padding`, so they keep measuring alike): 28px before the text;
+   - a past query's × (`orz-query-history-remove`), a span drawn as a ghost icon button,
+     `icon-xs`, is a row's action (shared/rows.css, `row-action`). Where the pointer can hover it
+     shows on the highlighted row, and on the row under the pointer where the device hovers as
+     well, as a tap on a touch screen whose pointer is set fine leaves a `:hover` behind. With
+     nothing to hover (touch, some styluses) it stays on every row, or it could never be
+     reached. The × is the rule's subject, so a highlight or a pointer moving restyles the ×s
+     alone, never everything under the row; and the row is named plainly, by its own part
+     class, not in `:where()`, so the state-shadow inventory reads it as the row a caller's
+     `in-[.orz-query-history-row]:` would write back;
+   - on a masthead, a floating panel keeps the popover's colour as the ground it hands down:
+     the bar gives the page's tokens back to the panel, the page's background among them
+     (masthead.css), and this rule weighs a class more. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
+@reference "./shared/rows.css";
+@reference "./shared/filter.css";
+
+@layer orz.default {
+  .orz-query-box-leading {
+    @apply flex text-muted-foreground;
+  }
+  .orz-query-box:has(input:disabled) .orz-query-box-leading {
+    @apply opacity-50;
+  }
+
+  .orz-query-box--panel-float > .orz-query-box-panel {
+    @apply mt-1 rounded-overlay border bg-popover p-1 shadow-overlay [--background:var(--popover)];
+  }
+  .orz-query-box--panel-inline > .orz-query-box-panel {
+    @apply mt-2;
+  }
+
+  .orz-query-group-heading {
+    @apply block px-2 pt-1.5 pb-1 group-label;
+  }
+
+  .orz-query-box-option {
+    @apply flex items-center gap-2 rounded-item px-2 py-1.5 text-ui;
+  }
+  .orz-query-box-option[aria-selected="true"] {
+    @apply bg-accent text-accent-foreground state-cue;
+  }
+
+  .orz-query-box-option-icon {
+    @apply text-muted-foreground;
+  }
+  .orz-query-box-option-text {
+    @apply flex-1 text-ellipsis;
+  }
+  .orz-query-box-option-value {
+    @apply text-ellipsis font-mono text-ui-sm;
+  }
+  .orz-query-box-option-hint {
+    @apply text-ellipsis text-ui-sm text-muted-foreground;
+  }
+
+  .orz-query-value-leading {
+    @apply flex justify-center;
+  }
+  .orz-query-value-trailing {
+    @apply ml-auto flex text-muted-foreground;
+  }
+
+  .orz-query-status {
+    @apply px-2 py-1.5 text-ui text-muted-foreground;
+  }
+  .orz-query-status:only-child {
+    @apply filter-empty;
+  }
+}
+
+@layer orz.context {
+  .orz-query-box-leading :where(svg),
+  .orz-query-value-trailing :where(svg) {
+    @apply size-3.5;
+  }
+
+  .orz-query-box-input {
+    @apply pl-7;
+  }
+
+  .orz-query-history-remove {
+    @apply row-action;
+  }
+  .orz-query-history-row[aria-selected="true"] .orz-query-history-remove {
+    @apply can-hover:visible;
+  }
+  .orz-query-history-row:hover .orz-query-history-remove {
+    @apply can-hover:[@media(hover:hover)]:visible;
+  }
+
+  .orz-masthead .orz-query-box--panel-float > .orz-query-box-panel {
+    @apply [--background:var(--popover)];
+  }
+}

@@ -329,6 +329,13 @@ export interface PartLooks {
    * narrower than W. A container not named here is wider than any rule asks.
    */
   container?: Readonly<Record<string, number>>;
+  /** Reduced motion asked for: `motion-reduce:` rules hold, `motion-safe:` ones do not. */
+  reduce?: boolean;
+  /**
+   * The style the part starts from as it is first drawn (`@starting-style`), which a transition
+   * then leaves: `starting:` rules hold.
+   */
+  starting?: boolean;
 }
 
 type Breakpoint = keyof typeof BREAKPOINTS;
@@ -355,11 +362,11 @@ export interface PartQuery extends PartLooks {
 
 /**
  * Whether an at-rule around a rule holds; no `data-pointer` stands anywhere here, the scheme is
- * light, no motion is reduced, the viewport is narrower than `sm` unless `width` or `wide` says
- * how wide it is, and a named size container is as wide as `container` says. A style query on
- * another custom property, one a part sets for what is inside it (a lit menu row's
- * `--menu-item-lit`), holds where `el`'s parent has that value: it reads the parent, and the
- * property inherits.
+ * light, motion is reduced and the part is first drawn only where `reduce` and `starting` say
+ * so, the viewport is narrower than `sm` unless `width` or `wide` says how wide it is, and a
+ * named size container is as wide as `container` says. A style query on another custom
+ * property, one a part sets for what is inside it (a lit menu row's `--menu-item-lit`), holds
+ * where `el`'s parent has that value: it reads the parent, and the property inherits.
  */
 function holds(condition: string, looks: PartLooks, el: Element): boolean {
   const c = condition.replace(/\s+/g, " ").replace(/:\s*/g, ": ");
@@ -398,9 +405,11 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
     /^@container style\((--[\w-]+): (.+)\)$/.exec(c) ?? [];
   if (name !== "" && !name.startsWith("--orz-"))
     return inherited(el.parentElement, name, looks) === value;
-  if (c === "@media (prefers-reduced-motion: reduce)") return false;
-  if (c === "@media (prefers-reduced-motion: no-preference)") return true;
-  if (c === "@starting-style") return false;
+  if (c === "@media (prefers-reduced-motion: reduce)")
+    return looks.reduce === true;
+  if (c === "@media (prefers-reduced-motion: no-preference)")
+    return looks.reduce !== true;
+  if (c === "@starting-style") return looks.starting === true;
   if (c === "@supports (color: color-mix(in lab, red, red))") return true;
   // A blur behind, which every browser here has.
   if (BACKDROP_FILTER.test(c)) return true;

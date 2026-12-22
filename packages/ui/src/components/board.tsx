@@ -1,6 +1,9 @@
 "use client";
 
+import "#base/board.css";
+import "#look/board.css";
 import type { TagColor } from "@orz/themes";
+import { clsx } from "clsx";
 import { FoldHorizontalIcon, UnfoldHorizontalIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
@@ -24,7 +27,8 @@ import {
 import { EDGE_PX, edgeScrollBy } from "../lib/edge-scroll.ts";
 import { isNode } from "../lib/other-window.ts";
 import { tagInkOf } from "../lib/tag-color.ts";
-import { cn, mergeRefs } from "../lib/utils.ts";
+import { mergeRefs } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { Button } from "./button.tsx";
 import { Checkbox } from "./checkbox.tsx";
 import {
@@ -72,6 +76,9 @@ const LABELS: BoardLabels = {
   unfold: (column) => `Unfold ${column}`,
 };
 
+/** Where a column with a `color` wears it: the whole lane, or its header alone. */
+export type BoardTint = "column" | "header";
+
 export type BoardProps = React.ComponentProps<"div"> & {
   /** The columns, in order, each with its cards' ids. */
   columns: readonly BoardColumnPlaces[];
@@ -93,7 +100,7 @@ export type BoardProps = React.ComponentProps<"div"> & {
    * How a column with a `color` wears it: the whole lane (`column`, the default) or only its
    * header (`header`). The band along its top and a folded column's strip take it either way.
    */
-  tint?: "column" | "header";
+  tint?: BoardTint;
   /** The ids of the columns folded to a strip. */
   folded?: readonly string[];
   /**
@@ -615,7 +622,7 @@ class Engine {
 
   /**
    * Slides the cards the open place moved from where they were laid out before (`first`) to
-   * where they are now. Under reduced motion the class that eases it is off, and
+   * where they are now. Under reduced motion the look's transition that eases it is off, and
    * they are there at once.
    */
   slide() {
@@ -658,7 +665,7 @@ class Engine {
     const ghost = doc.createElement("ul");
     ghost.setAttribute("aria-hidden", "true");
     ghost.setAttribute("data-slot", "board-ghost");
-    ghost.className = GHOST;
+    ghost.className = partClass("board-ghost");
     ghost.style.width = `${rect.width}px`;
     // The copy stands out of the board, where its box cannot see the board's ticks.
     if (this.rules.selected.length > 0)
@@ -670,8 +677,8 @@ class Engine {
     // Under the pointer, which it takes none of: its box shows as it does on hover. A finger
     // hovers nothing, and a box with an icon shows the icon under it, as on the card.
     if (!touch) copy.setAttribute("data-hovered", "");
-    // Two more cards' edges peek out behind it; written here, as a class could not take the
-    // overlay's shadow after them. Let go, they slide in under it as the shadow eases.
+    // Two more cards' edges peek out behind it; written here, as the look's rule could not take
+    // the overlay's shadow after them. Let go, they slide in under it as the shadow eases.
     if (count > 1)
       copy.style.boxShadow =
         "5px 5px 0 -1px var(--card), 5px 5px 0 0 var(--border), 10px 10px 0 -1px var(--card), 10px 10px 0 0 var(--border), var(--shadow-overlay)";
@@ -694,7 +701,7 @@ class Engine {
     if (count > 1) {
       const badge = doc.createElement("span");
       badge.setAttribute("data-slot", "board-ghost-count");
-      badge.className = GHOST_COUNT;
+      badge.className = partClass("board-ghost-count");
       badge.textContent = String(count);
       ghost.append(badge);
     }
@@ -1593,15 +1600,6 @@ function timeLeft(animation: Animation) {
     : Number.POSITIVE_INFINITY;
 }
 
-// Literal, not built from shared strings: Tailwind only generates the classes it finds written
-// out. The copy floats as a menu does; it glides into place only once it is let go, and into a
-// folded column fades as it goes. Its count fades as the cards it stood for land.
-const GHOST =
-  "group/board-ghost pointer-events-none fixed top-0 left-0 z-50 m-0 list-none p-0 data-settling:transition-[transform,opacity] data-settling:duration-150 data-settling:ease-out data-vanishing:opacity-0 motion-reduce:data-settling:transition-none";
-
-const GHOST_COUNT =
-  "absolute -top-2 -right-2 grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1.5 font-medium text-primary-foreground text-ui-xs tabular-nums shadow-raised-solid transition-opacity duration-150 ease-out [:where([data-slot=board-ghost])[data-settling]_&]:opacity-0 motion-reduce:transition-none";
-
 /** What a board's parts draw from: its drag's state, and the props it last rendered with. */
 interface BoardShared {
   drag: DragState | null;
@@ -1614,7 +1612,6 @@ interface BoardShared {
   folded: ReadonlySet<string>;
   /** Whether each column's header draws its button to fold. */
   foldable: boolean;
-  tint: "column" | "header";
 }
 
 /**
@@ -1750,7 +1747,6 @@ function Board({
     labels: merged,
     folded: shut,
     foldable: onFoldedChange !== undefined,
-    tint,
   };
   const [board] = React.useState(() => ({
     engine: new Engine(),
@@ -1807,7 +1803,7 @@ function Board({
     region.setAttribute("data-slot", "board-status");
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
-    region.className = "sr-only";
+    region.className = partClass("board-status");
     root.after(region);
     engine.region = region;
     return () => {
@@ -1833,24 +1829,7 @@ function Board({
         data-slot="board"
         data-selecting={selected.length > 0 ? "" : undefined}
         role="group"
-        // Its parts read the states it toggles under a drag (data-dragging, data-settling,
-        // data-selecting) as `[:where([data-slot=board])[data-…]_&]:`, never
-        // `group-data-…/board:`: Tailwind writes that `.part:is(… [data-…] *)`, from which
-        // Chromium cannot tell which elements the state styles, and each toggle restyled
-        // everything in the board. The copy's and a column's cards' states likewise, and a
-        // card's and a header's own, their hover included (`group-hover/…:` is the same). The grab
-        // cursor is set here alone: Chromium and Firefox show the cursor of the element holding
-        // the pointer, the board, wherever the pointer goes. Each column sets its own under a
-        // drag, so the change stops there: inherited further, it restyled every element of the
-        // board outside the cards, and every card. WebKit shows the cursor of what is under the
-        // pointer: over a card the grab cursor its hit area draws (BoardCardLink), over the place
-        // the place's (BoardPlaceholder), over the rest of a column the column's own. Nothing
-        // the cards inherit changes under a drag (the engine captures the pointer instead), as a
-        // change there restyles every element of every card.
-        className={cn(
-          "group/board flex min-h-0 gap-px overflow-x-auto overscroll-x-contain data-dragging:cursor-grabbing max-md:snap-x max-md:snap-mandatory max-md:data-dragging:snap-none max-md:data-sweeping:snap-none",
-          className,
-        )}
+        className={clsx(partClass("board", { tint }), className)}
         onPointerDownCapture={
           onSelectedChange
             ? (event) => {
@@ -1914,12 +1893,11 @@ function BoardColumn({
   exact?: boolean;
 }) {
   const { engine, store } = useBoard("BoardColumn");
-  const { target, shut, tint } = useShare(
+  const { target, shut } = useShare(
     store,
     (state) => ({
       target: state.drag?.to?.column === id,
       shut: state.folded.has(id),
-      tint: state.tint,
     }),
     sameFields,
   );
@@ -1940,8 +1918,7 @@ function BoardColumn({
           data-target={target ? "" : undefined}
           data-folded={shut ? "" : undefined}
           data-color={ink === undefined ? undefined : ""}
-          data-tint={ink === undefined ? undefined : tint}
-          className={cn(COLUMN, className)}
+          className={clsx(partClass("board-column"), className)}
           style={
             ink === undefined
               ? style
@@ -1957,23 +1934,6 @@ function BoardColumn({
     </ColumnContext.Provider>
   );
 }
-
-// Folded, the lane is a strip 40px wide at every width, its button's hit area stretched over
-// it. A strip a drag would drop into takes a ring inside its edge: the primary's, as what may be
-// done. Each lane draws the seam round itself, a pixel from its neighbour's, so room the lanes
-// leave beside them is the pane's. A colour runs a band 3px tall along the top and is mixed into
-// the lane's fill, the whole lane's or, with the board's tint `header`, the header's alone; a
-// strip takes it whole either way, a step more of it under a drag, and the ring in the colour,
-// the theme's at its hue. The shares are LANE_TINT's and LANE_TARGET's (@orz/themes), written out as Tailwind
-// needs them; a test holds them alike. Under a drag a column takes `cursor: auto`, the value it
-// inherits where the app sets none around the board: its style stays as it was, and the
-// board's grab cursor reaches no further (see Board). Out of a drag, it inherits whatever the
-// app sets.
-const COLUMN = [
-  "group/board-column flex min-h-0 w-[85%] shrink-0 snap-start flex-col bg-sidebar shadow-seam [:where([data-slot=board])[data-dragging]_&]:cursor-auto md:w-auto md:min-w-56 md:max-w-[28rem] md:flex-1 md:basis-0 data-folded:relative data-folded:w-10 data-folded:min-w-0 data-folded:max-w-none data-folded:flex-none data-folded:data-target:shadow-[inset_0_0_0_2px_var(--board-column-ring,var(--primary))]",
-  "[--board-tint:8%] [--board-target:11%] dark:[--board-tint:11%] dark:[--board-target:14%]",
-  "data-color:border-t-3 data-color:border-t-(color:--board-column-color) data-[tint=column]:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--sidebar))] data-folded:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--sidebar))] data-folded:data-target:data-color:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-target),var(--sidebar))]",
-];
 
 /**
  * The button at the end of a column's header that folds it to a strip, and at the top of the
@@ -2017,7 +1977,7 @@ function BoardColumnFold() {
           aria-keyshortcuts={
             carrying ? "Alt+ArrowLeft Alt+ArrowRight" : undefined
           }
-          className={folded ? FOLD_SHUT : FOLD_OPEN}
+          className={cls("orz-board-column-fold")}
           onClick={() => engine.fold(column)}
           onBlur={() => engine.leftFold(column)}
           onKeyDown={(event) => {
@@ -2044,32 +2004,6 @@ function BoardColumnFold() {
   );
 }
 
-// Open, it stands 6px in from the lane's edge. Where the pointer can hover it shows under the
-// pointer on the header or with the focus, which are written under can-hover: as the class that
-// hides it is, so they outweigh it; a drag hides it, and takes no pointer on it either way.
-const FOLD_OPEN =
-  "-mr-1.5 ml-auto text-muted-foreground duration-100 hover:text-foreground can-hover:opacity-0 can-hover:[@media(hover:hover)]:[:where([data-slot=board-column-header]):hover_&]:opacity-100 can-hover:focus-visible:opacity-100 [:where([data-slot=board])[data-dragging]_&]:invisible [:where([data-slot=board])[data-dragging]_&]:pointer-events-none motion-reduce:transition-none";
-// Folded, it heads the strip, and its ::before covers the strip, which is what it is placed by:
-// not the button, nor on touch its hit area's layout containment, nor a press's nudge, whose
-// translate would shrink the ::before to the button under the pointer and send the click that
-// ends the press to the header.
-const FOLD_SHUT =
-  "static order-first text-muted-foreground translate-none! hover:text-foreground before:absolute before:inset-0 touch:contain-none [:where([data-slot=board])[data-dragging]_&]:pointer-events-none";
-
-// A band across the lane's head, ruled off from its cards. Its text starts where a card's does:
-// the lane's padding, the card's edge and its own. A lane's band takes its 3px out of the
-// header's height, under every pointer, so the cards stay where they were.
-const HEADER =
-  "group/board-column-header flex min-h-control-lg shrink-0 items-center gap-2 border-b bg-muted pr-2 pl-[calc(--spacing(4.5)+1px)] text-ui touch:min-h-touch group-data-color/board-column:min-h-[calc(var(--spacing-control-lg)-3px)] group-data-color/board-column:touch:min-h-[calc(var(--spacing-touch)-3px)]";
-// With the board's tint `header`, the lane's colour is the header's alone.
-const HEADER_TINT =
-  "group-data-[tint=header]/board-column:bg-[color-mix(in_oklab,var(--board-column-color)_var(--board-tint),var(--sidebar))]";
-// Down the strip, Han upright and Latin on its side; nothing an app hangs past the header's
-// edge, a dot before the title say, leaves the strip. Its button stands 6px from the strip's
-// top, a band's included.
-const HEADER_FOLDED =
-  "min-h-0 px-0 pt-1.5 [writing-mode:vertical-rl] *:m-0 touch:min-h-0 group-data-color/board-column:pt-[3px]";
-
 /**
  * The column's heading row: its `BoardColumnTitle`, a `BoardColumnCount`, and any actions; at
  * its end, the board's button to fold the column when it has `onFoldedChange`. Folded, it runs
@@ -2086,11 +2020,10 @@ function BoardColumnHeader({
     Object.is,
     false,
   );
-  const { folded } = React.useContext(ColumnStateContext);
   return (
     <div
       data-slot="board-column-header"
-      className={cn(HEADER, folded ? HEADER_FOLDED : HEADER_TINT, className)}
+      className={clsx(partClass("board-column-header"), className)}
       {...props}
     >
       {children}
@@ -2110,10 +2043,7 @@ function BoardColumnTitle({
   return (
     <Comp
       data-slot="board-column-title"
-      className={cn(
-        "flex min-w-0 items-center gap-2 font-semibold text-foreground",
-        className,
-      )}
+      className={clsx(partClass("board-column-title"), className)}
       {...props}
     />
   );
@@ -2127,10 +2057,7 @@ function BoardColumnCount({
   return (
     <span
       data-slot="board-column-count"
-      className={cn(
-        "inline-flex h-4 items-center rounded-chip border bg-well px-1.5 text-muted-foreground text-ui-xs tabular-nums",
-        className,
-      )}
+      className={clsx(partClass("board-column-count"), className)}
       {...props}
     />
   );
@@ -2186,12 +2113,7 @@ function BoardCards({
         ref={register}
         data-slot="board-cards"
         data-open={at === null ? undefined : ""}
-        className={cn(
-          // Padded 8px round, and at least by the focus ring's room, so a card's ring is not cut
-          // by the scroller.
-          "group/board-cards flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto overscroll-y-contain p-2 pt-[max(--spacing(2),calc(var(--focus-width)+var(--focus-offset)))]",
-          className,
-        )}
+        className={clsx(partClass("board-cards"), className)}
         {...props}
       >
         {children}
@@ -2212,18 +2134,12 @@ function BoardPlaceholder({
 }: React.ComponentProps<"li">) {
   const { store } = useBoard("BoardPlaceholder");
   const height = useShare(store, (state) => state.drag?.height ?? 0);
-  // It opens under the pointer, the cards sliding away from it, and is drawn only under a drag:
-  // its own grab cursor is the one WebKit shows there, as it shows what is under the pointer
-  // when it moves, and the one the place keeps through the copy's glide, the pointer let go.
   return (
     <li
       aria-hidden
       data-slot="board-placeholder"
       style={{ ...style, height }}
-      className={cn(
-        "shrink-0 cursor-grabbing rounded-surface border border-input/60 border-dashed transition-[border-color] duration-150 ease-out [:where([data-slot=board])[data-settling]_&]:border-transparent motion-reduce:transition-none",
-        className,
-      )}
+      className={clsx(partClass("board-placeholder"), className)}
       {...props}
     />
   );
@@ -2276,10 +2192,7 @@ function BoardColumnEmpty({ className, ...props }: React.ComponentProps<"li">) {
   return (
     <li
       data-slot="board-column-empty"
-      className={cn(
-        "px-1 py-2 text-muted-foreground text-ui-sm [:where([data-slot=board-cards])[data-open]_&]:hidden",
-        className,
-      )}
+      className={clsx(partClass("board-column-empty"), className)}
       {...props}
     />
   );
@@ -2374,7 +2287,7 @@ function BoardCard({
       data-landing={landing ? "" : undefined}
       data-hovered={hovered ? "" : undefined}
       style={order === undefined ? style : { ...style, order }}
-      className={cn(CARD, className)}
+      className={clsx(partClass("board-card"), className)}
       onPointerDown={(event) => {
         onPointerDown?.(event);
         if (!event.defaultPrevented && within(event))
@@ -2428,17 +2341,6 @@ function within(event: React.SyntheticEvent<HTMLElement>) {
   return event.currentTarget.contains(event.target as Node);
 }
 
-// The card is a key in its lane, a box that can be picked up: a key's edge and its raised light,
-// its edge a step darker under the pointer, its fill left for the open one. The one whose details
-// are open takes the state fill and the bar down its leading edge, as a table's current row does;
-// a ticked one takes the primary's edge. Held, the copy floats
-// as a menu does; let go, it eases back to the card's own look as it glides into place, its tick
-// too should the app clear it on the drop, and the other cards of a stack fade in where they
-// land in the same time. An app that shows the move late starts their fade late, and it runs on
-// past the drop's end, which the opacity among a card's own transitions lets it.
-const CARD =
-  "group/board-card relative flex shrink-0 cursor-default flex-col data-dragging:hidden gap-1.5 rounded-control border border-key-edge bg-card px-2.5 py-2 text-ui shadow-raised transition-[box-shadow,background-color,border-color,opacity] duration-100 hover:border-input has-[[data-slot=board-card-link]:focus-visible]:focus-ring data-current:bg-accent data-current:text-accent-foreground data-current:state-cue data-selected:border-primary data-selected:ring-1 data-selected:ring-primary data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none data-held:scale-[1.02] data-held:shadow-overlay data-lifted:transition-[scale,box-shadow,border-color] data-lifted:duration-150 data-lifted:ease-out motion-reduce:data-held:scale-100 motion-reduce:data-lifted:transition-none data-landing:duration-150 data-landing:ease-out data-landing:starting:opacity-0 motion-reduce:data-landing:transition-none";
-
 /**
  * The card's title as a link to what it stands for. Its hit area covers the whole card; a
  * plain click handled in place (opening details beside the board) keeps the `href` and checks
@@ -2468,14 +2370,7 @@ function BoardCardLink({
           : "Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
       }
       draggable={false}
-      // Under a drag, WebKit takes the cursor from what is under the pointer, not the board that
-      // holds it: the hit area, on its own, draws the board's. A lifted card's own underline
-      // gave way to the hover's when `group-data-lifted/board-card:` sorted before `hover:`;
-      // read from the card it sorts after, so the hover's keeps a rule of its own.
-      className={cn(
-        "min-w-0 font-medium text-foreground outline-none [-webkit-touch-callout:none] after:absolute after:inset-0 after:rounded-[inherit] after:content-[''] [:where([data-slot=board])[data-dragging]_&]:after:cursor-grabbing hover:underline [:where([data-slot=board-card])[data-lifted]_&]:no-underline [:where([data-slot=board-card])[data-lifted]_&]:hover:underline",
-        className,
-      )}
+      className={clsx(partClass("board-card-link"), className)}
       {...props}
     />
   );
@@ -2537,16 +2432,20 @@ function BoardCardSelect({
       <span
         data-slot="board-card-select"
         data-sweep-start=""
-        className={cn(SELECT_SLOT, className)}
+        data-icon-cell=""
+        className={clsx(partClass("board-card-select"), className)}
       >
         <span
           aria-hidden
           data-slot="board-card-select-icon"
-          className={SELECT_ICON}
+          className={partClass("board-card-select-icon")}
         >
           {icon}
         </span>
-        <span data-slot="board-card-select-box" className={SELECT_BOX}>
+        <span
+          data-slot="board-card-select-box"
+          className={partClass("board-card-select-box")}
+        >
           {box}
         </span>
       </span>
@@ -2555,35 +2454,12 @@ function BoardCardSelect({
     <span
       data-slot="board-card-select"
       data-sweep-start=""
-      // On touch the box keeps below it the room its hit area reaches past its 16px, so a
-      // control on the line under it, a card's ⋯, stands the touch spacing apart. None above: the box stays on the title's first line, and the link it overlaps
-      // there covers the whole card. A drag's copy stands out of the board, under no hover: the
-      // board marks it hovered and its holder selecting. Let go, its box goes as the copy
-      // glides, where the card it lands as shows none, and shows the tick the card will.
-      className={cn(
-        "relative z-1 inline-flex shrink-0 opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 has-focus-visible:opacity-100 touch:opacity-100 touch:mb-[calc((var(--spacing-touch)-1rem)/2)] [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out",
-        className,
-      )}
+      className={clsx(partClass("board-card-select"), className)}
     >
       {box}
     </span>
   );
 }
-
-// With an icon the box leads a line of the card's content, in a 16px cell: on touch the cell
-// keeps the room its hit area reaches past it above and below, so the line it leads is the
-// touch spacing tall, the box centred in it.
-const SELECT_SLOT =
-  "relative z-1 inline-grid size-4 shrink-0 place-items-center *:[grid-area:1/1] touch:my-[calc((var(--spacing-touch)-1rem)/2)]";
-
-// The icon gives way to the box whenever a box without one would show, but on a touch screen,
-// where that box shows throughout: the icon shows there until a card is ticked. The two fade
-// across each other as that box fades, the copy's in its glide. The box fades on a span of its
-// own, as in a `SelectSlot`, so a disabled box's own opacity cannot draw it over the icon.
-const SELECT_ICON =
-  "inline-grid place-items-center transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-0 [:where([data-slot=board-card])[data-hovered]_&]:opacity-0 [:where([data-slot=board])[data-selecting]_&]:opacity-0 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-0 [:where([data-slot=board-card][data-selected=true])_&]:opacity-0 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-0 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out";
-const SELECT_BOX =
-  "inline-grid place-items-center opacity-0 transition-opacity duration-100 [@media(hover:hover)]:[:where([data-slot=board-card]):hover_&]:opacity-100 [:where([data-slot=board-card])[data-hovered]_&]:opacity-100 [:where([data-slot=board])[data-selecting]_&]:opacity-100 [:where([data-slot=board-ghost])[data-selecting]_&]:opacity-100 [:where([data-slot=board-card][data-selected=true])_&]:opacity-100 [:where([data-slot=board-card-select]):has(:focus-visible)_&]:opacity-100 [:where([data-slot=board-ghost])[data-settling]_&]:duration-150 [:where([data-slot=board-ghost])[data-settling]_&]:ease-out";
 
 /**
  * The card's own controls, a ⋯ menu say, set above its link so a click on them is theirs. A drag
@@ -2597,10 +2473,7 @@ function BoardCardActions({
     <span
       data-slot="board-card-actions"
       data-board-no-drag=""
-      className={cn(
-        "relative z-1 flex shrink-0 items-center gap-1 touch:min-h-touch",
-        className,
-      )}
+      className={clsx(partClass("board-card-actions"), className)}
       {...props}
     />
   );
