@@ -7,11 +7,6 @@ import type * as React from "react";
 import type { PartState } from "../contract.ts";
 import { partClass } from "../names/index.ts";
 
-// The rows and controls not in the contract yet size every svg in them with utilities, which a
-// look's rule loses to: until they join, a badge's icon keeps its size here as the important
-// utility it beat them with (at the small size the look hides it).
-const HELD_ICON = "[&>svg]:size-2!";
-
 type AvatarPart = PartState<"avatar">;
 export type AvatarSize = AvatarPart["size"];
 export type AvatarShape = AvatarPart["shape"];
@@ -118,7 +113,7 @@ function AvatarBadge({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="avatar-badge"
-      className={clsx(partClass("avatar-badge"), HELD_ICON, className)}
+      className={clsx(partClass("avatar-badge"), className)}
       {...props}
     />
   );

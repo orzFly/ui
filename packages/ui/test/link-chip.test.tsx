@@ -3,6 +3,7 @@ import { FileTextIcon } from "lucide-react";
 import { type ComponentProps, createRef } from "react";
 import { describe, expect, it } from "vitest";
 import { LinkChip } from "../src/components/link-chip.tsx";
+import { drawnIconSize } from "./icon-size.ts";
 import { drawn, partCascaded } from "./part-css.ts";
 
 /** Whether each class sets on `el`'s part what the cascade gives it, property by property. */
@@ -73,18 +74,10 @@ describe("LinkChip", () => {
     drawsAs(link, "hover:bg-muted", ["background-color"], { hover: true });
     const icon = link.querySelector("svg");
     if (!icon) throw new Error("no icon");
-    for (const property of [
-      "display",
-      "width",
-      "vertical-align",
-      "margin-right",
-    ])
+    expect(drawnIconSize(icon)).toBe("size-[1em]");
+    for (const property of ["display", "vertical-align", "margin-right"])
       expect(partCascaded(icon, property), property).toBe(
-        drawn(
-          "link-chip-icon",
-          "inline size-[1em] align-top mr-[0.24em]",
-          property,
-        ),
+        drawn("link-chip-icon", "inline align-top mr-[0.24em]", property),
       );
   });
 
@@ -117,8 +110,7 @@ describe("LinkChip", () => {
     const icon = screen.getByRole("link").firstElementChild as Element;
     expect(icon.tagName.toLowerCase()).toBe("svg");
     expect(partCascaded(icon, "vertical-align")).toBe("top");
-    // A size class, which the rows not in the contract yet read to leave it at its own size.
-    expect(icon.getAttribute("class")).toMatch(/(^| )size-\[1em\]( |$)/);
+    expect(drawnIconSize(icon)).toBe("size-[1em]");
   });
 
   it("with asChild, renders the child element as the chip", () => {

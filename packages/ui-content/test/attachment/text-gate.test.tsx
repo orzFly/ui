@@ -1,6 +1,8 @@
+import { Button } from "@orz/ui/components/button";
 import { readPart } from "@orz/ui/names";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { drawnIconSize } from "../../../ui/test/icon-size.ts";
 import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewerProvider,
@@ -115,9 +117,30 @@ describe("ContentTextGate", () => {
     expect(layout(ask, "document", "flex-wrap")).toBe("wrap");
     expect(layout(refuse, "document")).toBeUndefined();
     expect(layout(refuse, "viewer", "flex-direction")).toBe("column");
+    // A document it stands in gives a paragraph a margin.
+    expect(layout(refuse, "document", "margin-bottom")).toBe(
+      drawn("content-text-gate", "m-0", "margin-bottom"),
+    );
     expect(layout(refuse, "document", "color")).toBe(
       drawn("content-text-gate", "text-muted-foreground", "color"),
     );
+  });
+
+  it("draws the viewer's icon at 32px, whatever holds the pane", () => {
+    const pane = (
+      <ContentTextGate file={file("a.html")} placement="viewer" refuse />
+    );
+    const { container } = render(
+      <>
+        {pane}
+        <Button asChild>
+          <div>{pane}</div>
+        </Button>
+      </>,
+    );
+    expect(
+      [...container.querySelectorAll("svg")].map((icon) => drawnIconSize(icon)),
+    ).toEqual(["size-8", "size-8"]);
   });
 
   it("asks and refuses in the viewer as a pane", () => {

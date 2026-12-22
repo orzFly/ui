@@ -4,6 +4,7 @@ import {
   ToolbarItem,
 } from "@orz/ui/components/toolbar";
 import { readPart } from "@orz/ui/names";
+import { partClass as documentClass } from "@orz/ui-markdown/names";
 import {
   act,
   cleanup,
@@ -12,7 +13,11 @@ import {
   screen,
 } from "@testing-library/react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { partCascaded, partPx } from "../../ui/test/part-css.ts";
+import {
+  partCascaded,
+  partDeclaration,
+  partPx,
+} from "../../ui/test/part-css.ts";
 import {
   EditorShortcutsHelp,
   type EditorShortcutsHelpProps,
@@ -93,6 +98,51 @@ describe("EditorShortcutsHelp", () => {
     const keys = table.querySelector("th") as Element;
     expect(partCascaded(keys, "white-space")).toBe("nowrap");
     expect(partPx(keys, "padding-right")).toBe(16);
+  });
+
+  // The popover opens inside the button's own subtree, so a document round the
+  // button is round the list too, and draws a table's tags.
+  it("is drawn in a markdown document as anywhere else, not as one of its tables", () => {
+    const list = open("Linux x86_64");
+    const root = list.closest("body > div") as Element;
+    root.className = documentClass("markdown");
+    root.append(document.createElement("div"));
+    const plain = root.lastElementChild as Element;
+    plain.innerHTML =
+      "<table><tbody><tr><th></th><td></td></tr><tr><th></th><td></td></tr></tbody></table>";
+
+    const says: Record<string, Record<string, string>> = {
+      table: {
+        display: "table",
+        width: "auto",
+        "max-width": "none",
+        "overflow-x": "visible",
+        "margin-bottom": "0",
+      },
+      "tr:nth-child(2)": { "background-color": "#0000" },
+      th: {
+        "border-width": "0",
+        "background-color": "#0000",
+        "padding-left": "0",
+        "font-weight": "400",
+      },
+      td: { "border-width": "0", "padding-left": "0", "padding-right": "0" },
+    };
+    for (const [tag, values] of Object.entries(says)) {
+      const cell = (at: Element) =>
+        (at.matches(tag) ? at : at.querySelector(tag)) as Element;
+      for (const [property, value] of Object.entries(values)) {
+        const name = `${tag} ${property}`;
+        // The document writes a cell's border as one declaration.
+        const drawn = partDeclaration(
+          cell(plain.firstElementChild as Element),
+          property === "border-width" ? "border" : property,
+        );
+        expect(drawn?.selector, name).toContain("orz-markdown");
+        expect(drawn?.value, name).not.toBe(value);
+        expect(partCascaded(cell(list), property), name).toBe(value);
+      }
+    }
   });
 
   it("lists the editor's submit and cancel keys in the app's words, first", () => {

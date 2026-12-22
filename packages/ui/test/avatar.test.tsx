@@ -5,6 +5,7 @@ import {
   AvatarBadge,
   AvatarFallback,
 } from "../src/components/avatar.tsx";
+import { drawnIconSize } from "./icon-size.ts";
 import { partCascaded } from "./part-css.ts";
 
 /** Reports the widths a test names, as the first callback of a real one would. */
@@ -157,19 +158,24 @@ describe("AvatarFallback", () => {
   });
 });
 
-// The controls not in the contract yet size every svg in them with a utility; the badge's icon
-// keeps its own size over them with the important utility it had.
 describe("AvatarBadge", () => {
-  it("holds its icon's size over what holds the avatar", () => {
-    const { container } = render(
-      <Avatar>
-        <AvatarFallback>AL</AvatarFallback>
-        <AvatarBadge data-testid="badge">
-          <svg />
-        </AvatarBadge>
-      </Avatar>,
+  // Over what holds the avatar too: row-icon-size.test.tsx.
+  it("draws its icon at 8px, and at the small size, which has no room for one, none", () => {
+    render(
+      (["sm", "default", "lg"] as const).map((size) => (
+        <Avatar key={size} size={size}>
+          <AvatarFallback>AL</AvatarFallback>
+          <AvatarBadge>
+            <svg data-testid={size} />
+          </AvatarBadge>
+        </Avatar>
+      )),
     );
-    const badge = container.querySelector("[data-slot=avatar-badge]");
-    expect(badge?.classList).toContain("[&>svg]:size-2!");
+    for (const size of ["default", "lg"]) {
+      const icon = screen.getByTestId(size);
+      expect(drawnIconSize(icon), size).toBe("size-2");
+      expect(partCascaded(icon, "display"), size).toBeUndefined();
+    }
+    expect(partCascaded(screen.getByTestId("sm"), "display")).toBe("none");
   });
 });

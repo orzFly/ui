@@ -1,14 +1,15 @@
 /* Text a preview holds back, and why. In a document it is a line of its card's body, the button
    that asks for it wrapping under the words where they leave it no room; refused for good
-   (`data-gate="refuse"`), it is a paragraph with nothing beside it. In a viewer it stands in the
-   middle of the pane under a file's icon, its first line in the text's own ink. */
+   (`data-gate="refuse"`), it is a paragraph with nothing beside it, and says it has no margin, as
+   a document it stands in gives every paragraph one. In a viewer it stands in the middle of the
+   pane under a file's icon, its first line in the text's own ink. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
 
 @layer orz.default {
   .orz-content-text-gate {
-    @apply text-ui text-muted-foreground;
+    @apply m-0 text-ui text-muted-foreground;
   }
   .orz-content-text-gate--placement-document:not([data-gate="refuse"]) {
     @apply flex flex-wrap items-center gap-x-3 gap-y-2;

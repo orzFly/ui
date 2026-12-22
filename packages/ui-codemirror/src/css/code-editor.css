@@ -13,7 +13,11 @@
    lines 1.5 tall. That rule stands after `md`'s: the branch a `data-pointer` forces weighs no more
    than `md`'s query, so the later rule wins. `initial` there, not `inherit`, which would take the
    size of an editor round this one: with no value the theme falls back to the shell's. The stand-in
-   wears `cm-code` too, and takes the same type. */
+   wears `cm-code` too, and takes the same type.
+
+   Every editor starts the three with no value, as they inherit, and an editor can stand in
+   another's text, a comment box under a line of code: it would take the code's type. The rules for
+   `cm-code` weigh more, so an editor of code sets its own again. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "@orz/ui/theme.css";
@@ -21,6 +25,9 @@
 @layer orz.default {
   .orz-code-editor {
     @apply bg-transparent text-base transition-colors md:text-ui touch:text-base;
+    --orz-cm-font: initial;
+    --orz-cm-size: initial;
+    --orz-cm-leading: initial;
   }
   .orz-code-editor--variant-field {
     @apply rounded-frame border border-input bg-field shadow-(--shadow-sunken) focus-within:focus-ring;

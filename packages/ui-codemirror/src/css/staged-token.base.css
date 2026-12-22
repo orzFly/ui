@@ -1,9 +1,15 @@
 /* What a staged file's chip keeps with its look turned off: its pictures' sizes, all in the text's
    own size, so a chip in a heading grows with it; the name a screen reader hears, hidden from
    sight; and what the editor counts on. An icon is drawn by React after the chip is in the text,
-   into a slot of its size, so a late icon moves nothing. Over a file on its way up stand a
-   spinner and an hourglass, both always there, and the reader's own setting for motion says which
-   one shows. The head of a name gives way at 7.5em; its end, the extension in it, always shows.
+   into a slot of its size, so a late icon moves nothing. The slots are spans, which take a size
+   only as an `inline-block`, so that `display` is here and not in the look: without it an svg
+   that fills its slot fills the line instead, and a picture, a block by the page's reset, takes a
+   line of its own. An svg's size is the slot's own to give, so it sits in `orz.context`, over the
+   rule of a row or a trigger that an editor stands in, which sizes any svg in it.
+
+   Over a file on its way up stand a spinner and an hourglass, both always there, and the reader's
+   own setting for motion says which one shows. The head of a name gives way at 7.5em, once the
+   look or a skin makes it a box; its end, the extension in it, always shows.
 
    A chip draws the spaces beside it inside its widget. A press goes through a space to the element
    holding it, so a finger's tap at the chip's edge still finds the chip, as it did when the space
@@ -16,17 +22,12 @@
 @layer orz.base {
   .orz-staged-token-icon,
   .orz-staged-token-alert {
+    display: inline-block;
     width: 1em;
     height: 1em;
   }
-  .orz-staged-token-icon > :where(svg),
-  .orz-staged-token-alert > :where(svg),
-  .orz-staged-token-spinner > :where(svg),
-  .orz-staged-token-hourglass > :where(svg) {
-    width: 100%;
-    height: 100%;
-  }
   .orz-staged-token-thumbnail {
+    display: inline-block;
     width: 1.75em;
     height: 1em;
     object-fit: cover;
@@ -77,5 +78,15 @@
   }
   .orz-staged-token-unit {
     white-space: pre;
+  }
+}
+
+@layer orz.context {
+  .orz-staged-token-icon > svg,
+  .orz-staged-token-alert > svg,
+  .orz-staged-token-spinner > svg,
+  .orz-staged-token-hourglass > svg {
+    width: 100%;
+    height: 100%;
   }
 }

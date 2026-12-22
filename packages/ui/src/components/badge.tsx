@@ -23,12 +23,10 @@ const ALIAS: Partial<Record<string, BadgeIntent>> = {
   destructive: "danger",
 };
 
-// The menu rows not in the contract yet (dropdown-menu.tsx, select.tsx) recolour every
-// descendant on highlight, and the rows of other parts size every icon in them, with utilities,
-// which a look's rule loses to. Until they join, a tag's ink and a badge's icon size stay here
-// as the important utilities they were.
+// A menu's and a select's rows recolour every descendant on highlight with a utility
+// (`HELD_LIT` in dropdown-menu.tsx and select.tsx), which a look's rule loses to: a tag's ink
+// stays an important utility until they no longer do.
 const HELD_INK = "text-(color:--tag-ink)!";
-const HELD_ICON = "[&>svg]:size-3!";
 
 /**
  * A badge's classes, for an element drawn as one that is not a `Badge`: the
@@ -41,10 +39,10 @@ function badgeVariants({
   variant,
   intent,
 }: PartInput<"badge"> & { className?: string } = {}): string {
-  const classes = `${partClass("badge", {
+  const classes = partClass("badge", {
     variant,
     intent: variant == null || variant === "default" ? intent : ALIAS[variant],
-  })} ${HELD_ICON}`;
+  });
   return className ? `${classes} ${className}` : classes;
 }
 

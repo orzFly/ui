@@ -5,8 +5,16 @@
 
 @layer orz.base {
   .orz-attachment-mark-icon {
+    flex-shrink: 0;
+  }
+}
+
+/* The icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
+   one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
+   turned off. */
+@layer orz.context {
+  svg.orz-attachment-mark-icon {
     width: 0.875rem;
     height: 0.875rem;
-    flex-shrink: 0;
   }
 }

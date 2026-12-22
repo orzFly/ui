@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { partCascaded } from "../../../ui/test/part-css.ts";
+import { partCascaded, partDeclaration } from "../../../ui/test/part-css.ts";
 import {
   AttachmentViewer,
   type AttachmentViewerState,
@@ -150,6 +150,16 @@ describe("ZoomCanvas", () => {
       clientY: 100,
     });
     expect(cursor()).toBe("grab");
+  });
+
+  // Held in the base file: with the look off, a drag over a drawing's words would still select
+  // them, and the browser cancels the next pan that starts on a selection.
+  it("lets nothing in it be selected, with its look on or off", () => {
+    render(<Viewer items={[FLOW]} />);
+    expect(partDeclaration(canvas(), "user-select")).toMatchObject({
+      value: "none",
+      layer: "orz.base",
+    });
   });
 
   it("is no taller than its pane, and fills a maximized viewer", () => {

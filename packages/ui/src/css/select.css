@@ -98,15 +98,16 @@
   .orz-select-item > span:last-child {
     @apply flex items-center gap-2;
   }
-  /* Any icon in a trigger. */
+  /* Any icon in a trigger: its size weighs one class, as a row's does, so a part in the value (a
+     badge, a warning) draws its own icon at its own size. */
   :is(.orz-select-trigger, .orz-select-button) {
-    @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4;
+    @apply [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_:where(svg:not([class*='size-']))]:size-4;
   }
   /* Any icon in an item, as in any row. */
   .orz-select-item {
     @apply row-icons;
   }
   :is(.orz-select-scroll-up-button, .orz-select-scroll-down-button) {
-    @apply [&_svg:not([class*='size-'])]:size-4;
+    @apply [&_:where(svg:not([class*='size-']))]:size-4;
   }
 }

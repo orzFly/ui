@@ -23,10 +23,10 @@
   }
 
   .orz-field-description {
-    @apply text-ui text-muted-foreground;
+    @apply m-0 text-ui text-muted-foreground;
   }
 
   .orz-field-error {
-    @apply text-ui text-destructive;
+    @apply m-0 text-ui text-destructive;
   }
 }

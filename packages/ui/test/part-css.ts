@@ -156,6 +156,17 @@ function longhands(property: string, value: string): [string, string][] {
       [property, value],
       [`border-${LOGICAL_CORNER[`${corner[1]}-${corner[2]}`]}-radius`, value],
     ];
+  // A stylesheet's own `text-decoration: underline` meets a look's `no-underline`, which Tailwind
+  // writes as the line alone.
+  if (property === "text-decoration") {
+    const line = words(value).filter((each) =>
+      /^(none|underline|overline|line-through|inherit)$/.test(each),
+    );
+    return [
+      [property, value],
+      ["text-decoration-line", line.join(" ") || "none"],
+    ];
+  }
   // Tailwind writes `flex-1` as `flex: 1`, which a browser cascades as its three longhands
   // against a `shrink-0`; kept whole beside them too.
   if (property === "flex") return [[property, value], ...flexLonghands(value)];
@@ -563,6 +574,30 @@ function settled(won: Candidate, all: readonly Candidate[]) {
       );
 }
 
+/** The look file a rule is in, `LOOK_FILES`' order being the first part of the rule's. */
+const fileOf = (rule: Rule) =>
+  LOOK_FILES[Math.floor(rule.order / 10_000)]?.file;
+
+/**
+ * The selector of a rule in another look's file that weighs what `won` weighs in its layer and
+ * sets another value: only the order the files load in puts one over the other. In one file the
+ * later rule is meant to win.
+ */
+function tiedWith(
+  won: Candidate,
+  all: readonly Candidate[],
+): string | undefined {
+  return all.find(
+    (each) =>
+      each.rule.package !== null &&
+      fileOf(each.rule) !== fileOf(won.rule) &&
+      each.value !== won.value &&
+      each.important === won.important &&
+      each.rule.layer === won.rule.layer &&
+      compareWeights(each.rule.weight, won.rule.weight) === 0,
+  )?.rule.selector;
+}
+
 /**
  * Sets the attributes `matches` reads for the looks' states on the part and, for the pointer,
  * around it, for as long as `read` runs; a state a test has set itself stays.
@@ -591,6 +626,8 @@ export interface Won extends Declaration {
   layer: string;
   selector: string;
   weight: Weight;
+  /** A rule of another look's file that only the files' order puts this one over. */
+  tied?: string;
 }
 
 /**
@@ -666,6 +703,7 @@ export function partDeclarations(
         layer: LAYERS[best.rule.layer],
         selector: best.rule.selector,
         weight: best.rule.weight,
+        tied: best.rule.package === null ? undefined : tiedWith(best, all),
       });
     }
     return won;

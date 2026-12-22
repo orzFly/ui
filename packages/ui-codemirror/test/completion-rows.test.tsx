@@ -121,6 +121,17 @@ async function openWrapped(root: HTMLElement) {
   );
 }
 
+// The list opens inside the editor, and a markdown document round that sets
+// one item of a list off the last (@orz/ui-markdown's `li + li`).
+it("a completion row states that it has no margin", async () => {
+  const { container } = mount();
+  await open(container);
+  const rows = container.querySelectorAll(".cm-tooltip-autocomplete li");
+  expect(rows.length).toBeGreaterThan(1);
+  for (const row of rows)
+    expect(parseFloat(getComputedStyle(row).marginTop)).toBe(0);
+});
+
 describe("completion rows drawn by React", () => {
   it("draws a part on the rows it knows, and tags them with the row class", async () => {
     const { container } = mount();

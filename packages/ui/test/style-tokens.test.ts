@@ -189,8 +189,13 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
   // on touch the field is a field's own height, and these go back to the sizes
   // they take in any other field there, not larger.
   {
-    file: "ui/src/components/toolbar/search.tsx",
-    utility: "touch:size-4",
+    file: "ui/src/css/toolbar.base.css",
+    utility: "width: 1rem",
+    reason: "an xs search field's glass, back to a field's own on touch",
+  },
+  {
+    file: "ui/src/css/toolbar.base.css",
+    utility: "height: 1rem",
     reason: "an xs search field's glass, back to a field's own on touch",
   },
   // On touch every button is a field's height; these keep their own size.

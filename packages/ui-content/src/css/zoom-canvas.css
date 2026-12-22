@@ -16,7 +16,7 @@
 
 @layer orz.default {
   .orz-zoom-canvas {
-    @apply cursor-grab select-none;
+    @apply cursor-grab;
   }
   .orz-zoom-canvas[data-dragging] {
     @apply cursor-grabbing;

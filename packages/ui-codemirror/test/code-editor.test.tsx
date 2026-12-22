@@ -12,7 +12,7 @@ import { createRef, type ReactElement } from "react";
 import { hydrateRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { partCascaded, partPx } from "../../ui/test/part-css.ts";
+import { partCascaded, partOf, partPx } from "../../ui/test/part-css.ts";
 import { TYPED, touchTextPx } from "../../ui/test/touch-text.ts";
 import {
   CodeEditor,
@@ -246,6 +246,39 @@ describe("CodeEditor's shell", () => {
     const host = hostOf({});
     expect(partCascaded(host, "--completion-row")).toBeUndefined();
     expect(partPx(host, "--completion-row", { touch: true })).toBe(36);
+  });
+});
+
+// A comment box in a block widget under a line of code: the type is handed
+// down in custom properties, which inherit from the editor round it.
+describe("an editor inside another's text", () => {
+  const TYPE = ["--orz-cm-font", "--orz-cm-size", "--orz-cm-leading"];
+
+  /** What `property` comes to on `el`: its own value, else what it inherits. */
+  function inherited(el: Element, property: string) {
+    for (let at: Element | null = el; at; at = at.parentElement) {
+      if (partOf(at) === null) break;
+      const own = partCascaded(at, property, { wide: true });
+      if (own !== undefined) return own;
+    }
+    return undefined;
+  }
+
+  /** The three on the root of a view inside the text of an editor of code. */
+  function typeInCode(inner: ReactElement) {
+    const outer = render(<CodeEditor language={jsonSupport} />);
+    const { container } = render(inner);
+    cmView(outer.container).contentDOM.append(container);
+    return TYPE.map((each) => inherited(cmView(container).dom, each));
+  }
+
+  it("keeps the type it has anywhere else", () => {
+    expect(typeInCode(<CodeEditor />)).toEqual(TYPE.map(() => "initial"));
+    expect(typeInCode(<CodeEditor language={jsonSupport} />)).toEqual([
+      "var(--font-mono)",
+      "var(--diffs-font-size, 13px)",
+      "var(--diffs-line-height, 20px)",
+    ]);
   });
 });
 

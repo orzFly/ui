@@ -51,11 +51,14 @@ const rank = (a: Rule, b: Rule) =>
  * `size-*`, every `[&…]:size-*` of the elements around it that matches it,
  * and the CSS of the parts it is in (a Button's, a menu row's), an important
  * one first, then a utility class over a part's rule, then the heaviest. Two
- * of one rank and different sizes are left to the stylesheet's order, which
- * nothing here should rely on: that throws. Takes the icon, or an element
- * holding it.
+ * of one rank and different sizes, two looks' rules among them, are left to
+ * the stylesheets' order, which nothing here should rely on: that throws.
+ * Takes the icon, or an element holding it, and the pointer it is drawn for.
  */
-export function drawnIconSize(element: Element): string {
+export function drawnIconSize(
+  element: Element,
+  { touch = false }: { touch?: boolean } = {},
+): string {
   const icon =
     element.tagName.toLowerCase() === "svg"
       ? element
@@ -100,22 +103,32 @@ export function drawnIconSize(element: Element): string {
   }
   if (partOf(icon)) {
     // The caller's classes are read above, with the rows' and the icon's own.
-    const width = partDeclaration(icon, "width", { utilities: false });
-    const height = partDeclaration(icon, "height", { utilities: false });
+    const width = partDeclaration(icon, "width", { utilities: false, touch });
+    const height = partDeclaration(icon, "height", { utilities: false, touch });
     if (width) {
       expect(height?.value, width.selector).toBe(width.value);
+      if (width.tied)
+        throw new Error(
+          `${width.selector} and ${width.tied} weigh the same: the order the looks load in picks`,
+        );
       rules.push({
         important: width.important,
         layer: 0,
         weight: width.weight,
-        size: sizeClass(px(width.value)),
+        // At the size of the words beside it, as a chip's.
+        size: /^[\d.]+em$/.test(width.value)
+          ? `size-[${width.value}]`
+          : sizeClass(px(width.value)),
         from: width.selector,
       });
     }
   }
   rules.sort(rank);
   const [first, second] = rules;
-  if (first === undefined) throw new Error("nothing sizes the icon");
+  if (first === undefined)
+    throw new Error(
+      `nothing sizes the icon in ${icon.parentElement?.className}`,
+    );
   if (
     second !== undefined &&
     rank(first, second) === 0 &&

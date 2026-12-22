@@ -1,5 +1,9 @@
+import { Button } from "@orz/ui/components/button";
+import { NavList, NavListLink } from "@orz/ui/components/nav-list";
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { drawnIconSize } from "../../../ui/test/icon-size.ts";
 import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
   DeletedAttachmentMark,
@@ -60,6 +64,37 @@ describe("MissingAttachmentMark", () => {
       "lucide-file-question-mark",
     );
     expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("the icon of a mark that cannot be opened", () => {
+  // Each sizes any icon in it, at 16px.
+  const holders: [string, (mark: ReactNode) => ReactNode][] = [
+    ["a line of text", (mark) => <p>{mark}</p>],
+    ["a Button", (mark) => <Button>{mark}</Button>],
+    [
+      "a NavListLink",
+      (mark) => (
+        <NavList aria-label="Files">
+          <NavListLink href="#old">{mark}</NavListLink>
+        </NavList>
+      ),
+    ],
+  ];
+  it.each(holders)("is 14px in %s", (_, hold) => {
+    const { container } = render(
+      hold(
+        <>
+          <DeletedAttachmentMark name="old.svg" />
+          <MissingAttachmentMark name="lost.svg" />
+        </>,
+      ),
+    );
+    const icons = [...container.querySelectorAll("svg")];
+    expect(icons.map((icon) => drawnIconSize(icon))).toEqual([
+      "size-3.5",
+      "size-3.5",
+    ]);
   });
 });
 

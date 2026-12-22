@@ -215,11 +215,12 @@ export const completionTheme = EditorView.theme({
   // across two faces, so the padding is what centres the line: half of what
   // the row's height leaves of it. A coarse pointer's row height comes in
   // through --completion-row, which the editor the list opens in sets. The
-  // gap is a QueryBox
-  // suggestion's, which leaves an avatar wider than the icon column room
-  // before the name.
+  // gap is a QueryBox suggestion's, which leaves an avatar wider than the
+  // icon column room before the name. No margin: the list opens inside the
+  // editor, and in a markdown document an item stands off the one before it.
   ".cm-tooltip.cm-tooltip-autocomplete > ul > li": {
     display: "flex",
+    margin: "0",
     alignItems: "baseline",
     gap: "0.5rem",
     minHeight: "var(--completion-row, var(--spacing-row))",

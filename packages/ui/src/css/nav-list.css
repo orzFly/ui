@@ -35,6 +35,11 @@
    A heading names the places under it in secondary type at a heading's weight, on the rows'
    line. A count ends its row as a tree's count ends its own (shared/rows.css, `row-count`).
 
+   Where a document styles its tags (ui-markdown), the list, its items, its links and its
+   headings still draw as they do anywhere: each sets the margin, marker, underline and rule it
+   relies on. An item draws nothing else and has no part class; its rule, and the one for a link
+   the caller puts in a heading, weigh less than a class, so a part standing there keeps its own.
+
    Context, in orz.context: any icon in a link is sized as a row's (shared/rows.css,
    `row-icons`); a link in a heading, to its group's own page, takes its underline's offset and is
    underlined under the pointer. */
@@ -45,12 +50,18 @@
 
 @layer orz.default {
   .orz-nav-list {
-    @apply flex flex-col;
+    @apply m-0 flex list-none flex-col p-0;
+  }
+  :where(.orz-nav-list) > li {
+    @apply m-0;
   }
   .orz-nav-list--variant-rail {
     @apply border-l;
   }
 
+  .orz-nav-list-link {
+    @apply no-underline;
+  }
   :where(.orz-nav-list--variant-rows)
     .orz-nav-list-link:not(
       :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
@@ -72,7 +83,10 @@
   }
 
   .orz-nav-list-heading {
-    @apply flex items-end px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground;
+    @apply m-0 flex items-end border-b-0 px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground;
+  }
+  :where(.orz-nav-list-heading) a {
+    @apply no-underline;
   }
 
   .orz-nav-list-group-row {

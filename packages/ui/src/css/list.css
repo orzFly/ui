@@ -20,7 +20,12 @@
    across a list down the page and down a list along it.
 
    The heading between groups is set as a menu's or a select's (shared/rows.css,
-   `group-label`). */
+   `group-label`).
+
+   Where a document styles its tags (ui-markdown), a list still draws as it does anywhere: the
+   `ul` it is or holds, its `li`s, a row that is a link and the heading set the margin, marker,
+   underline and rule they rely on. Those for a tag weigh less than a class, as another part may
+   be the same element. */
 @layer orz.tokens, orz.base, orz.default, orz.context;
 @import "tailwindcss/theme.css" theme(reference inline);
 @reference "../../theme.css";
@@ -30,10 +35,24 @@
   .orz-list {
     @apply text-ui;
   }
+  :is(ul, ol):where(.orz-list),
+  :where(.orz-list) > :is(ul, ol) {
+    @apply m-0 list-none p-0;
+  }
+  :where(.orz-list) > li,
+  :where(.orz-list) > :is(ul, ol) > li {
+    @apply m-0;
+  }
   .orz-list[data-framed] {
     @apply overflow-hidden rounded-frame border;
   }
 
+  li:where(.orz-list-item) {
+    @apply m-0;
+  }
+  a:where(.orz-list-item) {
+    @apply no-underline underline-offset-auto;
+  }
   .orz-list-item {
     @apply outline-none focus-visible:focus-ring-inset;
   }
@@ -55,6 +74,6 @@
   }
 
   .orz-list-label {
-    @apply group-label;
+    @apply m-0 border-b-0 pb-0 group-label;
   }
 }

@@ -5,9 +5,9 @@
 
 @layer orz.default {
   .orz-group-heading {
-    @apply text-ui-sm font-medium text-muted-foreground;
+    @apply m-0 border-b-0 pb-0 text-ui-sm font-medium text-muted-foreground;
   }
   .orz-group-description {
-    @apply text-ui text-muted-foreground;
+    @apply m-0 text-ui text-muted-foreground;
   }
 }

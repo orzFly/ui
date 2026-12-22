@@ -119,7 +119,10 @@
     @apply rounded-b-surface;
   }
 
-  .orz-module-marker svg {
+  /* The icon it is given is the marker's own, over a row it stands in; one deeper in what it is
+     given weighs one class, so a part in there sizes its own. */
+  .orz-module-marker > svg,
+  .orz-module-marker :where(svg) {
     @apply size-3.5;
   }
 
