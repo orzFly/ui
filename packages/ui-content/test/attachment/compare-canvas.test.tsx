@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import { CompareBar } from "../../src/attachment/compare-canvas.tsx";
 import {
   AttachmentViewer,
@@ -374,6 +375,26 @@ describe("the viewer's comparison", () => {
     fireEvent.click(screen.getByRole("button", { name: "open" }));
     expect(title()).toBe("b.png");
     expect(screen.getByText("2 / 2")).toBeTruthy();
+  });
+
+  // The slider is visually hidden, so the grip is all that shows the focus.
+  it("rings swipe's grip while its slider has the keyboard's focus", () => {
+    // A tree for each: happy-dom keeps a selector's match after an attribute changes.
+    const ring = (focused: boolean) => {
+      const { unmount } = render(
+        <Viewer pairs={[pair("shot.png")]} mode="swipe" />,
+      );
+      const slider = screen.getByRole("slider", { name: /^Swipe between/ });
+      // As the cascade's reader spells :focus-visible.
+      if (focused) slider.setAttribute("data-focus-visible", "");
+      const grip = canvas().querySelector(".lucide-chevrons-left-right")
+        ?.parentElement as HTMLElement;
+      const width = partCascaded(grip, "outline-width");
+      unmount();
+      return width;
+    };
+    expect(ring(false)).toBeUndefined();
+    expect(ring(true)).toBe(drawn("toggle", "focus-ring", "outline-width"));
   });
 });
 

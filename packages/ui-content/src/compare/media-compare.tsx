@@ -636,7 +636,7 @@ function Overlay({
           data-slot="compare-stage"
           data-mode={mode}
           className={cn(
-            "group/stage relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1",
+            "relative mx-auto touch-pan-y overflow-clip rounded-item outline-1 outline-border -outline-offset-1",
             // The shown side's colour along the top, as a pane's.
             alone &&
               "before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-2 before:h-0.5 before:content-['']",
@@ -791,9 +791,10 @@ export function SwipeHandle({
         className,
       )}
     >
-      {/* Ringed while the stage's slider has the keyboard's focus, read by the stage's slot,
-          never `group-has-…/stage:`, whose `.part:is(… *)` restyled everything under any
-          element whose focus changed. */}
+      {/* Ringed while the slider has the keyboard's focus, which nothing else shows: the page's
+          is unseen and the viewer's visually hidden. Read by the slot of what holds both, the
+          page's stage or the viewer's canvas, never `group-has-…/stage:`, whose
+          `.part:is(… *)` restyled everything under any element whose focus changed. */}
       <span
         data-cutting={grip?.cutting ? "" : undefined}
         onPointerDown={grip?.onPointerDown}
@@ -801,7 +802,7 @@ export function SwipeHandle({
         onPointerUp={grip?.onPointerUp}
         onPointerCancel={grip?.onPointerCancel}
         className={cn(
-          "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu [:where([data-slot=compare-stage]):has(input:focus-visible)_&]:focus-ring [&_svg]:size-4",
+          "absolute top-1/2 left-1/2 grid -translate-1/2 place-items-center rounded-full bg-foreground text-background shadow-menu [:where([data-slot=compare-stage],[data-slot=compare-canvas]):has(input:focus-visible)_&]:focus-ring [&_svg]:size-4",
           grip === undefined
             ? "size-7"
             : // A 52px target round a 32px grip.

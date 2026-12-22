@@ -367,6 +367,7 @@ export function CompareCanvas({
       {controls}
       <div
         ref={zoom.canvasRef}
+        data-slot="compare-canvas"
         data-testid="compare-canvas"
         data-mode={mode}
         data-zoom={view === null ? undefined : view.z.toFixed(4)}
@@ -375,7 +376,7 @@ export function CompareCanvas({
           second === undefined ? undefined : second.y > 0 ? "column" : "row"
         }
         className={cn(
-          "group/stage relative touch-none overflow-hidden select-none",
+          "relative touch-none overflow-hidden select-none",
           ((!isDrawn && look.background === "black") || shown === "diff") &&
             "bg-black",
           // The shown side's colour along the top, as a pane's.
