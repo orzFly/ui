@@ -2,12 +2,3 @@
    consumer importing this stylesheet scans the classes in the package's
    shipped JS without writing an @source of its own. */
 @source "./dist";
-
-/* A patch's +/- counts take the theme's diff colours, mixed toward the
-   foreground so small text stays legible. */
-.diff-addition-text {
-  color: color-mix(in oklab, var(--foreground) 75%, var(--diff-addition));
-}
-.diff-deletion-text {
-  color: color-mix(in oklab, var(--foreground) 75%, var(--diff-deletion));
-}

@@ -229,6 +229,7 @@ describe("a code block away from the window", () => {
     // a file of 45,000 lines stands in whole and holds the tab.
     for (const fit of ["flow", "pane", "clipped"] as const) {
       expect(draw(partClass("code-block-box", { fit })), fit).toBe(lines(500));
+      expect(draw(partClass("patch-view", { fit })), fit).toBe(lines(500));
     }
   });
 

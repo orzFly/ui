@@ -1,7 +1,8 @@
+import "#base/patch-view.css";
+import "#look/patch-view.css";
 import { Button } from "@orz/ui/components/button";
 import { DropdownMenuItem } from "@orz/ui/components/dropdown-menu";
 import { CommandTooltip, ToolbarMenu } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import {
   type ContentSource,
   ContentTitleBarControls,
@@ -24,6 +25,7 @@ import {
 } from "@orz/ui-content/attachment";
 import type { CodeViewItem, ParsedPatch } from "@pierre/diffs";
 import type { CodeViewHandle } from "@pierre/diffs/react";
+import { clsx } from "clsx";
 import {
   ChevronDownIcon,
   ChevronRightIcon,
@@ -43,18 +45,19 @@ import {
 import { CappedCodeBlock } from "./capped-code-block.tsx";
 import {
   LoadingCodeFallback,
-  PATCH_HEADER_ROOM,
   PatchFiles,
   parsePatch,
   patchCommitId,
   patchFileId,
 } from "./code-block.tsx";
 import { FenceFrame, type FenceFrameProps } from "./fence-frame.tsx";
+import { partClass } from "./names.ts";
 import {
   formatCommitDate,
   type PatchCommit,
   parsePatchCommit,
 } from "./patch-commit.ts";
+import { PatchCounts } from "./patch-counts.tsx";
 import { type OutlinePatch, outlinePatch } from "./patch-outline.ts";
 import { PatchStandIn, type StandInItem } from "./patch-stand-in.tsx";
 
@@ -71,25 +74,31 @@ type Stat = { plus: number; minus: number };
 /** What the rows and menus around the diffs need of a file, whoever read it off the text. */
 type PatchFile = { name: string; prevName?: string };
 
-function Counts({ plus, minus }: Stat) {
-  return (
-    <span
-      data-slot="patch-view-counts"
-      className="shrink-0 space-x-1 font-mono text-ui-sm tabular-nums"
-    >
-      {plus > 0 && (
-        <span data-slot="patch-view-added" className="diff-addition-text">
-          +{plus}
-        </span>
-      )}
-      {minus > 0 && (
-        <span data-slot="patch-view-deleted" className="diff-deletion-text">
-          −{minus}
-        </span>
-      )}
-    </span>
-  );
-}
+const HEADER = partClass("patch-view-header");
+const COMMIT_ICON = partClass("patch-view-commit-icon");
+const SERIES = partClass("patch-view-series");
+const SUBJECT = partClass("patch-view-subject");
+const BYLINE = partClass("patch-view-byline");
+const HASH = partClass("patch-view-hash");
+const FOLD = partClass("patch-view-fold");
+const FILE_NAME = partClass("patch-view-file-name");
+const FILE_END = partClass("patch-view-file-end");
+const MENU = partClass("patch-view-menu");
+const MENU_ITEM = partClass("patch-view-menu-item");
+const MENU_PATH = partClass("patch-view-menu-path");
+const MENU_DIRECTORY = partClass("patch-view-menu-directory");
+const MENU_NAME = partClass("patch-view-menu-name");
+const NOTE = partClass("patch-view-note");
+const SOURCE = partClass("patch-view-source");
+
+/** The box the diffs are drawn in; see `PatchView`'s `fit`. */
+const BOX = {
+  flow: partClass("patch-view", { fit: "flow" }),
+  pane: partClass("patch-view", { fit: "pane" }),
+  clipped: partClass("patch-view", { fit: "clipped" }),
+} as const;
+
+type Fit = keyof typeof BOX;
 
 function fileLabel(file: PatchFile): string {
   return file.prevName !== undefined && file.prevName !== file.name
@@ -97,48 +106,33 @@ function fileLabel(file: PatchFile): string {
     : file.name;
 }
 
-// Opaque, in the colour the diffs are drawn on: the row stays pinned over
-// its file's lines as they scroll under it.
-const HEADER_ROW = "flex min-w-0 items-center gap-2 bg-background px-3 text-ui";
-const HEADER_HEIGHT = { height: "var(--patch-header-height)" };
-
 function CommitHeader({ commit }: { commit: PatchCommit }) {
   const date =
     commit.date === undefined ? undefined : formatCommitDate(commit.date);
   return (
-    <div
-      data-slot="patch-view-header"
-      className={HEADER_ROW}
-      style={HEADER_HEIGHT}
-    >
+    <div data-slot="patch-view-header" className={HEADER}>
       <GitCommitHorizontalIcon
         data-slot="patch-view-commit-icon"
-        className="size-4 shrink-0 text-muted-foreground"
+        className={COMMIT_ICON}
       />
       {commit.series !== undefined && (
-        <span
-          data-slot="patch-view-series"
-          className="shrink-0 rounded-chip border px-1.5 text-ui-2xs leading-4 text-muted-foreground tabular-nums"
-        >
+        <span data-slot="patch-view-series" className={SERIES}>
           {commit.series}
         </span>
       )}
       <span
         data-slot="patch-view-subject"
-        className="min-w-0 truncate font-medium"
+        className={SUBJECT}
         title={commit.subject}
       >
         {commit.subject === "" ? "Message" : commit.subject}
       </span>
-      <span
-        data-slot="patch-view-byline"
-        className="ml-auto shrink-0 text-ui-sm text-muted-foreground"
-      >
+      <span data-slot="patch-view-byline" className={BYLINE}>
         {commit.author}
         {commit.author && date ? " · " : null}
         {date && <time>{date}</time>}
         {commit.hash !== undefined && (
-          <span data-slot="patch-view-hash" className="ml-2 font-mono">
+          <span data-slot="patch-view-hash" className={HASH}>
             {commit.hash.slice(0, 7)}
           </span>
         )}
@@ -176,8 +170,8 @@ function FileHeader({
     // No marker of its own: the block's already says these are diffs.
     <div
       data-slot="patch-view-header"
-      className={cn(HEADER_ROW, onToggle !== undefined && "pl-1.5")}
-      style={HEADER_HEIGHT}
+      data-foldable={onToggle === undefined ? undefined : ""}
+      className={HEADER}
     >
       {onToggle !== undefined && (
         <CommandTooltip enabled text={name}>
@@ -185,10 +179,7 @@ function FileHeader({
             type="button"
             size="icon-xs"
             variant="ghost"
-            // Ghost draws an expanded button pressed, as for an open menu;
-            // this one is expanded whenever its file's diff shows, so only
-            // hover and a press draw it.
-            className="text-muted-foreground hover:text-foreground aria-expanded:not-hover:border-transparent aria-expanded:not-hover:bg-transparent aria-expanded:not-hover:text-muted-foreground aria-expanded:not-hover:not-active:shadow-none"
+            className={FOLD}
             aria-expanded={!folded}
             aria-label={name}
             onClick={onToggle}
@@ -199,21 +190,18 @@ function FileHeader({
       )}
       <span
         data-slot="patch-view-file-name"
-        className="min-w-0 truncate font-mono text-ui-sm"
+        className={FILE_NAME}
         title={label}
       >
         {label}
       </span>
-      <span
-        data-slot="patch-view-file-end"
-        className="ml-auto flex shrink-0 items-center gap-2"
-      >
+      <span data-slot="patch-view-file-end" className={FILE_END}>
         {onLoad !== undefined && (
           <Button type="button" size="xs" variant="outline" onClick={onLoad}>
             Load diff
           </Button>
         )}
-        <Counts {...stat} />
+        <PatchCounts {...stat} />
       </span>
     </div>
   );
@@ -239,9 +227,9 @@ function FilesMenu({ files, stats, onJump }: FilesMenuProps) {
     <ToolbarMenu
       icon={<FilesIcon />}
       label={`${files.length} files`}
-      value={<Counts {...total} />}
+      value={<PatchCounts {...total} />}
       align="end"
-      contentClassName="max-h-[55vh] w-96 max-w-[calc(100vw-2rem)]"
+      contentClassName={MENU}
     >
       {files.map((file, index) => {
         // A long path gives up its directories, never the file's own name.
@@ -255,45 +243,26 @@ function FilesMenu({ files, stats, onJump }: FilesMenuProps) {
             title={fileLabel(file)}
             disabled={onJump === undefined}
             onSelect={() => onJump?.(index)}
-            className="justify-between gap-3"
+            className={MENU_ITEM}
           >
-            <span
-              data-slot="patch-view-menu-path"
-              className="flex min-w-0 font-mono text-ui-sm"
-            >
+            <span data-slot="patch-view-menu-path" className={MENU_PATH}>
               <span
                 data-slot="patch-view-menu-directory"
-                className="min-w-0 truncate text-muted-foreground"
+                className={MENU_DIRECTORY}
               >
                 {file.name.slice(0, slash + 1)}
               </span>
-              <span data-slot="patch-view-menu-name" className="shrink-0">
+              <span data-slot="patch-view-menu-name" className={MENU_NAME}>
                 {file.name.slice(slash + 1)}
               </span>
             </span>
-            <Counts {...(stats[index] ?? { plus: 0, minus: 0 })} />
+            <PatchCounts {...(stats[index] ?? { plus: 0, minus: 0 })} />
           </DropdownMenuItem>
         );
       })}
     </ToolbarMenu>
   );
 }
-
-/** How the diffs' box is capped; see `PatchView`'s `fit`. */
-const FIT_CLASS = {
-  flow: "max-h-[70vh] overflow-auto",
-  // Not --attachment-pane-height: maximized, that is 100%, which resolves
-  // against the auto-height wrappers in between to no cap at all, and the
-  // view lays out every line. The 3.5rem leaves room for a frame's own bar
-  // inside the 75vh pane.
-  pane: "max-h-[calc(75vh-3.5rem)] overflow-auto",
-  // Any cap past the cut works: the collapse around hides the rest, and its
-  // bar shows it all rather than the diffs scrolling. One screen is past the
-  // cut, and keeps the view from laying out every line while it is measured.
-  clipped: "max-h-screen overflow-hidden",
-} as const;
-
-type Fit = keyof typeof FIT_CLASS;
 
 /** The box the diffs are drawn in: the collapse around picks it, where there is one. */
 function useFit(fit: Fit): Fit {
@@ -574,12 +543,9 @@ function PatchDiffs({
       patches={patches}
       standIn={
         items === null ? (
-          <LoadingCodeFallback contents={text} className={FIT_CLASS[box]} />
+          <LoadingCodeFallback contents={text} className={BOX[box]} />
         ) : (
-          <PatchStandIn
-            items={items}
-            className={cn(PATCH_HEADER_ROOM, FIT_CLASS[box])}
-          />
+          <PatchStandIn items={items} className={BOX[box]} />
         )
       }
       messages={drawn.messages}
@@ -587,7 +553,7 @@ function PatchDiffs({
       text={text}
       viewRef={view}
       renderHeader={(item: CodeViewItem<undefined>) => headers.get(item.id)}
-      className={FIT_CLASS[box]}
+      className={BOX[box]}
       eager={eager}
     />
   );
@@ -607,7 +573,7 @@ function PendingPatch({
     <LoadingCodeFallback
       contents={text.replace(/\r?\n$/, "")}
       lineNumbers={lineNumbers}
-      className={FIT_CLASS[useFit(fit)]}
+      className={BOX[useFit(fit)]}
     />
   );
 }
@@ -637,12 +603,7 @@ function RawPatch({
       offThread
       // Copy is the bar's, the frame's own or the one lent.
       copy={false}
-      // Cut, a long numbered line still scrolls sideways, as a file's does.
-      capClassName={
-        box === "clipped"
-          ? "max-h-screen overflow-y-hidden overflow-x-auto"
-          : FIT_CLASS[box]
-      }
+      capClassName={clsx(BOX[box], SOURCE)}
     />
   );
 }
@@ -796,10 +757,7 @@ export function PatchViewOf({
       outline === null &&
       text.length <= TEXT_PREVIEW_MAX_BYTES);
   const note = invalid && invalidNote && (
-    <p
-      data-slot="patch-view-note"
-      className="mb-2 text-ui-sm text-muted-foreground"
-    >
+    <p data-slot="patch-view-note" className={NOTE}>
       Not a valid patch — showing the text.
     </p>
   );
@@ -825,7 +783,7 @@ export function PatchViewOf({
     icon: <FileDiffIcon />,
     meta:
       one !== undefined && one.plus + one.minus > 0 ? (
-        <Counts {...one} />
+        <PatchCounts {...one} />
       ) : undefined,
     collapsible: collapsible && "measure",
     actions: controls,

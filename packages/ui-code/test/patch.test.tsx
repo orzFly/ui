@@ -29,7 +29,9 @@ import {
 } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { codeContent } from "../src/content.tsx";
+import { readPart, sel } from "../src/names.ts";
 import { patchContent } from "../src/patch-content.tsx";
 import { LARGE_DIFF_LINES, PatchView } from "../src/patch-view.tsx";
 
@@ -223,8 +225,16 @@ const cardHeader = () => {
   return row;
 };
 
-/** The box the diffs are drawn in. */
-const box = () => screen.getByTestId("codeview").getAttribute("data-class");
+/** The element a view hands pierre's root its class for; patch-view-look.test.tsx reads the boxes. */
+function rootOf(view: Element): Element {
+  const root = document.createElement("div");
+  root.className = view.getAttribute("data-class") ?? "";
+  return root;
+}
+
+/** The box a view is drawn in, by its `fit`. */
+const fitOf = (view: Element) => readPart(rootOf(view), "patch-view")?.fit;
+const box = () => fitOf(screen.getByTestId("codeview"));
 
 /** Opens `source` alone in the attachment viewer, as a page would, and waits for its diffs. */
 async function openInViewer(source: ContentSource) {
@@ -295,14 +305,13 @@ describe("PatchView", () => {
     });
     // CodeView virtualizes against its own box; without the cap a 1 MB patch
     // laid out every line and froze the tab for 15 s.
-    expect(box()).toMatch(/\bmax-h-\[70vh\]/);
-    expect(box()).toMatch(/\boverflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   it("draws the diffs one screen tall, unscrolled, in a frame that may cut them", async () => {
     render(<PatchView filename="x.patch" text={TWO_FILES} />);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    expect(box()).toMatch(/\bmax-h-screen overflow-hidden\b/);
+    expect(box()).toBe("clipped");
   });
 
   it("keeps each file's header pinned while the file scrolls under it", async () => {
@@ -354,13 +363,13 @@ describe("PatchView", () => {
     const { menu } = await openFiles();
     const row = within(menu).getByRole("menuitem", { name: /b\.ts/ });
     expect(row.hasAttribute("data-disabled")).toBe(true);
-    expect(box()).toMatch(/\boverflow-hidden\b/);
+    expect(box()).toBe("clipped");
   });
 
   it("lifts its frame's cut to jump to the file chosen", async () => {
     render(<PatchView filename="x.patch" text={TWO_FILES} />);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    expect(box()).toMatch(/\bmax-h-screen overflow-hidden\b/);
+    expect(box()).toBe("clipped");
     const { menu } = await openFiles();
     fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
     await waitFor(() =>
@@ -368,7 +377,7 @@ describe("PatchView", () => {
         { type: "item", id: itemOf("src/b.ts"), align: "start" },
       ]),
     );
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   // Uncapped, the text grows to its last line: in a flush pane, which never
@@ -381,7 +390,7 @@ describe("PatchView", () => {
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     fireEvent.click(screen.getByRole("button", { name: "Source" }));
     await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   it("draws Source one screen tall in a frame that may cut it, a long line scrolling sideways", async () => {
@@ -389,7 +398,10 @@ describe("PatchView", () => {
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
     fireEvent.click(screen.getByRole("button", { name: "Source" }));
     await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
-    expect(box()).toMatch(/\bmax-h-screen overflow-y-hidden overflow-x-auto\b/);
+    expect(box()).toBe("clipped");
+    expect(
+      readPart(rootOf(screen.getByTestId("codeview")), "patch-view-source"),
+    ).not.toBeNull();
   });
 
   it("refuses a hunk whose counts do not add up, and says so", async () => {
@@ -410,7 +422,7 @@ describe("PatchView", () => {
     );
     await screen.findByText("Not a valid patch — showing the text.");
     await waitFor(() => expect(rawText()).toBe(drawn(SHORT_HUNK)));
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   it("calls text with no file in it invalid too", async () => {
@@ -451,15 +463,15 @@ describe("the patch header", () => {
     // pierre reserves this height for the row without measuring it, read back
     // off the box the row is drawn in: a row of any other height shifts every
     // item under it. On touch the row is a hit area tall.
-    expect(header.firstElementChild?.getAttribute("style")).toMatch(
-      /height: var\(--patch-header-height\)/,
+    const row = header.firstElementChild as Element;
+    expect(partCascaded(row, "height")).toBe(
+      "var(--patch-header-height, 36px)",
     );
     const box = screen.getByTestId("codeview");
-    expect(box.dataset.class?.split(/\s+/)).toEqual(
-      expect.arrayContaining([
-        "[--patch-header-height:36px]",
-        "touch:[--patch-header-height:var(--spacing-touch)]",
-      ]),
+    const root = rootOf(box);
+    expect(partCascaded(root, "--patch-header-height")).toBe("36px");
+    expect(partCascaded(root, "--patch-header-height", { touch: true })).toBe(
+      "var(--spacing-touch, 36px)",
     );
     // What pierre is told, read off the box: the pointer's 36px, which happy-dom
     // leaves the variable's fallback.
@@ -606,7 +618,7 @@ describe("patchContent", () => {
     expect(screen.queryByText("patch")).toBeNull();
     await shown();
     const codeview = screen.getByTestId("codeview");
-    expect(codeview.getAttribute("data-class")).toMatch(/\boverflow-hidden\b/);
+    expect(fitOf(codeview)).toBe("clipped");
     // The diffs open the card's body: each box between is its parent's first.
     const body = codeview.closest("[data-slot=content-collapse]");
     expect(body).not.toBeNull();
@@ -632,9 +644,7 @@ describe("patchContent", () => {
     fireEvent.click(within(bar).getByRole("button", { name: "Source" }));
     // A file is drawn without its final newline.
     await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
-    expect(
-      within(dialog).getByTestId("codeview").getAttribute("data-class"),
-    ).toMatch(/\bmax-h-\[calc\(75vh-3\.5rem\)\] overflow-auto\b/);
+    expect(fitOf(within(dialog).getByTestId("codeview"))).toBe("pane");
   });
 
   // The list is portalled out of the dialog, whose scroll lock cancels a
@@ -666,7 +676,7 @@ describe("patchContent", () => {
     // No viewer, so the card expands in place.
     draw(patchFile("x.patch", TWO_FILES), [attachmentCard(), ...RENDERERS]);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
-    expect(box()).toMatch(/\bmax-h-screen overflow-hidden\b/);
+    expect(box()).toBe("clipped");
     const bar = screen.getByRole("button", { name: "Show all" });
     const { menu } = await openFiles(cardHeader());
     fireEvent.click(within(menu).getByRole("menuitem", { name: /b\.ts/ }));
@@ -675,7 +685,7 @@ describe("patchContent", () => {
         { type: "item", id: itemOf("src/b.ts"), align: "start" },
       ]),
     );
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
     expect(bar.textContent).toBe("Show less");
     expect(bar.getAttribute("aria-expanded")).toBe("true");
   });
@@ -726,9 +736,7 @@ describe("patchContent", () => {
       fireEvent.click(screen.getByRole("button", { name }));
       const dialog = await screen.findByRole("dialog");
       await waitFor(() =>
-        expect(
-          within(dialog).getByTestId("codeview").getAttribute("data-class"),
-        ).toMatch(/\bmax-h-\[calc\(75vh-3\.5rem\)\]/),
+        expect(fitOf(within(dialog).getByTestId("codeview"))).toBe("pane"),
       );
       // Still cut on the page behind.
       expect(bar.hasAttribute("aria-expanded")).toBe(false);
@@ -745,7 +753,7 @@ describe("patchContent", () => {
     const bar = screen.getByRole("button", { name: "Show all" });
     expect(bar.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(bar);
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   it("never cuts a patch fence whose source says not to", async () => {
@@ -755,7 +763,7 @@ describe("patchContent", () => {
     expect(
       document.querySelector("[data-slot=content-collapse-bar]"),
     ).toBeNull();
-    expect(box()).toMatch(/\bmax-h-\[70vh\] overflow-auto\b/);
+    expect(box()).toBe("flow");
   });
 
   it("expands a patch fence in place inside the viewer, with no ⤢", async () => {
@@ -801,9 +809,7 @@ describe("patchContent", () => {
     expect(bar.getAttribute("aria-haspopup")).toBeNull();
     fireEvent.click(bar);
     expect(bar.getAttribute("aria-expanded")).toBe("true");
-    expect(dialog.getByTestId("codeview").getAttribute("data-class")).toMatch(
-      /\bmax-h-\[70vh\] overflow-auto\b/,
-    );
+    expect(fitOf(dialog.getByTestId("codeview"))).toBe("flow");
   });
 
   it("frames a fence inside a document card, leaving the card's title bar alone", async () => {
@@ -1215,11 +1221,15 @@ describe("PatchView folding files", () => {
 });
 
 describe("a patch before its diffs are drawn", () => {
+  const ROWS = (["header", "message", "gap", "line", "end"] as const)
+    .map((role) => sel(`orz-patch-view-stand-in-${role}`))
+    .join(", ");
+
   /** The stand-in's rows as a reader sees them, a header's text or a line's. */
   const rows = () =>
-    [...(standIn()?.querySelectorAll(".sticky, pre, .grid > *") ?? [])]
-      .filter((node) => node.getAttribute("aria-hidden") === null)
-      .map((node) => (node.textContent ?? "").replace(/\n$/, ""));
+    [...(standIn()?.querySelectorAll(ROWS) ?? [])].map((node) =>
+      (node.textContent ?? "").replace(/\n$/, ""),
+    );
 
   it("is drawn as them from its first frame: headers, gaps, lines and message", () => {
     const later = `${FORMAT_PATCH.replace("@@ -1,3 +1,3 @@", "@@ -9,3 +9,3 @@")}`;

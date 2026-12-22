@@ -13,7 +13,6 @@ import type {
   CodeViewProps,
   MultiFileDiffProps,
 } from "@pierre/diffs/react";
-import { clsx } from "clsx";
 import {
   Component,
   type ComponentType,
@@ -428,7 +427,10 @@ export function PlainCodeFallback({
 }
 
 /** Parts whose look caps the height of the view they are on, at every `fit`. */
-const CAPS = new Set<string>([cls("orz-code-block-box")]);
+const CAPS = new Set<string>([
+  cls("orz-code-block-box"),
+  cls("orz-patch-view"),
+]);
 
 /**
  * Whether a view's classes cap its height: a part of this package's that does, or a caller's
@@ -663,16 +665,11 @@ const COMMIT_MESSAGE_CSS = `
 
 /**
  * px; the header rows `PatchFiles` callers draw must be exactly
- * `var(--patch-header-height)` tall, which is this with a pointer.
+ * `var(--patch-header-height)` tall, which is this with a pointer. The box they
+ * hand it says so (css/patch-view.base.css): pierre reserves the height without
+ * measuring, so PatchFiles reads it back off that.
  */
 const PATCH_HEADER_HEIGHT = 36;
-// On touch a header row is the touch spacing tall: the box the diffs scroll in
-// clips a shorter row's controls at its top and bottom, and the row pinned
-// to its top. Literal, for Tailwind to find; pierre reserves the height
-// without measuring, so PatchFiles reads it back off its box.
-export const PATCH_HEADER_ROOM =
-  "[--patch-header-height:36px] touch:[--patch-header-height:var(--spacing-touch)]";
-
 function patchOptions(
   theme: SyntaxTheme,
   headerHeight: number,
@@ -1227,7 +1224,7 @@ export function PatchFiles({
   text: string;
   /**
    * Shows until the diffs are drawn, which is not before the reader is near:
-   * as tall as they will be, given `className` and `PATCH_HEADER_ROOM`.
+   * as tall as they will be, given `className`.
    */
   standIn?: ReactNode;
   className: string;
@@ -1340,7 +1337,7 @@ export function PatchFiles({
               ref={viewRef}
               items={items}
               options={options}
-              className={clsx(PATCH_HEADER_ROOM, className)}
+              className={className}
               containerRef={containerRef}
               renderCustomHeader={renderHeader}
             />

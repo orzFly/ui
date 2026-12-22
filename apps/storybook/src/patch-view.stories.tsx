@@ -4,6 +4,7 @@ import { Button } from "@orz/ui/components/button";
 import {
   codeContent,
   LARGE_DIFF_LINES,
+  PatchCounts as PatchCountsView,
   PatchView,
   patchContent,
 } from "@orz/ui-code";
@@ -143,6 +144,12 @@ export const Viewer: Story = {
       </div>
     );
   },
+};
+
+/** A patch's counts where its diffs are not drawn: a row of a list, a page's header. */
+export const PatchCounts: StoryObj<typeof PatchCountsView> = {
+  args: { plus: 24, minus: 5 },
+  render: (args) => <PatchCountsView {...args} />,
 };
 
 const NOTES_DIFF = `diff --git a/NOTES.md b/NOTES.md

@@ -602,9 +602,15 @@ describe("package READMEs", () => {
       read("packages/ui-code/src/css/code-block.base.css"),
       /\.orz-code-block-box--fit-flow \{\s*max-height: (\d+vh);/,
     );
-    const patch = read("packages/ui-code/src/patch-view.tsx");
-    const [flow = ""] = captured(patch, /flow: "max-h-\[(\d+vh)\]/);
-    const [patchPane = ""] = captured(patch, /pane: "max-h-\[calc\((\d+vh)-/);
+    const patch = read("packages/ui-code/src/css/patch-view.base.css");
+    const [flow = ""] = captured(
+      patch,
+      /\.orz-patch-view--fit-flow \{\s*max-height: (\d+vh);/,
+    );
+    const [patchPane = ""] = captured(
+      patch,
+      /\.orz-patch-view--fit-pane \{\s*max-height: calc\((\d+vh) -/,
+    );
     const [pane = ""] = captured(
       read("packages/ui-content/src/attachment/viewer.tsx"),
       /\[--attachment-pane-height:(\d+vh)\]/,

@@ -26,11 +26,10 @@ and its own wasm, and two highlighters that disagree about the engine.
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-code/styles.css";
 ```
 
-The last line has the app's Tailwind read this package's shipped JS. The looks themselves come with
-the components, in cascade layers under the app's own utilities.
+Each component brings its own look with it, in cascade layers under the app's own utilities, so
+there is no stylesheet of this package's to import: `styles.css` holds no rule.
 
 - `code-block` draws every code view. It pins each `diffs-container` to the app theme's
   `color-scheme` and paints pierre's background and foreground from `--background` and
@@ -39,10 +38,15 @@ the components, in cascade layers under the app's own utilities.
 - `fence-frame` draws the strip of a block whose one command is Copy, on `@orz/ui`'s `Frame`: a chip
   that hover or focus brings up, or a header where nothing hovers. With it off, the strip is a plain
   row above the block.
+- `patch-view` draws the rows above a patch's diffs, its files menu, its counts, in the theme's
+  `--diff-addition` and `--diff-deletion`, and the rows that stand in for the diffs until pierre has
+  drawn them.
 
-`orz({ unstyled: ["code-block"] })` from `@orz/ui/vite` turns a look off by name. With
-`code-block` off a view keeps its box and `color-scheme`, and the plain text stays as tall as what
-pierre draws in its place.
+`orz({ unstyled: ["patch-view"] })` from `@orz/ui/vite` turns one off. A view then keeps the box it
+scrolls in, its `color-scheme`, and text as tall as what pierre draws in its place. The parts they
+draw are in `contract.json`, and `@orz/ui-code/names` gives their classes to a selector written in
+JS. What is inside pierre's shadow root is pierre's: it reads the `--diffs-*` custom properties, set
+on `diffs-container`, and no part of ours is in it.
 
 ## Theme
 
@@ -58,12 +62,12 @@ does.
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `LazyMultiFileDiff`, `type SyntaxTheme` |
+| `@orz/ui-code` | `CodeBlock`, `CodeDiffBlock`, `CodeWorkerProvider`, `useCodeWorkerFactory`, `fenceFilename`, `codeContent`, `patchContent`, `PatchView`, `PatchCounts`, `FenceFrame`, `useInFenceFrame`, `FENCE_COLLAPSE_LINES`, `useSyntaxTheme`, `usePierreSyntaxTheme`, `redrawOnRemount`, `PIERRE_THEME`, `PIERRE_THEME_TYPE`, `PIERRE_HIGHLIGHTER`, `LazyMultiFileDiff`, `type SyntaxTheme` |
 | `@orz/ui-code/word-diff` | `wordDiff`, `coalescedWordDiff`, `wordBag`, `bagWith`, types |
 | `@orz/ui-code/names` | `cls`, `sel`, `partClass`, `readPart`: the class names its parts carry, as `@orz/ui/names` gives `@orz/ui`'s |
-| `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `fence-frame.base.css`, `fence-frame.css`, `properties.css` |
+| `@orz/ui-code/css/<name>` | `all.css`, `code-block.base.css`, `code-block.css`, `fence-frame.base.css`, `fence-frame.css`, `patch-view.base.css`, `patch-view.css`, `properties.css` |
 | `@orz/ui-code/contract.json` | its parts, their classes and short names, and the look that draws each |
-| `@orz/ui-code/styles.css` | has the app's Tailwind read the package's shipped JS; a patch's counts |
+| `@orz/ui-code/styles.css` | `@source "./dist"` |
 
 pierre is only reached through dynamic imports, so a bundler splits it and shiki into their own
 chunks, fetched when the first block renders. Until the chunk lands a block draws its plain text
@@ -281,6 +285,8 @@ const RENDERERS = [attachmentCard(), markdownContent(), patchContent, codeConten
 - The view is fetched the first time it draws, so registering `patchContent` puts only its
   description in an app's entry chunk (`@orz/ui-content`'s "Loading a renderer's component").
   `codeContent` is in the entry chunk, so a document's code blocks wait for nothing.
+
+`PatchCounts` draws a patch's `+24 −5` where its diffs are not: a list of changes, a page's header.
 
 `PatchView` is the same view on its own, for a surface outside the registry. Given `titleBar`, it
 lends that bar its commands; without one it frames itself, named by `title` or `lang` for text

@@ -1,0 +1,15 @@
+# Each word of a string in src/ that Tailwind compiles to a utility and that never reaches a class
+# attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
+
+absolute src/code-block.tsx: word: MOUNTING's inline `position`
+block src/content.tsx: word: the renderer's `display`
+block src/patch-content.tsx: word: the renderer's `display`
+block src/wrap-indent.ts: word: a line's inline `display`
+hidden src/code-block.tsx: word: the inline `visibility` of a view not drawn yet
+inline src/content.tsx: word: a source's `kind`
+inline src/patch-content-view.tsx: word: a source's `kind`
+inline src/patch-content.tsx: word: a source's `kind`
+inline src/patch-view.tsx: word: a source's `kind`
+outline src/file-text.tsx: word: Button's `variant`
+outline src/patch-view.tsx: word: Button's `variant`
+relative src/wrap-indent.ts: word: a line's inline `position`

@@ -23,6 +23,7 @@ export {
   useInFenceFrame,
 } from "./fence-frame.tsx";
 export { patchContent } from "./patch-content.tsx";
+export { PatchCounts } from "./patch-counts.tsx";
 export {
   LARGE_DIFF_LINES,
   PatchView,

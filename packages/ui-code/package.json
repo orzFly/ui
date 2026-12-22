@@ -80,6 +80,30 @@
       },
       "@orz/source": "./src/css/fence-frame.base.css",
       "default": "./dist/css/fence-frame.base.css"
+    },
+    "#look/patch-view.css": {
+      "orz-unstyled-patch-view": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/patch-view.css",
+      "default": "./dist/css/patch-view.css"
+    },
+    "#base/patch-view.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/patch-view.base.css",
+      "default": "./dist/css/patch-view.base.css"
     }
   },
   "files": [
