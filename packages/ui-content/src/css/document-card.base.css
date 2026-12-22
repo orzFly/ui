@@ -1,0 +1,5 @@
+/* A document's card keeps nothing with its look turned off: its frame, its header and its cut are
+   those components' own, and the room round its body is how it is drawn. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";

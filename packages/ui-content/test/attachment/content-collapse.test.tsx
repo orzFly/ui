@@ -1,5 +1,6 @@
 import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { drawn, partCascaded } from "../../../ui/test/part-css.ts";
 import {
@@ -90,7 +91,18 @@ const fade = () =>
 const probe = () => screen.getByTestId("probe").textContent;
 const jump = () =>
   fireEvent.click(screen.getByRole("button", { name: "jump past the cut" }));
-const classes = (el: Element | null) => el?.className.split(/\s+/) ?? [];
+/** The height the look cuts the body at; undefined where it is drawn whole. */
+const cutAt = () => partCascaded(box() as Element, "max-height");
+const CUT = drawn(
+  "content-collapse-box",
+  "max-h-[min(416px,50vh)]",
+  "max-height",
+);
+const MEASURING = drawn(
+  "content-collapse-box",
+  "max-h-[min(624px,75vh)]",
+  "max-height",
+);
 /** The lucide glyph the bar draws, read off its own class, as icon.test.tsx does. */
 const glyph = () =>
   [...(bar()?.querySelector("svg")?.classList ?? [])].find(
@@ -110,7 +122,7 @@ describe("ContentCollapse", () => {
     height = 0;
     draw({ collapse: true });
     expect(bar()).not.toBeNull();
-    expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+    expect(cutAt()).toBe(CUT);
     expect(probe()).toBe("false");
   });
 
@@ -118,12 +130,11 @@ describe("ContentCollapse", () => {
     height = 500;
     draw({ collapse: "measure" });
     expect(bar()).toBeNull();
-    expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
-    expect(classes(box())).not.toContain("max-h-[min(624px,75vh)]");
+    expect(cutAt()).toBeUndefined();
 
     resize(700);
     expect(bar()).not.toBeNull();
-    expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+    expect(cutAt()).toBe(CUT);
 
     resize(550);
     expect(bar()).toBeNull();
@@ -190,14 +201,14 @@ describe("ContentCollapse", () => {
       expect(show.getAttribute("aria-expanded")).toBe("true");
       expect(show.textContent).toBe("Show less");
       expect(glyph()).toBe("lucide-chevron-up");
-      expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBeUndefined();
       expect(fade()).toBeNull();
       expect(window.scrollBy).not.toHaveBeenCalled();
 
       fireEvent.click(show);
       expect(probe()).toBe("false");
       expect(show.textContent).toBe("Show all 40 lines");
-      expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBe(CUT);
       expect(window.scrollBy).toHaveBeenCalledWith(0, -600);
     });
 
@@ -222,7 +233,7 @@ describe("ContentCollapse", () => {
       draw({ collapse: true, lines: 40 });
       jump();
       expect(probe()).toBe("true");
-      expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBeUndefined();
       expect(bar()?.textContent).toBe("Show less");
     });
   });
@@ -241,7 +252,7 @@ describe("ContentCollapse", () => {
       fireEvent.click(show);
       expect(onOpen).toHaveBeenCalledTimes(1);
       expect(probe()).toBe("false");
-      expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBe(CUT);
     });
 
     it("does not expand on a scroll of the box", () => {
@@ -269,7 +280,7 @@ describe("ContentCollapse", () => {
       draw({ collapse: true, lines: 40, onOpen });
       jump();
       expect(probe()).toBe("true");
-      expect(classes(box())).not.toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBeUndefined();
       expect(fade()).toBeNull();
 
       const show = bar() as HTMLButtonElement;
@@ -281,7 +292,7 @@ describe("ContentCollapse", () => {
       fireEvent.click(show);
       expect(onOpen).not.toHaveBeenCalled();
       expect(probe()).toBe("false");
-      expect(classes(box())).toContain("max-h-[min(416px,50vh)]");
+      expect(cutAt()).toBe(CUT);
       expect(show.textContent).toBe("Show all in the viewer");
       expect(show.getAttribute("aria-haspopup")).toBe("dialog");
     });
@@ -289,9 +300,35 @@ describe("ContentCollapse", () => {
 
   it("drops the bar and the fade from print, and the cut too", () => {
     draw({ collapse: true });
-    expect(classes(bar())).toContain("print:hidden");
-    expect(classes(fade())).toContain("print:hidden");
-    expect(classes(box())).toContain("print:max-h-none");
+    const print = { print: true } as const;
+    for (const el of [bar(), fade()]) {
+      expect(partCascaded(el as Element, "display", print)).toBe("none");
+      expect(partCascaded(el as Element, "display")).not.toBe("none");
+    }
+    const cut = box() as Element;
+    expect(partCascaded(cut, "overflow")).toBe("hidden");
+    expect(partCascaded(cut, "max-height", print)).toBe("none");
+    expect(partCascaded(cut, "overflow", print)).toBe("visible");
+  });
+
+  it("holds a body to 1.5 times the cut until it is measured, as a server sends it", () => {
+    const host = document.createElement("div");
+    host.innerHTML = renderToString(
+      <ContentCollapse collapse="measure">
+        <ContentCollapseBody>
+          <p>body</p>
+        </ContentCollapseBody>
+      </ContentCollapse>,
+    );
+    document.body.append(host);
+    expect(bar()).toBeNull();
+    expect(cutAt()).toBe(MEASURING);
+    const unmeasured = box() as Element;
+    expect(partCascaded(unmeasured, "overflow")).toBe("hidden");
+    expect(partCascaded(unmeasured, "max-height", { print: true })).toBe(
+      "none",
+    );
+    host.remove();
   });
 
   it("draws the bar a row tall, a hit area tall on touch", () => {
@@ -304,7 +341,15 @@ describe("ContentCollapse", () => {
     expect(partCascaded(foot, "min-height", { touch: true })).toBe(
       drawn("frame-bar", "touch:min-h-touch", "min-height", { touch: true }),
     );
-    expect(classes(foot)).toContain("focus-visible:focus-ring-inset");
+    for (const property of ["outline-width", "outline-offset"])
+      expect(
+        partCascaded(foot, property, { focusVisible: true }),
+        property,
+      ).toBe(
+        drawn("frame-bar", "focus-visible:focus-ring-inset", property, {
+          focusVisible: true,
+        }),
+      );
   });
 
   it("draws the bar as a lit band at the block's foot, a key under the pointer", () => {
@@ -322,14 +367,17 @@ describe("ContentCollapse", () => {
     expect(partCascaded(foot, "background-color")).not.toBe(
       drawn("frame-bar", "bg-muted", "background-color"),
     );
-    expect(classes(foot)).toEqual(
-      expect.arrayContaining([
-        "hover:bg-key-hover",
-        "active:bg-key-held",
-        "active:shadow-pressed",
-        // The glyph of the header's commands.
-        "[&_svg]:size-3",
-      ]),
+    for (const [property, from, looks] of [
+      ["background-color", "hover:bg-key-hover", { hover: true }],
+      ["background-color", "active:bg-key-held", { hover: true, active: true }],
+      ["--tw-shadow", "active:shadow-pressed", { hover: true, active: true }],
+    ] as const)
+      expect(partCascaded(foot, property, looks), from).toBe(
+        drawn("frame-bar", from, property, looks),
+      );
+    // The glyph of the header's commands.
+    expect(partCascaded(foot.querySelector("svg") as Element, "width")).toBe(
+      drawn("content-collapse-bar", "size-3", "width"),
     );
     // A FrameBar's room above and below is its toolbar's: the bar sets its own.
     expect(partCascaded(foot, "padding-top")).toBeUndefined();

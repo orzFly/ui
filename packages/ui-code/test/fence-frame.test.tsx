@@ -238,9 +238,13 @@ describe("FenceFrame", () => {
       (el) => el.textContent === "compose.yaml",
     );
     expect(name?.getAttribute("title")).toBe("compose.yaml");
-    expect(classes(name)).toEqual(
-      expect.arrayContaining(["font-mono", "font-semibold"]),
-    );
+    for (const [property, from] of [
+      ["font-family", "font-mono"],
+      ["font-weight", "font-semibold"],
+    ] as const)
+      expect(partCascaded(name as Element, property), property).toBe(
+        drawn("toolbar-item-text", from, property),
+      );
     expect(head?.querySelector("a")?.textContent).not.toBe("compose.yaml");
     const download = screen.getByRole("link", { name: "Download" });
     expect(download.getAttribute("download")).toBe("compose.yaml");
@@ -364,13 +368,14 @@ describe("FenceFrame", () => {
     ).toBe(true);
     const lang = screen.getByText("patch");
     expect(head?.contains(lang)).toBe(true);
-    expect(classes(lang)).toEqual(
-      expect.arrayContaining([
-        "font-mono",
-        "font-normal",
-        "text-muted-foreground",
-      ]),
-    );
+    for (const [property, from] of [
+      ["font-family", "font-mono"],
+      ["font-weight", "font-normal"],
+      ["color", "text-muted-foreground"],
+    ] as const)
+      expect(partCascaded(lang, property), property).toBe(
+        drawn("toolbar-item-text", from, property),
+      );
     expect(slot(container, "fence-tools")).toBeNull();
   });
 

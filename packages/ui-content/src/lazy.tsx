@@ -1,5 +1,7 @@
+import "#base/content.css";
+import "#look/content.css";
 import { LoadFailure } from "@orz/ui/components/load-failure";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import {
   type ComponentType,
   memo,
@@ -13,6 +15,7 @@ import {
 import { ContentFallback } from "./fallback.tsx";
 import { downloadUrlOf } from "./file-url.ts";
 import { ContentLoading } from "./loading.tsx";
+import { partClass } from "./names.ts";
 import type { ContentRenderer, ContentRendererProps } from "./types.ts";
 
 type LazyRenderer = Extract<
@@ -117,10 +120,8 @@ function Failed({
   if (placement === "viewer") {
     return (
       <div
-        className={cn(
-          "grid h-full content-center justify-items-center gap-3 p-4",
-          className,
-        )}
+        data-slot="content-failure"
+        className={clsx(partClass("content-failure", { placement }), className)}
       >
         <LoadFailure
           orientation="vertical"
@@ -147,7 +148,10 @@ function Failed({
     );
   }
   return (
-    <div className={cn("grid gap-1.5", className)}>
+    <div
+      data-slot="content-failure"
+      className={clsx(partClass("content-failure", { placement }), className)}
+    >
       <LoadFailure
         size="xs"
         message={MESSAGE}

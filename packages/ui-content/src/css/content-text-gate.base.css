@@ -1,0 +1,14 @@
+/* What text held back keeps with its look turned off: the size of the icon over it in a viewer. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+/* The icon's own size, over the rule of a row or a button that sizes any icon in it, which weighs
+   one class in this layer: `svg.` makes it heavier. In the base file, so it stays with the look
+   turned off. */
+@layer orz.context {
+  svg.orz-content-text-gate-icon {
+    width: 2rem;
+    height: 2rem;
+  }
+}

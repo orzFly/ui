@@ -156,11 +156,10 @@
   /* What externalLinks sets a target on. Generated rather than written into the DOM so a copy of
      the paragraph does not pick it up; the empty alt keeps screen readers from announcing an
      arrow. Inline-block stops the underline running under it. An image link is its own affordance
-     and gets no arrow, nor while only the image's place is there: that is read by its slot until
-     @orz/ui-content has a contract to name it from. */
+     and gets no arrow, nor while only the image's place is there. */
   :where(.orz-markdown)
   a:where(
-    [target="_blank"]:not(:has(img, [data-slot="image-place"])):not(
+    [target="_blank"]:not(:has(img, .orz-image-place)):not(
       .orz-avatar,
       .orz-badge,
       .orz-board-card-link,

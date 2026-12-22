@@ -4,6 +4,7 @@ import { Frame } from "@orz/ui/components/frame";
 import { codeContent } from "@orz/ui-code";
 import {
   Content,
+  ContentLoading,
   type ContentProps,
   type ContentRenderer,
   ContentRenderers,
@@ -15,6 +16,8 @@ import {
 import {
   attachmentCard,
   audioContent,
+  ContentTextGate,
+  type FileSource,
   htmlContent,
   imageContent,
   pdfContent,
@@ -108,11 +111,38 @@ function flakyToy(): ContentRenderer {
   };
 }
 
+/** Takes everything; its component never arrives, however often it is asked for. */
+const absent: ContentRenderer = {
+  name: "absent",
+  accepts: () => true,
+  display: "block",
+  loadComponent: () =>
+    Promise.reject(
+      new Error("Failed to fetch dynamically imported module: log-view.js"),
+    ),
+};
+
 const BUILD_LOG: ContentSource = {
   kind: "file",
   name: "build.log",
   mime: "text/x-log",
   url: "#build.log",
+};
+
+const NOT_SENT: ContentSource = { kind: "file", name: "notes.bin" };
+const ANSWER: ContentSource = {
+  kind: "inline",
+  text: "const answer = 42;",
+  lang: "ts",
+};
+
+const MIB = 1024 * 1024;
+
+/** Text of no size: each gate below says what it knows of it. */
+const HELD: FileSource = {
+  kind: "file",
+  name: "server.log",
+  mime: "text/plain",
 };
 
 type Row = { label: string; source: ContentSource };
@@ -635,4 +665,33 @@ export const LoadComponentFailed: Story = {
   },
   tags: ["edge", "!autodocs"],
   parameters: code(LOAD_COMPONENT_FAILED),
+};
+
+/**
+ * What stands in a file's place, for the computed-style probe: the wait; a renderer that never
+ * arrives, in a document over text and over a link, and in the viewer over a link and over
+ * nothing; and text held back in either place, until it is asked for and for good.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  decorators: [withRenderers(absent)],
+  render: (args) => (
+    <div className="grid gap-6">
+      <ContentLoading />
+      <Content {...args} source={ANSWER} placement="document" />
+      <Content {...args} source={BUILD_LOG} placement="document" />
+      {[BUILD_LOG, NOT_SENT].map((source) => (
+        <div key={source.kind === "file" ? source.name : ""} className="h-56">
+          <Content {...args} source={source} placement="viewer" />
+        </div>
+      ))}
+      <ContentTextGate file={HELD} size={2 * MIB} placement="document" />
+      <ContentTextGate file={HELD} placement="document" />
+      <ContentTextGate file={HELD} size={11 * MIB} placement="document" />
+      <ContentTextGate file={HELD} size={2 * MIB} placement="viewer" />
+      <ContentTextGate file={HELD} placement="viewer" />
+      <ContentTextGate file={HELD} size={11 * MIB} placement="viewer" />
+      <ContentTextGate file={HELD} placement="viewer" refuse />
+    </div>
+  ),
 };

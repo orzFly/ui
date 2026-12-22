@@ -1,6 +1,8 @@
+import "#base/content-collapse.css";
+import "#look/content-collapse.css";
 import { frameBarClass } from "@orz/ui/components/frame";
 import { useLayoutRead } from "@orz/ui/lib/read-layout";
-import { cn } from "@orz/ui/lib/utils";
+import { clsx } from "clsx";
 import { ChevronDownIcon, ChevronUpIcon, Maximize2Icon } from "lucide-react";
 import {
   createContext,
@@ -12,16 +14,20 @@ import {
   useRef,
   useState,
 } from "react";
+import { partClass } from "../names.ts";
 import { useViewerImage } from "./viewer-image.ts";
 
 // The cut: 20 lines of pierre's 20px and its 8px above and below, or half the
 // screen where that is shorter. A body less than half as tall again is drawn
-// whole, since a bar to show a few lines more costs about what they do. The
-// classes are literal, for Tailwind to find; MEASURING is the threshold,
-// cutting a body while it is first measured.
+// whole, since a bar to show a few lines more costs about what they do. Its
+// look cuts at the same two heights (css/content-collapse.base.css).
 const CAP_PX = 416;
-const CUT = "max-h-[min(416px,50vh)]";
-const MEASURING = "max-h-[min(624px,75vh)]";
+
+const COLLAPSE = partClass("content-collapse");
+const BOX = partClass("content-collapse-box");
+const FADE = partClass("content-collapse-fade");
+// The block's foot, its frame's band as its header is.
+const BAR = clsx(frameBarClass("bottom"), partClass("content-collapse-bar"));
 
 function threshold(): number {
   return 1.5 * Math.min(CAP_PX, window.innerHeight / 2);
@@ -205,20 +211,20 @@ export function ContentCollapseBody({
     <>
       <div
         data-slot="content-collapse"
-        className={cn(cut && "relative", className)}
+        data-cut={cut ? "" : undefined}
+        className={clsx(COLLAPSE, className)}
       >
         <div
           ref={box}
           id={id}
+          data-slot="content-collapse-box"
           data-cut={cut ? "" : undefined}
-          className={cn(
-            "print:max-h-none print:overflow-visible",
-            cut
-              ? `${CUT} overflow-hidden`
-              : tallByMeasure === null &&
-                  collapse === "measure" &&
-                  `${MEASURING} overflow-hidden`,
-          )}
+          data-measuring={
+            !cut && tallByMeasure === null && collapse === "measure"
+              ? ""
+              : undefined
+          }
+          className={BOX}
           onScroll={
             cut && state.onOpen === undefined
               ? (event) => {
@@ -238,7 +244,8 @@ export function ContentCollapseBody({
         {cut && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-linear-to-b from-transparent to-background print:hidden"
+            data-slot="content-collapse-fade"
+            className={FADE}
           />
         )}
       </div>
@@ -263,13 +270,7 @@ export function ContentCollapseBody({
             }
             state.setExpanded(!expanded);
           }}
-          // The block's foot, its frame's band as its header is, and a key
-          // across the block: lighter under the pointer, sunk while held. Its
-          // glyph is the header's commands' size.
-          className={cn(
-            frameBarClass("bottom"),
-            "flex w-full cursor-pointer items-center gap-1.5 px-2 text-left outline-none hover:bg-key-hover hover:text-foreground active:bg-key-held active:shadow-pressed focus-visible:focus-ring-inset print:hidden [&_svg]:size-3 [&_svg]:shrink-0",
-          )}
+          className={BAR}
         >
           {opens ? (
             <>

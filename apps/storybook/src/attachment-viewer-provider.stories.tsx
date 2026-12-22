@@ -1,5 +1,6 @@
 import deployJson from "@orz/fixtures/config/deploy.json?raw";
 import {
+  BROKEN_PICTURE,
   bytesFile,
   file,
   group,
@@ -13,8 +14,15 @@ import { largeLog } from "@orz/fixtures/logs.ts";
 import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
 import { Button } from "@orz/ui/components/button";
+import { Toolbar } from "@orz/ui/components/toolbar";
 import { logContent } from "@orz/ui-ansi";
-import { ContentRenderers, isTextFile } from "@orz/ui-content";
+import {
+  ContentRenderers,
+  ContentTitleBarOutlet,
+  type ContentTitleBarSlot,
+  isTextFile,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 import {
   type AttachmentItem,
   AttachmentList,
@@ -23,6 +31,7 @@ import {
   AttachmentViewer as AttachmentViewerView,
   type CompareItem,
   type ComparePair,
+  type ImageLook,
   type InlineSource,
   TEXT_PREVIEW_HARD_MAX_BYTES,
   TEXT_PREVIEW_MAX_BYTES,
@@ -31,11 +40,13 @@ import {
   useStoredImageLook,
   useViewerCompare,
   useViewHref,
+  ZoomCanvas,
 } from "@orz/ui-content/attachment";
 import { type CompareSide, MediaCompare } from "@orz/ui-content/compare";
 import { hexContent } from "@orz/ui-hex/content";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useRef } from "react";
+import { type CSSProperties, type ReactNode, useRef } from "react";
+import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
@@ -724,4 +735,200 @@ export const FlushViews: StoryObj<typeof AttachmentViewerView> = {
   },
   decorators: [withRenderers(...FLUSH_RENDERERS)],
   parameters: { docs: { story: { inline: false } } },
+};
+
+const CHECKERED: ImageLook = { background: "checker", smoothing: "smooth" };
+const ON_BLACK: ImageLook = { background: "black", smoothing: "smooth" };
+const LOGO = file("logo.svg");
+const LOGO_IMG = <img src={LOGO.url} alt="Logo" draggable={false} />;
+
+/**
+ * A zoom canvas outside a viewer, each under a bar of its own, for the computed-style probe: a
+ * picture on the checkerboard and on black, a drawing on its own ground, a picture zoomed past the
+ * pane's height, so it pans, and one whose size is not known yet, which shows nothing.
+ */
+export const MatrixZoomCanvas: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render() {
+    const canvases: {
+      name: string;
+      toolbar: ContentTitleBarSlot;
+      look?: ImageLook;
+      picture?: ReactNode;
+      measured?: boolean;
+      pane?: string;
+    }[] = [
+      {
+        name: "On the checkerboard",
+        toolbar: useContentTitleBarSlot(),
+        look: CHECKERED,
+      },
+      { name: "On black", toolbar: useContentTitleBarSlot(), look: ON_BLACK },
+      {
+        name: "On its own ground",
+        toolbar: useContentTitleBarSlot(),
+        picture: (
+          <svg
+            viewBox="0 0 160 160"
+            width={160}
+            height={160}
+            role="img"
+            aria-label="A drawing"
+          >
+            <rect width={160} height={160} fill="#e8eef7" />
+            <text x={80} y={84} textAnchor="middle" fill="#1f3d6b">
+              A drawing
+            </text>
+          </svg>
+        ),
+      },
+      {
+        name: "Zoomed in",
+        toolbar: useContentTitleBarSlot(),
+        look: CHECKERED,
+        pane: "10rem",
+      },
+      {
+        name: "Not measured yet",
+        toolbar: useContentTitleBarSlot(),
+        look: CHECKERED,
+        measured: false,
+      },
+    ];
+    return (
+      <div className="flex flex-wrap items-start gap-4">
+        {canvases.map(
+          ({
+            name,
+            toolbar,
+            look,
+            picture = LOGO_IMG,
+            measured = true,
+            pane,
+          }) => (
+            <div
+              key={name}
+              className="w-48"
+              style={{ "--attachment-pane-height": pane } as CSSProperties}
+            >
+              <Toolbar aria-label={name}>
+                <ContentTitleBarOutlet slot={toolbar} />
+              </Toolbar>
+              <ZoomCanvas
+                size={measured ? { width: 160, height: 160 } : null}
+                toolbar={toolbar}
+                look={look}
+                onLookChange={fn()}
+              >
+                {picture}
+              </ZoomCanvas>
+            </div>
+          ),
+        )}
+      </div>
+    );
+  },
+  play: async ({ canvas }) => {
+    const bar = within(
+      await canvas.findByRole("toolbar", { name: "Zoomed in" }),
+    );
+    // Clicked with no hover first, so no tooltip opens over the bar.
+    const zoomIn = await bar.findByRole("button", { name: "Zoom in" });
+    await waitFor(() => expect(zoomIn).toBeEnabled());
+    fireEvent.click(zoomIn);
+    fireEvent.click(zoomIn);
+  },
+};
+
+/** The zoom menu open under its readout, with the choices a picture with no ground has. */
+export const MatrixZoomMenu: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: function Render() {
+    const toolbar = useContentTitleBarSlot();
+    return (
+      <>
+        <Toolbar aria-label="Picture" overflowLabel="More actions">
+          <ContentTitleBarOutlet slot={toolbar} />
+        </Toolbar>
+        <ZoomCanvas
+          size={{ width: 160, height: 160 }}
+          toolbar={toolbar}
+          look={CHECKERED}
+          onLookChange={fn()}
+        >
+          {LOGO_IMG}
+        </ZoomCanvas>
+      </>
+    );
+  },
+  play: async ({ canvas, canvasElement }) => {
+    const readout = await canvas.findByRole("button", {
+      name: "Zoom and display options",
+    });
+    await waitFor(() => expect(readout).toBeEnabled());
+    fireEvent.pointerDown(readout);
+    await within(canvasElement.ownerDocument.body).findByRole("menu");
+  },
+};
+
+/** The same choices as a submenu of the ⋯, on a bar too narrow for any of the three controls. */
+export const MatrixZoomOverflow: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  decorators: [withWidth("w-16")],
+  render: MatrixZoomMenu.render,
+  play: async ({ canvas, canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    fireEvent.pointerDown(
+      await canvas.findByRole("button", { name: "More actions" }),
+    );
+    const zoom = await body.findByRole("menuitem", { name: /^Zoom \d+%$/ });
+    zoom.focus();
+    fireEvent.keyDown(zoom, { key: "ArrowRight" });
+    await body.findByRole("menuitemradio", { name: "Checkerboard" });
+  },
+};
+
+/** The viewer filling the window with a picture on black: the canvas is as tall as its pane. */
+export const MatrixZoomViewer: StoryObj<typeof AttachmentViewerView> = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    state: { items: [LOGO], index: 0 },
+    onNavigate: fn(),
+    onClose: fn(),
+    imageLook: ON_BLACK,
+    onImageLookChange: fn(),
+  },
+  render: (args) => <AttachmentViewerView {...args} />,
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    fireEvent.click(await body.findByRole("button", { name: "Maximize" }));
+    const readout = await body.findByRole("button", {
+      name: "Zoom and display options",
+    });
+    await waitFor(() => expect(readout).toBeEnabled());
+  },
+};
+
+/** The viewer on a picture that does not load: the browser's broken picture, with no canvas. */
+export const MatrixZoomStill: StoryObj<typeof AttachmentViewerView> = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    state: { items: [BROKEN_PICTURE], index: 0 },
+    onNavigate: fn(),
+    onClose: fn(),
+  },
+  render: (args) => <AttachmentViewerView {...args} />,
+  play: async ({ canvasElement }) => {
+    await waitFor(() =>
+      expect(
+        canvasElement.ownerDocument.querySelector(
+          '[data-slot="zoom-canvas-still"]',
+        ),
+      ).not.toBeNull(),
+    );
+  },
 };

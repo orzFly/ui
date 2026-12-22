@@ -1,0 +1,50 @@
+/* A zoom canvas: the pointer says what a press would do, zoom in on a fitted picture
+   (`data-fitted`) or drag one that is not, closed while it drags (`data-dragging`). A picture
+   can be fitted and dragged at once, and says it zooms, so that rule comes last. On black
+   (`background`) the ground fills the canvas; a checkerboard lies under the picture alone, on an
+   element of its own.
+
+   What it puts in a title bar is attached to the toolbar's and the menu's parts. The readout, on
+   its Button, keeps the width of four figures under either pointer, in figures of one width, so
+   the bar does not move as it counts. Its menu, on the dropdown and in the ⋯ on the submenu, is
+   wider than its trigger; the dropdown, holding choices, is drawn as wide as a picker all the
+   same, by the menu's own least width. A row's key is not shown on touch, where there is none to
+   press. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.default {
+  .orz-zoom-canvas {
+    @apply cursor-grab;
+  }
+  .orz-zoom-canvas[data-dragging] {
+    @apply cursor-grabbing;
+  }
+  .orz-zoom-canvas[data-fitted] {
+    @apply cursor-zoom-in;
+  }
+  .orz-zoom-canvas--background-black {
+    @apply bg-black;
+  }
+
+  .orz-zoom-canvas-still {
+    @apply mx-auto rounded-item object-contain;
+  }
+
+  .orz-zoom-canvas-menu-value {
+    @apply text-muted-foreground tabular-nums;
+  }
+}
+
+@layer orz.context {
+  .orz-zoom-canvas-readout {
+    @apply min-w-12 tabular-nums;
+  }
+  .orz-zoom-canvas-menu {
+    @apply w-44;
+  }
+  .orz-zoom-canvas-menu-key {
+    @apply touch:hidden;
+  }
+}

@@ -554,10 +554,15 @@ describe("package READMEs", () => {
     const source = read(
       "packages/ui-content/src/attachment/content-collapse.tsx",
     );
-    const [px = "", vh = ""] = captured(
-      source,
-      /const CUT = "max-h-\[min\((\d+)px,(\d+)vh\)\]"/,
-    );
+    const base = read("packages/ui-content/src/css/content-collapse.base.css");
+    const heights = (state: string) =>
+      captured(
+        base,
+        new RegExp(
+          `\\.orz-content-collapse-box\\[${state}\\] \\{ max-height: min\\((\\d+)px, (\\d+)vh\\);`,
+        ),
+      );
+    const [px = "", vh = ""] = heights("data-cut");
     expect(captured(source, /const CAP_PX = (\d+);/)).toEqual([px]);
     // "or half the screen"
     expect(vh).toBe("50");
@@ -568,6 +573,10 @@ describe("package READMEs", () => {
         /return ([\d.]+) \* Math\.min\(CAP_PX, window\.innerHeight \/ 2\)/,
       ),
     ).toEqual(["1.5"]);
+    expect(heights("data-measuring").map(Number)).toEqual([
+      1.5 * Number(px),
+      1.5 * Number(vh),
+    ]);
     // pierre's lines: 20px, with 8px above and below them.
     const lines = (Number(px) - 2 * 8) / 20;
     for (const [path, pattern] of [
