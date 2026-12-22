@@ -274,6 +274,7 @@ function RowProbe({ onHeight }: { onHeight: (height: number) => void }) {
     <div
       ref={probe}
       aria-hidden
+      data-slot="json-view-probe"
       className="pointer-events-none invisible absolute h-row-dense w-0 touch:h-touch"
     />
   );
@@ -1457,6 +1458,7 @@ function JsonViewBody({
         >
           <span
             role="status"
+            data-slot="json-view-matches"
             className="px-1 font-mono text-muted-foreground text-ui-xs tabular-nums whitespace-nowrap"
           >
             {matches}
@@ -1556,6 +1558,7 @@ function JsonViewBody({
         >
           <div
             ref={rowsBox}
+            data-slot="json-view-rows"
             className={cn("relative w-full", SLOT_ROOM)}
             style={
               {

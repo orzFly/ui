@@ -83,7 +83,10 @@ export function useParsedMail(raw: MailRaw): Parsed {
 
 export function MailReading({ className }: { className?: string }) {
   return (
-    <p className={cn("text-muted-foreground text-ui", className)}>
+    <p
+      data-slot="mail-message-reading"
+      className={cn("text-muted-foreground text-ui", className)}
+    >
       Reading message…
     </p>
   );
@@ -100,9 +103,19 @@ export function MailError({
   children?: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-1 text-ui", className)}>
-      <p className="font-medium">Couldn't read this message.</p>
-      <p className="text-muted-foreground">{error.message}</p>
+    <div
+      data-slot="mail-message-error"
+      className={cn("flex flex-col gap-1 text-ui", className)}
+    >
+      <p data-slot="mail-message-error-title" className="font-medium">
+        Couldn't read this message.
+      </p>
+      <p
+        data-slot="mail-message-error-detail"
+        className="text-muted-foreground"
+      >
+        {error.message}
+      </p>
       {children}
     </div>
   );

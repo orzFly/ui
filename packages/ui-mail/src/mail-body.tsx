@@ -49,15 +49,22 @@ function Lines({ text }: { text: string }) {
 export function PlainBody({ text, flowed }: { text: string; flowed: boolean }) {
   if (flowed) {
     return (
-      <div className="whitespace-pre-wrap break-words font-mono text-ui-sm">
+      <div
+        data-slot="mail-message-flowed"
+        className="whitespace-pre-wrap break-words font-mono text-ui-sm"
+      >
         <Lines text={text} />
       </div>
     );
   }
   return (
-    <div className="rounded-frame ring-1 ring-border">
+    <div
+      data-slot="mail-message-plain"
+      className="rounded-frame ring-1 ring-border"
+    >
       <section
         aria-label="Message text"
+        data-slot="mail-message-plain-text"
         // biome-ignore lint/a11y/noNoninteractiveTabindex: a region that scrolls sideways takes focus so the keyboard can scroll it
         tabIndex={0}
         className="overflow-x-auto whitespace-pre p-3 font-mono text-ui-sm outline-none focus-visible:focus-ring-inset"
@@ -119,15 +126,22 @@ export function HtmlBody({
   }, [loaded]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div data-slot="mail-message-html" className="flex flex-col gap-2">
       {remote && (
-        <p className="flex items-center gap-1.5 text-muted-foreground text-ui-sm">
-          <ImageOffIcon className="size-3.5 shrink-0" />
+        <p
+          data-slot="mail-message-remote-note"
+          className="flex items-center gap-1.5 text-muted-foreground text-ui-sm"
+        >
+          <ImageOffIcon
+            data-slot="mail-message-remote-icon"
+            className="size-3.5 shrink-0"
+          />
           Remote images and styles in this message aren't loaded.
         </p>
       )}
       <div
         ref={wellRef}
+        data-slot="mail-message-html-well"
         className="overflow-hidden rounded-frame bg-white ring-1 ring-border"
       >
         {/* No allow-scripts, so the message runs nothing, and with that
@@ -137,6 +151,7 @@ export function HtmlBody({
             them from a site of its own. */}
         <iframe
           ref={frameRef}
+          data-slot="mail-message-html-frame"
           title="Message"
           sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           srcDoc={srcdoc}

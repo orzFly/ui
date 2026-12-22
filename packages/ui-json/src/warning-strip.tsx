@@ -29,7 +29,9 @@ export function WarningStrip({
         className,
       )}
     >
-      <span className="flex-1 self-center">{children}</span>
+      <span data-slot="json-view-warning-text" className="flex-1 self-center">
+        {children}
+      </span>
       {action}
       {onDismiss && (
         <ToolbarButton

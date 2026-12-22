@@ -48,8 +48,16 @@ function Field({
 }) {
   return (
     <>
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className={mono ? "break-all font-mono" : "break-words"}>
+      <dt
+        data-slot="mail-message-details-term"
+        className="text-muted-foreground"
+      >
+        {label}
+      </dt>
+      <dd
+        data-slot="mail-message-details-value"
+        className={mono ? "break-all font-mono" : "break-words"}
+      >
         {children}
       </dd>
     </>
@@ -72,27 +80,50 @@ export function MailHeader({ mail }: { mail: MailData }) {
   const detailsId = useId();
   const summary = recipientSummary(mail);
   return (
-    <header className="flex flex-col gap-2">
-      <h2 className="text-balance font-semibold text-heading-3">
+    <header data-slot="mail-message-header" className="flex flex-col gap-2">
+      <h2
+        data-slot="mail-message-subject"
+        className="text-balance font-semibold text-heading-3"
+      >
         {mail.subject || (
-          <span className="text-muted-foreground">(no subject)</span>
+          <span
+            data-slot="mail-message-no-subject"
+            className="text-muted-foreground"
+          >
+            (no subject)
+          </span>
         )}
       </h2>
-      <div className="flex items-start gap-2.5">
+      <div data-slot="mail-message-byline" className="flex items-start gap-2.5">
         {mail.from !== undefined && (
           <Avatar aria-hidden>
             <AvatarFallback>{initial(mail.from)}</AvatarFallback>
           </Avatar>
         )}
-        <div className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-baseline gap-x-2 text-ui">
+        <div
+          data-slot="mail-message-byline-text"
+          className="flex min-w-0 flex-1 flex-col"
+        >
+          <div
+            data-slot="mail-message-sender-line"
+            className="flex flex-wrap items-baseline gap-x-2 text-ui"
+          >
             {mail.from !== undefined && (
-              <span className="min-w-0 truncate">
-                <span className="font-medium">
+              <span
+                data-slot="mail-message-sender"
+                className="min-w-0 truncate"
+              >
+                <span
+                  data-slot="mail-message-sender-name"
+                  className="font-medium"
+                >
                   {mail.from.name || mail.from.address}
                 </span>
                 {mail.from.name && (
-                  <span className="text-muted-foreground text-ui-sm">
+                  <span
+                    data-slot="mail-message-sender-address"
+                    className="text-muted-foreground text-ui-sm"
+                  >
                     {" "}
                     &lt;{mail.from.address}&gt;
                   </span>
@@ -102,7 +133,10 @@ export function MailHeader({ mail }: { mail: MailData }) {
             {/* Under the name on a narrow screen, where both on one line
                 would cut the address. */}
             {(mail.date ?? mail.dateHeader) !== undefined && (
-              <span className="shrink-0 basis-full text-muted-foreground text-ui-sm tabular-nums sm:ml-auto sm:basis-auto">
+              <span
+                data-slot="mail-message-date"
+                className="shrink-0 basis-full text-muted-foreground text-ui-sm tabular-nums sm:ml-auto sm:basis-auto"
+              >
                 {mail.date !== undefined ? (
                   <time dateTime={mail.date} title={mail.dateHeader}>
                     {DATE_FORMAT.format(new Date(mail.date))}
@@ -113,9 +147,17 @@ export function MailHeader({ mail }: { mail: MailData }) {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-2 text-muted-foreground text-ui-sm">
+          <div
+            data-slot="mail-message-recipients-line"
+            className="flex items-center gap-2 text-muted-foreground text-ui-sm"
+          >
             {summary !== null && (
-              <span className="min-w-0 truncate">{summary}</span>
+              <span
+                data-slot="mail-message-recipients"
+                className="min-w-0 truncate"
+              >
+                {summary}
+              </span>
             )}
             <Button
               variant="ghost"
@@ -134,6 +176,7 @@ export function MailHeader({ mail }: { mail: MailData }) {
       {open && (
         <dl
           id={detailsId}
+          data-slot="mail-message-details"
           className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-0.5 rounded-frame bg-muted/40 p-3 text-ui-sm ring-1 ring-border"
         >
           {mail.from !== undefined && (

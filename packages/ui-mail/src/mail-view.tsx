@@ -79,7 +79,12 @@ export function MailView({
     body = <PlainBody text={mail.text ?? ""} flowed={mail.flowed} />;
   } else {
     body = (
-      <p className="text-muted-foreground text-ui">This message has no text.</p>
+      <p
+        data-slot="mail-message-no-text"
+        className="text-muted-foreground text-ui"
+      >
+        This message has no text.
+      </p>
     );
   }
 
@@ -87,11 +92,19 @@ export function MailView({
     // Its own viewer: an attachment opens over the message, and closing it
     // comes back here, even when the message is itself open in a viewer.
     <AttachmentViewerProvider>
-      <article className={cn("flex min-w-0 flex-col gap-4", className)}>
+      <article
+        data-slot="mail-message"
+        className={cn("flex min-w-0 flex-col gap-4", className)}
+      >
         <MailHeader mail={mail} />
         {formatSwitch &&
           (controlsTarget === undefined ? (
-            <div className="-mb-2 flex justify-end">{formatSwitch}</div>
+            <div
+              data-slot="mail-message-format"
+              className="-mb-2 flex justify-end"
+            >
+              {formatSwitch}
+            </div>
           ) : (
             <ContentTitleBarControls slot={controlsTarget}>
               {formatSwitch}

@@ -138,6 +138,7 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
         className="min-h-0 flex-1 overflow-auto py-1 font-mono text-data text-foreground [contain:content] select-text"
       >
         <div
+          data-slot="json-view-inspect-lines"
           className="relative w-full"
           style={{ height: virtualizer.getTotalSize(), width }}
         >
@@ -145,6 +146,7 @@ function TextSegments({ text, wrap }: { text: string; wrap: boolean }) {
             <div
               key={item.key}
               ref={wrap ? virtualizer.measureElement : undefined}
+              data-slot="json-view-inspect-line"
               data-index={item.index}
               className={cn(
                 "absolute top-0 left-0 min-h-lh px-3 leading-[1.5]",
@@ -243,7 +245,10 @@ function InspectContent({
       data-slot="json-inspect"
       className="h-[min(82dvh,55rem)] sm:max-w-5xl"
     >
-      <div className="flex min-w-0 flex-col gap-1.5 pr-8">
+      <div
+        data-slot="json-view-inspect-head"
+        className="flex min-w-0 flex-col gap-1.5 pr-8"
+      >
         <DialogTitle className="flex-wrap">
           {labels.inspectTitle}
           <Badge
@@ -253,7 +258,10 @@ function InspectContent({
             {kind}
           </Badge>
           {(isText || container) && (
-            <span className="font-normal font-mono text-muted-foreground text-ui-xs tabular-nums">
+            <span
+              data-slot="json-view-inspect-size"
+              className="font-normal font-mono text-muted-foreground text-ui-xs tabular-nums"
+            >
               {isText ? labels.chars(formatChars(size)) : labels.items(size)}
             </span>
           )}
@@ -265,7 +273,10 @@ function InspectContent({
           {path}
         </DialogDescription>
       </div>
-      <div className="-my-2 flex flex-wrap items-center gap-1">
+      <div
+        data-slot="json-view-inspect-tools"
+        className="-my-2 flex flex-wrap items-center gap-1"
+      >
         <CopyButton
           text={() => (isText ? text : rawTextOf(value))}
           size="sm"
@@ -322,20 +333,32 @@ function InspectContent({
           </Button>
         )}
         {parseFailed && (
-          <span role="status" className="px-1 text-destructive text-ui-sm">
+          <span
+            role="status"
+            data-slot="json-view-inspect-error"
+            className="px-1 text-destructive text-ui-sm"
+          >
             {labels.notJson}
           </span>
         )}
       </div>
       {showTree ? (
-        <div className="flex min-h-0 flex-1 flex-col">
+        <div
+          data-slot="json-view-inspect-tree"
+          className="flex min-h-0 flex-1 flex-col"
+        >
           {renderTree(container ? value : parsed?.value)}
         </div>
       ) : isText ? (
         <TextSegments text={text} wrap={wrap} />
       ) : (
         <ContentFrame className="min-h-0 flex-1 overflow-auto p-3 font-mono text-data select-text">
-          <span className={VALUE_CLASS[kind]}>{String(value)}</span>
+          <span
+            data-slot="json-view-inspect-value"
+            className={VALUE_CLASS[kind]}
+          >
+            {String(value)}
+          </span>
         </ContentFrame>
       )}
     </DialogContent>

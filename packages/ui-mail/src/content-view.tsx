@@ -143,7 +143,10 @@ function ParsedMail({
     // Alone in the pane, so centred in it. With nothing to download the
     // fallback is only the name, which the viewer's title already shows.
     return (
-      <div className="grid h-full content-center justify-items-center gap-3 p-4">
+      <div
+        data-slot="mail-message-unavailable"
+        className="grid h-full content-center justify-items-center gap-3 p-4"
+      >
         <MailUnavailable parsed={parsed} />
         {downloadUrlOf(source) !== undefined && (
           <ContentFallback source={source} placement={placement} />
@@ -216,6 +219,7 @@ function MailBody({
   // Inline, as the pane's height is the viewer's variable.
   return (
     <div
+      data-slot="mail-message-pane"
       className={cn("overflow-y-auto", className)}
       style={{ height: "var(--attachment-pane-height)" }}
     >

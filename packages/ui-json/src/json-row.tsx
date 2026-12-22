@@ -332,6 +332,7 @@ const MenuButton = memo(function MenuButton({
           {/* Over the button's border box: an absolute box starts inside the border. */}
           <span
             aria-hidden
+            data-slot="json-view-menu-anchor"
             className="pointer-events-none absolute -inset-px"
           />
         </DropdownMenuTrigger>

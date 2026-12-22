@@ -254,6 +254,7 @@ function TreeView({
     // The text still shows, as code, below the reason it is not a tree.
     return (
       <div
+        data-slot="json-view-as-text"
         data-content-flush={flush}
         className={cn(shared && SHARED_PANE, className)}
       >
