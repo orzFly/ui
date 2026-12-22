@@ -60,6 +60,12 @@
     @apply -mx-2.5 bg-muted px-2.5 touch:items-center;
     color: var(--hex-label);
   }
+  /* A cell's outline stands a pixel outside it, and rows left out while they are out of sight are
+     cut at the spacer's edge while they are in it: the pixel is the spacer's, taken back from the
+     scroller's padding. */
+  .orz-hex-spacer {
+    @apply -mx-px px-px;
+  }
   .orz-hex-layer {
     /* Cuts the outlines above the first row and below the last, so that the view's last row ends
        the same with or without space under it. */
@@ -150,7 +156,7 @@
   }
 
   .orz-hex-control {
-    @apply py-[0.15em] text-[0.55em] leading-none font-medium;
+    @apply py-[0.15em] font-medium;
   }
   .orz-hex-control b {
     @apply block px-[0.15em] text-left;
