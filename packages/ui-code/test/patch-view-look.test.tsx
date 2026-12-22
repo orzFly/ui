@@ -5,7 +5,11 @@ import {
 } from "@orz/ui/components/dropdown-menu";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { type PartQuery, partCascaded } from "../../ui/test/part-css.ts";
+import {
+  compiledFile,
+  type PartQuery,
+  partCascaded,
+} from "../../ui/test/part-css.ts";
 import { partClass } from "../src/names.ts";
 import { PatchCounts } from "../src/patch-counts.tsx";
 import { outlinePatch } from "../src/patch-outline.ts";
@@ -219,5 +223,41 @@ describe("a patch's counts", () => {
     });
     const row = one("dropdown-menu-item");
     expect(partCascaded(row, "justify-content")).toBe("space-between");
+  });
+});
+
+/** What the compiled base file says of a part, which stays with the look turned off. */
+function base(file: string, selector: string): string {
+  const css = compiledFile(file);
+  const at = css.indexOf(`${selector} {`);
+  if (at < 0) throw new Error(`${file}: no ${selector}`);
+  return css.slice(at, css.indexOf("}", at));
+}
+
+describe("with the look off", () => {
+  it("a row above a diff keeps to the one line pierre reserves, opaque over what scrolls under it", () => {
+    const row = base("patch-view.base.css", ".orz-patch-view-header");
+    expect(row).toContain("display: flex");
+    expect(row).toContain("height: var(--patch-header-height, 36px)");
+    expect(row).toContain("background-color: var(--background)");
+    expect(
+      base(
+        "patch-view.base.css",
+        ".orz-patch-view-subject, .orz-patch-view-file-name",
+      ),
+    ).toContain("white-space: nowrap");
+  });
+
+  it("what stands in wraps in the face pierre draws in, so it is as tall", () => {
+    const face = "font-family: var(--font-mono, monospace)";
+    expect(
+      base("patch-view.base.css", ".orz-patch-view-stand-in-list"),
+    ).toContain(face);
+    expect(base("code-block.base.css", ".orz-code-block-plain")).toContain(
+      face,
+    );
+    expect(base("code-block.base.css", "diffs-container")).toContain(
+      `--diffs-${face}`,
+    );
   });
 });

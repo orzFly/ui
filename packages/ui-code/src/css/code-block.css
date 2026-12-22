@@ -1,17 +1,15 @@
-/* A code view's look. The code and what stands in for it take the page's ground, ink and monospace,
-   so the plain text a reader starts on is what the colours land in.
+/* A code view's look. The code and what stands in for it take the page's ground and ink, so the plain
+   text a reader starts on is what the colours land in. Their faces are in the base file.
 
    pierre draws in a shadow root, whose palette it resolves with light-dark(); a declaration from
    the outer tree wins over the `:host` rules inside, in a layer or not. The pairs of ground and ink
    override what the syntax theme wrote there, and every other colour of pierre's chrome (the number
    gutter, context rows, the bars between hunks, the tints of a change) is mixed off them, so these
    four bring the whole surface in line, with a palette that has no syntax theme to match too
-   (T-144). The faces are the page's and not pierre's own stacks: code reads in the monospace of the
-   terminal and the inline code beside it, and a bar's "N unmodified lines" in the UI face. Line
-   numbers are in the quiet ink every palette holds to 4.5:1, as the code editor draws them, where
-   pierre's own mix of the foreground falls short in a dozen palettes; an added or deleted line's
-   number keeps the colour pierre gives it. The element itself is the selector, as an app's own
-   pierre surface stands in no part of ours.
+   (T-144). Line numbers are in the quiet ink every palette holds to 4.5:1, as the code editor draws
+   them, where pierre's own mix of the foreground falls short in a dozen palettes; an added or
+   deleted line's number keeps the colour pierre gives it. The element itself is the selector, as an
+   app's own pierre surface stands in no part of ours.
 
    Copy is a quiet command, in a column of its own so it never covers a line; a Button at rest is in
    the foreground, so the ink it takes under the pointer is written again. */
@@ -25,8 +23,6 @@
     --diffs-dark-bg: var(--background);
     --diffs-light: var(--foreground);
     --diffs-dark: var(--foreground);
-    --diffs-font-family: var(--font-mono);
-    --diffs-header-font-family: var(--font-ui);
     --diffs-fg-number-override: var(--muted-foreground);
   }
 
@@ -35,7 +31,7 @@
   }
 
   .orz-code-block-plain {
-    @apply bg-background font-mono text-foreground;
+    @apply bg-background text-foreground;
   }
   .orz-code-block-plain-numbers {
     @apply text-muted-foreground;
