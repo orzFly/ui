@@ -166,14 +166,14 @@ describe("CodeBlock highlighting failures", () => {
     expect(view.parentElement?.style.visibility).toBe("");
   });
 
-  it("does not leave an empty fence waiting for a line", async () => {
-    mock.mode = "pending";
+  it("does not leave an empty fence waiting for a line", () => {
     const { container } = render(
       <CodeBlock filename="snippet.txt" contents="" />,
     );
-    const view = await screen.findByTestId("code-view");
-    expect(container.querySelector("pre code")).toBeNull();
-    expect(view.parentElement?.style.visibility).toBe("");
+    // One empty line, drawn for good: pierre has none to say it has drawn.
+    const line = container.querySelector<HTMLElement>("pre code > span");
+    expect(line?.style.minHeight).toBe("1lh");
+    expect(container.querySelector("[style*='hidden']")).toBeNull();
   });
 
   it("keeps a fence diff readable until pierre renders its first line", async () => {

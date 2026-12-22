@@ -63,9 +63,12 @@ const declarations = (style: CSSProperties) =>
 
 /**
  * The same, for pierre's shadow root, where its lines already have their
- * block, position and padding.
+ * block, position and padding. pierre also keeps a scroll bar's gutter, which
+ * in Firefox, where bars take room, narrows the lines by a bar down their side
+ * that never comes: a line then wrapped a few characters before its plain text.
  */
 export const WRAP_INDENT_CSS = `
+[data-overflow=wrap] [data-code] { scrollbar-gutter: auto; }
 [data-overflow=wrap] [data-line] { text-indent: ${WRAP_LINE_STYLE.textIndent}; }
 [data-overflow=wrap] [data-line]::after { content: ""; ${declarations(WRAP_MARKER_STYLE)} }
 @media (forced-colors: active) {

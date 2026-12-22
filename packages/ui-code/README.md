@@ -61,6 +61,18 @@ arrived. The plain text is laid out as pierre lays out the block (its font, line
 background and line numbers), so nothing moves when the highlighting arrives. A server draws the
 same text, since pierre is never fetched there, so a prerendered block needs no stand-in of its own.
 
+A `CodeBlock` keeps that plain text until it is about to scroll into view, and only then mounts
+pierre: mounting has the browser lay the whole page out again, a few times a block, so a document
+of a couple of hundred blocks stopped the tab for seconds as it opened. The text of every block is
+on the page all along, as tall as the drawn one, so a page scrolls, jumps to an anchor and comes
+back to its place without moving, and the reader selects, finds and prints code they have not been
+to; it prints without its colours. Text the reader has selected, or that the browser's find bar has
+jumped to, stays plain until they let it go. `eager` draws a block as it mounts, for a page that is
+captured or printed whole in its colours; a page of hundreds pays for it as it opens. Without an
+`IntersectionObserver` every block is drawn as it mounts. A test environment may have one that never
+reports (happy-dom's), which leaves every block plain: delete it in the setup file, or read the
+plain text.
+
 ### `@orz/ui-code`
 
 `CodeBlock` takes a filename and infers the language from its extension. `fenceFilename` turns a
@@ -76,7 +88,9 @@ import { CodeBlock, CodeDiffBlock, fenceFilename } from "@orz/ui-code";
 ```
 
 `CodeBlock` takes `plain` to skip highlighting, and a `className` that caps a long file's height:
-the code view virtualizes against its own box.
+the code view virtualizes against its own box. Cap it with Tailwind's `max-h-*` or `h-*`: seeing
+one, the plain text before the view draws the file's start alone, and any other class leaves it
+the whole file.
 
 ### Highlighting off the main thread
 

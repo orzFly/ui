@@ -310,7 +310,7 @@ describe("PatchView", () => {
     fireEvent.click(source);
     expect(source.getAttribute("aria-pressed")).toBe("true");
     expect(diffs()).toEqual([]);
-    expect(rawText()).toBe(drawn(TWO_FILES));
+    await waitFor(() => expect(rawText()).toBe(drawn(TWO_FILES)));
     // A view's own command goes with its view.
     expect(screen.queryByRole("button", { name: /2 files/ })).toBeNull();
     fireEvent.click(source);
@@ -372,7 +372,7 @@ describe("PatchView", () => {
     render(<PatchView filename="x.patch" text={SHORT_HUNK} invalidNote />);
     await screen.findByText("Not a valid patch — showing the text.");
     expect(diffs()).toEqual([]);
-    expect(rawText()).toBe(drawn(SHORT_HUNK));
+    await waitFor(() => expect(rawText()).toBe(drawn(SHORT_HUNK)));
   });
 
   it("draws text that is not a patch in the box the diffs would take", async () => {
@@ -922,7 +922,7 @@ describe("patchContent", () => {
   it("says so when a patch file is not one, above its numbered text", async () => {
     draw(patchFile("x.patch", "just notes\n"));
     await screen.findByText("Not a valid patch — showing the text.");
-    expect(rawText()).toBe("just notes");
+    await waitFor(() => expect(rawText()).toBe("just notes"));
   });
 });
 

@@ -167,6 +167,22 @@ export const CodeWorkerProvider: Story = {
   parameters: { docs: { source: { code: WORKER_SNIPPET, language: "tsx" } } },
 };
 
+/**
+ * Each block is its plain text until it nears the window, so a page of them opens at once;
+ * `eager` draws them all.
+ */
+export const ManyBlocks: Story = {
+  tags: ["edge", "!autodocs"],
+  render: (args) => (
+    <div className="grid gap-4">
+      {Array.from({ length: 200 }, (_, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: a fixed list
+        <CodeBlock key={i} {...args} contents={`// ${i + 1}\n${SNIPPET}`} />
+      ))}
+    </div>
+  ),
+};
+
 export const Empty: Story = {
   tags: ["edge", "!autodocs"],
   args: { filename: "empty.txt", contents: "" },
