@@ -58,6 +58,33 @@ const withFixtureTime: Decorator = (Story, { parameters }) => (
 
 const percent = (value: number) => `${value}%`;
 
+/** Each of a stack's segments, 0, below 0, and each of those still counting. */
+const MATRIX_STACKS: Row[] = [
+  [4, 3, 2],
+  [0, 3, null],
+  [3, -2, null],
+  [-1, -2, null],
+  [-2, null, null],
+  [3, 0, null],
+  [4, 3, 2],
+].map(([todo = null, review = null, ready = null], i) => ({
+  start: signInDays[i]?.start ?? "",
+  end: signInDays[i]?.end,
+  partial: i > 3,
+  todo,
+  review,
+  ready,
+}));
+
+/** A value not known in the middle, and today still counting. */
+const MATRIX_DAYS: Row[] = [3, null, 2, 5, 4].map((user, i) => ({
+  start: signInDays[i]?.start ?? "",
+  end: signInDays[i]?.end,
+  partial: i === 4,
+  user,
+  system: 1,
+}));
+
 const meta = {
   title: "ui-chart/TimeChart",
   component: TimeChart,
@@ -350,4 +377,56 @@ export const SixSeries: Story = {
     ],
     stack: true,
   },
+};
+
+/**
+ * Every part once, for a computed-style probe: each segment of a stack, read, each mark with a
+ * value not known and one still counting, rows and none while loading, and no rows at all.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { data: MATRIX_DAYS, stack: true, legend: true, active: 4 },
+  render: (args) => (
+    <div className="grid grid-cols-2 gap-4">
+      <TimeChart
+        {...args}
+        aria-label="Stacked bars"
+        data={MATRIX_STACKS}
+        active={6}
+        series={[
+          { key: "todo", label: "To do" },
+          { key: "review", label: "Review" },
+          { key: "ready", label: "Ready" },
+        ]}
+      />
+      <TimeChart
+        {...args}
+        aria-label="Lines"
+        series={[{ key: "user", label: "User", mark: "line" }]}
+      />
+      <TimeChart
+        {...args}
+        aria-label="Stacked areas"
+        series={[
+          { key: "user", label: "User", mark: "area" },
+          { key: "system", label: "System", mark: "area" },
+        ]}
+      />
+      <TimeChart
+        {...args}
+        aria-label="An area"
+        stack={false}
+        series={[{ key: "user", label: "User", mark: "area" }]}
+      />
+      <TimeChart
+        {...args}
+        aria-label="Loading, with rows"
+        active={null}
+        loading
+        series={[{ key: "system", label: "System" }]}
+      />
+      <TimeChart {...args} aria-label="Loading, no rows" data={[]} loading />
+      <TimeChart {...args} aria-label="Empty" data={[]} />
+    </div>
+  ),
 };

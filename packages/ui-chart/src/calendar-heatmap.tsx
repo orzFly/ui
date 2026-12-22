@@ -270,6 +270,7 @@ export function CalendarHeatmap({
             may be wider than what shows, and its weekdays' column would cover a ring inside. */}
         <div
           ref={scrollerRef}
+          data-slot="calendar-heatmap-scroller"
           role="img"
           tabIndex={drawn ? 0 : undefined}
           aria-label={ariaLabel}
@@ -308,6 +309,7 @@ export function CalendarHeatmap({
         >
           {!drawn ? (
             <div
+              data-slot="calendar-heatmap-year"
               className="relative mr-auto shrink-0"
               style={{
                 width: `clamp(${width(CELL_MIN_REM)}, 100%, ${width(CELL_MAX_REM)})`,
@@ -320,7 +322,10 @@ export function CalendarHeatmap({
                 </DelayedSkeleton>
               ) : (
                 empty !== undefined && (
-                  <div className="absolute inset-0 grid place-items-center text-center text-muted-foreground">
+                  <div
+                    data-slot="chart-empty"
+                    className="absolute inset-0 grid place-items-center text-center text-muted-foreground"
+                  >
                     {empty}
                   </div>
                 )
@@ -329,6 +334,7 @@ export function CalendarHeatmap({
           ) : (
             <div
               ref={gridRef}
+              data-slot="calendar-heatmap-grid"
               className="mr-auto grid shrink-0 gap-0.5 select-none"
               style={{
                 gridTemplateColumns: `${LABELS_REM}rem repeat(${weeks}, minmax(0, 1fr))`,
@@ -370,6 +376,7 @@ export function CalendarHeatmap({
                     // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
                     key={row}
                     aria-hidden
+                    data-slot="calendar-heatmap-weekday"
                     data-weekdays={row === 0 ? "" : undefined}
                     className="sticky left-0 z-1 flex items-center bg-(--chart-surface) pr-3.5 leading-none text-muted-foreground"
                     style={{ gridColumn: 1, gridRow: row + 1 }}
@@ -382,6 +389,7 @@ export function CalendarHeatmap({
                 <span
                   key={month.date}
                   aria-hidden
+                  data-slot="calendar-heatmap-month"
                   data-month=""
                   className="whitespace-nowrap text-muted-foreground"
                   style={{
@@ -424,9 +432,14 @@ export function CalendarHeatmap({
         className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground"
       >
         {legend.map((range) => (
-          <li key={range.level} className="flex items-center gap-1">
+          <li
+            key={range.level}
+            data-slot="calendar-heatmap-legend-item"
+            className="flex items-center gap-1"
+          >
             <span
               aria-hidden
+              data-slot="calendar-heatmap-legend-mark"
               className={cn(
                 "size-2.5 rounded-[min(var(--radius-chip),2px)] forced-color-adjust-none",
                 range.level === 0
@@ -451,8 +464,16 @@ export function CalendarHeatmap({
             visibility: placed ? undefined : "hidden",
           }}
         >
-          <span className="text-muted-foreground">{when(data[index])}</span>{" "}
-          <span className="font-semibold tabular-nums">
+          <span
+            data-slot="chart-readout-when"
+            className="text-muted-foreground"
+          >
+            {when(data[index])}
+          </span>{" "}
+          <span
+            data-slot="chart-readout-value"
+            className="font-semibold tabular-nums"
+          >
             {text(data[index])}
           </span>
         </ReadoutBox>

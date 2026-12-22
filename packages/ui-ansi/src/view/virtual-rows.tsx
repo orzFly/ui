@@ -221,6 +221,7 @@ export function VirtualRows<L>({
   }
   return (
     <div
+      data-slot="ansi-view-rows"
       className="relative min-w-full"
       style={{
         ...style,
@@ -231,6 +232,7 @@ export function VirtualRows<L>({
       }}
     >
       <div
+        data-slot="ansi-view-window"
         className="absolute top-0 left-0 w-full"
         style={{ transform: `translateY(${offset}px)` }}
       >

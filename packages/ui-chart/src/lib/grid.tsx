@@ -25,9 +25,10 @@ export function TimeAxis({
   if (!plot) return null;
   const kept = pickTicks(ticks, plot.width, (tick) => measure(text(tick)));
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       {kept.map((tick) => (
         <text
+          data-slot="chart-tick"
           key={tick.value}
           x={plot.x + tick.at * plot.width}
           y={plot.y + plot.height + 3}
@@ -65,9 +66,10 @@ export function GridLines({
   // On the pixel's middle, so a 1px line is one pixel and not two half-lit ones.
   const at = (tick: number) => Math.round(y(tick) ?? 0) - 0.5;
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       {ticks.map((tick) => (
         <line
+          data-slot="chart-grid-line"
           key={tick}
           x1={plot.x}
           x2={plot.x + plot.width}
@@ -82,6 +84,7 @@ export function GridLines({
       ))}
       {ticks.map((tick) => (
         <text
+          data-slot="chart-tick"
           key={tick}
           x={plot.x - LABEL_GAP}
           y={at(tick)}

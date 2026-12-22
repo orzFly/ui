@@ -93,7 +93,10 @@ export function LevelChips({
   const onClick = (key: LevelKey) => (event: MouseEvent) =>
     onChange(toggleLevel(hidden, key, event.shiftKey, present));
   return (
-    <div className={cn("flex flex-wrap gap-1", className)}>
+    <div
+      data-slot="ansi-view-chips"
+      className={cn("flex flex-wrap gap-1", className)}
+    >
       {present.map((key) => (
         <Button
           key={key}
@@ -110,10 +113,14 @@ export function LevelChips({
         >
           <span
             aria-hidden
+            data-slot="ansi-view-chip-dot"
             className="size-2 rounded-full bg-[var(--log-level,var(--color-muted-foreground))]"
           />
           {key === "other" ? "Other" : key.toUpperCase()}{" "}
-          <span className="text-muted-foreground">
+          <span
+            data-slot="ansi-view-chip-count"
+            className="text-muted-foreground"
+          >
             {formatCount(counts[key])}
           </span>
         </Button>
@@ -237,12 +244,17 @@ export function SearchBox({
     >
       <SearchIcon
         aria-hidden
+        data-slot="ansi-view-search-glass"
         className="size-3 shrink-0 text-muted-foreground"
       />
       {/* The clear button lies over the field's end, so it takes none of
           the room the query is read in. */}
-      <div className="relative flex min-w-0 flex-auto items-center">
+      <div
+        data-slot="ansi-view-search-field"
+        className="relative flex min-w-0 flex-auto items-center"
+      >
         <input
+          data-slot="ansi-view-search-input"
           ref={field}
           type="search"
           aria-label="Search log"
@@ -283,6 +295,7 @@ export function SearchBox({
         )}
       </div>
       <span
+        data-slot="ansi-view-search-count"
         aria-live="polite"
         className={cn(
           "shrink-0 text-right text-muted-foreground tabular-nums",

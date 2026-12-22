@@ -15,6 +15,7 @@ export function Hatch({ id, color }: { id: string; color: string }) {
       style={{ "--series": color } as React.CSSProperties}
     >
       <rect
+        data-slot="chart-hatch"
         width={1.5}
         height={4}
         className="fill-(--series) opacity-45 forced-color-adjust-none"

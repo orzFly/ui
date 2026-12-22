@@ -138,6 +138,7 @@ export function BarShape({
     // The outline inside the bar's box, as wide as a bar beside it.
     return (
       <rect
+        data-slot="chart-bar"
         x={left + 0.75}
         y={box.y + 0.75}
         width={Math.max(0, w - 1.5)}
@@ -150,6 +151,7 @@ export function BarShape({
   }
   return (
     <rect
+      data-slot="chart-bar"
       x={left}
       y={box.y}
       width={w}

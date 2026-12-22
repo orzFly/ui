@@ -54,7 +54,7 @@ export function DataTable({
 /** What is being read, said politely as it changes; the chart's description. */
 export function LiveRegion({ id, text }: { id: string; text: string }) {
   return (
-    <div id={id} aria-live="polite" className="sr-only">
+    <div id={id} data-slot="chart-live" aria-live="polite" className="sr-only">
       {text}
     </div>
   );

@@ -228,6 +228,7 @@ function LentFile({
     <>
       {controls}
       <div
+        data-slot="ansi-view-pane"
         data-content-flush=""
         className={cn(
           placement === "viewer" && "h-(--attachment-pane-height)",
@@ -346,6 +347,7 @@ function Inline({
   // Lent a bar (the viewer's title bar), the surface names and frames it.
   return (
     <div
+      data-slot="ansi-view-pane"
       data-content-flush=""
       className={cn(
         placement === "viewer" && "h-(--attachment-pane-height)",

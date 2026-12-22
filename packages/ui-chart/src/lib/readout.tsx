@@ -52,13 +52,23 @@ export function ReadoutRows({
 }) {
   return (
     <>
-      <div className="text-muted-foreground">{when}</div>
-      <div className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2">
+      <div data-slot="chart-readout-when" className="text-muted-foreground">
+        {when}
+      </div>
+      <div
+        data-slot="chart-readout-rows"
+        className="mt-0.5 grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2"
+      >
         {rows.map((row) => (
           <React.Fragment key={row.key}>
             <Swatch color={row.color} mark={row.mark} />
-            <span className="truncate">{row.label}</span>
-            <span className="text-right font-semibold tabular-nums">
+            <span data-slot="chart-readout-name" className="truncate">
+              {row.label}
+            </span>
+            <span
+              data-slot="chart-readout-value"
+              className="text-right font-semibold tabular-nums"
+            >
               {row.value}
             </span>
           </React.Fragment>

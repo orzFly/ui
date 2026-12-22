@@ -563,7 +563,10 @@ export function TimeChart<Row extends TimeChartRow>({
         )}
         {readout}
         {rows.empty && !loading && empty !== undefined && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground">
+          <div
+            data-slot="chart-empty"
+            className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground"
+          >
             {empty}
           </div>
         )}

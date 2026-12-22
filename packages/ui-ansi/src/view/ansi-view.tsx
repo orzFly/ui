@@ -723,6 +723,7 @@ export function AnsiView({
     }
     body = (
       <div
+        data-slot="ansi-view-rows"
         className="min-w-full"
         style={{
           ...gutterRule(gutterCells(gutterDigits)),
@@ -944,6 +945,7 @@ export function AnsiView({
   const scroller = (
     <section
       ref={scrollRef}
+      data-slot="ansi-view-scroller"
       aria-label={filename ?? "Terminal output"}
       // biome-ignore lint/a11y/noNoninteractiveTabindex: a scrolling region takes focus so the keyboard can scroll it
       tabIndex={0}
@@ -1004,6 +1006,7 @@ export function AnsiView({
   // far in as the words of the bar above it.
   const strip = chips && (
     <div
+      data-slot="ansi-view-strip"
       className={cn(
         "flex flex-wrap items-center gap-1 px-[var(--content-inset,0.5rem)] py-1 font-ui text-muted-foreground text-ui-sm touch:min-h-touch touch:py-0",
         ON_BAND,
@@ -1011,7 +1014,12 @@ export function AnsiView({
       )}
     >
       {chips}
-      <span className="ml-auto shrink-0 ps-1 tabular-nums">{countText}</span>
+      <span
+        data-slot="ansi-view-count"
+        className="ml-auto shrink-0 ps-1 tabular-nums"
+      >
+        {countText}
+      </span>
     </div>
   );
   // The search's own field, which with its counter and buttons needs more
@@ -1124,6 +1132,7 @@ export function AnsiView({
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: Ctrl+F from anywhere inside the view goes to its search box
     <div
+      data-slot="ansi-view"
       className={cn(
         "ansi-view flex flex-col overflow-hidden bg-terminal-background text-terminal-foreground",
         frame && "rounded-frame ring-1 ring-border",
@@ -1136,7 +1145,7 @@ export function AnsiView({
       {/* Its parts are drawn in the caller's bar, and what the call returns
           stands here, which is often nothing; the chips stay with the view. */}
       {handed && (
-        <div className="shrink-0">
+        <div data-slot="ansi-view-head" className="shrink-0">
           {toolbar(parts, {
             copy: copyText,
             count: searchable && !chips ? countText : undefined,

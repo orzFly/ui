@@ -259,7 +259,10 @@ export function CategoryChart<Row>({
           </BarChart>
         )}
         {!drawn && !loading && empty !== undefined && (
-          <div className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground">
+          <div
+            data-slot="chart-empty"
+            className="pointer-events-none absolute inset-0 grid place-items-center text-center text-muted-foreground"
+          >
             {empty}
           </div>
         )}
@@ -303,6 +306,7 @@ function NameTick({
   return (
     <g>
       <text
+        data-slot="category-chart-name"
         x={Number(x)}
         y={Number(y)}
         dy="0.35em"
@@ -337,6 +341,7 @@ function CategoryBar({
   if (known === null || known === undefined) return null;
   return (
     <rect
+      data-slot="category-chart-bar"
       x={x}
       y={y}
       width={known === 0 ? 2 : Math.max(2, width)}
@@ -360,7 +365,7 @@ function ValueLabels({
   if (!plot || !x) return null;
   const band = plot.height / Math.max(1, values.length);
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       {texts.map((text, i) => {
         const known = values[i] ?? null;
         const end =
@@ -369,6 +374,7 @@ function ValueLabels({
           <text
             // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
             key={i}
+            data-slot="category-chart-value"
             x={end + VALUE_GAP}
             y={plot.y + band * (i + 0.5)}
             dy="0.35em"

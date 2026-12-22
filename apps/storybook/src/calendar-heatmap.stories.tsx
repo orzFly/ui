@@ -1,6 +1,9 @@
 import { NOW, signInYear } from "@orz/fixtures/series.ts";
 import { TimestampProvider } from "@orz/ui/components/timestamp";
-import { CalendarHeatmap } from "@orz/ui-chart/calendar-heatmap";
+import {
+  CalendarHeatmap,
+  type CalendarHeatmapProps,
+} from "@orz/ui-chart/calendar-heatmap";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { withWidth } from "./decorators.tsx";
 
@@ -10,6 +13,15 @@ const withFixtureNow: Decorator = (Story) => (
     <Story />
   </TimestampProvider>
 );
+
+/** The heatmaps here are named by `aria-label`, which a story of several gives each. */
+type Props = Extract<CalendarHeatmapProps, { "aria-label": string }>;
+
+/** Five weeks: a day not known, days of none, and each of the four shades. */
+const MATRIX_DAYS = signInYear.slice(-35).map((day, i) => ({
+  ...day,
+  count: i === 5 ? null : i % 5,
+}));
 
 const meta = {
   title: "ui-chart/CalendarHeatmap",
@@ -28,10 +40,10 @@ const meta = {
     active: { control: "number" },
   },
   decorators: [withFixtureNow, withWidth("w-full max-w-3xl")],
-} satisfies Meta<typeof CalendarHeatmap>;
+} satisfies Meta<Props>;
 
 export default meta;
-type Story = StoryObj<typeof meta>;
+type Story = StoryObj<Meta<Props>>;
 
 export const Playground: Story = {};
 
@@ -74,4 +86,31 @@ export const AllZero: Story = {
   args: {
     data: signInYear.slice(-91).map((day) => ({ ...day, count: 0 })),
   },
+};
+
+/**
+ * Every part once, for a computed-style probe: each shade, a day of none and one not known, a day
+ * read, days and none while loading, and no days at all.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { data: MATRIX_DAYS },
+  render: (args) => (
+    <div className="grid gap-12 pt-12">
+      <CalendarHeatmap {...args} aria-label="Read" active={9} />
+      <CalendarHeatmap
+        {...args}
+        aria-label="Loading, with days"
+        data={MATRIX_DAYS.slice(-7)}
+        loading
+      />
+      <CalendarHeatmap
+        {...args}
+        aria-label="Loading, no days"
+        data={[]}
+        loading
+      />
+      <CalendarHeatmap {...args} aria-label="Empty" data={[]} />
+    </div>
+  ),
 };

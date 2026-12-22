@@ -4,8 +4,10 @@ import { textFile } from "@orz/fixtures/files.ts";
 import { asciinemaContent, CAST_MAX_BYTES } from "@orz/ui-asciinema";
 import { Content } from "@orz/ui-content";
 import type { FileSource } from "@orz/ui-content/attachment";
+import { Markdown, markdownEmbeds } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { withRenderers, withWidth } from "./decorators.tsx";
+import { expect, waitFor } from "storybook/test";
+import { withPaneHeight, withRenderers, withWidth } from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 /**
@@ -57,4 +59,49 @@ export const Broken: Story = {
   args: {
     source: textFile("broken.cast", "application/x-asciicast", broken),
   },
+};
+
+/** Until the poster of each recording in `root` is drawn. */
+const drawn = (root: HTMLElement) =>
+  waitFor(
+    () => {
+      expect(root.querySelector(".ap-term-text")).toBeTruthy();
+      expect(root.querySelector('[aria-label="Play recording"]')).toBeTruthy();
+    },
+    { timeout: 20_000 },
+  );
+
+/** As the viewer's pane holds it: the terminal shrinks into the pane's height over the bar. */
+export const MatrixPane: Story = {
+  tags: ["edge", "!autodocs"],
+  args: Asciinema.args,
+  render: ({ source }) => <Content source={source} placement="viewer" />,
+  decorators: [withPaneHeight("20rem")],
+  play: ({ canvasElement }) => drawn(canvasElement),
+};
+
+const DOCUMENT_PLUGINS = [
+  markdownEmbeds({
+    resolve: (href) =>
+      href === "session.cast"
+        ? textFile(href, "application/x-asciicast", session)
+        : href === "broken.cast"
+          ? textFile(href, "application/x-asciicast", broken)
+          : null,
+  }),
+];
+
+/**
+ * In a document, whose rules for its own tags (a `pre`, a `p`) reach the terminal's and the
+ * reason a cast does not play.
+ */
+export const MatrixInADocument: Story = {
+  tags: ["edge", "!autodocs"],
+  args: Asciinema.args,
+  render: () => (
+    <Markdown plugins={DOCUMENT_PLUGINS}>
+      {"A session:\n\n![session](session.cast)\n\n![broken](broken.cast)"}
+    </Markdown>
+  ),
+  play: ({ canvasElement }) => drawn(canvasElement),
 };

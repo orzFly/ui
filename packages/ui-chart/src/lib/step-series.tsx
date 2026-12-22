@@ -92,7 +92,7 @@ export function SeriesPaths({
   const rights = bucketed ? geometry.rights : xs.map((x, k) => xs[k + 1] ?? x);
   const ordered = [...series].reverse();
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       {ordered.map((each) => {
         const bound = (row: number, edge: 0 | 1): number =>
           y((each.spans[row] as [number, number])[edge]);
@@ -130,6 +130,7 @@ export function SeriesPaths({
                 <g key={part.from}>
                   {area !== undefined && (
                     <path
+                      data-slot="chart-area"
                       d={area}
                       className={cn(
                         "fill-(--series) forced-color-adjust-none",
@@ -143,6 +144,7 @@ export function SeriesPaths({
                   )}
                   {!each.stacked && (
                     <path
+                      data-slot="chart-line"
                       d={path([...top, ...riser])}
                       className={cn(
                         "fill-none stroke-(--series) [stroke-linejoin:round] [stroke-width:2px] forced-color-adjust-none",

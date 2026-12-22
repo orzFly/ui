@@ -26,8 +26,9 @@ export function BandCue({
   const w = barWidth(band);
   const zero = Math.round(geometry.y(0));
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       <rect
+        data-slot="chart-band-cue"
         x={left}
         y={plot.y}
         width={band}
@@ -35,6 +36,7 @@ export function BandCue({
         className="fill-accent"
       />
       <rect
+        data-slot="chart-band-stub"
         x={middle - w / 2}
         y={zero}
         width={w}
@@ -59,8 +61,9 @@ export function LineCue({
   if (middle === undefined) return null;
   const x = Math.round(middle) + 0.5;
   return (
-    <g aria-hidden className="pointer-events-none">
+    <g data-slot="chart-layer" aria-hidden className="pointer-events-none">
       <line
+        data-slot="chart-line-cue"
         x1={x}
         x2={x}
         y1={plot.y}
@@ -83,11 +86,13 @@ export function ActiveDot({
 }) {
   return (
     <g
+      data-slot="chart-layer"
       aria-hidden
       className="pointer-events-none"
       style={{ "--series": color } as React.CSSProperties}
     >
       <circle
+        data-slot="chart-dot"
         cx={x}
         cy={y}
         r={5}
@@ -113,6 +118,7 @@ export function RowCue({
 }) {
   return (
     <rect
+      data-slot="chart-row-cue"
       aria-hidden
       x={0.5}
       y={Math.round(top) + 0.5}

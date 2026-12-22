@@ -120,7 +120,12 @@ function LoadedCast({ source, placement, className, Next }: CastProps) {
       <div className={className}>
         <Next source={source} placement={placement} />
         {scan !== undefined && (
-          <p className="text-muted-foreground text-ui-sm">{scan.error}</p>
+          <p
+            data-slot="asciinema-player-note"
+            className="text-muted-foreground text-ui-sm"
+          >
+            {scan.error}
+          </p>
         )}
       </div>
     );

@@ -60,11 +60,16 @@ export function Sparkline<Row extends TimeChartRow>({
     const top = Math.max(0, ...known) || 1;
     return (
       <span {...root}>
-        <span aria-hidden className="absolute inset-0 flex items-end gap-px">
+        <span
+          aria-hidden
+          data-slot="sparkline-bars"
+          className="absolute inset-0 flex items-end gap-px"
+        >
           {values.map((each, i) => (
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: a row's place is its identity
               key={i}
+              data-slot="sparkline-bar"
               data-partial={data[i]?.partial || undefined}
               className={cn(
                 "flex-1 rounded-t-[min(var(--radius-chip),1px)] forced-color-adjust-none",
@@ -110,16 +115,19 @@ export function Sparkline<Row extends TimeChartRow>({
     <span {...root}>
       <svg
         aria-hidden
+        data-slot="sparkline-plot"
         className="absolute inset-0 size-full overflow-visible"
         viewBox="0 0 100 100"
         preserveAspectRatio="none"
       >
         <path
+          data-slot="sparkline-line"
           d={solid.join("")}
           className="fill-none stroke-(--series) [stroke-linecap:round] [stroke-linejoin:round] [stroke-width:1.5px] [vector-effect:non-scaling-stroke] forced-color-adjust-none"
         />
         {dashed.length > 0 && (
           <path
+            data-slot="sparkline-line"
             d={dashed.join("")}
             className="fill-none stroke-(--series) [stroke-dasharray:2_2] [stroke-width:1.5px] [vector-effect:non-scaling-stroke] forced-color-adjust-none"
           />
@@ -128,6 +136,7 @@ export function Sparkline<Row extends TimeChartRow>({
       {last !== null && last !== undefined && (
         <span
           aria-hidden
+          data-slot="sparkline-dot"
           className="absolute size-1.5 -translate-x-1/2 translate-y-1/2 rounded-full bg-(--series) forced-color-adjust-none"
           style={{ left: `${x(lastIndex)}%`, bottom: `${100 - y(last)}%` }}
         />

@@ -2,11 +2,20 @@ import { textFile } from "@orz/fixtures/files.ts";
 import { largeLog } from "@orz/fixtures/logs.ts";
 import { ansiContent, logContent } from "@orz/ui-ansi";
 import { codeContent } from "@orz/ui-code";
-import { Content } from "@orz/ui-content";
+import {
+  Content,
+  ContentTitleBar,
+  useContentTitleBarSlot,
+} from "@orz/ui-content";
 import { attachmentCard } from "@orz/ui-content/attachment";
 import { Markdown } from "@orz/ui-markdown";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+import {
+  withPaneHeight,
+  withRenderers,
+  withViewer,
+  withWidth,
+} from "./decorators.tsx";
 import { registrationSnippet } from "./snippets.ts";
 
 const SERVER_LOG = textFile("server.log", "text/plain", largeLog(40));
@@ -49,6 +58,17 @@ Done in 3.2s.
 ${largeLog(40)}
 \`\`\`
 `;
+
+const SHORT_LOG = Array.from(
+  { length: 31 },
+  (_, i) => `INFO  line ${i + 1}`,
+).join("\n");
+const SHORT_FILE = textFile(
+  "pane.log",
+  "text/plain",
+  "INFO  ready\nWARN  slow",
+);
+const LENT_FILE = textFile("lent.log", "text/plain", "INFO  lent a bar");
 
 /** `@orz/ui-ansi`'s renderers, registered with `@orz/ui-content`. */
 const meta = {
@@ -102,6 +122,42 @@ export const Log: Story = {
           ],
           uses: [["@orz/ui-markdown", "Markdown"]],
           body: "<Markdown>{source}</Markdown>",
+        }),
+        language: "tsx",
+      },
+    },
+  },
+};
+
+/**
+ * A fence a line past its cut, its fade ending on the terminal's ground, and a file in a pane, with
+ * a header of its own and in a surface that lends it a bar, as the viewer does.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render() {
+    const slot = useContentTitleBarSlot();
+    return (
+      <div className="grid gap-4">
+        <Content
+          source={{ kind: "inline", lang: "log", text: SHORT_LOG }}
+          placement="document"
+        />
+        <Content source={SHORT_FILE} placement="viewer" />
+        <ContentTitleBar source={LENT_FILE} slot={slot}>
+          <Content source={LENT_FILE} placement="viewer" />
+        </ContentTitleBar>
+      </div>
+    );
+  },
+  decorators: [withPaneHeight("12rem"), withRenderers(logContent)],
+  parameters: {
+    docs: {
+      source: {
+        code: registrationSnippet({
+          renderers: [["@orz/ui-ansi", "logContent"]],
+          uses: [["@orz/ui-content", "Content"]],
+          body: '<Content source={file} placement="viewer" />',
         }),
         language: "tsx",
       },

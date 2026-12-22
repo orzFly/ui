@@ -75,7 +75,10 @@ export function AsciinemaPlayer(props: AsciinemaPlayerProps) {
   const scan = useMemo(() => scanCast(props.cast), [props.cast]);
   if (isCastError(scan)) {
     return (
-      <p className={cn("text-destructive text-ui", props.className)}>
+      <p
+        data-slot="asciinema-player-error"
+        className={cn("text-destructive text-ui", props.className)}
+      >
         {scan.error}
       </p>
     );
@@ -353,7 +356,12 @@ function CastPlayer({
       onKeyDownCapture={onKeyDownCapture}
     >
       <style>{css}</style>
-      <span ref={probeRef} aria-hidden className="hidden font-mono" />
+      <span
+        ref={probeRef}
+        data-slot="asciinema-player-font"
+        aria-hidden
+        className="hidden font-mono"
+      />
       {header}
       {/* Capped, the screen takes the terminal's shape until the cap takes
           height off it, and the player fits inside: it sizes itself to its
@@ -367,6 +375,7 @@ function CastPlayer({
       >
         {!ready && (
           <div
+            data-slot="asciinema-player-placeholder"
             className={cn(
               "grid w-full place-items-center text-terminal-foreground text-ui",
               capped && "absolute inset-0",
@@ -402,14 +411,21 @@ function CastPlayer({
         {ready && !started && (
           <button
             type="button"
+            data-slot="asciinema-player-play"
             aria-label="Play recording"
             // The bar's play button is the keyboard's way in.
             tabIndex={-1}
             className="absolute inset-0 grid cursor-pointer place-items-center bg-terminal-background/40 outline-none"
             onClick={toggle}
           >
-            <span className="grid size-14 place-items-center rounded-full bg-terminal-foreground/85 text-terminal-background">
-              <Play className="size-6 translate-x-0.5 fill-current" />
+            <span
+              data-slot="asciinema-player-play-disc"
+              className="grid size-14 place-items-center rounded-full bg-terminal-foreground/85 text-terminal-background"
+            >
+              <Play
+                data-slot="asciinema-player-play-icon"
+                className="size-6 translate-x-0.5 fill-current"
+              />
             </span>
           </button>
         )}

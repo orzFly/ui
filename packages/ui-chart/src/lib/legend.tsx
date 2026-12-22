@@ -18,6 +18,7 @@ export function Swatch({
   return (
     <span
       aria-hidden
+      data-slot="chart-legend-mark"
       className={cn(
         "block shrink-0 bg-(--series) forced-color-adjust-none",
         mark === "line"
@@ -45,7 +46,11 @@ export function Legend({ items }: { items: readonly LegendItem[] }) {
       className="flex flex-wrap gap-x-4 gap-y-1 text-muted-foreground"
     >
       {items.map((item) => (
-        <li key={item.key} className="flex items-center gap-1.5">
+        <li
+          key={item.key}
+          data-slot="chart-legend-item"
+          className="flex items-center gap-1.5"
+        >
           <Swatch color={item.color} mark={item.mark} />
           {item.label}
         </li>
