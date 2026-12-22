@@ -1,3 +1,5 @@
+import "#base/staged-token.css";
+import "#look/staged-token.css";
 import { isolateHistory } from "@codemirror/commands";
 import {
   type AnnotationType,
@@ -26,12 +28,6 @@ import {
   WidgetType,
 } from "@codemirror/view";
 import {
-  RICH_CHIP_ICON,
-  RICH_CHIP_SKIN,
-  RICH_CHIP_STRUCTURE,
-} from "@orz/ui/components/link-chip";
-import { cn } from "@orz/ui/lib/utils";
-import {
   CircleAlertIcon,
   FileIcon,
   HourglassIcon,
@@ -44,6 +40,7 @@ import { createRoot, type Root } from "react-dom/client";
 
 import type { StagedFile } from "../hooks/use-staged-files.ts";
 import { stagedKeys } from "../lib/staged-keys.ts";
+import { partClass, sel } from "../names.ts";
 import {
   caretToolbar,
   createToolbarDom,
@@ -263,65 +260,28 @@ function spoken(spec: ChipSpec): string {
   return what;
 }
 
-const CHIP = cn(
-  "cm-staged-token",
-  RICH_CHIP_STRUCTURE,
-  RICH_CHIP_SKIN,
-  // Not a link: nothing changes under the pointer, which stays an arrow.
-  "cursor-default hover:border-border hover:bg-muted/40",
-);
-
-/** The danger badge's fill and ink, with a full-strength edge. */
-const CHIP_FAILED =
-  "border-destructive bg-destructive/10 text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)] hover:border-destructive hover:bg-destructive/10 dark:bg-destructive/20 dark:hover:bg-destructive/20";
-
-const CHIP_SELECTED =
-  "border-transparent bg-selection text-selection-foreground hover:border-transparent hover:bg-selection";
-
-/** A 1em slot an icon is drawn into, so a late icon moves nothing. */
-const ICON_SLOT = cn(RICH_CHIP_ICON, "inline-block");
-
-const THUMBNAIL =
-  "inline-block h-[1em] w-[1.75em] object-cover object-center rounded-[min(var(--radius-chip),2px)] align-top mt-[0.1em] outline-1 -outline-offset-1 outline-border";
-
-/** Over the dimmed face, centred on it, in the chip's own ink. */
-const OVERLAY = "absolute top-[0.1em] left-1/2 -ml-[0.5em] size-[1em]";
+const CHIP = sel("orz-staged-token");
 
 /**
  * The name's head gives way to an ellipsis; its last 8 characters, the
  * extension among them, always show.
  */
-const NAME_HEAD = "inline-block max-w-[7.5em] truncate align-top";
 const NAME_TAIL = 8;
 
-function chipClass(spec: ChipSpec): string {
-  return cn(
-    CHIP,
-    spec.status === "failed" && !spec.selected && CHIP_FAILED,
-    spec.selected && CHIP_SELECTED,
-    spec.pressed && "focus-ring",
-  );
-}
-
-function alertClass(selected: boolean): string {
-  return cn(ICON_SLOT, !selected && "text-destructive");
-}
-
 /**
- * A space the chip draws wears the selection with it: drawSelection leaves a
- * widget's box out of a selection that runs across it. A press goes through
- * it to the element holding it, so a finger's tap at the chip's edge still
- * finds the chip as it did when the space was bare text.
+ * Selected or pressed, which change on a chip already drawn: attributes on
+ * the chip and on the spaces it draws, which the look reads.
  */
-function spaceClass(selected: boolean): string {
-  return cn("pointer-events-none", selected && "bg-selection");
+function markChip(chip: HTMLElement, spec: ChipSpec) {
+  chip.toggleAttribute("data-selected", spec.selected);
+  chip.toggleAttribute("data-pressed", spec.pressed);
 }
 
 function space(selected: boolean): HTMLElement {
   const dom = document.createElement("span");
   dom.setAttribute("data-slot", "staged-token-space");
-  dom.dataset.part = "space";
-  dom.className = spaceClass(selected);
+  dom.className = partClass("staged-token-space");
+  dom.toggleAttribute("data-selected", selected);
   dom.textContent = " ";
   return dom;
 }
@@ -330,9 +290,7 @@ function space(selected: boolean): HTMLElement {
 const iconRoots = new WeakMap<HTMLElement, Root[]>();
 
 function chipOf(dom: HTMLElement): HTMLElement | null {
-  return dom.classList.contains("cm-staged-token")
-    ? dom
-    : dom.querySelector<HTMLElement>(".cm-staged-token");
+  return dom.matches(CHIP) ? dom : dom.querySelector<HTMLElement>(CHIP);
 }
 
 function sameLook(a: ChipSpec, b: ChipSpec): boolean {
@@ -367,18 +325,14 @@ class ChipWidget extends WidgetType {
     );
   }
 
-  /** Selected or pressed: the same chip in other classes. */
+  /** Selected or pressed: the same chip, marked otherwise. */
   override updateDOM(dom: HTMLElement, _view: EditorView, from: this): boolean {
     if (!sameLook(this.spec, from.spec)) return false;
     const chip = chipOf(dom);
     if (chip === null) return false;
-    chip.className = chipClass(this.spec);
-    const alert = chip.querySelector<HTMLElement>("[data-part='alert']");
-    if (alert !== null) alert.className = alertClass(this.spec.selected);
-    for (const gap of dom.querySelectorAll<HTMLElement>(
-      "[data-part='space']",
-    )) {
-      gap.className = spaceClass(this.spec.selected);
+    markChip(chip, this.spec);
+    for (const gap of dom.querySelectorAll(sel("orz-staged-token-space"))) {
+      gap.toggleAttribute("data-selected", this.spec.selected);
     }
     return true;
   }
@@ -386,46 +340,40 @@ class ChipWidget extends WidgetType {
   override toDOM(view: EditorView): HTMLElement {
     const spec = this.spec;
     const roots: Root[] = [];
-    const slot = (icon: LucideIcon, className: string, part: string) => {
+    const drawn = (icon: LucideIcon) => {
       const host = document.createElement("span");
-      host.className = className;
-      host.dataset.part = part;
       host.setAttribute("aria-hidden", "true");
       const root = createRoot(host);
-      root.render(createElement(icon, { className: "block size-full" }));
+      root.render(createElement(icon));
       roots.push(root);
       return host;
     };
 
     const chip = document.createElement("span");
     chip.setAttribute("data-slot", "staged-token");
-    chip.className = chipClass(spec);
+    chip.className = partClass("staged-token");
     chip.dataset.state = spec.status;
+    markChip(chip, spec);
     // As `resolve` words the error it throws.
     chip.title =
       spec.status === "failed" ? `${spec.name}: ${spec.error}` : spec.name;
 
     if (spec.status === "failed") {
-      const alert = slot(CircleAlertIcon, alertClass(spec.selected), "alert");
+      const alert = drawn(CircleAlertIcon);
       alert.setAttribute("data-slot", "staged-token-alert");
+      alert.className = partClass("staged-token-alert");
       chip.append(alert);
     }
 
     const named = !spec.nameless && spec.name !== "";
-    const uploading = spec.status === "uploading";
-    const gap = named ? (spec.thumbnail ? "mr-[0.3em]" : "mr-[0.24em]") : "";
+    chip.toggleAttribute("data-named", named);
     let face: HTMLElement;
     if (spec.thumbnail && spec.file !== null) {
       const img = document.createElement("img");
       img.setAttribute("data-slot", "staged-token-thumbnail");
-      img.dataset.part = "thumbnail";
       img.decoding = "async";
       img.alt = "";
-      img.className = cn(
-        THUMBNAIL,
-        !uploading && gap,
-        uploading && "opacity-40",
-      );
+      img.className = partClass("staged-token-thumbnail");
       const key = spec.key;
       img.addEventListener("error", () => thumbnailFailed(view, key), {
         once: true,
@@ -433,30 +381,21 @@ class ChipWidget extends WidgetType {
       img.src = view.plugin(chipView)?.thumbnail(key, spec.file) ?? "";
       face = img;
     } else {
-      face = slot(
-        spec.image ? ImageIcon : FileIcon,
-        cn(ICON_SLOT, "mr-0", !uploading && gap, uploading && "opacity-40"),
-        "icon",
-      );
+      face = drawn(spec.image ? ImageIcon : FileIcon);
       face.setAttribute("data-slot", "staged-token-icon");
+      face.className = partClass("staged-token-icon");
     }
-    if (uploading) {
+    if (spec.status === "uploading") {
       // The face keeps its place, so the line does not move.
       const box = document.createElement("span");
       box.setAttribute("data-slot", "staged-token-face");
-      box.className = cn("relative inline-block align-top", gap);
-      const spinner = slot(
-        LoaderCircleIcon,
-        cn(OVERLAY, "animate-spin motion-reduce:hidden"),
-        "status",
-      );
+      box.className = partClass("staged-token-face");
+      const spinner = drawn(LoaderCircleIcon);
       spinner.setAttribute("data-slot", "staged-token-spinner");
-      const hourglass = slot(
-        HourglassIcon,
-        cn(OVERLAY, "hidden motion-reduce:block"),
-        "status",
-      );
+      spinner.className = partClass("staged-token-spinner");
+      const hourglass = drawn(HourglassIcon);
       hourglass.setAttribute("data-slot", "staged-token-hourglass");
+      hourglass.className = partClass("staged-token-hourglass");
       box.append(face, spinner, hourglass);
       chip.append(box);
     } else {
@@ -465,19 +404,18 @@ class ChipWidget extends WidgetType {
 
     const said = document.createElement("span");
     said.setAttribute("data-slot", "staged-token-said");
-    said.className = "sr-only";
+    said.className = partClass("staged-token-said");
     said.textContent = spoken(spec);
     chip.append(said);
     if (named) {
       const shown = document.createElement("span");
       shown.setAttribute("data-slot", "staged-token-name");
-      shown.dataset.part = "name";
       shown.setAttribute("aria-hidden", "true");
       const chars = [...spec.name];
       if (chars.length > NAME_TAIL) {
         const head = document.createElement("span");
         head.setAttribute("data-slot", "staged-token-name-head");
-        head.className = NAME_HEAD;
+        head.className = partClass("staged-token-name-head");
         head.textContent = chars.slice(0, -NAME_TAIL).join("");
         shown.append(head, chars.slice(-NAME_TAIL).join(""));
       } else {
@@ -492,7 +430,7 @@ class ChipWidget extends WidgetType {
       // between the two and starts with that space.
       dom = document.createElement("span");
       dom.setAttribute("data-slot", "staged-token-unit");
-      dom.className = "whitespace-pre";
+      dom.className = partClass("staged-token-unit");
       dom.dataset.space = "after";
       dom.append(chip, space(spec.selected));
     }
@@ -618,7 +556,7 @@ const chipsField = StateField.define<Chips>({
 });
 
 function chipAt(target: EventTarget | null): Element | null {
-  return target instanceof Element ? target.closest(".cm-staged-token") : null;
+  return target instanceof Element ? target.closest(CHIP) : null;
 }
 
 /** The unit a chip on screen draws. */

@@ -20,6 +20,18 @@ export const CONTRACT = {
 
   "editor-toolbar": {},
   "editor-toolbar-button": {},
+
+  "staged-token": {},
+  "staged-token-icon": {},
+  "staged-token-alert": {},
+  "staged-token-thumbnail": {},
+  "staged-token-face": {},
+  "staged-token-spinner": {},
+  "staged-token-hourglass": {},
+  "staged-token-said": {},
+  "staged-token-name-head": {},
+  "staged-token-space": {},
+  "staged-token-unit": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -28,6 +40,7 @@ export const LOOKS = [
   "markdown-editor",
   "editor-shortcuts-help",
   "editor-toolbar",
+  "staged-token",
 ] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
@@ -41,4 +54,14 @@ export const LOOK_OF: {
   "editor-shortcuts-help-caps": "editor-shortcuts-help",
   "editor-shortcuts-help-text": "editor-shortcuts-help",
   "editor-toolbar-button": "editor-toolbar",
+  "staged-token-icon": "staged-token",
+  "staged-token-alert": "staged-token",
+  "staged-token-thumbnail": "staged-token",
+  "staged-token-face": "staged-token",
+  "staged-token-spinner": "staged-token",
+  "staged-token-hourglass": "staged-token",
+  "staged-token-said": "staged-token",
+  "staged-token-name-head": "staged-token",
+  "staged-token-space": "staged-token",
+  "staged-token-unit": "staged-token",
 };

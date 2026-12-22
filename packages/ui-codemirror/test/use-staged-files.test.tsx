@@ -644,7 +644,7 @@ describe("text copied with a staged file's placeholder in it", () => {
   }
 
   const chips = (mounted: MountedStaging) =>
-    mounted.cm().contentDOM.querySelectorAll(".cm-staged-token").length;
+    mounted.cm().contentDOM.querySelectorAll("[data-slot=staged-token]").length;
 
   it("brings the file into another editor, under a key of its own", async () => {
     const from = source();
