@@ -25,10 +25,6 @@ afterEach(() => {
   handed.length = 0;
 });
 
-/** The block's plain stand-in, there until pierre has drawn. */
-const standIn = (container: HTMLElement) =>
-  container.querySelector<HTMLElement>("[style*='visibility']");
-
 describe("a newline at the end", () => {
   it("ends the last line rather than starting an empty one", async () => {
     const { container } = render(
@@ -50,13 +46,14 @@ describe("a newline at the end", () => {
     expect(handed.at(-1)).toBe("a\r\nb");
   });
 
-  it("leaves an empty block, or one of a lone newline, ready at once", async () => {
+  it("leaves an empty block, or one of a lone newline, one empty line", () => {
     for (const contents of ["", "\n"]) {
       const { container, unmount } = render(
         <CodeBlock filename="a.txt" contents={contents} />,
       );
-      await screen.findByTestId("code-view");
-      expect(standIn(container), JSON.stringify(contents)).toBeNull();
+      const lines = container.querySelectorAll<HTMLElement>("pre code > span");
+      expect(lines, JSON.stringify(contents)).toHaveLength(1);
+      expect(lines[0].style.minHeight).toBe("1lh");
       unmount();
     }
   });

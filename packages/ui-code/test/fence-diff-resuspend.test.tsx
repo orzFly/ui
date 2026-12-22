@@ -34,9 +34,14 @@ it("draws a fence diff after a Suspense boundary above it re-suspends", async ()
     );
   }
   const { container } = render(<Page />);
-  await waitFor(() => {
-    expect(container.querySelector("diffs-container")).not.toBeNull();
-  });
+  // The first use of the real pierre in this file, which a busy machine takes
+  // over a second to import.
+  await waitFor(
+    () => {
+      expect(container.querySelector("diffs-container")).not.toBeNull();
+    },
+    { timeout: 8000 },
+  );
   // The case under test: the highlighter has not drawn anything yet.
   expect(drawnLines(container)).toBe(0);
 

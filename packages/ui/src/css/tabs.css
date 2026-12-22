@@ -47,6 +47,8 @@
    - on a masthead, which has no rule for the line to lie on, the strip and its tabs keep inside
      the bar and draw no rule of their own: the pixel they reached past the bar's foot, drawn in
      no colour, would take the clicks meant for the page under the bar;
+   - ThemeEditor's palettes run across their lid, so the list fills the strip for its tabs to
+     share (theme-editor.css);
    - the ⋯'s ellipsis is 16px; it is any svg in it, so the rule weighs one class (`:where()`);
    - the ⋯ menu is the shared overflow menu (shared/overflow.css). */
 @layer orz.tokens, orz.base, orz.default, orz.context;
@@ -165,6 +167,10 @@
   .orz-masthead .orz-tabs-trigger,
   .orz-masthead .orz-tabs-overflow-trigger {
     @apply mb-0;
+  }
+
+  .orz-theme-editor-palettes > .orz-tabs-list {
+    @apply flex-1;
   }
 
   .orz-tabs-overflow-trigger :where(svg) {

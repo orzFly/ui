@@ -15,6 +15,7 @@ import type {
 import {
   Component,
   type ComponentType,
+  type CSSProperties,
   type ReactNode,
   type Ref,
   useCallback,
@@ -22,11 +23,14 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
+import { boundedDiff, DIFF_LIBRARY } from "./bounded-diff.tsx";
 import {
   type CodeWorkerFactory,
   useCodeWorkerFactory,
 } from "./code-worker.tsx";
+import { useNear } from "./near.ts";
 import {
   ensureSyntaxTheme,
   loadPierre,
@@ -60,7 +64,7 @@ type Chunk<P> =
  */
 function chunkComponent<P extends object>(
   load: () => Promise<ComponentType<P>>,
-): ComponentType<P & { fallback?: ReactNode }> {
+): ComponentType<P & { fallback?: ReactNode }> & { fetch: () => void } {
   let chunk: Chunk<P> | undefined;
   let settled: Promise<Chunk<P>> | undefined;
   const start = () => {
@@ -76,17 +80,20 @@ function chunkComponent<P extends object>(
     );
     return settled;
   };
-  return function ChunkComponent({
+  // Not on a server, which draws the fallback the client's first render draws
+  // too: no chunk is there yet as a page hydrates.
+  const fetch = () => {
+    if (typeof document !== "undefined") void start();
+  };
+  function ChunkComponent({
     fallback = null,
     ...props
   }: P & { fallback?: ReactNode }) {
     const [current, setCurrent] = useState(chunk);
     const waiting = current === undefined;
     // Started from render, as lazy() does, so the fetch is not held back
-    // until the page commits. Not on a server, which draws the fallback the
-    // client's first render draws too: no chunk is there yet as a page
-    // hydrates.
-    if (waiting && typeof document !== "undefined") void start();
+    // until the page commits.
+    if (waiting) fetch();
     useEffect(() => {
       if (!waiting) return;
       let live = true;
@@ -102,7 +109,8 @@ function chunkComponent<P extends object>(
     if (current?.status === "failed") throw current.error;
     if (current?.status !== "loaded") return fallback;
     return <current.Component {...(props as P)} />;
-  };
+  }
+  return Object.assign(ChunkComponent, { fetch });
 }
 
 type CodeViewComponentProps = CodeViewProps<undefined, undefined> & {
@@ -228,14 +236,18 @@ const LazyWorkerCodeView = chunkComponent(() =>
  * renders. It draws `fallback` (nothing by default) until the chunk arrives
  * rather than suspending, so it needs no `<Suspense>` above it and a page's
  * first render is not thrown away waiting for it.
+ *
+ * Two versions more than 2,000 lines removed and added apart are not compared:
+ * the old text stands whole above the new, between what they open and close
+ * with alike, under a line that says so. A comparison costs the square of what
+ * changed, and without a bound it holds the tab for seconds.
  */
 export const LazyMultiFileDiff = chunkComponent(() =>
-  Promise.all([import("@pierre/diffs/react"), loadPierre()]).then(
-    ([m]) =>
-      m.MultiFileDiff as ComponentType<
-        MultiFileDiffProps<undefined, undefined>
-      >,
-  ),
+  Promise.all([
+    import("@pierre/diffs"),
+    import("@pierre/diffs/react"),
+    loadPierre(),
+  ]).then(([pierre, react]) => boundedDiff(pierre, react)),
 );
 
 /**
@@ -332,8 +344,16 @@ const PLAIN_PRE = "m-0 rounded-none bg-transparent p-0 [font:inherit]";
 function wrappedLines(contents: string): ReactNode {
   const lines = contents.split("\n");
   return lines.map((line, index) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: a line is its position
-    <span key={index} style={wrapLineStyle(line)}>
+    <span
+      // biome-ignore lint/suspicious/noArrayIndexKey: a line is its position
+      key={index}
+      // The last line has no newline to hold it open when it is empty.
+      style={
+        line === ""
+          ? { ...wrapLineStyle(line), minHeight: "1lh" }
+          : wrapLineStyle(line)
+      }
+    >
       <span aria-hidden style={WRAP_MARKER_STYLE} />
       {index < lines.length - 1 ? `${line}\n` : line}
     </span>
@@ -363,9 +383,10 @@ export function PlainCodeFallback({
   /** The view's own: it caps the height, around the margin as pierre's root does. */
   className?: string;
 }) {
+  const count = lineNumbers ? contents.split("\n").length : 0;
   return (
     <div className={className}>
-      <div className="my-2 flex bg-background py-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
+      <div className="my-2 flex bg-background pt-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
         {lineNumbers && (
           <pre
             aria-hidden
@@ -374,10 +395,7 @@ export function PlainCodeFallback({
               "box-content min-w-[var(--diffs-min-number-column-width,3ch)] shrink-0 border-r-2 border-transparent pr-[1ch] pl-[2ch] text-right text-muted-foreground select-none",
             )}
           >
-            {Array.from(
-              { length: contents.split("\n").length },
-              (_, index) => index + 1,
-            ).join("\n")}
+            {Array.from({ length: count }, (_, index) => index + 1).join("\n")}
           </pre>
         )}
         <pre
@@ -385,9 +403,16 @@ export function PlainCodeFallback({
             PLAIN_PRE,
             "min-w-0 flex-1",
             lineNumbers
-              ? "overflow-x-auto px-[1ch]"
-              : "wrap-anywhere whitespace-pre-wrap",
+              ? "overflow-x-auto overflow-y-hidden px-[1ch] [scrollbar-width:thin]"
+              : "wrap-anywhere pb-2 whitespace-pre-wrap",
           )}
+          // The room under the last line is where a scroll bar goes, as it is
+          // pierre's, so a line too long for the box makes it no taller.
+          style={
+            lineNumbers
+              ? { height: `calc(${count} * 1lh + 0.5rem)` }
+              : undefined
+          }
         >
           <code className={PLAIN_PRE}>
             {lineNumbers ? contents : wrappedLines(contents)}
@@ -404,12 +429,26 @@ export function PlainCodeFallback({
 // CodeWorkerProvider story's 45,000 (UI-134).
 const LOADING_LINES = 500;
 
+const never = () => () => {};
+
+/** Whether a view's classes cap its height, `max-h-96` or `md:h-full`: they are Tailwind's. */
+function capsHeight(className: string | undefined): boolean {
+  return className !== undefined && /(^|[\s:])(max-)?h-/.test(className);
+}
+
 /**
  * What a code surface shows until pierre has drawn: the code unhighlighted,
- * in the box the view will take, and only its start. Laid out whole, a long
- * file's stand-in costs what the view's virtualization saves — 45,000 lines
- * made the page 744,814px tall — and the view replaces it before the reader
- * has scrolled far.
+ * in the box the view will take. A page may keep it for as long as the reader
+ * stays away from the block, so it is as tall as the view and holds the text
+ * find in page looks for.
+ *
+ * In a box that caps the height only the start of a long file is drawn: the
+ * view virtualizes against that box, and laid out whole the stand-in costs
+ * what that saves (45,000 lines made the page 744,814px tall). The classes
+ * say whether a box does. Measuring it would first lay the page out with the
+ * block short, and Firefox puts a reader who goes back to a page at their
+ * place in that layout. A server writes the whole text, as its page may be all
+ * the reader ever has.
  */
 export function LoadingCodeFallback({
   contents,
@@ -420,19 +459,43 @@ export function LoadingCodeFallback({
   lineNumbers?: boolean;
   className?: string;
 }) {
-  let end = -1;
-  for (let line = 0; line < LOADING_LINES; line++) {
-    end = contents.indexOf("\n", end + 1);
-    if (end === -1) break;
-  }
+  const hydrating = useSyncExternalStore(
+    never,
+    () => false,
+    () => true,
+  );
+  const [served] = useState(hydrating);
+  const cut = !served && capsHeight(className);
+  const drawn = useMemo(() => {
+    let end = -1;
+    for (let line = 0; cut && line < LOADING_LINES; line++) {
+      end = contents.indexOf("\n", end + 1);
+      if (end === -1) break;
+    }
+    return end === -1 ? contents : contents.slice(0, end);
+  }, [contents, cut]);
   return (
     <PlainCodeFallback
-      contents={end === -1 ? contents : contents.slice(0, end)}
+      contents={drawn}
       lineNumbers={lineNumbers}
       className={className}
     />
   );
 }
+
+// The view while pierre has drawn no line of it: laid out, since pierre
+// measures itself, at the width it will have, but over its stand-in, so the
+// block is one block tall throughout. As pierre mounts it adds elements and
+// reads their heights back in turn, two or three times a view, and each read
+// had the browser lay the whole page out again: 15 ms in a document of
+// thousands of paragraphs, for each of its hundred blocks (UI-551). A box
+// whose size and layout are its own keeps that inside it.
+const MOUNTING = {
+  position: "absolute",
+  inset: 0,
+  visibility: "hidden",
+  contain: "strict",
+} satisfies CSSProperties;
 
 // Keyed by the div CodeView renders into, so the module-level onPostRender
 // below can find which block a failed <diffs-container> belongs to. A WeakMap
@@ -605,6 +668,7 @@ function patchOptions(
     diffStyle: "unified",
     overflow: "wrap",
     preferredHighlighter: PIERRE_HIGHLIGHTER,
+    parseDiffOptions: DIFF_LIBRARY,
     onPostRender: handlePostRender,
     unsafeCSS: SELECTION_CSS + COMMIT_MESSAGE_CSS + WRAP_INDENT_CSS,
     layout: { paddingTop: 0, paddingBottom: 0, gap: 8 },
@@ -766,11 +830,125 @@ function useGeneration(value: unknown): number {
 }
 
 /**
+ * Runs `then` once pierre has drawn the whole of a view it has drawn the first
+ * lines of. Its first pass draws a dozen lines in a box as tall as it guesses,
+ * a long line counted as one row; the pass a frame later draws the rest and
+ * measures them. Shown between the two, a block of 1,200 wrapped lines was
+ * half its height for a frame.
+ */
+function settled(then: () => void): void {
+  requestAnimationFrame(() => requestAnimationFrame(then));
+}
+
+/**
+ * `contents` drawn by pierre's CodeView once the block is near the window, and
+ * its stand-in until then: mounting a view costs the page's layout a few times
+ * over, which a document of a hundred blocks paid for every one of them as it
+ * opened, wherever the reader was.
+ */
+function NearCodeView({
+  filename,
+  contents,
+  lineNumbers,
+  plain,
+  offThread,
+  eager,
+  className,
+  onFail,
+}: {
+  filename: string;
+  contents: string;
+  lineNumbers: boolean;
+  plain: boolean;
+  offThread: boolean;
+  eager: boolean;
+  className?: string;
+  /** Called when pierre has painted an error in place of the code. */
+  onFail: () => void;
+}) {
+  const generation = useGeneration(contents);
+  const items = useMemo(
+    () => [
+      {
+        id: filename,
+        type: "file" as const,
+        version: generation * 2 + (plain ? 1 : 0),
+        file: plain
+          ? { name: filename, contents, lang: "text" as const }
+          : { name: filename, contents },
+      },
+    ],
+    [filename, contents, plain, generation],
+  );
+  const syntaxTheme = useSyntaxTheme();
+  const options = useMemo(
+    () =>
+      lineNumbers ? fileOptions(syntaxTheme) : snippetOptions(syntaxTheme),
+    [lineNumbers, syntaxTheme],
+  );
+  const workerFactory = useCodeWorkerFactory();
+  // Plain text has nothing to tokenize, so no worker to start for it.
+  const inWorker = offThread && !plain && workerFactory !== null;
+  const [ready, setReady] = useState(false);
+  const { ref: nearRef, near, onceFree } = useNear(eager);
+  // Fetched before the reader is near, so only the drawing is left by then.
+  if (!near) (inWorker ? LazyWorkerCodeView : LazyCodeView).fetch();
+  // CodeView keeps the containerRef it was handed at mount, so the registered
+  // handler reads the callback off a ref rather than closing over the prop.
+  const fail = useRef(onFail);
+  fail.current = onFail;
+  const containerRef = useCallback(
+    (node: HTMLDivElement | null) => {
+      // Unmount hands us null; the WeakMap entry dies with the node anyway.
+      if (node === null) return;
+      DEGRADE_HANDLERS.set(node, () => fail.current());
+      READY_HANDLERS.set(node, () => {
+        READY_HANDLERS.delete(node);
+        settled(() => onceFree(() => setReady(true)));
+      });
+    },
+    [onceFree],
+  );
+  return (
+    <div ref={nearRef} className="relative">
+      {!ready && (
+        <LoadingCodeFallback
+          contents={contents}
+          lineNumbers={lineNumbers}
+          className={className}
+        />
+      )}
+      {near && (
+        <div style={ready ? undefined : MOUNTING}>
+          {inWorker ? (
+            <LazyWorkerCodeView
+              items={items}
+              options={options}
+              className={className}
+              containerRef={containerRef}
+              workerFactory={workerFactory}
+            />
+          ) : (
+            <LazyCodeView
+              items={items}
+              options={options}
+              className={className}
+              containerRef={containerRef}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Read-only code rendering through pierre CodeView: syntax highlighting
  * from the filename, dark/light theme in step with the revision diffs.
- * Until pierre renders its first line the same text shows unhighlighted, laid
- * out as pierre lays it out, so it stays readable through both chunk loading
- * and highlighter startup and nothing moves when the colours arrive.
+ * Until the block nears the window and pierre has drawn it, the same text
+ * shows unhighlighted, laid out as pierre lays it out, so it stays readable
+ * through both chunk loading and highlighter startup and nothing moves when
+ * the colours arrive.
  *
  * pierre's virtualization scaffold declares `contain: inline-size`, so this
  * block contributes 0px to an ancestor's intrinsic width: in a content-sized
@@ -785,6 +963,7 @@ export function CodeBlock({
   lineNumbers = false,
   plain = false,
   offThread = false,
+  eager = false,
   copy = true,
   className,
 }: {
@@ -818,96 +997,60 @@ export function CodeBlock({
    * line of 1 MiB still held the main thread for 2.2 s.
    */
   offThread?: boolean;
-  /** Caps the height for a long file: CodeView virtualizes against its box. */
+  /**
+   * Draw it as it mounts. By default a block is its plain text, at its full
+   * height, until it is about to scroll into view, since each one drawn costs
+   * the page's opening. For a page that is captured or printed whole and needs
+   * every block in its colours.
+   */
+  eager?: boolean;
+  /**
+   * Caps the height for a long file: CodeView virtualizes against its box.
+   * Tailwind's `max-h-*` or `h-*`, which tell the block that it is capped.
+   */
   className?: string;
 }) {
-  const generation = useGeneration(contents);
   // What is drawn: the text without the newline that ends its last line.
   // Copy still takes the text as it is.
   const shown = contents.replace(/\r?\n$/, "");
-  const items = useMemo(
-    () => [
-      {
-        id: filename,
-        type: "file" as const,
-        version: generation * 2 + (plain ? 1 : 0),
-        file: plain
-          ? { name: filename, contents: shown, lang: "text" as const }
-          : { name: filename, contents: shown },
-      },
-    ],
-    [filename, shown, plain, generation],
-  );
-  const syntaxTheme = useSyntaxTheme();
-  const options = useMemo(
-    () =>
-      lineNumbers ? fileOptions(syntaxTheme) : snippetOptions(syntaxTheme),
-    [lineNumbers, syntaxTheme],
-  );
-  const workerFactory = useCodeWorkerFactory();
   const [degraded, setDegraded] = useState(false);
-  const [ready, setReady] = useState(shown === "");
-  const filenameRef = useRef(filename);
-  filenameRef.current = filename;
   const warned = useRef(false);
-  // CodeView keeps the containerRef it was handed at mount, so the registered
-  // handler reads the filename off a ref rather than closing over the prop.
-  const containerRef = useCallback((node: HTMLDivElement | null) => {
-    // Unmount hands us null; the WeakMap entry dies with the node anyway.
-    if (node === null) return;
-    DEGRADE_HANDLERS.set(node, () => {
-      if (!warned.current) {
-        warned.current = true;
-        console.warn(
-          `syntax highlighting failed for ${filenameRef.current}; showing plain text`,
-        );
-      }
-      setDegraded(true);
-    });
-    READY_HANDLERS.set(node, () => setReady(true));
-  }, []);
   // Highlighting fails per grammar rather than per input, so a block that has
   // gone plain stays plain: re-arming it would only repeat the same failure.
-  const block = degraded ? (
-    <PlainCodeFallback
-      contents={shown}
-      lineNumbers={lineNumbers}
-      className={className}
-    />
-  ) : (
-    <CodeViewBoundary
-      contents={shown}
-      lineNumbers={lineNumbers}
-      className={className}
-    >
-      {!ready && (
-        <LoadingCodeFallback
+  // An empty one has nothing for pierre to draw, which never says it has.
+  const block =
+    degraded || shown === "" ? (
+      <PlainCodeFallback
+        contents={shown}
+        lineNumbers={lineNumbers}
+        className={className}
+      />
+    ) : (
+      <CodeViewBoundary
+        contents={shown}
+        lineNumbers={lineNumbers}
+        className={className}
+      >
+        <NearCodeView
+          filename={filename}
           contents={shown}
           lineNumbers={lineNumbers}
+          plain={plain}
+          offThread={offThread}
+          eager={eager}
           className={className}
+          onFail={() => {
+            if (!warned.current) {
+              warned.current = true;
+              console.warn(
+                `syntax highlighting failed for ${filename}; showing plain text`,
+              );
+            }
+            setDegraded(true);
+          }}
         />
-      )}
-      <div style={ready ? undefined : { visibility: "hidden" }}>
-        {/* Plain text has nothing to tokenize, so no worker to start for it. */}
-        {offThread && !plain && workerFactory !== null ? (
-          <LazyWorkerCodeView
-            items={items}
-            options={options}
-            className={className}
-            containerRef={containerRef}
-            workerFactory={workerFactory}
-          />
-        ) : (
-          <LazyCodeView
-            items={items}
-            options={options}
-            className={className}
-            containerRef={containerRef}
-          />
-        )}
-      </div>
-    </CodeViewBoundary>
-  );
+      </CodeViewBoundary>
+    );
   if (!copy) return block;
   // On touch Copy keeps the rest of its hit area inside the block, for
   // whatever frame the block is set in, which may clip.
@@ -993,7 +1136,8 @@ function FenceDiff({
 /**
  * One code block shown as the line-level diff between two versions of it:
  * red for the lines the baseline had, green for the ones that replaced them
- * (T-343).
+ * (T-343). Versions too far apart are shown one after the other, as
+ * `LazyMultiFileDiff` shows them.
  *
  * Nothing is injected into the code. pierre is handed both bodies as plain
  * strings and does its own diffing, highlighting and theming, so T-31's

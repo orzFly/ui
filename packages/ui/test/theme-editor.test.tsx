@@ -236,6 +236,11 @@ describe("ThemeEditor: opening", () => {
   // touch spacing a tab keeps there: their faces join.
   it("shares the strip evenly between its sides' tabs, each the touch spacing wide at least on touch", () => {
     setup({ customs: [sunrise] });
+    // The strip runs across its lid, not only as wide as what its tabs hold, and the list with it.
+    const list = screen.getByRole("tablist");
+    const strip = list.closest(sel("orz-tabs-strip")) as Element;
+    expect(partCascaded(strip, "max-width")).toBe("none");
+    expect(partCascaded(list, "flex-grow")).toBe("1");
     for (const each of screen.getAllByRole("tab")) {
       expect(partCascaded(each, "flex-grow")).toBe("1");
       expect(partCascaded(each, "min-width")).toBe("0");

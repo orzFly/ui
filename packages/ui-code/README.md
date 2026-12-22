@@ -61,6 +61,18 @@ arrived. The plain text is laid out as pierre lays out the block (its font, line
 background and line numbers), so nothing moves when the highlighting arrives. A server draws the
 same text, since pierre is never fetched there, so a prerendered block needs no stand-in of its own.
 
+A `CodeBlock` keeps that plain text until it is about to scroll into view, and only then mounts
+pierre: mounting has the browser lay the whole page out again, a few times a block, so a document
+of a couple of hundred blocks stopped the tab for seconds as it opened. The text of every block is
+on the page all along, as tall as the drawn one, so a page scrolls, jumps to an anchor and comes
+back to its place without moving, and the reader selects, finds and prints code they have not been
+to; it prints without its colours. Text the reader has selected, or that the browser's find bar has
+jumped to, stays plain until they let it go. `eager` draws a block as it mounts, for a page that is
+captured or printed whole in its colours; a page of hundreds pays for it as it opens. Without an
+`IntersectionObserver` every block is drawn as it mounts. A test environment may have one that never
+reports (happy-dom's), which leaves every block plain: delete it in the setup file, or read the
+plain text.
+
 ### `@orz/ui-code`
 
 `CodeBlock` takes a filename and infers the language from its extension. `fenceFilename` turns a
@@ -75,8 +87,15 @@ import { CodeBlock, CodeDiffBlock, fenceFilename } from "@orz/ui-code";
 <CodeDiffBlock filename="main.ts" before={previous} after={current} />
 ```
 
+Finding what changed costs the square of it, so a comparison stops looking past 2,000 lines removed
+and added. `CodeDiffBlock` and `LazyMultiFileDiff` then show the old text whole above the new,
+between the lines both open and close with, under a line that says so. A few changes in a file of
+any length are found as ever.
+
 `CodeBlock` takes `plain` to skip highlighting, and a `className` that caps a long file's height:
-the code view virtualizes against its own box.
+the code view virtualizes against its own box. Cap it with Tailwind's `max-h-*` or `h-*`: seeing
+one, the plain text before the view draws the file's start alone, and any other class leaves it
+the whole file.
 
 ### Highlighting off the main thread
 
@@ -270,6 +289,12 @@ const { ins, del } = coalescedWordDiff(oldText, newText);
 `wordDiff` is the bare word-level diff, for measuring how much changed. `coalescedWordDiff` folds
 anchors lighter than the changes around them into those changes, which is what a reader should see
 for a heavily rewritten line.
+
+Both stop looking at as many words removed and added as a code comparison does lines, about
+a thousand words all rewritten. The result then has `coarse: true`, and everything between what
+the two texts open and close with is one deletion and one insertion; an app that draws it can say
+that it was not compared word by word. The bound is for one call: an app that compares hundreds of
+paragraphs as a page opens spreads or bounds those itself.
 
 ## Your own pierre surfaces
 

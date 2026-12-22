@@ -6,6 +6,8 @@ export const meta = {
   api: [
     "ui-code/FenceFrame",
     "ui-code/CodeBlock",
+    "ui-code/CodeDiffBlock",
+    "ui-code/wordDiff",
     "ui-markdown/Markdown",
     "ui-mermaid/MermaidBlock",
     "ui-code/PatchView",
@@ -60,6 +62,21 @@ A file the reader can change is a `CodeEditor` with `lineNumbers`; one they can 
 palette's syntax theme, the same numbers and the same room around them, so a file that turns from
 one into the other stays where it was on screen.
 
+## Many blocks on a page
+
+Put as many blocks in a document as it needs. One the reader has not come to is its plain text, at
+the height it will have, and takes its colours shortly before it scrolls into view. So a long
+document opens at once and never moves under the reader, and find in page, a selection and a
+printout reach every block, the ones not yet coloured included.
+
+## What changed in a block
+
+Show two versions of a block as a `CodeDiffBlock`: each line removed in red above the one that took
+its place in green. When so much changed that lining the two up would keep the page waiting, it
+shows the old block whole and then the new, and says so above them; the reader loses no line of
+either. Between two versions of a text, mark the words with `coalescedWordDiff`, and where it
+reports the two as too far apart to compare (`coarse`), say so in the same way.
+
 ## Copy
 
 **Copy** copies the block as written, whichever view shows. It turns into a check for a moment and
@@ -77,6 +94,12 @@ never on a diagram that failed to parse. A patch of several files adds its files
 Source, a command of the drawn view that goes while the text shows. Under an attachment viewer, ⤢
 opens either there, on what the block shows. Inside a card or the viewer, which lend their own
 title bar, a patch puts its controls there and draws no frame.
+
+A flowchart's node may be an image, and drawing it has the reader's browser ask for whatever
+address its author wrote, which tells that address who is reading. Where readers open text that
+others wrote, put a `MermaidImageProvider` around each text: answer with the app's own copy of the
+picture, or with nothing until the reader asks for the images. A dashed frame of the image's size
+holds its place, so nothing moves when it is drawn.
 
 Every file drawn as something other than its text has the same Source, in the card's header and
 the viewer's title bar: rendered Markdown, a diagram, a patch, an HTML page, a mail message (its

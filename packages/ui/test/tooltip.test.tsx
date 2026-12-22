@@ -163,7 +163,7 @@ describe("a tooltip's timing (UI-518)", () => {
 
 // Not `new URL(…, import.meta.url)`: under happy-dom `URL` is the window's class, which
 // node:fs refuses as a file URL.
-const STYLES = readFileSync(join(import.meta.dirname, "../styles.css"), "utf8")
+const STYLES = readFileSync(join(import.meta.dirname, "../theme.css"), "utf8")
   .replace(/\/\*[\s\S]*?\*\//g, "")
   .replace(/\s+/g, " ")
   .replace(/\( /g, "(")

@@ -22,6 +22,7 @@ import { DiagramDrawing, ErrorLine } from "./diagram-parts.tsx";
 import { diagramType } from "./lib/diagram-type.ts";
 import { type DiagramPair, fitPair } from "./lib/fit-pair.ts";
 import { colourChanges } from "./lib/mermaid-change.ts";
+import { useMermaidImages } from "./mermaid-images.tsx";
 import type { DiagramResult } from "./render.ts";
 import { fitWidth, readFonts, useDiagram } from "./use-diagram.ts";
 
@@ -261,11 +262,22 @@ function useFittedPair(
     within: number;
     pair: DiagramPair;
   } | null>(null);
+  // Not what lays the pair out again: `old` and `next` are drawn anew when
+  // its answers change, and a new function with the same ones changes nothing.
+  const image = useMermaidImages();
+  const imageNow = useRef(image);
+  useLayoutEffect(() => {
+    imageNow.current = image;
+  });
   useLayoutEffect(() => {
     const el = probe.current;
     if (within === undefined || old === null || next === null || el === null)
       return;
-    const pair = fitPair(before, after, { ...readFonts(el), maxWidth: within });
+    const pair = fitPair(before, after, {
+      ...readFonts(el),
+      ...(imageNow.current === null ? {} : { image: imageNow.current }),
+      maxWidth: within,
+    });
     if (pair?.before.ok && pair.after.ok)
       setFitted({ old, next, within, pair });
   }, [probe, before, after, old, next, within]);

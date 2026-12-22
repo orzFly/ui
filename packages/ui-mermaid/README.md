@@ -125,6 +125,41 @@ through the provider's other comparisons; a side shown alone opens alone there t
 footer names the diagrams' type, both when the two versions differ in it, and copies either
 version's source.
 
+## Images in a diagram
+
+A flowchart's or a swimlane's node may be an image, at whatever address its author wrote:
+
+```
+flowchart LR
+  A@{ img: "https://pictures.example/logo.png", label: "Logo", w: 60, h: 60 } --> B[Done]
+```
+
+Drawn, it is a request from the reader's browser to that address. `MermaidImageProvider` puts the
+app in between, image by image:
+
+```tsx
+import { MermaidImageProvider } from "@orz/ui-mermaid";
+
+<MermaidImageProvider resolve={(href) => (agreed ? proxied(href) : null)}>
+  <Markdown>{text}</Markdown>
+</MermaidImageProvider>
+```
+
+- `resolve` gets an address as the source spells it, and returns the one to draw from, used as it
+  is, or `null`. A `null` leaves a dashed frame of the image's size with its label in place, so
+  nothing moves when the picture is drawn later.
+- It is called while a diagram renders, so it must be pure, and answer one address the same way
+  each time.
+- To change the answers, pass another function. Every diagram below asks it again, and one with a
+  different answer is drawn again; an inline function costs nothing more than the asking.
+- It covers blocks, files in cards, both sides of a `MermaidCompare` and the viewer. The nearest
+  provider answers, so each text on a page can have its own, and a diagram opened in the viewer
+  from below one goes on asking it, wherever the `AttachmentViewerProvider` stands. A viewer
+  the app opens by setting `state` itself asks the provider around that.
+
+Without a provider, images are drawn from the addresses in the source. No other part of a diagram
+makes a request.
+
 ## Theme
 
 pele paints a diagram through CSS variables (`--pele-fg`, `--pele-surface` …), and `styles.css`
@@ -148,12 +183,14 @@ leaves the diagram on its source, and the next render tries the import again; wh
 refetches is the browser's call, since some cache a failed module fetch for the life of the page.
 
 pele escapes every label and writes no script, event handler or HTML tag. Links go where a link in
-the Markdown around a fence goes, `http`, `https`, `mailto` and `tel`, and images come from `http`
-and `https`; `javascript:` and `data:` never pass. A link opens with `rel="noopener noreferrer"`.
+the Markdown around a fence goes, `http`, `https`, `mailto` and `tel`, and an image's own address
+is `http` or `https`; `javascript:` and `data:` never pass. A link opens with
+`rel="noopener noreferrer"`. What images a diagram may load is the app's to say (see Images in a
+diagram).
 
 ## Entry points
 
 | Import | Contents |
 |---|---|
-| `@orz/ui-mermaid` | `mermaidContent`, `MermaidBlock`, `MermaidCompare` |
+| `@orz/ui-mermaid` | `mermaidContent`, `MermaidBlock`, `MermaidCompare`, `MermaidImageProvider`, `MermaidImageResolver` |
 | `@orz/ui-mermaid/styles.css` | the `.mermaid-diagram` fit rule, the `.mermaid-drawing` one a box sizes, and pele's colours from the theme |

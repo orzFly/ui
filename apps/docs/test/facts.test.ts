@@ -485,6 +485,11 @@ describe("package READMEs", () => {
       TEXT_PREVIEW_HARD_MAX_BYTES,
     ],
     [
+      "packages/ui-code/README.md",
+      /stops looking past (\d,\d{3}) lines removed and added/,
+      unexported("packages/ui-code/src/edit-path.ts", "MAX_EDITS"),
+    ],
+    [
       "packages/ui-ansi/README.md",
       /and stops at (\d+ MiB)\./,
       TEXT_PREVIEW_MAX_BYTES,

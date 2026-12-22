@@ -48,6 +48,69 @@ describe("prepareHtml", () => {
     }
   });
 
+  // Each of these took the frame itself to the link's page, in Chromium, Firefox or WebKit.
+  it.each([
+    '<map name="m"><area shape="rect" coords="0,0,9,9" href="https://example.com/"></map><img usemap="#m">',
+    '<map name="m"><area shape="default" href="https://example.com/" target="_self" rel="opener"></map>',
+    '<svg><a href="https://example.com/" target="_self"><rect /></a></svg>',
+    '<svg><a xlink:href="https://example.com/"><rect /></a></svg>',
+  ])("opens the link in a new tab, wherever it stands: %s", (html) => {
+    const links = [
+      ...read(prepareHtml(html, CIDS).srcdoc).querySelectorAll("a, area"),
+    ];
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("target")).toBe("_blank");
+    expect(links[0]?.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  it.each([
+    '<svg><a href="https://example.com/"><rect /><set attributeName="target" to="_self" /></a></svg>',
+    '<svg><a href="https://example.com/"><rect /><animate attributeName="target" values="_self" dur="9s" /></a></svg>',
+    '<svg><a id="l" href="https://example.com/"><rect /></a><set href="#l" attributeName="target" to="_self" /></svg>',
+  ])("lets no animation bring a link's target back in %s", (html) => {
+    const doc = read(prepareHtml(html, CIDS).srcdoc);
+    expect(doc.querySelector("set, animate")).toBeNull();
+    expect(doc.querySelector("a")?.getAttribute("target")).toBe("_blank");
+  });
+
+  it("keeps an animation of anything else", () => {
+    const { srcdoc } = prepareHtml(
+      '<svg><rect><animate attributeName="width" values="1;9" dur="9s" /></rect></svg>',
+      CIDS,
+    );
+    expect(read(srcdoc).querySelector("animate")).not.toBeNull();
+  });
+
+  it("takes the href off MathML, whose links have no target, but not off HTML inside it", () => {
+    // happy-dom gives MathML HTML's namespace; this parser gives it its own, as a browser's does.
+    const Real = DOMParser;
+    vi.stubGlobal(
+      "DOMParser",
+      class {
+        parseFromString(html: string, type: DOMParserSupportedType) {
+          const doc = new Real().parseFromString(html, type);
+          for (const el of doc.querySelectorAll("math, mrow, mi, mtext")) {
+            Object.defineProperty(el, "namespaceURI", {
+              value: "http://www.w3.org/1998/Math/MathML",
+            });
+          }
+          return doc;
+        }
+      },
+    );
+    const { srcdoc } = prepareHtml(
+      '<math href="https://example.com/1"><mrow href="https://example.com/2"><mi>x</mi></mrow><mtext><a href="https://example.com/3">y</a></mtext></math>',
+      CIDS,
+    );
+    const doc = read(srcdoc);
+    const hrefs = [...doc.querySelectorAll("[href]")].map((el) =>
+      el.getAttribute("href"),
+    );
+    expect(hrefs).toEqual(["https://example.com/3"]);
+    expect(doc.querySelector("a")?.getAttribute("target")).toBe("_blank");
+    expect(doc.querySelector("math")?.textContent).toBe("xy");
+  });
+
   it.each([
     '<img src="https://example.com/pixel.gif">',
     '<img srcset="a.png 1x, //example.com/b.png 2x">',
@@ -117,8 +180,8 @@ describe("prepareHtml", () => {
   describe("a message that reads differently the second time", () => {
     // happy-dom's parser never does, so this one stands in for a browser's: each reading turns the
     // next ⟦…⟧ into markup, as `<form><math><mtext></form><form><mglyph><style></math>…` does.
-    const hide = (n: number) =>
-      `<b>bold</b>${'⟦link rel="preconnect" href="https://example.com"⟧'.repeat(n)}`;
+    const LINK = '⟦link rel="preconnect" href="https://example.com"⟧';
+    const hide = (n: number, markup = LINK) => `<b>bold</b>${markup.repeat(n)}`;
     const reveal = () => {
       const Real = DOMParser;
       vi.stubGlobal(
@@ -139,6 +202,20 @@ describe("prepareHtml", () => {
       const { srcdoc } = prepareHtml(hide(3), CIDS);
       expect(srcdoc).not.toContain("example.com");
       expect(srcdoc).toContain("<b>bold</b>");
+    });
+
+    it("has the links only a later reading shows opened in a new tab too", () => {
+      reveal();
+      const { srcdoc } = prepareHtml(
+        hide(2, '⟦area href="https://example.com"⟧'),
+        CIDS,
+      );
+      vi.unstubAllGlobals();
+      const areas = [...read(srcdoc).querySelectorAll("area")];
+      expect(areas.map((area) => area.getAttribute("target"))).toEqual([
+        "_blank",
+        "_blank",
+      ]);
     });
 
     it("is shown as its text when it goes on hiding more", () => {

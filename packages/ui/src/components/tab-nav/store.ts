@@ -3,8 +3,15 @@ import {
   OverflowStore,
   type PartMeta,
   type PlanInput,
+  type RowChild,
 } from "../overflow/store.ts";
-import { fontTextWidth, inColumn, outerWidth } from "../overflow/util.ts";
+import {
+  flexes,
+  fontTextWidth,
+  inColumn,
+  measuredAs,
+  outerWidth,
+} from "../overflow/util.ts";
 import { solveTabNav, type TabNavLayout, type TabNavPart } from "./solve.ts";
 
 export interface TabNavMeta extends PartMeta {
@@ -77,6 +84,27 @@ function linkWidths(
   return { width, narrowest: width - whole + Math.min(cut, whole) };
 }
 
+/** One child's widths, whole pixels. */
+type Widths = Pick<TabNavPart, "width" | "narrowest">;
+
+/**
+ * Whether the row's room sets how wide a child is drawn. Not for the current
+ * part cut short, unless it grows: this library's own rule shrinks it.
+ */
+const shares = ({ el, view, hidden }: RowChild<TabNavMeta>): boolean =>
+  !hidden &&
+  (view === "cut" ? px(getComputedStyle(el).flexGrow) > 0 : flexes(el));
+
+/** The row at a width of its own, whatever box it stands in and however that lays it out. */
+const rowAs = (width: string) => ({
+  "flex-grow": "0",
+  "flex-shrink": "0",
+  "flex-basis": "auto",
+  width,
+  "min-width": "0",
+  "max-width": "none",
+});
+
 /**
  * One row of tabs on the shared overflow layer, a TabNav's links or a
  * TabsList's tabs: they fold from the end, the current one cut short and
@@ -115,34 +143,27 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
     gap,
     children,
   }: PlanInput<TabNavMeta>): TabNavResult {
-    const parts: TabNavPart[] = [];
+    const shown = children.filter((child) => !child.hidden);
+    const { whole, least } = this.widths(shown);
     let currentName: string | null = null;
-    for (const child of children) {
-      if (child.hidden) continue;
-      const { record, el } = child;
-      if (!record) {
-        parts.push({
-          id: child.id,
-          kind: "fixed",
-          width: Math.ceil(outerWidth(el)),
-        });
-        continue;
+    const parts = shown.map(({ id, el, record }, i): TabNavPart => {
+      const { width, narrowest } = whole[i] as Widths;
+      if (!record) return { id, kind: "fixed", width };
+      const floor = Math.min((least[i] as Widths).width, width);
+      const { current, name } = record.meta;
+      if (current && currentName === null) {
+        currentName = name || el.textContent?.trim() || null;
       }
-      const { width, narrowest } = linkWidths(el, child.view, this.names.words);
-      parts.push({
-        id: child.id,
+      return {
+        id,
         kind: "link",
-        width: Math.ceil(width),
-        current: record.meta.current,
-        narrowest:
-          record.meta.current && narrowest !== undefined
-            ? Math.ceil(narrowest)
-            : undefined,
-      });
-      if (record.meta.current && currentName === null) {
-        currentName = record.meta.name || el.textContent?.trim() || null;
-      }
-    }
+        width,
+        floor,
+        current,
+        // One free to shrink gives its words up on its own.
+        narrowest: current && floor === width ? narrowest : undefined,
+      };
+    });
     const trigger = this.triggerRef.current;
     const layout = solveTabNav({
       available,
@@ -156,6 +177,55 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
     if (layout.full <= 0 || !box) return this.result;
     this.size(box, layout);
     return { ...layout, column: inColumn(box) };
+  }
+
+  /**
+   * Each child's width with the row as wide as what it holds, and at its
+   * least, the row given no room at all. The same as drawn, unless a child
+   * flexes: its drawn width is the row's room shared out, so a row sized from
+   * it would keep the least room it ever had (UI-545). Measured with every
+   * part back on the row and none cut short, so what comes out depends on
+   * what the parts hold and never on the layout before.
+   */
+  private widths(children: readonly RowChild<TabNavMeta>[]): {
+    whole: Widths[];
+    least: Widths[];
+  } {
+    const read = (as?: string) =>
+      children.map(({ el, record, view }): Widths => {
+        if (!record) return { width: Math.ceil(outerWidth(el)) };
+        const { width, narrowest } = linkWidths(
+          el,
+          as ?? view,
+          this.names.words,
+        );
+        return {
+          width: Math.ceil(width),
+          narrowest: narrowest === undefined ? undefined : Math.ceil(narrowest),
+        };
+      });
+    const row = this.row;
+    if (!row || !children.some(shares)) {
+      const drawn = read();
+      return { whole: drawn, least: drawn };
+    }
+    const parts = children.filter(({ record }) => record !== null);
+    const cut = parts.flatMap(({ el }) => [
+      ...(el.matches("[data-cut]") ? [el] : []),
+      ...el.querySelectorAll("[data-cut]"),
+    ]);
+    for (const el of cut) el.removeAttribute("data-cut");
+    try {
+      const back = parts.map(({ el }) => [el, { position: "static" }] as const);
+      return {
+        whole: measuredAs([[row, rowAs("max-content")], ...back], () =>
+          read("bar"),
+        ),
+        least: measuredAs([[row, rowAs("0")], ...back], () => read("bar")),
+      };
+    } finally {
+      for (const el of cut) el.setAttribute("data-cut", "");
+    }
   }
 
   protected override solved() {

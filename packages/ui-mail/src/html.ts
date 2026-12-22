@@ -16,7 +16,11 @@ const CSP =
  */
 const UNGOVERNED = "link, iframe, frame, template";
 
-/** How often a message may turn out to hold more of `UNGOVERNED` on being read again. */
+const NEW_TAB = { target: "_blank", rel: "noopener noreferrer" };
+
+const MATHML = "http://www.w3.org/1998/Math/MathML";
+
+/** How often a message may turn out to hold more to take out or rewrite on being read again. */
 const MAX_REREADS = 4;
 
 const REMOTE = /^\s*(?:https?:)?\/\//i;
@@ -78,6 +82,41 @@ function removeUngoverned(doc: Document): boolean {
   return elements.length + srcsets.length > 0;
 }
 
+/**
+ * Makes every link open in a tab of its own, never in the frame, and says whether there was any to
+ * change. The rest that could take the frame elsewhere, a form or a `meta` refresh, the sandbox
+ * refuses.
+ */
+function openInNewTab(doc: Document): boolean {
+  let changed = false;
+  for (const link of doc.querySelectorAll("a, area")) {
+    for (const [name, value] of Object.entries(NEW_TAB)) {
+      if (link.getAttribute(name) === value) continue;
+      link.setAttribute(name, value);
+      changed = true;
+    }
+  }
+  // An SVG link's target can be animated, which needs no script and wins over the attribute.
+  for (const el of doc.querySelectorAll("set, animate")) {
+    if (!/target/i.test(el.getAttribute("attributeName") ?? "")) continue;
+    el.remove();
+    changed = true;
+  }
+  // Firefox and WebKit follow an href on any MathML element, in the frame whatever its target.
+  for (const el of doc.querySelectorAll("math[href], math [href]")) {
+    if (el.namespaceURI !== MATHML) continue;
+    el.removeAttribute("href");
+    changed = true;
+  }
+  return changed;
+}
+
+/** Both of the above, neither skipped for what the other found. */
+function clean(doc: Document): boolean {
+  const removed = removeUngoverned(doc);
+  return openInNewTab(doc) || removed;
+}
+
 function openHead(doc: Document) {
   const charset = doc.createElement("meta");
   charset.setAttribute("charset", "utf-8");
@@ -119,12 +158,8 @@ export function prepareHtml(
       replaceCid(el.getAttribute("background") ?? "", cidUrls),
     );
   }
-  for (const a of doc.querySelectorAll("a")) {
-    a.setAttribute("target", "_blank");
-    a.setAttribute("rel", "noopener noreferrer");
-  }
   const remote = hasRemote(doc);
-  removeUngoverned(doc);
+  clean(doc);
   openHead(doc);
 
   // The frame reads this string, not the tree above, and markup can be written so that the two
@@ -132,7 +167,7 @@ export function prepareHtml(
   let srcdoc = serialize(doc);
   for (let i = 0; i < MAX_REREADS; i++) {
     const reread = parse(srcdoc);
-    if (!removeUngoverned(reread)) return { srcdoc, remote };
+    if (!clean(reread)) return { srcdoc, remote };
     srcdoc = serialize(reread);
   }
 

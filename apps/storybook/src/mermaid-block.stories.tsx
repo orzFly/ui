@@ -1,8 +1,16 @@
+import { file } from "@orz/fixtures/files.ts";
 import { Frame } from "@orz/ui/components/frame";
 import { GroupHeading } from "@orz/ui/components/group-heading";
+import { Label } from "@orz/ui/components/label";
+import { Switch } from "@orz/ui/components/switch";
 import { codeContent } from "@orz/ui-code";
-import { MermaidBlock, mermaidContent } from "@orz/ui-mermaid";
+import {
+  MermaidBlock,
+  MermaidImageProvider,
+  mermaidContent,
+} from "@orz/ui-mermaid";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
 
 const FLOWCHART = `flowchart LR
@@ -105,6 +113,31 @@ const WIDE_SEQUENCE = `sequenceDiagram
   worker-->>api: build 42 finished
   api-->>browser: 201 Created, build 42`;
 
+const LOGO = "https://pictures.example/logo.svg";
+const GRADIENT = "https://pictures.example/gradient.png";
+
+const PICTURED = `flowchart LR
+  source@{ img: "${LOGO}", label: "Source", w: 64, h: 64 } --> build[Build]
+  build --> preview@{ img: "${GRADIENT}", label: "Preview", w: 96, h: 60 }
+  preview --> ship[Ship]`;
+
+/** The app's own copies of the pictures, by the address the diagram gives. */
+const COPIES = new Map([
+  [LOGO, file("logo.svg").url],
+  [GRADIENT, file("gradient.png").url],
+]);
+
+const IMAGES = `import { MermaidBlock, MermaidImageProvider } from "@orz/ui-mermaid";
+
+const [load, setLoad] = useState(false);
+
+<MermaidImageProvider
+  // The address to draw an image from, or null to leave it out.
+  resolve={(href) => (load ? proxied(href) : null)}
+>
+  <MermaidBlock source={source} />
+</MermaidImageProvider>`;
+
 const inFrame =
   (className: string): Decorator =>
   (Story) => (
@@ -165,6 +198,37 @@ export const Viewer: Story = {
     withViewer(),
     withRenderers(mermaidContent, codeContent),
   ],
+};
+
+/**
+ * A `MermaidImageProvider` answers for the images a flowchart's author gave by address: where to
+ * draw each from, or null for a dashed frame of its size, so nothing moves when the picture comes.
+ * Another function asks again, in the viewer as well.
+ */
+export const Images: Story = {
+  args: { source: PICTURED, title: "release.mmd" },
+  decorators: [
+    withWidth("max-w-3xl"),
+    withViewer(),
+    withRenderers(mermaidContent, codeContent),
+  ],
+  parameters: { docs: { source: { code: IMAGES, language: "tsx" } } },
+  render: function Render(args) {
+    const [load, setLoad] = useState(false);
+    return (
+      <MermaidImageProvider
+        resolve={(href) => (load ? (COPIES.get(href) ?? null) : null)}
+      >
+        <div className="flex flex-col gap-3">
+          <Label>
+            <Switch checked={load} onCheckedChange={setLoad} />
+            Load images
+          </Label>
+          <MermaidBlock {...args} />
+        </div>
+      </MermaidImageProvider>
+    );
+  },
 };
 
 /**

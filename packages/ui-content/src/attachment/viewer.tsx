@@ -82,6 +82,12 @@ import { DEFAULT_IMAGE_LOOK, type ImageLook } from "./image-look.ts";
 import { ContentTextGate, TextGateScopeProvider } from "./text-gate.tsx";
 import { releaseWidth, restingWidth, type Widening } from "./use-zoom-pan.ts";
 import { ViewerImageContext } from "./viewer-image.ts";
+import {
+  InViewerScope,
+  type OpenedFrom,
+  useViewerScope,
+  type ViewerScope,
+} from "./viewer-scope.tsx";
 
 export type FileSource = Extract<ContentSource, { kind: "file" }>;
 
@@ -150,12 +156,26 @@ type Opening = {
   view: ContentView | undefined;
 };
 
-type ViewerContext = AttachmentViewerControls & {
+type ViewerContext = {
+  open(
+    ...args: [
+      ...Parameters<AttachmentViewerControls["open"]>,
+      scope?: ViewerScope,
+    ]
+  ): void;
+  show(
+    file: FileSource,
+    options?: AttachmentViewerOpenOptions,
+    scope?: ViewerScope,
+  ): void;
+  openCompare: AttachmentViewerControls["openCompare"];
   viewHref: ((file: FileSource) => string | undefined) | undefined;
   textPreviewMaxBytes: number;
   textPreviewHardMaxBytes: number;
   /** What the last opening was told of the item it opened on, until the state changes again. */
   opening: RefObject<Opening | null>;
+  /** Where the viewer was last opened from, kept while it pages. */
+  openedFrom: RefObject<OpenedFrom | null>;
 };
 
 /**
@@ -183,6 +203,26 @@ function useOpening(key: string): Opening | null {
     return last?.key === key ? last : null;
   });
   return opening;
+}
+
+/** Draws an item in the scope it was opened from, read once as the item mounts. */
+function OpenedInScope({
+  itemKey,
+  children,
+}: {
+  itemKey: string;
+  children: ReactNode;
+}) {
+  const viewer = useContext(AttachmentViewerContext);
+  const [scope] = useState(() => {
+    const from = viewer?.openedFrom.current;
+    return from?.keys.includes(itemKey) ? from.scope : null;
+  });
+  return scope === null ? (
+    children
+  ) : (
+    <InViewerScope scope={scope}>{children}</InViewerScope>
+  );
 }
 
 const AttachmentViewerContext = createContext<ViewerContext | null>(null);
@@ -248,12 +288,23 @@ export function AttachmentViewerProvider({
   // Held apart from the state, which a controlled app may hand back as a
   // copy; every change but the opening that set it forgets it, a page too.
   const opening = useRef<Opening | null>(null);
+  const openedFrom = useRef<OpenedFrom | null>(null);
+  // An app that holds the state may close by itself, stepping back through its
+  // history, and what it opens next was opened from nowhere on the page.
+  useLayoutEffect(() => {
+    if (state === null) openedFrom.current = null;
+  }, [state]);
   // Every change is reported, a second close included: an app that closes
   // by stepping back through history may have that step refused (a router
   // guarding unsaved work), and the reader must still be able to ask again.
   const setState = useCallback(
-    (next: AttachmentViewerState | null, options: Opening | null = null) => {
+    (
+      next: AttachmentViewerState | null,
+      options: Opening | null = null,
+      from: OpenedFrom | null = null,
+    ) => {
       opening.current = options;
+      openedFrom.current = from;
       if (!latest.current.controlled) setOwnState(next);
       latest.current.onStateChange?.(next);
     },
@@ -264,6 +315,7 @@ export function AttachmentViewerProvider({
       items: ViewerSource[],
       index: number,
       options?: AttachmentViewerOpenOptions,
+      scope?: ViewerScope,
     ) => {
       const item = items[index];
       setState(
@@ -271,15 +323,21 @@ export function AttachmentViewerProvider({
         item === undefined
           ? null
           : openingFor(openingKey(item, index), options),
+        scope === undefined ? null : { scope, keys: items.map(openingKey) },
       );
     },
     [setState],
   );
   const show = useCallback(
-    (file: FileSource, options?: AttachmentViewerOpenOptions) =>
+    (
+      file: FileSource,
+      options?: AttachmentViewerOpenOptions,
+      scope?: ViewerScope,
+    ) =>
       setState(
         latest.current.group?.(file) ?? { items: [file], index: 0 },
         openingFor(previewKey(file), options),
+        scope === undefined ? null : { scope, keys: [previewKey(file)] },
       ),
     [setState],
   );
@@ -305,6 +363,7 @@ export function AttachmentViewerProvider({
       textPreviewMaxBytes,
       textPreviewHardMaxBytes,
       opening,
+      openedFrom,
     }),
     [
       open,
@@ -323,7 +382,8 @@ export function AttachmentViewerProvider({
         state={state}
         onNavigate={(index) => {
           const current = latest.current.state;
-          if (current !== null) setState({ ...current, index });
+          if (current !== null)
+            setState({ ...current, index }, null, openedFrom.current);
         }}
         onClose={() => setState(null)}
         imageLook={imageLook}
@@ -349,7 +409,20 @@ function openingFor(
 
 /** The nearest provider's controls, or null outside one. */
 export function useAttachmentViewer(): AttachmentViewerControls | null {
-  return useContext(AttachmentViewerContext);
+  const viewer = useContext(AttachmentViewerContext);
+  const scope = useViewerScope();
+  return useMemo(
+    () =>
+      viewer === null || scope === null
+        ? viewer
+        : {
+            open: (items, index, options) =>
+              viewer.open(items, index, options, scope),
+            show: (file, options) => viewer.show(file, options, scope),
+            openCompare: viewer.openCompare,
+          },
+    [viewer, scope],
+  );
 }
 
 /**
@@ -1138,13 +1211,17 @@ export function AttachmentViewer({
             {file !== undefined && (
               <>
                 <ViewerImageContext.Provider value={image}>
-                  <ViewerBody
+                  <OpenedInScope
                     key={`${state?.index}:${file.key ?? file.url ?? file.name}`}
-                    file={file}
-                    maximized={maximized}
-                    slot={slot}
-                    status={status}
-                  />
+                    itemKey={previewKey(file)}
+                  >
+                    <ViewerBody
+                      file={file}
+                      maximized={maximized}
+                      slot={slot}
+                      status={status}
+                    />
+                  </OpenedInScope>
                 </ViewerImageContext.Provider>
                 <ViewerFooter file={file} status={status} />
               </>
@@ -1152,14 +1229,18 @@ export function AttachmentViewer({
             {inline !== undefined && (
               <>
                 <ViewerImageContext.Provider value={image}>
-                  <InlineBody
+                  <OpenedInScope
                     key={`${state?.index}:inline`}
-                    source={inline}
-                    index={state?.index ?? 0}
-                    maximized={maximized}
-                    slot={slot}
-                    status={status}
-                  />
+                    itemKey={openingKey(inline, state?.index ?? 0)}
+                  >
+                    <InlineBody
+                      source={inline}
+                      index={state?.index ?? 0}
+                      maximized={maximized}
+                      slot={slot}
+                      status={status}
+                    />
+                  </OpenedInScope>
                 </ViewerImageContext.Provider>
                 <InlineFooter
                   key={state?.index}

@@ -118,8 +118,10 @@ pixel learns nothing, and the message says that they were not loaded. There is n
 them. A browser also looks hosts up and connects to them before there is a request for a policy to
 refuse, so a message's `<link>`s, frames, `<template>`s and `srcset`s are taken out, and the lookup
 of its links' hosts is turned off: opening a message tells no one that it was opened. Links open in
-a new tab, without a referrer. The frame stays white under a dark theme, as mail is written for a
-white page.
+a new tab, without a referrer, an image map's and an SVG's among them, and nothing in a message
+takes the frame itself to another page: a form does not submit, and a link in MathML, which no
+browser opens in a new tab, is only its text. The frame stays white under a dark theme, as mail is
+written for a white page.
 
 ## Entry points
 

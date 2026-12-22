@@ -14,7 +14,8 @@ const USAGE = `import { coalescedWordDiff, wordDiff } from "@orz/ui-code/word-di
 const exact = wordDiff(before, after);           // the bare word-level diff
 const { ins, del } = coalescedWordDiff(before, after); // what a reader should see
 // ins: [start, end) ranges in \`after\`
-// del: { at, from, to }: a caret in \`after\` and the deleted range in \`before\``;
+// del: { at, from, to }: a caret in \`after\` and the deleted range in \`before\`
+// coarse: true, when the two are too far apart to compare word by word`;
 
 /** The new text with insertions marked, and each deletion quoted from the old text at its caret. */
 function marks(
@@ -67,7 +68,10 @@ const meta = {
     after: "The quick red fox leaps over the lazy dog.",
   },
   decorators: [withWidth("max-w-2xl")],
-  parameters: { docs: { source: { code: USAGE, language: "ts" } } },
+  parameters: {
+    docs: { source: { code: USAGE, language: "ts" } },
+    guidelines: "/guidelines/patterns/code-blocks/",
+  },
   // Text stays in local state: a late updateArgs would make the caret jump. The effects let
   // the Controls panel still drive the textareas.
   render: function Render(args) {

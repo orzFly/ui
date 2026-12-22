@@ -1,7 +1,7 @@
-import { Diff } from "diff";
+import { editPath, MAX_EDITS, replaced, type Stretch } from "./edit-path.ts";
 
 /**
- * Word segmentation that works without spaces. jsdiff's own `diffWords`
+ * Word segmentation that works without spaces. jsdiff's `diffWords`
  * splits on whitespace, so an edited Chinese sentence is one giant token
  * and the whole paragraph reads as changed — the exact complaint T-142
  * exists to fix. `Intl.Segmenter` knows where words end in CJK as well as
@@ -10,19 +10,39 @@ import { Diff } from "diff";
  */
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 
-class WordDiff extends Diff<string, string> {
-  tokenize(value: string): string[] {
-    const tokens: string[] = [];
-    for (const { segment } of segmenter.segment(value)) tokens.push(segment);
-    return tokens;
-  }
-
-  join(tokens: string[]): string {
-    return tokens.join("");
-  }
+function words(text: string): string[] {
+  const tokens: string[] = [];
+  for (const { segment } of segmenter.segment(text)) tokens.push(segment);
+  return tokens;
 }
 
-const differ = new WordDiff();
+/** A stretch of one side or of both, in characters. */
+type Part = { kind: Stretch["kind"]; length: number };
+
+/**
+ * The two texts as stretches kept, removed and added, in order. `coarse` says
+ * that they are too far apart to compare word by word.
+ */
+function wordParts(
+  oldText: string,
+  newText: string,
+): { parts: Part[]; coarse: boolean } {
+  const before = words(oldText);
+  const after = words(newText);
+  const path = editPath(before, after, MAX_EDITS);
+  let old = 0;
+  let next = 0;
+  const parts = (path ?? replaced(before, after)).map(({ kind, count }) => {
+    const tokens =
+      kind === "removed"
+        ? before.slice(old, old + count)
+        : after.slice(next, next + count);
+    if (kind !== "added") old += count;
+    if (kind !== "removed") next += count;
+    return { kind, length: tokens.reduce((sum, t) => sum + t.length, 0) };
+  });
+  return { parts, coarse: path === null };
+}
 
 /**
  * Word-like tokens of `text`, weighted by how many characters each spends.
@@ -98,35 +118,50 @@ export type WordDiffDeletion = { at: number; from: number; to: number };
 export type WordDiffResult = {
   ins: WordDiffRange[];
   del: WordDiffDeletion[];
+  /**
+   * Set when the texts are too far apart to compare word by word, more than
+   * about 1,000 words all rewritten: everything between what they open and
+   * close with is then one deletion and one insertion, whatever they share in
+   * there. A word comparison costs the square of what changed, and a page
+   * waits for it.
+   */
+  coarse?: true;
 };
 
 /**
  * The diff as alternating stretches: text both sides kept, and text one or
- * both of them replaced. jsdiff hands a removal and the insertion that took
- * its place over as two neighbouring parts; one `edit` holds both, because
+ * both of them replaced. A removal and the insertion that took its place are
+ * two neighbouring parts; one `edit` holds both, because
  * what follows weighs a change against its neighbours and a change has two
  * sides.
  */
 type EditRun = { kind: "edit"; del: string; ins: string };
 type DiffRun = { kind: "eq"; text: string } | EditRun;
 
-function diffRuns(oldText: string, newText: string): DiffRun[] {
+function diffRuns(oldText: string, newText: string, parts: Part[]): DiffRun[] {
   const runs: DiffRun[] = [];
   let edit: EditRun | null = null;
-  for (const part of differ.diff(oldText, newText)) {
-    if (part.added || part.removed) {
-      if (edit === null) {
-        edit = { kind: "edit", del: "", ins: "" };
-        runs.push(edit);
-      }
-      if (part.added) edit.ins += part.value;
-      else edit.del += part.value;
+  let oldPos = 0;
+  let newPos = 0;
+  for (const { kind, length } of parts) {
+    if (kind === "same") {
+      runs.push({ kind: "eq", text: newText.slice(newPos, newPos + length) });
+      edit = null;
+      oldPos += length;
+      newPos += length;
       continue;
     }
-    edit = null;
-    const last = runs.at(-1);
-    if (last !== undefined && last.kind === "eq") last.text += part.value;
-    else runs.push({ kind: "eq", text: part.value });
+    if (edit === null) {
+      edit = { kind: "edit", del: "", ins: "" };
+      runs.push(edit);
+    }
+    if (kind === "added") {
+      edit.ins += newText.slice(newPos, newPos + length);
+      newPos += length;
+    } else {
+      edit.del += oldText.slice(oldPos, oldPos + length);
+      oldPos += length;
+    }
   }
   return runs;
 }
@@ -166,7 +201,8 @@ export function coalescedWordDiff(
   newText: string,
 ): WordDiffResult {
   if (oldText === newText) return { ins: [], del: [] };
-  const runs = diffRuns(oldText, newText);
+  const { parts, coarse } = wordParts(oldText, newText);
+  const runs = diffRuns(oldText, newText, parts);
 
   // The first and last run are never anchors with a change on either side, so
   // the text a line opens and closes with survives however heavy the rewrite
@@ -218,7 +254,7 @@ export function coalescedWordDiff(
       newPos += run.ins.length;
     }
   }
-  return { ins, del };
+  return coarse ? { ins, del, coarse } : { ins, del };
 }
 
 /** Word-level edits between two texts, as offsets into each side. */
@@ -227,16 +263,16 @@ export function wordDiff(oldText: string, newText: string): WordDiffResult {
   const del: WordDiffDeletion[] = [];
   if (oldText === newText) return { ins, del };
 
+  const { parts, coarse } = wordParts(oldText, newText);
   let oldPos = 0;
   let newPos = 0;
-  for (const part of differ.diff(oldText, newText)) {
-    const length = part.value.length;
-    if (part.added) {
+  for (const { kind, length } of parts) {
+    if (kind === "added") {
       const last = ins.at(-1);
       if (last !== undefined && last.end === newPos) last.end = newPos + length;
       else ins.push({ start: newPos, end: newPos + length });
       newPos += length;
-    } else if (part.removed) {
+    } else if (kind === "removed") {
       const last = del.at(-1);
       if (last !== undefined && last.at === newPos && last.to === oldPos) {
         last.to = oldPos + length;
@@ -249,5 +285,5 @@ export function wordDiff(oldText: string, newText: string): WordDiffResult {
       newPos += length;
     }
   }
-  return { ins, del };
+  return coarse ? { ins, del, coarse } : { ins, del };
 }

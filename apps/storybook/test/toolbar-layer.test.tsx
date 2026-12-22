@@ -1,65 +1,19 @@
 // @vitest-environment happy-dom
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { act } from "react";
 import { afterEach, expect, it } from "vitest";
-import {
-  createToolbar,
-  defaultThemeId,
-  LAYER,
-  type ToolHandle,
-} from "../.storybook/toolbar/island.tsx";
+import { LAYER } from "../.storybook/toolbar/island.tsx";
 import { islandCss, SCOPE } from "../.storybook/toolbar/island-css.ts";
+import {
+  mountToolbar,
+  open,
+  popupOf,
+  pressEscape,
+  triggersIn,
+  unmountToolbar,
+} from "./toolbar.ts";
 
-declare global {
-  var IS_REACT_ACT_ENVIRONMENT: boolean;
-}
-globalThis.IS_REACT_ACT_ENVIRONMENT = true;
-
-let cleanup = () => {};
-afterEach(() => cleanup());
-
-function mountToolbar() {
-  const toolbar = createToolbar({
-    ui: { theme: defaultThemeId, mode: "system" },
-  });
-  const host = document.createElement("span");
-  host.setAttribute("data-orz-toolbar", "");
-  document.body.append(host);
-  let handle: ToolHandle | undefined;
-  act(() => {
-    handle = toolbar.mount(host, "ui", toolbar.store, () => {});
-  });
-  const layer = document.querySelector<HTMLElement>(`[${LAYER}]`);
-  if (!layer) throw new Error("no layer");
-  cleanup = () => {
-    act(() => handle?.unmount());
-    host.remove();
-    layer.remove();
-  };
-  return { host, layer };
-}
-
-/** Opens a popup as a pointer does: a menu on the press, a popover on the click. */
-const open = (trigger: HTMLElement) =>
-  act(async () => {
-    trigger.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        cancelable: true,
-        button: 0,
-        pointerType: "mouse",
-      }),
-    );
-    trigger.click();
-  });
-
-const pressEscape = () =>
-  act(async () => {
-    (document.activeElement ?? document.body).dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-    );
-  });
+afterEach(unmountToolbar);
 
 const LOOKS = join(import.meta.dirname, "../../../packages/ui/src/css");
 const bases = readdirSync(LOOKS)
@@ -95,7 +49,7 @@ function placeIn(layer: HTMLElement, el: Element): Element {
 }
 
 it("portals every popup the toolbar's menu opens into the layer, each after the one it opened from", async () => {
-  const { host, layer } = mountToolbar();
+  const { host, layer, trigger } = mountToolbar();
   const opened: string[] = [];
   /**
    * Opens `trigger`, holds its popup to the layer, then each popup opened from inside that one, a
@@ -104,8 +58,7 @@ it("portals every popup the toolbar's menu opens into the layer, each after the 
   async function visit(trigger: HTMLElement, from: Element | null) {
     const name = trigger.getAttribute("aria-label") ?? trigger.textContent;
     await open(trigger);
-    const id = trigger.getAttribute("aria-controls");
-    const popup = id === null ? null : document.getElementById(id);
+    const popup = popupOf(trigger);
     expect(popup, `${name} opens a popup`).not.toBeNull();
     if (!popup) return;
     opened.push(String(name));
@@ -134,18 +87,9 @@ it("portals every popup the toolbar's menu opens into the layer, each after the 
         `${name} is drawn over the popup it opened from`,
       ).toBeGreaterThan(0);
     }
-    for (const next of popup.querySelectorAll<HTMLElement>(
-      "[aria-haspopup]:not(:disabled, [aria-disabled=true])",
-    )) {
-      // The filter box's popup is the list below it, already in this one.
-      const list = next.getAttribute("aria-controls");
-      if (list && popup.contains(document.getElementById(list))) continue;
-      await visit(next, popup);
-    }
+    for (const next of triggersIn(popup)) await visit(next, popup);
     await pressEscape();
   }
-  const trigger = host.querySelector<HTMLElement>("button");
-  if (!trigger) throw new Error("no trigger");
   await visit(trigger, null);
   // The ▾ at the end of the mode row, whose menu fell under the theme menu (UI-539).
   expect(opened).toContain("Mode options");
