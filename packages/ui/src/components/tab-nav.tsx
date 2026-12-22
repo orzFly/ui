@@ -1,15 +1,17 @@
 "use client";
 
+import "#base/tab-nav.css";
+import "#look/tab-nav.css";
+import { clsx } from "clsx";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
-import { cn } from "../lib/utils.ts";
+import { cls, partClass } from "../names/index.ts";
 import { DropdownMenu } from "./dropdown-menu.tsx";
 import { OverflowMenu } from "./overflow/menu.tsx";
 import { useOverflowPart } from "./overflow/part.ts";
 import { useOverflowRoot } from "./overflow/root.ts";
 import { OUT_OF_FLOW, slotProps, useComposedRef } from "./overflow/util.ts";
-import { TAB } from "./tab-nav/look.ts";
 import {
   ariaCurrent,
   type TabNavLinkProps,
@@ -84,29 +86,11 @@ function TabNav({
         <nav
           ref={composed}
           data-slot="tab-nav"
-          className={cn(
-            // On touch the row is the touch spacing tall, its links
-            // filling it. Nothing transitions in the frame a new layout is
-            // drawn in (`OverflowStore`'s `markRelayout`).
-            "relative -mb-px flex items-stretch self-stretch border-b touch:min-h-touch data-relayout:**:transition-none",
-            // A masthead has no rule for its rule to lie on, and the pixel
-            // it reached past the bar's foot, drawn in no colour, would take
-            // the clicks meant for the page under the bar.
-            "in-data-[slot=masthead]:mb-0 in-data-[slot=masthead]:border-b-0",
-            measured
-              ? // As wide as its links, down to its least; a parent sized
-                // by its content reads the full width.
-                "w-(--tab-nav-full) max-w-[min(var(--tab-nav-full),100%)] min-w-[min(var(--tab-nav-least),100%)]"
-              : // Not measured yet (a prerendered page): one line, cut off
-                // at its edge.
-                "min-w-0 overflow-x-clip",
-            // Its room in a flex row: none to start from, so a shortfall
-            // falls on the parts beside it first, down to its least, and
-            // first claim on what is spare. In a column the same would be
-            // its height.
-            measured && !column && "grow-1000 basis-0",
-            className,
-          )}
+          // Sized from its links once they are measured, and in a flex column
+          // by its width alone (tab-nav.base.css).
+          data-measured={measured ? "" : undefined}
+          data-column={column ? "" : undefined}
+          className={clsx(partClass("tab-nav"), className)}
           {...props}
         >
           {children}
@@ -120,7 +104,7 @@ function TabNav({
           store={store}
           align="start"
           data-slot="tab-nav-overflow-content"
-          className="w-auto min-w-44"
+          className={cls("orz-tab-nav-overflow-content")}
         />
       </DropdownMenu>
     </TabNavContext.Provider>
@@ -133,6 +117,7 @@ function defaultCurrentLabel(current: string) {
 
 /** The slot of a link's own words, which the current link cuts short. */
 const WORDS = "tab-nav-link-text";
+const WORDS_CLASS = partClass(WORDS);
 
 /**
  * One section's link. `current` marks the section the reader is in, which need not be the
@@ -189,9 +174,9 @@ function TabNavLink({
       ? React.cloneElement(
           child,
           undefined,
-          ownWords(childProps.children, cut, WORDS),
+          ownWords(childProps.children, cut, WORDS, WORDS_CLASS),
         )
-      : ownWords(children, cut, WORDS);
+      : ownWords(children, cut, WORDS, WORDS_CLASS);
   return (
     <Comp
       ref={composed}
@@ -199,12 +184,12 @@ function TabNavLink({
       style={style}
       data-slot="tab-nav-link"
       data-current={current ? "" : undefined}
+      data-cut={cut ? "" : undefined}
       aria-current={ariaCurrent(current)}
       {...slotProps(overflowed)}
       aria-hidden={overflowed || undefined}
-      className={cn(
-        TAB,
-        cut && "min-w-0 shrink",
+      className={clsx(
+        partClass("tab-nav-link"),
         overflowed && OUT_OF_FLOW,
         className,
       )}

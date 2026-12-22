@@ -8,7 +8,8 @@
    height in a flex column or an auto grid track is 0, so each card of a stack in a scroller was
    squashed to its padding. A header, or a picture first, takes the place of the top padding, a
    footer anywhere in it of the bottom's, and a picture at either end is rounded to the card's
-   corner.
+   corner. A pane tab set as the card's content is its head and body, its strip the top row and
+   its panel running to the foot, so it takes the place of both.
 
    In an intent the card is drawn as a frame in one is: its edge in the status colour, its body on
    a wash of it handed down as the ground, its header and footer the colour's tint ruled off in
@@ -38,6 +39,9 @@
   /* Any footer inside, as `has-data-[slot=card-footer]:` read it: a nested card's included. */
   .orz-card:has(.orz-card-footer) {
     @apply pb-0;
+  }
+  .orz-card:has(> .orz-tabs--variant-pane) {
+    @apply py-0;
   }
   .orz-card--size-sm {
     @apply [--card-spacing:--spacing(2)];

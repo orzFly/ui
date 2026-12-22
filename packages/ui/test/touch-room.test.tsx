@@ -2,6 +2,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbMenu,
+  BreadcrumbMenuLink,
+} from "../src/components/breadcrumb.tsx";
 import { BUTTON_IN_FIELD, Button } from "../src/components/button.tsx";
 import {
   Card,
@@ -49,7 +56,7 @@ import {
 } from "../src/components/tabs.tsx";
 import { Toggle } from "../src/components/toggle.tsx";
 import { WindowTitleBar } from "../src/components/window.tsx";
-import { cls } from "../src/names/index.ts";
+import { cls, readPart } from "../src/names/index.ts";
 import { buttonCascaded, buttonPx } from "./button-css.ts";
 import { partCascaded, partPx } from "./part-css.ts";
 import { buttonLengths, tokenPx } from "./touch-lengths.ts";
@@ -215,6 +222,51 @@ describe("an icon button's room on touch", () => {
     );
   });
 
+  // Narrower than an icon button: its room is worked out from its own width, so with the room
+  // either side it is the touch spacing across, and its hit area stays off its neighbours'.
+  it.each([
+    ["xs", "icon-xs", 16],
+    ["sm", "icon-sm", 20],
+    ["default", "icon", 20],
+  ] as const)(
+    "draws a %s Breadcrumb's separator button (%s) %ipx wide, the rest of the touch spacing beside it on touch",
+    (size, icon, narrow) => {
+      render(
+        <Breadcrumb size={size}>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="#guides">Guides</BreadcrumbLink>
+            <BreadcrumbMenu label="Pages in Guides">
+              <BreadcrumbMenuLink href="#setup">Setup</BreadcrumbMenuLink>
+            </BreadcrumbMenu>
+          </BreadcrumbItem>
+        </Breadcrumb>,
+      );
+      const button = screen.getByRole("button", { name: "Pages in Guides" });
+      expect(readPart(button, "button")?.size).toBe(icon);
+      for (const touch of [false, true])
+        expect(
+          buttonLengths(button, "width", { touch }),
+          `touch ${touch}`,
+        ).toEqual([narrow, narrow]);
+      // On touch a field's height, as any key.
+      expect(buttonLengths(button, "height", TOUCH)).toEqual(
+        tokenPx("spacing-field-touch"),
+      );
+      for (const side of SIDES)
+        for (const touch of [false, true])
+          expect(buttonCascaded(button, side, { touch }), side).toBe(
+            "var(--hit-room)",
+          );
+      expect(buttonCascaded(button, "--hit-room")).toBeUndefined();
+      const room = buttonLengths(button, "--hit-room", TOUCH);
+      expect(room).toEqual(
+        tokenPx("spacing-touch").map((touch) => (touch - narrow) / 2),
+      );
+      // Not the room a key of a field's height square keeps.
+      expect(room).not.toEqual(tokenPx("spacing-hit-field"));
+    },
+  );
+
   it("leaves InfoPopover's trigger none beside the text it explains, and its room above and below", () => {
     render(<InfoPopover>Why</InfoPopover>);
     const trigger = screen.getByRole("button", { name: "More information" });
@@ -276,9 +328,9 @@ describe("parts that space themselves on touch", () => {
     expect(partPx(segment, "min-width", TOUCH)).toBe(
       tokenPx("spacing-touch")[0],
     );
-    expect(classesOf(screen.getByRole("tab", { name: "B" }))).toContain(
-      "touch:min-w-touch",
-    );
+    const tab = screen.getByRole("tab", { name: "B" });
+    expect(partCascaded(tab, "min-width")).toBeUndefined();
+    expect(partPx(tab, "min-width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
   });
 
   it("a vertical ListItem that is a button or a link is the touch spacing tall", () => {
@@ -524,21 +576,19 @@ describe("room on touch", () => {
     );
     const bar = screen.getByRole("toolbar", { name: "Views" });
     expect(partPx(bar, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
-    // Only on a bar, which the nested set's strip does not stand on.
-    expect(classesOf(screen.getByRole("tab", { name: "Framed" }))).toEqual(
-      expect.arrayContaining([
-        "in-[.orz-frame-bar]:min-h-row",
-        "in-[.orz-frame-bar]:touch:min-h-touch",
-      ]),
+    const framed = screen.getByRole("tab", { name: "Framed" });
+    expect(partPx(framed, "min-height")).toBe(tokenPx("spacing-row")[0]);
+    expect(partPx(framed, "min-height", TOUCH)).toBe(
+      tokenPx("spacing-touch")[0],
     );
-    expect(
-      screen
-        .getByRole("tab", { name: "Nested" })
-        .closest(`.${cls("orz-frame-bar")}`),
-    ).toBeNull();
-    expect(
-      classesOf(screen.getByRole("tab", { name: "Nested" })),
-    ).not.toContain("touch:min-h-touch");
+    // Only on a bar, which the nested set's strip does not stand on: a control tall at least,
+    // under either pointer, with its hit area round it on touch.
+    const nested = screen.getByRole("tab", { name: "Nested" });
+    expect(nested.closest(`.${cls("orz-frame-bar")}`)).toBeNull();
+    for (const touch of [false, true])
+      expect(partPx(nested, "min-height", { touch }), String(touch)).toBe(
+        tokenPx("spacing-control")[0],
+      );
   });
 
   it("makes a Pane toolbar or a window title bar the touch spacing tall", () => {

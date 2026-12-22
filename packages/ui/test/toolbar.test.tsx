@@ -60,10 +60,15 @@ import {
   useToolbarItem,
 } from "../src/components/toolbar.tsx";
 import { TOOLTIP_DELAY_MS } from "../src/components/tooltip.tsx";
-import { readPart } from "../src/names/index.ts";
+import { partClass, readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
 import { FIELD_TOUCH, token } from "./control-box.ts";
-import { drawn, partCascaded, partLength } from "./part-css.ts";
+import {
+  drawn,
+  partCascaded,
+  partDeclaration,
+  partLength,
+} from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -891,8 +896,8 @@ describe("ToolbarSearch", () => {
     ).toBe(true);
   });
 
-  // The tab strip, not in the contract yet, draws its display with a utility,
-  // which toolbar.css's hide alone would lose to.
+  // A FilterMenu held open on the bar, not in the contract yet, draws its item's
+  // display with a utility, which toolbar.css's hide alone would lose to.
   it("hides a part of the row that draws its display with a utility while it holds the bar", async () => {
     render(<Search />);
     await settle();
@@ -910,6 +915,36 @@ describe("ToolbarSearch", () => {
         ?.hasAttribute("data-search-takeover"),
     ).toBe(true);
     expect(partCascaded(strip, "display")).toBe("none");
+    strip.remove();
+  });
+
+  // A tab strip draws its display in its own look's layers, which toolbar.css's hide wins over
+  // alone: the strip is its own part, so the row's held class is not read for it here.
+  it("hides a tab strip in the row while it holds the bar, by the bar's own rule", async () => {
+    render(<Search />);
+    await settle();
+    // A line's strip, as TabsList draws one on a bar: the line is its list's.
+    const strip = document.createElement("div");
+    strip.className = partClass("tabs-strip");
+    strip.setAttribute("data-in-toolbar", "");
+    strip.setAttribute("data-measured", "");
+    const list = document.createElement("div");
+    list.className = partClass("tabs-list", { variant: "line" });
+    strip.append(list);
+    row()?.prepend(strip);
+    expect(partCascaded(strip, "display")).toBe("flex");
+    await layout.resize(120);
+    fireEvent.click(screen.getByRole("button", { name: "Search issues" }));
+    await settle();
+    await settle();
+    expect(
+      document
+        .querySelector("[data-slot=toolbar]")
+        ?.hasAttribute("data-search-takeover"),
+    ).toBe(true);
+    const won = partDeclaration(strip, "display");
+    expect(won?.value).toBe("none");
+    expect(won?.layer).toBe("orz.context");
     strip.remove();
   });
 

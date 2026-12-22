@@ -1,0 +1,91 @@
+/* What a breadcrumb keeps with its look turned off (`orz({ unstyled })`): what its layout reads to
+   decide which levels fit, so a path in an app's own skin still folds into its … as the room
+   goes. Plain declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   The breadcrumb measures its list and each level in it (BreadcrumbStore and its solver), so how
+   they lie in the list is here, though it lays out rather than sizes: the list is a flex line,
+   and the containing block of the parts held out of sight in it for the … menu. Once measured
+   (`data-measured`), the `nav` is as wide as every level laid out and no narrower than the least
+   it gives up to, the two widths the store writes on it (`--breadcrumb-full`,
+   `--breadcrumb-least`; the attribute comes only with them, so the fallbacks, the unmeasured
+   form, are never drawn), and in a flex row it starts from no room and has first claim on what
+   is spare; in a flex column (`data-column`), where a flex size would be its height, only its
+   width is set. Before it is measured (a prerendered page) it shrinks to nothing, each name free
+   to cut short. A level and its name keep their width unless squeezed (`data-squeeze`: cut
+   short, or not measured yet), when they give it up down to nothing, a name on touch down to the
+   touch spacing; a name is measured on one line, and its words, cut (`data-cut`), clip on it. A
+   separator is as wide as a separator button, narrower at `xs`, read from the root's modifier.
+
+   A level in the … menu, a hidden name and the … held out of sight are taken out of the flow by
+   a class of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of
+   this.
+
+   How a level and its names are displayed is the look's: with the look off, the last level's
+   words are inline and cannot clip as it is cut. So is everything this family draws on another's
+   part (a level's link and its separator button on their Buttons, its menus' widths), in
+   breadcrumb.css's orz.context: with the look off, a separator button is a full icon button
+   again, which the store measures as it is. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-breadcrumb {
+    min-width: 0;
+  }
+  .orz-breadcrumb[data-measured] {
+    width: var(--breadcrumb-full, auto);
+    max-width: min(var(--breadcrumb-full, 100%), 100%);
+    min-width: min(var(--breadcrumb-least, 0px), 100%);
+  }
+  .orz-breadcrumb[data-measured]:not([data-column]) {
+    flex-grow: 1000;
+    flex-basis: 0;
+  }
+
+  .orz-breadcrumb-list {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  .orz-breadcrumb-overflow {
+    flex-shrink: 0;
+  }
+
+  .orz-breadcrumb-item {
+    flex-shrink: 0;
+  }
+  .orz-breadcrumb-item[data-squeeze] {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .orz-breadcrumb-text,
+  .orz-breadcrumb-page {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .orz-breadcrumb-text[data-squeeze],
+  .orz-breadcrumb-page[data-squeeze] {
+    min-width: 0;
+    flex-shrink: 1;
+    @variant touch {
+      min-width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-breadcrumb-words[data-cut] {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-breadcrumb-separator {
+    width: 1.25rem;
+    flex-shrink: 0;
+  }
+  .orz-breadcrumb--size-xs .orz-breadcrumb-separator {
+    width: 1rem;
+  }
+}

@@ -1,0 +1,181 @@
+/* What a tab set keeps with its look turned off (`orz({ unstyled })`): what its strip's layout
+   reads to decide what fits, so a strip in an app's own skin still folds its tabs into the ⋯ as
+   the room goes, and the heights and hit area a finger needs. Plain declarations, not @apply,
+   every token read with its theme.css value as a fallback.
+
+   The strip measures itself and each tab in it (TabsStore, on the solver a TabNav's row shares):
+   each tab's width on one line and its words', the ⋯'s, and the strip's room less its padding.
+   So how they lie in the strip is here, though it lays out rather than sizes: the strip is one
+   flex line holding the tab list and the ⋯ side by side, the list one flex line of its tabs and
+   the containing block of those held out of sight in it for the ⋯ menu, and each tab keeps its
+   width and its words on one line. With the look off, a strip that wrapped or tabs that shrank
+   would be measured at widths they never end at.
+
+   How wide the strip is follows what its store has measured, in attributes TabsList writes:
+   - before it is measured (a prerendered page, `data-measured` not yet set), and in a set whose
+     tabs run down and never fold, one line as wide as its tabs, cut off at its edge, sideways
+     only, as the current tab reaches over the rule;
+   - measured on a toolbar's bar (`data-in-toolbar`: a frame's lid, a Toolbar), one of the bar's
+     parts: from nothing it grows into the room the others leave, a thousand times what grows
+     beside it, never wider than all its tabs (`--tabs-full`); its least is the bar's floor for
+     it, which TabsList sets inline;
+   - measured anywhere else, as wide as all its tabs, down to its least (`--tabs-least`), never
+     past its parent; in a flex row it starts from nothing and has the first claim on what is
+     spare, so a shortfall falls on the parts beside it first, down to its least, and in a flex
+     column (`data-column`), where a flex size would be its height, it takes the width alone;
+   - a pane set's (`data-pane`), the pane's whole row, keeping its height in the pane's column,
+     cut off at the pane's edge until it is measured.
+   The store writes both widths inline before it marks the strip measured, so their fallbacks,
+   the unmeasured strip's, are never drawn.
+
+   A pane set fills the rest of its column, its current panel what is left, which it scrolls on
+   its own; any other set's panel takes the rest of its set's column. A panel reads its set's
+   variant as the look does (tabs.css). The set's own column is the look's, so with the look off
+   its panels lie in the flow, and a pane set's panel scrolls with the pane.
+
+   A tab and the ⋯ are at least a control tall; standing in a frame's lid as a band they are the
+   bar's row tall, and on touch the touch spacing, which the pixel each reaches over the bar's
+   rule fits them into. On touch each has its hit area, the touch spacing around it as a
+   transparent ::after (theme.css, `hit-area`), and is at least the touch spacing wide: the tabs'
+   faces join, so one holding only an icon would share a tap with the next. The current tab cut
+   short (`data-cut`) gives up its width down to its words', in a rule an attribute heavier so its
+   shrink wins; on touch it keeps the touch spacing, set again in that rule, as the plain rule's
+   touch form under a forced pointer (`data-pointer`) weighs less than it. Its words (`data-cut`
+   too, from `ownWords`) clip on one line, as the store reads how much they hold from what they
+   clip. On a band and on a pane's line the current tab stands over its neighbours, so its edges
+   are drawn whole over theirs; a band is the tab list's variant (`default`, which only a frame's
+   lid draws), read by a tab below the list and by the ⋯ beside it. A disabled tab takes no
+   pointer.
+
+   A tab in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by a class of
+   the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-tabs--variant-pane {
+    min-height: 0;
+    flex: 1;
+  }
+
+  .orz-tabs-strip {
+    position: relative;
+    display: flex;
+  }
+  .orz-tabs-strip[data-pane] {
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .orz-tabs-strip[data-pane]:not([data-measured]) {
+    overflow-x: clip;
+  }
+  /* Chained `:not()`s, which the tests' cascade reads as a plain compound. */
+  .orz-tabs-strip:not([data-pane]):not([data-measured]) {
+    width: fit-content;
+    max-width: 100%;
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .orz-tabs-strip[data-measured][data-in-toolbar] {
+    min-width: 0;
+    max-width: var(--tabs-full, 100%);
+    flex-grow: 1000;
+    flex-basis: 0;
+  }
+  .orz-tabs-strip[data-measured]:not([data-in-toolbar]):not([data-pane]) {
+    width: var(--tabs-full, fit-content);
+    max-width: min(var(--tabs-full, 100%), 100%);
+    min-width: min(var(--tabs-least, 0px), 100%);
+  }
+  .orz-tabs-strip[data-measured]:not([data-in-toolbar]):not([data-pane]):not(
+    [data-column]
+  ) {
+    flex-grow: 1000;
+    flex-basis: 0;
+  }
+
+  .orz-tabs-list {
+    position: relative;
+    display: flex;
+    min-width: 0;
+  }
+
+  /* The hit area is the touch spacing P around the tab, a transparent ::after, so the drawn size
+     stays as it is (theme.css, `hit-area`). */
+  .orz-tabs-trigger,
+  .orz-tabs-overflow-trigger {
+    position: relative;
+    min-height: var(--spacing-control, 1.75rem);
+    flex-shrink: 0;
+    white-space: nowrap;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      min-width: var(--spacing-touch, 36px);
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-tabs-trigger:disabled,
+  .orz-tabs-overflow-trigger:disabled {
+    pointer-events: none;
+  }
+  .orz-tabs-trigger[data-cut] {
+    min-width: 0;
+    flex-shrink: 1;
+    @variant touch {
+      min-width: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-tabs-trigger-text[data-cut] {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .orz-tabs-list--variant-default .orz-tabs-trigger[data-current],
+  .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger[data-current],
+  .orz-tabs-strip[data-pane] .orz-tabs-trigger[data-current],
+  .orz-tabs-strip[data-pane] .orz-tabs-overflow-trigger[data-current] {
+    z-index: 1;
+  }
+
+  /* A band's tabs on a frame's lid, the bar's height. Two rules, not a list: compiled under
+     touch, a list of selectors with a combinator becomes one `:is()` that test/cascade.ts cannot
+     read. */
+  .orz-frame-bar .orz-tabs-list--variant-default .orz-tabs-trigger {
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-frame-bar .orz-tabs-list--variant-default ~ .orz-tabs-overflow-trigger {
+    min-height: var(--spacing-row, 1.75rem);
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-tabs-content {
+    flex: 1;
+  }
+  /* A pane set's own panels, not those of a set in one of them (tabs.css says how). */
+  .orz-tabs--variant-pane
+  .orz-tabs-content:not(
+    .orz-tabs--variant-pane .orz-tabs:not(.orz-tabs--variant-pane) *
+  ) {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}

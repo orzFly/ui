@@ -1,0 +1,90 @@
+/* What a TabNav keeps with its look turned off (`orz({ unstyled })`): what its layout reads to
+   decide what fits, so a row in an app's own skin still folds its links into the ⋯ as the room
+   goes. Plain declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   The row measures itself and each link in it (TabNavStore and its solver, which TabsStore and a
+   breadcrumb's store share), so how they lie in the row is here, though it lays out rather than
+   sizes: with the look off, a row that wrapped or links that shrank would be measured at widths
+   they never end at. The row is one flex line, and the containing block of the links held out of
+   sight in it for the ⋯ menu, and of the ⋯ while nothing is folded. Before it is measured (a
+   prerendered page, `data-measured` not yet set) it stays one line, cut off at its edge. Measured,
+   it is as wide as its links (`--tab-nav-full`), down to its least (`--tab-nav-least`), never
+   past its box; in a flex row it starts from nothing and has the first claim on what is spare, a
+   thousand times what grows beside it, so a shortfall falls on the parts beside it first, down to
+   its least. In a flex column (`data-column`), where a flex size would be its height, it takes
+   only the width. The store writes both widths inline before it marks the row measured, so their
+   fallbacks, the unmeasured row's, are never drawn. On touch the row is the touch spacing tall.
+
+   A link and the ⋯ keep the control's height and their own width, on one line, as the row
+   measures them so; on touch each takes its hit area, the touch spacing around it as a
+   transparent ::after (theme.css, `hit-area`), and the ⋯, which holds only its icon, is at least
+   the touch spacing wide. The current link cut short (`data-cut`) gives its width up down to its
+   words', in a rule an attribute heavier so its shrink wins; its words (`data-cut` too, from
+   `ownWords`) clip on one line, as the store reads how much they hold from what they clip.
+
+   A link in the ⋯ menu, and the ⋯ while nothing is folded, are held out of the flow by a class
+   of the overflow machinery's (`OUT_OF_FLOW`, overflow/util.ts), which wins over any of this. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+
+@layer orz.base {
+  .orz-tab-nav {
+    position: relative;
+    display: flex;
+    @variant touch {
+      min-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-tab-nav:not([data-measured]) {
+    min-width: 0;
+    overflow-x: clip;
+  }
+  .orz-tab-nav[data-measured] {
+    width: var(--tab-nav-full, auto);
+    max-width: min(var(--tab-nav-full, 100%), 100%);
+    min-width: min(var(--tab-nav-least, 0px), 100%);
+  }
+  .orz-tab-nav[data-measured]:not([data-column]) {
+    flex-grow: 1000;
+    flex-basis: 0;
+  }
+
+  .orz-tab-nav-link,
+  .orz-tab-nav-overflow-trigger {
+    position: relative;
+    min-height: var(--spacing-control, 1.75rem);
+    flex-shrink: 0;
+    white-space: nowrap;
+    @variant touch {
+      contain: layout;
+      vertical-align: middle;
+      &::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 100%;
+        height: 100%;
+        min-width: var(--spacing-touch, 36px);
+        min-height: var(--spacing-touch, 36px);
+        translate: -50% -50%;
+      }
+    }
+  }
+  .orz-tab-nav-link[data-cut] {
+    min-width: 0;
+    flex-shrink: 1;
+  }
+  .orz-tab-nav-overflow-trigger {
+    @variant touch {
+      min-width: var(--spacing-touch, 36px);
+    }
+  }
+
+  .orz-tab-nav-link-text[data-cut] {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

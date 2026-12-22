@@ -111,14 +111,15 @@ describe("typography", () => {
 
   it("draws every count after a label as the scale's count row, the pressed ones in the label's colour", () => {
     const row = ["text-ui-sm", "text-muted-foreground", "tabular-nums"];
-    for (const [file, slot] of [
-      ["nav-list.tsx", "nav-list-count"],
-      ["tree.tsx", "tree-count"],
-    ]) {
-      expect(classOf(file, `slot:${slot}`).split(" "), slot).toEqual(
-        expect.arrayContaining(row),
-      );
-    }
+    // NavListCount's own look, not the shared count: a nav row has no pressed state.
+    expect(
+      partClasses("nav-list", ["orz-nav-list-count"]).split(" "),
+      "nav-list-count",
+    ).toEqual(expect.arrayContaining(row));
+    expect(
+      classOf("tree.tsx", "slot:tree-count").split(" "),
+      "tree-count",
+    ).toEqual(expect.arrayContaining(row));
     // Both draw the shared count (css/shared/toolbar.css).
     expect(utilityClasses("toolbar-count").split(" ")).toEqual(
       expect.arrayContaining([...row, "in-aria-pressed:text-[inherit]"]),

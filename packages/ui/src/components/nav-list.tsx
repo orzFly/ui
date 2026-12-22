@@ -1,10 +1,13 @@
+import "#base/nav-list.css";
+import "#look/nav-list.css";
+import { clsx } from "clsx";
 import { ChevronDownIcon } from "lucide-react";
 import { Slot } from "radix-ui";
 import * as React from "react";
 
+import type { PartState } from "../contract.ts";
 import { isPlainPress } from "../lib/link.ts";
-import { cn } from "../lib/utils.ts";
-import { ROW_ICONS } from "./row-icons.ts";
+import { partClass } from "../names/index.ts";
 
 /**
  * How a column of places is drawn. `rows` tiles full rows, the current one in the state fill
@@ -12,8 +15,10 @@ import { ROW_ICONS } from "./row-icons.ts";
  * leading edge, the current one laying the state cue over the rule: the sections of the page in
  * view, beside the page. A rail's rows take the size of the text around them.
  */
-type NavListVariant = "rows" | "rail";
+type NavListVariant = PartState<"nav-list">["variant"];
 
+// The nearest NavList's variant, for a nested place's indent step; the look reads the list's own
+// class (nav-list.css).
 const NavListContext = React.createContext<NavListVariant>("rows");
 
 interface GroupContextValue {
@@ -50,12 +55,7 @@ function NavList({
     <NavListContext.Provider value={variant}>
       <ul
         data-slot="nav-list"
-        data-variant={variant}
-        className={cn(
-          "flex flex-col",
-          variant === "rail" && "border-l",
-          className,
-        )}
+        className={clsx(partClass("nav-list", { variant }), className)}
         {...props}
       />
     </NavListContext.Provider>
@@ -75,11 +75,6 @@ const indent = (
   depth > 0
     ? { paddingLeft: `calc(var(--spacing) * ${3 + depth * step})`, ...style }
     : style;
-
-const LINK: Record<NavListVariant, string> = {
-  rows: `relative flex min-h-row w-full items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:min-h-touch data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue ${ROW_ICONS}`,
-  rail: `-ml-px flex min-h-7 items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring touch:min-h-touch data-current:text-tint-ink data-current:state-cue ${ROW_ICONS}`,
-};
 
 /**
  * One place. `current` marks the place on screen and sets `aria-current`, `"page"` unless given
@@ -115,15 +110,7 @@ function NavListLink({
       data-current={current ? "" : undefined}
       aria-current={current === true ? "page" : current || undefined}
       style={indent(depth, style, variant === "rail" ? 3 : 4)}
-      className={cn(
-        LINK[variant],
-        // A group's place shares its row with the toggle. While the group is
-        // closed over the current place the row takes the current fill and
-        // the link the text and cue, so its own hover fill keeps the cue.
-        row &&
-          "min-w-0 flex-1 pr-1 [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:font-medium [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue",
-        className,
-      )}
+      className={clsx(partClass("nav-list-link"), className)}
       {...props}
       id={row ? id : props.id}
       onClick={
@@ -143,10 +130,7 @@ function NavListCount({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
       data-slot="nav-list-count"
-      className={cn(
-        "ml-auto text-ui-sm font-normal tabular-nums text-muted-foreground",
-        className,
-      )}
+      className={clsx(partClass("nav-list-count"), className)}
       {...props}
     />
   );
@@ -169,10 +153,7 @@ function NavListHeading({
     <Comp
       data-slot="nav-list-heading"
       style={indent(depth, style)}
-      className={cn(
-        "flex min-h-row items-end px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline",
-        className,
-      )}
+      className={clsx(partClass("nav-list-heading"), className)}
       {...props}
     />
   );
@@ -242,16 +223,11 @@ function NavListGroup({
     <GroupContext.Provider
       value={{ contentId, state, expanded, setOpen, setContent }}
     >
-      {/* Its parts read its state as `[:where([data-slot=nav-list-group])…_&]:`,
-          never `group-…/nav-list-group:`: Tailwind writes that `.part:is(… *)`,
-          from which Chromium cannot tell which elements the state styles, so the
-          same state toggled anywhere on a page restyled everything under it. Closed
-          over the current place is the state of the one group, not of any two. */}
       <Comp
         {...props}
         data-slot="nav-list-group"
         data-state={state}
-        className={cn("group/nav-list-group", className)}
+        className={clsx(partClass("nav-list-group"), className)}
       />
     </GroupContext.Provider>
   );
@@ -272,12 +248,7 @@ function NavListGroupRow({ className, ...props }: React.ComponentProps<"div">) {
       <div
         {...props}
         data-slot="nav-list-group-row"
-        // Closed over the current place, the row is drawn as the current
-        // place's: the fill here, the text and cue on its link.
-        className={cn(
-          "flex items-stretch [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:bg-tint",
-          className,
-        )}
+        className={clsx(partClass("nav-list-group-row"), className)}
       />
     </GroupRowContext.Provider>
   );
@@ -304,7 +275,8 @@ function NavListGroupToggle({
   const marker = (
     <ChevronDownIcon
       aria-hidden
-      className="size-3.5 shrink-0 text-muted-foreground transition-transform [@media(hover:hover)]:[:where([data-slot=nav-list-group-toggle]):hover_&]:text-foreground [:where([data-slot=nav-list-group])[data-state=open]_&]:rotate-180 [:where([data-slot=nav-list-group])[data-state=auto]:has([data-slot=nav-list-group-content]_[aria-current])_&]:rotate-180 motion-reduce:transition-none"
+      data-slot="nav-list-group-chevron"
+      className={partClass("nav-list-group-chevron")}
     />
   );
   return (
@@ -312,6 +284,7 @@ function NavListGroupToggle({
       {...props}
       type="button"
       data-slot="nav-list-group-toggle"
+      data-icon-only={icon ? "" : undefined}
       aria-expanded={group.expanded}
       aria-controls={group.contentId}
       aria-labelledby={named ? props["aria-labelledby"] : row?.placeId}
@@ -319,26 +292,23 @@ function NavListGroupToggle({
         onClick?.(event);
         if (!event.defaultPrevented) group.setOpen(!group.expanded);
       }}
-      className={cn(
-        "group/nav-list-toggle outline-none",
-        icon
-          ? // A square the row's height, which grows to the touch spacing
-            // with the row.
-            "flex w-row shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset touch:w-touch"
-          : // The heading's whole text, reaching back over the heading's
-            // padding so the cue of a group closed over the current place
-            // sits on the row's edge, where a current link draws its own.
-            "relative -mx-3 flex min-w-0 flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring touch:hit-area [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:text-tint-ink [:where([data-slot=nav-list-group])[data-state=closed]:has([data-slot=nav-list-group-content]_[aria-current])_&]:state-cue",
-        className,
-      )}
+      className={clsx(partClass("nav-list-group-toggle"), className)}
     >
-      {!icon && <span className="min-w-0 truncate">{children}</span>}
+      {!icon && (
+        <span
+          data-slot="nav-list-group-toggle-text"
+          className={partClass("nav-list-group-toggle-text")}
+        >
+          {children}
+        </span>
+      )}
       {icon ? (
         marker
       ) : (
-        // The square an icon-only toggle is, so the markers of both kinds
-        // of head line up down the list.
-        <span className="ml-auto flex w-row shrink-0 items-center justify-center touch:w-touch">
+        <span
+          data-slot="nav-list-group-toggle-box"
+          className={partClass("nav-list-group-toggle-box")}
+        >
           {marker}
         </span>
       )}
@@ -359,10 +329,7 @@ function NavListGroupContent({
       id={group.contentId}
       hidden={group.state === "closed"}
       data-slot="nav-list-group-content"
-      className={cn(
-        "[:where([data-slot=nav-list-group])[data-state=auto]_&]:not-has-[[aria-current]]:hidden",
-        className,
-      )}
+      className={clsx(partClass("nav-list-group-content"), className)}
     />
   );
 }

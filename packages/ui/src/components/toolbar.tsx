@@ -89,9 +89,10 @@ import { TooltipProvider } from "./tooltip.tsx";
 const noSubscribe = () => () => {};
 
 // The search's takeover hide, held on the row beside toolbar.css's rule while a
-// part not in the contract stands in a row: the tab strip draws its display
-// with a utility, which a rule in orz.context loses to. The `:not()`s are
-// chained, as the tests' cascade reads them.
+// part not in the contract stands in a row: a FilterMenu held open on the bar
+// draws its own item's display with a utility, which a rule in orz.context
+// loses to. A tab strip's display is in its own look's layers, which the rule
+// wins over alone. The `:not()`s are chained, as the tests' cascade reads them.
 const HELD_TAKEOVER =
   "[&>*:not(.orz-toolbar-search):not(.orz-toolbar-rulers)]:hidden";
 

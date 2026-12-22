@@ -183,4 +183,11 @@ describe("sizes", () => {
       px(classes.selectTrigger, coarse),
     );
   });
+
+  it("reads a tab's least height and its touch hit area", () => {
+    const tokens = styleTokens();
+    expect(px(classes.tabsTrigger)).toBe(tokens.spacing.control);
+    expect(touch(classes.tabsTrigger)).toBe("unchanged");
+    expect(hit(classes.tabsTrigger)).toBe(touchSpacing);
+  });
 });

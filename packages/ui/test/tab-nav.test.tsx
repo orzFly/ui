@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import type * as React from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Badge } from "../src/components/badge.tsx";
 import { TabNav, TabNavLink } from "../src/components/tab-nav.tsx";
+import { readPart } from "../src/names/index.ts";
+import { drawn, partCascaded, partDeclaration } from "./part-css.ts";
 import { stubToolbarLayout } from "./stub-toolbar-layout.ts";
 
 let layout: ReturnType<typeof stubToolbarLayout>;
@@ -51,7 +54,7 @@ const folded = (name: string) => link(name).hasAttribute("data-overflowed");
 const cutShort = (name: string) =>
   link(name)
     .querySelector("[data-slot=tab-nav-link-text]")
-    ?.classList.contains("truncate") ?? false;
+    ?.hasAttribute("data-cut") ?? false;
 const more = () =>
   document.querySelector<HTMLElement>(
     "[data-slot=tab-nav-overflow-trigger]",
@@ -70,13 +73,73 @@ describe("TabNav", () => {
   it("marks the current link on its bar's rule, or under its words where the bar has none (UI-522)", async () => {
     render(<Sections />);
     await settle();
-    const current = link("Board").className.split(/\s+/);
-    expect(current).toEqual(
-      expect.arrayContaining([
-        "data-current:tab-line-cue",
-        "data-current:tab-word-cue",
-      ]),
+    // Both are drawn; a bar's tokens leave one of them nothing to draw (theme.css,
+    // `on-masthead`).
+    const current = link("Board");
+    expect(partCascaded(current, "box-shadow")).toBe("var(--tab-line-cue)");
+    expect(partCascaded(current, "background-image")).toBe(
+      "var(--tab-word-cue)",
     );
+    const other = link("List");
+    expect(partCascaded(other, "box-shadow")).toBeUndefined();
+    expect(partCascaded(other, "background-image")).toBeUndefined();
+  });
+
+  it("draws a link's words quiet, in the foreground while current or under the pointer, and the ⋯'s while its menu is open", async () => {
+    render(<Sections />);
+    await settle();
+    await layout.resize(120);
+    const plain = link("List");
+    expect(partCascaded(plain, "color")).toBe("var(--muted-foreground)");
+    expect(partCascaded(plain, "color", { hover: true })).toBe(
+      "var(--foreground)",
+    );
+    expect(partCascaded(link("Board"), "color")).toBe("var(--foreground)");
+    expect(partCascaded(plain, "outline-color", { focusVisible: true })).toBe(
+      drawn("tab-nav-link", "focus-visible:focus-ring", "outline-color", {
+        focusVisible: true,
+      }),
+    );
+    await openMenu();
+    expect(more().getAttribute("aria-expanded")).toBe("true");
+    expect(more().hasAttribute("data-current")).toBe(false);
+    expect(partCascaded(more(), "color")).toBe("var(--foreground)");
+  });
+
+  it("sizes an icon in a link to 14px, and leaves one its own class sizes, or a badge in it does", async () => {
+    render(
+      <TabNav aria-label="Sections">
+        <TabNavLink href="/releases" current>
+          <svg data-testid="plain" />
+          <svg data-testid="sized" className="size-5" />
+          Releases
+          <Badge variant="secondary">
+            <svg data-testid="badged" />3
+          </Badge>
+        </TabNavLink>
+      </TabNav>,
+    );
+    await settle();
+    const plain = screen.getByTestId("plain");
+    for (const side of ["width", "height"])
+      expect(partCascaded(plain, side), side).toBe(
+        drawn("tab-nav-link", "[&_svg:not([class*='size-'])]:size-3.5", side, {
+          inside: "svg",
+        }),
+      );
+    for (const [classes, property] of [
+      ["[&_svg]:pointer-events-none", "pointer-events"],
+      ["[&_svg]:shrink-0", "flex-shrink"],
+    ])
+      expect(partCascaded(plain, property), classes).toBe(
+        drawn("tab-nav-link", classes, property, { inside: "svg" }),
+      );
+    const sized = screen.getByTestId("sized");
+    expect(partDeclaration(sized, "width")?.layer).toBe("utilities");
+    // The badge's own icon size weighs more than the link's, which is about any svg in it.
+    expect(
+      partCascaded(screen.getByTestId("badged"), "width", { utilities: false }),
+    ).toBe(drawn("badge", "[&>svg]:size-3", "width", { inside: "svg" }));
   });
 
   it("folds the links that do not fit into the ⋯, from the end, and brings them back", async () => {
@@ -136,11 +199,24 @@ describe("TabNav", () => {
     // Board is its icon 16 and its words 35; List folds, then the words cut.
     await layout.resize(60);
     const board = link("Board");
-    const words = board.querySelector("[data-slot=tab-nav-link-text]");
-    expect(words?.textContent).toBe("Board");
-    expect(words?.classList.contains("truncate")).toBe(true);
+    const words = board.querySelector(
+      "[data-slot=tab-nav-link-text]",
+    ) as HTMLElement;
+    expect(words.textContent).toBe("Board");
+    expect(words.hasAttribute("data-cut")).toBe(true);
+    // On one line, clipped, ending in an ellipsis.
+    for (const [property, value] of [
+      ["min-width", "0"],
+      ["overflow", "hidden"],
+      ["white-space", "nowrap"],
+      ["text-overflow", "ellipsis"],
+    ])
+      expect(partCascaded(words, property), property).toBe(value);
     expect(board.querySelector("svg")?.parentElement).toBe(board);
-    expect(board.className.split(/\s+/)).toContain("min-w-0");
+    // The link gives its width up down to its words'.
+    expect(board.hasAttribute("data-cut")).toBe(true);
+    expect(partCascaded(board, "min-width")).toBe("0");
+    expect(partCascaded(board, "flex-shrink")).toBe("1");
   });
 
   it("takes the ⋯'s names from its props", async () => {
@@ -181,6 +257,22 @@ describe("TabNav", () => {
     expect(
       rows[1]?.querySelector("[data-slot=tab-nav-menu-mark]"),
     ).not.toBeNull();
+  });
+
+  it("opens the ⋯ menu as wide as its rows and at least 11rem", async () => {
+    render(<Sections />);
+    await settle();
+    await layout.resize(20);
+    await openMenu();
+    const menu = document.querySelector(
+      "[data-slot=tab-nav-overflow-content]",
+    ) as HTMLElement;
+    expect(readPart(menu, "dropdown-menu-content")).not.toBeNull();
+    expect(menu.getAttribute("data-form")).not.toBe("sheet");
+    expect(partCascaded(menu, "width")).toBe("auto");
+    expect(partCascaded(menu, "min-width")).toBe(
+      drawn("dropdown-menu-content", "min-w-44", "min-width"),
+    );
   });
 
   it("draws a router's link in the menu under asChild", async () => {
@@ -305,13 +397,24 @@ describe("TabNav", () => {
   it("sizes its box from its links once measured", async () => {
     render(<Sections />);
     await settle();
-    const classes = nav().className.split(/\s+/);
-    expect(classes).toContain("basis-0");
-    expect(classes).toContain("grow-1000");
-    expect(classes).not.toContain("overflow-x-clip");
-    expect(nav().style.getPropertyValue("--tab-nav-full")).toBe("175px");
+    const box = nav();
+    expect(box.hasAttribute("data-measured")).toBe(true);
+    expect(box.hasAttribute("data-column")).toBe(false);
+    // As wide as its links, down to its least, never past its box.
+    expect(partCascaded(box, "width")).toMatch(/^var\(--tab-nav-full\b/);
+    expect(partCascaded(box, "max-width")).toMatch(
+      /^min\(var\(--tab-nav-full\b.*, 100%\)$/,
+    );
+    expect(partCascaded(box, "min-width")).toMatch(
+      /^min\(var\(--tab-nav-least\b.*, 100%\)$/,
+    );
+    // Its room in a flex row: none to start from, and first claim on what is spare.
+    expect(partCascaded(box, "flex-basis")).toBe("0");
+    expect(partCascaded(box, "flex-grow")).toBe("1000");
+    expect(partCascaded(box, "overflow-x")).toBeUndefined();
+    expect(box.style.getPropertyValue("--tab-nav-full")).toBe("175px");
     // Board and the ⋯.
-    expect(nav().style.getPropertyValue("--tab-nav-least")).toBe("51px");
+    expect(box.style.getPropertyValue("--tab-nav-least")).toBe("51px");
   });
 
   it("takes no flex size in a flex column, where it would be its height", async () => {
@@ -321,18 +424,27 @@ describe("TabNav", () => {
       </div>,
     );
     await settle();
-    const classes = nav().className.split(/\s+/);
-    expect(classes).not.toContain("grow-1000");
-    expect(classes).not.toContain("basis-0");
-    expect(classes).toContain("w-(--tab-nav-full)");
+    const box = nav();
+    expect(box.hasAttribute("data-measured")).toBe(true);
+    expect(box.hasAttribute("data-column")).toBe(true);
+    expect(partCascaded(box, "flex-grow")).toBeUndefined();
+    expect(partCascaded(box, "flex-basis")).toBeUndefined();
+    expect(partCascaded(box, "width")).toMatch(/^var\(--tab-nav-full\b/);
   });
 
   it("lets the caller's flex win over its own", async () => {
     render(<Sections className="flex-1" />);
     await settle();
-    const classes = nav().className.split(/\s+/);
-    expect(classes).toContain("flex-1");
-    expect(classes).not.toContain("grow-1000");
+    const box = nav();
+    expect(box.hasAttribute("data-measured")).toBe(true);
+    for (const [property, value] of [
+      ["flex-grow", "1"],
+      ["flex-basis", "0%"],
+    ]) {
+      const won = partDeclaration(box, property);
+      expect(won?.layer, property).toBe("utilities");
+      expect(won?.value, property).toBe(value);
+    }
   });
 
   it("keeps its links on one line, cut off, and no ⋯ in sight before it is measured", () => {
@@ -340,9 +452,15 @@ describe("TabNav", () => {
     const host = document.createElement("div");
     host.innerHTML = html;
     const box = host.querySelector("nav") as HTMLElement;
-    expect(box.className).toContain("min-w-0");
-    expect(box.className).toContain("overflow-x-clip");
-    expect(box.className).not.toContain("flex-wrap");
+    expect(box.hasAttribute("data-measured")).toBe(false);
+    expect(partCascaded(box, "display")).toBe("flex");
+    expect(partCascaded(box, "min-width")).toBe("0");
+    expect(partCascaded(box, "overflow-x")).toBe("clip");
+    expect(partCascaded(box, "flex-wrap")).toBeUndefined();
+    const links = host.querySelectorAll("[data-slot=tab-nav-link]");
+    expect(links).toHaveLength(SECTIONS.length);
+    for (const each of links)
+      expect(partCascaded(each, "white-space")).toBe("nowrap");
     const trigger = host.querySelector(
       "[data-slot=tab-nav-overflow-trigger]",
     ) as HTMLElement;

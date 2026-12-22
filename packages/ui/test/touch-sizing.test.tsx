@@ -13,6 +13,16 @@ import {
   BoardColumn,
   BoardColumnHeader,
 } from "../src/components/board.tsx";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbMenu,
+  BreadcrumbMenuLink,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+  BreadcrumbText,
+} from "../src/components/breadcrumb.tsx";
 import { Button } from "../src/components/button.tsx";
 import { Checkbox } from "../src/components/checkbox.tsx";
 import { ColorPicker } from "../src/components/color-picker.tsx";
@@ -183,22 +193,19 @@ function expectFieldTouchHeight(el: Element) {
   expect(partPx(el, "height", TOUCH)).toBe(tokenPx("spacing-field-touch")[0]);
 }
 
-/** The drawn box keeps its size; touch only adds the ::after of the touch spacing. */
-function expectHitAreaOnly(el: Element) {
-  const classes = classesOf(el);
-  expect(classes).toContain("relative");
-  expect(classes).toContain("touch:hit-area");
-  expect(classes.filter((c) => /^touch:(h|size|min-h)-/.test(c))).toEqual([]);
-}
-
 /**
- * `expectHitAreaOnly` for a part drawn from its CSS (part-css.ts): positioned under any pointer,
- * on touch a centred ::after of at least the touch spacing, which its contained layout keeps out
- * of a scroller's overflow, and no size of its own there. Without touch it draws no ::after,
- * unless it has a `strip`: one drawn under any pointer, past its edges, that takes a press (a
- * slider's thumb), which touch only replaces.
+ * The drawn box keeps its size, and touch only adds the ::after of the touch spacing, read from
+ * the part's CSS (part-css.ts): positioned under any pointer, on touch a centred ::after of at
+ * least the touch spacing, which its contained layout keeps out of a scroller's overflow, and no
+ * size of its own there. Without touch it draws no ::after, unless it has a `strip`: one drawn
+ * under any pointer, past its edges, that takes a press (a slider's thumb), which touch only
+ * replaces. One whose faces join its neighbours' (a tab) is at least the touch spacing wide on
+ * touch (`minWidth`), which the caller reads itself.
  */
-function expectPartHitAreaOnly(el: Element, { strip = false } = {}) {
+function expectPartHitAreaOnly(
+  el: Element,
+  { strip = false, minWidth = false } = {},
+) {
   const after = { touch: true, pseudo: "::after" } as const;
   for (const touch of [false, true])
     expect(partCascaded(el, "position", { touch })).toBe("relative");
@@ -211,8 +218,10 @@ function expectPartHitAreaOnly(el: Element, { strip = false } = {}) {
   expect(partCascaded(el, "vertical-align", TOUCH)).toBe("middle");
   if (!strip)
     expect(partCascaded(el, "content", { pseudo: "::after" })).toBeUndefined();
-  for (const side of ["width", "height", "min-width", "min-height"])
+  for (const side of ["width", "height", "min-width", "min-height"]) {
+    if (minWidth && side === "min-width") continue;
     expect(partCascaded(el, side, TOUCH), side).toBe(partCascaded(el, side));
+  }
 }
 
 // How touch:, can-hover: and no-hover: read the pointer and the nearest
@@ -565,7 +574,7 @@ describe("touch sizes", () => {
     }
   });
 
-  it("Tabs triggers keep their drawn height, with a hit area", () => {
+  it("Tabs triggers keep their drawn height, with a hit area, the touch spacing wide at least", () => {
     render(
       <Tabs defaultValue="a">
         <TabsList>
@@ -573,7 +582,10 @@ describe("touch sizes", () => {
         </TabsList>
       </Tabs>,
     );
-    expectHitAreaOnly(screen.getByRole("tab"));
+    const tab = screen.getByRole("tab");
+    expectPartHitAreaOnly(tab, { minWidth: true });
+    expect(partCascaded(tab, "min-width")).toBeUndefined();
+    expect(partPx(tab, "min-width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
   });
 
   it("TabNav links fill a row the touch spacing tall, with a hit area", () => {
@@ -584,10 +596,11 @@ describe("touch sizes", () => {
         </TabNavLink>
       </TabNav>,
     );
-    expectHitAreaOnly(screen.getByRole("link"));
-    expect(classesOf(screen.getByRole("navigation"))).toContain(
-      "touch:min-h-touch",
-    );
+    expectPartHitAreaOnly(screen.getByRole("link"));
+    const nav = screen.getByRole("navigation");
+    expect(partCascaded(nav, "min-height")).toBeUndefined();
+    expect(partPx(nav, "min-height", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    expect(partCascaded(nav, "align-items")).toBe("stretch");
   });
 
   it("a TabNav's ⋯ is a tab with a hit area, at least the touch spacing wide", () => {
@@ -601,20 +614,50 @@ describe("touch sizes", () => {
     const more = document.querySelector(
       "[data-slot=tab-nav-overflow-trigger]",
     ) as Element;
-    expect(classesOf(more)).toContain("touch:hit-area");
-    expect(classesOf(more)).toContain("touch:min-w-touch");
+    // Read from its look alone: with nothing folded it is held out of sight (`OUT_OF_FLOW`),
+    // whose classes win over it. Not expectPartHitAreaOnly, as touch widens it.
+    const own = { utilities: false } as const;
+    const touch = { ...own, touch: true } as const;
+    const after = { ...touch, pseudo: "::after" } as const;
+    for (const query of [own, touch])
+      expect(partCascaded(more, "position", query)).toBe("relative");
+    expect(partCascaded(more, "content", after)).toBe('""');
+    expect(partCascaded(more, "position", after)).toBe("absolute");
+    expect(partCascaded(more, "translate", after)).toBe("-50% -50%");
+    for (const side of ["min-width", "min-height"])
+      expect(partPx(more, side, after), side).toBe(tokenPx("spacing-touch")[0]);
+    expect(partCascaded(more, "contain", touch)).toBe("layout");
+    expect(partCascaded(more, "vertical-align", touch)).toBe("middle");
+    expect(
+      partCascaded(more, "content", { ...own, pseudo: "::after" }),
+    ).toBeUndefined();
+    expect(partCascaded(more, "min-width", own)).toBeUndefined();
+    expect(partPx(more, "min-width", touch)).toBe(tokenPx("spacing-touch")[0]);
+    for (const side of ["width", "height", "min-height"])
+      expect(partCascaded(more, side, touch), side).toBe(
+        partCascaded(more, side, own),
+      );
   });
 
-  it("NavList links are the touch spacing tall", () => {
-    render(
-      <NavList>
-        <NavListItem>
-          <NavListLink href="#a">A</NavListLink>
-        </NavListItem>
-      </NavList>,
-    );
-    expect(classesOf(screen.getByRole("link"))).toContain("touch:min-h-touch");
-  });
+  it.each(["rows", "rail"] as const)(
+    "NavList links are the touch spacing tall in %s",
+    (variant) => {
+      render(
+        <NavList variant={variant}>
+          <NavListItem>
+            <NavListLink href="#a">A</NavListLink>
+          </NavListItem>
+        </NavList>,
+      );
+      const link = screen.getByRole("link");
+      expect(partCascaded(link, "min-height", TOUCH)).toMatch(
+        /^var\(--spacing-touch\b/,
+      );
+      expect(partPx(link, "min-height", TOUCH)).toBe(
+        tokenPx("spacing-touch")[0],
+      );
+    },
+  );
 
   it("a NavList group's toggle is a square of the touch spacing in its row, a hit area in its heading", () => {
     render(
@@ -635,8 +678,9 @@ describe("touch sizes", () => {
       </>,
     );
     const [inRow, inHeading] = screen.getAllByRole("button");
-    expect(classesOf(inRow)).toContain("touch:w-touch");
-    expectHitAreaOnly(inHeading);
+    expect(partPx(inRow, "width")).toBe(tokenPx("spacing-row")[0]);
+    expect(partPx(inRow, "width", TOUCH)).toBe(tokenPx("spacing-touch")[0]);
+    expectPartHitAreaOnly(inHeading);
   });
 
   it("a TableRowLink keeps its drawn line, with a hit area its row is the touch spacing tall for", () => {
@@ -889,6 +933,59 @@ describe("touch sizes", () => {
       expect(buttonCascaded(button, "visibility", TOUCH)).not.toBe("hidden");
       expect(buttonCascaded(button, "display", TOUCH)).not.toBe("none");
     }
+  });
+
+  it("a Breadcrumb's separator button is a field's height with a hit area, narrow; a squeezed name keeps the touch spacing as its least width", () => {
+    render(
+      <Breadcrumb>
+        <BreadcrumbItem>
+          <BreadcrumbLink href="#guides">Guides</BreadcrumbLink>
+          <BreadcrumbMenu label="Pages in Guides">
+            <BreadcrumbMenuLink href="#setup">Setup</BreadcrumbMenuLink>
+          </BreadcrumbMenu>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <BreadcrumbText>Patterns</BreadcrumbText>
+          <BreadcrumbSeparator />
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <BreadcrumbPage>Forms</BreadcrumbPage>
+        </BreadcrumbItem>
+      </Breadcrumb>,
+    );
+    // Its room beside it, not a field's square, makes up the touch spacing (touch-room.test.tsx).
+    const trigger = screen.getByRole("button", { name: "Pages in Guides" });
+    expectButtonHitArea(trigger);
+    expect(buttonLengths(trigger, "height", TOUCH)).toEqual(
+      tokenPx("spacing-field-touch"),
+    );
+    expect(buttonLengths(trigger, "width", TOUCH)).not.toEqual(
+      tokenPx("spacing-field-touch"),
+    );
+    // Before it is measured every name may be cut short, giving its width up: on touch no
+    // further than the touch spacing, a link keeping its Button's hit area.
+    const link = screen.getByRole("link", { name: "Guides" });
+    expectButtonHitArea(link);
+    const names = [
+      link,
+      screen.getByText("Patterns").closest("[data-slot=breadcrumb-text]"),
+      screen.getByText("Forms").closest("[data-slot=breadcrumb-page]"),
+    ] as Element[];
+    for (const name of names) {
+      const slot = name.getAttribute("data-slot");
+      expect(name.hasAttribute("data-squeeze"), slot ?? "").toBe(true);
+      expect(partCascaded(name, "min-width"), slot ?? "").toBe("0");
+      expect(partPx(name, "min-width", TOUCH), slot ?? "").toBe(
+        tokenPx("spacing-touch")[0],
+      );
+    }
+    // A plain separator takes no press: no hit area.
+    const plain = document.querySelector(
+      "[data-slot=breadcrumb-separator]",
+    ) as Element;
+    expect(
+      partCascaded(plain, "content", { touch: true, pseudo: "::after" }),
+    ).toBeUndefined();
   });
 
   it("a Toolbar is at least the touch spacing tall; its icon commands and its ⋯ keep the room beside them", () => {

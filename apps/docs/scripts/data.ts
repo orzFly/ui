@@ -186,7 +186,7 @@ const INTERNAL = {
     ["orz-select-trigger", "orz-select-trigger--size-sm"],
   ],
   selectItem: ["css", "select", ["orz-select-item"]],
-  tabsTrigger: ["tabs.tsx", "TAB"],
+  tabsTrigger: ["css", "tabs", ["orz-tabs-trigger"]],
   dropdownMenuItem: [
     "css",
     "dropdown-menu",

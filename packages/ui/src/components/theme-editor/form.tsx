@@ -396,7 +396,10 @@ export function ThemeForm(props: ThemeFormProps) {
               <TabsTrigger
                 key={t.value}
                 value={t.value}
-                className="h-auto min-w-0 flex-1 flex-col gap-0"
+                // An even share of the strip, free to shrink, but on touch
+                // no narrower than the touch spacing a tab keeps there,
+                // which min-w-0 would take from it.
+                className="h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch"
               >
                 {t.label}
                 <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">
@@ -1023,7 +1026,10 @@ export function TerminalThemeForm(props: TerminalThemeFormProps) {
               <TabsTrigger
                 key={scheme}
                 value={scheme}
-                className="h-auto min-w-0 flex-1 flex-col gap-0"
+                // An even share of the strip, free to shrink, but on touch
+                // no narrower than the touch spacing a tab keeps there,
+                // which min-w-0 would take from it.
+                className="h-auto min-w-0 flex-1 flex-col gap-0 touch:min-w-touch"
               >
                 {SCHEME_LABEL[scheme]}
                 <span className="max-w-full truncate text-ui-2xs font-normal text-muted-foreground">

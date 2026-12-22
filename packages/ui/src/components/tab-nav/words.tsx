@@ -9,14 +9,19 @@ export function ownText(node: React.ReactNode): string {
 }
 
 /**
- * A node's own words, each run of them in a box of its own (`slot`), cut
- * short with an ellipsis under `cut`; its elements (an icon, a count) as
- * they are. A run of white space alone stays bare, as a flex box drops it.
+ * A node's own words, each run of them in a box of its own (`slot`, `className`), marked
+ * `data-cut` while cut short; its elements (an icon, a count) as they are. A run of white space
+ * alone stays bare, as a flex box drops it.
+ *
+ * The box is a part of the caller's family (a TabNav link's, a tab's, a breadcrumb level's), so
+ * the caller hands its part's class in and its own look draws the cut: this file is shared by
+ * three looks and imports none of them.
  */
 export function ownWords(
   node: React.ReactNode,
   cut: boolean,
   slot: string,
+  className: string,
 ): React.ReactNode[] {
   const out: React.ReactNode[] = [];
   let run = "";
@@ -27,7 +32,8 @@ export function ownWords(
         <span
           key={`words-${out.length}`}
           data-slot={slot}
-          className={cut ? "min-w-0 truncate" : undefined}
+          data-cut={cut ? "" : undefined}
+          className={className}
         >
           {run}
         </span>,

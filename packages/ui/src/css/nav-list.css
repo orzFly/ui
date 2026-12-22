@@ -1,0 +1,145 @@
+/* NavList's default look: a column of places, the heads that open and close a group of them, and
+   the headings and counts set among them. Its sizes, and what keeps a group honest with the look
+   off, are nav-list.base.css's.
+
+   A link draws for the nearest NavList, read off that list's class (`orz-nav-list--variant-*`,
+   in `:where()`, so the link's rule weighs its own class): each variant's rule leaves out the
+   links of a list of the other variant set in one of its own (`:not()`), so a list of rows in a
+   rail's group draws rows, and the rail's rules never reach them. A link outside any NavList
+   draws neither. In `rows` a link tiles a full row in the UI's text, its words quiet until the
+   pointer fills it; the current place (`data-current`) takes the primary's tint, its words in
+   the tint's ink at a medium weight, and the state cue. The current rules come after the
+   pointer's at its weight (one @apply, in Tailwind's order), so a current row under the pointer
+   keeps its own. In `rail` the list hangs off a rule down its leading edge, which each link
+   reaches back over by its width so the current one's cue lies on it; a rail's link sets no type,
+   taking the size of the text round it (a page's contents beside the page), and draws its focus
+   ring outside its edge, where a row draws it inside. A group's place takes the room its toggle
+   leaves, with less at its end, two classes over either variant's padding.
+
+   A group's head is a row or a heading. In a row the group's place shares the line with an
+   icon-only toggle (`data-icon-only`). In a heading the toggle is the heading's whole text,
+   reaching back over the heading's padding so a cue it draws sits on the list's edge, where a
+   current link draws its own; it ends in a square as wide as an icon-only toggle, so the markers
+   of both kinds of head line up down the list. The marker turns over while its group is open:
+   chosen open, or untouched and holding the current place, which is read from the markup
+   (`:has()`), so a group is drawn right in its first frame. It is quiet, and takes the words'
+   colour while the pointer is over its toggle. A group closed over the current place draws its
+   head as the current place's: the row takes the tint, its place the words and the cue, over
+   which the place's own pointer fill still lies; a heading's toggle takes the words and the cue.
+
+   A group's state (`data-state`) is read off the group's class in `:where()`, never a group
+   marker: Chromium cannot tell from `.part:is(… *)` which elements a state styles, so the same
+   state toggled anywhere on a page restyled everything under it. Closed over the current place is
+   the state of the one group, not of any two.
+
+   A heading names the places under it in secondary type at a heading's weight, on the rows'
+   line. A count ends its row in quiet tabular figures, the type scale's count row, at the
+   regular weight inside a current place's medium one.
+
+   Context, in orz.context: any icon in a link is sized as a row's (shared/rows.css,
+   `row-icons`); a link in a heading, to its group's own page, takes its underline's offset and is
+   underlined under the pointer. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "../../theme.css";
+@reference "./shared/rows.css";
+
+@layer orz.default {
+  .orz-nav-list {
+    @apply flex flex-col;
+  }
+  .orz-nav-list--variant-rail {
+    @apply border-l;
+  }
+
+  :where(.orz-nav-list--variant-rows)
+    .orz-nav-list-link:not(
+      :where(.orz-nav-list--variant-rows) :where(.orz-nav-list--variant-rail) *
+    ) {
+    @apply flex items-center gap-2 px-3 text-left text-ui text-muted-foreground transition-colors outline-none select-none hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset data-current:bg-tint data-current:font-medium data-current:text-tint-ink data-current:state-cue;
+  }
+  :where(.orz-nav-list--variant-rail)
+    .orz-nav-list-link:not(
+      :where(.orz-nav-list--variant-rail) :where(.orz-nav-list--variant-rows) *
+    ) {
+    @apply -ml-px flex items-center gap-2 py-1 pl-3 text-left text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:focus-ring data-current:text-tint-ink data-current:state-cue;
+  }
+  .orz-nav-list-group-row .orz-nav-list-link {
+    @apply flex-1 pr-1;
+  }
+
+  .orz-nav-list-count {
+    @apply ml-auto text-ui-sm font-normal tabular-nums text-muted-foreground;
+  }
+
+  .orz-nav-list-heading {
+    @apply flex items-end px-3 pt-3 pb-1 text-ui-sm font-semibold text-foreground;
+  }
+
+  .orz-nav-list-group-row {
+    @apply flex items-stretch;
+  }
+
+  .orz-nav-list-group-toggle {
+    @apply outline-none;
+  }
+  .orz-nav-list-group-toggle[data-icon-only] {
+    @apply flex shrink-0 items-center justify-center text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:focus-ring-inset;
+  }
+  .orz-nav-list-group-toggle:not([data-icon-only]) {
+    @apply -mx-3 flex flex-1 items-center gap-2 pl-3 text-left focus-visible:focus-ring;
+  }
+  .orz-nav-list-group-toggle-text {
+    @apply text-ellipsis;
+  }
+  .orz-nav-list-group-toggle-box {
+    @apply ml-auto flex shrink-0 items-center justify-center;
+  }
+
+  .orz-nav-list-group-chevron {
+    @apply shrink-0 text-muted-foreground transition-transform motion-reduce:transition-none;
+  }
+  @media (hover: hover) {
+    :where(.orz-nav-list-group-toggle):hover .orz-nav-list-group-chevron {
+      @apply text-foreground;
+    }
+  }
+  :where(.orz-nav-list-group)[data-state="open"] .orz-nav-list-group-chevron,
+  :where(.orz-nav-list-group)[data-state="auto"]:has(
+      .orz-nav-list-group-content [aria-current]
+    )
+    .orz-nav-list-group-chevron {
+    @apply rotate-180;
+  }
+
+  :where(.orz-nav-list-group)[data-state="closed"]:has(
+      .orz-nav-list-group-content [aria-current]
+    )
+    .orz-nav-list-group-row {
+    @apply bg-tint;
+  }
+  :where(.orz-nav-list-group)[data-state="closed"]:has(
+      .orz-nav-list-group-content [aria-current]
+    )
+    .orz-nav-list-group-row
+    .orz-nav-list-link {
+    @apply font-medium text-tint-ink state-cue;
+  }
+  :where(.orz-nav-list-group)[data-state="closed"]:has(
+      .orz-nav-list-group-content [aria-current]
+    )
+    .orz-nav-list-group-toggle:not([data-icon-only]) {
+    @apply text-tint-ink state-cue;
+  }
+}
+
+@layer orz.context {
+  /* Any icon in a link. */
+  .orz-nav-list-link {
+    @apply row-icons;
+  }
+  /* A link in a heading. */
+  .orz-nav-list-heading {
+    @apply [&_a]:underline-offset-4 [&_a:hover]:underline;
+  }
+}
