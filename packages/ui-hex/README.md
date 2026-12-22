@@ -206,6 +206,11 @@ is taller than browsers let an element be; the view then maps the scrollbar onto
 few rows per wheel notch, so dragging the scrollbar becomes coarse but the wheel and keyboard stay
 precise.
 
+A view out of sight keeps its size and leaves its rows without a style or a layout
+(`content-visibility`), so a page of many dumps opens without stopping; they are drawn as they
+near the window, and printed. That needs a width known apart from the rows: with
+`showColumnLabels={false}` and a fixed `columns`, a view lays its rows out from the start.
+
 The view is as wide as its columns, and never wider than its container. With a fixed `columns`, a
 narrower container scrolls it sideways. With `columns="auto"` it takes the width `maxColumns` need
 and shows the widest of `maxColumns` and the powers of two below it, down to 4, that fits the width

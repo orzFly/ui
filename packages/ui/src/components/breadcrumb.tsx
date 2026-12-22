@@ -108,7 +108,7 @@ function Breadcrumb({
   const internal = React.useContext(ToolbarInternalContext);
   const resolved = size ?? internal?.size ?? "default";
   const [store] = React.useState(() => new BreadcrumbStore());
-  useOverflowRoot(store);
+  const { solver } = useOverflowRoot(store);
   const measured = React.useSyncExternalStore(
     store.subscribe,
     () => store.measured,
@@ -187,6 +187,7 @@ function Breadcrumb({
           data-slot="breadcrumb-overflow-content"
           className={cls("orz-breadcrumb-overflow-content")}
         />
+        {solver}
       </DropdownMenu>
     </BreadcrumbContext.Provider>
   );

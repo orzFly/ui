@@ -172,7 +172,7 @@ function Toolbar({
     () => store.overflowOpen,
     () => false,
   );
-  const { hydrated } = useOverflowRoot(store);
+  const { hydrated, solver } = useOverflowRoot(store);
   React.useEffect(() => {
     if (!result.scrollable || !dev()) return;
     console.warn(
@@ -326,6 +326,7 @@ function Toolbar({
                 bar
               )}
               <OverflowMenu align={overflowAlign} />
+              {solver}
             </DropdownMenu>
           </TooltipProvider>
         </OverflowLabelsContext.Provider>

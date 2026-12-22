@@ -14,6 +14,7 @@ import {
 } from "@orz/ui/components/toolbar";
 import { copyToClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
+import { useLayoutRead } from "@orz/ui/lib/read-layout";
 import { cn } from "@orz/ui/lib/utils";
 import {
   ContentCopy,
@@ -248,22 +249,34 @@ function partOf(target: Element, row: HTMLElement): Part {
   return part.dataset.part as Part;
 }
 
-function useRowHeight(probe: React.RefObject<HTMLElement | null>): number {
-  const [height, setHeight] = useState(22);
+/**
+ * A row's height, read off a row of its own that never shows, and again as it changes. Apart from
+ * the view, which is dear to draw again as `useLayoutRead` has its component do.
+ */
+function RowProbe({ onHeight }: { onHeight: (height: number) => void }) {
+  const probe = useRef<HTMLDivElement>(null);
+  const measure = () => probe.current?.getBoundingClientRect().height ?? 0;
+  useLayoutRead(() => {
+    const height = measure();
+    return height > 0 ? () => onHeight(height) : undefined;
+  }, []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: onHeight is a state's setter
   useLayoutEffect(() => {
-    const el = probe.current;
-    if (!el) return;
-    const read = () => {
-      const measured = el.getBoundingClientRect().height;
-      if (measured > 0) setHeight(measured);
-    };
-    read();
-    if (typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(read);
-    observer.observe(el);
+    if (probe.current === null || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      const height = measure();
+      if (height > 0) onHeight(height);
+    });
+    observer.observe(probe.current);
     return () => observer.disconnect();
-  }, [probe]);
-  return height;
+  }, []);
+  return (
+    <div
+      ref={probe}
+      aria-hidden
+      className="pointer-events-none invisible absolute h-row-dense w-0 touch:h-touch"
+    />
+  );
 }
 
 /**
@@ -456,8 +469,7 @@ function JsonViewBody({
   // --- virtualization ---------------------------------------------------------
 
   const scroller = useRef<HTMLDivElement>(null);
-  const probe = useRef<HTMLDivElement>(null);
-  const rowHeight = useRowHeight(probe);
+  const [rowHeight, setRowHeight] = useState(22);
   const virtualizer = useVirtualizer({
     count: rows.length,
     getScrollElement: () => scroller.current,
@@ -1506,6 +1518,7 @@ function JsonViewBody({
         </WarningStrip>
       )}
 
+      <RowProbe onHeight={setRowHeight} />
       <div
         ref={scroller}
         role="tree"
@@ -1529,11 +1542,6 @@ function JsonViewBody({
         onClick={onClick}
         onContextMenu={onContextMenu}
       >
-        <div
-          ref={probe}
-          aria-hidden
-          className="pointer-events-none invisible absolute h-row-dense w-0 touch:h-touch"
-        />
         <RowMenu
           id={`${baseId}-menu`}
           open={menuOpen}

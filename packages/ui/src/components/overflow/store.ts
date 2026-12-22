@@ -1,5 +1,6 @@
 import type * as React from "react";
 import { documentOf, isElement, windowOf } from "../../lib/other-window.ts";
+import { readLayoutSoon } from "../../lib/read-layout.ts";
 import { outerHeight, outerWidth } from "./util.ts";
 
 /** What every part of a row that folds into a ⋯ tells its row. */
@@ -290,13 +291,16 @@ export abstract class OverflowStore<
     };
   }
 
-  /** Solves again once the current commit is done and every ref is set. */
+  /**
+   * Solves again once the current commit is done and every ref is set, with every other row that
+   * asked to: all measured, then all drawn.
+   */
   schedule() {
     if (this.scheduled) return;
     this.scheduled = true;
-    queueMicrotask(() => {
+    readLayoutSoon(() => {
       this.scheduled = false;
-      this.solve();
+      return this.propose();
     });
   }
 
@@ -359,6 +363,11 @@ export abstract class OverflowStore<
 
   /** Measures every part and lays the row out again, notifying only when that changes. */
   solve() {
+    this.propose()?.();
+  }
+
+  /** Measures every part, and returns what draws the layout they now call for, if it is another. */
+  propose(): (() => void) | undefined {
     const row = this.row;
     if (!row?.isConnected) return;
     const coarse = this.readCoarse();
@@ -371,11 +380,27 @@ export abstract class OverflowStore<
     let next = this.plan({ available: width, gap, coarse, children });
     next = this.settle(next, width, coarse);
     const same = JSON.stringify(next) === JSON.stringify(this.result);
+    const write = this.ownWrite();
     if (same) {
       this.chain = [];
-      if (coarseChanged) this.emit();
-      return;
+      if (!coarseChanged) return write;
+      return () => {
+        write?.();
+        this.emit();
+      };
     }
+    return () => {
+      write?.();
+      this.take(next, row, width);
+    };
+  }
+
+  /** What the component writes of its own of what `plan` just measured, which writes nothing. */
+  protected ownWrite(): (() => void) | undefined {
+    return undefined;
+  }
+
+  private take(next: R, row: HTMLElement, width: number) {
     this.noteFocus(next, row);
     const was = this.result;
     this.result = next;
@@ -449,6 +474,11 @@ export abstract class OverflowStore<
    */
   protected rescueTarget(back: readonly string[]): string | null {
     return back.find((id) => this.records.get(id)?.el?.isConnected) ?? null;
+  }
+
+  /** Drawing the layout may have taken the focus away, and `handFocus` has yet to see. */
+  get owesFocus(): boolean {
+    return this.rescue !== null;
   }
 
   /**

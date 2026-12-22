@@ -19,7 +19,15 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import { type ReactNode, type Ref, useImperativeHandle, useState } from "react";
+import {
+  type ReactNode,
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { codeContent } from "../src/content.tsx";
 import { patchContent } from "../src/patch-content.tsx";
@@ -50,11 +58,14 @@ vi.mock("@pierre/diffs/react", () => ({
     items,
     options,
     className,
+    containerRef,
     renderCustomHeader,
   }: {
     ref?: Ref<unknown>;
     className?: string;
+    containerRef?: (node: HTMLElement | null) => void;
     options?: {
+      onPostRender?: (node: HTMLElement) => void;
       stickyHeaders?: boolean;
       itemMetrics?: { diffHeaderHeight?: number };
     };
@@ -68,8 +79,15 @@ vi.mock("@pierre/diffs/react", () => ({
         getTopForItem: (id: string) => scroll.itemTops.get(id),
       }),
     }));
+    // As pierre says an item is drawn, which takes the stand-in away.
+    const root = useRef<HTMLDivElement>(null);
+    useEffect(() => {
+      containerRef?.(root.current);
+      if (root.current !== null) options?.onPostRender?.(root.current);
+    }, [containerRef, options]);
     return (
       <div
+        ref={root}
         data-testid="codeview"
         data-class={className ?? ""}
         data-sticky-headers={options?.stickyHeaders ? "" : undefined}
@@ -100,6 +118,12 @@ vi.mock("@pierre/diffs/react", () => ({
 // ~0.7 s on a loaded machine. That is setup, not a test's to wait for.
 beforeAll(() => import("@pierre/diffs"));
 beforeAll(() => preloadRenderers([patchContent]));
+
+const standIn = () =>
+  document.querySelector<HTMLElement>('[data-slot="patch-stand-in"]');
+
+/** Waits for the drawn diffs to take their stand-in's place. */
+const shown = () => waitFor(() => expect(standIn()).toBeNull());
 
 const TWO_FILES = `diff --git a/src/a.ts b/src/a.ts
 index 1111111..2222222 100644
@@ -413,6 +437,7 @@ describe("the patch header", () => {
   it("draws a commit as one row over its message, mail headers and stat left to raw", async () => {
     render(<PatchView filename="x.patch" text={FORMAT_PATCH} />);
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts"]));
+    await shown();
     const commit = document.querySelector('[data-item="commit-0"]');
     if (!(commit instanceof HTMLElement)) throw new Error("no commit item");
     const header = within(commit).getByRole("banner");
@@ -494,6 +519,7 @@ describe("patchContent", () => {
   it("draws a fence holding a patch as its diff, in a frame of its own named by its tag", async () => {
     draw({ kind: "inline", text: TWO_FILES.trimEnd(), lang: "diff" });
     await waitFor(() => expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]));
+    await shown();
     const head = document.querySelector(
       "[data-slot=fence-frame] > [data-slot=content-header]",
     );
@@ -578,6 +604,7 @@ describe("patchContent", () => {
     expect(source.getAttribute("aria-pressed")).toBe("false");
     expect(screen.getAllByRole("button", { name: "Source" })).toHaveLength(1);
     expect(screen.queryByText("patch")).toBeNull();
+    await shown();
     const codeview = screen.getByTestId("codeview");
     expect(codeview.getAttribute("data-class")).toMatch(/\boverflow-hidden\b/);
     // The diffs open the card's body: each box between is its parent's first.
@@ -1184,5 +1211,86 @@ describe("PatchView folding files", () => {
     fireEvent.click(screen.getByRole("button", { name: "swap" }));
     await waitFor(() => expect(diffs()).toEqual(["lib/a.ts", "lib/b.ts"]));
     expect(collapsedDiffs()).toEqual([]);
+  });
+});
+
+describe("a patch before its diffs are drawn", () => {
+  /** The stand-in's rows as a reader sees them, a header's text or a line's. */
+  const rows = () =>
+    [...(standIn()?.querySelectorAll(".sticky, pre, .grid > *") ?? [])]
+      .filter((node) => node.getAttribute("aria-hidden") === null)
+      .map((node) => (node.textContent ?? "").replace(/\n$/, ""));
+
+  it("is drawn as them from its first frame: headers, gaps, lines and message", () => {
+    const later = `${FORMAT_PATCH.replace("@@ -1,3 +1,3 @@", "@@ -9,3 +9,3 @@")}`;
+    render(<PatchView filename="x.patch" text={later} />);
+    const [commit, message, name, gap, ...lines] = rows();
+    expect(commit).toContain("fix: say deux");
+    expect(message).toBe("The body of the message.");
+    expect(name).toContain("src/a.ts");
+    expect(gap).toBe("8 unmodified lines");
+    expect(lines).toEqual(["one", "two", "deux", "three"]);
+  });
+
+  it("waits for the reader to come near, unless it is eager", async () => {
+    // One that never reports: the reader stays away.
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+      },
+    );
+    const away = render(<PatchView filename="x.patch" text={TWO_FILES} />);
+    // Long enough for the parse, whose commands join the header all the same.
+    await within(away.container).findByRole("button", { name: "Source" });
+    expect(screen.queryByTestId("codeview")).toBeNull();
+    expect(standIn()).not.toBeNull();
+    away.unmount();
+    render(<PatchView filename="x.patch" text={TWO_FILES} eager />);
+    await shown();
+    expect(diffs()).toEqual(["src/a.ts", "src/b.ts"]);
+    vi.unstubAllGlobals();
+  });
+
+  it("is written whole by a server, headed and in lines", () => {
+    const long = `--- a.ts\n+++ a.ts\n@@ -0,0 +1,900 @@\n${"+line\n".repeat(900)}`;
+    const root = document.createElement("div");
+    root.innerHTML = renderToString(
+      <PatchView filename="x.patch" text={long} />,
+    );
+    document.body.append(root);
+    expect(rows()).toHaveLength(901);
+    root.remove();
+    render(<PatchView filename="x.patch" text={long} />);
+    // In a browser the capped box needs only what fills it.
+    expect(rows()).toHaveLength(501);
+  });
+
+  it("folds a large file among others to its header row", () => {
+    const over = LARGE_DIFF_LINES + 1;
+    const large = `--- gen.ts\n+++ gen.ts\n@@ -0,0 +1,${over} @@\n${"+x\n".repeat(over)}`;
+    const small = "--- b.ts\n+++ b.ts\n@@ -1 +1 @@\n-a\n+b\n";
+    render(<PatchView filename="x.patch" text={large + small} />);
+    const [folded, name, ...lines] = rows();
+    expect(folded).toContain("Load diff");
+    expect(name).toContain("b.ts");
+    expect(lines).toEqual(["a", "b"]);
+  });
+
+  it("says at once that a file is no patch, and shows its numbered text", () => {
+    render(
+      <PatchView
+        filename="x.patch"
+        text={"just notes\n"}
+        lineNumbers
+        invalidNote
+      />,
+    );
+    expect(
+      screen.getByText("Not a valid patch — showing the text."),
+    ).not.toBeNull();
+    expect(standIn()).toBeNull();
+    expect(document.querySelector("pre[aria-hidden]")?.textContent).toBe("1");
   });
 });

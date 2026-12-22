@@ -1,6 +1,8 @@
+import { useLayoutRead } from "@orz/ui/lib/read-layout";
 import { useTheme } from "@orz/ui/theme";
 import {
   type RefObject,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -207,33 +209,45 @@ export function useDiagram(
 }
 
 /**
- * The width of `ref`'s content box less `inset`, in whole pixels, followed as it resizes and read
- * before the first paint; undefined while the element has no width, not laid out.
+ * Tells `onWidth` the width of `of`'s content box less `inset`, in whole pixels, before the first
+ * paint and as it resizes; undefined while the element has no width, not laid out. It draws
+ * nothing: it is a component, set after `of`, so that the render a read of the layout costs is
+ * its own and not the whole block's.
  */
-export function useColumnWidth(
-  ref: RefObject<HTMLElement | null>,
-  inset: number,
-): number | undefined {
-  const [width, setWidth] = useState<number | undefined>(undefined);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    const take = (content: number) => {
+export function ColumnWidth({
+  of,
+  inset,
+  onWidth,
+}: {
+  of: RefObject<HTMLElement | null>;
+  inset: number;
+  onWidth: (width: number | undefined) => void;
+}) {
+  const take = useCallback(
+    (content: number) => {
       const column = Math.floor(content - inset);
-      setWidth(content > 0 && column > 0 ? column : undefined);
-    };
+      onWidth(content > 0 && column > 0 ? column : undefined);
+    },
+    [inset, onWidth],
+  );
+  useLayoutRead(() => {
+    const el = of.current;
+    if (el === null) return undefined;
     const style = getComputedStyle(el);
-    take(
+    const content =
       el.clientWidth -
-        (Number.parseFloat(style.paddingLeft) || 0) -
-        (Number.parseFloat(style.paddingRight) || 0),
-    );
-    if (typeof ResizeObserver === "undefined") return;
+      (Number.parseFloat(style.paddingLeft) || 0) -
+      (Number.parseFloat(style.paddingRight) || 0);
+    return () => take(content);
+  }, [of, take]);
+  useLayoutEffect(() => {
+    const el = of.current;
+    if (el === null || typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(([entry]) => {
       if (entry !== undefined) take(entry.contentRect.width);
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref, inset]);
-  return width;
+  }, [of, take]);
+  return null;
 }

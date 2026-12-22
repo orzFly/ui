@@ -18,11 +18,17 @@ import {
   ContentSourceToggle,
   useViewerImage,
 } from "@orz/ui-content/attachment";
-import { type ComponentType, type ReactNode, useMemo, useRef } from "react";
+import {
+  type ComponentType,
+  type ReactNode,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { ColumnDiagram, ErrorLine } from "./diagram-parts.tsx";
 import { MermaidBlock } from "./mermaid-block.tsx";
 import { MermaidCanvas } from "./mermaid-canvas.tsx";
-import { useColumnWidth, useDiagram } from "./use-diagram.ts";
+import { ColumnWidth, useDiagram } from "./use-diagram.ts";
 
 type MermaidProps = ContentProps & { Next: ComponentType<ContentProps> };
 
@@ -61,7 +67,7 @@ function MermaidCardBody({
   className?: string;
 }) {
   const probe = useRef<HTMLDivElement>(null);
-  const column = useColumnWidth(probe, 0);
+  const [column, setColumn] = useState<number | undefined>(undefined);
   const result = useDiagram(probe, source, { column });
   const diagram = result?.ok === true ? result : null;
   const { view, setView, switchable } = useContentView(lent, {
@@ -71,28 +77,31 @@ function MermaidCardBody({
   const showSource = view === "source";
   const drawn = diagram !== null && !showSource;
   return (
-    // The fonts are read in here, and the column is this element's width.
-    <div
-      ref={probe}
-      data-content-flush={drawn ? undefined : ""}
-      className={className}
-    >
-      <ContentTitleBarControls slot={slot}>
-        {switchable && (
-          <ContentSourceToggle
-            on={showSource}
-            onToggle={() => setView(showSource ? "rendered" : "source")}
-          />
+    <>
+      {/* The fonts are read in here, and the column is this element's width. */}
+      <div
+        ref={probe}
+        data-content-flush={drawn ? undefined : ""}
+        className={className}
+      >
+        <ContentTitleBarControls slot={slot}>
+          {switchable && (
+            <ContentSourceToggle
+              on={showSource}
+              onToggle={() => setView(showSource ? "rendered" : "source")}
+            />
+          )}
+        </ContentTitleBarControls>
+        <ContentTitleBarCopy slot={slot} text={source} />
+        {result?.ok === false && <ErrorLine error={result.error} />}
+        {drawn ? (
+          <ColumnDiagram svg={diagram.svg} width={diagram.width} />
+        ) : (
+          sourceView
         )}
-      </ContentTitleBarControls>
-      <ContentTitleBarCopy slot={slot} text={source} />
-      {result?.ok === false && <ErrorLine error={result.error} />}
-      {drawn ? (
-        <ColumnDiagram svg={diagram.svg} width={diagram.width} />
-      ) : (
-        sourceView
-      )}
-    </div>
+      </div>
+      <ColumnWidth of={probe} inset={0} onWidth={setColumn} />
+    </>
   );
 }
 
