@@ -6,6 +6,10 @@ import { useState } from "react";
 import { describe, expect, it } from "vitest";
 import { Markdown, type MarkdownPlugin } from "../src/index.ts";
 import { rehypeSourceLines } from "../src/lib/rehype-source-lines.ts";
+import { cls, sel } from "../src/names.ts";
+
+const BODY = sel("orz-markdown");
+const FENCE = sel("orz-markdown-fence");
 
 const lines: MarkdownPlugin = {
   name: "lines",
@@ -43,7 +47,7 @@ describe("plugin order", () => {
     const { container } = render(
       <Markdown plugins={plugins}>{"## Title"}</Markdown>,
     );
-    const outer = container.querySelector(".markdown-body > section");
+    const outer = container.querySelector(`${BODY} > section`);
     expect(outer?.getAttribute("data-wrap")).toBe("a");
     expect(
       outer?.querySelector(":scope > section")?.getAttribute("data-wrap"),
@@ -66,7 +70,7 @@ describe("plugin order", () => {
     const { container } = render(
       <Markdown plugins={plugins}>{"```ts\nlet a = 1;\n```"}</Markdown>,
     );
-    const outer = container.querySelector(".markdown-fence > [data-fence]");
+    const outer = container.querySelector(`${FENCE} > [data-fence]`);
     expect(outer?.getAttribute("data-fence")).toBe("a");
     expect(outer?.getAttribute("data-lang")).toBe("ts");
     const inner = outer?.querySelector(":scope > [data-fence]");
@@ -251,8 +255,7 @@ describe("heading levels", () => {
 });
 
 describe("fences", () => {
-  const fenceOf = (container: HTMLElement) =>
-    container.querySelector(".markdown-fence");
+  const fenceOf = (container: HTMLElement) => container.querySelector(FENCE);
 
   it("stamps a fenced block from its opening marker, contents one line in", () => {
     const { container } = render(
@@ -299,14 +302,16 @@ describe("fences", () => {
     const { container } = render(
       <Markdown plugins={plugins}>{"```\nx\n```"}</Markdown>,
     );
-    expect(fenceOf(container)?.className).toBe("markdown-fence changed");
+    expect(fenceOf(container)?.className).toBe(
+      `${cls("orz-markdown-fence")} changed`,
+    );
   });
 
   it("falls back to <pre><code> with no renderer registered", () => {
     const { container } = render(
       <Markdown>{"```ts\nlet a = 1;\n```"}</Markdown>,
     );
-    const code = container.querySelector(".markdown-fence > pre > code");
+    const code = container.querySelector(`${FENCE} > pre > code`);
     expect(code?.textContent).toBe("let a = 1;");
     expect(code?.className).toBe("language-ts");
   });
@@ -326,7 +331,7 @@ describe("fences", () => {
         <Markdown>{"```Mermaid\ngraph\n```\n\n    indented"}</Markdown>
       </ContentRenderers>,
     );
-    const drawn = [...container.querySelectorAll(".markdown-fence > output")];
+    const drawn = [...container.querySelectorAll(`${FENCE} > output`)];
     expect(drawn.map((el) => el.getAttribute("data-lang"))).toEqual([
       "Mermaid",
       "",
@@ -350,7 +355,7 @@ describe("fences", () => {
     };
     const renderers = [echo];
     const drawn = (container: HTMLElement) => [
-      ...container.querySelectorAll<HTMLElement>(".markdown-fence output"),
+      ...container.querySelectorAll<HTMLElement>(`${FENCE} output`),
     ];
 
     it.each([
@@ -438,10 +443,8 @@ describe("fences", () => {
       },
     ];
     const { container } = render(<Markdown plugins={plugins}>{"x"}</Markdown>);
-    expect(container.querySelector(".markdown-fence")).toBeNull();
-    expect(container.querySelector(".markdown-body > pre")?.textContent).toBe(
-      "bare",
-    );
+    expect(container.querySelector(FENCE)).toBeNull();
+    expect(container.querySelector(`${BODY} > pre`)?.textContent).toBe("bare");
   });
 });
 
@@ -495,7 +498,7 @@ describe("breaks (UI-233)", () => {
 });
 
 describe("the root", () => {
-  it("adds className to .markdown-body and forwards ref", () => {
+  it("adds className to .orz-markdown and forwards ref", () => {
     let node: HTMLDivElement | null = null;
     const { container } = render(
       <Markdown
@@ -507,8 +510,8 @@ describe("the root", () => {
         {"x"}
       </Markdown>,
     );
-    const root = container.querySelector(".markdown-body");
-    expect(root?.className).toBe("markdown-body prose-tight");
+    const root = container.querySelector(BODY);
+    expect(root?.className).toBe(`${cls("orz-markdown")} prose-tight`);
     expect(node).toBe(root);
   });
 });
@@ -528,7 +531,7 @@ describe("identity (T-60)", () => {
     const textOf = () => ({
       heading: container.querySelector("h2")?.firstChild,
       paragraph: container.querySelector("p")?.firstChild,
-      fence: container.querySelector(".markdown-fence code")?.firstChild,
+      fence: container.querySelector(`${FENCE} code`)?.firstChild,
     });
     const before = textOf();
     expect(before.heading?.nodeType).toBe(Node.TEXT_NODE);
@@ -574,7 +577,7 @@ describe("identity (T-60)", () => {
     const nodesOf = (container: HTMLElement) => ({
       heading: container.querySelector("h2")?.firstChild,
       paragraph: container.querySelector("p"),
-      fence: container.querySelector(".markdown-fence code")?.firstChild,
+      fence: container.querySelector(`${FENCE} code`)?.firstChild,
     });
 
     it("keeps every element mounted and runs the new passes", () => {

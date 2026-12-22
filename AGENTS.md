@@ -221,6 +221,11 @@ contracts of the `@orz/*` packages it installed. What holds for the others and n
   into the look of the part that holds it, its selector starting from that part's class.
   CodeMirror's themes stay in JS, in no layer, so a look reaches one through a custom property
   the theme reads.
+- A look whose rules name tags (`markdown`'s `h2`, `table`, `code`) reaches whatever an app or a
+  plugin puts among them. Such a rule goes in `orz.base` and weighs less than one class, the
+  part in `:where()` (`:where(.orz-markdown) h2`), in either of the look's files, so a
+  component's class beats it from its own base file on. The file says what `unstyled` turns off:
+  sizes and overflow in `<look>.base.css`, the rest in `<look>.css`.
 
 In `@orz/ui`, and in every package but for the above:
 

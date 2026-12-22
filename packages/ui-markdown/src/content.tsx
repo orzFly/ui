@@ -1,3 +1,5 @@
+import "#base/markdown.css";
+import "#look/markdown.css";
 import { Button } from "@orz/ui/components/button";
 import {
   ContentFallback,
@@ -20,9 +22,15 @@ import {
   DocumentCard,
   fileIcon,
 } from "@orz/ui-content/attachment";
-import { type ComponentType, type CSSProperties, useContext } from "react";
+import { clsx } from "clsx";
+import { type ComponentType, useContext } from "react";
 import { Markdown, MarkdownPluginsContext } from "./markdown.tsx";
+import { partClass } from "./names.ts";
 import type { MarkdownPlugin } from "./plugin.ts";
+
+const SOURCE = partClass("markdown-source");
+const SOURCE_NOTE = partClass("markdown-source-note");
+const SOURCE_CODE = partClass("markdown-source-code");
 
 export type MarkdownContentOptions = {
   /**
@@ -53,27 +61,6 @@ type DocumentProps = ContentProps & {
   plugins: readonly MarkdownPlugin[] | undefined;
   Next: ComponentType<ContentProps>;
 };
-
-/**
- * In the viewer, the note and the code share the pane's height, the code scrolling in what the
- * note leaves. Inline rather than utilities: this package's stylesheet registers no `@source`, so
- * a consumer's Tailwind generates only the classes another package's files carry too.
- */
-const SHARED_PANE: CSSProperties = {
-  display: "flex",
-  flexDirection: "column",
-  height: "var(--attachment-pane-height)",
-};
-/**
- * The code's part of it, handed down as the pane's height: a container's, since the code's cap is
- * a percentage of nothing through the wrappers between.
- */
-const REST_OF_PANE = {
-  flex: "1 1 0%",
-  minHeight: 0,
-  containerType: "size",
-  "--attachment-pane-height": "100cqh",
-} as CSSProperties;
 
 /**
  * Rendered, or the markdown as written, drawn by the renderers after this one (`codeContent`). A
@@ -156,20 +143,16 @@ function DocumentView({
         <div
           data-slot="markdown-source"
           data-content-flush=""
-          className={className}
-          style={fill ? SHARED_PANE : undefined}
+          data-fill={fill || undefined}
+          className={clsx(SOURCE, className)}
         >
           {large && (
-            <p
-              data-slot="markdown-source-note"
-              className="shrink-0 py-2 text-ui-sm text-muted-foreground"
-              style={{ paddingInline: "var(--content-inset, 0.75rem)" }}
-            >
+            <p data-slot="markdown-source-note" className={SOURCE_NOTE}>
               Too large to render automatically.
             </p>
           )}
           {fill ? (
-            <div data-slot="markdown-source-code" style={REST_OF_PANE}>
+            <div data-slot="markdown-source-code" className={SOURCE_CODE}>
               <Next source={source} placement={placement} />
             </div>
           ) : (

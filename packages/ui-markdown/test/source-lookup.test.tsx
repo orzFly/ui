@@ -16,6 +16,10 @@ import {
   markdownContent,
   markdownEmbeds,
 } from "../src/index.ts";
+import { sel } from "../src/names.ts";
+
+const BODY = sel("orz-markdown");
+const PARAGRAPH = sel("orz-markdown-paragraph");
 
 /** What the address alone says: `files/<name>`, by its name, at the address as written. */
 function resolve(href: string): ContentSource | null {
@@ -252,9 +256,7 @@ describe("an embedded text file", () => {
     await settle();
     expect(frame(container)).toBe(card);
     expect(card?.textContent).toContain("20 B");
-    expect(card?.querySelector(".markdown-body")?.textContent).toBe(
-      "Body of appendix.md.",
-    );
+    expect(card?.querySelector(BODY)?.textContent).toBe("Body of appendix.md.");
     expect(screen.getByLabelText("Open in the viewer")).toBeTruthy();
   });
 
@@ -271,9 +273,9 @@ describe("an embedded text file", () => {
       });
       files.answer("files/appendix.md", answer);
       expect(frame(container)).toBeNull();
-      expect(
-        mark(container)?.parentElement?.matches("div.markdown-paragraph"),
-      ).toBe(true);
+      expect(mark(container)?.parentElement?.matches(`div${PARAGRAPH}`)).toBe(
+        true,
+      );
     },
   );
 
@@ -283,12 +285,12 @@ describe("an embedded text file", () => {
       resolve,
       useSource: files.useSource,
     });
-    const paragraph = container.querySelector("div.markdown-paragraph");
+    const paragraph = container.querySelector(`div${PARAGRAPH}`);
     const text = paragraph?.firstChild;
     expect(text?.nodeType).toBe(Node.TEXT_NODE);
     files.answer("files/appendix.md", found("appendix.md"));
     await settle();
-    const after = container.querySelector("div.markdown-paragraph");
+    const after = container.querySelector(`div${PARAGRAPH}`);
     expect(after).toBe(paragraph);
     expect(after?.firstChild).toBe(text);
   });
@@ -301,12 +303,12 @@ describe("a lookup that turns an inline address into a block", () => {
       resolve,
       useSource: files.useSource,
     });
-    expect(container.querySelector(".markdown-paragraph")).toBeNull();
+    expect(container.querySelector(PARAGRAPH)).toBeNull();
     files.answer("files/shot.png", found("notes.md"));
     const link = container.querySelector("p > a");
     expect(link?.getAttribute("title")).toBe("notes.md");
     expect(container.querySelector("[data-slot=content-frame]")).toBeNull();
-    expect(container.querySelector(".markdown-paragraph")).toBeNull();
+    expect(container.querySelector(PARAGRAPH)).toBeNull();
   });
 });
 
@@ -321,7 +323,7 @@ describe("a lookup that finds a file nothing draws (UI-298)", () => {
     });
     files.answer("files/notes.txt", found("notes.txt", PDF));
     expect(container.querySelector("img")).toBeNull();
-    const link = container.querySelector("div.markdown-paragraph > a");
+    const link = container.querySelector(`div${PARAGRAPH} > a`);
     expect(link?.getAttribute("href")).toBe("/download/notes.txt");
     expect(link?.textContent).toBe("notes.txt");
   });
@@ -337,9 +339,9 @@ describe("a lookup that finds a file nothing draws (UI-298)", () => {
     await settle();
     expect(load).not.toHaveBeenCalled();
     expect(container.querySelector("[data-slot=content-frame]")).toBeNull();
-    expect(
-      container.querySelector("div.markdown-paragraph > a")?.textContent,
-    ).toBe("notes.md");
+    expect(container.querySelector(`div${PARAGRAPH} > a`)?.textContent).toBe(
+      "notes.md",
+    );
   });
 
   it("draws an image's address as a link, in the <p>", () => {

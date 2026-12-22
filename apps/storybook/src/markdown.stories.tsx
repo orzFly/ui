@@ -446,7 +446,7 @@ const EMBED_RENDERERS = withRenderers(card, markdownContent(), codeContent);
 const EMBED_DEMO = `# A document that embeds another
 
 The image below resolves to \`overview.md\`, so it is drawn as a document,
-and its paragraph becomes a \`div.markdown-paragraph\`.
+and its paragraph becomes a \`div.orz-markdown-paragraph\`.
 
 ![overview](files/overview.md)
 

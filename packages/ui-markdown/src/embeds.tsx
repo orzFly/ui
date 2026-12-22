@@ -1,3 +1,5 @@
+import "#base/markdown.css";
+import "#look/markdown.css";
 import { LinkChip } from "@orz/ui/components/link-chip";
 import {
   Content,
@@ -14,14 +16,19 @@ import {
   MissingAttachmentMark,
   PendingAttachmentMark,
 } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import type { Element, ElementContent, Root } from "hast";
 import type { ComponentType, ReactNode } from "react";
 import { isSoftBreak } from "./lib/markdown-processor.ts";
 import { isPairImage } from "./lib/rehype-image-pairs.ts";
+import { partClass } from "./names.ts";
 import type { ElementProps, MarkdownPlugin } from "./plugin.ts";
 import { type FileResolver, looked, lookupOf, markName } from "./resolver.ts";
 
 type DisplayOf = ReturnType<typeof useContentDisplayOf>;
+
+const PARAGRAPH = partClass("markdown-paragraph");
+const EMBED = partClass("markdown-embed");
 
 /**
  * Marks an `<img>` inside a link, as React hands it to an `img` override: `alone` when the image
@@ -31,8 +38,8 @@ const LINKED_ATTR = "data-linked-image";
 
 /**
  * Marks an `<img>` whose parent can hold a block once the wrappers below make room: a `<p>`, which
- * becomes `div.markdown-paragraph`, a tight `<li>`, and a table cell. The parents are an allowlist:
- * any other (emphasis, a heading, a link, a plugin's own phrasing) holds text alone.
+ * becomes the `markdown-paragraph` part, a tight `<li>`, and a table cell. The parents are an
+ * allowlist: any other (emphasis, a heading, a link, a plugin's own phrasing) holds text alone.
  *
  * Both marks are set by a final pass, after every plugin's own: a pass listed after the embeds may
  * add an image or move one, and it is marked where it ends up (UI-437).
@@ -229,7 +236,7 @@ export function markdownEmbeds({
     // document's: the same block is drawn in a viewer too, where a margin
     // of its own would be out of place.
     return display === "block" ? (
-      <div data-slot="markdown-embed" className="markdown-embed">
+      <div data-slot="markdown-embed" className={EMBED}>
         {drawn}
       </div>
     ) : (
@@ -270,7 +277,7 @@ export function markdownEmbeds({
       // Block content is forbidden inside a <p>, so a paragraph carrying a
       // block embed becomes a <div> with the paragraph's typography. The
       // cost of deciding it before any data loads: a paragraph whose embed
-      // turns out to point nowhere stays a `div.markdown-paragraph`.
+      // turns out to point nowhere stays a `markdown-paragraph`.
       p: function EmbedParagraph({ Next, node, ...props }) {
         const displayOf = useContentDisplayOf();
         const isBlock = (child: ElementContent) =>
@@ -282,11 +289,7 @@ export function markdownEmbeds({
           <div
             data-slot="markdown-paragraph"
             {...rest}
-            className={
-              className
-                ? `markdown-paragraph ${className}`
-                : "markdown-paragraph"
-            }
+            className={clsx(PARAGRAPH, className)}
           >
             {withoutBreaksAfterBlocks(kids, children, isBlock)}
           </div>

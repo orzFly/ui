@@ -21,6 +21,9 @@ import {
   rehypeSourceLines,
   SOURCE_LINE_ATTR,
 } from "../src/lib/rehype-source-lines.ts";
+import { sel } from "../src/names.ts";
+
+const PARAGRAPH = sel("orz-markdown-paragraph");
 
 const PLUGINS = [imagePairs()];
 
@@ -76,7 +79,7 @@ describe("imagePairs", () => {
       </Markdown>,
     );
     expect(compares(container)).toHaveLength(1);
-    const paragraph = compares(container)[0]?.closest(".markdown-paragraph");
+    const paragraph = compares(container)[0]?.closest(PARAGRAPH);
     expect(paragraph?.tagName).toBe("DIV");
     expect(container.querySelectorAll("p")).toHaveLength(1);
     expect(labels(container)).toEqual(["main", "this branch"]);
@@ -136,9 +139,7 @@ describe("imagePairs", () => {
       </Markdown>,
     );
     expect(
-      container
-        .querySelector(".markdown-paragraph")
-        ?.getAttribute(SOURCE_LINE_ATTR),
+      container.querySelector(PARAGRAPH)?.getAttribute(SOURCE_LINE_ATTR),
     ).toBe("3-4");
   });
 

@@ -335,8 +335,8 @@ export function usePierreSyntaxTheme(): SyntaxTheme | null {
   return loaded ? theme : null;
 }
 
-// `.markdown-body pre` and `code`, which a fence sits inside, draw a grey box,
-// padding and smaller type that pierre never draws; each class here beats them.
+// A markdown document, which a fence sits inside, draws its `pre` and `code` in a grey box,
+// padded and in smaller type, that pierre never draws; each class here beats it.
 const PLAIN_PRE = "m-0 rounded-none bg-transparent p-0 [font:inherit]";
 
 // A block per line carries the line's own hang. The newlines stay in the text

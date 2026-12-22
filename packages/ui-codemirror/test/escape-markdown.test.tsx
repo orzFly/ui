@@ -1,4 +1,5 @@
 import { Markdown } from "@orz/ui-markdown";
+import { sel } from "@orz/ui-markdown/names";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
@@ -11,7 +12,7 @@ import { escapeMarkdown } from "../src/extensions/escape-markdown.ts";
  */
 function seen(source: string): string {
   const { container, unmount } = render(<Markdown breaks>{source}</Markdown>);
-  const body = container.querySelector(".markdown-body");
+  const body = container.querySelector(sel("orz-markdown"));
   if (body === null) throw new Error("no markdown body");
   const read = (node: Node): string => {
     // A newline in the text is a soft break, which a browser shows as a space.
