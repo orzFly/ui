@@ -81,26 +81,32 @@ export function ThemeList({
     const unavailable = composeDraft(custom, themes) === null;
     return (
       <SelectItem key={custom.id} value={custom.id}>
-        <span className="truncate">
+        <span data-slot="theme-editor-theme-name" className="truncate">
           {displayLabel(current ? draft.label : custom.label)}
         </span>
         {current && dirty && (
           <span
             data-unsaved
+            data-slot="theme-editor-unsaved"
             title="Unsaved changes"
             className="size-1.5 shrink-0 rounded-full bg-primary"
           >
-            <span className="sr-only">(unsaved)</span>
+            <span data-slot="theme-editor-spoken" className="sr-only">
+              (unsaved)
+            </span>
           </span>
         )}
         {unavailable && (
           <span
             data-unavailable
+            data-slot="theme-editor-unavailable"
             title="Its base themes are missing, so the theme menu does not show it."
             className="text-warning"
           >
             <TriangleAlertIcon aria-hidden className="size-3.5" />
-            <span className="sr-only">(base missing)</span>
+            <span data-slot="theme-editor-spoken" className="sr-only">
+              (base missing)
+            </span>
           </span>
         )}
       </SelectItem>
@@ -108,7 +114,7 @@ export function ThemeList({
   };
 
   return (
-    <div className="flex items-center gap-1.5">
+    <div data-slot="theme-editor-themes" className="flex items-center gap-1.5">
       <Select
         value={draft.id}
         onValueChange={(id) => {

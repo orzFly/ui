@@ -28,6 +28,7 @@ import { Button } from "./button.tsx";
 import { ConfirmDialog } from "./confirm-dialog.tsx";
 import {
   Sheet,
+  SheetBody,
   SheetContent,
   SheetDescription,
   SheetFooter,
@@ -663,12 +664,13 @@ function EditorSession({
           onExportAll={() => setPanel({ kind: "export", scope: "all" })}
         />
       </SheetHeader>
-      <div ref={body} className="min-h-0 flex-1 overflow-y-auto p-4">
+      <SheetBody ref={body} className="min-h-0 flex-1 overflow-y-auto p-4">
         {panel.kind === "form" ? (
           <>
             {deletedElsewhere && (
               <p
                 role="status"
+                data-slot="theme-editor-deleted"
                 className="mb-3 rounded-frame border border-warning/40 bg-warning/10 p-2.5 text-ui-sm"
               >
                 This theme was deleted elsewhere. Save adds it again.
@@ -723,7 +725,7 @@ function EditorSession({
             <ExportPanel {...exported} onBack={() => setPanel(FORM)} />
           )
         )}
-      </div>
+      </SheetBody>
       {panel.kind === "form" && (
         <SheetFooter className="gap-2 border-t">
           {[sideError, saveError].map(
@@ -732,13 +734,17 @@ function EditorSession({
                 <p
                   key={message}
                   role="alert"
+                  data-slot="theme-editor-error"
                   className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
                 >
                   {message}
                 </p>
               ),
           )}
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div
+            data-slot="theme-editor-actions"
+            className="flex flex-wrap items-center gap-1.5"
+          >
             <Button
               type="button"
               variant="destructive"
@@ -757,7 +763,7 @@ function EditorSession({
             >
               Export
             </Button>
-            <div className="flex-1" />
+            <div data-slot="theme-editor-spacer" className="flex-1" />
             <Button type="button" variant="outline" onClick={close}>
               Cancel
             </Button>

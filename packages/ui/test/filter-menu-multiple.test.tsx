@@ -413,7 +413,9 @@ describe("FilterMenu with multiple selection", () => {
 
     // The parent's own half picks the parent alone.
     fireEvent.click(
-      option("ui").querySelector("[data-slot=submenu-action]") as Element,
+      option("ui").querySelector(
+        "[data-slot=filter-menu-submenu-action]",
+      ) as Element,
     );
     expect(onSelect.mock.calls.at(-1)?.[0].id).toBe("ui");
     expect(option("ui").getAttribute("aria-checked")).toBe("true");

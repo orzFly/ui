@@ -153,7 +153,7 @@ const editOf = (el: HTMLElement) =>
 /** A row's ☀ or ☾ mark. */
 function markOf(el: HTMLElement, side: "light" | "dark") {
   const found = el.querySelector<HTMLElement>(
-    `[data-slot="scheme-mark"][data-side="${side}"]`,
+    `[data-slot="theme-menu-scheme-mark"][data-side="${side}"]`,
   );
   if (!found) throw new Error(`no ${side} mark`);
   return found;
@@ -163,7 +163,7 @@ function markOf(el: HTMLElement, side: "light" | "dark") {
 const PLAIN: ThemePref = { ui: { theme: "github", mode: "light" } };
 
 const chevronOf = (el: HTMLElement) =>
-  el.querySelector<HTMLElement>('[data-slot="submenu-trigger"]');
+  el.querySelector<HTMLElement>('[data-slot="filter-menu-submenu-trigger"]');
 
 /** The size a plain Button of this size draws an icon at. */
 function buttonIconSize(size: "icon-xs" | "icon-sm" | "icon") {

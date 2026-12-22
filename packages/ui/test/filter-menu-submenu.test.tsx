@@ -558,10 +558,14 @@ describe("FilterMenu submenus", () => {
     const chevron = (name: string) =>
       screen
         .getByRole("option", { name })
-        .querySelector('[data-slot="submenu-trigger"]') as HTMLElement | null;
+        .querySelector(
+          '[data-slot="filter-menu-submenu-trigger"]',
+        ) as HTMLElement | null;
     expect(chevron("Pear")).toBeNull();
     const apple = chevron("Apple") as HTMLElement;
-    expect(apple.querySelector('[data-slot="submenu-divider"]')).not.toBeNull();
+    expect(
+      apple.querySelector('[data-slot="filter-menu-submenu-divider"]'),
+    ).not.toBeNull();
     // A tap: no hover moved the highlight first.
     fireEvent.click(apple);
     expect(highlighted()).toBe("Apple");
@@ -590,7 +594,7 @@ describe("FilterMenu submenus", () => {
     expect(apple.hasAttribute("data-highlighted")).toBe(true);
     expect(apple.className).not.toMatch(/data-highlighted:bg-accent/);
     const action = apple.querySelector(
-      '[data-slot="submenu-action"]',
+      '[data-slot="filter-menu-submenu-action"]',
     ) as HTMLElement;
     expect(action.className.split(/\s+/)).toContain(
       "[:where([data-slot=filter-menu-row])[data-highlighted]_&]:bg-accent",
@@ -600,11 +604,15 @@ describe("FilterMenu submenus", () => {
     expect(action.textContent).toBe("Apple");
     expect(action.querySelector("svg")).not.toBeNull();
     expect(
-      action.contains(apple.querySelector('[data-slot="submenu-trigger"]')),
+      action.contains(
+        apple.querySelector('[data-slot="filter-menu-submenu-trigger"]'),
+      ),
     ).toBe(false);
     // A row with no submenu lights whole.
     const pear = screen.getByRole("option", { name: "Pear" });
-    expect(pear.querySelector('[data-slot="submenu-action"]')).toBeNull();
+    expect(
+      pear.querySelector('[data-slot="filter-menu-submenu-action"]'),
+    ).toBeNull();
     expect(pear.className).toMatch(/data-highlighted:bg-accent/);
   });
 
@@ -663,7 +671,9 @@ describe('FilterMenu submenus, openSubmenuOn="click"', () => {
   const chevron = (name: string) =>
     screen
       .getByRole("option", { name })
-      .querySelector('[data-slot="submenu-trigger"]') as HTMLElement;
+      .querySelector(
+        '[data-slot="filter-menu-submenu-trigger"]',
+      ) as HTMLElement;
   const submenu = (name: string) =>
     screen.queryByRole("listbox", { name: `${name} varieties` });
 

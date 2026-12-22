@@ -113,7 +113,9 @@ function key(el: HTMLElement, k: string) {
 
 /** A row's ▾, the split row's other half. */
 const chevron = (name: string) =>
-  option(name).querySelector('[data-slot="submenu-trigger"]') as HTMLElement;
+  option(name).querySelector(
+    '[data-slot="filter-menu-submenu-trigger"]',
+  ) as HTMLElement;
 
 afterEach(() => {
   vi.restoreAllMocks();

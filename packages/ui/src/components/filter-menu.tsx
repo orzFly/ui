@@ -329,7 +329,10 @@ export function MatchedText({ text, query }: { text: string; query: string }) {
   return (
     <span>
       {text.slice(0, range.start)}
-      <mark className="bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2">
+      <mark
+        data-slot="filter-menu-match"
+        className="bg-transparent font-semibold text-inherit underline decoration-primary/60 underline-offset-2"
+      >
         {text.slice(range.start, range.end)}
       </mark>
       {text.slice(range.end)}
@@ -522,6 +525,7 @@ function Mark({
 }) {
   return (
     <span
+      data-slot="filter-menu-check"
       className={cn(
         "pointer-events-none absolute flex size-4 items-center justify-center",
         className,
@@ -1709,7 +1713,7 @@ export function FilterMenu<R extends FilterMenuRow>({
       <>
         {split ? (
           <span
-            data-slot="submenu-action"
+            data-slot="filter-menu-submenu-action"
             className={multiple ? cn(ACTION_CLASS, "pr-1.5") : ACTION_CLASS}
           >
             {cell}
@@ -1720,7 +1724,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         {split && (
           <span
             aria-hidden
-            data-slot="submenu-trigger"
+            data-slot="filter-menu-submenu-trigger"
             className={cn(
               "relative flex w-6.5 shrink-0 items-center justify-end self-stretch pr-2 text-muted-foreground [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:text-foreground",
               keyed && SUBMENU_KEY,
@@ -1747,7 +1751,7 @@ export function FilterMenu<R extends FilterMenuRow>({
             }}
           >
             <span
-              data-slot="submenu-divider"
+              data-slot="filter-menu-submenu-divider"
               className="absolute inset-y-1.5 left-0 w-px bg-current opacity-20"
             />
             {inline ? (
@@ -1755,6 +1759,7 @@ export function FilterMenu<R extends FilterMenuRow>({
               // never held: its ▾ turns to ▴.
               <ChevronDownIcon
                 aria-hidden
+                data-slot="filter-menu-group-chevron"
                 className="transition-transform [:where([data-slot=filter-menu-row])[aria-expanded=true]_&]:rotate-180 motion-reduce:transition-none"
               />
             ) : (
@@ -1878,6 +1883,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         // Where the focus lands without a fine pointer. No ring: the
         // highlight shows where the keys act, as it does from the box.
         tabIndex={-1}
+        data-slot="filter-menu-list"
         className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
         onKeyDown={onListKeyDown}
         onWheel={stopRevealOnResize}
@@ -1915,6 +1921,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={emptyRow}
             role="presentation"
+            data-slot="filter-menu-empty"
             className="px-2 py-4 text-center text-muted-foreground text-ui"
           >
             {empty(query)}
@@ -1941,7 +1948,11 @@ export function FilterMenu<R extends FilterMenuRow>({
           ) : (
             // biome-ignore lint/a11y/useSemanticElements: a fieldset is not allowed in a listbox or a tree
             <div key={section.id} role="group" aria-labelledby={labelId}>
-              <div id={labelId} className={MENU_GROUP_LABEL}>
+              <div
+                id={labelId}
+                data-slot="filter-menu-label"
+                className={MENU_GROUP_LABEL}
+              >
                 {section.label}
               </div>
               {options}
@@ -1951,11 +1962,14 @@ export function FilterMenu<R extends FilterMenuRow>({
         {loading && (
           <div role="presentation" data-slot="filter-menu-loading">
             {/* Read where the rows will be, as the empty state's words are. */}
-            <span className="sr-only">{loadingLabel}</span>
+            <span data-slot="filter-menu-loading-label" className="sr-only">
+              {loadingLabel}
+            </span>
             <DelayedSkeleton aria-hidden>
               {PLACEHOLDER_WIDTHS.map((width) => (
                 <div
                   key={width}
+                  data-slot="filter-menu-placeholder"
                   className={cn(
                     ROW_CLASS,
                     CELL_CLASS,
@@ -1964,7 +1978,10 @@ export function FilterMenu<R extends FilterMenuRow>({
                 >
                   {/* A line of the row's text, which sizes the row as a
                       row of words is sized. */}
-                  <span className="flex h-lh min-w-0 flex-1 items-center">
+                  <span
+                    data-slot="filter-menu-placeholder-line"
+                    className="flex h-lh min-w-0 flex-1 items-center"
+                  >
                     <Skeleton className={cn("h-3", width)} />
                   </span>
                 </div>
@@ -2029,6 +2046,7 @@ export function FilterMenu<R extends FilterMenuRow>({
         role="listbox"
         aria-label={parent ? submenuLabel?.(parent) : undefined}
         aria-multiselectable={multiple || undefined}
+        data-slot="filter-menu-list"
         className="min-h-0 flex-1 overflow-y-auto p-1 outline-none"
         // In a sheet it stands in for the menu's list, the focus with it.
         {...(sheet && {
@@ -2048,6 +2066,7 @@ export function FilterMenu<R extends FilterMenuRow>({
           <div
             ref={subEmptyRow}
             role="presentation"
+            data-slot="filter-menu-empty"
             className="px-2 py-4 text-center text-muted-foreground text-ui"
           >
             {empty(subText)}
@@ -2263,7 +2282,12 @@ export function FilterMenu<R extends FilterMenuRow>({
             />
           )}
           {sheet ? (
-            <div className={sheetSub ? "hidden" : "contents"}>{menuParts}</div>
+            <div
+              data-slot="filter-menu-sheet-menu"
+              className={sheetSub ? "hidden" : "contents"}
+            >
+              {menuParts}
+            </div>
           ) : (
             menuParts
           )}

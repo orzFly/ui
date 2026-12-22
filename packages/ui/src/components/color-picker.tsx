@@ -1026,6 +1026,7 @@ export function ColorPicker({
 
       <div
         ref={areaRef}
+        data-slot="color-picker-area"
         role="slider"
         tabIndex={disabled ? -1 : 0}
         aria-label="Colour"
@@ -1080,11 +1081,16 @@ export function ColorPicker({
         onKeyDown={disabled ? undefined : onAreaKey}
       >
         {shown !== "hsv" && (
-          <canvas ref={areaCanvas} className="block size-full" />
+          <canvas
+            ref={areaCanvas}
+            data-slot="color-picker-area-canvas"
+            className="block size-full"
+          />
         )}
         {edges.length > 0 && (
           <svg
             aria-hidden
+            data-slot="color-picker-gamut-edges"
             data-gamut-edges
             width={areaSize.w}
             height={areaSize.h}
@@ -1111,6 +1117,7 @@ export function ColorPicker({
         )}
         <span
           aria-hidden
+          data-slot="color-picker-area-thumb"
           data-thumb
           data-pinned={pinned || undefined}
           className="pointer-events-none absolute -mt-[7px] -ml-[7px] size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] data-pinned:outline-[1.5px] data-pinned:outline-offset-2 data-pinned:outline-destructive/70 data-pinned:outline-dashed"
@@ -1118,19 +1125,21 @@ export function ColorPicker({
         />
         <span
           aria-hidden
+          data-slot="color-picker-y-axis"
           className="pointer-events-none absolute top-1 left-1 rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white"
         >
           {shown === "hsv" ? "V ↑" : "L ↑"}
         </span>
         <span
           aria-hidden
+          data-slot="color-picker-x-axis"
           className="pointer-events-none absolute right-1 bottom-1 rounded-[min(var(--radius-item),6px)] bg-black/45 px-1 text-ui-3xs text-white"
         >
           {shown === "oklch" ? "C/max →" : shown === "absolute" ? "C →" : "S →"}
         </span>
       </div>
 
-      <div className="flex items-center gap-1.5">
+      <div data-slot="color-picker-row" className="flex items-center gap-1.5">
         <TrackSlider
           label="Hue"
           value={hueValue}
@@ -1150,6 +1159,7 @@ export function ColorPicker({
           {shown !== "hsv" && (
             <canvas
               ref={hueCanvas}
+              data-slot="color-picker-hue-canvas"
               className="absolute inset-0 block size-full"
             />
           )}
@@ -1185,6 +1195,7 @@ export function ColorPicker({
           trackStyle={CHECKERBOARD}
         >
           <span
+            data-slot="color-picker-alpha-fill"
             className="absolute inset-0"
             style={{
               backgroundImage: `linear-gradient(to right, ${css(color, 0)}, ${css(color, 1)})`,
@@ -1193,8 +1204,9 @@ export function ColorPicker({
         </TrackSlider>
       )}
 
-      <div className="flex items-center gap-1.5">
+      <div data-slot="color-picker-row" className="flex items-center gap-1.5">
         <div
+          data-slot="color-picker-compare"
           role="img"
           aria-label="Before and after"
           title="Before / after"
@@ -1277,10 +1289,14 @@ export function ColorPicker({
       {/* A line of its own per chip, never wrapped, and the map button holding its place while
           hidden: a chip that wrapped or a button that came and went changed the panel's height
           mid-drag, and in a popover opened upwards that moved the surface from under the pointer. */}
-      <div className="grid gap-1 text-ui-2xs">
+      <div data-slot="color-picker-chips" className="grid gap-1 text-ui-2xs">
         {/* On touch the touch spacing tall, so its button stands that far from the fields above. */}
-        <div className="flex h-5 items-center gap-1.5 touch:h-touch">
+        <div
+          data-slot="color-picker-gamut-row"
+          className="flex h-5 items-center gap-1.5 touch:h-touch"
+        >
           <span
+            data-slot="color-picker-chip"
             data-gamut={colorGamut}
             title={
               colorGamut !== "srgb" && outFormat !== "oklch"
@@ -1303,6 +1319,7 @@ export function ColorPicker({
                 : "outside P3"}
           </span>
           <button
+            data-slot="color-picker-map"
             type="button"
             disabled={disabled}
             title="Replace with the nearest colour inside sRGB"
@@ -1320,8 +1337,12 @@ export function ColorPicker({
           </button>
         </div>
         {ratio !== null && (
-          <div className="flex h-5 items-center">
+          <div
+            data-slot="color-picker-contrast-row"
+            className="flex h-5 items-center"
+          >
             <span
+              data-slot="color-picker-chip"
               data-contrast
               title={`WCAG 2 contrast against ${against}`}
               className={cn(
@@ -1347,16 +1368,27 @@ export function ColorPicker({
         });
         if (usable.length === 0) return null;
         return (
-          <div key={group.label} className="grid gap-1">
-            <div className="text-ui-3xs tracking-wide text-muted-foreground uppercase">
+          <div
+            key={group.label}
+            data-slot="color-picker-swatch-group"
+            className="grid gap-1"
+          >
+            <div
+              data-slot="color-picker-swatch-label"
+              className="text-ui-3xs tracking-wide text-muted-foreground uppercase"
+            >
               {group.label}
             </div>
-            <div className="grid grid-cols-10 gap-1 touch:grid-cols-6 touch:gap-2">
+            <div
+              data-slot="color-picker-swatches"
+              className="grid grid-cols-10 gap-1 touch:grid-cols-6 touch:gap-2"
+            >
               {usable.map(({ text, parsed }) => {
                 const pressed = isCurrent(parsed.color);
                 return (
                   <button
                     key={text}
+                    data-slot="color-picker-swatch"
                     type="button"
                     aria-label={text}
                     title={text}
@@ -1403,6 +1435,7 @@ function TrackSlider({
 }) {
   return (
     <SliderPrimitive.Root
+      data-slot="color-picker-slider"
       value={[value]}
       min={0}
       max={max}
@@ -1416,12 +1449,14 @@ function TrackSlider({
       className="relative flex h-3 w-full touch-none items-center select-none data-disabled:opacity-50 touch:h-touch"
     >
       <SliderPrimitive.Track
+        data-slot="color-picker-slider-track"
         className="relative h-3 grow overflow-hidden rounded-full"
         style={trackStyle}
       >
         {children}
       </SliderPrimitive.Track>
       <SliderPrimitive.Thumb
+        data-slot="color-picker-slider-thumb"
         aria-label={label}
         className="block size-3.5 rounded-full border-2 border-white shadow-[0_0_0_1px_rgb(0_0_0/0.5),inset_0_0_0_1px_rgb(0_0_0/0.3)] outline-none focus-visible:focus-ring"
       />
@@ -1562,6 +1597,7 @@ function ChannelFields({
   const specs = channelSpecs(color, format, alpha);
   return (
     <div
+      data-slot="color-picker-channels"
       className="grid gap-1"
       style={{ gridTemplateColumns: `repeat(${specs.length}, minmax(0, 1fr))` }}
     >
@@ -1598,8 +1634,12 @@ function ChannelField({
     onSet(spec.apply(n), spec.key);
   };
   return (
-    <div className="grid gap-px text-center">
-      <label htmlFor={id} className="text-ui-3xs text-muted-foreground">
+    <div data-slot="color-picker-channel" className="grid gap-px text-center">
+      <label
+        htmlFor={id}
+        data-slot="color-picker-channel-label"
+        className="text-ui-3xs text-muted-foreground"
+      >
         {spec.label}
       </label>
       <Input
@@ -1669,10 +1709,12 @@ export function ColorPickerPopover({
           >
             <span
               aria-hidden
+              data-slot="color-picker-trigger-swatch"
               className="size-5 shrink-0 overflow-hidden rounded-[min(var(--radius-item),6px)] border border-black/15"
               style={CHECKERBOARD}
             >
               <span
+                data-slot="color-picker-trigger-fill"
                 className="block size-full"
                 style={{
                   backgroundColor:

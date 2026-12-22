@@ -294,7 +294,9 @@ describe("FilterMenu submenu filter", () => {
     fireEvent.click(
       screen
         .getByRole("option", { name: "Apple" })
-        .querySelector('[data-slot="submenu-trigger"]') as HTMLElement,
+        .querySelector(
+          '[data-slot="filter-menu-submenu-trigger"]',
+        ) as HTMLElement,
     );
     const surface = screen
       .getByRole("listbox", { name: "Apple varieties" })

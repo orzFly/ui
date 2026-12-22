@@ -136,9 +136,19 @@ export function ImportPanel({
       }}
       className="flex flex-col gap-3"
     >
-      <div className="flex items-center gap-2">
-        <div className="flex flex-1 items-center gap-1">
-          <h3 id={headingId} className="text-ui font-medium">
+      <div
+        data-slot="theme-editor-panel-head"
+        className="flex items-center gap-2"
+      >
+        <div
+          data-slot="theme-editor-import-heading"
+          className="flex flex-1 items-center gap-1"
+        >
+          <h3
+            id={headingId}
+            data-slot="theme-editor-import-title"
+            className="text-ui font-medium"
+          >
             Import themes
           </h3>
           <InfoPopover label="About importing themes">
@@ -162,20 +172,28 @@ export function ImportPanel({
         value={text}
         onChange={(event) => edit(event.target.value)}
       />
-      <div className="flex items-center gap-2">
+      <div
+        data-slot="theme-editor-import-choose"
+        className="flex items-center gap-2"
+      >
         <FileDropTrigger>Choose file…</FileDropTrigger>
       </div>
       {problem && (
         <p
           id={statusId}
           role="alert"
+          data-slot="theme-editor-error"
           className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
         >
           {problem}
         </p>
       )}
       {entries.length > 0 && (
-        <ul aria-label="Themes in the file" className="flex flex-col gap-1.5">
+        <ul
+          aria-label="Themes in the file"
+          data-slot="theme-editor-import-list"
+          className="flex flex-col gap-1.5"
+        >
           {entries.map((entry, i) => (
             <ImportRow
               // biome-ignore lint/suspicious/noArrayIndexKey: entries are positional; labels may repeat within a file.
@@ -190,13 +208,14 @@ export function ImportPanel({
       {error && (
         <p
           role="alert"
+          data-slot="theme-editor-error"
           className="text-ui-sm text-[color-mix(in_oklab,var(--destructive),var(--foreground)_65%)]"
         >
           {error}
         </p>
       )}
       {entries.length > 0 && (
-        <div className="flex justify-end">
+        <div data-slot="theme-editor-end-actions" className="flex justify-end">
           <Button
             type="button"
             disabled={picked.length === 0}
@@ -224,6 +243,7 @@ function ImportRow({
   const label = entry.theme?.label ?? (entry.sourceLabel || "Untitled theme");
   return (
     <li
+      data-slot="theme-editor-import-row"
       data-status={entry.status}
       className="flex items-start gap-2.5 rounded-frame border p-2.5"
     >
@@ -234,17 +254,31 @@ function ImportRow({
         disabled={entry.theme === undefined}
         onCheckedChange={(next) => onCheckedChange(next === true)}
       />
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <label htmlFor={id} className="min-w-0 flex-1 truncate text-ui">
+      <div
+        data-slot="theme-editor-import-body"
+        className="flex min-w-0 flex-1 flex-col gap-1"
+      >
+        <div
+          data-slot="theme-editor-import-head"
+          className="flex items-center gap-2"
+        >
+          <label
+            htmlFor={id}
+            data-slot="theme-editor-import-name"
+            className="min-w-0 flex-1 truncate text-ui"
+          >
             {label}
           </label>
           {entry.kind === "terminal" && (
-            <span className="shrink-0 rounded-chip bg-muted px-2 py-0.5 text-ui-sm font-medium text-muted-foreground">
+            <span
+              data-slot="theme-editor-import-kind"
+              className="shrink-0 rounded-chip bg-muted px-2 py-0.5 text-ui-sm font-medium text-muted-foreground"
+            >
               Terminal
             </span>
           )}
           <span
+            data-slot="theme-editor-import-status"
             className={cn(
               "shrink-0 rounded-chip px-2 py-0.5 text-ui-sm font-medium",
               status.className,
@@ -254,7 +288,11 @@ function ImportRow({
           </span>
         </div>
         {entry.messages.map((message) => (
-          <p key={message} className="text-ui-sm text-muted-foreground">
+          <p
+            key={message}
+            data-slot="theme-editor-note"
+            className="text-ui-sm text-muted-foreground"
+          >
             {message}
           </p>
         ))}

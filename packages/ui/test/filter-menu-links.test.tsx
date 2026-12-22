@@ -291,7 +291,7 @@ describe("FilterMenu link rows", () => {
     render(<Harness go={go} onSelect={onSelect} submenus />);
     open();
     const chevron = row("Atlas").querySelector(
-      '[data-slot="submenu-trigger"]',
+      '[data-slot="filter-menu-submenu-trigger"]',
     ) as HTMLElement;
     expect(fireEvent.click(chevron)).toBe(false);
     expect(go).not.toHaveBeenCalled();

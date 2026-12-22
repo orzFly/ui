@@ -248,6 +248,7 @@ function TokenListView<N extends string>({
       >
         <button
           type="button"
+          data-slot="theme-editor-swatch"
           title={values[entry.name]}
           className={cn(
             "size-control-sm shrink-0 overflow-hidden rounded-[min(var(--radius-control),8px)] border border-black/15 shadow-raised outline-none focus-visible:focus-ring dark:border-white/15",
@@ -256,6 +257,7 @@ function TokenListView<N extends string>({
           style={CHECKERBOARD}
         >
           <span
+            data-slot="theme-editor-swatch-colour"
             className="block size-full"
             style={{ backgroundColor: values[entry.name] }}
           />
@@ -280,24 +282,37 @@ function TokenListView<N extends string>({
   const state = (entry: TokenEntry<N>) => {
     if (!showState) return null;
     return overridden(entry.name) ? (
-      <span className="flex shrink-0 items-center gap-0.5 text-ui-sm">
+      <span
+        data-slot="theme-editor-overridden"
+        className="flex shrink-0 items-center gap-0.5 text-ui-sm"
+      >
         overridden
         {resetButton(entry)}
       </span>
     ) : (
-      <span className="shrink-0 text-ui-sm text-muted-foreground">
+      <span
+        data-slot="theme-editor-inherited"
+        className="shrink-0 text-ui-sm text-muted-foreground"
+      >
         inherited
       </span>
     );
   };
 
   const entryRow = (entry: TokenEntry<N>) => (
-    <div key={entry.name} className="flex min-h-control items-center gap-2">
-      <div className="min-w-0 flex-1">
-        <div className="truncate text-ui">
+    <div
+      key={entry.name}
+      data-slot="theme-editor-token"
+      className="flex min-h-control items-center gap-2"
+    >
+      <div data-slot="theme-editor-token-names" className="min-w-0 flex-1">
+        <div data-slot="theme-editor-token-label" className="truncate text-ui">
           <MatchedText text={entry.label} query={q} />
         </div>
-        <div className="truncate font-mono text-ui-2xs text-muted-foreground">
+        <div
+          data-slot="theme-editor-token-name"
+          className="truncate font-mono text-ui-2xs text-muted-foreground"
+        >
           <MatchedText text={entry.name} query={q} />
         </div>
       </div>
@@ -313,13 +328,16 @@ function TokenListView<N extends string>({
     }
     if (row.kind === "pair") {
       return (
-        <li key={key} className="flex gap-3">
+        <li key={key} data-slot="theme-editor-pair" className="flex gap-3">
           <PairSample
             surface={values[row.surface.name]}
             text={values[row.text.name]}
             label={`${row.text.label} on ${row.surface.label}`}
           />
-          <div className="min-w-0 flex-1 space-y-1">
+          <div
+            data-slot="theme-editor-pair-tokens"
+            className="min-w-0 flex-1 space-y-1"
+          >
             {entryRow(row.surface)}
             {entryRow(row.text)}
           </div>
@@ -329,6 +347,7 @@ function TokenListView<N extends string>({
     return (
       <li
         key={key}
+        data-slot="theme-editor-strip"
         className="grid gap-1"
         style={{
           gridTemplateColumns: `repeat(${row.tokens.length}, minmax(0, 1fr))`,
@@ -338,10 +357,12 @@ function TokenListView<N extends string>({
           passes(entry) ? (
             <div
               key={entry.name}
+              data-slot="theme-editor-strip-cell"
               className="flex min-w-0 flex-col items-center gap-0.5"
             >
               {swatchFor(entry, "h-control-sm w-full")}
               <span
+                data-slot="theme-editor-strip-label"
                 title={entry.name}
                 className={cn(
                   "max-w-full truncate text-ui-3xs",
@@ -363,13 +384,19 @@ function TokenListView<N extends string>({
   };
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center gap-3">
+    <div data-slot="theme-editor-tokens" className="flex flex-col gap-2">
+      <div
+        data-slot="theme-editor-tokens-bar"
+        className="flex items-center gap-3"
+      >
         {/* The browser draws its own clear button for a search field, in its
             own colours or not at all; this one is the library's, laid over
             the field's end so it takes none of the room the query is read
             in. */}
-        <div className="relative flex min-w-0 flex-1 items-center">
+        <div
+          data-slot="theme-editor-find-box"
+          className="relative flex min-w-0 flex-1 items-center"
+        >
           <Input
             ref={field}
             type="search"
@@ -404,7 +431,10 @@ function TokenListView<N extends string>({
           )}
         </div>
         {showState && (
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div
+            data-slot="theme-editor-only"
+            className="flex shrink-0 items-center gap-1.5"
+          >
             <Switch
               id={`${id}-only`}
               checked={onlyOverridden}
@@ -417,16 +447,24 @@ function TokenListView<N extends string>({
         )}
       </div>
       {shown.length === 0 ? (
-        <p className="py-4 text-center text-ui text-muted-foreground">
+        <p
+          data-slot="theme-editor-tokens-empty"
+          className="py-4 text-center text-ui text-muted-foreground"
+        >
           {only && q === ""
             ? "No colours are overridden."
             : "No colours match."}
         </p>
       ) : (
         shown.map(({ group, count, rows, open }) => (
-          <section key={group.id} className="border-t pt-1">
+          <section
+            key={group.id}
+            data-slot="theme-editor-group"
+            className="border-t pt-1"
+          >
             <button
               type="button"
+              data-slot="theme-editor-group-toggle"
               aria-expanded={open}
               aria-controls={`${id}-${group.id}`}
               onClick={() => toggle(group.id, !open)}
@@ -434,6 +472,7 @@ function TokenListView<N extends string>({
             >
               <ChevronRightIcon
                 aria-hidden
+                data-slot="theme-editor-group-chevron"
                 className={cn(
                   "size-3.5 text-muted-foreground transition-transform",
                   open && "rotate-90",
@@ -441,13 +480,20 @@ function TokenListView<N extends string>({
               />
               {group.label}
               {count > 0 && (
-                <span className="ml-auto text-ui-sm font-normal text-muted-foreground">
+                <span
+                  data-slot="theme-editor-group-count"
+                  className="ml-auto text-ui-sm font-normal text-muted-foreground"
+                >
                   {count} overridden
                 </span>
               )}
             </button>
             {open && (
-              <ul id={`${id}-${group.id}`} className="space-y-2 pt-1 pb-2">
+              <ul
+                id={`${id}-${group.id}`}
+                data-slot="theme-editor-group-rows"
+                className="space-y-2 pt-1 pb-2"
+              >
                 {rows.map((r) => renderRow(r, group.rows.indexOf(r)))}
               </ul>
             )}
@@ -473,9 +519,13 @@ function PairSample({
   const ratio = bg && fg ? contrastRatio(fg.color, bg.color) : null;
   const low = ratio !== null && ratio < 4.5;
   return (
-    <div className="flex w-14 shrink-0 flex-col items-center gap-1 pt-0.5">
+    <div
+      data-slot="theme-editor-pair-sample"
+      className="flex w-14 shrink-0 flex-col items-center gap-1 pt-0.5"
+    >
       <div
         aria-hidden
+        data-slot="theme-editor-pair-preview"
         className="flex h-control-lg w-full items-center justify-center rounded-item border text-base font-semibold"
         style={{ backgroundColor: surface, color: text }}
       >
@@ -483,6 +533,7 @@ function PairSample({
       </div>
       {ratio !== null && (
         <span
+          data-slot="theme-editor-pair-ratio"
           data-contrast
           data-low={low || undefined}
           title={`WCAG 2 contrast of ${label}`}

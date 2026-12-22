@@ -126,7 +126,7 @@ function sheetNamed(name: string) {
 const chevron = (name: string) =>
   screen
     .getByRole("option", { name })
-    .querySelector('[data-slot="submenu-trigger"]') as Element;
+    .querySelector('[data-slot="filter-menu-submenu-trigger"]') as Element;
 
 const highlighted = () => {
   const id = screen

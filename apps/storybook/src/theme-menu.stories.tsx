@@ -6,15 +6,16 @@ import {
   sampleCustomThemes,
   TerminalPane,
 } from "@orz/fixtures/themes.tsx";
-import { builtinThemes } from "@orz/themes";
+import { builtinThemes, type CustomTheme } from "@orz/themes";
 import { ThemeEditor } from "@orz/ui/components/theme-editor";
 import {
   ThemeMenu,
   ThemeSwatch as ThemeSwatchView,
 } from "@orz/ui/components/theme-menu";
+import type { ThemePref } from "@orz/ui/theme";
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor, within } from "storybook/test";
 import { withOwnStore } from "./decorators.tsx";
 
 /** The story in a page header over a sample page, with a terminal pane if asked. */
@@ -151,4 +152,228 @@ export const ThemeSwatch: Story = {
         ))}
     </div>
   ),
+};
+
+/**
+ * A store of the story's own with both slots, wearing `pref` with `customs`
+ * in it. The toolbar's light and dark never reach it, so a matrix story's
+ * mode is its pref's.
+ */
+function withPref(
+  name: string,
+  pref: ThemePref,
+  customs: readonly CustomTheme[] = [],
+): Decorator {
+  return withOwnStore(
+    {
+      storageKey: `orz-storybook-theme-menu-matrix-${name}`,
+      themes: builtinThemes,
+      terminalThemes: [...builtinThemes, ember, glacier],
+      persistPref: false,
+      persistCustomThemes: false,
+    },
+    (store) => {
+      store.setCustomThemes(customs);
+      store.setPref(pref);
+    },
+  );
+}
+
+type PlayContext = Parameters<NonNullable<Story["play"]>>[0];
+
+/**
+ * Opens the story's menu from its trigger, named `label`, as a click does, and
+ * waits for its list. The highlight rests on the committed row, which
+ * previews nothing.
+ */
+async function openMenu(
+  { canvas, canvasElement, userEvent }: PlayContext,
+  label = "Theme",
+) {
+  await userEvent.click(await canvas.findByRole("button", { name: label }));
+  const body = within(canvasElement.ownerDocument.body);
+  await body.findByRole("tree", {
+    name: label === "Theme" ? "Themes" : "Terminal themes",
+  });
+  return body;
+}
+
+/**
+ * Waits for the page to show `theme`: a highlight the keys or a query moved
+ * previews its row 80 ms on.
+ */
+const shows = ({ canvasElement }: PlayContext, theme: string) =>
+  waitFor(() =>
+    expect(canvasElement.ownerDocument.documentElement.dataset.theme).toBe(
+      theme,
+    ),
+  );
+
+/**
+ * Custom themes leading the list, Paper & Ink picked dark in AMOLED: the ✎ up
+ * on its highlighted row and down on Harbor's, the moons filled and the
+ * AMOLED segment held, the ☀ of each dark-only theme faded beside a swatch
+ * of one slice, and Custom themes… last.
+ */
+export const MatrixCustom: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  args: { onCustomize: fn() },
+  decorators: [
+    menuPage(false),
+    withPref(
+      "custom",
+      { ui: { theme: "custom-paper-ink", mode: "dark", amoled: true } },
+      sampleCustomThemes,
+    ),
+  ],
+  play: async (context) => {
+    await openMenu(context);
+  },
+};
+
+/**
+ * The picked theme's variants open in place under it, in light, its ▾
+ * turned: the picked variant selected and highlighted, the dark-only ones
+ * with their ☀ faded, each with a swatch of its own palettes.
+ */
+export const MatrixVariants: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  decorators: [
+    menuPage(false),
+    withPref("variants", { ui: { theme: "catppuccin", mode: "light" } }),
+  ],
+  play: async (context) => {
+    await openMenu(context);
+  },
+};
+
+/**
+ * A theme with one side picked, so Auto and Light are off with a title
+ * saying why; the keys have moved the highlight one row on, which previews
+ * that row, leaving the picked one selected and unlit.
+ */
+export const MatrixOneSide: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  decorators: [
+    menuPage(false),
+    withPref("one-side", { ui: { theme: "dracula", mode: "dark" } }),
+  ],
+  play: async (context) => {
+    const body = await openMenu(context);
+    (await body.findByRole("combobox", { name: "Filter themes" })).focus();
+    await context.userEvent.keyboard("{ArrowDown}");
+    await shows(context, "nord");
+  },
+};
+
+/**
+ * The terminal slot following a light UI: Same as UI lit, with its terminal
+ * swatch and the UI theme's name after it, every segment and the ▾ off, and
+ * the terminal-only themes in a group of their own, one with its ☾ faded.
+ */
+export const MatrixTerminal: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  args: { slot: "terminal" },
+  decorators: [
+    menuPage(false),
+    withPref("terminal", { ui: { theme: "github", mode: "light" } }),
+  ],
+  play: async (context) => {
+    await openMenu(context, "Terminal theme");
+  },
+};
+
+/**
+ * A query, in dark, that finds a theme by its palette's name, shown after the
+ * theme's, and a variant whose theme it misses, as a row of its own after
+ * its theme's name, each hit marked. The first hit is highlighted and
+ * previewed.
+ */
+export const MatrixFiltered: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  decorators: [
+    menuPage(false),
+    withPref("filtered", { ui: { theme: "nord", mode: "dark" } }),
+  ],
+  play: async (context) => {
+    const body = await openMenu(context);
+    (await body.findByRole("combobox", { name: "Filter themes" })).focus();
+    await context.userEvent.keyboard("cha");
+    await body.findByRole("treeitem", { name: "Prohibitorum › Matcha" });
+    await shows(context, "catppuccin");
+  },
+};
+
+/** A query that finds nothing, in light, its message in the list's place. */
+export const MatrixEmpty: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  decorators: [
+    menuPage(false),
+    withPref("empty", { ui: { theme: "github", mode: "light" } }),
+  ],
+  play: async (context) => {
+    const body = await openMenu(context);
+    (await body.findByRole("combobox", { name: "Filter themes" })).focus();
+    await context.userEvent.keyboard("zzz");
+    await body.findByText('No themes match "zzz"');
+    // "z" alone finds Solarized; the empty list takes back any preview of it.
+    await shows(context, "github");
+  },
+};
+
+/**
+ * The mode run's ▾ opened from the keys under Use AMOLED, in light: the ▾
+ * held, Use AMOLED checked and highlighted, the AMOLED segment unpressed and
+ * the moons filled.
+ */
+export const MatrixAmoledOpen: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { layout: "padded" },
+  args: { onCustomize: fn() },
+  decorators: [
+    menuPage(false),
+    withPref(
+      "amoled",
+      { ui: { theme: "custom-paper-ink", mode: "light", amoled: true } },
+      sampleCustomThemes,
+    ),
+  ],
+  play: async (context) => {
+    const body = await openMenu(context);
+    (await body.findByRole("button", { name: "Mode options" })).focus();
+    await context.userEvent.keyboard("{Enter}");
+    await body.findByRole("menuitemcheckbox", { name: "Use AMOLED" });
+  },
+};
+
+/**
+ * On a phone, in dark, a sheet from the bottom edge: the mode run in its
+ * header, rows the touch size tall, and the ✎ on every custom row, with
+ * nothing to hover.
+ */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  parameters: { layout: "padded" },
+  args: { onCustomize: fn() },
+  decorators: [
+    menuPage(false),
+    withPref(
+      "phone",
+      { ui: { theme: "custom-paper-ink", mode: "dark" } },
+      sampleCustomThemes,
+    ),
+  ],
+  play: async (context) => {
+    await openMenu(context);
+  },
 };

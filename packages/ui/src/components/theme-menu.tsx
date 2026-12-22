@@ -168,6 +168,7 @@ export function ThemeSwatch({
   return (
     <span
       aria-hidden
+      data-slot="theme-menu-swatch"
       className="flex size-4 shrink-0 -rotate-45 overflow-hidden rounded-full border"
     >
       {schemesOf(theme).map((scheme) => {
@@ -175,10 +176,12 @@ export function ThemeSwatch({
         return (
           <span
             key={scheme}
+            data-slot="theme-menu-swatch-scheme"
             className="flex flex-1 items-end justify-center"
             style={{ backgroundColor: palette?.tokens.background }}
           >
             <span
+              data-slot="theme-menu-swatch-dot"
               className="mb-0.5 size-1 rounded-full"
               style={{ backgroundColor: palette?.tokens.primary }}
             />
@@ -206,12 +209,14 @@ function TerminalSwatch({
   return (
     <span
       aria-hidden
+      data-slot="theme-menu-terminal-swatch"
       className="flex h-4 shrink-0 items-center gap-px rounded-[min(var(--radius-item),6px)] border px-0.5"
       style={{ backgroundColor: terminal?.["terminal-background"] }}
     >
       {ANSI.map((name) => (
         <span
           key={name}
+          data-slot="theme-menu-terminal-swatch-chip"
           className="h-2.5 w-1 rounded-[min(var(--radius-item),1px)]"
           style={{ backgroundColor: terminal?.[`ansi-${name}`] }}
         />
@@ -265,7 +270,7 @@ function SchemeMarks({
     return (
       <span
         aria-hidden
-        data-slot="scheme-mark"
+        data-slot="theme-menu-scheme-mark"
         data-side={side}
         title={has ? name : `No ${side} palette`}
         className={cn("flex", !has && "opacity-25")}
@@ -281,7 +286,10 @@ function SchemeMarks({
     );
   };
   return (
-    <span className="flex shrink-0 gap-0.5 text-muted-foreground">
+    <span
+      data-slot="theme-menu-marks"
+      className="flex shrink-0 gap-0.5 text-muted-foreground"
+    >
       {mark("light")}
       {mark("dark")}
     </span>
@@ -643,8 +651,14 @@ export function ThemeMenu({
     if (row.kind === "customize") {
       return (
         <>
-          <PaletteIcon aria-hidden className="text-muted-foreground" />
-          <span className="flex-1 truncate">{CUSTOMIZE_LABEL}</span>
+          <PaletteIcon
+            aria-hidden
+            data-slot="theme-menu-customize-icon"
+            className="text-muted-foreground"
+          />
+          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
+            {CUSTOMIZE_LABEL}
+          </span>
         </>
       );
     }
@@ -652,9 +666,14 @@ export function ThemeMenu({
       return (
         <>
           <Swatch theme={ui.theme} variant={ui.variant} />
-          <span className="flex-1 truncate">
+          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
             <MatchedText text={FOLLOW_LABEL} query={query.trim()} />{" "}
-            <span className="text-muted-foreground">({ui.theme.label})</span>
+            <span
+              data-slot="theme-menu-row-detail"
+              className="text-muted-foreground"
+            >
+              ({ui.theme.label})
+            </span>
           </span>
         </>
       );
@@ -665,9 +684,15 @@ export function ThemeMenu({
       return (
         <>
           <Swatch theme={theme as Theme} variant={variant.id} />
-          <span className="flex-1 truncate">
+          <span data-slot="theme-menu-row-label" className="flex-1 truncate">
             {row.flat && (
-              <span className="text-muted-foreground">{theme.label} › </span>
+              <span
+                data-slot="theme-menu-row-detail"
+                className="text-muted-foreground"
+              >
+                {theme.label}
+                {" › "}
+              </span>
             )}
             <MatchedText text={variant.label} query={query.trim()} />
           </span>
@@ -679,10 +704,13 @@ export function ThemeMenu({
     return (
       <>
         <Swatch theme={theme as Theme} />
-        <span className="flex-1 truncate">
+        <span data-slot="theme-menu-row-label" className="flex-1 truncate">
           <MatchedText text={theme.label} query={query.trim()} />
           {palette && (
-            <span className="text-muted-foreground">
+            <span
+              data-slot="theme-menu-row-detail"
+              className="text-muted-foreground"
+            >
               {" · "}
               <MatchedText text={palette} query={query.trim()} />
             </span>
