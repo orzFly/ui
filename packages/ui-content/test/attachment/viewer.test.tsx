@@ -48,6 +48,7 @@ import {
   useContentTitleBar,
   useContentView,
 } from "../../src/index.ts";
+import { readPart } from "../../src/names.ts";
 import { file, stubText } from "./fixtures.tsx";
 
 vi.mock("@orz/ui/lib/clipboard", () => ({ writeClipboard: vi.fn() }));
@@ -1191,7 +1192,11 @@ describe("AttachmentViewer, a comparison's side alone", () => {
       layers.length > 0
         ? layers.filter((layer) => !layer.hasAttribute("inert"))
         : panes
-    ).map((element) => element.dataset.side);
+    ).map(
+      (element) =>
+        readPart(element, layers.length > 0 ? "compare-layer" : "compare-pane")
+          ?.side,
+    );
   };
 
   function Openers() {

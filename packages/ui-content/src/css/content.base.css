@@ -33,7 +33,7 @@
     width: 100%;
     height: 100%;
   }
-  .orz-image-place > .orz-content-image-skeleton {
+  :is(.orz-image-place, .orz-compare-box) > .orz-content-image-skeleton {
     z-index: -1;
   }
 

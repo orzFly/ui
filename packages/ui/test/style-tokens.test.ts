@@ -185,25 +185,37 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the play disc sits on a frame of the video, which the tokens do not draw and which may be as light as the disc",
   },
   {
-    file: "ui-content/src/attachment/compare-canvas.tsx",
+    file: "ui-content/src/css/media-compare.css",
     utility: "shadow-[0_0_0_1px_rgb(0_0_0/0.65)]",
     reason:
       "the crosshair's dark ring keeps it visible on any picture; it is its drawing, not depth",
   },
   {
-    file: "ui-content/src/compare/media-compare.tsx",
-    utility: "size-7",
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 1.75rem",
     reason:
       "swipe's grip on the page shows where the split is; the whole stage is the slider",
   },
   {
-    file: "ui-content/src/compare/media-compare.tsx",
-    utility: "size-8",
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 1.75rem",
+    reason:
+      "swipe's grip on the page shows where the split is; the whole stage is the slider",
+  },
+  {
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "width: 2rem",
     reason:
       "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
   },
   {
-    file: "ui-content/src/compare/media-compare.tsx",
+    file: "ui-content/src/css/media-compare.base.css",
+    utility: "height: 2rem",
+    reason:
+      "swipe's grip in the viewer is a handle on the split, its target 52px round it under any pointer",
+  },
+  {
+    file: "ui-content/src/css/media-compare.css",
     utility:
       "shadow-[0_0_0_1px_color-mix(in_oklab,var(--background)_70%,transparent)]",
     reason:

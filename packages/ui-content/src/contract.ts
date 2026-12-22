@@ -109,6 +109,64 @@ export const CONTRACT = {
   "media-player-start": {},
   "media-player-start-disc": {},
   "media-player-start-icon": {},
+
+  // On Frame's look.
+  "media-compare": {
+    backdrop: { values: ["checker", "page"], default: "checker" },
+  },
+  "compare-body": {},
+  "compare-sides": {},
+  // None for the cell that holds the stage both sides share.
+  "compare-cell": {
+    side: { values: ["before", "after"] },
+  },
+  "compare-box": {},
+  "compare-stage": {},
+  "compare-layer": {
+    side: { values: ["before", "after"] },
+  },
+  "compare-picture": {},
+  "compare-swipe": {},
+  "compare-swipe-handle": {},
+  "compare-swipe-grip": {},
+  "compare-foot": {},
+  // On Slider's look.
+  "compare-fade": {},
+  "compare-hint": {},
+  // On Toggle's look where it shows its side alone.
+  "compare-label": {
+    side: { values: ["before", "after"] },
+  },
+  "compare-label-name": {},
+  "compare-label-size": {},
+  "compare-label-changed": {},
+  "compare-label-action": {},
+  "compare-tick": {
+    side: { values: ["before", "after"] },
+  },
+  // On SegmentedControl's look.
+  "compare-modes": {},
+  "compare-mode-name": {},
+  "compare-mode-short": {},
+  // The viewer's: the canvas both sides are drawn on, and the bar under it.
+  "compare-canvas": {
+    // None for a pair of drawings, which have their own ground.
+    background: { values: ["black", "checker"] },
+  },
+  "compare-canvas-failed": {},
+  "compare-canvas-failed-image": {},
+  "compare-checker": {},
+  "compare-pane": {
+    side: { values: ["before", "after"] },
+  },
+  "compare-overlay": {},
+  "compare-drawing": {},
+  "compare-image": {},
+  "compare-crosshair": {},
+  "compare-canvas-swipe": {},
+  "compare-bar-box": {},
+  "compare-bar": {},
+  "compare-bar-extra": {},
 } as const satisfies ContractParts;
 
 /** Every look, one per exported component, or for the pieces several of them share. */
@@ -124,6 +182,7 @@ export const LOOKS = [
   "zoom-canvas",
   "attachment-list",
   "media-player",
+  "media-compare",
 ] as const;
 
 /** The look that draws a part, where it is not the part's own name. */
@@ -199,4 +258,39 @@ export const LOOK_OF: {
   "media-player-start": "media-player",
   "media-player-start-disc": "media-player",
   "media-player-start-icon": "media-player",
+  "compare-body": "media-compare",
+  "compare-sides": "media-compare",
+  "compare-cell": "media-compare",
+  "compare-box": "media-compare",
+  "compare-stage": "media-compare",
+  "compare-layer": "media-compare",
+  "compare-picture": "media-compare",
+  "compare-swipe": "media-compare",
+  "compare-swipe-handle": "media-compare",
+  "compare-swipe-grip": "media-compare",
+  "compare-foot": "media-compare",
+  "compare-fade": "media-compare",
+  "compare-hint": "media-compare",
+  "compare-label": "media-compare",
+  "compare-label-name": "media-compare",
+  "compare-label-size": "media-compare",
+  "compare-label-changed": "media-compare",
+  "compare-label-action": "media-compare",
+  "compare-tick": "media-compare",
+  "compare-modes": "media-compare",
+  "compare-mode-name": "media-compare",
+  "compare-mode-short": "media-compare",
+  "compare-canvas": "media-compare",
+  "compare-canvas-failed": "media-compare",
+  "compare-canvas-failed-image": "media-compare",
+  "compare-checker": "media-compare",
+  "compare-pane": "media-compare",
+  "compare-overlay": "media-compare",
+  "compare-drawing": "media-compare",
+  "compare-image": "media-compare",
+  "compare-crosshair": "media-compare",
+  "compare-canvas-swipe": "media-compare",
+  "compare-bar-box": "media-compare",
+  "compare-bar": "media-compare",
+  "compare-bar-extra": "media-compare",
 };

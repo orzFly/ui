@@ -423,7 +423,8 @@ export interface PartLooks {
   /**
    * How wide, in rem, the content box of each named size container round the part is
    * (`{ "media-controls": 20 }`): a `@container <name> (width < W)` rule holds where it is
-   * narrower than W. A container not named here is wider than any rule asks.
+   * narrower than W. A container not named here is wider than any rule asks. A container without
+   * a name of its own goes by `""`, the nearest one a rule asks of.
    */
   container?: Readonly<Record<string, number>>;
   /** Reduced motion asked for: `motion-reduce:` rules hold, `motion-safe:` ones do not. */
@@ -483,10 +484,10 @@ function holds(condition: string, looks: PartLooks, el: Element): boolean {
   if (/^@container style\(--orz-pointer: (fine|coarse)\)$/.test(c))
     return false;
   if (c === "@container style(--orz-scheme: dark)") return false;
-  // A size query on a named container (`@max-[24rem]/name:`), as the optimizer writes it,
+  // A size query on a container (`@max-[24rem]/name:`, `@max-[24rem]:`), as the optimizer writes it,
   // `not (min-width: 24rem)`, or as Tailwind does, `(width < 24rem)`.
   const size =
-    /^@container ([\w-]+) (not )?\((?:(min|max)-width: |width (<|>=) )([\d.]+)rem\)$/.exec(
+    /^@container (?:(?!not\b)([\w-]+) )?(not )?\((?:(min|max)-width: |width (<|>=) )([\d.]+)rem\)$/.exec(
       c,
     );
   if (size) {

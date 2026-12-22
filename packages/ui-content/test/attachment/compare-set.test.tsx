@@ -10,6 +10,7 @@ import {
   useViewerCompare,
 } from "../../src/attachment/index.ts";
 import { type ContentRenderer, ContentRenderers } from "../../src/index.ts";
+import { readPart } from "../../src/names.ts";
 import { file } from "./fixtures.tsx";
 
 // happy-dom lays nothing out; the canvas measures as 800×600.
@@ -279,7 +280,7 @@ describe("useViewerCompare in the viewer's body", () => {
       ...document.querySelectorAll<HTMLElement>(
         '[data-slot="compare-layer"]:not([inert])',
       ),
-    ].map((layer) => layer.dataset.side);
+    ].map((layer) => readPart(layer, "compare-layer")?.side);
     expect(shown).toEqual(["before"]);
   });
 

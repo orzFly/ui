@@ -98,8 +98,9 @@ packages/ui/src/components/toolbar/overflow.tsx	cls("orz-toolbar-overflow-count"
 packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	.orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by a rule of its own
 packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	dark .orz-textarea:disabled	background-color	# never enters: the editor passes no disabled, a read-only one fades by a rule of its own
 packages/ui-codemirror/src/components/plain-markdown-editor.tsx	cls("orz-markdown-editor")	.orz-textarea[aria-invalid="true"]	border-color	# never enters: the editor sets no aria-invalid
-packages/ui-content/src/compare/media-compare.tsx	text-foreground	.orz-toggle[aria-pressed="true"]	color	# same value: a pressed toggle's own ink is text-foreground
-packages/ui-content/src/compare/media-compare.tsx	shrink-0	.orz-toolbar-row > .orz-segmented-control	flex-shrink	# same value: 0, as a run on a toolbar's row keeps its width (UI-547)
+packages/ui-content/src/compare/media-compare.tsx	cls("orz-compare-label")	.orz-toggle[aria-pressed="true"]	color	# same value: a pressed toggle's own ink is the foreground
+packages/ui-content/src/compare/media-compare.tsx	cls("orz-compare-label")	@media (pointer: coarse) .orz-toggle	min-width	# the toggle's own stands: the label's least width weighs nothing, for a long tag to shrink where there is no finger
+packages/ui-content/src/compare/media-compare.tsx	cls("orz-compare-modes")	.orz-toolbar-row > .orz-segmented-control	flex-shrink	# same value: 0, as a run on a toolbar's row keeps its width (UI-547)
 packages/ui/src/components/color-picker.tsx	cls("orz-color-picker-value")	.orz-input:where([data-flush])	padding-inline	# never enters: the hex field is not flush
 packages/ui/src/components/color-picker.tsx	cls("orz-color-picker-channel-input")	.orz-input:where([data-flush])	padding-inline	# never enters: a channel's field is not flush
 packages/ui/src/components/toolbar/search.tsx	cls("orz-toolbar-search-input")	.orz-input:where([data-flush])	padding-inline	# never enters: a toolbar's search field is not flush
