@@ -127,9 +127,8 @@ describe("restyle on a state's toggle (UI-508)", () => {
         if (!known.has(rule.selector))
           seen.set(`${pkg}/styles.css: ${rule.selector}`, rule);
     }
-    // Each package that joins the contract takes its rules out of its stylesheet: 256 are left
-    // after ui-markdown's (UI-535 batch 5).
-    expect(seen.size).toBeGreaterThan(240);
+    // theme.css's own, 20 of them: a package's stylesheet loses its rules as it joins the contract.
+    expect(base.length).toBeGreaterThan(10);
     const unkeyed = [...seen]
       .filter(([, rule]) => toggled(rule).length > 0)
       .map(([where]) => where);

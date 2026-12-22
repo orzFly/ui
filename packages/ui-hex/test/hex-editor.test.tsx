@@ -2,6 +2,7 @@ import { readPart } from "@orz/ui/names";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../ui/test/button-css.ts";
+import { partCascaded } from "../../ui/test/part-css.ts";
 
 import { createHexDocument, type HexDocument } from "../src/document.ts";
 import {
@@ -128,6 +129,17 @@ describe("HexEditor typing", () => {
     expect(cell(2, "text").hasAttribute("data-modified")).toBe(true);
     expect(cell(1).hasAttribute("data-modified")).toBe(false);
   });
+
+  it("draws a typed 00 as an edit, not faded as one that was there", () => {
+    const doc = createHexDocument(bytesSource(Uint8Array.of(0x00, 0x10, 0x20)));
+    const { click, type, cell } = setup({}, doc);
+    click(1);
+    type("0", "0");
+    for (const offset of [0, 1])
+      expect(cell(offset).hasAttribute("data-faded"), `${offset}`).toBe(true);
+    expect(partCascaded(cell(0), "color")).toBe("var(--hex-faded)");
+    expect(partCascaded(cell(1), "color")).toBe("var(--hex-modified)");
+  });
 });
 
 describe("HexEditor delete and backspace", () => {
@@ -196,6 +208,48 @@ describe("HexEditor mode", () => {
     expect(root.querySelector(".orz-hex-live")?.textContent).toBe(
       "Overwrite mode",
     );
+  });
+
+  const UNDERLINE = "inset 0 -2px 0 var(--cell-edge)";
+  const BAR = "inset 2px 0 0 var(--cell-edge)";
+  // The cell after the last byte, at 8, has no digit to mark; mid-byte, the low digit is
+  // overwritten in insert mode too.
+  it.each<[HexEditMode, number, 0 | 1, string, (string | undefined)[]]>([
+    ["overwrite", 2, 0, "none", [UNDERLINE, undefined]],
+    ["overwrite", 2, 1, "none", [undefined, UNDERLINE]],
+    ["overwrite", 8, 0, UNDERLINE, []],
+    ["insert", 2, 0, BAR, ["none", "none"]],
+    ["insert", 2, 1, "none", [undefined, UNDERLINE]],
+    ["insert", 8, 0, BAR, []],
+  ])(
+    "marks what the next key writes in %s mode, at %i on digit %i",
+    (mode, offset, nibble, caret, digits) => {
+      // Rendered afresh for each: happy-dom goes on answering `matches()` as it did before an
+      // ancestor's attribute changed.
+      const { root, cell } = setup({
+        defaultMode: mode,
+        defaultSelection: {
+          anchor: offset,
+          focus: offset,
+          pane: "hex",
+          nibble,
+        },
+      });
+      root.focus();
+      expect(partCascaded(cell(offset), "--cell-caret")).toBe(caret);
+      expect(
+        [...cell(offset).querySelectorAll(".orz-hex-nibble")].map((el) =>
+          partCascaded(el, "box-shadow"),
+        ),
+      ).toEqual(digits);
+    },
+  );
+
+  it("marks no caret without the focus", () => {
+    const { cell } = setup({
+      defaultSelection: { anchor: 2, focus: 2, pane: "hex", nibble: 0 },
+    });
+    expect(partCascaded(cell(2), "--cell-caret")).toBeUndefined();
   });
 
   it("asks a controlled owner and waits for the prop", () => {

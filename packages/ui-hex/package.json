@@ -23,7 +23,64 @@
       "types": "./dist/content.d.ts",
       "default": "./dist/content.js"
     },
+    "./names": {
+      "@orz/source": "./src/names.ts",
+      "types": "./dist/names.d.ts",
+      "default": "./dist/names.js"
+    },
+    "./css/*": "./dist/css/*",
+    "./contract.json": "./dist/contract.json",
     "./styles.css": "./styles.css"
+  },
+  "imports": {
+    "#look/hex.css": {
+      "orz-unstyled-hex": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hex.css",
+      "default": "./dist/css/hex.css"
+    },
+    "#base/hex.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hex.base.css",
+      "default": "./dist/css/hex.base.css"
+    },
+    "#look/hex-inspector.css": {
+      "orz-unstyled-hex-inspector": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "orz-unstyled": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hex-inspector.css",
+      "default": "./dist/css/hex-inspector.css"
+    },
+    "#base/hex-inspector.css": {
+      "node": {
+        "@orz/source": "./src/look/off.ts",
+        "default": "./dist/look/off.js"
+      },
+      "@orz/source": "./src/css/hex-inspector.base.css",
+      "default": "./dist/css/hex-inspector.base.css"
+    }
   },
   "files": [
     "dist",
@@ -33,9 +90,12 @@
     "access": "public"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json",
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node ../ui/scripts/build-css.ts .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1"
   },
   "peerDependencies": {
     "@orz/ui": "workspace:^",
@@ -63,6 +123,8 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.3",
+    "vite": "^8.3.4",
     "vitest": "^5.0.5"
   }
 }

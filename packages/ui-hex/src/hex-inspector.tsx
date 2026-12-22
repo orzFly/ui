@@ -1,9 +1,13 @@
+import "#base/hex-inspector.css";
+import "#look/hex-inspector.css";
 import { Label } from "@orz/ui/components/label";
 import { Switch } from "@orz/ui/components/switch";
+import { clsx } from "clsx";
 import { Fragment, useEffect, useId, useState } from "react";
 
 import { decodeAll } from "./decode.ts";
 import { formatOffset } from "./format.ts";
+import { partClass } from "./names.ts";
 import type { ByteSource } from "./source.ts";
 import type { HexSelection } from "./types.ts";
 
@@ -90,29 +94,47 @@ export function HexInspector({
 
   return (
     <div
-      className={
-        className ? `orz-hex-inspector ${className}` : "orz-hex-inspector"
-      }
+      data-slot="hex-inspector"
+      className={clsx(partClass("hex-inspector"), className)}
     >
-      <p className="orz-hex-inspector-heading">
+      <p
+        data-slot="hex-inspector-heading"
+        className={partClass("hex-inspector-heading")}
+      >
         {selection
           ? `Offset ${formatOffset(start)} · ${length} ${length === 1 ? "byte" : "bytes"}${failed ? " · read failed" : ""}`
           : "No selection"}
       </p>
-      <dl className="orz-hex-inspector-list">
+      <dl
+        data-slot="hex-inspector-list"
+        className={partClass("hex-inspector-list")}
+      >
         {rows.map((row) => {
           const dimmed = !selection || length < row.width ? "" : undefined;
           return (
             <Fragment key={row.label}>
-              <dt data-dimmed={dimmed}>{row.label}</dt>
-              <dd data-dimmed={dimmed}>
+              <dt
+                data-slot="hex-inspector-label"
+                className={partClass("hex-inspector-label")}
+                data-dimmed={dimmed}
+              >
+                {row.label}
+              </dt>
+              <dd
+                data-slot="hex-inspector-value"
+                className={partClass("hex-inspector-value")}
+                data-dimmed={dimmed}
+              >
                 {!selection || loading || failed ? "" : (row.value ?? "—")}
               </dd>
             </Fragment>
           );
         })}
       </dl>
-      <div className="orz-hex-inspector-endian">
+      <div
+        data-slot="hex-inspector-endian"
+        className={partClass("hex-inspector-endian")}
+      >
         <Switch
           id={switchId}
           checked={littleEndian}

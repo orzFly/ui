@@ -21,6 +21,8 @@ import {
   resolveConfig,
 } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { compileCss } from "../scripts/build-css.ts";
 import { contractData } from "../scripts/contract-data.ts";
 import { LOOKS, NAMES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
@@ -35,6 +37,11 @@ import {
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const FIXTURES = join(ROOT, ".tmp/ui533-vite-test");
+
+/** @orz/ui-hex's contract, a sibling of @orz/ui's. */
+const HEX = CONTRACTS.find(
+  (contract) => contract.package === "@orz/ui-hex",
+) as ContractInput;
 
 // Builds take seconds on a loaded machine.
 const SLOW = 60_000;
@@ -322,11 +329,20 @@ describe("names a stylesheet may not use", () => {
     ).toThrow("(did you mean .orz-button--variant-ghost?)");
   });
 
-  it("leaves a sibling package's reserved names alone", () => {
-    const css =
-      '.orz-hex .orz-hex-cell, [class^="orz-hex-"], [class*=" orz-hex-"], .orz-button { color: red }';
-    expect(transformCss(css, "build")).toEqual({
-      code: `.orz-hex .orz-hex-cell, [class^="orz-hex-"], [class*=" orz-hex-"], .${shortName("orz-button")} { color: red }`,
+  it("knows a sibling package's names by its contract alone", () => {
+    const css = ".orz-hex .orz-hex-cell, .orz-button { color: red }";
+    expect(() => transformCss(css, "build")).toThrow(
+      "orz: .orz-hex-cell is in no contract this app has (@orz/ui)",
+    );
+    const plugins = orz({ contracts: [HEX] });
+    for (const read of ['[class^="orz-hex-"]', '[class*=" orz-hex-"]'])
+      expect(() =>
+        transformCss(`${read} { color: red }`, "build", plugins),
+      ).toThrow(
+        `orz: ${read} reads a class by its text, which is renamed in production; use the class selector`,
+      );
+    expect(transformCss(css, "build", plugins)).toEqual({
+      code: `.${shortName("orz-hex")} .${shortName("orz-hex-cell")}, .${shortName("orz-button")} { color: red }`,
       map: null,
     });
   });
@@ -929,6 +945,136 @@ describe("the @orz/* packages an app has", () => {
       map: null,
     });
   });
+});
+
+describe("an app that loads HexView when it first draws one", () => {
+  // Rendered to a string, so the chunk the build wrote runs in Node as it is and says which
+  // classes its elements carry.
+  const DUMP = `
+    import { bytesSource, HexView } from "@orz/ui-hex";
+    import { createElement } from "react";
+    import { renderToStaticMarkup } from "react-dom/server";
+    export const dump = () =>
+      renderToStaticMarkup(
+        createElement(HexView, {
+          source: bytesSource(Uint8Array.of(0, 65)),
+          columns: 2,
+          rows: 1,
+          resizable: "vertical",
+          defaultSelection: { anchor: 1, focus: 1, pane: "hex" },
+        }),
+      );
+  `;
+  const MAIN = `
+    import "./app.css";
+    void import("./dump.ts").then(({ dump }) => {
+      document.body.innerHTML = dump();
+    });
+  `;
+  const SKIN = ".orz-hex-cell[data-sel] { outline: 1px solid red }\n";
+
+  /** ui-hex's looks as its own build compiles them, and @orz/ui's, which no test here reads, empty. */
+  const compiledLooks: Plugin = {
+    name: "compiled-looks",
+    enforce: "pre",
+    async load(id) {
+      if (!/\/src\/css\/[\w.-]+\.css$/.test(id)) return;
+      return id.includes("/ui-hex/") ? (await compileCss(id)).css : "";
+    },
+  };
+
+  /** Builds the app, and reads what the page loads for the dump and what the dump then draws. */
+  async function lazyDump(name: string, options?: OrzOptions) {
+    const dir = app(name, SKIN, { "main.ts": MAIN, "dump.ts": DUMP });
+    const links = {
+      "@orz/ui-hex": join(ROOT, "packages/ui-hex"),
+      react: join(SRC, "../node_modules/react"),
+      "react-dom": join(SRC, "../node_modules/react-dom"),
+    };
+    for (const [path, target] of Object.entries(links)) {
+      const at = join(dir, "node_modules", path);
+      mkdirSync(dirname(at), { recursive: true });
+      symlinkSync(target, at);
+    }
+    const { html } = await buildApp(dir, { contracts: CONTRACTS, ...options }, [
+      compiledLooks,
+    ]);
+    const read = (file: string) =>
+      readFileSync(join(dir, "dist", file), "utf8");
+    const [, script = ""] = /<script [^>]*src="\/([^"]+)"/.exec(html) ?? [];
+    const [, sheet = ""] =
+      /<link rel="stylesheet" [^>]*href="\/([^"]+)"/.exec(html) ?? [];
+    // `import("./dump-….js"), __vite__mapDeps([0, 1])`, the numbers into the list of files the
+    // entry opens with: Vite's preload waits for each stylesheet among them, then imports.
+    const entry = read(script);
+    const files: string[] = JSON.parse(
+      /\bm\.f=(\[.*?\])/.exec(entry)?.[1] ?? "[]",
+    );
+    const [, chunk = "", awaited = ""] =
+      /import\(`\.\/(dump-[\w-]+\.js)`\).*?__vite__mapDeps\(\[([\d,]+)\]\)/s.exec(
+        entry,
+      ) ?? [];
+    const styles = awaited
+      .split(",")
+      .map((index) => files[Number(index)] ?? "")
+      .filter((file) => file.endsWith(".css"));
+    const { dump } = await import(
+      /* @vite-ignore */ pathToFileURL(join(dir, "dist/assets", chunk)).href
+    );
+    return {
+      html,
+      skin: read(sheet),
+      styles,
+      css: styles.map(read).join("\n"),
+      markup: dump() as string,
+    };
+  }
+
+  const cell = shortName("orz-hex-cell");
+
+  it(
+    "gives its elements, its look and the app's skin one short name each",
+    async () => {
+      const { skin, css, markup } = await lazyDump("lazy-hex");
+      expect(markup).toMatch(
+        new RegExp(`<span class="${cell}"[^>]* data-sel=""`),
+      );
+      expect(skin).toContain(`.${cell}[data-sel]{outline:1px solid red}`);
+      expect(css).toContain(`.${cell}[data-sel]:before{`);
+      const vertical = shortName("orz-hex--resizable-vertical");
+      expect(markup).toContain(`class="${shortName("orz-hex")} ${vertical}"`);
+      expect(css).toContain(`.${vertical}{resize:vertical}`);
+      for (const text of [skin, css, markup])
+        expect(text).not.toMatch(/orz-hex/);
+    },
+    SLOW,
+  );
+
+  it(
+    "waits for its stylesheet before it runs, so a dump is never drawn without its look",
+    async () => {
+      const { html, styles, css } = await lazyDump("lazy-hex-styles");
+      expect(styles).toHaveLength(1);
+      expect(html).not.toContain(styles[0]);
+      expect(css).toContain("--cell-fill:");
+    },
+    SLOW,
+  );
+
+  it(
+    "keeps the grid and leaves the look out with unstyled",
+    async () => {
+      const { css, skin } = await lazyDump("lazy-hex-unstyled", {
+        unstyled: ["hex"],
+      });
+      expect(css).toContain("@layer orz.base{");
+      expect(css).toContain("--cell-pad:");
+      expect(css).not.toContain("orz.default{");
+      expect(css).not.toContain("--cell-fill:");
+      expect(skin).toContain(`.${cell}[data-sel]{`);
+    },
+    SLOW,
+  );
 });
 
 describe("the dev server's dependency optimizer", () => {

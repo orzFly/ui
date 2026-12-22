@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { Toaster } from "@orz/ui/components/sonner";
 import { readPart } from "@orz/ui/names";
 import {
@@ -14,10 +12,12 @@ import type { ReactNode } from "react";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { buttonCascaded, buttonPx, px } from "../../ui/test/button-css.ts";
+import { partCascaded, partDeclaration } from "../../ui/test/part-css.ts";
 
 import type { HexEncoding } from "../src/encodings.ts";
 import { HEX_BYTES_TYPE } from "../src/hex-paste.ts";
 import { HexView, type HexViewHandle } from "../src/hex-view.tsx";
+import { readPart as readHexPart } from "../src/names.ts";
 import { type ByteSource, bytesSource } from "../src/source.ts";
 import type { HexSelection } from "../src/types.ts";
 
@@ -631,13 +631,16 @@ describe("HexView", () => {
 
   it("lets a vertical resize handle grow the rows past `rows`", () => {
     const { root } = setup({ resizable: true });
-    expect(root.getAttribute("data-resizable")).toBe("both");
+    expect(readHexPart(root, "hex")).toEqual({ resizable: "both" });
     const scroller = root.querySelector(".orz-hex-scroller") as HTMLElement;
     expect(scroller.style.flex).toContain("calc(");
     expect(scroller.style.height).toBe("");
 
     const fixed = setup({ resizable: "horizontal" });
-    expect(fixed.root.getAttribute("data-resizable")).toBe("horizontal");
+    expect(readHexPart(fixed.root, "hex")).toEqual({
+      resizable: "horizontal",
+    });
+    expect(partCascaded(fixed.root, "resize")).toBe("horizontal");
     const fixedScroller = fixed.root.querySelector(
       ".orz-hex-scroller",
     ) as HTMLElement;
@@ -648,28 +651,33 @@ describe("HexView", () => {
     const { root } = setup();
     const scroller = root.querySelector(".orz-hex-scroller") as HTMLElement;
     expect(scroller.style.height).toContain("var(--hex-header-height)");
-    const css = readFileSync(
-      join(import.meta.dirname, "../styles.css"),
-      "utf8",
-    );
-    const touch = css.slice(css.indexOf("@variant touch"));
-    expect(touch).toMatch(
-      /^@variant touch \{\s+--hex-header-height: var\(--spacing-touch\);/,
-    );
+    for (const part of [".orz-hex-header", ".orz-hex-header-probe"])
+      expect(
+        partCascaded(root.querySelector(part) as Element, "height"),
+        part,
+      ).toBe("var(--hex-header-height)");
+    const height = (touch: boolean) =>
+      px("var(--hex-header-height)", (name) =>
+        partCascaded(root, name, { touch }),
+      );
+    expect(height(true)).toBe(px("var(--spacing-touch)"));
+    expect(height(false)).toBe(px("var(--spacing-row-dense)"));
   });
 
   it("draws a selected cell's edge as an outline round the cell's own box", () => {
     // jsdom paints nothing. At 1.75x a layer 1px larger than the fill drew the
     // edge 2 device pixels wide on some sides and 1 on others; an outline's
     // width snaps as a border's does, round the box the fill covers.
-    const css = readFileSync(
-      join(import.meta.dirname, "../styles.css"),
-      "utf8",
-    );
-    const edge = /\.orz-hex-cell\[data-sel\]::before \{([^}]*)\}/.exec(css);
-    expect(edge?.[1]).toMatch(/\binset: 0;/);
-    expect(edge?.[1]).toMatch(/\boutline: 1px solid var\(--cell-edge\);/);
-    expect(edge?.[1]).not.toMatch(/background/);
+    const { cell } = setup({
+      selection: { anchor: 1, focus: 2, pane: "hex" },
+    });
+    const edge = (offset: number, property: string) =>
+      partCascaded(cell(offset), property, { pseudo: "::before" });
+    expect(edge(1, "inset")).toBe("0");
+    expect(edge(1, "outline")).toBe("1px solid var(--cell-edge)");
+    for (const property of ["background", "background-color"])
+      expect(edge(1, property), property).toBeUndefined();
+    expect(edge(3, "outline")).toBeUndefined();
   });
 
   it("marks a range's own side in the first and last rows in view, not a side it runs on past", () => {
@@ -717,15 +725,42 @@ describe("HexView", () => {
   it("clips the outline past the rows and draws that side inside the cell", () => {
     // jsdom paints nothing. The column labels cover the outline above the
     // first row; below the last, space left under the rows would show it.
-    const css = readFileSync(
-      join(import.meta.dirname, "../styles.css"),
-      "utf8",
+    // The range starts in the view's first row and runs on past its last.
+    const { root, cell } = setup({
+      selection: { anchor: 0, focus: 0x55, pane: "hex" },
+    });
+    const layer = root.querySelector(".orz-hex-layer") as Element;
+    expect(partCascaded(layer, "overflow-y")).toBe("clip");
+    const side = (offset: number, property: string) =>
+      partCascaded(cell(offset), property, { pseudo: "::after" });
+    expect(side(0, "inset")).toBe("0");
+    expect(side(0, "border")).toBe("0 solid var(--cell-edge)");
+    expect(side(0, "border-top-width")).toBe("1px");
+    expect(side(0, "border-bottom-width")).toBeUndefined();
+    expect(side(0x10, "border")).toBeUndefined();
+  });
+
+  it("tints the byte under the pointer, and a selected one with both its colours", () => {
+    const { cell } = setup({
+      selection: { anchor: 5, focus: 6, pane: "hex" },
+    });
+    const ground = (offset: number) => partCascaded(cell(offset), "--cell-bg");
+    expect(ground(6)).toBe("var(--cell-fill)");
+    fireEvent.pointerMove(cell(5));
+    expect(ground(5)).toBe(
+      "color-mix(in oklch, var(--cell-fill) 60%, var(--hex-hover))",
     );
-    const layer = /\.orz-hex-layer \{([^}]*)\}/.exec(css);
-    expect(layer?.[1]).toMatch(/\boverflow-y: clip;/);
-    const side = /\.orz-hex-cell\[data-edge\]::after \{([^}]*)\}/.exec(css);
-    expect(side?.[1]).toMatch(/\binset: 0;/);
-    expect(side?.[1]).toMatch(/\bborder: 0 solid var\(--cell-edge\);/);
+    // A faded 00 is in ink again under the pointer.
+    fireEvent.pointerMove(cell(3));
+    expect(ground(3)).toBe("var(--hex-hover)");
+    expect(partCascaded(cell(3), "color")).toBeUndefined();
+  });
+
+  it("gives way to a class of the caller's in every state", () => {
+    const { root } = setup({ className: "max-w-64 border-0" });
+    expect(partDeclaration(root, "max-width")?.layer).toBe("utilities");
+    root.focus();
+    expect(partDeclaration(root, "border-width")?.layer).toBe("utilities");
   });
 
   it("adds small wheel steps up to whole rows when scaled", () => {
@@ -1104,6 +1139,23 @@ describe("HexView encodings", () => {
       "ASCII",
     );
     warn.mockRestore();
+  });
+
+  it("starts the picker's word where the column's text does, and its menu at a width of its own", () => {
+    const { root } = setup();
+    const trigger = root.querySelector(".orz-hex-encoding") as HTMLElement;
+    expect(partCascaded(trigger, "margin-left")).toBe("-.5rem");
+    expect(partCascaded(trigger, "max-width")).toBe("100%");
+    const icon = trigger.querySelector("svg") as Element;
+    expect(partCascaded(icon, "color")).toBe("var(--muted-foreground)");
+    fireEvent.click(trigger);
+    // FilterMenu's own width, in the same layer, weighs less, whichever file loads first.
+    const menu = document.querySelector(".orz-hex-encoding-menu") as Element;
+    expect(partDeclaration(menu, "width")).toMatchObject({
+      value: "20rem",
+      layer: "orz.context",
+      selector: ".orz-hex-encoding-menu",
+    });
   });
 
   it("switches through the header picker, and keeps its keys from the grid", async () => {

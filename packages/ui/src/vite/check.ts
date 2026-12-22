@@ -3,7 +3,6 @@
 // reads one by its text, silently matches nothing there.
 import type { Root } from "postcss";
 import selectorParser from "postcss-selector-parser";
-import { RESERVED_PREFIXES } from "../contract.ts";
 
 /** What the checks read from an app's contracts, taken as one. */
 export interface NameContract {
@@ -32,16 +31,6 @@ export function nameContract(
     mentions: (text, shortNames) =>
       text.includes("orz-") || (shortNames && shortRe.test(text)),
   };
-}
-
-/**
- * A name under a reserved prefix, or the prefix itself without its last `-`: ui-hex's own
- * stylesheet names its root `.orz-hex` beside `.orz-hex-*`.
- */
-function isReserved(name: string): boolean {
-  return RESERVED_PREFIXES.some(
-    (prefix) => name.startsWith(prefix) || name === prefix.replace(/-$/, ""),
-  );
 }
 
 const unknownName = (
@@ -212,11 +201,7 @@ export function selectorProblems(
           sourceIndex: node.sourceIndex,
         });
       }
-      if (
-        name.startsWith("orz-") &&
-        !contract.names.has(name) &&
-        !isReserved(name)
-      ) {
+      if (name.startsWith("orz-") && !contract.names.has(name)) {
         problems.push({
           message: unknownName(
             name,
@@ -227,12 +212,9 @@ export function selectorProblems(
         });
       }
     } else if (node.type === "attribute") {
-      const value = node.value;
       if (
         node.attribute.toLowerCase() === "class" &&
-        value?.includes("orz-") &&
-        // `[class*=" orz-hex-"]` is how a sibling's stylesheet finds its names after the first.
-        !isReserved(value.trim())
+        node.value?.includes("orz-")
       ) {
         problems.push({
           message: classAttribute(node.toString().trim()),

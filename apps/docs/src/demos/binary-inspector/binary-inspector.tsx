@@ -328,7 +328,6 @@ export function BinaryInspector() {
         onPaste={reportPaste}
         onCopy={reportCopy}
         aria-label={`Bytes of ${name}`}
-        className="h-full"
       />
     );
   }
