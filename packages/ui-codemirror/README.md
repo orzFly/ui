@@ -37,17 +37,24 @@ one message a paste can raise, through `@orz/ui`'s `Toaster`.
 ```css
 @import "tailwindcss";
 @import "@orz/ui/styles.css";
-@import "@orz/ui-codemirror/styles.css";
 ```
 
-Import it after `@orz/ui/styles.css`. The editor's host element is styled with the same Tailwind
-utilities as `@orz/ui`'s `Textarea`, and the stylesheet registers `@source "./dist"` so Tailwind
-finds them. Everything inside the editor is styled with `EditorView.theme` against `@orz/ui`'s CSS
-variables. If you do not import the stylesheet, point Tailwind at the package yourself:
+Each component and extension brings its own look with it, so there is no stylesheet of this
+package's to import: `styles.css` holds no rule. The looks are `code-editor`, the shell round every
+editor and the type of code in one; `markdown-editor`, the textarea `plain` mounts;
+`editor-shortcuts-help`; `staged-token`, a staged file's chip; and `editor-toolbar`, what a finger
+needs of the toolbars at the caret. `orz({ unstyled: ["staged-token"] })` from `@orz/ui/vite` turns
+one off. The parts they draw are in `contract.json`, and `@orz/ui-codemirror/names` gives their
+classes to a selector written in JS.
 
-```css
-@source "../node_modules/@orz/ui-codemirror/dist";
-```
+What CodeMirror draws inside the editor is styled with `EditorView.theme` against `@orz/ui`'s CSS
+variables, in no cascade layer: it stays as it is with a look turned off, and no rule in a layer
+wins over it. Three custom properties reach through it: `--orz-cm-font`, `--orz-cm-size` and
+`--orz-cm-leading` are the face, the size and the line height of the text, which the `code-editor`
+look sets on `.cm-code`, the class `jsonSupport` marks an editor of code with. On touch the editor's
+shell gives the completion list a finger's rows, so a list sent out of the editor with CodeMirror's
+`tooltips({ parent })`, or opened in an `EditorView` of your own, keeps a mouse's unless you set
+`--completion-row` round it.
 
 ## Usage
 
@@ -331,7 +338,8 @@ The panel offers the current argument's values, inserts a space and reopens for 
 and leads with an `↵ end of command` row while every remaining argument is optional. A `search`
 provider is asked per keystroke and the request is aborted when the next key arrives. The highlight
 sets a recognized line's name in semibold (`cm-command-name`) and tints each argument
-(`cm-command-arg`, plus `-special`), and redraws when the getters return a new registry or providers
+(`cm-command-arg`, plus `-special`), in the colours `@orz/ui`'s `highlightQuery` gives a key and a
+value, its `query-highlight` look, and redraws when the getters return a new registry or providers
 object, so replace `providers` rather than mutating it. The line itself (`cm-command-line`) takes no
 fill, which would read as the selection, and is kept from the browser's spell checker, which would
 draw its wave under a login or a label.

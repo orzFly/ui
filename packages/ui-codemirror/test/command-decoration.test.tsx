@@ -3,8 +3,10 @@ import {
   createCommandRegistry,
   type ValueProviders,
 } from "@orz/query";
+import { readPart } from "@orz/ui/names";
 import { act, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { partCascaded } from "../../ui/test/part-css.ts";
 import { MarkdownEditor } from "../src/components/markdown-editor.tsx";
 import {
   commandDecoration,
@@ -91,11 +93,14 @@ function lineSpellcheck(root: ParentNode): (string | null)[] {
   });
 }
 
-/** Each marked token's text and classes, in document order. */
+/** Each marked token's text and its classes of the editor's own, in document order. */
 function tokens(root: ParentNode): [string, string][] {
   return Array.from(
     root.querySelectorAll(".cm-command-name, .cm-command-arg"),
-    (element) => [element.textContent ?? "", element.className],
+    (element) => [
+      element.textContent ?? "",
+      [...element.classList].filter((each) => each.startsWith("cm-")).join(" "),
+    ],
   );
 }
 
@@ -173,6 +178,39 @@ describe("commandDecoration", () => {
       ["{alice,@me}", "cm-command-arg cm-command-arg-special"],
       ["/assign", "cm-command-name"],
       ["{alice,nobody}", "cm-command-arg cm-command-arg-invalid"],
+    ]);
+  });
+
+  it("colours its marks as @orz/ui's highlightQuery colours a query", () => {
+    const view = render(
+      <MarkdownEditor
+        initialValue={"/label bug\n/assign @me\n/assign nobody\n/reopen"}
+        extensions={commandDecoration(
+          () => registry,
+          () => PROVIDERS,
+        )}
+      />,
+    );
+    const drawn = Array.from(
+      view.container.querySelectorAll(
+        ".cm-command-name, .cm-command-arg, .cm-command-broken",
+      ),
+      (mark) => [
+        mark.textContent,
+        readPart(mark, "query-highlight-key") !== null,
+        mark.getAttribute("data-verdict"),
+        partCascaded(mark, "color"),
+      ],
+    );
+    expect(drawn).toEqual([
+      ["/label", true, null, "var(--primary)"],
+      ["bug", false, "valid", "var(--foreground)"],
+      ["/assign", true, null, "var(--primary)"],
+      ["@me", false, "special", "var(--foreground)"],
+      ["/assign", true, null, "var(--primary)"],
+      ["nobody", false, "invalid", "var(--warning)"],
+      ["/reopen", false, "invalid", "var(--warning)"],
+      ["/reopen", true, null, "var(--primary)"],
     ]);
   });
 

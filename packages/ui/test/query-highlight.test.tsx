@@ -12,6 +12,7 @@ import {
 } from "../../query/test/fixtures/todou-schema.ts";
 import {
   highlightCommand,
+  highlightMark,
   highlightQuery,
 } from "../src/components/query-highlight.tsx";
 import { type PartName, readPart } from "../src/names/index.ts";
@@ -294,6 +295,24 @@ describe("the look", () => {
     );
     expect(partCascaded(invalid, "background-color")).toBeUndefined();
     expect(partCascaded(invalid, "border-top-left-radius")).toBeUndefined();
+  });
+});
+
+describe("highlightMark", () => {
+  it("makes an element of the caller's look as the span highlightQuery draws", () => {
+    const [key, , value] = mirror("label:nope").querySelectorAll("span");
+    const spans = [
+      [key, highlightMark("key")],
+      [value, highlightMark("value", "invalid")],
+    ] as const;
+    for (const [span, mark] of spans) {
+      const { container } = render(<mark {...mark}>text</mark>);
+      const own = container.firstElementChild as Element;
+      expect(own.className).toBe(span?.className);
+      expect(own.getAttribute("data-verdict")).toBe(
+        span?.getAttribute("data-verdict"),
+      );
+    }
   });
 });
 
