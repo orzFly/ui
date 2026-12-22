@@ -9,21 +9,34 @@ import {
   type CommandDef,
   type CommandRegistry,
   type CompiledQuerySchema,
+  type CompletionValue,
   createCommandRegistry,
   defineQuerySchema,
+  type ValueProviders,
 } from "@orz/query";
 import { Avatar, AvatarBadge, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
-import { QueryBox, type RowSource } from "@orz/ui/components/query-box";
+import { Masthead } from "@orz/ui/components/masthead";
+import {
+  QueryBox,
+  type RowSource,
+  type ValueRowContent,
+} from "@orz/ui/components/query-box";
 import {
   type QueryHistoryEntry,
   useQueryHistory,
 } from "@orz/ui/hooks/use-query-history";
 import { isPlainClick } from "@orz/ui/lib/link";
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import { BotIcon, FolderIcon, SearchIcon, SquareDotIcon } from "lucide-react";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import {
+  BotIcon,
+  CheckIcon,
+  FolderIcon,
+  SearchIcon,
+  SquareDotIcon,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 import { withWidth } from "./decorators.tsx";
 
 // Compiled once per mode at module load, as an app would: the schema is a
@@ -1157,5 +1170,390 @@ export const InlinePanel: Story = {
   decorators: [withWidth("max-w-xs")],
   parameters: {
     docs: { source: { code: inlineSource, language: "tsx" } },
+  },
+};
+
+/** The closed boxes of `Matrix`, by name, each holding the query it draws. */
+const MATRIX_VALUES = {
+  "Valid and invalid values":
+    "is:open is:opne label:kind:bug,area:web, label:nope",
+  "Negated, special and unknown values":
+    "-label:area:ui assignee:@me assignee:alice flaky",
+  "Brace groups": "label:{kind:bug,nope} label:{area:web,area:ui}",
+  "Shell quoting": `label:"In Progress" label:area\\:web label:'kind:bug'`,
+  "A command and its argument": "/sort oldest",
+  "A command's invalid argument": "/sort sideways",
+  "No glass": "flaky test",
+  Disabled: "is:closed label:area:web",
+};
+
+/** The list's commands as it stands in the matrices: newest first, as a list. */
+const MATRIX_COMMANDS = listCommands("newest", "list");
+
+/** The matrices' past queries: a command run among them, drawn as one. */
+const MATRIX_HISTORY: readonly QueryHistoryEntry[] = [
+  { q: "/sort oldest", t: 4 },
+  ...INITIAL_HISTORY,
+];
+
+/**
+ * The members, answered at once: a panel a play opens has its rows when the
+ * play ends, where the fixtures' search answers after a wait. `@me` is left
+ * to the schema, so its row keeps the box's own icon.
+ */
+const MEMBERS: readonly MemberOption[] = [
+  { value: "alice", hint: "Alice", login: "alice" },
+  { value: "bot-one", hint: "a bot", login: "bot-one" },
+  { value: "claude-agent", hint: "an agent", login: "claude-agent" },
+  { value: "newcomer", hint: "joined this week", login: "newcomer" },
+];
+const AT_ONCE: ValueProviders = { ...PROVIDERS, member: { options: MEMBERS } };
+
+/**
+ * A value row as the matrices draw it: a label as its chip, checked when the
+ * query already holds it, and a member with their avatar, an agent's wearing
+ * a badge.
+ */
+function drawValue(
+  { option, key, spec }: CompletionValue,
+  query: string,
+): ValueRowContent | undefined {
+  if (spec.kind !== "named") return;
+  if (spec.source === "label") {
+    const { color } = option as LabelOption;
+    const held = query
+      .split(/\s+/)
+      .some((word) => word.replace(/^-/, "") === `${key}:${option.value}`);
+    return {
+      body: (
+        <Badge variant="marker" color={color}>
+          {option.value}
+        </Badge>
+      ),
+      ...(held
+        ? { trailing: <CheckIcon role="img" aria-label="in use" /> }
+        : {}),
+    };
+  }
+  if (spec.source === "member" && "login" in option) {
+    const { login } = option as MemberOption;
+    return {
+      leading: (
+        <Avatar size="sm">
+          <AvatarFallback>{login.slice(0, 1).toUpperCase()}</AvatarFallback>
+          {AGENTS.has(login) && (
+            <AvatarBadge>
+              <BotIcon />
+            </AvatarBadge>
+          )}
+        </Avatar>
+      ),
+    };
+  }
+}
+
+/** A masthead round the box, as an app's header holds its search. */
+const withMasthead: Decorator = (Story) => (
+  <Masthead className="flex justify-end px-3 py-2.5">
+    <Story />
+  </Masthead>
+);
+
+/**
+ * Closed boxes, one query in each, drawn in the mirror's colours: keys, the
+ * `-`, `:` and `,` around values, a trailing comma, and values valid, special
+ * (`@me`), invalid (`is:opne`, an enum value it does not know; `label:nope`,
+ * a label it does not have; a brace group's worst alternative) and unknown
+ * (`assignee:alice`, which only a search could answer); a shell-quoted box's
+ * quotes and backslashes muted inside their values; a command with a valid
+ * argument and one with an invalid one; a box without its glass, and one
+ * disabled.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  render: function Render(args) {
+    const [values, setValues] = useState(MATRIX_VALUES);
+    // Each box keeps its own text, so every one of them can still be typed in.
+    const box = (label: keyof typeof MATRIX_VALUES) => ({
+      value: values[label],
+      onValueChange: (next: string) => {
+        setValues((all) => ({ ...all, [label]: next }));
+        args.onValueChange(next);
+      },
+      inputProps: { "aria-label": label },
+    });
+    return (
+      <div className="flex flex-col gap-3">
+        <QueryBox {...args} {...box("Valid and invalid values")} />
+        <QueryBox {...args} {...box("Negated, special and unknown values")} />
+        <QueryBox {...args} {...box("Brace groups")} />
+        <QueryBox {...args} {...box("Shell quoting")} schema={SCHEMAS.shell} />
+        <QueryBox
+          {...args}
+          {...box("A command and its argument")}
+          commands={MATRIX_COMMANDS}
+          onCommand={(command, line) => args.onCommand?.(command, line)}
+        />
+        <QueryBox
+          {...args}
+          {...box("A command's invalid argument")}
+          commands={MATRIX_COMMANDS}
+          onCommand={(command, line) => args.onCommand?.(command, line)}
+        />
+        <QueryBox {...args} {...box("No glass")} leading={undefined} />
+        <QueryBox
+          {...args}
+          {...box("Disabled")}
+          inputProps={{ "aria-label": "Disabled", disabled: true }}
+        />
+      </div>
+    );
+  },
+};
+
+/**
+ * Value rows open under `assignee:`, the second highlighted: `@me` in the
+ * box's own icon and text, the members with their avatars, the agents'
+ * wearing a badge, each with its hint; then a past query the value begins,
+ * and the submit row.
+ */
+export const MatrixCompletions: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  // Shared by the matrices that open a panel: providers that answer at once,
+  // the list's commands, a past command among the queries, and the projects
+  // as a labelled source, every one while the box is empty.
+  render: function Render(args) {
+    const [value, setValue] = useState(args.value);
+    useEffect(() => setValue(args.value), [args.value]);
+    const [entries, setEntries] = useState(MATRIX_HISTORY);
+    return (
+      <QueryBox
+        {...args}
+        providers={AT_ONCE}
+        value={value}
+        commands={MATRIX_COMMANDS}
+        history={{
+          entries,
+          remove: (query) =>
+            setEntries((all) => all.filter((e) => e.q !== query)),
+        }}
+        sources={[
+          placeSource(
+            "projects",
+            "Projects",
+            value.trim() === ""
+              ? PROJECT_PLACES
+              : placesFor(PROJECT_PLACES, value),
+          ),
+        ]}
+        renderValue={(drawn) => drawValue(drawn, value)}
+        onValueChange={(next) => {
+          setValue(next);
+          args.onValueChange(next);
+        }}
+        onCommand={(command, line) => args.onCommand?.(command, line)}
+      />
+    );
+  },
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "assignee:",
+    );
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+    await canvas.findByRole("option", { name: /^alice/, selected: true });
+  },
+};
+
+/**
+ * An empty box's panel: the projects under their heading, the past queries
+ * under `historyLabel`, each a link (`queryHref`) with its ×, the first
+ * highlighted, its × up under a pointer that hovers; the submit row, and
+ * the keys.
+ */
+export const MatrixHistory: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    historyLabel: "Recent",
+    queryHref: (query) => `#q=${encodeURIComponent(query)}`,
+  },
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    (await canvas.findByRole("combobox", { name: "Search" })).focus();
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}");
+    await canvas.findByRole("option", { name: "/sort oldest", selected: true });
+  },
+};
+
+/**
+ * `/` typed: every command's name with what it is set to now, `/list`, which
+ * would change nothing, disabled and highlighted with why as its hint; the
+ * past command after them, drawn as a command, and the submit row.
+ */
+export const MatrixCommands: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "/",
+    );
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+    await canvas.findByRole("option", { name: /^\/list/, selected: true });
+  },
+};
+
+/**
+ * The status line alone, the panel's whole answer: Enter on `/nope` in a
+ * box without a submit row, which names no command.
+ */
+export const MatrixStatus: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { renderSubmitRow: undefined },
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "/nope{Enter}",
+    );
+    // Read out from the live region once typing rests; waited for, so the
+    // box's words are settled when the play ends.
+    await waitFor(() =>
+      expect(
+        canvas
+          .getAllByRole("status")
+          .map((each) => each.textContent)
+          .join(""),
+      ).toMatch(/^No command \/nope/),
+    );
+  },
+};
+
+/**
+ * The status line after rows: Enter on `/list`, which would change nothing,
+ * says why under its disabled row and the submit row.
+ */
+export const MatrixStatusAfterRows: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "/list{Enter}",
+    );
+    await waitFor(() =>
+      expect(
+        canvas
+          .getAllByRole("status")
+          .map((each) => each.textContent)
+          .join(""),
+      ).toBe("Already a list."),
+    );
+  },
+};
+
+/**
+ * The panel centred on the box, under a second `label:`: each label as its
+ * chip, the one the query holds checked, one with its hint, and the submit
+ * row.
+ */
+export const MatrixPanelCentered: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { listAlign: "centered" },
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "label:kind:bug label:",
+    );
+    await canvas.findByRole("option", {
+      name: "Search for “label:kind:bug label:”",
+    });
+  },
+};
+
+/**
+ * The panel grown back from the box's end, under a word that names a
+ * command: the command under `commandsLabel`, the submit row, and the past
+ * command under `historyLabel`.
+ */
+export const MatrixPanelEnd: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { listAlign: "end", commandsLabel: "Commands", historyLabel: "Recent" },
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "oldest",
+    );
+    await canvas.findByRole("option", { name: "Search for “oldest”" });
+  },
+};
+
+/**
+ * The panel in the flow below a narrow box, with no frame of its own, under
+ * `a`: a project under its heading, the key it begins, the past queries
+ * that begin with it and hold it, and the submit row between them.
+ */
+export const MatrixPanelInline: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { panel: "inline" },
+  decorators: [withWidth("max-w-xs")],
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "a",
+    );
+    await canvas.findByRole("option", { name: "Search for “a”" });
+  },
+};
+
+/**
+ * A box on a masthead, its panel dropped over the page under `label:`, drawn
+ * on the page's colours again: the labels as their chips, the first
+ * highlighted, the submit row, and the past queries that hold the key.
+ */
+export const MatrixOnMasthead: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { listAlign: "end", className: "w-64" },
+  decorators: [withMasthead],
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByRole("combobox", { name: "Search" }),
+      "label:",
+    );
+    await userEvent.keyboard("{ArrowDown}");
+    await canvas.findByRole("option", { name: /^kind:bug/, selected: true });
+  },
+};
+
+/**
+ * On a phone, an empty box's panel: rows a finger's height, the projects and
+ * the past queries under their headings, each query's × shown, as nothing
+ * hovers, the submit row, and the keys.
+ */
+export const MatrixOnAPhone: Story = {
+  tags: ["edge", "!autodocs"],
+  globals: {
+    pointer: "coarse",
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  args: { historyLabel: "Recent" },
+  parameters: { docs: { story: { inline: false } } },
+  render: MatrixCompletions.render,
+  play: async ({ canvas }) => {
+    (await canvas.findByRole("combobox", { name: "Search" })).focus();
+    await canvas.findByRole("option", { name: "All issues" });
   },
 };

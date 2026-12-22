@@ -1514,6 +1514,7 @@ function Tree<T extends TreeNode<T>>({
       // Several rows: counted on the one dragged.
       image.classList.add("flex-col");
       const line = doc.createElement("div");
+      line.setAttribute("data-slot", "tree-drag-line");
       line.className = "flex items-center";
       line.style.height = `${rect.height}px`;
       line.append(el.cloneNode(true));
@@ -2053,7 +2054,10 @@ function ItemRow({
         }
       >
         {opens && (
-          <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none" />
+          <ChevronRightIcon
+            data-slot="tree-chevron"
+            className="size-3.5 text-muted-foreground transition-transform [:where([data-slot=tree-row])[data-expanded]_&]:rotate-90 motion-reduce:transition-none"
+          />
         )}
       </span>
       <TreeRowContext.Provider value={context}>
@@ -2090,16 +2094,19 @@ function LoadingRow({
       className={cn(ROW, virtual && "h-(--tree-row)", DROP)}
     >
       <Guides continues={row.continues} />
-      <span aria-hidden className={TOGGLE} />
+      <span aria-hidden data-slot="tree-toggle" className={TOGGLE} />
       <span
         role="treeitem"
         tabIndex={-1}
         aria-disabled="true"
         aria-level={row.level}
+        data-slot="tree-loading"
         className="flex min-w-0 flex-1 items-center pr-3"
       >
         <Skeleton className="h-2.5 w-1/2" />
-        <span className="sr-only">{label}</span>
+        <span data-slot="tree-loading-label" className="sr-only">
+          {label}
+        </span>
       </span>
     </div>
   );
@@ -2139,7 +2146,9 @@ function HeadingRow({
         "data-drop-target:bg-[color-mix(in_oklab,var(--primary)_12%,var(--background))] data-drop-target:inset-ring data-drop-target:inset-ring-primary",
       )}
     >
-      <span className="truncate">{title}</span>
+      <span data-slot="tree-heading-text" className="truncate">
+        {title}
+      </span>
     </div>
   );
 }
@@ -2252,6 +2261,7 @@ function RenameField({
   return (
     <span
       ref={box}
+      data-slot="tree-rename-box"
       className="absolute inset-y-0 z-10 flex items-center"
       style={place}
     >
@@ -2403,14 +2413,17 @@ function RowMenu({
 
   if (pinned) {
     return (
-      <span aria-hidden className={MENU_CELL}>
+      <span aria-hidden data-slot="tree-row-menu-cell" className={MENU_CELL}>
         {/* The ⋯'s room as well as its size, so the column lines up on touch. */}
-        <span className="block size-control-xs touch:size-field-touch touch:mx-hit-field" />
+        <span
+          data-slot="tree-row-menu-room"
+          className="block size-control-xs touch:size-field-touch touch:mx-hit-field"
+        />
       </span>
     );
   }
   return (
-    <span className={MENU_CELL}>
+    <span data-slot="tree-row-menu-cell" className={MENU_CELL}>
       <DropdownMenu open={open} onOpenChange={onOpenChange}>
         <DropdownMenuTrigger asChild>
           <Button

@@ -358,7 +358,10 @@ function FileStatusMark({
       {...props}
     >
       {status === "changes" ? (
-        <span className="size-1.5 rounded-full bg-muted-foreground" />
+        <span
+          data-slot="file-tree-status-dot"
+          className="size-1.5 rounded-full bg-muted-foreground"
+        />
       ) : (
         LETTERS[status]
       )}
@@ -413,6 +416,7 @@ function FileTreeItem({
     >
       {Icon && (
         <Icon
+          data-slot="file-tree-icon"
           className={cn(
             status === "ignored" &&
               !row.current &&
@@ -438,10 +442,16 @@ function FileTreeItem({
             <span
               // biome-ignore lint/suspicious/noArrayIndexKey: one per merged folder, never reordered; two may share a name
               key={index}
+              data-slot="file-tree-folder"
               className="[:where([data-slot=tree-row])[data-renaming]_&]:visible"
             >
               <MatchedText text={segment} query={tree.query} />
-              <span className="text-muted-foreground/70">{" / "}</span>
+              <span
+                data-slot="file-tree-separator"
+                className="text-muted-foreground/70"
+              >
+                {" / "}
+              </span>
             </span>
           ) : (
             <span
@@ -457,7 +467,9 @@ function FileTreeItem({
       {asChild ? <Slot.Slottable>{children}</Slot.Slottable> : children}
       {status && (
         <>
-          <span className="sr-only">, {tree.labels[status]}</span>
+          <span data-slot="file-tree-status-text" className="sr-only">
+            , {tree.labels[status]}
+          </span>
           <FileStatusMark
             status={status}
             label={tree.labels[status]}

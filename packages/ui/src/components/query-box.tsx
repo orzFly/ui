@@ -60,6 +60,7 @@ export type OptionProps = {
   role: "option";
   tabIndex: -1;
   "aria-selected": boolean;
+  "data-slot": "query-box-option";
   className: string;
   onMouseMove: () => void;
   onClick: () => void;
@@ -378,10 +379,14 @@ function HistoryRow<C>({
   const content = (
     <>
       <ClockIcon
+        data-slot="query-box-option-icon"
         className="size-3.5 shrink-0 text-muted-foreground"
         aria-hidden
       />
-      <span className="min-w-0 flex-1 truncate">
+      <span
+        data-slot="query-box-option-text"
+        className="min-w-0 flex-1 truncate"
+      >
         {highlightLine(entry.q, schema, providers, commands)}
       </span>
       <span
@@ -1034,6 +1039,7 @@ export function QueryBox<R, C = never>({
     // Focus never leaves the input; aria-activedescendant does the walking.
     tabIndex: -1,
     "aria-selected": idx === hl,
+    "data-slot": "query-box-option",
     className: cn(
       OPTION,
       idx === hl && "bg-accent text-accent-foreground state-cue",
@@ -1086,13 +1092,20 @@ export function QueryBox<R, C = never>({
       return (
         <div key={rowKey(row)} {...option}>
           <SquareSlashIcon
+            data-slot="query-box-option-icon"
             className="size-3.5 shrink-0 text-muted-foreground"
             aria-hidden
           />
-          <span className="min-w-0 flex-1 truncate">
+          <span
+            data-slot="query-box-option-text"
+            className="min-w-0 flex-1 truncate"
+          >
             {highlightLine(row.text, schema, providers, commands)}
           </span>
-          <span className="truncate text-muted-foreground text-ui-sm">
+          <span
+            data-slot="query-box-option-hint"
+            className="truncate text-muted-foreground text-ui-sm"
+          >
             {row.line.command.summarize(row.line.args)}
           </span>
         </div>
@@ -1129,6 +1142,7 @@ export function QueryBox<R, C = never>({
       >
         {drawn?.leading == null ? (
           <Icon
+            data-slot="query-box-option-icon"
             className="size-3.5 shrink-0 text-muted-foreground"
             aria-hidden
           />
@@ -1143,10 +1157,18 @@ export function QueryBox<R, C = never>({
           </span>
         )}
         {drawn?.body ?? (
-          <span className="truncate font-mono text-ui-sm">{row.row.text}</span>
+          <span
+            data-slot="query-box-option-value"
+            className="truncate font-mono text-ui-sm"
+          >
+            {row.row.text}
+          </span>
         )}
         {(blocked ?? row.row.hint) !== undefined && (
-          <span className="truncate text-muted-foreground text-ui-sm">
+          <span
+            data-slot="query-box-option-hint"
+            className="truncate text-muted-foreground text-ui-sm"
+          >
             {blocked ?? row.row.hint}
           </span>
         )}
@@ -1199,12 +1221,13 @@ export function QueryBox<R, C = never>({
     >
       {/* The input's own box, which the leading icon stands against however
           the panel below is set. */}
-      <div className="relative">
+      <div data-slot="query-box-field" className="relative">
         {leading !== undefined && (
           // On the field's well, whose lit middle sits below the box's, and
           // faded with it when the field is disabled, as it is not inside it.
           <span
             aria-hidden
+            data-slot="query-box-leading"
             className="pointer-events-none absolute top-sunken-centre left-2 z-10 flex -translate-y-1/2 text-muted-foreground [:where([data-slot=query-box]):has(input:disabled)_&]:opacity-50 [&_svg]:size-3.5"
           >
             {leading}

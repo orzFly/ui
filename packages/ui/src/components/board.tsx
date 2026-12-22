@@ -693,6 +693,7 @@ class Engine {
     ghost.append(copy);
     if (count > 1) {
       const badge = doc.createElement("span");
+      badge.setAttribute("data-slot", "board-ghost-count");
       badge.className = GHOST_COUNT;
       badge.textContent = String(count);
       ghost.append(badge);
@@ -1803,6 +1804,7 @@ function Board({
     const root = engine.root;
     if (!root) return;
     const region = root.ownerDocument.createElement("span");
+    region.setAttribute("data-slot", "board-status");
     region.setAttribute("role", "status");
     region.setAttribute("aria-live", "polite");
     region.className = "sr-only";

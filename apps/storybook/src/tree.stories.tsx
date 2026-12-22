@@ -16,12 +16,14 @@ import { moveNodes, type TreeNode } from "@orz/ui/lib/tree-rows";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react";
 import { useMemo, useState } from "react";
-import { fn } from "storybook/test";
+import { expect, fireEvent, fn, waitFor, within } from "storybook/test";
 import { argsUpdater } from "./args.ts";
 import { withScroller, withWidth } from "./decorators.tsx";
 
 interface FileNode extends TreeNode<FileNode> {
   name: string;
+  /** Drawn with no icon, its label leading (the matrices). */
+  bare?: boolean;
 }
 
 /** A directory: its id is its path, which the hrefs below use. */
@@ -821,5 +823,412 @@ export const LongLabels: Story = {
     ],
     current:
       "a-directory-whose-name-runs-on-well-past-the-width-of-the-pane/and-a-file-inside-it-with-a-name-just-as-long-as-its-parent.tsx",
+  },
+};
+
+/** A matrix's rows: a `bare` one leads with its label, as a row with no icon does. */
+const matrixRow = (item: FileNode, row: TreeRowState) =>
+  item.bare ? (
+    <TreeItem href={`#${item.id}`}>
+      <TreeLabel>{item.name}</TreeLabel>
+    </TreeItem>
+  ) : (
+    fileRow(item, row)
+  );
+
+const matrixMenu = () => <DropdownMenuItem>Open in a new tab</DropdownMenuItem>;
+
+const MATRIX_REST: FileNode[] = [
+  dir("src", [
+    dir("components", [file("button.tsx"), file("dialog.tsx")]),
+    dir("hooks", [file("use-media-query.ts")]),
+    { id: "node_modules", name: "node_modules", hasChildren: true },
+  ]),
+  file("package.json"),
+];
+
+const MATRIX_SELECTED: FileNode[] = [
+  dir("Drafts", [
+    file("Proposal.md"),
+    file("Notes.md"),
+    { ...file("Ideas"), bare: true },
+    { ...file("Someday"), bare: true },
+    file("Budget.xlsx"),
+  ]),
+];
+
+const MATRIX_GUIDE: FileNode[] = [
+  file("Overview"),
+  dir("Guides", [file("Forms")]),
+  file("Glossary"),
+];
+
+const MATRIX_MAIL: FileNode[] = [
+  dir("Inbox", [file("Receipt.pdf")]),
+  dir("Sent", [file("Reply.eml")]),
+  file("Trash"),
+];
+
+const MATRIX_SECTIONS: FileNode[] = [
+  section("Website", [
+    dir("pages", [file("home.tsx")]),
+    file("site.config.ts"),
+  ]),
+  section("Backend", [dir("routes", [file("users.ts")]), file("db.ts")]),
+];
+
+const MATRIX_BOOK: FileNode[] = [
+  file("Preface"),
+  dir("Chapters", [file("Chapter one")]),
+  file("Index"),
+];
+
+const MATRIX_COOKBOOK: FileNode[] = [
+  file("Welcome"),
+  dir("Recipes", [file("Soup")]),
+  file("Credits"),
+];
+
+/** A heading, two levels of branches and enough rows under them to scroll past. */
+const MATRIX_PINS: FileNode[] = [
+  section("Monorepo", [
+    dir("server", [
+      dir(
+        "handlers",
+        Array.from({ length: 6 }, (_, i) => file(`handler-${i + 1}.ts`)),
+      ),
+      dir(
+        "fixtures",
+        Array.from({ length: 4 }, (_, i) => file(`fixture-${i + 1}.json`)),
+      ),
+    ]),
+    file("server.json"),
+    file("README.md"),
+  ]),
+];
+
+const volume = (n: number) =>
+  dir(
+    `part-${n}`,
+    Array.from({ length: 9 }, (_, i) => file(`part-${n}-${i + 1}.md`)),
+  );
+
+/** 64 rows, the second heading and a branch loading a few rows above the current one. */
+const MATRIX_VOLUMES: FileNode[] = [
+  section("Older", [1, 2, 3, 4].map(volume)),
+  section("Newer", [
+    { id: "incoming", name: "incoming", hasChildren: true },
+    volume(5),
+    volume(6),
+  ]),
+];
+
+const MATRIX_JOURNAL: FileNode[] = [
+  dir("Journal", [file("Monday.md")]),
+  file("Plans.md"),
+];
+
+/** The row, or the heading, `el` stands in. */
+function rowOf(el: Element): HTMLElement {
+  const row = el.closest<HTMLElement>(
+    "[data-slot=tree-row], [data-slot=tree-heading]",
+  );
+  if (!row) throw new Error(`${el.textContent} stands in no row`);
+  return row;
+}
+
+/** A drag of `item` started from a play, which leaves the row's image in the body. */
+function startDrag(item: Element) {
+  const data = new DataTransfer();
+  const rect = item.getBoundingClientRect();
+  item.dispatchEvent(
+    new DragEvent("dragstart", {
+      bubbles: true,
+      cancelable: true,
+      dataTransfer: data,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    }),
+  );
+  return data;
+}
+
+/** That drag over `target`, `part` of the way down it: with no dragleave after it, it holds. */
+function holdDrag(target: Element, data: DataTransfer, part: number) {
+  const rect = target.getBoundingClientRect();
+  target.dispatchEvent(
+    new DragEvent("dragover", {
+      bubbles: true,
+      cancelable: true,
+      dataTransfer: data,
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height * part,
+    }),
+  );
+}
+
+/** A mouse come to rest on `item`'s icon. */
+function pointAtIcon(item: Element) {
+  const icon = item.querySelector("svg");
+  if (!icon) throw new Error(`${item.textContent} has no icon`);
+  const rect = icon.getBoundingClientRect();
+  icon.dispatchEvent(
+    new PointerEvent("pointermove", {
+      bubbles: true,
+      pointerType: "mouse",
+      clientX: rect.left + rect.width / 2,
+      clientY: rect.top + rect.height / 2,
+    }),
+  );
+}
+
+/**
+ * `MATRIX_PINS` scrolled five rows down in its scroller, mid-way through its rows, where its
+ * heading and both branches above pin.
+ */
+async function pinThree(tree: HTMLElement) {
+  const scroller = tree.parentElement;
+  const row = tree.querySelector("[data-slot=tree-row]");
+  if (!scroller || !row) throw new Error("no scroller round the tree");
+  scroller.scrollTop = 5 * row.getBoundingClientRect().height;
+  await waitFor(() =>
+    expect(tree.querySelectorAll("[data-slot=tree-pin]")).toHaveLength(3),
+  );
+}
+
+/**
+ * Every state a row draws, ten trees in four columns. At rest: the current row and its ⋯, open
+ * and closed branches with their counts, and a branch loading; selected rows, one of them
+ * current and one whose label leads, a label leading on a row not selected, and the mouse on a
+ * row's icon; a branch cut, the focus gone from it. Drags held: into a section by its heading,
+ * into an open branch with two selected rows on the image and their count, before the first row
+ * and after the last. A heading and two branches pinned over a scrolled tree; a virtual tree's
+ * rows between its gaps, a heading and a branch loading among them; and a name turned down in the
+ * rename field, its message under it.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: {
+    onMove: fn(),
+    onRename: fn(),
+    validateName: (_, name) =>
+      name.includes("/") ? "A name cannot contain “/”." : undefined,
+  },
+  render: (args) => (
+    // Wider than the page's cap, and every drag held a few rows below the window's top: a drag
+    // held still within 40px of the window's edge scrolls the page every frame.
+    <div className="flex w-max items-start gap-6">
+      <div className="flex w-64 flex-col gap-6">
+        <Tree
+          aria-label="At rest"
+          items={MATRIX_REST}
+          current="src/components/button.tsx"
+          defaultExpanded={["src/node_modules"]}
+          menu={matrixMenu}
+        >
+          {matrixRow}
+        </Tree>
+        <Tree
+          aria-label="Drop before the first row"
+          items={MATRIX_BOOK}
+          onMove={args.onMove}
+        >
+          {matrixRow}
+        </Tree>
+      </div>
+      <div className="flex w-64 flex-col gap-6">
+        <Tree
+          aria-label="Selected"
+          items={MATRIX_SELECTED}
+          current="Drafts/Notes.md"
+          selectable
+          defaultSelected={[
+            "Drafts/Proposal.md",
+            "Drafts/Notes.md",
+            "Drafts/Ideas",
+          ]}
+        >
+          {matrixRow}
+        </Tree>
+        <Tree
+          aria-label="Drop into an open branch"
+          items={MATRIX_GUIDE}
+          defaultExpanded={["Guides"]}
+          selectable
+          defaultSelected={["Overview", "Glossary"]}
+          onMove={args.onMove}
+        >
+          {matrixRow}
+        </Tree>
+        <Tree aria-label="Cut" items={MATRIX_MAIL} onMove={args.onMove}>
+          {matrixRow}
+        </Tree>
+      </div>
+      <div className="flex w-64 flex-col gap-6">
+        <Tree
+          aria-label="Drop into a section"
+          items={MATRIX_SECTIONS}
+          onMove={args.onMove}
+        >
+          {matrixRow}
+        </Tree>
+        <Tree
+          aria-label="Drop after the last row"
+          items={MATRIX_COOKBOOK}
+          onMove={args.onMove}
+        >
+          {matrixRow}
+        </Tree>
+      </div>
+      <div className="flex w-64 flex-col gap-6">
+        <div className="h-60 overflow-y-auto">
+          <Tree
+            aria-label="Pinned branches"
+            items={MATRIX_PINS}
+            defaultExpanded={allBranches(MATRIX_PINS)}
+            stickyBranches
+            menu={matrixMenu}
+          >
+            {matrixRow}
+          </Tree>
+        </div>
+        <div className="h-50 overflow-y-auto">
+          <Tree
+            aria-label="Virtual"
+            items={MATRIX_VOLUMES}
+            current="Newer/part-5/part-5-1.md"
+            defaultExpanded={[...allBranches(MATRIX_VOLUMES), "Newer/incoming"]}
+            virtualize
+            // Its loading row named apart from the first tree's, as the probe pairs rows by name.
+            loadingLabel="Loading incoming volumes…"
+          >
+            {matrixRow}
+          </Tree>
+        </div>
+        <Tree
+          aria-label="Rename"
+          items={MATRIX_JOURNAL}
+          defaultExpanded={["Journal"]}
+          onRename={args.onRename}
+          validateName={args.validateName}
+        >
+          {matrixRow}
+        </Tree>
+      </div>
+    </div>
+  ),
+  play: async ({ canvas, canvasElement, userEvent }) => {
+    const tree = (name: string) => canvas.getByRole("tree", { name });
+    const item = (of: string, name: string | RegExp) =>
+      within(tree(of)).getByRole("treeitem", { name });
+
+    // First, as it takes the focus, which the rename at the end takes away: a cut outlasts it.
+    const sent = item("Cut", /^Sent/);
+    sent.focus();
+    await userEvent.keyboard("{Control>}x{/Control}");
+    await waitFor(() => expect(rowOf(sent)).toHaveAttribute("data-cut"));
+
+    const backend = rowOf(
+      within(tree("Drop into a section")).getByText("Backend"),
+    );
+    holdDrag(
+      backend,
+      startDrag(item("Drop into a section", "site.config.ts")),
+      0.5,
+    );
+    await waitFor(() => expect(backend).toHaveAttribute("data-drop-target"));
+
+    const guides = rowOf(item("Drop into an open branch", /^Guides/));
+    holdDrag(
+      guides,
+      startDrag(item("Drop into an open branch", "Overview")),
+      0.5,
+    );
+    await waitFor(() => expect(guides).toHaveAttribute("data-drop-target"));
+
+    const preface = rowOf(item("Drop before the first row", "Preface"));
+    holdDrag(
+      preface,
+      startDrag(item("Drop before the first row", "Index")),
+      0.25,
+    );
+    await waitFor(() => expect(preface).toHaveAttribute("data-drop-edge"));
+
+    const credits = rowOf(item("Drop after the last row", "Credits"));
+    holdDrag(
+      credits,
+      startDrag(item("Drop after the last row", "Welcome")),
+      0.75,
+    );
+    await waitFor(() => expect(credits).toHaveAttribute("data-drop-edge"));
+
+    const budget = item("Selected", "Budget.xlsx");
+    pointAtIcon(budget);
+    await waitFor(() =>
+      expect(rowOf(budget)).toHaveAttribute("data-icon-hover"),
+    );
+
+    await pinThree(tree("Pinned branches"));
+
+    item("Rename", /^Journal/).focus();
+    await userEvent.keyboard("{F2}");
+    const field = await within(tree("Rename")).findByRole("textbox", {
+      name: "Rename Journal",
+    });
+    await userEvent.clear(field);
+    await userEvent.keyboard("Journal/2026");
+    await within(canvasElement.ownerDocument.body).findByText(
+      "A name cannot contain “/”.",
+    );
+  },
+};
+
+/** A row's ⋯ menu held open, on a row neither current nor focused. */
+export const MatrixMenu: Story = {
+  tags: ["edge", "!autodocs"],
+  parameters: { docs: { story: { inline: false } } },
+  args: Menu.args,
+  render: Menu.render,
+  play: async ({ canvas, canvasElement }) => {
+    // Pressed rather than clicked: the ⋯ of a row the pointer is not on is hidden, out of a
+    // pointer's reach.
+    fireEvent.pointerDown(
+      canvas.getByRole("button", {
+        name: "Actions for utils.ts",
+        hidden: true,
+      }),
+    );
+    await within(canvasElement.ownerDocument.body).findByRole("menu");
+  },
+};
+
+/**
+ * A heading and two branches pinned over a scrolled tree, the last branch's own row, under its
+ * pin, focused from the keys: the row takes the focus and its ⋯, the pin the ring it cannot show.
+ */
+export const MatrixFocused: Story = {
+  tags: ["edge", "!autodocs"],
+  args: {
+    items: MATRIX_PINS,
+    current: undefined,
+    defaultExpanded: allBranches(MATRIX_PINS),
+    stickyBranches: true,
+    menu: matrixMenu,
+  },
+  decorators: [withScroller(240)],
+  play: async ({ canvas, userEvent }) => {
+    const tree = canvas.getByRole("tree", { name: "Files" });
+    await pinThree(tree);
+    canvas
+      .getByRole("treeitem", { name: /^handlers/ })
+      .focus({ preventScroll: true });
+    // A key shows the focus, whatever the browser made of the script's.
+    await userEvent.keyboard("{Shift}");
+    await waitFor(() =>
+      expect(
+        tree.querySelector("[data-slot=tree-pin] [data-focus-visible]"),
+      ).not.toBeNull(),
+    );
   },
 };
