@@ -8,6 +8,7 @@ import {
   defineConfig,
 } from "vite";
 import { orz } from "../../packages/ui/src/vite/index.ts";
+import { CONTRACTS } from "../../scripts/contracts.ts";
 import { docsPlugins } from "./scripts/plugins.ts";
 import { remarkFenceMeta } from "./scripts/remark-fence-meta.ts";
 import { remarkHeadings } from "./scripts/remark-headings.ts";
@@ -28,7 +29,9 @@ export default defineConfig({
     react({ include: /\.(mdx|tsx?)$/ }),
     tailwindcss(),
     // By relative path, as Vite bundles the config: it runs on @orz/ui's source, with no build.
-    orz(),
+    // The contracts are given from source too: a package's own is in its dist/, which a fresh
+    // clone has not built.
+    orz({ contracts: CONTRACTS }),
   ],
   resolve: {
     // The site runs on the packages' source, as Storybook does, so it needs

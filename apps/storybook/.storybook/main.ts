@@ -4,8 +4,10 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { mergeConfig } from "vite";
 // By relative path: Storybook imports this file in Node, where @orz/ui/vite would be dist/,
-// which a fresh clone has not built.
+// which a fresh clone has not built. The plugin is given the contracts from source for the same
+// reason: a package's own is in its dist/.
 import { orz } from "../../../packages/ui/src/vite/index.ts";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { guardMemory } from "../../../scripts/memory-guard.ts";
 import { MANAGER_FONTS_AT, managerFonts } from "./manager-fonts.ts";
 import { buildToolbar, VITE_SHARED } from "./toolbar/build.ts";
@@ -61,7 +63,7 @@ const config: Config = {
     // A build runs once and exits, which ends the guard with it; the dev server is left alone.
     if (configType === "PRODUCTION") guardMemory("the Storybook build");
     return mergeConfig(base, {
-      plugins: [react(), tailwindcss(), orz()],
+      plugins: [react(), tailwindcss(), orz({ contracts: CONTRACTS })],
       resolve: VITE_SHARED,
     });
   },

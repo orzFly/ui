@@ -5,6 +5,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative } from "node:path";
@@ -19,9 +20,15 @@ import {
   resolveConfig,
 } from "vite";
 import { afterEach, describe, expect, it } from "vitest";
-import { LOOKS, type LookName, NAMES } from "../src/contract.ts";
+import { contractData } from "../scripts/contract-data.ts";
+import { LOOKS, NAMES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
-import { layerStatement, type OrzOptions, orz } from "../src/vite/index.ts";
+import {
+  type ContractInput,
+  layerStatement,
+  type OrzOptions,
+  orz,
+} from "../src/vite/index.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
@@ -139,9 +146,9 @@ async function buildApp(
 function transformCss(
   code: string,
   command: "build" | "serve",
-  options?: OrzOptions,
+  plugins: Plugin[] = orz(),
 ): unknown {
-  const plugin = orz(options).find(({ name }) => name === "orz:css");
+  const plugin = plugins.find(({ name }) => name === "orz:css");
   const hook = plugin?.transform as {
     handler(this: unknown, code: string, id: string): unknown;
   };
@@ -249,7 +256,7 @@ describe("names a stylesheet may not use", () => {
     [
       "an orz- class the contract does not hold",
       ".orz-buton { color: red }\n",
-      "orz: .orz-buton is not in the @orz/ui contract (did you mean .orz-button?)",
+      "orz: .orz-buton is in no contract this app has (@orz/ui) (did you mean .orz-button?)",
     ],
     [
       "a class read by its text",
@@ -286,7 +293,7 @@ describe("names a stylesheet may not use", () => {
 
   it("checks on the dev server too, where it renames nothing", () => {
     expect(() => transformCss(".orz-buton { color: red }", "serve")).toThrow(
-      "orz: .orz-buton is not in the @orz/ui contract (did you mean .orz-button?)",
+      "orz: .orz-buton is in no contract this app has (@orz/ui) (did you mean .orz-button?)",
     );
     // An HTML attribute's name matches in any case.
     expect(() =>
@@ -303,10 +310,10 @@ describe("names a stylesheet may not use", () => {
     // `.orz-but` is three edits from `.orz-button`; `.orz-zzzzzz` is more than three from every
     // name.
     expect(() => transformCss(".orz-but { color: red }", "build")).toThrow(
-      /^orz: \.orz-but is not in the @orz\/ui contract \(did you mean \.orz-button\?\)$/,
+      /^orz: \.orz-but is in no contract this app has \(@orz\/ui\) \(did you mean \.orz-button\?\)$/,
     );
     expect(() => transformCss(".orz-zzzzzz { color: red }", "build")).toThrow(
-      /^orz: \.orz-zzzzzz is not in the @orz\/ui contract$/,
+      /^orz: \.orz-zzzzzz is in no contract this app has \(@orz\/ui\)$/,
     );
     expect(() =>
       transformCss(".orz-button--variant-gost { color: red }", "build"),
@@ -335,7 +342,7 @@ describe("names a stylesheet may not use", () => {
     expect(() =>
       transformCss("@scope (.orz-buton) { :scope { color: red } }", "serve"),
     ).toThrow(
-      "orz: .orz-buton is not in the @orz/ui contract (did you mean .orz-button?)",
+      "orz: .orz-buton is in no contract this app has (@orz/ui) (did you mean .orz-button?)",
     );
   });
 
@@ -393,7 +400,7 @@ describe("names a stylesheet may not use", () => {
         {
           configFile: false,
           logLevel: "silent",
-          plugins: [orz({ unstyled: [look] as unknown as LookName[] })],
+          plugins: [orz({ unstyled: [look] })],
         },
         "build",
       ),
@@ -502,6 +509,268 @@ describe("resolve conditions", () => {
     },
     SLOW,
   );
+});
+
+describe("the @orz/* packages an app has", () => {
+  const ALPHA: ContractInput = {
+    package: "@orz/ui-alpha",
+    CONTRACT: {
+      "alpha-list": { size: { values: ["sm", "lg"] } },
+      "alpha-row": {},
+    },
+    LOOKS: ["alpha-list"],
+    LOOK_OF: { "alpha-row": "alpha-list" },
+  };
+  const BETA: ContractInput = {
+    package: "@orz/ui-beta",
+    CONTRACT: { "beta-view": {} },
+    LOOKS: ["beta-view"],
+    LOOK_OF: {},
+  };
+  /** An app's own contract, of one part. */
+  const own = (name: string, part: string): ContractInput => ({
+    package: name,
+    CONTRACT: { [part]: {} },
+    LOOKS: [part],
+    LOOK_OF: {},
+  });
+
+  // As pnpm lays packages out: the app links only what it lists, and what a package needs sits
+  // beside that package in the store.
+  const STORE = "node_modules/.pnpm/ui-alpha@1.0.0/node_modules/@orz";
+  const ALPHA_CONTRACT = `${STORE}/ui-alpha/dist/contract.json`;
+  const BETA_PEER = { peerDependencies: { "@orz/ui-beta": "^1.0.0" } };
+
+  /** A built package of one look, whose module loads that look. */
+  function shipped(
+    contract: ContractInput,
+    manifest: Record<string, unknown> = {},
+    imports = "",
+  ): Record<string, string> {
+    const [look] = contract.LOOKS;
+    const files = {
+      "package.json": JSON.stringify({
+        name: contract.package,
+        version: "1.0.0",
+        type: "module",
+        exports: {
+          ".": "./index.js",
+          "./contract.json": "./dist/contract.json",
+        },
+        imports: {
+          [`#look/${look}.css`]: {
+            [`orz-unstyled-${look}`]: "./off.js",
+            default: `./dist/css/${look}.css`,
+          },
+        },
+        ...manifest,
+      }),
+      "index.js": `import "#look/${look}.css";\n${imports}`,
+      "off.js": "export {};\n",
+      [`dist/css/${look}.css`]: `.orz-${look} { color: red }\n`,
+      "dist/contract.json": JSON.stringify(contractData(contract)),
+    };
+    return Object.fromEntries(
+      Object.entries(files).map(([file, text]) => [
+        `${STORE}/${contract.package.replace("@orz/", "")}/${file}`,
+        text,
+      ]),
+    );
+  }
+
+  /** The app: it lists ui-alpha alone, and its stylesheet is `css`. */
+  function appWith(
+    name: string,
+    packages: Record<string, string>,
+    css = "",
+  ): string {
+    const dir = app(
+      name,
+      css,
+      {
+        "package.json": JSON.stringify({
+          name: "my-app",
+          dependencies: { "@orz/ui-alpha": "^1.0.0" },
+        }),
+        ...packages,
+      },
+      'import "@orz/ui-alpha";',
+    );
+    mkdirSync(join(dir, "node_modules/@orz"));
+    symlinkSync(
+      join(dir, STORE, "ui-alpha"),
+      join(dir, "node_modules/@orz/ui-alpha"),
+    );
+    return dir;
+  }
+
+  const both = () => ({
+    ...shipped(ALPHA, BETA_PEER, 'import "@orz/ui-beta";\n'),
+    ...shipped(BETA),
+  });
+
+  /** The plugin once the config of the app at `root` has resolved. */
+  async function configured(
+    root: string,
+    options?: OrzOptions,
+  ): Promise<Plugin[]> {
+    const plugins = orz(options);
+    await resolveConfig(
+      { root, configFile: false, logLevel: "silent", plugins },
+      "build",
+    );
+    return plugins;
+  }
+
+  /** The packages the plugin names when a class is in no contract. */
+  function packagesOf(plugins: Plugin[]): string | undefined {
+    try {
+      transformCss(".orz-zzzzzz { color: red }", "build", plugins);
+    } catch (error) {
+      return /has \((.*?)\)/.exec((error as Error).message)?.[1];
+    }
+  }
+
+  it(
+    "have their names shortened in the app's stylesheet and written to the class map, a peer's too",
+    async () => {
+      const names = ["orz-alpha-list--size-lg", "orz-alpha-row"];
+      const out = await buildApp(
+        appWith(
+          "siblings-names",
+          both(),
+          `.${names.join(".")}, .orz-beta-view:hover { color: blue }\n`,
+        ),
+      );
+      expect(out.css).toContain(
+        `.${names.map(shortName).join(".")},.${shortName("orz-beta-view")}:hover{`,
+      );
+      expect(out.css).not.toContain("orz-");
+      expect(JSON.parse(out.classMap ?? "")).toEqual(
+        Object.fromEntries(
+          [
+            ...NAMES,
+            "orz-alpha-list",
+            "orz-alpha-list--size-sm",
+            ...names,
+            "orz-beta-view",
+          ].map((name) => [name, shortName(name)]),
+        ),
+      );
+    },
+    SLOW,
+  );
+
+  it(
+    "have a look turned off by its name, and the others left on",
+    async () => {
+      const out = await buildApp(appWith("siblings-unstyled", both()), {
+        unstyled: ["beta-view"],
+      });
+      expect(out.css).toContain(`.${shortName("orz-alpha-list")}{`);
+      expect(out.css).not.toContain(shortName("orz-beta-view"));
+    },
+    SLOW,
+  );
+
+  it("are named, with every look there is, when a class or a look is none of theirs", async () => {
+    const dir = appWith("siblings-unknown", both());
+    const plugins = await configured(dir);
+    expect(() =>
+      transformCss(".orz-bta-view { color: red }", "build", plugins),
+    ).toThrow(
+      /^orz: \.orz-bta-view is in no contract this app has \(@orz\/ui, @orz\/ui-alpha, @orz\/ui-beta\) \(did you mean \.orz-beta-view\?\)$/,
+    );
+    await expect(configured(dir, { unstyled: ["beta-vew"] })).rejects.toThrow(
+      `orz: unknown look "beta-vew" in unstyled (looks: ${[...LOOKS, "alpha-list", "beta-view"].sort().join(", ")})`,
+    );
+  });
+
+  it("stop the config when one is installed without its contract, or with another file for it", async () => {
+    const { [ALPHA_CONTRACT]: _, ...unbuilt } = both();
+    await expect(
+      configured(appWith("siblings-unbuilt", unbuilt)),
+    ).rejects.toThrow(
+      "orz: @orz/ui-alpha is installed without its contract (dist/contract.json); build it, or give its contract in orz({ contracts })",
+    );
+    await expect(
+      configured(
+        appWith("siblings-odd", { ...both(), [ALPHA_CONTRACT]: "{}" }),
+      ),
+    ).rejects.toThrow(
+      /^orz: \S+\/ui-alpha\/dist\/contract\.json is not a contract\.json/,
+    );
+  });
+
+  it("stop the config when two contracts name one part or one look, or two names have one short name", async () => {
+    const dir = appWith("siblings-clash", both());
+    await expect(
+      configured(dir, { contracts: [own("my-app", "beta-view")] }),
+    ).rejects.toThrow("orz: @orz/ui-beta and my-app both name orz-beta-view");
+    // The app's own parts, drawn by a look that `unstyled` could not tell from the package's.
+    await expect(
+      configured(dir, {
+        contracts: [
+          {
+            package: "my-app",
+            CONTRACT: { "my-list": {} },
+            LOOKS: ["beta-view"],
+            LOOK_OF: { "my-list": "beta-view" },
+          },
+        ],
+      }),
+    ).rejects.toThrow(
+      "orz: @orz/ui-beta and my-app both have a look beta-view",
+    );
+    // Found by trying names: some 1 in 380 million pairs share a short name.
+    await expect(
+      configured(dir, {
+        contracts: [own("my-kit", "fill-row"), own("my-app", "row-fill-badge")],
+      }),
+    ).rejects.toThrow(
+      "orz: orz-fill-row (my-kit) and orz-row-fill-badge (my-app) have one short name, JCicQ; rename one",
+    );
+  });
+
+  it("may lack an optional peer, and are not followed into what only their author needs", async () => {
+    const optional = {
+      ...BETA_PEER,
+      peerDependenciesMeta: { "@orz/ui-beta": { optional: true } },
+    };
+    expect(
+      packagesOf(
+        await configured(
+          appWith("siblings-optional", shipped(ALPHA, optional)),
+        ),
+      ),
+    ).toBe("@orz/ui, @orz/ui-alpha");
+    // Linked in from its own workspace, a package has its devDependencies beside it.
+    const linked = { devDependencies: { "@orz/ui-beta": "^1.0.0" } };
+    expect(
+      packagesOf(
+        await configured(
+          appWith("siblings-linked", {
+            ...shipped(ALPHA, linked),
+            ...shipped(BETA),
+          }),
+        ),
+      ),
+    ).toBe("@orz/ui, @orz/ui-alpha");
+  });
+
+  it("are not read for a contract that is given, though what they depend on is", async () => {
+    const plugins = await configured(
+      appWith("siblings-given", { ...both(), [ALPHA_CONTRACT]: "not JSON" }),
+      { contracts: [ALPHA] },
+    );
+    expect(packagesOf(plugins)).toBe("@orz/ui, @orz/ui-beta, @orz/ui-alpha");
+    expect(
+      transformCss(".orz-alpha-row { color: red }", "build", plugins),
+    ).toEqual({
+      code: `.${shortName("orz-alpha-row")} { color: red }`,
+      map: null,
+    });
+  });
 });
 
 describe("the dev server's dependency optimizer", () => {

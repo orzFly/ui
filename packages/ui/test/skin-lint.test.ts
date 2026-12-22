@@ -3,15 +3,30 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { contractData } from "../scripts/contract-data.ts";
+import { skinLint } from "../src/cli/skin-lint.ts";
 import type { ContractInput } from "../src/vite/contracts.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CLI = fileURLToPath(new URL("../src/cli/orzui.ts", import.meta.url));
 const UI = CONTRACTS[0] as ContractInput;
 const DIR = join(ROOT, ".tmp/ui533-vite-test/skin-lint");
+const ALPHA: ContractInput = {
+  package: "@orz/ui-alpha",
+  CONTRACT: { "alpha-list": {} },
+  LOOKS: ["alpha-list"],
+  LOOK_OF: {},
+};
+/** ui-alpha's contract.json, its look having a token of its own. */
+const alphaJson = () =>
+  JSON.stringify(
+    contractData(ALPHA, new Map([["alpha-list", { "--alpha-gap": "3px" }]])),
+  );
+
+// Each case starts Node, some four times over, which on a busy machine outlasts the default.
+vi.setConfig({ testTimeout: 30_000 });
 
 beforeAll(() => {
   rmSync(DIR, { recursive: true, force: true });
@@ -78,7 +93,7 @@ describe("orzui skin lint", () => {
     });
     expect(run.code).toBe(1);
     expect(run.out).toBe(
-      "typo.css:3:3 orz: .orz-button--variant-gost is not in the @orz/ui contract (did you mean .orz-button--variant-ghost?)\n",
+      "typo.css:3:3 orz: .orz-button--variant-gost is in no contract this app has (@orz/ui) (did you mean .orz-button--variant-ghost?)\n",
     );
   });
 
@@ -95,9 +110,9 @@ describe("orzui skin lint", () => {
     expect(run.code).toBe(1);
     expect(run.out).toBe(
       [
-        "columns.css:1:29 orz: .orz-butn is not in the @orz/ui contract (did you mean .orz-button?)",
-        "columns.css:2:35 orz: .orz-buton-group is not in the @orz/ui contract (did you mean .orz-button-group?)",
-        "columns.css:2:58 orz: .orz-button--size-sx is not in the @orz/ui contract (did you mean .orz-button--size-sm?)",
+        "columns.css:1:29 orz: .orz-butn is in no contract this app has (@orz/ui) (did you mean .orz-button?)",
+        "columns.css:2:35 orz: .orz-buton-group is in no contract this app has (@orz/ui) (did you mean .orz-button-group?)",
+        "columns.css:2:58 orz: .orz-button--size-sx is in no contract this app has (@orz/ui) (did you mean .orz-button--size-sm?)",
         "",
       ].join("\n"),
     );
@@ -163,6 +178,85 @@ describe("orzui skin lint", () => {
     ).toEqual({ code: 0, out: "", err: "" });
   });
 
+  it("checks against every --contract given, and those alone", () => {
+    writeFileSync(join(DIR, "alpha.json"), alphaJson());
+    writeFileSync(
+      join(DIR, "two.css"),
+      ".orz-alpha-list .orz-button { gap: var(--alpha-gap); color: var(--primary) }\n",
+    );
+    expect(
+      orzui(
+        "skin",
+        "lint",
+        "--contract",
+        "contract.json",
+        "--contract=alpha.json",
+        "two.css",
+      ),
+    ).toEqual({ code: 0, out: "", err: "" });
+    const alone = orzui("skin", "lint", "--contract", "alpha.json", "two.css");
+    expect(alone.code).toBe(1);
+    expect(alone.out).toBe(
+      [
+        "two.css:1:17 orz: .orz-button is in no contract this app has (@orz/ui-alpha)",
+        "two.css:1:61 var(--primary) has no fallback and is neither a contract token nor declared in these files",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("finds the contracts of the packages the current directory's package.json reaches", () => {
+    const app = join(DIR, "app");
+    const alpha = join(app, "node_modules/@orz/ui-alpha");
+    mkdirSync(join(alpha, "dist"), { recursive: true });
+    mkdirSync(join(app, "src"));
+    writeFileSync(
+      join(app, "package.json"),
+      JSON.stringify({ dependencies: { "@orz/ui-alpha": "^1.0.0" } }),
+    );
+    writeFileSync(
+      join(alpha, "package.json"),
+      JSON.stringify({
+        name: "@orz/ui-alpha",
+        exports: { "./contract.json": "./dist/contract.json" },
+      }),
+    );
+    const skin = join(app, "src/skin.css");
+    writeFileSync(
+      skin,
+      ".orz-alpha-list, .orz-button { gap: var(--alpha-gap) }\n.orz-alpha-lst { gap: 0 }\n",
+    );
+    // In this process: run from source, the command has no contract.json of @orz/ui's beside it.
+    const run = () => {
+      let out = "";
+      let err = "";
+      const code = skinLint(
+        [skin],
+        {
+          out: (text) => {
+            out += text;
+          },
+          err: (text) => {
+            err += text;
+          },
+        },
+        { contract: join(DIR, "contract.json"), cwd: join(app, "src") },
+      );
+      return { code, out, err };
+    };
+    expect(run()).toEqual({
+      code: 2,
+      out: "",
+      err: "orz: @orz/ui-alpha is installed without its contract (dist/contract.json); build it, or give its contract in orz({ contracts })\n",
+    });
+    writeFileSync(join(alpha, "dist/contract.json"), alphaJson());
+    expect(run()).toEqual({
+      code: 1,
+      out: `${skin}:2:1 orz: .orz-alpha-lst is in no contract this app has (@orz/ui, @orz/ui-alpha) (did you mean .orz-alpha-list?)\n`,
+      err: "",
+    });
+  });
+
   it("reports a class of the skin's own that a production build would collide with", () => {
     const run = lint({ "short.css": ".XXfZR { color: red }\n" });
     expect(run.code).toBe(1);
@@ -187,6 +281,29 @@ describe("orzui skin lint", () => {
     );
   });
 
+  it("exits 2 on a --contract that is not a contract.json, naming the file", () => {
+    writeFileSync(join(DIR, "plain.css"), ".orz-button { color: red }\n");
+    writeFileSync(join(DIR, "odd.json"), '{ "names": {} }\n');
+    expect(
+      orzui("skin", "lint", "--contract", "odd.json", "plain.css"),
+    ).toEqual({
+      code: 2,
+      out: "",
+      err: "orz: odd.json is not a contract.json (one has a package, names, looks and tokens)\n",
+    });
+    const missing = orzui(
+      "skin",
+      "lint",
+      "--contract",
+      "none.json",
+      "plain.css",
+    );
+    expect(missing.code).toBe(2);
+    expect(missing.err).toMatch(
+      /^orz: cannot read the contract none\.json: ENOENT/,
+    );
+  });
+
   it("exits 2 with no file to check", () => {
     const run = orzui("skin", "lint", "--contract", "contract.json");
     expect(run.code).toBe(2);
@@ -201,14 +318,14 @@ describe("orzui", () => {
       expect(run.code).toBe(2);
       expect(run.out).toBe("");
       expect(run.err).toContain("Usage: orzui <command>");
-      expect(run.err).toContain("skin lint [--contract <path>] <file.css>");
+      expect(run.err).toContain("skin lint [--contract <path>]… <file.css>");
     }
   });
 
   it("prints its usage and exits 0 for --help", () => {
     const run = orzui("--help");
     expect(run.code).toBe(0);
-    expect(run.out).toContain("skin lint [--contract <path>] <file.css>");
+    expect(run.out).toContain("skin lint [--contract <path>]… <file.css>");
     const lintHelp = orzui("skin", "lint", "--help");
     expect(lintHelp.code).toBe(0);
     expect(lintHelp.out).toContain("Usage: orzui skin lint");

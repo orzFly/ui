@@ -3,32 +3,32 @@
 // reads one by its text, silently matches nothing there.
 import type { Root } from "postcss";
 import selectorParser from "postcss-selector-parser";
+import { RESERVED_PREFIXES } from "../contract.ts";
 
-/** What the checks read from a contract. */
+/** What the checks read from an app's contracts, taken as one. */
 export interface NameContract {
-  /** Every name the contract holds, readable, to its short name, in contract order. */
+  /** The packages they are of, `@orz/ui` first. */
+  readonly packages: readonly string[];
+  /** Every name they hold, readable, to its short name, in contract order. */
   readonly names: ReadonlyMap<string, string>;
   /** Each short name to the readable name it stands for. */
   readonly shorts: ReadonlyMap<string, string>;
-  /** Prefixes of names a sibling package's plain CSS owns. */
-  readonly reserved: readonly string[];
   /** Whether `text` mentions `orz-`, or, with `shortNames`, a short name: anything the checks read. */
   mentions(text: string, shortNames: boolean): boolean;
 }
 
 export function nameContract(
-  names: Iterable<readonly [string, string]>,
-  reserved: readonly string[],
+  names: ReadonlyMap<string, string>,
+  packages: readonly string[],
 ): NameContract {
-  const byName = new Map(names);
-  const shorts = new Map([...byName].map(([name, short]) => [short, name]));
+  const shorts = new Map([...names].map(([name, short]) => [short, name]));
   const shortRe = new RegExp(
     `\\.(?:${[...shorts.keys()].join("|")})(?![\\w-])`,
   );
   return {
-    names: byName,
+    packages,
+    names,
     shorts,
-    reserved,
     mentions: (text, shortNames) =>
       text.includes("orz-") || (shortNames && shortRe.test(text)),
   };
@@ -38,14 +38,18 @@ export function nameContract(
  * A name under a reserved prefix, or the prefix itself without its last `-`: ui-hex's own
  * stylesheet names its root `.orz-hex` beside `.orz-hex-*`.
  */
-function isReserved(name: string, reserved: readonly string[]): boolean {
-  return reserved.some(
+function isReserved(name: string): boolean {
+  return RESERVED_PREFIXES.some(
     (prefix) => name.startsWith(prefix) || name === prefix.replace(/-$/, ""),
   );
 }
 
-const unknownName = (name: string, suggestion: string | undefined) =>
-  `orz: .${name} is not in the @orz/ui contract${suggestion === undefined ? "" : ` (did you mean .${suggestion}?)`}`;
+const unknownName = (
+  name: string,
+  packages: readonly string[],
+  suggestion: string | undefined,
+) =>
+  `orz: .${name} is in no contract this app has (${packages.join(", ")})${suggestion === undefined ? "" : ` (did you mean .${suggestion}?)`}`;
 
 const classAttribute = (attribute: string) =>
   `orz: ${attribute} reads a class by its text, which is renamed in production; use the class selector`;
@@ -188,9 +192,9 @@ export interface SelectorProblem {
 }
 
 /**
- * What is wrong with one selector as the stylesheet wrote it: an `orz-` class the contract does
- * not hold, a class attribute read by its text, and, with `shortNames`, a class of the app's own
- * that a contract name's short name would collide with.
+ * What is wrong with one selector as the stylesheet wrote it: an `orz-` class no contract holds,
+ * a class attribute read by its text, and, with `shortNames`, a class of the app's own that a
+ * contract name's short name would collide with.
  */
 export function selectorProblems(
   ast: selectorParser.Root,
@@ -211,10 +215,14 @@ export function selectorProblems(
       if (
         name.startsWith("orz-") &&
         !contract.names.has(name) &&
-        !isReserved(name, contract.reserved)
+        !isReserved(name)
       ) {
         problems.push({
-          message: unknownName(name, suggestion(name, contract.names.keys())),
+          message: unknownName(
+            name,
+            contract.packages,
+            suggestion(name, contract.names.keys()),
+          ),
           sourceIndex: node.sourceIndex,
         });
       }
@@ -224,7 +232,7 @@ export function selectorProblems(
         node.attribute.toLowerCase() === "class" &&
         value?.includes("orz-") &&
         // `[class*=" orz-hex-"]` is how a sibling's stylesheet finds its names after the first.
-        !isReserved(value.trim(), contract.reserved)
+        !isReserved(value.trim())
       ) {
         problems.push({
           message: classAttribute(node.toString().trim()),
