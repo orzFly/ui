@@ -115,8 +115,11 @@ An HTML body is drawn in an `<iframe sandbox>` without `allow-scripts`, so nothi
 its `srcdoc` opens with a content policy that loads only what the message carries: inline images
 (`cid:`) and `data:` URLs. Remote images, stylesheets and fonts are never fetched, so a tracking
 pixel learns nothing, and the message says that they were not loaded. There is no control to load
-them. Links open in a new tab, without a referrer. The frame stays white under a dark theme, as mail
-is written for a white page.
+them. A browser also looks hosts up and connects to them before there is a request for a policy to
+refuse, so a message's `<link>`s, frames, `<template>`s and `srcset`s are taken out, and the lookup
+of its links' hosts is turned off: opening a message tells no one that it was opened. Links open in
+a new tab, without a referrer. The frame stays white under a dark theme, as mail is written for a
+white page.
 
 ## Entry points
 
