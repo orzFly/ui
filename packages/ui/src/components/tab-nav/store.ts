@@ -6,6 +6,7 @@ import {
   type RowChild,
 } from "../overflow/store.ts";
 import {
+  flexes,
   fontTextWidth,
   inColumn,
   measuredAs,
@@ -87,15 +88,12 @@ function linkWidths(
 type Widths = Pick<TabNavPart, "width" | "narrowest">;
 
 /**
- * Whether the row's room sets how wide a child is drawn: it grows into what
- * is spare (`flex-1`), or shrinks as the row runs short. Not the current part
- * cut short, which this library's own rule shrinks.
+ * Whether the row's room sets how wide a child is drawn. Not for the current
+ * part cut short, unless it grows: this library's own rule shrinks it.
  */
-function flexes({ el, view, hidden }: RowChild<TabNavMeta>): boolean {
-  if (hidden) return false;
-  const { flexGrow, flexShrink } = getComputedStyle(el);
-  return px(flexGrow) > 0 || (view !== "cut" && px(flexShrink) > 0);
-}
+const shares = ({ el, view, hidden }: RowChild<TabNavMeta>): boolean =>
+  !hidden &&
+  (view === "cut" ? px(getComputedStyle(el).flexGrow) > 0 : flexes(el));
 
 /** The row at a width of its own, whatever box it stands in and however that lays it out. */
 const rowAs = (width: string) => ({
@@ -105,7 +103,6 @@ const rowAs = (width: string) => ({
   width,
   "min-width": "0",
   "max-width": "none",
-  "transition-property": "none",
 });
 
 /**
@@ -208,7 +205,7 @@ export class TabNavStore extends OverflowStore<TabNavMeta, TabNavResult> {
         };
       });
     const row = this.row;
-    if (!row || !children.some(flexes)) {
+    if (!row || !children.some(shares)) {
       const drawn = read();
       return { whole: drawn, least: drawn };
     }

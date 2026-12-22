@@ -80,32 +80,53 @@ export function inColumn(el: HTMLElement): boolean {
   );
 }
 
+/** Writes `value` over everything else `name` is set to on `style`; the returned function puts back what was there. */
+function overwrite(style: CSSStyleDeclaration, name: string, value: string) {
+  const was = style.getPropertyValue(name);
+  const priority = style.getPropertyPriority(name);
+  style.setProperty(name, value, "important");
+  return () => {
+    if (was === "") style.removeProperty(name);
+    else style.setProperty(name, was, priority);
+  };
+}
+
 /**
  * What `read` returns with `styles` written on their elements over everything
  * else, laid out within the call and put back before it returns: nothing is
  * painted so, and no observer hears of a size that is as it was again.
+ * Nothing on them transitions meanwhile: a button's `transition-all` would
+ * have it measured where it still stood, and then ease back into place.
  */
 export function measuredAs<T>(
   styles: readonly (readonly [HTMLElement, Readonly<Record<string, string>>])[],
   read: () => T,
 ): T {
-  const undo: (() => void)[] = [];
+  const moving = styles.map(([{ style }]) =>
+    overwrite(style, "transition-property", "none"),
+  );
+  const undo = styles.flatMap(([{ style }, declared]) =>
+    Object.entries(declared).map(([name, value]) =>
+      overwrite(style, name, value),
+    ),
+  );
   try {
-    for (const [{ style }, declared] of styles)
-      for (const [name, value] of Object.entries(declared)) {
-        const was = style.getPropertyValue(name);
-        const priority = style.getPropertyPriority(name);
-        undo.push(() =>
-          was === ""
-            ? style.removeProperty(name)
-            : style.setProperty(name, was, priority),
-        );
-        style.setProperty(name, value, "important");
-      }
     return read();
   } finally {
-    for (const put of undo.reverse()) put();
+    for (const put of undo) put();
+    // Taken in before anything may transition again, or the way back would.
+    for (const [el] of styles) getComputedStyle(el).getPropertyValue("width");
+    for (const put of moving) put();
   }
+}
+
+/**
+ * Whether the row's room sets how wide `el` is drawn: it grows into what is
+ * spare (`flex-1`), or shrinks as the row runs short.
+ */
+export function flexes(el: Element): boolean {
+  const { flexGrow, flexShrink } = getComputedStyle(el);
+  return Number.parseFloat(flexGrow) > 0 || Number.parseFloat(flexShrink) > 0;
 }
 
 const contexts = new WeakMap<Document, CanvasRenderingContext2D | null>();

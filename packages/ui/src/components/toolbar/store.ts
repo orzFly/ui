@@ -5,8 +5,15 @@ import {
   OverflowStore,
   type PartRecord,
   type PlanInput,
+  type RowChild,
 } from "../overflow/store.ts";
-import { dev, outerHeight, outerWidth } from "../overflow/util.ts";
+import {
+  dev,
+  flexes,
+  measuredAs,
+  outerHeight,
+  outerWidth,
+} from "../overflow/util.ts";
 import type { ToolbarSize } from "./look.ts";
 import {
   type SolverResult,
@@ -92,6 +99,8 @@ export interface UnitMeta {
   permanent?: boolean;
   /** A `flex` part: its measured width is the least it takes, and it grows into what the row leaves. */
   flex?: boolean;
+  /** It takes the room left by its own look and reports the least it takes, as a search does. */
+  grows?: boolean;
   renderOverflow?: () => React.ReactNode;
   /** A `ToolbarOverflow`'s menu class. */
   contentClassName?: string;
@@ -107,6 +116,29 @@ export interface LabelEntry {
   /** `swap`: its button turns from a text size to an icon size; `stay`: its button keeps its size. */
   mode: "swap" | "stay";
   button: React.RefObject<HTMLElement | null>;
+}
+
+/** Lays a part a caller's class lets grow or shrink out at the width of what it holds. */
+const OWN_SIZE = {
+  "flex-grow": "0",
+  "flex-shrink": "0",
+  "flex-basis": "auto",
+};
+
+/** `measured`, in no view narrower than the basis its class starts the part from (`basis-40`). */
+function fromBasis(el: HTMLElement, measured: UnitMeasure): UnitMeasure {
+  const { flexBasis } = getComputedStyle(el);
+  const basis = flexBasis.endsWith("px") ? Number.parseFloat(flexBasis) : 0;
+  if (!(basis > 0)) return measured;
+  const least = basis + outerWidth(el) - el.getBoundingClientRect().width;
+  const raise = (width: number | undefined) =>
+    width === undefined ? undefined : Math.max(width, least);
+  return {
+    ...measured,
+    width: Math.max(measured.width, least),
+    labelWidth: raise(measured.labelWidth),
+    dropdownWidth: raise(measured.dropdownWidth),
+  };
 }
 
 const EMPTY: SolverResult = {
@@ -394,6 +426,7 @@ export class ToolbarStore extends OverflowStore<
     const countWidth = ruler(this.countRuler, triggerWidth);
     const wideCountWidth = ruler(this.wideCountRuler, triggerWidth);
     const units: SolverUnit[] = [];
+    const flexed = this.measureFlexed(children);
     let tallest = 0;
     for (const child of children) {
       const { el, record } = child;
@@ -434,7 +467,8 @@ export class ToolbarStore extends OverflowStore<
             Math.ceil(outerWidth(el.firstElementChild ?? el)) - count;
         }
       } else if (record.kind !== "spacer") {
-        const measured = record.measure(child.view, el);
+        const measured =
+          flexed.get(record.id) ?? record.measure(child.view, el);
         tallest = Math.max(tallest, measured.height ?? 0);
         unit.width = Math.ceil(measured.width);
         if (measured.labelWidth !== undefined)
@@ -462,6 +496,39 @@ export class ToolbarStore extends OverflowStore<
       coarsePointer: coarse && !this.labelsUnderFinger,
       units,
     });
+  }
+
+  /**
+   * The widths of the parts a caller's class lets grow or shrink (`flex-1` on a button), each
+   * laid out at its own. Drawn, such a part is as wide as the room the others leave it: counted
+   * so, the parts left on a bar that ran short fill it, and what went into the ⋯ never comes back
+   * (UI-547). A part that takes the room left by design reports its own least width, and is left
+   * as it is.
+   */
+  private measureFlexed(
+    children: readonly RowChild<UnitMeta, UnitMeasure>[],
+  ): Map<string, UnitMeasure> {
+    const flexed = children.flatMap(({ record, el, view, hidden }) =>
+      record &&
+      !hidden &&
+      (record.kind === "unit" || record.kind === "separator") &&
+      !record.meta.flex &&
+      !record.meta.grows &&
+      flexes(el)
+        ? [{ record, el, view }]
+        : [],
+    );
+    if (flexed.length === 0) return new Map();
+    const own = measuredAs(
+      flexed.map(({ el }) => [el, OWN_SIZE]),
+      () => flexed.map(({ record, el, view }) => record.measure(view, el)),
+    );
+    return new Map(
+      flexed.map(({ record, el }, i) => [
+        record.id,
+        fromBasis(el, own[i] as UnitMeasure),
+      ]),
+    );
   }
 
   /**

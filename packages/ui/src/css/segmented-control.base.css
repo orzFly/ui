@@ -5,10 +5,13 @@
    at least the touch spacing wide: the keys join, so room beside one would part them, and one
    holding only an icon would share a tap. The chosen key, or the menu's while its menu is open,
    stands over its neighbours, and a focused key over every other, so its edge and ring are drawn
-   whole. A key's words stay on one line: a toolbar measures the run at the width it is drawn, and
-   would read a wrapped run as fitting rather than fold it into a dropdown. That is how a finger
+   whole. A key's words stay on one line: wrapped, a run is narrower than its words, and a
+   toolbar would read it as fitting rather than fold it into a dropdown. That is how a finger
    and a toolbar reach the run rather than how it looks, and an app's own skin needs it as much.
    Plain declarations, not @apply, every token read with its theme.css value as a fallback.
+
+   On a toolbar's row the run keeps its width, as every command there does, until the toolbar
+   folds it: squeezed to its keys' least on touch, its words would run over each other.
 
    Collapsed on a toolbar to a dropdown (`data-collapsed`), the run is the dropdown's button
    alone, and the containing block of its keys, held out of sight at the run's height behind it by
@@ -68,6 +71,10 @@
 
   .orz-segmented-control[data-collapsed] {
     position: relative;
+  }
+
+  .orz-toolbar-row > .orz-segmented-control {
+    flex-shrink: 0;
   }
 
   /* The hit area is the touch spacing P around the key, a transparent ::after, so the drawn size

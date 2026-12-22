@@ -152,6 +152,7 @@ export function ToolbarSearch({
       overflowable: false,
       pinned,
       active: !empty,
+      grows: true,
     },
     measure: (_view, el) => ({
       width: minWidth + roomNow(),
