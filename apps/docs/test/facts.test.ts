@@ -606,8 +606,8 @@ describe("package READMEs", () => {
     const [flow = ""] = captured(patch, /flow: "max-h-\[(\d+vh)\]/);
     const [patchPane = ""] = captured(patch, /pane: "max-h-\[calc\((\d+vh)-/);
     const [pane = ""] = captured(
-      read("packages/ui-content/src/attachment/viewer.tsx"),
-      /\[--attachment-pane-height:(\d+vh)\]/,
+      read("packages/ui-content/src/css/attachment-viewer.base.css"),
+      /--attachment-pane-height: (\d+vh);/,
     );
     expect(patchPane).toBe(pane);
     const code = read("packages/ui-code/README.md");

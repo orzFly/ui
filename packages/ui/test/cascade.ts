@@ -111,6 +111,21 @@ function expanded(selector: string): string[] | null {
   return null;
 }
 
+const EMPTY = /(?<!\\):empty\b/;
+
+/** `matches` for a selector with `:empty`, which happy-dom gives an element that holds only text. */
+function matchesEmpty(el: Element, selector: string): boolean {
+  const empty = [...el.ownerDocument.querySelectorAll("*")].filter(
+    (each) => each.childNodes.length === 0,
+  );
+  for (const each of empty) each.setAttribute("data-empty", "");
+  try {
+    return matches(el, selector.replace(/(?<!\\):empty\b/g, "[data-empty]"));
+  } finally {
+    for (const each of empty) each.removeAttribute("data-empty");
+  }
+}
+
 /**
  * `el.matches(selector)`, reading each `:is(A *)` or `:not(A *)` in it (a `group-` variant's,
  * `touch:`'s `[data-pointer]`) against the ancestors here: happy-dom matches a descendant
@@ -118,6 +133,7 @@ function expanded(selector: string): string[] | null {
  * of several compound selectors, is matched one selector at a time (`expanded`).
  */
 export function matches(el: Element, selector: string): boolean {
+  if (EMPTY.test(selector)) return matchesEmpty(el, selector);
   const list = topLevel(selector);
   if (list.length > 1) return list.some((one) => matches(el, one));
   const each = expanded(selector);

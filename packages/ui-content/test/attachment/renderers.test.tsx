@@ -34,6 +34,7 @@ import {
   useContentTitleBarSlot,
   useSourceText,
 } from "../../src/index.ts";
+import { partClass } from "../../src/names.ts";
 import { file, stubText } from "./fixtures.tsx";
 
 const INNER = file("inner.txt", { size: 5 });
@@ -488,7 +489,7 @@ describe("imageContent", () => {
     const img = container.querySelector("img") as HTMLImageElement;
     expect(img.getAttribute("src")).toBe("https://app.example/files/shot.png");
     expect(img.getAttribute("alt")).toBe("shot.png");
-    expect(img.classList).toContain("cursor-zoom-in");
+    expect(partCascaded(img, "cursor")).toBe("zoom-in");
     fireEvent.click(img);
     expect(screen.getByRole("dialog").querySelector("img")).toBeTruthy();
   });
@@ -520,12 +521,23 @@ describe("imageContent", () => {
     );
   });
 
+  it("is a block the picture's width, which a document gives no underline", () => {
+    draw(file("shot.png"));
+    const link = screen.getByRole("link", { name: "shot.png" });
+    expect(partCascaded(link, "display")).toBe("block");
+    expect(partCascaded(link, "width")).toBe("fit-content");
+    expect(partCascaded(link, "text-decoration-line")).toBe("none");
+    expect(partCascaded(link, "outline-width", { focusVisible: true })).toBe(
+      drawn("attachment-viewer-image-link", "focus-ring", "outline-width"),
+    );
+  });
+
   it("is a plain image outside a provider", () => {
     const { container } = draw(file("shot.png"), "document", {
       provider: false,
     });
     const img = container.querySelector("img") as HTMLImageElement;
-    expect(img.classList).not.toContain("cursor-zoom-in");
+    expect(img.className).toBe("");
     fireEvent.click(img);
     expect(screen.queryByRole("dialog")).toBeNull();
   });
@@ -646,6 +658,11 @@ describe("the frame renderers", () => {
     ]);
   });
 
+  const edge = (frame: Element | null) =>
+    ["border-top-width", "border-radius"].map((property) =>
+      partCascaded(frame as Element, property),
+    );
+
   it.each([
     ["HTML", "demo.html"],
     ["PDF", "paper.pdf"],
@@ -670,9 +687,10 @@ describe("the frame renderers", () => {
       );
       const frame = container.querySelector("iframe");
       expect(frame?.hasAttribute("data-content-flush")).toBe(true);
-      expect(frame?.classList).toContain("block");
-      expect(frame?.classList).not.toContain("border");
-      expect(frame?.classList).not.toContain("rounded-item");
+      expect(edge(frame)).toEqual([undefined, undefined]);
+      expect(partCascaded(frame as Element, "height")).toBe(
+        "var(--attachment-pane-height, auto)",
+      );
     },
   );
 
@@ -683,8 +701,10 @@ describe("the frame renderers", () => {
     const { container } = draw(file(name), "viewer");
     const frame = container.querySelector("iframe");
     expect(frame?.hasAttribute("data-content-flush")).toBe(false);
-    expect(frame?.classList).toContain("border");
-    expect(frame?.classList).toContain("rounded-item");
+    expect(edge(frame)).toEqual([
+      drawn("attachment-viewer-pdf", "border", "border-top-width"),
+      drawn("attachment-viewer-pdf", "rounded-item", "border-radius"),
+    ]);
   });
 
   it("refuses PDF in document placement", () => {
@@ -759,9 +779,16 @@ describe("an HTML page in a document", () => {
     expect(frame?.hasAttribute("allow")).toBe(false);
     expect(frame?.hasAttribute("allowfullscreen")).toBe(false);
     expect(frame?.hasAttribute("data-content-flush")).toBe(true);
-    expect(frame?.className.split(/\s+/)).toEqual(
-      expect.arrayContaining(["h-[min(416px,50vh)]", "w-full"]),
-    );
+    // The card's cut, so the card draws no bar under it.
+    const height = partCascaded(frame as Element, "height");
+    expect(height).toBe("min(416px, 50vh)");
+    const cut = document.createElement("div");
+    cut.className = partClass("content-collapse-box");
+    cut.setAttribute("data-cut", "");
+    document.body.append(cut);
+    expect(partCascaded(cut, "max-height")).toBe(height);
+    cut.remove();
+    expect(partCascaded(frame as Element, "width")).toBe("100%");
     expect(screen.queryByTestId("code")).toBeNull();
   });
 

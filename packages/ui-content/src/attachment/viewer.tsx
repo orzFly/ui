@@ -1,3 +1,5 @@
+import "#base/attachment-viewer.css";
+import "#look/attachment-viewer.css";
 import { Button } from "@orz/ui/components/button";
 import {
   Dialog,
@@ -21,7 +23,6 @@ import {
 import { usePointerHold } from "@orz/ui/hooks/use-pointer-hold";
 import { writeClipboard } from "@orz/ui/lib/clipboard";
 import { isElement } from "@orz/ui/lib/other-window";
-import { cn } from "@orz/ui/lib/utils";
 import {
   CheckIcon,
   ChevronLeftIcon,
@@ -57,6 +58,7 @@ import {
   TEXT_PREVIEW_MAX_BYTES,
 } from "../file-kind.ts";
 import { downloadUrlOf } from "../file-url.ts";
+import { partClass } from "../names.ts";
 import { Content, useContentDisplay } from "../registry.tsx";
 import {
   ContentStatusBar,
@@ -461,15 +463,15 @@ function DownloadOnlyPane({ file }: { file: FileSource }) {
   return (
     <div
       data-slot="attachment-viewer-no-preview"
-      className="flex flex-col items-center gap-2 py-16 text-ui text-muted-foreground"
+      className={partClass("attachment-viewer-no-preview")}
     >
       <FileIcon
         data-slot="attachment-viewer-no-preview-icon"
-        className="size-8"
+        className={partClass("attachment-viewer-no-preview-icon")}
       />
       <span
         data-slot="attachment-viewer-no-preview-name"
-        className="font-medium text-foreground"
+        className={partClass("attachment-viewer-no-preview-name")}
       >
         {file.name}
       </span>
@@ -485,14 +487,13 @@ type Lent = { slot: ContentTitleBarSlot; status: ContentTitleBarSlot };
 function InlineBody({
   source,
   index,
-  maximized,
   slot,
   status,
-}: { source: InlineSource; index: number; maximized: boolean } & Lent) {
+}: { source: InlineSource; index: number } & Lent) {
   // For this opening only: the body is keyed by its place.
   const opening = useOpening(openingKey(source, index));
   return (
-    <ViewerPane maximized={maximized}>
+    <ViewerPane>
       <ContentTitleBar source={source} slot={slot} view={opening?.view}>
         <ContentStatusBar source={source} slot={status}>
           <Content source={source} placement="viewer" />
@@ -502,12 +503,7 @@ function InlineBody({
   );
 }
 
-function ViewerBody({
-  file,
-  maximized,
-  slot,
-  status,
-}: { file: FileSource; maximized: boolean } & Lent) {
+function ViewerBody({ file, slot, status }: { file: FileSource } & Lent) {
   const canPreview = useCanPreview(file);
   const viewer = useContext(AttachmentViewerContext);
   // For this opening only: the body is keyed by file.
@@ -527,7 +523,7 @@ function ViewerBody({
     </ContentTitleBar>
   );
   return (
-    <ViewerPane maximized={maximized}>
+    <ViewerPane>
       {!canPreview ? (
         <DownloadOnlyPane file={file} />
       ) : (
@@ -550,51 +546,21 @@ function ViewerBody({
 }
 
 /**
- * A pane around a view that fills it edge to edge (`data-content-flush` on its root): out to the
- * dialog's sides and up against the title bar, over a rule to the footer. It never scrolls, the
- * view does, so the height it hands down leaves out its rule. `--content-inset` tells a strip of
- * the view's own how far in the title bar's words start.
+ * The viewer's scrolling body, between its title row and its footer. A renderer in "viewer"
+ * placement does not know the pane it is drawn in: the pane hands down the height it may fill
+ * (`--attachment-pane-height`), which is the look's base to say, as it follows from whether the
+ * dialog is maximized and whether the view fills the pane edge to edge (`data-content-flush` on
+ * its root).
  */
-const FLUSH =
-  "has-[>[data-content-flush]]:-mx-4 has-[>[data-content-flush]]:-mt-4 has-[>[data-content-flush]]:overflow-hidden has-[>[data-content-flush]]:border-b has-[>[data-content-flush]]:[--content-inset:--spacing(4)]";
-
-/** The viewer's scrolling body, between its title row and its footer. */
-function ViewerPane({
-  maximized,
-  children,
-}: {
-  maximized: boolean;
-  children: ReactNode;
-}) {
+function ViewerPane({ children }: { children: ReactNode }) {
   return (
-    <DialogBody
-      // Inset as the title row and footer are: a renderer draws to its own
-      // edges, and the scrollbar sits by it rather than on the frame. It
-      // gives up the body's room above and below as well, which would come
-      // out of the height it hands down. A renderer in "viewer" placement no
-      // longer knows the pane it is drawn in, so the pane hands down the
-      // height it may fill; maximized, that is its content box, which a rule
-      // is already outside of.
-      // A flush pane never scrolls, so there it is a container's height: a
-      // percentage resolves to no cap through a view's wrappers of auto
-      // height, and a code file would run past the pane's foot.
-      className={cn(
-        "m-0 overflow-auto p-0",
-        FLUSH,
-        maximized
-          ? "flex-1 [--attachment-pane-height:100%] has-[>[data-content-flush]]:[container-type:size] has-[>[data-content-flush]]:[--attachment-pane-height:100cqh]"
-          : "max-h-[75vh] [--attachment-pane-height:75vh] has-[>[data-content-flush]]:[--attachment-pane-height:calc(75vh-1px)]",
-      )}
-    >
+    <DialogBody className={partClass("attachment-viewer-pane")}>
       {children}
     </DialogBody>
   );
 }
 
-// A comparison's footer actions are text with an icon, smaller than a touch
-// target.
-const FOOTER_ACTION =
-  "relative inline-flex items-center gap-1 font-medium hover:underline touch:hit-area";
+const FOOTER_ACTION = partClass("attachment-viewer-action");
 
 const COPIED_MS = 1500;
 
@@ -633,16 +599,12 @@ function CopyAction({
         }}
       >
         {which !== undefined && <CompareTick which={which} />}
-        {copied ? (
-          <CheckIcon data-icon="copied" className="size-3.5" />
-        ) : (
-          <CopyIcon className="size-3.5" />
-        )}
+        {copied ? <CheckIcon data-icon="copied" /> : <CopyIcon />}
         {children}
       </button>
       <span
         data-slot="attachment-viewer-spoken"
-        className="sr-only"
+        className={partClass("attachment-viewer-spoken")}
         aria-live="polite"
       >
         {copied ? "Copied" : ""}
@@ -684,22 +646,22 @@ function FooterRow({
   return (
     <div
       data-slot="attachment-viewer-footer"
-      className="flex items-center justify-between gap-3 text-ui-sm text-muted-foreground"
+      className={partClass("attachment-viewer-footer")}
     >
       <span
         data-slot="attachment-viewer-report"
-        className="flex min-w-0 items-center"
+        className={partClass("attachment-viewer-report")}
       >
-        <span data-slot="attachment-viewer-meta" className="truncate">
+        <span
+          data-slot="attachment-viewer-meta"
+          className={partClass("attachment-viewer-meta")}
+        >
           {meta}
         </span>
         {status !== undefined && (
           <span
             data-slot="viewer-status"
-            className={cn(
-              "shrink-0 whitespace-pre tabular-nums empty:hidden",
-              meta !== "" && "before:content-['_·_']",
-            )}
+            className={partClass("viewer-status")}
           >
             <ContentTitleBarOutlet slot={status} />
           </span>
@@ -708,7 +670,7 @@ function FooterRow({
       {children !== undefined && (
         <span
           data-slot="attachment-viewer-actions"
-          className="flex shrink-0 items-center gap-3"
+          className={partClass("attachment-viewer-actions")}
         >
           {children}
         </span>
@@ -798,7 +760,7 @@ function CompareFooter({ pair }: { pair: ComparePair }) {
           className={FOOTER_ACTION}
         >
           <CompareTick which={which} />
-          <DownloadIcon className="size-3.5" />
+          <DownloadIcon />
           {side.label}
         </a>,
       ];
@@ -1152,16 +1114,9 @@ export function AttachmentViewer({
           if (e.key === "ArrowLeft") step(-1);
           if (e.key === "ArrowRight") step(1);
         }}
-        className={cn(
-          "flex flex-col",
-          // Maximized: fill the viewport (clearing the centering translate)
-          // but stay a modal — Esc still closes it. sm:max-w-none restates
-          // the width at the breakpoint where the dialog's look caps it, as
-          // scripts/state-shadow.ts asks of a caller's class.
-          maximized
-            ? "top-0 left-0 h-full max-h-none w-full max-w-none translate-x-0 translate-y-0 rounded-none sm:max-w-none"
-            : "sm:max-w-5xl",
-        )}
+        // Filling the window, it stays a modal: Esc still closes it.
+        data-maximized={maximized ? "" : undefined}
+        className={partClass("attachment-viewer")}
       >
         {open && (
           <CompareSet openCompare={openCompare}>
@@ -1172,7 +1127,8 @@ export function AttachmentViewer({
                 <span
                   data-slot="attachment-viewer-title"
                   title={title}
-                  className={cn(mono && "font-mono")}
+                  data-mono={mono ? "" : undefined}
+                  className={partClass("attachment-viewer-title")}
                 >
                   {title}
                 </span>
@@ -1201,10 +1157,12 @@ export function AttachmentViewer({
               {count > 1 && (
                 <ToolbarItem
                   priority={2}
-                  className="gap-1"
+                  className={partClass("attachment-viewer-pages")}
                   overflow={
                     <>
-                      <DropdownMenuLabel className="tabular-nums">
+                      <DropdownMenuLabel
+                        className={partClass("attachment-viewer-pages-label")}
+                      >
                         {position}
                       </DropdownMenuLabel>
                       <DropdownMenuItem onSelect={() => step(-1)}>
@@ -1226,7 +1184,7 @@ export function AttachmentViewer({
                   </PageButton>
                   <span
                     data-slot="attachment-viewer-position"
-                    className="text-ui-sm whitespace-nowrap text-muted-foreground tabular-nums"
+                    className={partClass("attachment-viewer-position")}
                   >
                     {position}
                   </span>
@@ -1252,12 +1210,7 @@ export function AttachmentViewer({
                     key={`${state?.index}:${file.key ?? file.url ?? file.name}`}
                     itemKey={previewKey(file)}
                   >
-                    <ViewerBody
-                      file={file}
-                      maximized={maximized}
-                      slot={slot}
-                      status={status}
-                    />
+                    <ViewerBody file={file} slot={slot} status={status} />
                   </OpenedInScope>
                 </ViewerImageContext.Provider>
                 <ViewerFooter file={file} status={status} />
@@ -1273,7 +1226,6 @@ export function AttachmentViewer({
                     <InlineBody
                       source={inline}
                       index={state?.index ?? 0}
-                      maximized={maximized}
                       slot={slot}
                       status={status}
                     />
@@ -1288,7 +1240,7 @@ export function AttachmentViewer({
             )}
             {pair !== undefined && (
               <>
-                <ViewerPane maximized={maximized}>
+                <ViewerPane>
                   <CompareCanvas
                     key={`${state?.index}:${pair.before.file?.url ?? pair.before.label} ${pair.after.file?.url ?? pair.after.label}`}
                     pair={pair}

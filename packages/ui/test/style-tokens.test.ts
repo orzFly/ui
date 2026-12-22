@@ -161,8 +161,14 @@ const ALLOWED: readonly { file: string; utility: string; reason: string }[] = [
       "the icon over a preview held back in the viewer is a picture, not a control",
   },
   {
-    file: "ui-content/src/attachment/viewer.tsx",
-    utility: "size-8",
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "width: 2rem",
+    reason:
+      "the icon over a file with no preview in the viewer is a picture, not a control",
+  },
+  {
+    file: "ui-content/src/css/attachment-viewer.base.css",
+    utility: "height: 2rem",
     reason:
       "the icon over a file with no preview in the viewer is a picture, not a control",
   },
