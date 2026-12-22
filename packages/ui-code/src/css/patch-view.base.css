@@ -104,6 +104,7 @@
     border-radius: 0;
     background-color: transparent;
     font: inherit;
+    overflow: visible;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
   }

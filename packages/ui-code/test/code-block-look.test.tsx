@@ -86,7 +86,7 @@ describe("what stands in for the code until pierre draws it", () => {
       );
     expect(text(false)).toEqual({
       "white-space": "pre-wrap",
-      overflow: undefined,
+      overflow: "visible",
       "padding-left": "0",
       "padding-bottom": ".5rem",
     });

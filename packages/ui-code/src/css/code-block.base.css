@@ -17,7 +17,7 @@
    A snippet wraps, 1ch either side of a line; a numbered file scrolls sideways beside its numbers,
    2ch before them, 1ch and pierre's 2px rule after. The room under its last line is where a scroll
    bar goes, as pierre's is. The `pre` and `code` take back whatever a page gives those tags: a
-   markdown document pads them, in smaller type.
+   markdown document pads them, in smaller type, and has a `pre` scroll.
 
    pierre picks its light or dark colours by `color-scheme`, which its own sheet leaves to the
    system: the page's theme says it here, from outside its shadow root, where it wins over the
@@ -81,6 +81,7 @@
     border-radius: 0;
     background-color: transparent;
     font: inherit;
+    overflow: visible;
   }
   .orz-code-block-plain-numbers {
     box-sizing: content-box;
