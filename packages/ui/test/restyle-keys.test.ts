@@ -1,5 +1,5 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
   type CompiledRule,
@@ -77,6 +77,7 @@ const toggled = (rule: CompiledRule) =>
   unkeyedStates(rule.selector).filter((state) => !(state in SET_ONCE));
 
 let rules: CompiledRule[];
+const read: string[] = [];
 beforeAll(async () => {
   const classes = new Set<string>();
   for (const pkg of readdirSync(PACKAGES)) {
@@ -86,9 +87,11 @@ beforeAll(async () => {
     } catch {
       continue;
     }
-    for (const file of sources(src))
+    for (const file of sources(src)) {
+      read.push(relative(PACKAGES, file));
       for (const each of sourceClasses(readFileSync(file, "utf8")))
         if (/[:[]/.test(each)) classes.add(each);
+    }
   }
   rules = utilityRules(await compiledCss([...classes]));
 });
@@ -98,8 +101,8 @@ describe("restyle on a state's toggle (UI-508)", () => {
     // Only that the sources were read: each module that joins the contract takes its classes out
     // of them, 497 rules once ui-content's shared pieces and ui-codemirror had (UI-535).
     expect(rules.length).toBeGreaterThan(30);
-    // A package outside @orz/ui, read too.
-    expect(rules.some((rule) => rule.selector.includes("json-row"))).toBe(true);
+    // A package outside @orz/ui, read too, whether or not it has a class left.
+    expect(read).toContain("ui-json/src/json-row.tsx");
   });
 
   it("reads no state a page toggles through a subject Chromium cannot key", () => {

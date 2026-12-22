@@ -1,5 +1,6 @@
+import "#base/json-view.css";
+import "#look/json-view.css";
 import { Button } from "@orz/ui/components/button";
-import { cn } from "@orz/ui/lib/utils";
 import {
   ContentLoading,
   type ContentRendererProps,
@@ -13,6 +14,7 @@ import {
   useSourceText,
 } from "@orz/ui-content";
 import { ContentSourceToggle } from "@orz/ui-content/attachment";
+import { clsx } from "clsx";
 import {
   type ComponentType,
   type ReactNode,
@@ -24,6 +26,7 @@ import {
 } from "react";
 import { importOnce } from "./import-once.ts";
 import type { TreeDocumentProps } from "./loaded-document.tsx";
+import { cls, partClass } from "./names.ts";
 import type { ParseJsonResult } from "./parse.ts";
 import { WarningStrip } from "./warning-strip.tsx";
 
@@ -201,11 +204,10 @@ function TreeView({
   );
   let reason: ReactNode = null;
   if (tooLarge) {
-    reason = <WarningStrip className="border-b-0">{TOO_LARGE}</WarningStrip>;
+    reason = <WarningStrip>{TOO_LARGE}</WarningStrip>;
   } else if (text.status === "ready" && loaded.status === "error") {
     reason = (
       <WarningStrip
-        className="border-b-0"
         action={
           <Button
             size="xs"
@@ -224,7 +226,7 @@ function TreeView({
     const { message, line, column } = parsed.error;
     // Reading again would fail the same way, so there is no retry.
     reason = (
-      <WarningStrip className="border-b-0">
+      <WarningStrip>
         Not valid {format}: {message} at line {line}, column {column}
       </WarningStrip>
     );
@@ -256,13 +258,14 @@ function TreeView({
       <div
         data-slot="json-view-as-text"
         data-content-flush={flush}
-        className={cn(shared && SHARED_PANE, className)}
+        data-fill={shared || undefined}
+        className={clsx(partClass("json-view-as-text"), className)}
       >
         {reason}
         <Next
           source={source}
           placement={placement}
-          className={shared ? REST_OF_PANE : undefined}
+          className={shared ? cls("orz-json-view-rest") : undefined}
         />
       </div>
     );
@@ -285,12 +288,3 @@ function TreeView({
 }
 
 const TOO_LARGE = "Too large to show as a tree.";
-
-/** The pane's height, shared by a reason the text is no tree and the code below it. */
-const SHARED_PANE = "flex h-(--attachment-pane-height) flex-col";
-/**
- * The code's part of it: what the reason leaves, handed down as the pane's height. A container's
- * height, since the code's cap is a percentage of nothing through the wrappers between.
- */
-const REST_OF_PANE =
-  "min-h-0 flex-1 [container-type:size] [--attachment-pane-height:100cqh]";

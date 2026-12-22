@@ -1,15 +1,16 @@
+import "#base/json-view.css";
+import "#look/json-view.css";
 import { ToolbarButton } from "@orz/ui/components/toolbar";
-import { cn } from "@orz/ui/lib/utils";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { cls, partClass } from "./names.ts";
 
-/** A line across the view that says what it could not show: the warning colour on its own tint. */
+/** A line across the view that says what it could not show. */
 export function WarningStrip({
   children,
   action,
   dismiss,
   onDismiss,
-  className,
 }: {
   children: ReactNode;
   /** A button that acts on what it says, such as Retry, before the dismiss button. */
@@ -17,19 +18,18 @@ export function WarningStrip({
   /** The dismiss button's name; without `onDismiss` there is none. */
   dismiss?: string;
   onDismiss?: () => void;
-  className?: string;
 }) {
   return (
     <div
       role="status"
       data-slot="json-warning"
-      className={cn(
-        "flex flex-none items-start gap-2 border-b border-warning/40 bg-warning/8 py-0.5 pr-1 pl-2 text-ui-sm text-warning",
-        !onDismiss && !action && "py-1 pr-2",
-        className,
-      )}
+      data-plain={(!onDismiss && !action) || undefined}
+      className={partClass("json-warning")}
     >
-      <span data-slot="json-view-warning-text" className="flex-1 self-center">
+      <span
+        data-slot="json-view-warning-text"
+        className={partClass("json-view-warning-text")}
+      >
         {children}
       </span>
       {action}
@@ -38,9 +38,7 @@ export function WarningStrip({
           size="icon-xs"
           aria-label={dismiss}
           title={dismiss}
-          // On touch it keeps the rest of the touch spacing above and below
-          // too: the strip sits right under the toolbar's search field.
-          className="text-inherit hover:text-foreground touch:my-hit-field"
+          className={cls("orz-json-view-warning-dismiss")}
           onClick={onDismiss}
         >
           <XIcon />
