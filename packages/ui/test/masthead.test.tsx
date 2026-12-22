@@ -105,8 +105,8 @@ describe("Masthead (UI-522)", () => {
     expect(flat("../src/css/query-box.css")).toContain(
       ".orz-masthead .orz-query-box--panel-float > .orz-query-box-panel { @apply [--background:var(--popover)]; }",
     );
-    // theme.css finds nothing by its slot any more.
-    expect(theme).not.toContain("[data-slot");
+    // theme.css finds nothing on a masthead by its slot any more.
+    expect(theme).not.toMatch(/\[data-slot="(?:masthead|query-box-panel)"\]/);
     expect(theme).not.toMatch(/data-variant="?(?:viewport|masthead)/);
   });
 

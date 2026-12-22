@@ -42,7 +42,7 @@ import { Checkbox } from "../src/components/checkbox.tsx";
 import { tagInk } from "../src/lib/tag-color.ts";
 import { readPart } from "../src/names/index.ts";
 import { buttonCascaded } from "./button-css.ts";
-import { compiledParts, utilityRules } from "./compiled-selectors.ts";
+import { utilityRules } from "./compiled-selectors.ts";
 import {
   closeWindows,
   openWindow,
@@ -51,6 +51,7 @@ import {
 } from "./other-window.tsx";
 import {
   drawn as classDraws,
+  compiledFile,
   partCascaded,
   partLength,
   px,
@@ -3191,7 +3192,7 @@ describe("Board folded columns (UI-486)", () => {
   // as left and right whatever the writing mode, which a cascade read could not tell apart.
   it("takes the open header's left and right room away in a strip, by their names", () => {
     const rules = ["board.css", "board.base.css"].flatMap((file) =>
-      utilityRules(compiledParts().get(file) ?? "", { layers: true }),
+      utilityRules(compiledFile(file), { layers: true }),
     );
     const strip = rules.filter((rule) =>
       /\[data-folded\][^ ]* \.orz-board-column-header$/.test(rule.selector),

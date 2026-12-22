@@ -257,6 +257,16 @@ const COMPILED = JSON.parse(
 const ORZ = COMPILED.flatMap((css, i) => parse(css, -1, i * 10_000));
 
 /**
+ * A look's file (`board.css`) as the build compiles it, for a test that reads a rule as written:
+ * the index below keeps each declaration under the longhands it sets.
+ */
+export function compiledFile(file: string): string {
+  const at = FILES.indexOf(file);
+  if (at < 0) throw new Error(`${file}: no look's file`);
+  return COMPILED[at] as string;
+}
+
+/**
  * Rules by each property they set, so a read goes through only the rules that set it: a scan of
  * every look's rules, for every property a test reads in every state, grew with each look that
  * joined until a test ran into its timeout.

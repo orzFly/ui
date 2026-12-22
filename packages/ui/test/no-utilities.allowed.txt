@@ -95,6 +95,9 @@ outline src/components/split-button.tsx: word: Button's `variant`
 hidden src/components/sticky-title.tsx: word: a `data-state` value
 resize src/components/sticky-title.tsx: word: an event's name
 fixed src/components/tab-nav/store.ts: word: an item's `kind`
+flex-grow src/components/tab-nav/store.ts: word: an inline style's property, set while a row is measured
+flex-shrink src/components/tab-nav/store.ts: word: an inline style's property, set while a row is measured
+static src/components/tab-nav/store.ts: word: an inline `position`, set while the links are measured
 table src/components/table.tsx: word: a part's name
 table-caption src/components/table.tsx: word: a part's name
 table-cell src/components/table.tsx: word: a part's name
@@ -116,6 +119,8 @@ absolute src/components/toolbar/search.tsx: word: a computed `position` compared
 fixed src/components/toolbar/solver.ts: word: an item's `kind`
 hidden src/components/toolbar/solver.ts: word: a unit's `view`
 fixed src/components/toolbar/store.ts: word: an item's `kind`
+flex-grow src/components/toolbar/store.ts: word: an inline style's property, set while a part is measured at its own size
+flex-shrink src/components/toolbar/store.ts: word: an inline style's property, set while a part is measured at its own size
 visible src/components/toolbar/store.ts: word: a computed `overflow-x` compared
 absolute src/components/tree.tsx: word: a computed `position` compared, to pass over screen-reader text
 blur src/components/tree.tsx: word: the rename field's finish reason
