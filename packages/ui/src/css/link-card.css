@@ -23,7 +23,7 @@
 
 @layer orz.default {
   .orz-link-card {
-    @apply transition-colors outline-none focus-visible:focus-ring;
+    @apply no-underline underline-offset-auto transition-colors outline-none focus-visible:focus-ring;
   }
 
   .orz-link-card--variant-card {

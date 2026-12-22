@@ -185,7 +185,7 @@ describe("Breadcrumb's look", () => {
     expect(partCascaded(flush, "margin-left")).toBe(
       drawn("breadcrumb-list", "-ms-1.5", "margin-left"),
     );
-    expect(partCascaded(plain, "margin-left")).toBeUndefined();
+    expect(partCascaded(plain, "margin-left")).toBe("0");
   });
 
   it("draws a separator as wide as a separator button and its › as a button of its size draws an icon, which an icon's own size replaces", async () => {

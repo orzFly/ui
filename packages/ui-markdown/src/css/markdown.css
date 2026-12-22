@@ -11,9 +11,13 @@
    `orz.base`. Only a document's own parts are drawn in `orz.default`: its root, and the
    frontmatter, which being a table has every rule for a table's tags under it.
 
-   What a component leaves to the browser's reset, the rules for its tag would still draw. So the
-   parts of a Table, and a link drawn as a Button or a Badge, are left out of them by name: no box
-   round a Table's cell, no line under a Button's words.
+   What a component leaves to the browser's reset, the rules for its tag would still draw. So a
+   component on one of these tags sets the margin, the list's marker and the underline it relies
+   on in its own look, `@orz/ui`'s and every sibling's alike. What a look has no reason to say is
+   left out here by name: the box round a Table's cell and its stripes, the line under a Button's
+   or a Badge's words, and the arrow after a link that is a row, a card or a control, whose
+   `::after` may be its hit area. A TextLink and a LinkChip are links in the text, and keep the
+   arrow.
 
    Among themselves the tags' rules settle by the tags they name, one in another over one alone,
    and at the same weight by their order here. The blocks' margins are a group of their own that
@@ -29,7 +33,9 @@
 /* The blocks' margins, in the order that settles them. */
 @layer orz.base {
   /* `div.orz-markdown-paragraph` stands in for a <p> that carries a block-level embed: block
-     content HTML forbids inside a real one. A Table keeps this margin, having none of its own. */
+     content HTML forbids inside a real one. A Table keeps this margin, having none of its own: it
+     is what a plugin draws a document's tables with, and the gap to the next block is the
+     document's to give. */
   :where(.orz-markdown)
   :where(
     p,
@@ -155,10 +161,19 @@
   :where(.orz-markdown)
   a:where(
     [target="_blank"]:not(:has(img, [data-slot="image-place"])):not(
-      .orz-button,
+      .orz-avatar,
       .orz-badge,
-      .orz-table-row-link
-    )
+      .orz-board-card-link,
+      .orz-button,
+      .orz-link-card,
+      .orz-list-item,
+      .orz-nav-list-link,
+      .orz-preview-card-link,
+      .orz-query-box-option,
+      .orz-tab-nav-link,
+      .orz-table-row-link,
+      .orz-tree-item
+    ):not(.orz-nav-list-heading *)
   )::after {
     content: "↗";
     /* biome-ignore lint/suspicious/noDuplicateProperties: the line above is the fallback where content takes no alt text */

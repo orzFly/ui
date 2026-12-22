@@ -29,7 +29,7 @@
   }
 
   .orz-empty-state-title {
-    @apply font-medium;
+    @apply m-0 font-medium;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-title {
     @apply text-ui;
@@ -39,7 +39,7 @@
   }
 
   .orz-empty-state-description {
-    @apply text-ui text-muted-foreground;
+    @apply m-0 text-ui text-muted-foreground;
   }
   .orz-empty-state--orientation-horizontal .orz-empty-state-description {
     @apply text-ui-sm;

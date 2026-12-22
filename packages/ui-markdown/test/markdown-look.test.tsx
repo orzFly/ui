@@ -1,7 +1,45 @@
+import { Avatar, AvatarFallback } from "@orz/ui/components/avatar";
 import { Badge } from "@orz/ui/components/badge";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbPage,
+} from "@orz/ui/components/breadcrumb";
 import { Button } from "@orz/ui/components/button";
+import { EmptyState } from "@orz/ui/components/empty-state";
+import { Field } from "@orz/ui/components/field";
+import {
+  GroupDescription,
+  GroupHeading,
+} from "@orz/ui/components/group-heading";
 import { InlineCode } from "@orz/ui/components/inline-code";
+import { Input } from "@orz/ui/components/input";
+import {
+  LinkCard,
+  LinkCardDescription,
+  LinkCardTitle,
+} from "@orz/ui/components/link-card";
 import { LinkChip } from "@orz/ui/components/link-chip";
+import { List, ListItem, ListLabel } from "@orz/ui/components/list";
+import {
+  NavList,
+  NavListGroup,
+  NavListGroupContent,
+  NavListGroupRow,
+  NavListGroupToggle,
+  NavListHeading,
+  NavListItem,
+  NavListLink,
+} from "@orz/ui/components/nav-list";
+import {
+  PreviewCard,
+  PreviewCardDescription,
+  PreviewCardLink,
+  PreviewCardPicture,
+  PreviewCardTitle,
+} from "@orz/ui/components/preview-card";
+import { TabNav, TabNavLink } from "@orz/ui/components/tab-nav";
 import {
   Table,
   TableBody,
@@ -12,12 +50,13 @@ import {
   TableRowLink,
 } from "@orz/ui/components/table";
 import { TextLink } from "@orz/ui/components/text-link";
+import { cls } from "@orz/ui/names";
 import { type ContentRenderer, ContentRenderers } from "@orz/ui-content";
 import { render } from "@testing-library/react";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 import { matches, rulesOf } from "../../ui/test/cascade.ts";
-import { compiledFile, partCascaded } from "../../ui/test/part-css.ts";
+import { compiledFile, partCascaded, partOf } from "../../ui/test/part-css.ts";
 import {
   argumentsOf,
   compareWeights,
@@ -238,11 +277,10 @@ describe("the arrow on an external link", () => {
   });
 });
 
-describe("a component in a document", () => {
-  const line = (el: Element, looks = {}) =>
-    partCascaded(el, "text-decoration-line", looks) ??
-    partCascaded(el, "text-decoration", looks);
+const line = (el: Element, looks = {}) =>
+  partCascaded(el, "text-decoration-line", looks);
 
+describe("a component in a document", () => {
   it("is a link's own look on a Button, a Badge, a TextLink and InlineCode", () => {
     const at = drawnIn(
       {
@@ -335,5 +373,400 @@ describe("a component in a document", () => {
     expect(partCascaded(own(stripe), "background-color")).toBeUndefined();
     expect(partCascaded(own("table"), "display")).toBeUndefined();
     expect(partCascaded(own("table"), "width")).toBe("100%");
+  });
+});
+
+/** What a document's rules set on a tag, and a component's own look has to answer for. */
+const REDRAWN = [
+  "margin-top",
+  "margin-right",
+  "margin-bottom",
+  "margin-left",
+  "padding-top",
+  "padding-right",
+  "padding-bottom",
+  "padding-left",
+  "list-style-type",
+  "text-decoration-line",
+  "font-size",
+  "font-weight",
+  "line-height",
+];
+
+/**
+ * Each `@orz/ui` component whose markup, or the element its `asChild` is written for, is a tag a
+ * document styles. Every link leaves the site, for the arrow. The headings given as `asChild` are
+ * an `h2`, which a document draws the most on. A Board, a Tree and a QueryBox draw their rows from
+ * data and a layout that is not here, so theirs are the parts on the tags they stand on.
+ */
+const ON_A_TAG: Record<string, ReactNode> = {
+  Avatar: (
+    <Avatar asChild aria-label="alice">
+      <a href="https://example.com/alice" target="_blank" rel="noopener">
+        <AvatarFallback>AL</AvatarFallback>
+      </a>
+    </Avatar>
+  ),
+  Badge: (
+    <Badge asChild>
+      <a href="https://example.com/badge" target="_blank" rel="noopener">
+        a
+      </a>
+    </Badge>
+  ),
+  Board: (
+    <div className={cls("orz-board-column")}>
+      <h2 className={cls("orz-board-column-title")}>a</h2>
+      <ul className={cls("orz-board-cards")}>
+        <li className={cls("orz-board-card")}>
+          <a
+            href="https://example.com/card"
+            target="_blank"
+            className={cls("orz-board-card-link")}
+            rel="noopener"
+          >
+            b
+          </a>
+        </li>
+        <li className={cls("orz-board-placeholder")} />
+        <li className={cls("orz-board-column-empty")}>c</li>
+        <li>d</li>
+      </ul>
+    </div>
+  ),
+  Breadcrumb: (
+    <>
+      {[false, true].map((flush) => (
+        <Breadcrumb key={String(flush)} flush={flush} aria-label={`${flush}`}>
+          <BreadcrumbItem>
+            <BreadcrumbLink href="https://example.com/a" target="_blank">
+              a
+            </BreadcrumbLink>
+          </BreadcrumbItem>
+          <BreadcrumbItem>
+            <BreadcrumbPage asChild>
+              <h1>b</h1>
+            </BreadcrumbPage>
+          </BreadcrumbItem>
+        </Breadcrumb>
+      ))}
+    </>
+  ),
+  Button: (
+    <Button asChild>
+      <a href="https://example.com/button" target="_blank" rel="noopener">
+        a
+      </a>
+    </Button>
+  ),
+  EmptyState: (
+    <>
+      <EmptyState title="a">b</EmptyState>
+      <EmptyState orientation="horizontal" title="c">
+        d
+      </EmptyState>
+    </>
+  ),
+  Field: (
+    <Field label="a" description="b" error="c">
+      <Input />
+    </Field>
+  ),
+  GroupHeading: (
+    <>
+      <GroupHeading asChild>
+        <h2>a</h2>
+      </GroupHeading>
+      <GroupDescription>b</GroupDescription>
+    </>
+  ),
+  InlineCode: <InlineCode>a</InlineCode>,
+  LinkCard: (
+    <>
+      {(["card", "tile", "row"] as const).map((variant) => (
+        <LinkCard
+          key={variant}
+          variant={variant}
+          href="https://example.com/card"
+          target="_blank"
+        >
+          <LinkCardTitle>a</LinkCardTitle>
+          <LinkCardDescription>b</LinkCardDescription>
+        </LinkCard>
+      ))}
+    </>
+  ),
+  List: (
+    <>
+      <ListLabel>a</ListLabel>
+      <List variant="collection" asChild>
+        <ul>
+          <ListItem asChild>
+            <li>b</li>
+          </ListItem>
+          <ListItem asChild>
+            <li>c</li>
+          </ListItem>
+        </ul>
+      </List>
+      <List variant="listbox">
+        <ul>
+          <li>
+            <ListItem>e</ListItem>
+          </li>
+          <li>
+            <ListItem>f</ListItem>
+          </li>
+        </ul>
+      </List>
+      <List variant="menu">
+        <ListItem asChild>
+          <a href="https://example.com/row" target="_blank" rel="noopener">
+            d
+          </a>
+        </ListItem>
+      </List>
+    </>
+  ),
+  NavList: (
+    <>
+      <NavListHeading asChild>
+        <h2>
+          <a href="https://example.com/heading" target="_blank" rel="noopener">
+            a
+          </a>
+        </h2>
+      </NavListHeading>
+      {(["rows", "rail"] as const).map((variant) => (
+        <NavList key={variant} variant={variant}>
+          <NavListItem>
+            <NavListLink href="https://example.com/b" target="_blank">
+              b
+            </NavListLink>
+          </NavListItem>
+          <NavListGroup asChild>
+            <NavListItem>
+              <NavListGroupRow>
+                <NavListLink href="https://example.com/c" target="_blank">
+                  c
+                </NavListLink>
+                <NavListGroupToggle />
+              </NavListGroupRow>
+              <NavListGroupContent>
+                <NavList variant={variant}>
+                  <NavListItem>
+                    <NavListLink href="https://example.com/d" target="_blank">
+                      d
+                    </NavListLink>
+                  </NavListItem>
+                </NavList>
+              </NavListGroupContent>
+            </NavListItem>
+          </NavListGroup>
+        </NavList>
+      ))}
+    </>
+  ),
+  PreviewCard: (
+    <PreviewCard>
+      <PreviewCardPicture>
+        <img src="a.png" alt="" />
+      </PreviewCardPicture>
+      <PreviewCardTitle asChild>
+        <h2>
+          <PreviewCardLink href="https://example.com/b" target="_blank">
+            b
+          </PreviewCardLink>
+        </h2>
+      </PreviewCardTitle>
+      <PreviewCardDescription>c</PreviewCardDescription>
+    </PreviewCard>
+  ),
+  QueryBox: (
+    <div className={cls("orz-query-box-panel")}>
+      <a
+        href="https://example.com/option"
+        target="_blank"
+        className={cls("orz-query-box-option")}
+        rel="noopener"
+      >
+        a
+      </a>
+    </div>
+  ),
+  Reorder: (
+    <div className={cls("orz-reorder-group")}>
+      <ul>
+        <li className={cls("orz-reorder-item")}>a</li>
+        <li className={cls("orz-reorder-item")}>b</li>
+      </ul>
+    </div>
+  ),
+  Table: (
+    <Table variant="prose">
+      <TableHeader>
+        <TableRow>
+          <TableHead>a</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        <TableRow>
+          <TableCell>b</TableCell>
+        </TableRow>
+        <TableRow>
+          <TableCell>
+            <TableRowLink href="https://example.com/c" target="_blank">
+              c
+            </TableRowLink>
+          </TableCell>
+        </TableRow>
+      </TableBody>
+    </Table>
+  ),
+  TabNav: (
+    <TabNav aria-label="a">
+      <TabNavLink href="https://example.com/b" target="_blank" current>
+        b
+      </TabNavLink>
+      <TabNavLink href="https://example.com/c" target="_blank">
+        c
+      </TabNavLink>
+    </TabNav>
+  ),
+  TextLink: <TextLink href="/a">a</TextLink>,
+  Tree: (
+    <div className={cls("orz-tree-row")}>
+      <a
+        href="https://example.com/item"
+        target="_blank"
+        className={cls("orz-tree-item")}
+        rel="noopener"
+      >
+        a
+      </a>
+    </div>
+  ),
+};
+
+describe("a component on a tag the document styles", () => {
+  /**
+   * What the page's reset gives a property nothing else sets on the element: no space and no
+   * marker or line of its own, and the type of the text round it.
+   */
+  const reset = (property: string) =>
+    /^(margin|padding)-/.test(property)
+      ? "0"
+      : /^(list-style-type|text-decoration-line)$/.test(property)
+        ? "none"
+        : "inherit";
+
+  /** What the cascade gives each of the component's elements, by its place and property. */
+  function read(children: ReactNode, inside: boolean) {
+    const plugin: MarkdownPlugin = {
+      name: "component",
+      components: { p: () => children },
+    };
+    // In a quote rather than at the document's edges, where the margins are cleared.
+    const { container, unmount } = render(
+      inside ? <Markdown plugins={[plugin]}>{"> x"}</Markdown> : children,
+    );
+    const root = inside ? container.querySelector("blockquote") : container;
+    const found = [...(root as Element).querySelectorAll("*")].map((el, i) => {
+      // Outside a document nothing but the reset draws what stands in no part.
+      const drawnBy = (name: string, pseudo?: "::after") =>
+        partOf(el) === null ? undefined : partCascaded(el, name, { pseudo });
+      const values = REDRAWN.map((name) => [
+        name,
+        drawnBy(name) ?? reset(name),
+      ]);
+      return [
+        `${i} ${el.localName}.${el.classList[0] ?? ""}`,
+        {
+          ...Object.fromEntries(values),
+          "::after content": drawnBy("content", "::after"),
+        },
+      ];
+    });
+    unmount();
+    return Object.fromEntries(found);
+  }
+
+  it.each(Object.entries(ON_A_TAG))(
+    "%s draws as it does outside one",
+    (name, component) => {
+      const outside = read(component, false);
+      expect(Object.keys(outside)).not.toEqual([]);
+      const inside = read(component, true);
+      // A plugin draws the document's own tables with it, so the gap to the next block is the
+      // document's, as under a table the text writes.
+      if (name === "Table") {
+        const table = Object.keys(inside).find((key) =>
+          key.includes(" table."),
+        );
+        const own = inside[table ?? ""];
+        expect(own?.["margin-bottom"]).toBe("1rem");
+        if (own) own["margin-bottom"] = "0";
+      }
+      expect(inside).toEqual(outside);
+    },
+  );
+
+  // The offset is a document's too, and shows only once a line is drawn.
+  it("draws its own underline under the pointer, no nearer the words than elsewhere", () => {
+    const at = drawnIn(
+      {
+        tile: (
+          <LinkCard variant="tile" href="/a">
+            <LinkCardTitle>a</LinkCardTitle>
+          </LinkCard>
+        ),
+        preview: (
+          <PreviewCard>
+            <PreviewCardLink href="/b">b</PreviewCardLink>
+          </PreviewCard>
+        ),
+        card: (
+          <span className={cls("orz-board-card")}>
+            <a href="/c" className={cls("orz-board-card-link")}>
+              c
+            </a>
+          </span>
+        ),
+      },
+      "[a](#tile) [a](#preview) [a](#card)",
+    );
+    const underlined = [
+      ["/a", at('a[href="/a"] > span')],
+      ["/b", at('a[href="/b"]')],
+      ["/c", at('a[href="/c"]')],
+    ] as const;
+    for (const [href, el] of underlined) {
+      expect(line(el) ?? "none", href).toBe("none");
+      expect(line(el, { hover: true }), href).toBe("underline");
+      expect(
+        partCascaded(at(`a[href="${href}"]`), "text-underline-offset"),
+      ).toBe("auto");
+    }
+  });
+
+  // Read apart from the rest: the document sets it as a shorthand, `border-bottom`.
+  it("draws no rule of the document's under its heading", () => {
+    const plugin: MarkdownPlugin = {
+      name: "components",
+      components: {
+        p: () =>
+          Object.entries(ON_A_TAG).map(([name, component]) => (
+            <Fragment key={name}>{component}</Fragment>
+          )),
+      },
+    };
+    const { container } = render(<Markdown plugins={[plugin]}>x</Markdown>);
+    const headings = [...container.querySelectorAll("h1, h2")];
+    expect(headings.length).toBeGreaterThan(5);
+    for (const heading of headings)
+      expect(
+        partCascaded(heading, "border-bottom-width"),
+        heading.className,
+      ).toBe("0");
   });
 });

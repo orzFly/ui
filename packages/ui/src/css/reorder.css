@@ -26,6 +26,15 @@
     @apply data-shifting:transition-transform data-shifting:duration-150 data-shifting:ease-out motion-reduce:data-shifting:transition-none;
   }
 
+  /* What a document styling these tags (ui-markdown) would redraw. Lighter than a class, as the
+     row is the list's or the table's part too. */
+  li:where(.orz-reorder-item) {
+    @apply m-0;
+  }
+  :where(.orz-reorder-group) > :is(ul, ol) {
+    @apply m-0 list-none p-0;
+  }
+
   .orz-reorder-handle {
     @apply flex shrink-0 cursor-grab items-center justify-center self-stretch text-muted-foreground select-none not-data-disabled:hover:text-foreground in-data-lifted:cursor-grabbing in-data-lifted:text-foreground data-disabled:cursor-default data-disabled:opacity-50;
   }

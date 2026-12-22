@@ -116,7 +116,7 @@
   }
 
   .orz-tree-item {
-    @apply flex items-center gap-2 self-stretch pr-3 text-left text-inherit outline-none;
+    @apply flex items-center gap-2 self-stretch pr-3 text-left text-inherit no-underline outline-none;
   }
 
   .orz-tree-label {
