@@ -4,16 +4,19 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
 import { contractData } from "../scripts/contract-data.ts";
+import type { ContractInput } from "../src/vite/contracts.ts";
 
 const ROOT = fileURLToPath(new URL("../../..", import.meta.url));
 const CLI = fileURLToPath(new URL("../src/cli/orzui.ts", import.meta.url));
+const UI = CONTRACTS[0] as ContractInput;
 const DIR = join(ROOT, ".tmp/ui533-vite-test/skin-lint");
 
 beforeAll(() => {
   rmSync(DIR, { recursive: true, force: true });
   mkdirSync(DIR, { recursive: true });
-  writeFileSync(join(DIR, "contract.json"), JSON.stringify(contractData()));
+  writeFileSync(join(DIR, "contract.json"), JSON.stringify(contractData(UI)));
 });
 afterAll(() => {
   rmSync(DIR, { recursive: true, force: true });
@@ -43,7 +46,7 @@ function lint(files: Record<string, string>) {
 
 describe("orzui skin lint", () => {
   it("passes a skin that keeps to the contract", () => {
-    expect(contractData().tokens).toContain("--primary");
+    expect(contractData(UI).tokens).toContain("--primary");
     const run = lint({
       "good.css": [
         "@layer app {",
@@ -137,7 +140,7 @@ describe("orzui skin lint", () => {
   it("takes a look's own token for a contract token", () => {
     writeFileSync(
       join(DIR, "own-tokens.json"),
-      JSON.stringify(contractData(new Map([["button", { "--x": "3px" }]]))),
+      JSON.stringify(contractData(UI, new Map([["button", { "--x": "3px" }]]))),
     );
     writeFileSync(
       join(DIR, "own.css"),

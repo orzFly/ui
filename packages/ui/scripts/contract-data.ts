@@ -1,31 +1,28 @@
-// What dist/contract.json holds: the parts, the class of each and of each value of its
-// dimensions and the look that draws it; the looks, the parts each draws, its files and its own
-// tokens; every name's short name; and the tokens a skin may read. Worked out
-// from src/contract.ts and theme.css, for scripts/build-css.ts to write and for the tests of
+// What a package's dist/contract.json holds: the parts, the class of each and of each value of
+// its dimensions and the look that draws it; the looks, the parts each draws, its files and its
+// own tokens; every name's short name; and the tokens a skin may read, which are @orz/ui's.
+// Worked out from its src/contract.ts and theme.css, for build-css.ts to write and for the tests of
 // what reads it.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import postcss from "postcss";
-import {
-  CONTRACT,
-  dimensionsOf,
-  LOOKS,
-  type LookName,
-  lookOf,
-  modifierName,
-  NAMES,
-  type PartName,
-  partName,
-  partsOf,
-  RESERVED_PREFIXES,
-} from "../src/contract.ts";
+import { RESERVED_PREFIXES } from "../src/contract.ts";
 import { shortName } from "../src/names/hash.ts";
+import {
+  dimensionsIn,
+  lookIn,
+  modifierClassName,
+  namesIn,
+  partClassName,
+  partsIn,
+} from "../src/names/shape.ts";
+import type { ContractInput } from "../src/vite/contracts.ts";
 
 const THEME = fileURLToPath(new URL("../theme.css", import.meta.url));
 
 export interface ContractJson {
   version: 1;
-  package: "@orz/ui";
+  package: string;
   parts: Record<
     string,
     {
@@ -81,48 +78,56 @@ export function themeTokens(css = readFileSync(THEME, "utf8")): string[] {
 }
 
 /**
- * The contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, read
+ * A contract as dist/contract.json holds it. `lookTokens` gives each look's own tokens, read
  * from its compiled base file by build-css.ts; a look not in it has none.
  */
 export function contractData(
+  contract: ContractInput,
   lookTokens: ReadonlyMap<string, Record<string, string>> = new Map(),
 ): ContractJson {
+  const { CONTRACT, LOOKS } = contract;
+  // theme.css is @orz/ui's, and so are the tokens every look reads.
+  const own = contract.package === "@orz/ui";
   const parts: ContractJson["parts"] = {};
-  for (const part of Object.keys(CONTRACT) as PartName[]) {
+  for (const part of Object.keys(CONTRACT)) {
     parts[part] = {
-      class: partName(part),
-      look: lookOf(part),
+      class: partClassName(part),
+      look: lookIn(contract, part),
       dimensions: Object.fromEntries(
-        dimensionsOf(part).map(([dimension, { values, default: fallback }]) => [
-          dimension,
-          {
-            ...(fallback === undefined ? {} : { default: fallback }),
-            values: Object.fromEntries(
-              values.map((value) => [
-                value,
-                modifierName(part, dimension, value),
-              ]),
-            ),
-          },
-        ]),
+        dimensionsIn(CONTRACT, part).map(
+          ([dimension, { values, default: fallback }]) => [
+            dimension,
+            {
+              ...(fallback === undefined ? {} : { default: fallback }),
+              values: Object.fromEntries(
+                values.map((value) => [
+                  value,
+                  modifierClassName(part, dimension, value),
+                ]),
+              ),
+            },
+          ],
+        ),
       ),
     };
   }
   const looks: ContractJson["looks"] = {};
-  for (const look of LOOKS as readonly LookName[]) {
+  for (const look of LOOKS) {
     looks[look] = {
-      parts: partsOf(look),
+      parts: partsIn(contract, look),
       files: { base: `css/${look}.base.css`, look: `css/${look}.css` },
       tokens: { ...lookTokens.get(look) },
     };
   }
   return {
     version: 1,
-    package: "@orz/ui",
+    package: contract.package,
     parts,
     looks,
-    names: Object.fromEntries(NAMES.map((name) => [name, shortName(name)])),
-    tokens: themeTokens(),
-    reserved: [...RESERVED_PREFIXES],
+    names: Object.fromEntries(
+      namesIn(CONTRACT).map((name) => [name, shortName(name)]),
+    ),
+    tokens: own ? themeTokens() : [],
+    reserved: own ? [...RESERVED_PREFIXES] : [],
   };
 }

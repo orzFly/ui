@@ -1,9 +1,16 @@
-// Compiles each part's CSS in src/css/ (written with @apply in orz's Tailwind vocabulary) to the
-// plain CSS dist/css/ ships, then writes what goes with it: properties.css, the @property
-// registrations the compiled rules read, once; all.css, every part's base and look for an app
-// that imports them itself; and dist/contract.json.
+// Compiles each part's CSS in a package's src/css/ (written with @apply in orz's Tailwind
+// vocabulary) to the plain CSS its dist/css/ ships, then writes what goes with it:
+// properties.css, the @property registrations the compiled rules read, once; all.css, every
+// part's base and look for an app that imports them itself; and dist/contract.json.
 //
-//   node scripts/build-css.ts     (run by `pnpm build`, after tsc)
+//   node scripts/build-css.ts [<package dir>]     (run by a package's `build`, after tsc)
+//
+// Without a directory it builds @orz/ui. The contract comes from scripts/contracts.ts, by the
+// name in the directory's package.json.
+//
+// A stylesheet names only the parts of its own package and of the @orz packages its
+// package.json depends on: an app may not have installed any other, and the Vite plugin would
+// then reject the name. So a rule across packages is written downstream.
 //
 // An app's Tailwind writes a theme variable onto the page only when a utility in the app's own
 // sources reads it, and the parts' classes no longer pass through it: so every var() a compiled
@@ -15,17 +22,19 @@
 // base file rather than theme.css, in `@layer orz.tokens` on `:root` and each theme root (the
 // selector `OWN_TOKENS` names), and contract.json lists it under the look with its default.
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { compile, optimize } from "@tailwindcss/node";
 import postcss, { type AtRule, type Root } from "postcss";
-import { LOOKS } from "../src/contract.ts";
-import { contractData } from "./contract-data.ts";
+import selectorParser from "postcss-selector-parser";
+import { CONTRACTS } from "../../../scripts/contracts.ts";
+import { namesIn } from "../src/names/shape.ts";
+import type { ContractInput } from "../src/vite/contracts.ts";
+import { contractData, themeTokens } from "./contract-data.ts";
 import { BUILT_CSS } from "./css-outputs.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
-const SOURCE = join(PACKAGE, "src/css");
-const DIST = join(PACKAGE, "dist/css");
+const ROOT = join(PACKAGE, "../..");
 
 /** The order of orz's layers, which every file states first, whatever order the files load in. */
 export const LAYERS = "@layer orz.tokens, orz.base, orz.default, orz.context;";
@@ -245,31 +254,89 @@ export async function compileLooks(
   return { compiled, tokens: own, problems, properties, fallbacks };
 }
 
-async function main() {
-  const { compiled, tokens, problems, properties, fallbacks } =
-    await compileLooks(SOURCE, new Set(contractData().tokens));
-  if (problems.length > 0) throw new Error(problems.join("\n"));
-  const contract = contractData(tokens);
+/** Each `orz-` class a compiled file's selectors name that `names` does not hold, once each. */
+export function strangeNames(
+  compiled: Compiled,
+  names: ReadonlySet<string>,
+): string[] {
+  const strange = new Set<string>();
+  postcss.parse(compiled.css).walkRules((rule) => {
+    if (!rule.selector.includes("orz-")) return;
+    selectorParser((selector) => {
+      selector.walkClasses(({ value }) => {
+        if (value.startsWith("orz-") && !names.has(value)) strange.add(value);
+      });
+    }).processSync(rule.selector);
+  });
+  return [...strange];
+}
 
-  mkdirSync(DIST, { recursive: true });
+/** The @orz packages a package's own CSS may name parts of beside its own, as package.json lists them. */
+function orzDependencies(manifest: {
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+}): string[] {
+  const listed = { ...manifest.dependencies, ...manifest.peerDependencies };
+  return Object.keys(listed)
+    .filter((name) => name.startsWith("@orz/"))
+    .sort();
+}
+
+/**
+ * Compiles the looks of the package in `dir`, whose contract is the one of `contracts` its
+ * package.json names, and writes its dist/css/ and dist/contract.json. Gives the files written
+ * to dist/css/; throws, writing nothing, on any problem, each named by its path from `from`.
+ */
+export async function buildLooks(
+  dir: string,
+  contracts: readonly ContractInput[] = CONTRACTS,
+  from = ROOT,
+): Promise<string[]> {
+  const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
+  const contract = contracts.find((each) => each.package === manifest.name);
+  if (contract === undefined)
+    throw new Error(`${manifest.name} has no contract in scripts/contracts.ts`);
+  const source = join(dir, "src/css");
+  const { compiled, tokens, problems, properties, fallbacks } =
+    await compileLooks(source, new Set(themeTokens()), from);
+
+  const dependencies = orzDependencies(manifest);
+  const names = new Set(
+    contracts
+      .filter(
+        (each) => each === contract || dependencies.includes(each.package),
+      )
+      .flatMap((each) => namesIn(each.CONTRACT)),
+  );
+  for (const [file, result] of compiled) {
+    for (const name of strangeNames(result, names)) {
+      problems.push(
+        `${relative(from, join(source, file))}: .${name} is not a part of ${manifest.name}${dependencies.length > 0 ? ` or of a package it depends on (${dependencies.join(", ")})` : ""}`,
+      );
+    }
+  }
+  if (problems.length > 0) throw new Error(problems.join("\n"));
+
+  const dist = join(dir, "dist/css");
+  mkdirSync(dist, { recursive: true });
   for (const [file, result] of compiled) {
     // Each part's base file brings the registrations its look reads: the base stays when a look
     // is turned off, and an app's own skin may read them as well.
     const css = file.endsWith(".base.css")
       ? result.css.replace(LAYERS, `${LAYERS}\n@import "./properties.css";`)
       : result.css;
-    writeFileSync(join(DIST, file), css);
+    writeFileSync(join(dist, file), css);
   }
   const [all, registrations] = BUILT_CSS;
   writeFileSync(
-    join(DIST, registrations),
+    join(dist, registrations),
     propertiesCss(properties, fallbacks),
   );
   writeFileSync(
-    join(DIST, all),
+    join(dist, all),
     [
       LAYERS,
-      ...LOOKS.flatMap((look) => [
+      ...contract.LOOKS.flatMap((look) => [
         `@import "./${look}.base.css";`,
         `@import "./${look}.css";`,
       ]),
@@ -277,12 +344,15 @@ async function main() {
     ].join("\n"),
   );
   writeFileSync(
-    join(PACKAGE, "dist/contract.json"),
-    `${JSON.stringify(contract, null, 2)}\n`,
+    join(dir, "dist/contract.json"),
+    `${JSON.stringify(contractData(contract, tokens), null, 2)}\n`,
   );
-  console.log(
-    `dist/css: ${[...compiled.keys(), ...BUILT_CSS].map((f) => basename(f)).join(", ")}; dist/contract.json`,
-  );
+  return [...compiled.keys(), ...BUILT_CSS];
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) await main();
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const files = await buildLooks(resolve(process.argv[2] ?? PACKAGE));
+  console.log(
+    `dist/css: ${files.map((f) => basename(f)).join(", ")}; dist/contract.json`,
+  );
+}
