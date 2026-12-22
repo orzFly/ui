@@ -14,11 +14,12 @@ import { ATTACHMENT_RENDERERS } from "@orz/fixtures/renderers.ts";
 import pipelineYaml from "@orz/fixtures/yaml/pipeline.yaml?raw";
 import { Button } from "@orz/ui/components/button";
 import { logContent } from "@orz/ui-ansi";
-import { isTextFile } from "@orz/ui-content";
+import { ContentRenderers, isTextFile } from "@orz/ui-content";
 import {
   type AttachmentItem,
   AttachmentList,
   AttachmentViewerProvider,
+  AttachmentViewerScope,
   AttachmentViewer as AttachmentViewerView,
   type CompareItem,
   type ComparePair,
@@ -34,9 +35,18 @@ import {
 import { type CompareSide, MediaCompare } from "@orz/ui-content/compare";
 import { hexContent } from "@orz/ui-hex/content";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useRef } from "react";
+import { type ReactNode, useRef } from "react";
 import { argsUpdater } from "./args.ts";
 import { withRenderers, withViewer, withWidth } from "./decorators.tsx";
+
+const ARCHIVE: AttachmentItem[] = [
+  { ...file("bundle.zip"), key: "bundle.zip" },
+];
+
+const HEX = [hexContent];
+const withHex = (children: ReactNode) => (
+  <ContentRenderers renderers={HEX}>{children}</ContentRenderers>
+);
 
 const MIXED_ITEMS: AttachmentItem[] = MIXED.map((f) => ({ ...f, key: f.name }));
 
@@ -247,6 +257,22 @@ const viewer = useAttachmentViewer();
 viewer?.show(file, { view: "source" }); // its renderer starts on the text as written
 viewer?.show(file, { previewAnyway: true }); // the size gate passes without asking`;
 
+const SCOPE = `import { ContentRenderers } from "@orz/ui-content";
+import { AttachmentViewerScope } from "@orz/ui-content/attachment";
+import { hexContent } from "@orz/ui-hex/content";
+
+const HEX = [hexContent];
+const withHex = (children: ReactNode) => (
+  <ContentRenderers renderers={HEX}>{children}</ContentRenderers>
+);
+
+// Below an AttachmentViewerProvider: its viewer has no hexContent of its own.
+{withHex(
+  <AttachmentViewerScope wrap={withHex}>
+    <AttachmentList items={files} />
+  </AttachmentViewerScope>,
+)}`;
+
 const USE_VIEWER_COMPARE = `import {
   AttachmentViewerProvider,
   type ComparePair,
@@ -432,6 +458,27 @@ export const OpenOptions: Story = {
   },
   decorators: [withViewer({ group })],
   parameters: code(OPEN_OPTIONS),
+};
+
+/**
+ * Takes a provider into the viewer, which draws where its own provider stands and not where it was
+ * opened. The second list registers `hexContent` for its files, and `wrap` registers it again
+ * around what is opened from there: its archive opens as bytes, where the first list's has no
+ * preview to open.
+ */
+export const Scope: Story = {
+  render: () => (
+    <div className="grid gap-6">
+      <AttachmentList items={ARCHIVE} />
+      {withHex(
+        <AttachmentViewerScope wrap={withHex}>
+          <AttachmentList items={ARCHIVE} />
+        </AttachmentViewerScope>,
+      )}
+    </div>
+  ),
+  decorators: [withViewer()],
+  parameters: code(SCOPE),
 };
 
 /**

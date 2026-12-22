@@ -1,7 +1,14 @@
 import type { DiagramModel, ParsedDiagramModel } from "pele/lazy";
 
 export type DiagramResult =
-  | { ok: true; svg: string; width: number; height: number }
+  | {
+      ok: true;
+      svg: string;
+      width: number;
+      height: number;
+      /** What `image` answered for each address it was asked about. */
+      images?: ReadonlyMap<string, string | null>;
+    }
   | { ok: false; error: string };
 
 /** What a diagram is laid out for: the fonts its text is measured in, and the width it fits. */
@@ -15,6 +22,11 @@ export type DiagramOptions = {
   maxWidth?: number;
   /** Whether pele may turn it to fit `maxWidth`. Default true. */
   turn?: boolean;
+  /**
+   * The address to draw an image from, given the one in the source, or null to hold its place
+   * empty. Without it, pele draws an http or https one from where the source says.
+   */
+  image?: (href: string) => string | null;
 };
 
 type Pele = typeof import("pele/lazy");
@@ -136,10 +148,11 @@ function typeOf(pele: Pele, source: string) {
 function draw(
   pele: Pele,
   source: string | DiagramModel,
-  { fontFamily, fontFamilyMono, maxWidth, turn = true }: DiagramOptions,
+  { fontFamily, fontFamilyMono, maxWidth, turn = true, image }: DiagramOptions,
 ): DiagramResult {
   try {
-    const { svg, width, height } = pele.render(source, {
+    const asked = image && askImages(pele, source, image);
+    const { svg, width, height } = pele.render(asked?.model ?? source, {
       fontFamily,
       fontFamilyMono,
       ...(maxWidth === undefined ? {} : { maxWidth }),
@@ -148,12 +161,69 @@ function draw(
       idPrefix: `diagram-${++sequence}`,
       // As a link in the markdown around the fence goes.
       linkRel: "noopener noreferrer",
+      // Once an app is asked, an address it was not asked about is not drawn.
+      ...(asked === undefined ? {} : { imageSchemes: [IMAGE_SCHEME] }),
     });
-    return { ok: true, svg, width, height };
+    return asked === undefined
+      ? { ok: true, svg, width, height }
+      : {
+          ok: true,
+          svg: placeImages(svg, asked.hrefs, asked.images),
+          width,
+          height,
+          images: asked.images,
+        };
   } catch (error) {
     return failure(error);
   }
 }
+
+// pele takes no answer per image, and rewrites the addresses it is given (a
+// `%5Cn` in a query is dropped), so the images go through it as numbers and
+// the answers are written into its drawing.
+const IMAGE_SCHEME = "orz-image";
+const DRAWN_IMAGE =
+  /<image href="orz-image:(\d+)"((?: (?:x|y|width|height)="[^"]*")*)([^>]*)\/>/g;
+
+/** The model of `source` with its images numbered, and what `image` answers for each address. */
+function askImages(
+  pele: Pele,
+  source: string | DiagramModel,
+  image: NonNullable<DiagramOptions["image"]>,
+) {
+  const model = typeof source === "string" ? pele.parse(source) : source;
+  const images = new Map<string, string | null>();
+  const hrefs: string[] = [];
+  // A swimlane's model is a flowchart's; no other type draws an image.
+  if (model.type === "flowchart") {
+    for (const node of model.nodes.values()) {
+      if (node.img === undefined) continue;
+      if (!images.has(node.img)) images.set(node.img, image(node.img));
+      hrefs.push(node.img);
+      node.img = `${IMAGE_SCHEME}:${hrefs.length - 1}`;
+    }
+  }
+  return { model, hrefs, images };
+}
+
+function placeImages(
+  svg: string,
+  hrefs: readonly string[],
+  images: ReadonlyMap<string, string | null>,
+): string {
+  return svg.replace(
+    DRAWN_IMAGE,
+    (_, index: string, box: string, rest: string) => {
+      const href = images.get(hrefs[Number(index)] ?? "") ?? null;
+      return href === null
+        ? `<rect class="mermaid-image-place"${box}/>`
+        : `<image href="${escapeAttribute(href)}"${box}${rest}/>`;
+    },
+  );
+}
+
+const escapeAttribute = (value: string) =>
+  value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
 function failure(error: unknown): DiagramResult {
   return {

@@ -7,6 +7,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import {
+  type MermaidImageResolver,
+  useMermaidImages,
+} from "./mermaid-images.tsx";
+import {
   type DiagramOptions,
   type DiagramResult,
   forgetTextWidths,
@@ -76,6 +80,8 @@ export function fitWidth(
 type Drawing = {
   /** What it is drawn from: the source, its fonts, and the web fonts loaded by then. */
   key: string;
+  /** What its images were asked of. */
+  image: MermaidImageResolver | null;
   /** The diagram as written, at its natural size. */
   natural: DiagramResult;
   /** The width it was laid out again within, if it had to be. */
@@ -84,11 +90,24 @@ type Drawing = {
   result: DiagramResult;
 };
 
+/** Whether `image` answers for a drawing's images as the function they were asked of did. */
+function sameImages(
+  { image: asked, natural }: Drawing,
+  image: MermaidImageResolver | null,
+): boolean {
+  // The function itself first: one that answers anew each time it is asked
+  // would otherwise be drawn again without end.
+  if (asked === image) return true;
+  if (asked === null || image === null) return false;
+  const images = natural.ok ? [...(natural.images ?? [])] : [];
+  return images.every(([href, answer]) => image(href) === answer);
+}
+
 /**
  * `source` drawn in the fonts in effect on `probe`; null until the first drawing is back. The
  * colours are CSS variables (styles.css), so a new theme repaints it as it stands. The fonts are
  * read again on a theme change, and it is drawn again when they differ then, or when a web font
- * arrives.
+ * arrives, or when the `MermaidImageProvider` above answers otherwise for one of its images.
  *
  * Given the `column` it sits in, a diagram that would shrink below 75% there is laid out again
  * within the column's width, taken in 40px steps.
@@ -104,6 +123,7 @@ export function useDiagram(
     readFontsLoaded,
     readFontsLoaded,
   );
+  const image = useMermaidImages();
   const [fonts, setFonts] = useState<Fonts | null>(null);
   const [drawing, setDrawing] = useState<Drawing | null>(null);
   // Read by a render that lands later, which lays out for the column then.
@@ -136,7 +156,8 @@ export function useDiagram(
           fonts.fontFamilyMono,
           loaded,
         ]);
-  const current = drawing?.key === key ? drawing : null;
+  const current =
+    drawing?.key === key && sameImages(drawing, image) ? drawing : null;
   const fit = current === null ? undefined : fitWidth(current.natural, column);
   const settled = current !== null && current.fit === fit;
 
@@ -146,19 +167,20 @@ export function useDiagram(
   useLayoutEffect(() => {
     if (fonts === null || key === null || settled) return;
     let live = true;
+    const written = image === null ? fonts : { ...fonts, image };
     const land = (
       natural: DiagramResult,
       within: number | undefined,
       result: DiagramResult,
     ) => {
-      if (live) setDrawing({ key, natural, fit: within, result });
+      if (live) setDrawing({ key, image, natural, fit: within, result });
     };
     const layOut = (natural: DiagramResult, within: number | undefined) => {
       if (within === undefined) {
         land(natural, within, natural);
         return;
       }
-      const options = { ...fonts, maxWidth: within };
+      const options = { ...written, maxWidth: within };
       const now = renderLoaded(source, options);
       if (now !== null) land(natural, within, now);
       else
@@ -169,17 +191,17 @@ export function useDiagram(
     if (current !== null) {
       layOut(current.natural, fit);
     } else {
-      const now = renderLoaded(source, fonts);
+      const now = renderLoaded(source, written);
       if (now !== null) layOut(now, fitWidth(now, columnNow.current));
       else
-        void renderDiagram(source, fonts).then((later) => {
+        void renderDiagram(source, written).then((later) => {
           if (live) layOut(later, fitWidth(later, columnNow.current));
         });
     }
     return () => {
       live = false;
     };
-  }, [source, fonts, key, current, fit, settled]);
+  }, [source, fonts, image, key, current, fit, settled]);
 
   return drawing?.result ?? null;
 }

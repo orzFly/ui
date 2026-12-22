@@ -28,6 +28,15 @@
   }
   /* biome-ignore-end lint/complexity/noImportantStyles: pele's inline style, see above */
 
+  /* Where an image the app left out would be: dashed, since a node's own box
+     is solid. */
+  .mermaid-image-place {
+    fill: none;
+    stroke: var(--pele-border);
+    stroke-dasharray: 4 3;
+    rx: var(--pele-radius);
+  }
+
   /* pele paints through these variables, so the diagram takes the tokens of
      the place it sits and a new theme repaints it without a render. Set on the
      package's own wrappers: a .pele an app draws itself is left alone. The

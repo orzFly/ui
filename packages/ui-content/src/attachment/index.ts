@@ -92,6 +92,7 @@ export {
   type ViewerSource,
 } from "./viewer.tsx";
 export { useViewerImage, type ViewerImage } from "./viewer-image.ts";
+export { AttachmentViewerScope } from "./viewer-scope.tsx";
 export {
   CHECKER,
   CORNER,

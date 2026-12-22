@@ -630,6 +630,7 @@ useAttachmentViewer(): { open(items, index), show(file, { previewAnyway }?), ope
 useViewerCompare(pair, anchor): ((solo?) => void) | undefined // a comparison's onOpen, paging the provider's comparisons, opening on the side shown alone
 useCanPreview(file): boolean   // whether a plain click should open the viewer; never when pending
 useViewHref(file): string      // viewHref(file) ?? file.url ?? ""; file.url ?? "" when pending
+<AttachmentViewerScope wrap={(children) => ReactNode}> // takes a provider into the viewer opened from below it
 useStoredImageLook(storageKey): [ImageLook, (look: ImageLook) => void]
 ```
 
@@ -659,6 +660,12 @@ the outer one, so a surface can page through its own set.
   every close to `onStateChange`, a second close before the app has answered the first included;
   the app pushes, replaces or steps back as its router does. Without `state` the provider holds it
   and still reports each change.
+- **`AttachmentViewerScope`** is for a provider that stands between the viewer's and what opens it,
+  around one comment's text, say: the viewer draws where its own provider stands, so it would
+  not see that one. The provider renders its children in the scope, with a `wrap` that renders
+  the provider again, and what is opened from below is drawn in it, following each new `wrap`
+  while it is open. It covers every item `open` was given, and the file `show` was given but not
+  the others `group` pages through. `MermaidImageProvider` does this by itself.
 - **`useCanPreview`** is true when some registered renderer accepts the file in `"viewer"`
   placement and, for a text file, its size is known. A text file over `textPreviewMaxBytes` opens
   on "Large files aren't previewed automatically." with Preview anyway, which holds until the
@@ -854,6 +861,6 @@ comparison below it together.
 | Import | Contents |
 |---|---|
 | `@orz/ui-content` | `Content`, `ContentRenderers`, `ContentFallback`, the `useContent…` hooks, `ContentTitleBar`, `useContentTitleBar`, `ContentStatusBar`, `useContentStatusBar`, `useContentView`, `useSourceText`, the file-kind predicates, `formatSize`, `textPreviewGate` and its limits, types |
-| `@orz/ui-content/attachment` | the attachment renderers, viewer, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
+| `@orz/ui-content/attachment` | the attachment renderers, viewer, `AttachmentViewerScope`, links, cards and icons, the parts a block in a document is built from, `ImagePlace` for a renderer that draws an image, and `ZoomCanvas` for one that zooms in the viewer |
 | `@orz/ui-content/compare` | `MediaCompare`, its labels, mode control and swipe handle, `CompareModeProvider`, `useCompareMode` |
 | `@orz/ui-content/styles.css` | `@source "./dist"` |

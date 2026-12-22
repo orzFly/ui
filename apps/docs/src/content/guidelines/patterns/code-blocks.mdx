@@ -78,6 +78,12 @@ Source, a command of the drawn view that goes while the text shows. Under an att
 opens either there, on what the block shows. Inside a card or the viewer, which lend their own
 title bar, a patch puts its controls there and draws no frame.
 
+A flowchart's node may be an image, and drawing it has the reader's browser ask for whatever
+address its author wrote, which tells that address who is reading. Where readers open text that
+others wrote, put a `MermaidImageProvider` around each text: answer with the app's own copy of the
+picture, or with nothing until the reader asks for the images. A dashed frame of the image's size
+holds its place, so nothing moves when it is drawn.
+
 Every file drawn as something other than its text has the same Source, in the card's header and
 the viewer's title bar: rendered Markdown, a diagram, a patch, an HTML page, a mail message (its
 text as sent, encoded parts and all), a tree, a log. A file with one view, code, has none. A

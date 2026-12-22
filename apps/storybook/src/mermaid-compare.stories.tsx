@@ -1,6 +1,7 @@
 import reviewAfter from "@orz/fixtures/diagrams/review-after.mmd?raw";
 import reviewBefore from "@orz/fixtures/diagrams/review-before.mmd?raw";
-import { MermaidCompare } from "@orz/ui-mermaid";
+import { file } from "@orz/fixtures/files.ts";
+import { MermaidCompare, MermaidImageProvider } from "@orz/ui-mermaid";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { withViewer, withWidth } from "./decorators.tsx";
 
@@ -17,6 +18,10 @@ const FLOW_AFTER = `flowchart LR
 
 const BROKEN = `flowchart LR
   A[start --> B[[end`;
+
+const pictured = (label: string) => `flowchart LR
+  source@{ img: "https://pictures.example/logo.svg", label: "${label}", w: 64, h: 64 } --> build[Build]
+  build --> ship@{ img: "https://pictures.example/ship.png", label: "Ship", w: 64, h: 64 }`;
 
 const meta = {
   title: "ui-mermaid/MermaidCompare",
@@ -55,6 +60,24 @@ export const Flowchart: Story = {
 export const Viewer: Story = {
   args: { title: "review.mmd" },
   decorators: [withViewer()],
+};
+
+/** Both sides ask the `MermaidImageProvider` above: one picture is the app's copy, one left out. */
+export const Images: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { before: pictured("Source"), after: pictured("Sources") },
+  decorators: [
+    withViewer(),
+    (Story) => (
+      <MermaidImageProvider
+        resolve={(href) =>
+          href.endsWith("/logo.svg") ? (file("logo.svg").url ?? null) : null
+        }
+      >
+        <Story />
+      </MermaidImageProvider>
+    ),
+  ],
 };
 
 /** A side that does not parse shows its error and its source; the other still draws. */

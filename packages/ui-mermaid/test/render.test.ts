@@ -129,6 +129,108 @@ describe("renderDiagram", () => {
   });
 });
 
+describe("a diagram's images", () => {
+  const LOGO = "https://pictures.example/logo.png?a=1&b=2";
+  const OTHER = "https://pictures.example/other.png";
+  const nodes = `  A@{ img: "${LOGO}", label: "Logo", w: 60, h: 60 } --> B[Done]
+  B --> C@{ img: "${OTHER}", w: 40, h: 40 } --> D@{ img: "${LOGO}", w: 60, h: 60 }`;
+  const draw = async (
+    source: string,
+    image?: (href: string) => string | null,
+  ) => {
+    const { renderDiagram } = await fresh();
+    const result = await renderDiagram(source, {
+      ...FONTS,
+      ...(image && { image }),
+    });
+    if (!result.ok) throw new Error(result.error);
+    return { ...result, root: svgOf(result.svg) };
+  };
+  const hrefs = (root: Element) =>
+    [...root.querySelectorAll("image")].map((el) => el.getAttribute("href"));
+  const box = (el: Element) =>
+    ["x", "y", "width", "height"].map((name) => el.getAttribute(name));
+
+  it.each(["flowchart LR", "swimlane-beta LR"])(
+    "are drawn from the source's addresses in a %s nobody is asked about",
+    async (type) => {
+      const { root, images } = await draw(`${type}\n${nodes}`);
+      expect(hrefs(root).toSorted()).toEqual([LOGO, LOGO, OTHER].toSorted());
+      expect(images).toBeUndefined();
+    },
+  );
+
+  it.each(["flowchart LR", "swimlane-beta LR"])(
+    "are drawn from the answers in a %s, each address asked about once, as written",
+    async (type) => {
+      const image = vi.fn((href: string) => `/proxy?"<${href}`);
+      const { root, images } = await draw(`${type}\n${nodes}`, image);
+      expect(image.mock.calls.flat().toSorted()).toEqual([LOGO, OTHER]);
+      expect(new Set(hrefs(root))).toEqual(
+        new Set([`/proxy?"<${LOGO}`, `/proxy?"<${OTHER}`]),
+      );
+      expect(root.querySelectorAll("image")).toHaveLength(3);
+      expect(images).toEqual(
+        new Map([
+          [LOGO, `/proxy?"<${LOGO}`],
+          [OTHER, `/proxy?"<${OTHER}`],
+        ]),
+      );
+    },
+  );
+
+  it("hold their place where the answer is null, moving nothing", async () => {
+    const source = `flowchart LR\n${nodes}`;
+    const all = await draw(source);
+    const some = await draw(source, (href) => (href === LOGO ? null : href));
+    expect(hrefs(some.root)).toEqual([OTHER]);
+    const held = [...some.root.querySelectorAll(".mermaid-image-place")];
+    expect(held.map(box)).toEqual(
+      [...all.root.querySelectorAll("image")]
+        .filter((el) => el.getAttribute("href") === LOGO)
+        .map(box),
+    );
+    expect([some.width, some.height]).toEqual([all.width, all.height]);
+    expect(some.root.textContent).toContain("Logo");
+  });
+
+  it("take an address as answered, whatever pele would make of it", async () => {
+    for (const answer of [
+      "/proxy?of=a%5Cn.png",
+      "blob:https://app.example/1-2",
+      "data:image/png;base64,AAAA",
+    ]) {
+      const { root } = await draw(
+        `flowchart LR\n  A@{ img: "${OTHER}", label: "x" }`,
+        () => answer,
+      );
+      expect(hrefs(root)).toEqual([answer]);
+    }
+  });
+
+  it("cannot be passed off as an answer", async () => {
+    const image = vi.fn(() => null);
+    const { root } = await draw(
+      `flowchart LR\n  A@{ img: "orz-image:1", label: "x" } --> B["<image href=orz-image:0 x=1/>"]\n  B --> C@{ img: "${OTHER}" }`,
+      image,
+    );
+    expect(image.mock.calls).toEqual([["orz-image:1"], [OTHER]]);
+    expect(hrefs(root)).toEqual([]);
+    expect(root.querySelectorAll(".mermaid-image-place")).toHaveLength(2);
+  });
+
+  it("are asked about in a pair laid out alike", async () => {
+    const { renderDiagram, renderTurnedLoaded } = await fresh();
+    await renderDiagram(FLOW, FONTS);
+    const turned = renderTurnedLoaded(`flowchart LR\n${nodes}`, {
+      ...FONTS,
+      image: () => null,
+    });
+    if (!turned?.ok) throw new Error("not drawn");
+    expect(hrefs(svgOf(turned.svg))).toEqual([]);
+  });
+});
+
 describe("renderLoaded and parseLoaded", () => {
   it("answer nothing until the engine and the diagram's type are in, then there and then", async () => {
     const { parseLoaded, renderDiagram, renderLoaded } = await fresh();
