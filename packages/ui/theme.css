@@ -596,6 +596,80 @@
   }
 }
 
+/* The wrapper Radix places a floating part in, which carries no class of the
+   library's for a look to draw. Here rather than in styles.css, so a surface
+   that imports the tokens alone, on someone else's page, has them too: each
+   rule reads a mark only the library's own parts carry, and reaches nothing of
+   the host's (UI-543). */
+
+/* A tooltip takes no pointer, unless its content is meant to be reached
+   (tooltip.tsx). The wrapper Radix places it in is as large as it is, and
+   would catch the click meant for the button the tooltip is drawn over. */
+[data-radix-popper-content-wrapper]:has(
+  > [data-slot="tooltip-content"]:not([data-hoverable])
+) {
+  pointer-events: none;
+}
+
+/* A menu opened as a sheet on a phone (src/css/shared/menu-sheet.css): the wrapper
+   Radix places a menu, a popover or a select in, pinned to the bottom edge
+   over the inline position floating-ui writes on it, above the on-screen
+   keyboard (menu-sheet/room.ts). Visible even inside a menu hidden while
+   its submenu's sheet stands in for it. floating-ui's will-change on a
+   high-density screen would make the wrapper the box its scrim fills. */
+[data-radix-popper-content-wrapper]:has(> [data-form="sheet"]) {
+  /* biome-ignore-start lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
+  transform: none !important;
+  will-change: auto !important;
+  inset: auto 0 var(--menu-sheet-bottom, 0px) 0 !important;
+  min-width: 0 !important;
+  visibility: visible !important;
+  /* biome-ignore-end lint/complexity/noImportantStyles: Radix's popper wrapper sets these inline, so only !important overrides them */
+}
+
+/* The scrim behind a menu's sheet, as Dialog's and Sheet's overlays draw
+   it: the wrapper's, so it comes and goes with the sheet, and a submenu's
+   sheet adds none. It only draws; a tap on it is outside the menu, which
+   closes it. Handed over from another sheet, it neither fades in nor out,
+   and the two scrims swap within one frame. */
+[data-radix-popper-content-wrapper]:has(
+  > [data-form="sheet"]:not([data-slot="dropdown-menu-sub-content"])
+) {
+  &::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--color-scrim);
+    animation: menu-sheet-scrim var(--duration-overlay) ease-out;
+  }
+  /* backdrop-blur-xs. */
+  @supports (backdrop-filter: blur(0)) {
+    &::before {
+      backdrop-filter: blur(4px);
+    }
+  }
+  &:has(> [data-state="closed"])::before {
+    animation: menu-sheet-scrim-out var(--duration-overlay) ease-in forwards;
+  }
+  &:has(> [data-handoff])::before {
+    animation: none;
+  }
+}
+
+@keyframes menu-sheet-scrim {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes menu-sheet-scrim-out {
+  to {
+    opacity: 0;
+  }
+}
+
 /* Depth. Not in @theme: Tailwind writes a --shadow-* theme value into the
    utility itself, where a root of its own could not set it again. A root of
    its own sets them again, and .dark after it, so they follow the nearest

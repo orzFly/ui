@@ -7,7 +7,7 @@ import { windowOf } from "../../lib/other-window.ts";
  * shrinks only the visual viewport, so a sheet on the layout viewport's
  * bottom edge would sit behind it. This writes, on the Radix wrapper around
  * `surface`, how far the keyboard reaches up (`--menu-sheet-bottom`, where
- * styles.css puts the wrapper's bottom edge) and how tall the visible part of
+ * theme.css puts the wrapper's bottom edge) and how tall the visible part of
  * the page is (`--menu-sheet-room`, which caps the sheet's height). A
  * submenu's sheet, inside the menu's, inherits both. Both are the sheet's own
  * window's: a sheet in a frame rises from the frame's bottom edge, and is no

@@ -141,7 +141,7 @@ function TooltipContent({
         // One that takes no pointer takes it inline, which outweighs the
         // `pointer-events: auto` Radix writes inline on it while a modal
         // dialog holds the pointer off the page: Radix lays this style over
-        // its own, and no look may be !important. styles.css takes the
+        // its own, and no look may be !important. theme.css takes the
         // pointer from the wrapper Radix places it in.
         style={hoverable ? style : { pointerEvents: "none", ...style }}
         {...props}

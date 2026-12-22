@@ -47,7 +47,8 @@ package yourself:
 `body` colours, `html` font), the overlayscrollbars theme, `revealBlock`'s `.anchor-flash` and
 `@source "./dist"`. A surface that
 shares a document with someone else's UI, and must not restyle it, imports
-`@orz/ui/theme.css` instead: the tokens, `.dark`, `tw-animate-css` and shadcn's variants, nothing
+`@orz/ui/theme.css` instead: the tokens, `.dark`, `tw-animate-css`, shadcn's variants and the
+placing of the library's own menus (a phone's sheet on the bottom edge, its scrim), nothing
 global. `theme.css` carries no `@source`, so that surface names the files Tailwind scans itself.
 
 `theme.css` also declares the style tokens every component draws its shape from: control and row

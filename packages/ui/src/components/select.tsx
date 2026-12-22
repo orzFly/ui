@@ -209,7 +209,7 @@ function SelectContent({
   const form = useContext(SelectFormContext);
   const sheet = form?.sheet ?? false;
   // Aligned to the item, Radix lays the list over the field; a sheet is
-  // placed by styles.css over the popper's place instead.
+  // placed by theme.css over the popper's place instead.
   const position = sheet ? "popper" : positionProp;
   const titleId = useId();
   const [surface, setSurface] = useState<HTMLDivElement | null>(null);
