@@ -26,6 +26,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mermaidContent } from "../src/content.tsx";
+import { sel } from "../src/names.ts";
 import type {
   DiagramOptions,
   DiagramResult,
@@ -128,7 +129,9 @@ function mount(
 
 async function drawn(container: HTMLElement) {
   await waitFor(() => {
-    expect(container.querySelector(".mermaid-diagram svg")).not.toBeNull();
+    expect(
+      container.querySelector(`${sel("orz-mermaid-diagram")} svg`),
+    ).not.toBeNull();
   });
 }
 
@@ -138,7 +141,9 @@ describe("mermaid sources (T-523)", () => {
     const container = mount(INLINE);
     await drawn(container);
     expect(renderDiagram).toHaveBeenCalledWith(DIAGRAM, expect.anything());
-    const diagram = container.querySelector<HTMLElement>(".mermaid-diagram");
+    const diagram = container.querySelector<HTMLElement>(
+      sel("orz-mermaid-diagram"),
+    );
     expect(diagram?.style.getPropertyValue("--diagram-width")).toBe("1360px");
     expect(screen.queryByTestId("probe")).toBeNull();
 
@@ -148,14 +153,16 @@ describe("mermaid sources (T-523)", () => {
     const source = await screen.findByTestId("probe");
     expect(source.textContent).toBe(DIAGRAM);
     expect(source.dataset.lang).toBe("mermaid");
-    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(container.querySelector(sel("orz-mermaid-diagram"))).toBeNull();
     // Its name never changes with its state: held down while the source shows.
     expect(toggle.isConnected).toBe(true);
     expect(toggle.textContent).toBe("Source");
     expect(toggle.getAttribute("aria-pressed")).toBe("true");
 
     fireEvent.click(toggle);
-    expect(container.querySelector(".mermaid-diagram svg")).not.toBeNull();
+    expect(
+      container.querySelector(`${sel("orz-mermaid-diagram")} svg`),
+    ).not.toBeNull();
     expect(
       screen
         .getByRole("button", { name: "Source" })
@@ -177,7 +184,7 @@ describe("mermaid sources (T-523)", () => {
     const source = screen.getByTestId("probe");
     expect(source.textContent).toContain("游戏连接或回放");
     expect(precedes(summary, source)).toBe(true);
-    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(container.querySelector(sel("orz-mermaid-diagram"))).toBeNull();
     expect(screen.queryByRole("button", { name: "Source" })).toBeNull();
   });
 
@@ -187,7 +194,7 @@ describe("mermaid sources (T-523)", () => {
     expect((await screen.findByTestId("probe")).textContent).toContain(
       "游戏连接或回放",
     );
-    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(container.querySelector(sel("orz-mermaid-diagram"))).toBeNull();
   });
 
   it("repaints in a new theme's colours without drawing again, and draws again in its fonts", async () => {
@@ -258,7 +265,7 @@ describe("mermaid sources (T-523)", () => {
     expect(container.querySelector("svg[data-old]")).toBeNull();
     expect(
       container
-        .querySelector<HTMLElement>(".mermaid-diagram")
+        .querySelector<HTMLElement>(sel("orz-mermaid-diagram"))
         ?.style.getPropertyValue("--diagram-width"),
     ).toBe("1360px");
   });
@@ -294,7 +301,7 @@ describe("a block drawing again", () => {
   };
   const width = (container: HTMLElement) =>
     container
-      .querySelector<HTMLElement>(".mermaid-diagram")
+      .querySelector<HTMLElement>(sel("orz-mermaid-diagram"))
       ?.style.getPropertyValue("--diagram-width");
 
   afterEach(() => {
@@ -312,12 +319,14 @@ describe("a block drawing again", () => {
     const container = mount(INLINE);
     await waitFor(() => {
       expect(
-        container.querySelector(".mermaid-diagram > svg.pele-flowchart"),
+        container.querySelector(
+          `${sel("orz-mermaid-diagram")} > svg.pele-flowchart`,
+        ),
       ).not.toBeNull();
     });
-    expect(container.querySelector(".mermaid-diagram")?.textContent).toContain(
-      "游戏连接或回放",
-    );
+    expect(
+      container.querySelector(sel("orz-mermaid-diagram"))?.textContent,
+    ).toContain("游戏连接或回放");
   });
 
   it("lays a diagram its column would shrink below 75% out again, in 40px steps", async () => {
@@ -361,7 +370,9 @@ describe("a block drawing again", () => {
     ]);
     expect(width(container)).toBe("1360px");
 
-    const probe = container.querySelector(".mermaid-diagram")?.parentElement;
+    const probe = container.querySelector(
+      sel("orz-mermaid-diagram"),
+    )?.parentElement;
     const resize = (column: number) =>
       act(async () => {
         for (const { target, report } of resizes)
@@ -506,7 +517,7 @@ describe("a mermaid source's frame", () => {
     result.next = { ok: true, svg: SVG, width: 1360, height: 164 };
     const container = mount(INLINE);
     await drawn(container);
-    const diagram = container.querySelector(".mermaid-diagram");
+    const diagram = container.querySelector(sel("orz-mermaid-diagram"));
     expect(slot(container, "fence-frame")?.contains(diagram ?? null)).toBe(
       true,
     );
@@ -653,7 +664,9 @@ describe("a diagram in the viewer", () => {
     expect(within(dialog).getByRole("heading").textContent).toBe("flow.mmd");
     const canvas = await within(dialog).findByTestId("diagram-canvas");
     await waitFor(() => {
-      expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+      expect(
+        canvas.querySelector(`${sel("orz-mermaid-drawing")} svg`),
+      ).not.toBeNull();
     });
     expect(canvas.dataset.fit).toBeDefined();
     // Zoom controls in the title bar, and no way to open it again from here.
@@ -661,7 +674,7 @@ describe("a diagram in the viewer", () => {
       within(dialog).getByRole("button", { name: "Zoom in" }),
     ).toBeTruthy();
     expect(within(dialog).queryByRole("button", OPEN)).toBeNull();
-    expect(container.querySelector(".mermaid-diagram")).not.toBeNull();
+    expect(container.querySelector(sel("orz-mermaid-diagram"))).not.toBeNull();
   });
 
   it("names the diagram's type in the footer, and copies its source from the title bar", async () => {
@@ -697,7 +710,9 @@ describe("a diagram in the viewer", () => {
     const dialog = await screen.findByRole("dialog");
     const canvas = await within(dialog).findByTestId("diagram-canvas");
     await waitFor(() => {
-      expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+      expect(
+        canvas.querySelector(`${sel("orz-mermaid-drawing")} svg`),
+      ).not.toBeNull();
     });
     const bar = titleBar(dialog);
     const source = within(bar).getByRole("button", { name: "Source" });
@@ -767,7 +782,9 @@ describe("a diagram in the viewer", () => {
     const dialog = await screen.findByRole("dialog");
     const canvas = await within(dialog).findByTestId("diagram-canvas");
     await waitFor(() => {
-      expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+      expect(
+        canvas.querySelector(`${sel("orz-mermaid-drawing")} svg`),
+      ).not.toBeNull();
     });
     const viewer = renderDiagram.mock.calls.slice(calls);
     expect(viewer.length).toBeGreaterThan(0);
@@ -830,7 +847,7 @@ describe("a mermaid file", () => {
     expect(writeClipboard).toHaveBeenLastCalledWith(DIAGRAM);
     expect(
       container
-        .querySelector(".mermaid-diagram")
+        .querySelector(sel("orz-mermaid-diagram"))
         ?.parentElement?.hasAttribute("data-content-flush"),
     ).toBe(false);
 
@@ -839,7 +856,7 @@ describe("a mermaid file", () => {
     const probed = await screen.findByTestId("probe");
     expect(probed.textContent).toBe(DIAGRAM);
     expect(probed.parentElement?.hasAttribute("data-content-flush")).toBe(true);
-    expect(container.querySelector(".mermaid-diagram")).toBeNull();
+    expect(container.querySelector(sel("orz-mermaid-diagram"))).toBeNull();
     expect(within(head).getAllByRole("button", { name: "Copy" })).toHaveLength(
       1,
     );
@@ -875,7 +892,9 @@ describe("a mermaid file", () => {
       const dialog = await screen.findByRole("dialog");
       const canvas = await within(dialog).findByTestId("diagram-canvas");
       await waitFor(() => {
-        expect(canvas.querySelector(".mermaid-drawing svg")).not.toBeNull();
+        expect(
+          canvas.querySelector(`${sel("orz-mermaid-drawing")} svg`),
+        ).not.toBeNull();
       });
       expect(dialog.querySelector("[data-slot=fence-frame]")).toBeNull();
       const bar = titleBar(dialog);

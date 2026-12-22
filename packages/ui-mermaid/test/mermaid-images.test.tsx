@@ -10,6 +10,7 @@ import {
   type MermaidImageResolver,
   mermaidContent,
 } from "../src/index.ts";
+import { sel } from "../src/names.ts";
 import { renderDiagram } from "../src/render.ts";
 
 const LOGO = "https://pictures.example/logo.png";
@@ -37,7 +38,7 @@ const none: MermaidImageResolver = () => null;
 const hrefs = (root: ParentNode) =>
   [...root.querySelectorAll("svg image")].map((el) => el.getAttribute("href"));
 const places = (root: ParentNode) =>
-  root.querySelectorAll("svg .mermaid-image-place").length;
+  root.querySelectorAll(`svg ${sel("orz-mermaid-image-place")}`).length;
 
 describe("MermaidImageProvider", () => {
   it("leaves a diagram's images as written where there is none", () => {
@@ -83,9 +84,11 @@ describe("MermaidImageProvider", () => {
     const { container, rerender } = render(at(none));
     expect(hrefs(container)).toEqual([]);
     expect(places(container)).toBe(1);
-    const svg = container.querySelector(".mermaid-diagram svg");
+    const svg = container.querySelector(`${sel("orz-mermaid-diagram")} svg`);
     rerender(at(() => null));
-    expect(container.querySelector(".mermaid-diagram svg")).toBe(svg);
+    expect(container.querySelector(`${sel("orz-mermaid-diagram")} svg`)).toBe(
+      svg,
+    );
     rerender(at(proxied));
     expect(hrefs(container)).toEqual([proxied(LOGO)]);
     expect(places(container)).toBe(0);
@@ -147,7 +150,9 @@ describe("in the viewer", () => {
     );
     const dialog = await screen.findByRole("dialog");
     await waitFor(() =>
-      expect(dialog.querySelector(".mermaid-drawing svg")).not.toBeNull(),
+      expect(
+        dialog.querySelector(`${sel("orz-mermaid-drawing")} svg`),
+      ).not.toBeNull(),
     );
     return dialog;
   };

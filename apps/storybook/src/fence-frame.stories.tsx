@@ -1,4 +1,5 @@
 import { CodeBlock, FENCE_COLLAPSE_LINES, FenceFrame } from "@orz/ui-code";
+import { ContentSourceToggle } from "@orz/ui-content/attachment";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { FileDiffIcon } from "lucide-react";
 import { fn } from "storybook/test";
@@ -99,4 +100,36 @@ export const OpenOnCut: Story = {
     openOnCut: fn(),
     children: <CodeBlock filename="steps.ts" contents={LONG} copy={false} />,
   },
+};
+
+/**
+ * The strip of a block with a tag and of one without, in the form its pointer gives it and in each
+ * of the two forced; then a headed block with every part of its header, and one with no text.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { children: <div className="p-3 text-ui">A block</div> },
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      {[undefined, "fine", "coarse"].map((pointer) => (
+        <div
+          key={pointer ?? "its own"}
+          data-testid="fence-strips"
+          data-pointer={pointer}
+          className="flex flex-col gap-4"
+        >
+          <FenceFrame {...args} />
+          <FenceFrame {...args} lang={undefined} />
+        </div>
+      ))}
+      <FenceFrame
+        {...args}
+        title="compose.yaml"
+        meta="9 lines"
+        onOpen={fn()}
+        actions={<ContentSourceToggle on={false} onToggle={fn()} />}
+      />
+      <FenceFrame {...args} text={undefined} icon={<FileDiffIcon />} />
+    </div>
+  ),
 };

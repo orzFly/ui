@@ -1,0 +1,170 @@
+/* What a patch keeps with its look turned off (`orz({ unstyled })`): the box it scrolls in, the rows
+   above its diffs, and the height of what stands in for them until pierre has drawn.
+
+   The box (`fit`) is capped, as a code view's is: most of a screen in a document. In the viewer it
+   is not the height the pane hands down (`--attachment-pane-height`): maximized, that is 100%, which
+   resolves against the auto-height wrappers in between to no cap at all, and the view lays out every
+   line. It is the pane's 75vh, with room for a frame's own bar inside it. Cut, any cap past the cut
+   works, since the collapse around hides the rest and its bar shows it all rather than the diffs
+   scrolling: one screen is past it, and keeps the view from laying out every line while it is
+   measured. The text as written (`patch-view-source`) still scrolls sideways there, as a file does.
+
+   A row above a diff is `--patch-header-height` tall, which pierre reserves for it without
+   measuring, read back off the box: 36px, and on touch a finger's height, as the box clips a shorter
+   row's controls, and the row pinned to its top. It cannot grow, so what keeps it to one line is here
+   as well: laid out in a row, a long subject or path cut short, or a second line would run over the
+   diff. It is opaque, in the colour the diffs are drawn on, as it stays pinned over its file's lines
+   while they scroll under it.
+
+   The stand-in is laid out as pierre lays out the patch, or the page would jump as the colours land:
+   its type, face and gutter are a code view's (code-block.base.css), its files 8px apart with 8px
+   under each. What is no code in it, a row above a diff and the lines left out, is in the page's own
+   face, as it is once pierre has drawn. A changed line's bar is taken out of the room before its number. Its widths are here and its
+   colours the look's, so with that off the bar is still drawn, in the ink. The lines a patch leaves
+   out are pierre's 32px, with 8px on a side that has lines. A message is a `pre`, and takes back what
+   a page gives that tag: a markdown document pads it, in smaller type.
+
+   The commit's icon is a part of its own, so its size is in orz.context, at more than one class: any
+   container's rule for the icons in it weighs one. The menu is on DropdownMenu's look, so in that
+   layer: as wide as a path needs, and never wider than the page. */
+@layer orz.tokens, orz.base, orz.default, orz.context;
+@import "tailwindcss/theme.css" theme(reference inline);
+@reference "@orz/ui/theme.css";
+
+@layer orz.base {
+  .orz-patch-view {
+    --patch-header-height: 36px;
+  }
+  .orz-patch-view {
+    @variant touch {
+      --patch-header-height: var(--spacing-touch, 36px);
+    }
+  }
+  .orz-patch-view--fit-flow {
+    max-height: 70vh;
+    overflow: auto;
+  }
+  .orz-patch-view--fit-pane {
+    max-height: calc(75vh - 3.5rem);
+    overflow: auto;
+  }
+  .orz-patch-view--fit-clipped {
+    max-height: 100vh;
+    overflow: hidden;
+  }
+  .orz-patch-view-source.orz-patch-view--fit-clipped {
+    overflow-x: auto;
+  }
+
+  .orz-patch-view-header {
+    display: flex;
+    align-items: center;
+    height: var(--patch-header-height, 36px);
+    min-width: 0;
+    background-color: var(--background);
+  }
+  .orz-patch-view-subject,
+  .orz-patch-view-file-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .orz-patch-view-menu-path,
+  .orz-patch-view-menu-directory {
+    min-width: 0;
+  }
+  .orz-patch-view-series,
+  .orz-patch-view-byline,
+  .orz-patch-view-file-end,
+  .orz-patch-view-menu-name,
+  .orz-patch-view-counts {
+    flex-shrink: 0;
+  }
+
+  .orz-patch-view-stand-in-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-family: var(--font-mono, monospace);
+    font-size: var(--diffs-font-size, 13px);
+    line-height: var(--diffs-line-height, 20px);
+    tab-size: var(--diffs-tab-size, 2);
+  }
+  .orz-patch-view-stand-in-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    font-family: var(--font-ui);
+    line-height: 1.5;
+  }
+  .orz-patch-view-stand-in-message {
+    margin: 0;
+    padding: 0 1ch 0.5rem;
+    border-radius: 0;
+    background-color: transparent;
+    font: inherit;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .orz-patch-view-stand-in-rows {
+    display: grid;
+    padding-bottom: 0.5rem;
+  }
+
+  .orz-patch-view-stand-in-number {
+    box-sizing: content-box;
+    padding-inline: 2ch 1ch;
+    border-right-width: 2px;
+    border-right-style: solid;
+    text-align: right;
+    user-select: none;
+  }
+  .orz-patch-view-stand-in-number--kind-addition,
+  .orz-patch-view-stand-in-number--kind-deletion {
+    padding-left: calc(2ch - 4px);
+    border-left-width: 4px;
+    border-left-style: solid;
+  }
+  .orz-patch-view-stand-in-line {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+  }
+  .orz-patch-view-stand-in-end {
+    padding-inline: 1ch;
+    user-select: none;
+  }
+
+  .orz-patch-view-stand-in-gap {
+    display: flex;
+    grid-column: span 2;
+    height: 2rem;
+    margin-bottom: 0.5rem;
+    padding-inline: 0.5rem;
+    font-family: var(--font-ui);
+    user-select: none;
+  }
+  .orz-patch-view-stand-in-gap:not(:first-child) {
+    margin-top: 0.5rem;
+  }
+  .orz-patch-view-stand-in-gap-text {
+    flex: 1;
+    min-width: 0;
+    padding-inline: 1ch;
+  }
+}
+
+@layer orz.context {
+  svg.orz-patch-view-commit-icon {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+  }
+
+  .orz-patch-view-menu {
+    width: 24rem;
+    max-width: calc(100vw - 2rem);
+    max-height: 55vh;
+  }
+}

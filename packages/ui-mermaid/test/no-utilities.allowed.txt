@@ -1,0 +1,9 @@
+# Each word of a string in src/ that Tailwind compiles to a utility and that never reaches a class
+# attribute (test/no-utilities.test.ts): `<class> <file>: word: <what it is>`.
+
+block src/content.tsx: word: the renderer's `display`
+inline src/content.tsx: word: a source's `kind`
+inline src/mermaid-block.tsx: word: a source's `kind`
+inline src/mermaid-compare.tsx: word: a source's `kind`
+outline src/content.tsx: word: Button's `variant`
+transform src/lib/mermaid-change.ts: word: the svg attribute a group is placed by

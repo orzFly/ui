@@ -1,4 +1,7 @@
+import "#base/mermaid.css";
+import "#look/mermaid.css";
 import type { DiagramModel, ParsedDiagramModel } from "pele/lazy";
+import { cls } from "./names.ts";
 
 export type DiagramResult =
   | {
@@ -157,6 +160,9 @@ function draw(
       fontFamilyMono,
       ...(maxWidth === undefined ? {} : { maxWidth }),
       autoDirection: turn,
+      // Its svg would hold an inline `max-width` and `height`, which no rule in a cascade layer
+      // beats without `!important`: css/mermaid.base.css sizes it.
+      responsive: false,
       // The ids an accessible title or a gradient takes, unique on the page.
       idPrefix: `diagram-${++sequence}`,
       // As a link in the markdown around the fence goes.
@@ -182,6 +188,7 @@ function draw(
 // `%5Cn` in a query is dropped), so the images go through it as numbers and
 // the answers are written into its drawing.
 const IMAGE_SCHEME = "orz-image";
+const IMAGE_PLACE = cls("orz-mermaid-image-place");
 const DRAWN_IMAGE =
   /<image href="orz-image:(\d+)"((?: (?:x|y|width|height)="[^"]*")*)([^>]*)\/>/g;
 
@@ -216,7 +223,7 @@ function placeImages(
     (_, index: string, box: string, rest: string) => {
       const href = images.get(hrefs[Number(index)] ?? "") ?? null;
       return href === null
-        ? `<rect class="mermaid-image-place"${box}/>`
+        ? `<rect class="${IMAGE_PLACE}"${box}/>`
         : `<image href="${escapeAttribute(href)}"${box}${rest}/>`;
     },
   );

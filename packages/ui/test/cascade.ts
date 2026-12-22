@@ -47,16 +47,17 @@ export function rulesOf(css: string): Rule[] {
 }
 
 /**
- * A selector's `:hover`, `:active`, `:focus-visible` and `:fullscreen`, which happy-dom never
- * matches, as attributes a test sets where the pointer rests, presses, the keyboard's focus is or
- * the screen is filled: `data-hover`, `data-active`, `data-focus-visible`, `data-fullscreen`. An
- * escaped colon is a class name's.
+ * A selector's `:hover`, `:active`, `:focus-visible`, `:focus-within` and `:fullscreen`, which
+ * happy-dom never matches, as attributes a test sets where the pointer rests, presses, the
+ * keyboard's focus is or is inside, or the screen is filled: `data-hover`, `data-active`,
+ * `data-focus-visible`, `data-focus-within`, `data-fullscreen`. An escaped colon is a class name's.
  */
 function stated(selector: string): string {
   return selector
     .replace(/(?<!\\):hover\b/g, "[data-hover]")
     .replace(/(?<!\\):active\b/g, "[data-active]")
     .replace(/(?<!\\):focus-visible\b/g, "[data-focus-visible]")
+    .replace(/(?<!\\):focus-within\b/g, "[data-focus-within]")
     .replace(/(?<!\\):fullscreen\b/g, "[data-fullscreen]");
 }
 
@@ -159,8 +160,8 @@ export function matches(el: Element, selector: string): boolean {
           ancestor: inside.slice(0, -2),
         };
     }
-    // A compound that was only an `:is(A *)` holds, all of it read above.
-    if (!found) return el.matches(stated(rest) || "*");
+    // A compound that was only an `:is(A *)` holds, all of it read above, alone or as a child.
+    if (!found) return el.matches(stated(rest).replace(/(^|[>+~]\s*)$/, "$1*"));
     let inside = false;
     for (let at = el.parentElement; at; at = at.parentElement)
       if (at.matches(found.ancestor)) inside = true;

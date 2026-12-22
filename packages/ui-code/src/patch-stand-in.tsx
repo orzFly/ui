@@ -1,5 +1,7 @@
-import { cn } from "@orz/ui/lib/utils";
+import "#base/patch-view.css";
+import "#look/patch-view.css";
 import { type ReactNode, useMemo } from "react";
+import { partClass } from "./names.ts";
 import type { OutlineRow } from "./patch-outline.ts";
 import { STAND_IN_LINES, useServed } from "./stand-in.ts";
 import { WRAP_MARKER_STYLE, wrapLineStyle } from "./wrap-indent.ts";
@@ -15,36 +17,36 @@ export interface StandInItem {
   digits?: number;
 }
 
-// pierre's own shares of the change's colour in a line and beside its number, over the palette's
-// colours for a change; pierre takes the syntax theme's, which only it knows.
-const LINE_TINT = {
-  context: "",
-  addition:
-    "bg-[color-mix(in_lab,var(--background)_88%,var(--diff-addition))] dark:bg-[color-mix(in_lab,var(--background)_80%,var(--diff-addition))]",
-  deletion:
-    "bg-[color-mix(in_lab,var(--background)_88%,var(--diff-deletion))] dark:bg-[color-mix(in_lab,var(--background)_80%,var(--diff-deletion))]",
-};
-const NUMBER_TINT = {
-  context: "pl-[2ch] text-muted-foreground",
-  // pierre's bar down a changed line, out of the room before its number.
-  addition:
-    "border-l-4 border-l-(--diff-addition) pl-[calc(2ch-4px)] bg-[color-mix(in_lab,var(--background)_91%,var(--diff-addition))] text-(--diff-addition) dark:bg-[color-mix(in_lab,var(--background)_85%,var(--diff-addition))]",
-  deletion:
-    "border-l-4 border-l-(--diff-deletion) pl-[calc(2ch-4px)] bg-[color-mix(in_lab,var(--background)_91%,var(--diff-deletion))] text-(--diff-deletion) dark:bg-[color-mix(in_lab,var(--background)_85%,var(--diff-deletion))]",
-};
-const NUMBER =
-  "box-content border-r-2 border-r-background pr-[1ch] text-right select-none";
+const LIST = partClass("patch-view-stand-in-list");
+const ITEM = partClass("patch-view-stand-in-item");
+const HEADER = partClass("patch-view-stand-in-header");
+const MESSAGE = partClass("patch-view-stand-in-message");
+const ROWS = partClass("patch-view-stand-in-rows");
+const GAP = partClass("patch-view-stand-in-gap");
+const GAP_TEXT = partClass("patch-view-stand-in-gap-text");
+// By what the row is, once for the module: a patch draws up to 500 rows of each, and on a server
+// every one.
+const NUMBER = {
+  context: partClass("patch-view-stand-in-number", { kind: "context" }),
+  addition: partClass("patch-view-stand-in-number", { kind: "addition" }),
+  deletion: partClass("patch-view-stand-in-number", { kind: "deletion" }),
+} as const;
+const LINE = {
+  context: partClass("patch-view-stand-in-line", { kind: "context" }),
+  addition: partClass("patch-view-stand-in-line", { kind: "addition" }),
+  deletion: partClass("patch-view-stand-in-line", { kind: "deletion" }),
+} as const;
+const END = {
+  context: partClass("patch-view-stand-in-end", { kind: "context" }),
+  addition: partClass("patch-view-stand-in-end", { kind: "addition" }),
+  deletion: partClass("patch-view-stand-in-end", { kind: "deletion" }),
+} as const;
 
-function Row({ row, first }: { row: OutlineRow; first: boolean }) {
+function Row({ row }: { row: OutlineRow }) {
   if (row.kind === "gap") {
     return (
-      <span
-        className={cn(
-          "col-span-2 mb-2 flex h-8 px-2 font-ui text-muted-foreground select-none",
-          !first && "mt-2",
-        )}
-      >
-        <span className="flex min-w-0 flex-1 items-center truncate rounded-control bg-[color-mix(in_lab,var(--background)_96%,black)] px-[1ch] dark:bg-[color-mix(in_lab,var(--background)_85%,white)]">
+      <span data-slot="patch-view-stand-in-gap" className={GAP}>
+        <span data-slot="patch-view-stand-in-gap-text" className={GAP_TEXT}>
           {row.lines} unmodified {row.lines === 1 ? "line" : "lines"}
         </span>
       </span>
@@ -53,13 +55,12 @@ function Row({ row, first }: { row: OutlineRow; first: boolean }) {
   if (row.kind === "no-newline") {
     return (
       <>
-        <span aria-hidden className={cn(NUMBER, NUMBER_TINT[row.of])} />
         <span
-          className={cn(
-            "px-[1ch] text-muted-foreground select-none",
-            LINE_TINT[row.of],
-          )}
-        >
+          data-slot="patch-view-stand-in-number"
+          aria-hidden
+          className={NUMBER[row.of]}
+        />
+        <span data-slot="patch-view-stand-in-end" className={END[row.of]}>
           No newline at end of file
         </span>
       </>
@@ -67,11 +68,16 @@ function Row({ row, first }: { row: OutlineRow; first: boolean }) {
   }
   return (
     <>
-      <span aria-hidden className={cn(NUMBER, NUMBER_TINT[row.kind])}>
+      <span
+        data-slot="patch-view-stand-in-number"
+        aria-hidden
+        className={NUMBER[row.kind]}
+      >
         {row.number}
       </span>
       <span
-        className={cn("wrap-anywhere whitespace-pre-wrap", LINE_TINT[row.kind])}
+        data-slot="patch-view-stand-in-line"
+        className={LINE[row.kind]}
         style={wrapLineStyle(row.text)}
       >
         <span aria-hidden style={WRAP_MARKER_STYLE} />
@@ -93,7 +99,7 @@ export function PatchStandIn({
   className,
 }: {
   items: StandInItem[];
-  /** The view's own, cap and header room. */
+  /** The view's own: its cap, and the height it reserves for a header. */
   className: string;
 }) {
   const served = useServed();
@@ -110,27 +116,28 @@ export function PatchStandIn({
   }, [items, served]);
   return (
     <div data-slot="patch-stand-in" className={className}>
-      <div className="flex flex-col gap-2 font-mono text-[length:var(--diffs-font-size,13px)] leading-[var(--diffs-line-height,20px)] text-foreground [tab-size:var(--diffs-tab-size,2)]">
+      <div data-slot="patch-view-stand-in-list" className={LIST}>
         {shown.map(({ id, header, message, rows = [], digits = 1 }) => (
-          <div key={id} className="bg-background">
-            <div className="sticky top-0 z-10 font-ui leading-normal">
+          <div key={id} data-slot="patch-view-stand-in-item" className={ITEM}>
+            <div data-slot="patch-view-stand-in-header" className={HEADER}>
               {header}
             </div>
             {message !== undefined && message !== "" && (
-              <pre className="m-0 rounded-none bg-transparent px-[1ch] pt-0 pb-2 wrap-anywhere whitespace-pre-wrap [font:inherit]">
+              <pre data-slot="patch-view-stand-in-message" className={MESSAGE}>
                 {message}
               </pre>
             )}
             {rows.length > 0 && (
               <div
-                className="grid pb-2"
+                data-slot="patch-view-stand-in-rows"
+                className={ROWS}
                 style={{
                   gridTemplateColumns: `calc(${digits}ch + 3ch + 2px) minmax(0, 1fr)`,
                 }}
               >
                 {rows.map((row, index) => (
                   // biome-ignore lint/suspicious/noArrayIndexKey: a row is its position
-                  <Row key={index} row={row} first={index === 0} />
+                  <Row key={index} row={row} />
                 ))}
               </div>
             )}

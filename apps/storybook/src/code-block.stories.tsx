@@ -1,12 +1,18 @@
+import { textFile } from "@orz/fixtures/files.ts";
 import {
   CodeBlock,
   CodeWorkerProvider as CodeWorkerProviderView,
+  codeContent,
   FenceFrame,
   fenceFilename,
 } from "@orz/ui-code";
+import { Content, ContentRenderers } from "@orz/ui-content";
+import { attachmentCard } from "@orz/ui-content/attachment";
 import PierreWorker from "@pierre/diffs/worker/worker.js?worker";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { CSSProperties } from "react";
 import { withWidth } from "./decorators.tsx";
+import { drawn } from "./drawn.ts";
 
 const SNIPPET = `/** 取消当前操作，返回上一层。 */
 export function cancel(reason?: string): void {
@@ -186,4 +192,45 @@ export const ManyBlocks: Story = {
 export const Empty: Story = {
   tags: ["edge", "!autodocs"],
   args: { filename: "empty.txt", contents: "" },
+};
+
+const WAIT = `export const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+wait(250);`;
+const WAIT_FILE = textFile("wait.ts", "text/plain", WAIT);
+const BARE = [codeContent];
+const IN_A_CARD = [attachmentCard(), codeContent];
+
+/**
+ * A snippet that wraps beside its Copy, and a numbered file; a file through `codeContent` in each
+ * box it takes: on its own, in a card and in the viewer's pane; then both blocks as they stand
+ * before pierre draws them, for good: a box that clips keeps them away from the window.
+ */
+export const Matrix: Story = {
+  tags: ["edge", "!autodocs"],
+  args: { filename: "wait.ts", contents: WAIT, eager: true },
+  decorators: [withWidth("max-w-2xl")],
+  render: (args) => (
+    <div className="flex flex-col gap-4">
+      <div className="w-80">
+        <CodeBlock {...args} />
+      </div>
+      <CodeBlock {...args} lineNumbers copy={false} />
+      <ContentRenderers renderers={BARE}>
+        <Content source={WAIT_FILE} placement="document" />
+        <div style={{ "--attachment-pane-height": "20rem" } as CSSProperties}>
+          <Content source={WAIT_FILE} placement="viewer" />
+        </div>
+      </ContentRenderers>
+      <ContentRenderers renderers={IN_A_CARD}>
+        <Content source={WAIT_FILE} placement="document" />
+      </ContentRenderers>
+      <div className="h-px overflow-clip">
+        <div className="flex flex-col gap-4 pt-2">
+          <CodeBlock {...args} eager={false} copy={false} />
+          <CodeBlock {...args} eager={false} copy={false} lineNumbers />
+        </div>
+      </div>
+    </div>
+  ),
+  play: ({ canvasElement }) => drawn(canvasElement, 5),
 };

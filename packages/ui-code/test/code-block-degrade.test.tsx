@@ -2,6 +2,7 @@ import type { FileDiffMetadata, ParsedPatch } from "@pierre/diffs";
 import { render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CodeBlock, CodeDiffBlock, PatchFiles } from "../src/code-block.tsx";
+import { readPart } from "../src/names.ts";
 
 const STACK = "InternalError: too much recursion\n  at regexConstructor@bundle";
 
@@ -312,12 +313,12 @@ describe("CodeBlock highlighting failures", () => {
     await screen.findByTestId("code-view");
     const pre = container.querySelector("pre");
     expect(pre?.textContent).toBe(TS_SNIPPET);
-    expect(pre?.className).toContain("whitespace-pre-wrap");
-    const lines = pre?.parentElement;
-    expect(lines?.className).not.toContain("bg-muted");
-    expect(lines?.className).toContain("--diffs-font-size");
-    // The page's monospace, which styles.css hands pierre (pierre-font.test.ts).
-    expect(lines?.className).toContain("font-mono");
+    // As code-block-look.test.tsx reads it.
+    expect(readPart(pre as Element, "code-block-plain-text")).not.toBeNull();
+    expect(pre?.hasAttribute("data-numbered")).toBe(false);
+    expect(
+      readPart(pre?.parentElement as Element, "code-block-plain"),
+    ).not.toBeNull();
   });
 
   it("stands in for a file with pierre's line numbers beside its text", async () => {
@@ -336,7 +337,7 @@ describe("CodeBlock highlighting failures", () => {
     expect(numbers?.textContent).toBe("1\n2");
     expect(numbers?.getAttribute("aria-hidden")).toBe("true");
     expect(text?.textContent).toBe("a\nb");
-    expect(text?.className).not.toContain("whitespace-pre-wrap");
+    expect(text?.hasAttribute("data-numbered")).toBe(true);
   });
 
   it.each(["paints-error", "throws"] as const)(
@@ -353,8 +354,7 @@ describe("CodeBlock highlighting failures", () => {
         expect(container.querySelector("pre")?.textContent).toBe(TS_SNIPPET);
       });
       const lines = container.querySelector("pre")?.parentElement;
-      expect(lines?.className).not.toContain("bg-muted");
-      expect(lines?.className).toContain("--diffs-font-size");
+      expect(readPart(lines as Element, "code-block-plain")).not.toBeNull();
     },
   );
 });
